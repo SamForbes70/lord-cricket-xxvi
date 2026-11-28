@@ -323,3 +323,17 @@
 .result-card .result-next { margin: 0; font-size: var(--type-sm); color: var(--text-muted); }
 /* At full time there is no next pick to make, so the routine-picks switch gives way to the result card. */
 .match-shell .decision[data-phase="COMPLETE"] .routine-picks { display: none; }
+
+/* CP13: Highlight motion "Reduced motion" stops every animation and transition on the match screen, as the system's
+   reduced motion request already does (styles.css). Before this, the setting stopped the moment banner, the field
+   reel and the commentary flash, but the ball call still popped, the stage glowed, the score pulsed, the stage faded
+   in and buttons moved on press. */
+.match-shell[data-motion="REDUCED"],
+.match-shell[data-motion="REDUCED"] *,
+.match-shell[data-motion="REDUCED"] *::before,
+.match-shell[data-motion="REDUCED"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.match-shell[data-motion="REDUCED"] :is(button, .title-mode):active { transform: none !important; }

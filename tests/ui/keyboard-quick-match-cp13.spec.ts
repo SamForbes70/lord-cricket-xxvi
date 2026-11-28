@@ -1,0 +1,161 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// CP13 (accessibility): a Quick match T20 played from the title screen to the result with the keyboard alone, against
+// the computer captain, using the game's own fast-advance control (Finish match, which stops at the player's
+// decisions). No pointer event reaches the page: every action is a Tab or Enter key press, and a recorder in the page
+// fails the test if a mouse, pointer or touch event arrives. After each action the decision panel settles with focus
+// still on a control or the decision heading, never dropped to the page body.
+
+/** Records pointer, mouse and touch events, so the test can prove none were used. */
+async function recordPointer(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __cp13Pointer: string[] }).__cp13Pointer = seen;
+    for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchstart"]) {
+      window.addEventListener(type, (event) => {
+        // A key press on a button fires a synthetic click with no pointer (detail 0); only a real pointer click counts.
+        if (type === "click" && (event as MouseEvent).detail === 0) return;
+        seen.push(type);
+      }, true);
+    }
+  });
+}
+const pointerEvents = (page: Page) => page.evaluate(() => (window as unknown as { __cp13Pointer: string[] }).__cp13Pointer);
+/** What has keyboard focus, as "TAG text"; "BODY" when focus was lost. */
+const focused = (page: Page) => page.evaluate(() => {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el || el === document.body) return "BODY";
+  return `${el.tagName} ${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}`;
+});
+/** Presses Tab until `matches` is focused; returns the number of presses. */
+async function tabTo(page: Page, matches: () => boolean, what: string, limit = 200): Promise<number> {
+  for (let presses = 0; presses <= limit; presses += 1) {
+    if (await page.evaluate(matches)) return presses;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`${what} is not reachable with the Tab key`);
+}
+async function settled(page: Page) {
+  await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+}
+
+test("a Quick match T20 is played from the title to the result with the keyboard only", async ({ page }) => {
+  test.setTimeout(240_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  await recordPointer(page);
+
+  await page.goto("/");
+  await expect(page).toHaveTitle("Lord Cricket XXVI");
+  await expect(page.getByRole("button", { name: "Keep sound off" })).toBeVisible();
+  await tabTo(page, () => document.activeElement?.textContent?.trim() === "Keep sound off", "Keep sound off");
+  await page.keyboard.press("Enter");
+  // CP12: answering the sound question puts focus on the first action, Quick match.
+  await expect(page.getByRole("button", { name: /Quick match/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const decision = page.locator("#decision");
+  await expect(decision).toHaveAttribute("data-phase", /.+/, { timeout: 60_000 });
+  await expect(page).toHaveTitle("Match | Lord Cricket XXVI");
+  await settled(page);
+
+  const tabs: number[] = [];
+  let actions = 0;
+  for (; actions < 120; actions += 1) {
+    await settled(page);
+    const phase = await decision.getAttribute("data-phase");
+    if (phase === "COMPLETE") break;
+    // The control for this decision, found only by moving focus with the Tab key.
+    const target =
+      phase === "TOSS" ? () => document.activeElement?.textContent?.trim() === "Call heads"
+        : phase === "AWAITING_INNINGS" ? () => document.activeElement?.textContent?.trim() === "Bat first"
+          : phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER"
+            ? () => { const el = document.activeElement as HTMLButtonElement | null; return Boolean(el?.matches("#decision button[data-candidate]") && !el.disabled); }
+            : () => document.activeElement?.closest("#decision") !== null && document.activeElement?.textContent?.trim() === "Finish match";
+    tabs.push(await tabTo(page, target, `the control for ${phase}`));
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    await settled(page);
+    // Focus is kept: on the control just used, or on the decision heading when the decision changed.
+    expect(await focused(page), `focus after ${phase}`).not.toBe("BODY");
+  }
+  await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
+  await expect(page.getByTestId("result-moment")).toBeVisible();
+  await expect(decision.locator("h2")).toBeFocused();
+  // The result is also spoken through the moment line, a polite live region that stays in the page.
+  await expect(page.getByTestId("moment-announcer")).toHaveAttribute("role", "status");
+  await expect(page.getByTestId("moment-announcer")).toContainText("Full time.");
+
+  expect(await pointerEvents(page)).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  // With focus kept on the control, a decision is a few Tab presses away, not the length of the page.
+  console.log(`CP13 keyboard quick match: ${actions} actions, Tab presses per action ${JSON.stringify(tabs)}`);
+  expect(Math.max(...tabs)).toBeLessThan(20);
+});
+
+test("Next delivery keeps keyboard focus, and only settled news is announced", async ({ page }) => {
+  test.setTimeout(180_000);
+  await recordPointer(page);
+  await page.goto("/");
+  await tabTo(page, () => document.activeElement?.textContent?.trim() === "Keep sound off", "Keep sound off");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  const decision = page.locator("#decision");
+  await expect(decision).toHaveAttribute("data-phase", /.+/, { timeout: 60_000 });
+  // Play to the first ball by keyboard.
+  for (let n = 0; n < 12 && (await decision.getAttribute("data-phase")) !== "READY"; n += 1) {
+    await settled(page);
+    const phase = await decision.getAttribute("data-phase");
+    if (phase === "READY") break;
+    const target =
+      phase === "TOSS" ? () => document.activeElement?.textContent?.trim() === "Call heads"
+        : phase === "AWAITING_INNINGS" ? () => document.activeElement?.textContent?.trim() === "Bat first"
+          : () => { const el = document.activeElement as HTMLButtonElement | null; return Boolean(el?.matches("#decision button[data-candidate]") && !el.disabled); };
+    await tabTo(page, target, `the control for ${phase}`);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+  }
+  await settled(page);
+  await expect(decision).toHaveAttribute("data-phase", "READY");
+  await tabTo(page, () => document.activeElement?.textContent?.trim() === "Next delivery", "Next delivery");
+  const revision = Number(await decision.getAttribute("data-revision"));
+  await page.keyboard.press("Enter");
+  await expect(decision).not.toHaveAttribute("data-revision", String(revision), { timeout: 30_000 });
+  await settled(page);
+  if ((await decision.getAttribute("data-phase")) === "READY") {
+    // The same decision: focus stays on Next delivery, so Enter bowls the next ball with no Tab at all.
+    await expect(decision.getByRole("button", { name: "Next delivery" })).toBeFocused();
+  } else {
+    await expect(decision.locator("h2")).toBeFocused();
+  }
+  // Busy text and the field legality card are shown but no longer announced on every ball; the verdict line is.
+  await expect(decision.locator(".working")).not.toHaveAttribute("role", "status");
+  await expect(page.getByTestId("field-legality-feedback")).not.toHaveAttribute("role", "status");
+  await expect(page.getByTestId("field-legality-verdict")).toHaveAttribute("role", "status");
+  await expect(page.getByTestId("audio-caption-banner")).toHaveAttribute("aria-live", "polite");
+  expect(await pointerEvents(page)).toEqual([]);
+});
+
+test("moving between screens names the screen in the tab and puts focus on its heading", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Lord Cricket XXVI");
+  await page.getByRole("button", { name: "Keep sound off" }).press("Enter");
+  // Follow the Tournaments card with the keyboard: the old screen goes, so focus would otherwise fall to the page.
+  await tabTo(page, () => document.activeElement?.getAttribute("href") === "#tournaments", "Tournaments");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Tournaments | Lord Cricket XXVI");
+  await expect(page.getByRole("heading", { level: 1, name: "Tournaments" })).toBeFocused();
+  // The masthead's back link returns to the title, whose heading then has focus.
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("link", { name: "Title screen" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Lord Cricket XXVI");
+  await expect(page.getByRole("heading", { level: 1, name: /Lord Cricket/ })).toBeFocused();
+  // One more screen by keyboard, then Tab moves on from the heading into the screen.
+  await tabTo(page, () => document.activeElement?.getAttribute("href") === "#scenarios", "Scenarios");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Scenario challenges | Lord Cricket XXVI");
+  await expect(page.getByRole("heading", { level: 1, name: "Scenario challenges" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await focused(page)).not.toBe("BODY");
+});

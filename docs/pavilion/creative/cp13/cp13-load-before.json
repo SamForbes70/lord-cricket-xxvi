@@ -1,0 +1,1013 @@
+{
+  "base": "http://127.0.0.1:4245",
+  "runs": 15,
+  "startedAt": "2026-11-28T14:01:35.666Z",
+  "browser": "153.0.8010.12",
+  "routes": {
+    "title": {
+      "runs": [
+        {
+          "ready": 425,
+          "responseEnd": 6,
+          "domContentLoaded": 346,
+          "load": 346,
+          "fcp": 584,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 535,
+          "responseEnd": 3,
+          "domContentLoaded": 370,
+          "load": 370,
+          "fcp": 604,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 520,
+          "responseEnd": 5,
+          "domContentLoaded": 310,
+          "load": 310,
+          "fcp": 516,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 545,
+          "responseEnd": 4,
+          "domContentLoaded": 327,
+          "load": 327,
+          "fcp": 536,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 594,
+          "responseEnd": 4,
+          "domContentLoaded": 328,
+          "load": 328,
+          "fcp": 528,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 502,
+          "responseEnd": 5,
+          "domContentLoaded": 335,
+          "load": 336,
+          "fcp": 568,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 606,
+          "responseEnd": 12,
+          "domContentLoaded": 339,
+          "load": 339,
+          "fcp": 532,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 430,
+          "responseEnd": 6,
+          "domContentLoaded": 289,
+          "load": 289,
+          "fcp": 488,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 372,
+          "responseEnd": 5,
+          "domContentLoaded": 269,
+          "load": 269,
+          "fcp": 480,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 395,
+          "responseEnd": 5,
+          "domContentLoaded": 286,
+          "load": 286,
+          "fcp": 468,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 335,
+          "responseEnd": 5,
+          "domContentLoaded": 268,
+          "load": 268,
+          "fcp": 436,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 423,
+          "responseEnd": 3,
+          "domContentLoaded": 276,
+          "load": 276,
+          "fcp": 448,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 432,
+          "responseEnd": 13,
+          "domContentLoaded": 287,
+          "load": 288,
+          "fcp": 468,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 442,
+          "responseEnd": 5,
+          "domContentLoaded": 292,
+          "load": 292,
+          "fcp": 484,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 388,
+          "responseEnd": 6,
+          "domContentLoaded": 283,
+          "load": 283,
+          "fcp": 444,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 824623,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 432,
+        "fcp": 488,
+        "domContentLoaded": 292,
+        "load": 292
+      },
+      "scriptBytes": 483190,
+      "scriptDecodedBytes": 1908115,
+      "styleBytes": 25109,
+      "allBytes": 824623,
+      "scripts": [
+        "main-B_LABziK.js",
+        "reviews-Ds4KmCho.js"
+      ]
+    },
+    "exhibition": {
+      "runs": [
+        {
+          "ready": 711,
+          "responseEnd": 6,
+          "domContentLoaded": 247,
+          "load": 247,
+          "fcp": 392,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 716,
+          "responseEnd": 3,
+          "domContentLoaded": 289,
+          "load": 290,
+          "fcp": 416,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 703,
+          "responseEnd": 12,
+          "domContentLoaded": 263,
+          "load": 263,
+          "fcp": 392,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 701,
+          "responseEnd": 4,
+          "domContentLoaded": 277,
+          "load": 277,
+          "fcp": 372,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 793,
+          "responseEnd": 5,
+          "domContentLoaded": 308,
+          "load": 309,
+          "fcp": 416,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 718,
+          "responseEnd": 5,
+          "domContentLoaded": 285,
+          "load": 285,
+          "fcp": 396,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 723,
+          "responseEnd": 5,
+          "domContentLoaded": 264,
+          "load": 264,
+          "fcp": 356,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 723,
+          "responseEnd": 5,
+          "domContentLoaded": 283,
+          "load": 284,
+          "fcp": 396,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 729,
+          "responseEnd": 4,
+          "domContentLoaded": 279,
+          "load": 279,
+          "fcp": 384,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 843,
+          "responseEnd": 20,
+          "domContentLoaded": 351,
+          "load": 352,
+          "fcp": 476,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 702,
+          "responseEnd": 6,
+          "domContentLoaded": 297,
+          "load": 297,
+          "fcp": 444,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 663,
+          "responseEnd": 3,
+          "domContentLoaded": 287,
+          "load": 287,
+          "fcp": 412,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 750,
+          "responseEnd": 3,
+          "domContentLoaded": 302,
+          "load": 302,
+          "fcp": 408,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 646,
+          "responseEnd": 3,
+          "domContentLoaded": 256,
+          "load": 257,
+          "fcp": 376,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 740,
+          "responseEnd": 7,
+          "domContentLoaded": 288,
+          "load": 288,
+          "fcp": 408,
+          "scriptBytes": 685599,
+          "scriptDecodedBytes": 2838079,
+          "styleBytes": 25109,
+          "allBytes": 1097264,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 718,
+        "fcp": 396,
+        "domContentLoaded": 285,
+        "load": 285
+      },
+      "scriptBytes": 685599,
+      "scriptDecodedBytes": 2838079,
+      "styleBytes": 25109,
+      "allBytes": 1097264,
+      "scripts": [
+        "main-B_LABziK.js",
+        "reviews-Ds4KmCho.js",
+        "match.worker-DVPLz-xu.js"
+      ]
+    },
+    "career": {
+      "runs": [
+        {
+          "ready": 519,
+          "responseEnd": 10,
+          "domContentLoaded": 329,
+          "load": 330,
+          "fcp": 372,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 472,
+          "responseEnd": 3,
+          "domContentLoaded": 281,
+          "load": 282,
+          "fcp": 328,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 431,
+          "responseEnd": 3,
+          "domContentLoaded": 286,
+          "load": 286,
+          "fcp": 332,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 500,
+          "responseEnd": 7,
+          "domContentLoaded": 317,
+          "load": 317,
+          "fcp": 384,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 463,
+          "responseEnd": 8,
+          "domContentLoaded": 276,
+          "load": 276,
+          "fcp": 320,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 469,
+          "responseEnd": 4,
+          "domContentLoaded": 274,
+          "load": 275,
+          "fcp": 316,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 456,
+          "responseEnd": 5,
+          "domContentLoaded": 289,
+          "load": 289,
+          "fcp": 352,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 468,
+          "responseEnd": 4,
+          "domContentLoaded": 284,
+          "load": 284,
+          "fcp": 348,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 404,
+          "responseEnd": 4,
+          "domContentLoaded": 264,
+          "load": 264,
+          "fcp": 304,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 371,
+          "responseEnd": 14,
+          "domContentLoaded": 281,
+          "load": 281,
+          "fcp": 324,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 469,
+          "responseEnd": 7,
+          "domContentLoaded": 282,
+          "load": 282,
+          "fcp": 344,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 440,
+          "responseEnd": 6,
+          "domContentLoaded": 299,
+          "load": 299,
+          "fcp": 348,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 406,
+          "responseEnd": 7,
+          "domContentLoaded": 288,
+          "load": 289,
+          "fcp": 320,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 623241,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 432,
+          "responseEnd": 3,
+          "domContentLoaded": 266,
+          "load": 266,
+          "fcp": 312,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        },
+        {
+          "ready": 487,
+          "responseEnd": 4,
+          "domContentLoaded": 303,
+          "load": 303,
+          "fcp": 336,
+          "scriptBytes": 483190,
+          "scriptDecodedBytes": 1908115,
+          "styleBytes": 25109,
+          "allBytes": 870403,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 463,
+        "fcp": 332,
+        "domContentLoaded": 284,
+        "load": 284
+      },
+      "scriptBytes": 483190,
+      "scriptDecodedBytes": 1908115,
+      "styleBytes": 25109,
+      "allBytes": 870403,
+      "scripts": [
+        "main-B_LABziK.js",
+        "reviews-Ds4KmCho.js"
+      ]
+    },
+    "tournaments": {
+      "runs": [
+        {
+          "ready": 433,
+          "responseEnd": 8,
+          "domContentLoaded": 296,
+          "load": 296,
+          "fcp": 380,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 425,
+          "responseEnd": 12,
+          "domContentLoaded": 277,
+          "load": 277,
+          "fcp": 340,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 476,
+          "responseEnd": 7,
+          "domContentLoaded": 331,
+          "load": 331,
+          "fcp": 392,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 447,
+          "responseEnd": 7,
+          "domContentLoaded": 296,
+          "load": 296,
+          "fcp": 368,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 422,
+          "responseEnd": 3,
+          "domContentLoaded": 232,
+          "load": 232,
+          "fcp": 304,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 427,
+          "responseEnd": 3,
+          "domContentLoaded": 279,
+          "load": 279,
+          "fcp": 340,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 405,
+          "responseEnd": 5,
+          "domContentLoaded": 275,
+          "load": 275,
+          "fcp": 316,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 458,
+          "responseEnd": 3,
+          "domContentLoaded": 264,
+          "load": 264,
+          "fcp": 332,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 400,
+          "responseEnd": 4,
+          "domContentLoaded": 289,
+          "load": 289,
+          "fcp": 360,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 479,
+          "responseEnd": 8,
+          "domContentLoaded": 288,
+          "load": 289,
+          "fcp": 360,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 427,
+          "responseEnd": 3,
+          "domContentLoaded": 301,
+          "load": 301,
+          "fcp": 372,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 467,
+          "responseEnd": 4,
+          "domContentLoaded": 316,
+          "load": 316,
+          "fcp": 380,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 402,
+          "responseEnd": 4,
+          "domContentLoaded": 288,
+          "load": 289,
+          "fcp": 352,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 447,
+          "responseEnd": 6,
+          "domContentLoaded": 320,
+          "load": 320,
+          "fcp": 388,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 436,
+          "responseEnd": 3,
+          "domContentLoaded": 291,
+          "load": 291,
+          "fcp": 380,
+          "scriptBytes": 653844,
+          "scriptDecodedBytes": 2699657,
+          "styleBytes": 25109,
+          "allBytes": 772471,
+          "scripts": [
+            "main-B_LABziK.js",
+            "reviews-Ds4KmCho.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 433,
+        "fcp": 360,
+        "domContentLoaded": 289,
+        "load": 289
+      },
+      "scriptBytes": 653844,
+      "scriptDecodedBytes": 2699657,
+      "styleBytes": 25109,
+      "allBytes": 772471,
+      "scripts": [
+        "main-B_LABziK.js",
+        "reviews-Ds4KmCho.js",
+        "tournament.worker-DAXilRvS.js"
+      ]
+    }
+  },
+  "finishedAt": "2026-11-28T14:02:27.606Z"
+}

@@ -10,6 +10,12 @@ export type AudioControlsPanelProps = {
   readonly onUnlockAudio: () => void;
   readonly onUiInteract?: (caption: string) => void;
   readonly manifest?: AudioProvenanceManifest;
+  /**
+   * CP13: true while a run of balls is being played (Finish over, Finish innings, Finish match). The caption still
+   * shows every ball, but is not announced, so a screen reader is not read a queue of captions it cannot keep up with;
+   * the run's most significant moment is announced when it ends.
+   */
+  readonly quiet?: boolean;
 };
 
 function statusLabel(
@@ -31,6 +37,7 @@ export function AudioControlsPanel({
   onUnlockAudio,
   onUiInteract,
   manifest = ORIGINAL_AUDIO_PROVENANCE_MANIFEST,
+  quiet = false,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
 
@@ -90,7 +97,7 @@ export function AudioControlsPanel({
         <p
           className="audio-caption-banner"
           role="status"
-          aria-live="polite"
+          aria-live={quiet ? "off" : "polite"}
           data-testid="audio-caption-banner"
         >
           <strong>Audio caption:</strong>{" "}

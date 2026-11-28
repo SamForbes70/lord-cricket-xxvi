@@ -42,7 +42,7 @@ export function ModeMasthead({
         ))}
       <div className="mode-masthead-text">
         <p className="eyebrow">{eyebrow}</p>
-        <h1 id={titleId}>{title}</h1>
+        <h1 id={titleId} tabIndex={-1}>{title}</h1>
       </div>
       {children && <div className="mode-masthead-end">{children}</div>}
     </header>

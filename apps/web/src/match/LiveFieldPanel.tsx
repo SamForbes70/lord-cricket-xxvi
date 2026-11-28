@@ -56,6 +56,30 @@ function usePrefersReducedMotion(): boolean {
   return prefers;
 }
 
+/**
+ * CP13: text for a polite live region that speaks only a change that has held for `delayMs`, never the first value,
+ * and clears itself a few seconds later so it is not read again when the page is browsed. A value that flips and
+ * flips back within the delay (the field reset between overs) is never spoken.
+ */
+export function useSettledChange(text: string, delayMs = 500, clearMs = 4000): string {
+  const settled = useRef(text);
+  const [spoken, setSpoken] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (text === settled.current) return;
+      settled.current = text;
+      setSpoken(text);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [text, delayMs]);
+  useEffect(() => {
+    if (!spoken) return undefined;
+    const timer = window.setTimeout(() => setSpoken(""), clearMs);
+    return () => window.clearTimeout(timer);
+  }, [spoken, clearMs]);
+  return spoken;
+}
+
 export function LiveFieldPanel({
   presentation,
   committedFieldSlots,
@@ -221,6 +245,11 @@ export function LiveFieldPanel({
       outfieldIds,
       committedFieldSlots,
     ],
+  );
+  const spokenVerdict = useSettledChange(
+    draftLegality.isLegal
+      ? "Field placement is legal."
+      : `Field placement is not legal. ${draftLegality.violations.map((v) => v.message).join(" ")}`,
   );
 
   const displayPositions = useMemo(() => {
@@ -635,12 +664,15 @@ export function LiveFieldPanel({
             )}
           </div>
 
-          {/* Live legal-placement feedback */}
+          {/* Live legal-placement feedback. CP13: the card is no longer a live region. As one, its counts and striker's
+              hand were spoken again whenever the batter or the field changed, several times a ball and nearly a
+              hundred times in one Finish match run, including a moment's false "Every active outfielder must be
+              assigned" while the field was reset between overs. Now a screen reader hears only a verdict that has
+              changed and held for half a second (the hidden line below). */}
           <div
             className={`live-field-card legality-box ${
               draftLegality.isLegal ? "legal" : "illegal"
             }`}
-            role="status"
             data-testid="field-legality-feedback"
             data-legal={draftLegality.isLegal ? "true" : "false"}
           >
@@ -662,6 +694,7 @@ export function LiveFieldPanel({
             ) : (
               <p className="legality-ok">Placement satisfies all phase and handedness restrictions.</p>
             )}
+            <p className="sr-only" role="status" data-testid="field-legality-verdict">{spokenVerdict}</p>
           </div>
 
           {presentation.phase === "READY" && fieldSetByOpposition && (

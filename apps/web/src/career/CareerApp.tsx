@@ -1159,7 +1159,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
   if (!state && openSettings) {
     return (
       <main
-        className={`career-shell text-scale-root density-${density}`}
+        className={`career-shell text-scale-root density-${density} ${reducedMotion ? "reduced-motion" : ""}`}
         style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
         data-testid="settings-screen"
       >
@@ -1186,7 +1186,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
   if (!state) {
     return (
       <main
-        className={`career-shell club-selection text-scale-root density-${density}`}
+        className={`career-shell club-selection text-scale-root density-${density} ${reducedMotion ? "reduced-motion" : ""}`}
         style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
       >
         {inspectionOnly && (
@@ -1197,7 +1197,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
         <header className="career-masthead">
           <div>
             <p className="eyebrow">LORD CRICKET XXVI</p>
-            <h1>
+            <h1 tabIndex={-1}>
               Start a <span>Career</span>
             </h1>
           </div>
@@ -1411,7 +1411,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
       <header className="career-masthead">
         <div>
           <p className="eyebrow">LORD CRICKET XXVI · MANAGEMENT</p>
-          <h1>{team && <TeamCrest teamId={team.teamId} name={team.name} colours={team.colours} size={38} decorative />}{team?.name ?? "Career"}</h1>
+          <h1 tabIndex={-1}>{team && <TeamCrest teamId={team.teamId} name={team.name} colours={team.colours} size={38} decorative />}{team?.name ?? "Career"}</h1>
           {team && (
             <div className="team-colours" aria-hidden="true">
               {team.colours.map((colour, index) => (

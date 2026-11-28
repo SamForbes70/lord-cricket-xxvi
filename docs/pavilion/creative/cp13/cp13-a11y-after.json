@@ -1,0 +1,1064 @@
+{
+  "base": "http://127.0.0.1:4245",
+  "startedAt": "2026-11-28T14:17:31.232Z",
+  "screens": {
+    "title-first-launch": {
+      "structure": {
+        "title": "Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 2,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 11,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 33,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 20,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 11,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 33,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 20,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "title": {
+      "structure": {
+        "title": "Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 1,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 9,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 29,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 17,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 9,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 29,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 17,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "exhibition-setup": {
+      "structure": {
+        "title": "Match | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 9,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 64,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 460,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 144,
+        "svgText": 2,
+        "fields": 13,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 67,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 460,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 144,
+        "svgText": 2,
+        "fields": 13,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-toss": {
+      "structure": {
+        "title": "Match | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 10,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 26,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 118,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "a.skip",
+          "text": "Skip to next decision",
+          "ratio": 8.1,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 64,
+        "svgText": 2,
+        "fields": 8,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 30,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 118,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "a.skip",
+          "text": "Skip to next decision",
+          "ratio": 8.1,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 64,
+        "svgText": 2,
+        "fields": 8,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-live": {
+      "structure": {
+        "title": "Match | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 21,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 57,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 497,
+        "disabledText": 12,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.legality-ok",
+          "text": "Placement satisfies all phase and handedness restr",
+          "ratio": 6.82,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 193,
+        "svgText": 28,
+        "fields": 12,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 50,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 504,
+        "disabledText": 8,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.legality-ok",
+          "text": "Placement satisfies all phase and handedness restr",
+          "ratio": 6.82,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 195,
+        "svgText": 28,
+        "fields": 24,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-complete": {
+      "structure": {
+        "title": "Match | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 27,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 42,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 1467,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small.result-rule",
+          "text": "Game award: the game's own points rule, explained ",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 490,
+        "svgText": 108,
+        "fields": 12,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 56,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 1493,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small.result-rule",
+          "text": "Game award: the game's own points rule, explained ",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 477,
+        "svgText": 108,
+        "fields": 12,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-start": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Start a Career"
+        ],
+        "firstHeading": "h1 Start a Career",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 16,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 40,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "Aster Quay",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 16,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 40,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "Aster Quay",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-clubhouse": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 10,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 20,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 396,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 68,
+        "svgText": 3,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 22,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 396,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 68,
+        "svgText": 3,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-squad": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 4,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 66,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 380,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 5.91,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 69,
+        "svgText": 1,
+        "fields": 23,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.19,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 66,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 380,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 5.91,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 69,
+        "svgText": 1,
+        "fields": 23,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.19,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-office": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 8,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 161,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 512,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 1,
+        "fields": 59,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.19,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 120,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 512,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 1,
+        "fields": 59,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.19,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-season": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 19,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 3,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 15,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 901,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 56,
+        "svgText": 113,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 16,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 901,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 56,
+        "svgText": 113,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-settings": {
+      "structure": {
+        "title": "Career | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 4,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 32,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 44,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 38,
+        "svgText": 1,
+        "fields": 10,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 31,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 44,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 38,
+        "svgText": 1,
+        "fields": 10,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "scenarios": {
+      "structure": {
+        "title": "Scenario challenges | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Scenario challenges"
+        ],
+        "firstHeading": "h1 Scenario challenges",
+        "headingCount": 13,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 13,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 101,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.scenario-difficulty",
+          "text": "Elite",
+          "ratio": 4.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 89,
+        "svgText": 0,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 13,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 101,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.scenario-difficulty",
+          "text": "Elite",
+          "ratio": 4.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 89,
+        "svgText": 0,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "tournaments": {
+      "structure": {
+        "title": "Tournaments | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Tournaments"
+        ],
+        "firstHeading": "h1 Tournaments",
+        "headingCount": 8,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 45,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 86,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 85,
+        "svgText": 17,
+        "fields": 12,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 44,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 86,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 85,
+        "svgText": 17,
+        "fields": 12,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 5.95,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "rain": {
+      "structure": {
+        "title": "Rain and player reviews | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Rain and player reviews"
+        ],
+        "firstHeading": "h1 Rain and player reviews",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 8,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 15,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.muted",
+          "text": "Opt-in exhibitions. With rain, the weather can sto",
+          "ratio": 10.46,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 14,
+        "svgText": 0,
+        "fields": 4,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 7.12,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 8,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 15,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.muted",
+          "text": "Opt-in exhibitions. With rain, the weather can sto",
+          "ratio": 10.46,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 14,
+        "svgText": 0,
+        "fields": 4,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 7.12,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "settings-no-career": {
+      "structure": {
+        "title": "Settings | Lord Cricket XXVI",
+        "lang": "en-AU",
+        "h1": [
+          "Settings"
+        ],
+        "firstHeading": "h1 Settings",
+        "headingCount": 2,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 17,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 22,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.eyebrow",
+          "text": "Lord Cricket XXVI",
+          "ratio": 10.78,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 21,
+        "svgText": 0,
+        "fields": 9,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 7.12,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 17,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 22,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.eyebrow",
+          "text": "Lord Cricket XXVI",
+          "ratio": 10.78,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 21,
+        "svgText": 0,
+        "fields": 9,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 7.12,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "engineering-recovery": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Pass 05",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 5,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 24,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "XXVI",
+          "ratio": 5.2,
+          "need": 3
+        },
+        "failures": [],
+        "overImage": 0,
+        "svgText": 0,
+        "fields": 2,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 4.05,
+        "focusRingOnPage": null
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 4,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 24,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "XXVI",
+          "ratio": 5.2,
+          "need": 3
+        },
+        "failures": [],
+        "overImage": 0,
+        "svgText": 0,
+        "fields": 2,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 4.05,
+        "focusRingOnPage": null
+      }
+    }
+  },
+  "motion": {
+    "match-live, Highlight motion: Reduced motion": [],
+    "match-live, no setting (system no-preference)": [
+      "a.skip: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s",
+      "strong.score: animation fl-score-pulse 0.45s",
+      "section.broadcast-stage: animation fl-fade-in 0.3s",
+      "button.primary: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.advance-strong: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.secondary: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip.active: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s"
+    ],
+    "career-clubhouse, Reduced motion": [],
+    "settings-no-career, Reduced motion": []
+  },
+  "pageErrors": [],
+  "notCaptured": [],
+  "finishedAt": "2026-11-28T14:20:04.946Z"
+}

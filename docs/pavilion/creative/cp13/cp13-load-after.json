@@ -1,0 +1,1045 @@
+{
+  "base": "http://127.0.0.1:4245",
+  "runs": 15,
+  "startedAt": "2026-11-28T14:02:37.042Z",
+  "browser": "153.0.8010.12",
+  "routes": {
+    "title": {
+      "runs": [
+        {
+          "ready": 560,
+          "responseEnd": 9,
+          "domContentLoaded": 303,
+          "load": 303,
+          "fcp": 548,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 611,
+          "responseEnd": 6,
+          "domContentLoaded": 319,
+          "load": 319,
+          "fcp": 552,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 364,
+          "responseEnd": 9,
+          "domContentLoaded": 293,
+          "load": 293,
+          "fcp": 516,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 371,
+          "responseEnd": 8,
+          "domContentLoaded": 269,
+          "load": 269,
+          "fcp": 452,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 478,
+          "responseEnd": 4,
+          "domContentLoaded": 243,
+          "load": 244,
+          "fcp": 468,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 341,
+          "responseEnd": 6,
+          "domContentLoaded": 281,
+          "load": 281,
+          "fcp": 500,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 490,
+          "responseEnd": 5,
+          "domContentLoaded": 303,
+          "load": 303,
+          "fcp": 504,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 483,
+          "responseEnd": 5,
+          "domContentLoaded": 300,
+          "load": 300,
+          "fcp": 476,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 411,
+          "responseEnd": 4,
+          "domContentLoaded": 294,
+          "load": 295,
+          "fcp": 488,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 500,
+          "responseEnd": 15,
+          "domContentLoaded": 292,
+          "load": 292,
+          "fcp": 476,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 393,
+          "responseEnd": 7,
+          "domContentLoaded": 288,
+          "load": 288,
+          "fcp": 452,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 354,
+          "responseEnd": 9,
+          "domContentLoaded": 260,
+          "load": 260,
+          "fcp": 420,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 341,
+          "responseEnd": 5,
+          "domContentLoaded": 273,
+          "load": 273,
+          "fcp": 432,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 586,
+          "responseEnd": 11,
+          "domContentLoaded": 252,
+          "load": 252,
+          "fcp": 404,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        },
+        {
+          "ready": 407,
+          "responseEnd": 4,
+          "domContentLoaded": 261,
+          "load": 261,
+          "fcp": 464,
+          "scriptBytes": 385726,
+          "scriptDecodedBytes": 1528807,
+          "styleBytes": 23051,
+          "allBytes": 725101,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 411,
+        "fcp": 476,
+        "domContentLoaded": 288,
+        "load": 288
+      },
+      "scriptBytes": 385726,
+      "scriptDecodedBytes": 1528807,
+      "styleBytes": 23051,
+      "allBytes": 725101,
+      "scripts": [
+        "main-CQHT8Un1.js",
+        "reviews-BPK-Ri-s.js"
+      ]
+    },
+    "exhibition": {
+      "runs": [
+        {
+          "ready": 731,
+          "responseEnd": 3,
+          "domContentLoaded": 252,
+          "load": 252,
+          "fcp": 388,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 697,
+          "responseEnd": 6,
+          "domContentLoaded": 260,
+          "load": 261,
+          "fcp": 368,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 720,
+          "responseEnd": 10,
+          "domContentLoaded": 286,
+          "load": 287,
+          "fcp": 392,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 703,
+          "responseEnd": 3,
+          "domContentLoaded": 293,
+          "load": 293,
+          "fcp": 380,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 639,
+          "responseEnd": 3,
+          "domContentLoaded": 265,
+          "load": 265,
+          "fcp": 384,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 615,
+          "responseEnd": 3,
+          "domContentLoaded": 252,
+          "load": 252,
+          "fcp": 352,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 682,
+          "responseEnd": 4,
+          "domContentLoaded": 246,
+          "load": 246,
+          "fcp": 368,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 706,
+          "responseEnd": 6,
+          "domContentLoaded": 273,
+          "load": 273,
+          "fcp": 396,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 698,
+          "responseEnd": 7,
+          "domContentLoaded": 249,
+          "load": 249,
+          "fcp": 360,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 656,
+          "responseEnd": 13,
+          "domContentLoaded": 218,
+          "load": 218,
+          "fcp": 312,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 685,
+          "responseEnd": 9,
+          "domContentLoaded": 279,
+          "load": 279,
+          "fcp": 384,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 934,
+          "responseEnd": 6,
+          "domContentLoaded": 241,
+          "load": 241,
+          "fcp": 348,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 648,
+          "responseEnd": 3,
+          "domContentLoaded": 273,
+          "load": 273,
+          "fcp": 408,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 724,
+          "responseEnd": 3,
+          "domContentLoaded": 273,
+          "load": 273,
+          "fcp": 388,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        },
+        {
+          "ready": 695,
+          "responseEnd": 4,
+          "domContentLoaded": 271,
+          "load": 271,
+          "fcp": 396,
+          "scriptBytes": 588135,
+          "scriptDecodedBytes": 2458771,
+          "styleBytes": 23051,
+          "allBytes": 997742,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "match.worker-DVPLz-xu.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 697,
+        "fcp": 384,
+        "domContentLoaded": 265,
+        "load": 265
+      },
+      "scriptBytes": 588135,
+      "scriptDecodedBytes": 2458771,
+      "styleBytes": 23051,
+      "allBytes": 997742,
+      "scripts": [
+        "main-CQHT8Un1.js",
+        "reviews-BPK-Ri-s.js",
+        "match.worker-DVPLz-xu.js"
+      ]
+    },
+    "career": {
+      "runs": [
+        {
+          "ready": 417,
+          "responseEnd": 7,
+          "domContentLoaded": 275,
+          "load": 275,
+          "fcp": 352,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 621885,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 495,
+          "responseEnd": 7,
+          "domContentLoaded": 281,
+          "load": 281,
+          "fcp": 372,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 433,
+          "responseEnd": 8,
+          "domContentLoaded": 297,
+          "load": 297,
+          "fcp": 380,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 1009,
+          "responseEnd": 4,
+          "domContentLoaded": 273,
+          "load": 273,
+          "fcp": 612,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 382,
+          "responseEnd": 7,
+          "domContentLoaded": 226,
+          "load": 226,
+          "fcp": 312,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 621885,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 401,
+          "responseEnd": 4,
+          "domContentLoaded": 263,
+          "load": 263,
+          "fcp": 336,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 450,
+          "responseEnd": 6,
+          "domContentLoaded": 285,
+          "load": 285,
+          "fcp": 384,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 456,
+          "responseEnd": 6,
+          "domContentLoaded": 268,
+          "load": 269,
+          "fcp": 364,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 371,
+          "responseEnd": 3,
+          "domContentLoaded": 230,
+          "load": 230,
+          "fcp": 308,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 621885,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 462,
+          "responseEnd": 15,
+          "domContentLoaded": 254,
+          "load": 254,
+          "fcp": 324,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 512,
+          "responseEnd": 9,
+          "domContentLoaded": 325,
+          "load": 325,
+          "fcp": 428,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 401,
+          "responseEnd": 8,
+          "domContentLoaded": 267,
+          "load": 267,
+          "fcp": 348,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 478,
+          "responseEnd": 5,
+          "domContentLoaded": 248,
+          "load": 248,
+          "fcp": 336,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 583,
+          "responseEnd": 8,
+          "domContentLoaded": 261,
+          "load": 261,
+          "fcp": 344,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        },
+        {
+          "ready": 486,
+          "responseEnd": 3,
+          "domContentLoaded": 282,
+          "load": 282,
+          "fcp": 352,
+          "scriptBytes": 481179,
+          "scriptDecodedBytes": 1887395,
+          "styleBytes": 25764,
+          "allBytes": 869047,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "CareerApp-BqSoq0KW.js",
+            "managed-match-D6ATHXwY.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 456,
+        "fcp": 352,
+        "domContentLoaded": 268,
+        "load": 269
+      },
+      "scriptBytes": 481179,
+      "scriptDecodedBytes": 1887395,
+      "styleBytes": 25764,
+      "allBytes": 621885,
+      "scripts": [
+        "main-CQHT8Un1.js",
+        "reviews-BPK-Ri-s.js",
+        "CareerApp-BqSoq0KW.js",
+        "managed-match-D6ATHXwY.js"
+      ]
+    },
+    "tournaments": {
+      "runs": [
+        {
+          "ready": 408,
+          "responseEnd": 5,
+          "domContentLoaded": 266,
+          "load": 266,
+          "fcp": 316,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 445,
+          "responseEnd": 5,
+          "domContentLoaded": 297,
+          "load": 297,
+          "fcp": 372,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 420,
+          "responseEnd": 3,
+          "domContentLoaded": 225,
+          "load": 226,
+          "fcp": 308,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 436,
+          "responseEnd": 5,
+          "domContentLoaded": 285,
+          "load": 285,
+          "fcp": 356,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 417,
+          "responseEnd": 5,
+          "domContentLoaded": 266,
+          "load": 266,
+          "fcp": 328,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 421,
+          "responseEnd": 4,
+          "domContentLoaded": 291,
+          "load": 291,
+          "fcp": 380,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 423,
+          "responseEnd": 7,
+          "domContentLoaded": 262,
+          "load": 262,
+          "fcp": 332,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 418,
+          "responseEnd": 4,
+          "domContentLoaded": 282,
+          "load": 282,
+          "fcp": 348,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 481,
+          "responseEnd": 3,
+          "domContentLoaded": 268,
+          "load": 268,
+          "fcp": 336,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 391,
+          "responseEnd": 6,
+          "domContentLoaded": 256,
+          "load": 256,
+          "fcp": 308,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 397,
+          "responseEnd": 4,
+          "domContentLoaded": 278,
+          "load": 278,
+          "fcp": 328,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 480,
+          "responseEnd": 3,
+          "domContentLoaded": 275,
+          "load": 275,
+          "fcp": 356,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 425,
+          "responseEnd": 8,
+          "domContentLoaded": 284,
+          "load": 284,
+          "fcp": 360,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 433,
+          "responseEnd": 4,
+          "domContentLoaded": 259,
+          "load": 259,
+          "fcp": 356,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        },
+        {
+          "ready": 421,
+          "responseEnd": 4,
+          "domContentLoaded": 258,
+          "load": 258,
+          "fcp": 336,
+          "scriptBytes": 556380,
+          "scriptDecodedBytes": 2320349,
+          "styleBytes": 23051,
+          "allBytes": 672949,
+          "scripts": [
+            "main-CQHT8Un1.js",
+            "reviews-BPK-Ri-s.js",
+            "tournament.worker-DAXilRvS.js"
+          ]
+        }
+      ],
+      "median": {
+        "ready": 421,
+        "fcp": 336,
+        "domContentLoaded": 268,
+        "load": 268
+      },
+      "scriptBytes": 556380,
+      "scriptDecodedBytes": 2320349,
+      "styleBytes": 23051,
+      "allBytes": 672949,
+      "scripts": [
+        "main-CQHT8Un1.js",
+        "reviews-BPK-Ri-s.js",
+        "tournament.worker-DAXilRvS.js"
+      ]
+    }
+  },
+  "finishedAt": "2026-11-28T14:03:29.083Z"
+}
