@@ -1,0 +1,3119 @@
+{
+  "base": "http://127.0.0.1:4245",
+  "startedAt": "2026-11-28T14:06:05.077Z",
+  "screens": {
+    "title-first-launch": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 2,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 11,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 33,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 20,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 11,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 33,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 20,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "title": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 1,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 9,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 29,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 17,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 9,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 29,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20 · suggested XIs · one click",
+          "ratio": 6.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 17,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "exhibition-setup": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 9,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 64,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 460,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 144,
+        "svgText": 2,
+        "fields": 13,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Format",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Ground",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Your team",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Captain, side 1",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Keeper, side 1",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Opponent",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Captain, side 2",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Keeper, side 2",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 67,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 460,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 144,
+        "svgText": 2,
+        "fields": 13,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Format",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Ground",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Your team",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Captain, side 1",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Keeper, side 1",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Opponent",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Captain, side 2",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Keeper, side 2",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-toss": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 10,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 26,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 118,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "a.skip",
+          "text": "Skip to next decision",
+          "ratio": 8.1,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 64,
+        "svgText": 2,
+        "fields": 8,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 30,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 118,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "a.skip",
+          "text": "Skip to next decision",
+          "ratio": 8.1,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 64,
+        "svgText": 2,
+        "fields": 8,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-live": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 21,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 57,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 496,
+        "disabledText": 12,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.legality-ok",
+          "text": "Placement satisfies all phase and handedness restr",
+          "ratio": 6.82,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 192,
+        "svgText": 28,
+        "fields": 12,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Aggression for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Aggression for Galen Zornden",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 50,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 527,
+        "disabledText": 8,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.legality-ok",
+          "text": "Placement satisfies all phase and handedness restr",
+          "ratio": 6.82,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 204,
+        "svgText": 28,
+        "fields": 24,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Effort",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Line",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Length",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Halen Normere",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Isen Kelholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Nerin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Nave Elmford",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Eren Rookholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Field for Galen Zornden",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Select fielder to reposition",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Select target field position",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "match-complete": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Exhibition match"
+        ],
+        "firstHeading": "h1 Exhibition match",
+        "headingCount": 27,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 1,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 42,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 1506,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small.result-rule",
+          "text": "Game award: the game's own points rule, explained ",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 507,
+        "svgText": 109,
+        "fields": 12,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Innings All inningsInnings 1, Aster Harb",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Batter All battersElio ValethorneEren Ro",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 56,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 1517,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small.result-rule",
+          "text": "Game award: the game's own points rule, explained ",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 468,
+        "svgText": 107,
+        "fields": 12,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Opposition difficulty",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Innings All inningsInnings 1, Copper Val",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Batter All battersElio ValethorneEren Ro",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Text scale",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical briefings",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Tactical captain",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Delegation team Aster HarbourCopper Vale",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-start": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Start a Career"
+        ],
+        "firstHeading": "h1 Start a Career",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 16,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 40,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "Aster Quay",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 16,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 40,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "Aster Quay",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 8,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-clubhouse": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 10,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 20,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 396,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 68,
+        "svgText": 3,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 22,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 396,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "summary",
+          "text": "About these numbers",
+          "ratio": 5.12,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 68,
+        "svgText": 3,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-squad": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 4,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 66,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 380,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 5.91,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 69,
+        "svgText": 1,
+        "fields": 23,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Training for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Caro Harden",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Arven Valebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Halen Normere",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Isen Kelholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Nerin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Zerin Sablebrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Fenn Jorthorne",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Elio Ashbrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Nerin Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Yoran Pellbrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Galen Zornden",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Orin Ashbrook",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Ivor Harden",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Halen Stonebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 1.89,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 66,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 380,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 5.91,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 69,
+        "svgText": 1,
+        "fields": 23,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Training for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Caro Harden",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Arven Valebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Halen Normere",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Isen Kelholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Nerin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Zerin Sablebrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Fenn Jorthorne",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Elio Ashbrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Nerin Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Yoran Pellbrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Training for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Training for Galen Zornden",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Perrin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Nerin Valebridge",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Academy focus for Caelen Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 1.89,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-office": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 8,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 161,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 512,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 1,
+        "fields": 59,
+        "fieldsUnder3": [
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Nerin Orinbridg",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Nerin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Zerin Sablebroo",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Zerin Sablebrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Quill Sablebrid",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Filter free agents by role",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Basten Mercer",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Basten Mercer",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Malik Hawthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Malik Hawthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Darian Whitaker",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Darian Whitaker",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Ulric Northcott",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Ulric Northcott",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Quentin Bannister",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Quentin Bannister",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Nolan Radcliffe",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Nolan Radcliffe",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Tristan Coldwell",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Tristan Coldwell",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Idris Garrison",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Idris Garrison",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Quentin Northcott",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Quentin Northcott",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Basten Yardley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Basten Yardley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Malik Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Malik Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Ferris Zouch",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Ferris Zouch",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Darian Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Darian Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Kieran Kinsley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Kieran Kinsley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Basten Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Basten Eastwood",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Vaughn Aldridge",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Vaughn Aldridge",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Ferris Overton",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Ferris Overton",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Oswin Coldwell",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Oswin Coldwell",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          }
+        ],
+        "fieldBoundaryLowest": 1.89,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 120,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 512,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 39,
+        "svgText": 1,
+        "fields": 59,
+        "fieldsUnder3": [
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Ulen Elmcroft",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Talor Elmholt",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Fenn Glenthorne",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Sela Sablestone",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Nerin Orinbridg",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Nerin Orinbridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Zerin Sablebroo",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Zerin Sablebrook",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Quill Sablebrid",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Quill Sablebridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Nave Elmford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Eren Ashstead",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Eren Rookholt",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Renewal wage ($k/yr) for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Renewal term for Yoran Harridge",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Filter free agents by role",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Ronan Underhill",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Ronan Underhill",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Vaughn Underhill",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Vaughn Underhill",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Malik Coldwell",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Malik Coldwell",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Oswin Prescott",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Oswin Prescott",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Eamon Vance",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Eamon Vance",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Sander Langford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Sander Langford",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Idris Vance",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Idris Vance",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Sander Ingram",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Sander Ingram",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Idris Langford",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Idris Langford",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Gideon Yardley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Gideon Yardley",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Oswin Langford",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Oswin Langford",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Zane Ingram",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Zane Ingram",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Piers Radcliffe",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Piers Radcliffe",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Kieran Thornton",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Kieran Thornton",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Wes Kinsley",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Wes Kinsley",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Eamon Aldridge",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Eamon Aldridge",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Ferris Yardley",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Ferris Yardley",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Offer wage ($k/yr) for Oswin Thornton",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          },
+          {
+            "el": "select",
+            "label": "Offer term for Oswin Thornton",
+            "borderRatio": 1.89,
+            "fillRatio": 1.28
+          }
+        ],
+        "fieldBoundaryLowest": 1.89,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-season": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 19,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 3,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 15,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 901,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 56,
+        "svgText": 113,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 16,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 901,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 56,
+        "svgText": 113,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "career-settings": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "AHAster Harbour"
+        ],
+        "firstHeading": "h1 AHAster Harbour",
+        "headingCount": 4,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 2,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 32,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 44,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 38,
+        "svgText": 1,
+        "fields": 10,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale90%100%115%125%150%",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout densityComfortableCompact",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match sound",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Spoken narration",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Audio captions",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "input",
+            "label": "Copy name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 31,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 44,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.career-nav-label",
+          "text": "Away from the club",
+          "ratio": 7.15,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 38,
+        "svgText": 1,
+        "fields": 10,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale90%100%115%125%150%",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout densityComfortableCompact",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match sound",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Spoken narration",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Audio captions",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "input",
+            "label": "Copy name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "scenarios": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Scenario challenges"
+        ],
+        "firstHeading": "h1 Scenario challenges",
+        "headingCount": 13,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 13,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 101,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.scenario-difficulty",
+          "text": "Elite",
+          "ratio": 4.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 89,
+        "svgText": 0,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 13,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 101,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span.scenario-difficulty",
+          "text": "Elite",
+          "ratio": 4.64,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 89,
+        "svgText": 0,
+        "fields": 0,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": null,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "tournaments": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Tournaments"
+        ],
+        "firstHeading": "h1 Tournaments",
+        "headingCount": 8,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 45,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 86,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 85,
+        "svgText": 17,
+        "fields": 12,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Your team Watch onlyAster HarbourCopper ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyCopper ValeWestmere ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyLarchwoodWestmere Is",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyAster HarbourNorthli",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Structure Round robinDouble round robinR",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Tour name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Touring side",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Host Aster HarbourCopper ValeNorthlight ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Matches 1357",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 44,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 86,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "small",
+          "text": "T20",
+          "ratio": 8.74,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 85,
+        "svgText": 17,
+        "fields": 12,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Your team Watch onlyAster HarbourCopper ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyCopper ValeWestmere ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyLarchwoodWestmere Is",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Your team Watch onlyAster HarbourNorthli",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Structure Round robinDouble round robinR",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Tour name",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "input",
+            "label": "Touring side",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Host Aster HarbourCopper ValeNorthlight ",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          },
+          {
+            "el": "select",
+            "label": "Matches 1357",
+            "borderRatio": 2.16,
+            "fillRatio": 1.12
+          }
+        ],
+        "fieldBoundaryLowest": 2.16,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "rain": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Rain and player reviews"
+        ],
+        "firstHeading": "h1 Rain and player reviews",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 8,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 15,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.muted",
+          "text": "Opt-in exhibitions. With rain, the weather can sto",
+          "ratio": 10.46,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 14,
+        "svgText": 0,
+        "fields": 4,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Your team Aster HarbourCopper ValeNorthl",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Opponent Aster HarbourCopper ValeNorthli",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Ground Aster QuayCopperfieldNorthlight P",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          }
+        ],
+        "fieldBoundaryLowest": 2.59,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 8,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 15,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.muted",
+          "text": "Opt-in exhibitions. With rain, the weather can sto",
+          "ratio": 10.46,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 14,
+        "svgText": 0,
+        "fields": 4,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Format T20One-day",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Your team Aster HarbourCopper ValeNorthl",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Opponent Aster HarbourCopper ValeNorthli",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Ground Aster QuayCopperfieldNorthlight P",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          }
+        ],
+        "fieldBoundaryLowest": 2.59,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "settings-no-career": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Management Career",
+        "lang": "en-AU",
+        "h1": [
+          "Settings"
+        ],
+        "firstHeading": "h1 Settings",
+        "headingCount": 2,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 17,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 22,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.eyebrow",
+          "text": "Lord Cricket XXVI",
+          "ratio": 10.78,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 21,
+        "svgText": 0,
+        "fields": 9,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale90%100%115%125%150%",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout densityComfortableCompact",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match sound",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Spoken narration",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Audio captions",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          }
+        ],
+        "fieldBoundaryLowest": 2.59,
+        "focusRingOnPage": 12.91
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 17,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 22,
+        "disabledText": 0,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "p.eyebrow",
+          "text": "Lord Cricket XXVI",
+          "ratio": 10.78,
+          "need": 4.5
+        },
+        "failures": [],
+        "overImage": 21,
+        "svgText": 0,
+        "fields": 9,
+        "fieldsUnder3": [
+          {
+            "el": "select",
+            "label": "Text scale90%100%115%125%150%",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Layout densityComfortableCompact",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight pacing",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Highlight motion",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match moments",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match commentary",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Match sound",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Spoken narration",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          },
+          {
+            "el": "select",
+            "label": "Audio captions",
+            "borderRatio": 2.59,
+            "fillRatio": 1.07
+          }
+        ],
+        "fieldBoundaryLowest": 2.59,
+        "focusRingOnPage": 12.91
+      }
+    },
+    "engineering-recovery": {
+      "structure": {
+        "title": "Lord Cricket XXVI | Pass 05",
+        "lang": "en-AU",
+        "h1": [
+          "Lord Cricket XXVI"
+        ],
+        "firstHeading": "h1 Lord Cricket XXVI",
+        "headingCount": 3,
+        "headingSkips": [],
+        "mainCount": 1,
+        "navCount": 0,
+        "duplicateIds": [],
+        "imagesWithoutAlt": 0,
+        "controls": 5,
+        "unnamedControls": []
+      },
+      "dark": {
+        "textElements": 24,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "XXVI",
+          "ratio": 5.2,
+          "need": 3
+        },
+        "failures": [],
+        "overImage": 0,
+        "svgText": 0,
+        "fields": 2,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 4.05,
+        "focusRingOnPage": null
+      },
+      "motionWithSystemReduce": [],
+      "focus": {
+        "tabStopsChecked": 4,
+        "withoutFocusIndicator": []
+      },
+      "light": {
+        "textElements": 24,
+        "disabledText": 1,
+        "failing": 0,
+        "failingOnSolid": 0,
+        "lowest": {
+          "el": "span",
+          "text": "XXVI",
+          "ratio": 5.2,
+          "need": 3
+        },
+        "failures": [],
+        "overImage": 0,
+        "svgText": 0,
+        "fields": 2,
+        "fieldsUnder3": [],
+        "fieldBoundaryLowest": 4.05,
+        "focusRingOnPage": null
+      }
+    }
+  },
+  "motion": {
+    "match-live, Highlight motion: Reduced motion": [
+      "a.skip: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s",
+      "strong.score: animation fl-score-pulse 0.45s",
+      "section.broadcast-stage: animation fl-fade-in 0.3s",
+      "button.primary: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.advance-strong: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.secondary: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip.key-moment: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip.active: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s"
+    ],
+    "match-live, no setting (system no-preference)": [
+      "a.skip: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s",
+      "strong.score: animation fl-score-pulse 0.45s",
+      "section.broadcast-stage: animation fl-fade-in 0.3s",
+      "button.primary: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.advance-strong: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button: transition background-color, border-color, transform 0.12s, 0.12s, 0.12s",
+      "button.secondary: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip.key-moment: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button.highlight-chip.active: transition transform, background-color, border-color 0.08s, 0.15s, 0.15s",
+      "button: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s"
+    ],
+    "career-clubhouse, Reduced motion": [
+      "main.career-shell.text-scale-root: animation fl-fade-in 0.3s"
+    ],
+    "settings-no-career, Reduced motion": [
+      "main.career-shell.text-scale-root: animation fl-fade-in 0.3s",
+      "a.button-link: transition background-color, border-color, transform 0.15s, 0.15s, 0.15s"
+    ]
+  },
+  "pageErrors": [],
+  "notCaptured": [],
+  "finishedAt": "2026-11-28T14:08:40.418Z"
+}
