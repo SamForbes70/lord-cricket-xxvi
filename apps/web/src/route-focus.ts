@@ -39,7 +39,7 @@ export function focusScreenHeading(doc: Document = document, attempts = 120): ()
   const step = () => {
     if (!focusIsLost(doc)) return;
     // A match kept for career inspection stays in the page, hidden, so take the first heading that is shown.
-    const heading = [...doc.querySelectorAll<HTMLElement>("main h1[tabindex='-1']")].find((h) => h.getClientRects().length > 0);
+    const heading = Array.from(doc.querySelectorAll<HTMLElement>("main h1[tabindex='-1']")).find((h) => h.getClientRects().length > 0);
     if (heading) {
       heading.focus({ preventScroll: true });
       return;
