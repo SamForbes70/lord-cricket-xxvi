@@ -15,6 +15,7 @@ All `verify` workflow runs listed by the REST API from 10 to 26 November 2026 (3
 | 16 Nov 22:33 (end of run) | `dcc71dd` | 43959691703 / 133623454176 | `tests\ui\match.spec.ts:67` cancellation waits for the current command to commit | Chromium half; artifacts no longer listed | `page.goto: net::ERR_CONNECTION_FAILED at http://127.0.0.1:4180/#exhibition` |
 | 25 Nov 07:11:46 | `b564908` | 45563229102 / 139031701984 | `tests\ui\audio-stage8.spec.ts:3` | test 5 of 228, about 4 minutes into `match-ui` (step started 07:07:27) | console `Failed to load resource: net::ERR_CONNECTION_FAILED` |
 | 26 Nov 04:23:40 | `2c15c95` | 45750418506 / 139676582966 | `tests\ui\pavilion-opposition-watch.spec.ts:4` | test 65 of 234, about 21 minutes into `match-ui` (step started 04:02:25) | `page.goto: net::ERR_CONNECTION_FAILED at http://127.0.0.1:4180/#title` |
+| 28 Nov 14:04:51 | `412f19c` | 46150358986 / 140995434925 | `tests\ui\roster-career.spec.ts:4` | about 28 minutes into `match-ui` (preview server started 13:36:37) | console `Failed to load resource: net::ERR_CONNECTION_FAILED` for `/assets/reviews-Ds4KmCho.js`; the page never rendered and `setInputFiles` on `Roster JSON` timed out |
 
 About three in 380 hosted Windows runs. The run after each one passed. The brief described the 26 November failure as about 1.5 hours into the run; that is when Playwright printed its summary. The failure itself was test 65, 21 minutes in, as `match-ui.json` (`startTime` 04:23:40.863Z, duration 195 ms) and `match-ui.log` in the run's `windows-browser-acceptance` artifact show.
 
@@ -63,6 +64,17 @@ Download the `windows-browser-acceptance` artifact of the failing run and open `
 3. If the summary shows no failure at the failing time, the error arose before any socket was opened, inside Chromium, and the `failingSourceEvents` of the `URL_REQUEST` show where.
 
 Once the error is known, fix that cause in its own pull request and record it here. Do not add retries to hide it.
+
+## Occurrence of 28 November 2026 (after the diagnostics)
+
+Run 46150358986 on `main` at `412f19c` (the merge of #192), job `windows-acceptance (chromium)`: 140 passed, 1 failed. Evidence from the run's `windows-browser-acceptance-chromium` artifact:
+
+- The trace shows one module request, `http://127.0.0.1:4180/assets/reviews-Ds4KmCho.js`, failing with `net::ERR_CONNECTION_FAILED` 14 ms after navigation started (14:04:51 UTC). The app's module graph did not load, so the `Roster JSON` field never appeared.
+- `match-ui-preview-server.jsonl` shows one server start (13:36:37) and no exit; its probe summaries report 159 probes and 0 probe failures up to 14:16:37. The server was alive.
+- `match-ui-chromium-netlog-summary.json` holds two NetLog files, covering 13:50:45 to 13:51:39 and 14:05:05 to 14:17:18. Neither covers 14:04:51, so the operating-system error for this occurrence was **not captured**. Both files record only Chromium's routine UDP probe failures. [Inference] The browser instance that failed either wrote no NetLog the summary could keep, or its file was lost when the worker restarted after the failure; the summary script should be checked for that case before the next occurrence.
+- The same tree passed every job on the pull request head (`cca1858`) and on #193's head (`e6d8c33`), which contains it.
+
+This is the fourth occurrence, all on hosted Windows Chromium. The cause is still not proven. No retry was added.
 
 ## Verification
 
