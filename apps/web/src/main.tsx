@@ -1,5 +1,5 @@
 import { CloseFinish, boundaryCount, requiredRate, isCloseFinish, passageReport, type Passage } from "./match/CloseFinish.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
@@ -46,7 +46,6 @@ import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
 import { readPlayerTeam, TournamentsApp, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/TournamentsApp.js";
 import { tournamentComputerTeam } from "./tournament/tournament-binding.js";
-import { RainApp } from "./rain/RainApp.js";
 import { TeamCrest } from "./world/TeamCrest.js";
 import "./styles.css";
 import "./pavilion.css";
@@ -70,12 +69,11 @@ import { advanceEffectText, bowlerCardLabel } from "./match/broadcast-labels.js"
 import { GuidedCoach } from "./match/GuidedCoach.js";
 import { CrowdAmbience } from "./ui-sound.js";
 import { GUIDED_MATCH_KEY, QUICK_MATCH_KEY, TitleScreen } from "./TitleScreen.js";
-import { CareerApp } from "./career/CareerApp.js";
-import { RosterCareerApp } from "./career/RosterCareerApp.js";
 import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
 import { WorldEditor } from "./world/WorldEditor.js";
 import { offlineUpdateCoordinator } from "./offline-update.js";
+import { focusIsLost, focusScreenHeading, screenTitle } from "./route-focus.js";
 import {
   delegationForTeam,
   redBallProfileForTeam,
@@ -98,6 +96,14 @@ import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel } from "./display-labels.js";
 import { ModeMasthead } from "./ModeMasthead.js";
 import { takeNewMatchRequest } from "./new-match-request.js";
+// CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
+// largest screens the title, exhibition, scenario and tournament routes never draw, and splitting them takes about a
+// quarter off the main script (measured in docs/pavilion/creative/CP13_ACCESSIBILITY_PERFORMANCE.md). Their own
+// stylesheets (the Clubhouse and the settings grid) load with them; the shared career.css stays in the main sheet,
+// at the same place in the cascade, because the scenario and tournament screens import it too.
+const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
+const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
+const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 
 type Body = Request extends infer R
   ? R extends Request
@@ -119,7 +125,9 @@ const DUGOUT_SECTIONS = [
 function jumpToDugout(key: string) {
   const target = document.getElementById(`dugout-${key}`);
   if (!target) return;
-  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // CP13: the match's own Reduced motion setting counts as well as the system's.
+  const reduce = (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    target.closest('.match-shell[data-motion="REDUCED"]') !== null;
   target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   target.focus({ preventScroll: true });
 }
@@ -871,6 +879,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const momentBase = useRef<MomentBaseline | null>(null);
   const momentToken = useRef(0);
   const [shownMoment, setShownMoment] = useState<ShownMoment | null>(null);
+  // CP13: the moment a screen reader hears. The banner is visual and leaves after a few seconds; this line stays in a
+  // polite live region that is always in the page, so each new moment (four, six, wicket, milestones, the result) is
+  // announced once, and a run of balls announces only its most significant moment, as the banner shows.
+  const [momentSpoken, setMomentSpoken] = useState("");
   useEffect(() => {
     if (!view) { momentBase.current = null; setShownMoment(null); return; }
     const base = momentBase.current;
@@ -880,6 +892,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     momentBase.current = momentBaseline(view);
     if (settled.moment && momentsPref !== "off") {
       setShownMoment({ moment: settled.moment, summary: settled.summary, token: ++momentToken.current });
+      setMomentSpoken(`${settled.moment.word}. ${settled.moment.line}`);
       // CP09: the moment's sting, after the ball's own cue. Brief, or Full under reduced motion, is one soft note.
       const reduce = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       const stingMode = momentStingMode(momentsPref, reduce);
@@ -921,6 +934,29 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     return null;
   }
   const aiStepPending = dueAiStep() !== null;
+  // CP13: keyboard focus survives a decision. The decision controls are disabled while a command is applied, and a
+  // browser drops focus from a control that becomes disabled, so after Next delivery or a pick a keyboard player was
+  // sent back to the top of the page (about 65 Tab presses from Next delivery). When the panel settles and focus was
+  // lost from inside it, focus returns to the same control, or to the decision heading if that control has gone. A
+  // phase change still moves focus to the heading first (the effect above), so a new decision is announced.
+  const lastDecisionControl = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      lastDecisionControl.current = target && target.closest("#decision") && target.matches("button, select, input, a[href], summary") ? target : null;
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+  const decisionLocked = busy || aiStepPending;
+  useEffect(() => {
+    if (decisionLocked || !view) return;
+    const last = lastDecisionControl.current;
+    if (!last || !focusIsLost()) return;
+    const usable = last.isConnected && !last.matches(":disabled") && last.getClientRects().length > 0;
+    if (usable) last.focus({ preventScroll: true });
+    else decisionRef.current?.focus({ preventScroll: true });
+  }, [decisionLocked, view]);
   useEffect(() => {
     if (!view || busy || inflight.current || heldPanelClick.current) return;
     const due = dueAiStep();
@@ -1597,6 +1633,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           })()}
           <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
             <BroadcastStage view={view} quiet={momentBatching} />
+            <p className="sr-only" role="status" aria-atomic="true" data-testid="moment-announcer">{momentSpoken}</p>
             {shownMoment && momentsPref !== "off" && (
               <MatchMomentBanner
                 key={shownMoment.token}
@@ -1693,13 +1730,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   {view.phase === "COMPLETE" && view.resultText ? view.resultText : view.nextDecision}
                 </h2>
               </div>
-              <span role="status" className="working">
+              {/* CP13: not a live region. Announcing "Applying…" and "Up to date" on every ball doubled what a screen reader
+                  said per delivery; the panel's aria-busy carries the state and the decision heading or the ball's
+                  caption says what changed. */}
+              <span className="working">
                 {batchState === "stopping" ? "Stopping after this commit…" : busy || aiStepPending ? "Applying…" : "Up to date"}
               </span>
             </div>
             {batchState !== "idle" && <button type="button" disabled={batchState === "stopping"} onClick={stopAdvance}>Stop simulation</button>}
             {keyMoment && !batchState.startsWith("run") && <p role="status" className="key-moment" data-testid="key-moment">Key moment: {keyMoment}</p>}
-            {batchProgress && !(view.phase === "COMPLETE" && view.resultText) && <p role="status">Saved match events {batchProgress.from} to {batchProgress.to}.</p>}
+            {/* CP13: progress during a run is shown, not announced: as a live region it spoke once per saved chunk. */}
+            {batchProgress && !(view.phase === "COMPLETE" && view.resultText) && <p className="batch-progress">Saved match events {batchProgress.from} to {batchProgress.to}.</p>}
             <fieldset disabled={busy || aiStepPending || fatal || persistence?.readOnly}>
               <legend className="sr-only">Match decisions</legend>
               {view.phase === "TOSS" && (
@@ -2341,6 +2382,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         onChangePreferences={setAudioPrefs}
         onUnlockAudio={() => audioManagerRef.current?.unlockFromUserGesture()}
         onUiInteract={(caption) => void audioManagerRef.current?.playUiFeedback(caption)}
+        quiet={momentBatching}
       />
       <section className="panel" aria-label="Match diagnostic export">
         <h2>Match diagnostic</h2>
@@ -2969,6 +3011,13 @@ function RootApp() {
   const [hash, setHash] = useState(window.location.hash || DEFAULT_ROUTE);
   const [retainedMatch, setRetainedMatch] = useState(() => sessionStorage.getItem("lcxxvi-inspecting-match") === "1");
   const [offlineState, setOfflineState] = useState(() => offlineUpdateCoordinator.getState());
+  // CP13: the tab names the screen; after moving to another screen, focus goes to its heading if it was lost.
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    document.title = screenTitle(hash);
+    if (firstRoute.current) { firstRoute.current = false; return undefined; }
+    return focusScreenHeading();
+  }, [hash]);
   useEffect(() => {
     const onHash = () => setHash(window.location.hash || DEFAULT_ROUTE);
     window.addEventListener("hashchange", onHash);
@@ -3007,8 +3056,10 @@ function RootApp() {
     {hash === "#title" && <TitleScreen />}
     {hash === "#scenarios" && <ScenariosApp />}
     {hash === "#tournaments" && <TournamentsApp />}
-    {hash === "#rain" && <RainApp />}
-    {hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain" && (hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />)}
+    <Suspense fallback={null}>
+      {hash === "#rain" && <RainApp />}
+      {hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain" && (hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />)}
+    </Suspense>
   </>;
 }
 

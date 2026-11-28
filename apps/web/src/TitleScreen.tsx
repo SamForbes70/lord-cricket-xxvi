@@ -84,7 +84,7 @@ export function TitleScreen() {
           ))}
         </div>
         <p className="title-eyebrow">Fictional cricket management</p>
-        <h1 className="title-wordmark">
+        <h1 className="title-wordmark" tabIndex={-1}>
           Lord Cricket <span>XXVI</span>
         </h1>
         <p className="title-tagline">Eight clubs, eight grounds, every ball decided by you or your captain.</p>

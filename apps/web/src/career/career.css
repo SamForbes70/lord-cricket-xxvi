@@ -44,7 +44,9 @@
 .sr-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .density-compact .career-panel { padding:11px; }
 .density-compact th, .density-compact td { padding:6px 8px; }
-.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+/* CP13: the screen itself as well as what is in it (the career screen faded in under its own Reduced motion setting). */
+.reduced-motion, .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+.reduced-motion :is(button, .team-card):active { transform:none !important; }
 @media (max-width: 900px) { .team-picker { grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-grid,.career-summary-grid,.stats-grid,.settings-grid { grid-template-columns:1fr; } .career-masthead { align-items:flex-start; } }
 @media (max-width: 620px) { .career-shell { padding:14px; } .team-picker,.save-list { grid-template-columns:1fr; } .career-masthead { flex-direction:column; } .career-nav a { margin-left:0; } }
 
