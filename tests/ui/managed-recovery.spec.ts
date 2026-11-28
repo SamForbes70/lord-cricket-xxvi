@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, firefox, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
+import { chromiumNetLogArgs } from "../../scripts/chromium-netlog-args.mjs";
 
 const BANNER = /this result will return to the management career only after the match is complete/i;
 const COMPLETED = "1/14 managed-team fixtures complete.";
@@ -282,6 +283,9 @@ test("a match survives closing the whole browser with a retained profile", async
     : chromium.launchPersistentContext(profile, {
       baseURL,
       ...(process.env.LCXXVI_CHROMIUM_EXECUTABLE ? { executablePath: process.env.LCXXVI_CHROMIUM_EXECUTABLE } : {}),
+      // Without its own arguments this browser inherits the worker browser's NetLog path and overwrites that log
+      // (docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md). Diagnostics only.
+      args: [...(process.env.LCXXVI_CHROMIUM_EXECUTABLE ? ["--no-sandbox"] : []), ...chromiumNetLogArgs("retained-profile")],
     });
   try {
     const first = await launch();
