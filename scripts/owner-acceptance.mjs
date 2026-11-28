@@ -20,28 +20,30 @@ const steps = [
   // The unit suite runs whole multi-season careers; on hosted Windows it took 533 s on one run and passed 900 s on the
   // next, for the same code. 30 minutes gives the same kind of headroom as match-ui.
   { name: "unit", timeoutMs: 1_800_000, args: ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit.json`], report: "unit.json" },
-  { name: "persistence-m4", args: ["exec", "--", "playwright", "test", "--config=playwright.m4.config.ts", "--reporter=list,json", `--output=${directory}/m4`, "--trace=retain-on-failure"], report: "persistence-m4.json" },
+  // networkDiagnostics on the three browser suites with their own Vite server (port as in each Playwright config): see
+  // docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md. Diagnostics only.
+  { name: "persistence-m4", networkDiagnostics: { port: 4190 }, args: ["exec", "--", "playwright", "test", "--config=playwright.m4.config.ts", "--reporter=list,json", `--output=${directory}/m4`, "--trace=retain-on-failure"], report: "persistence-m4.json" },
   // Hosted Windows runs of the UI suite (89 Chromium + 89 Firefox tests, one worker) took 53 to 73 minutes for the same
   // kind of code on different runner CPUs (EPYC 7763, 9V45, 9V74, Xeon 8370C/8573C), so 75 minutes left no headroom.
   // Raised to 100 minutes by owner direction (20 November 2026: "fix the CI time budget").
   // Raised to 140 minutes by owner direction (24 November 2026): with the Pavilion specs a green run reached test 218 of
   // 228 at the 100-minute limit on a slow runner (run 45408625785).
-  // networkDiagnostics: see docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md. Diagnostics only.
-  { name: "match-ui", timeoutMs: 8_400_000, networkDiagnostics: true, args: ["exec", "--", "playwright", "test", "--config=playwright.ui.config.ts", "--reporter=list,json", `--output=${directory}/ui`, "--trace=retain-on-failure"], report: "match-ui.json" },
-  { name: "career", args: ["exec", "--", "playwright", "test", "--config=playwright.m6g.portable.config.ts", "--reporter=list,json", `--output=${directory}/career`, "--trace=retain-on-failure"], report: "career.json" },
+  { name: "match-ui", timeoutMs: 8_400_000, networkDiagnostics: { port: 4180 }, args: ["exec", "--", "playwright", "test", "--config=playwright.ui.config.ts", "--reporter=list,json", `--output=${directory}/ui`, "--trace=retain-on-failure"], report: "match-ui.json" },
+  { name: "career", networkDiagnostics: { port: 4173 }, args: ["exec", "--", "playwright", "test", "--config=playwright.m6g.portable.config.ts", "--reporter=list,json", `--output=${directory}/career`, "--trace=retain-on-failure"], report: "career.json" },
   { name: "research-browser-build", args: ["exec", "--", "vite", "build", "--config=vite.m7k.config.ts"] },
   { name: "research-browser", args: ["exec", "--", "playwright", "test", "--config=playwright.m7k.config.ts", "--reporter=list,json", `--output=${directory}/research`, "--trace=retain-on-failure"], report: "research-browser.json" },
   { name: "performance-build", args: ["exec", "--", "vite", "build", "--config=vite.acceptance.config.ts"] },
   { name: "performance-observations", args: ["exec", "--", "playwright", "test", "--config=playwright.acceptance.config.ts", "--reporter=list,json", `--output=${directory}/performance`, "--trace=retain-on-failure"], report: "performance-observations.json" },
 ];
 /**
- * Diagnostics for the intermittent hosted Windows net::ERR_CONNECTION_FAILED on the browser suite's preview server
- * (docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md). They record, beside the step's log: the preview
- * server's own log (exit code, output, liveness probes), the operating system's TCP counters before and after, and on
- * Windows a summary of Chromium's NetLog with the operating-system error behind any failed connection. They never change
- * a step's status, and a failure to collect them is recorded rather than thrown.
+ * Diagnostics for the intermittent hosted Windows net::ERR_CONNECTION_FAILED on the browser suites' loopback Vite servers
+ * (docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md). They record, beside the step's log: the server's
+ * own log (exit code, output, liveness probes), the operating system's TCP counters before and after, and on Windows a
+ * summary of Chromium's NetLog with the operating-system error behind any failed connection and which stretches of the
+ * step each browser's log covers. They never change a step's status, and a failure to collect them is recorded rather
+ * than thrown.
  */
-function tcpSnapshot() {
+function tcpSnapshot(port) {
   if (platform() !== "win32") return null;
   const run = (executable, args) => {
     const result = spawnSync(executable, args, { encoding: "utf8", timeout: 60000, maxBuffer: 16000000, windowsHide: true });
@@ -54,29 +56,30 @@ function tcpSnapshot() {
     const parts = line.trim().split(/\s+/);
     if (parts[0] === "TCP" && parts.length >= 4) states[parts[3]] = (states[parts[3]] ?? 0) + 1;
   }
-  const port4180 = connections.stdout.split(/\r?\n/).filter(line => /:4180\s/.test(line)).length;
-  return { atUtc: new Date().toISOString(), tcpStatistics: statistics, connectionStates: states, connectionsOnPort4180: port4180,
+  const onPort = connections.stdout.split(/\r?\n/).filter(line => new RegExp(`:${Number(port)}\\s`).test(line)).length;
+  return { atUtc: new Date().toISOString(), tcpStatistics: statistics, connectionStates: states, port, connectionsOnPort: onPort,
     dynamicPortRange: run("netsh", ["int", "ipv4", "show", "dynamicport", "tcp"]) };
 }
-function startNetworkDiagnostics(name) {
+function startNetworkDiagnostics(name, port) {
   const netLogDirectory = join(process.cwd(), directory, `${name}-netlog`);
   const env = { LCXXVI_PREVIEW_SERVER_LOG: join(process.cwd(), directory, `${name}-preview-server.jsonl`) };
   if (platform() === "win32") { mkdirSync(netLogDirectory, { recursive: true }); env.LCXXVI_CHROMIUM_NETLOG_DIR = netLogDirectory; }
   let before = null, beforeError = null;
-  try { before = tcpSnapshot(); } catch (error) { beforeError = error.message; }
-  return { name, env, netLogDirectory, before, beforeError };
+  try { before = tcpSnapshot(port); } catch (error) { beforeError = error.message; }
+  return { name, port, env, netLogDirectory, before, beforeError, startedAtUtc: new Date().toISOString() };
 }
-async function finishNetworkDiagnostics({ name, env, netLogDirectory, before, beforeError }) {
-  const out = { version: "LC_NETWORK_DIAGNOSTICS_V1", step: name, purpose: "Diagnostic only; see docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md",
+async function finishNetworkDiagnostics({ name, port, env, netLogDirectory, before, beforeError, startedAtUtc }) {
+  const endedAtUtc = new Date().toISOString();
+  const out = { version: "LC_NETWORK_DIAGNOSTICS_V2", step: name, port, startedAtUtc, endedAtUtc, purpose: "Diagnostic only; see docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md",
     previewServerLog: env.LCXXVI_PREVIEW_SERVER_LOG, tcpBefore: before, tcpBeforeError: beforeError, tcpAfter: null, tcpAfterError: null,
     chromiumNetLogSummary: null, chromiumNetLogError: null };
-  try { out.tcpAfter = tcpSnapshot(); } catch (error) { out.tcpAfterError = error.message; }
+  try { out.tcpAfter = tcpSnapshot(port); } catch (error) { out.tcpAfterError = error.message; }
   if (env.LCXXVI_CHROMIUM_NETLOG_DIR) {
     const summaryPath = join(directory, `${name}-chromium-netlog-summary.json`);
     try {
-      const summary = await summariseNetLogDirectory(netLogDirectory, summaryPath);
+      const summary = await summariseNetLogDirectory(netLogDirectory, summaryPath, { windowStartUtc: startedAtUtc, windowEndUtc: endedAtUtc });
       out.chromiumNetLogSummary = summaryPath;
-      console.log(`${name}: Chromium NetLog ${summary.files.length} file(s), ${summary.totalFailures} failed network event(s)`);
+      console.log(`${name}: Chromium NetLog ${summary.files.length} file(s), ${summary.totalFailures} failed network event(s), ${summary.coverage.uncoveredRanges.length} uncovered stretch(es), ${summary.coverage.filesWithOverlappingWriters.length} overwritten file(s)`);
     } catch (error) { out.chromiumNetLogError = error.message; }
   }
   writeFileSync(join(directory, `${name}-network-diagnostics.json`), JSON.stringify(out, null, 2) + "\n");
@@ -103,7 +106,7 @@ if (flags.has("--plan")) {
   for (const step of scopeSteps(steps, scope)) {
     const started = Date.now(), invocation = step.node ? { executable: process.execPath, args: step.args } : npmInvocation(step.args);
     console.log(`${step.name}: running`);
-    const diagnostics = step.networkDiagnostics ? startNetworkDiagnostics(step.name) : null;
+    const diagnostics = step.networkDiagnostics ? startNetworkDiagnostics(step.name, step.networkDiagnostics.port) : null;
     const result = spawnSync(invocation.executable, invocation.args, { encoding: "utf8", timeout: step.timeoutMs ?? 900000, maxBuffer: 64000000,
       env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: join(process.cwd(), directory, step.report ?? "unused.json"),
         LCXXVI_UI_EVIDENCE_DIR: join(process.cwd(), directory, "ui-images"), LCXXVI_ACCEPTANCE_DIR: join(process.cwd(), directory), ...diagnostics?.env } });
