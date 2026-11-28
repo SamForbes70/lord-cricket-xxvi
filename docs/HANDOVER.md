@@ -33,6 +33,8 @@ Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi. Default b
 
 Done: the release is published (19 November); #44, #46 and #47 are closed as superseded (19 November); #92 is closed, its work being on `main` through #93 (20 November). Start new work from `main`. The paused agents are to be ignored (owner direction, 18 November 2026).
 
+**Creative production (Directive 05):** [creative production report](pavilion/creative/CREATIVE_PRODUCTION_REPORT.md), an AI self-score of 58 of 100 against a target of 85, not acceptance; human testing outstanding.
+
 **Biggest risk:** nobody has played this build on the owner's PC. Every measurement is from hosted CI and Linux containers; the Stage 16 playtest, memory budget, screen-reader walkthrough and long-career soak were not run. A short playtest of the release is the most useful next step.
 
 ### Stabilisation history (16 November 2026, kept as written)
