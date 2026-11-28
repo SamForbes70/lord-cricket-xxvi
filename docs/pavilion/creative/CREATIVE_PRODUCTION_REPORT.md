@@ -157,7 +157,7 @@ Ranked by player impact and by how far each holds a category below 70%:
 
 | Check | Command | Revision | Result |
 | --- | --- | --- | --- |
-| Merge with `main` | `git merge-tree --write-tree origin/main HEAD` | recorded in the pull request | recorded in the pull request |
+| Merge with `main` | `git merge-tree --write-tree origin/main HEAD` | `2f5f3a4` (this branch's first commit) on `origin/main` `543ec4a` | PASS (exit 0, tree `0fdeee8`, no conflicts); the commit adding this line is rerun in the pull request |
 | Build, typecheck, tests | | | NOT RUN: this change is documentation only |
 | CI status of each merge | `gh api repos/SamForbes70/lord-cricket-xxvi/commits/<sha>/check-runs` | the sixteen heads and merge commits in the ledger table above | Recorded above |
 
