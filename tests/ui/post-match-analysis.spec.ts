@@ -10,7 +10,7 @@ import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
 const SHOTS = process.env.PMA_SHOTS_DIR;
 test.use({ deviceScaleFactor: 2 });
 
-async function checkPanel(page: Page) {
+async function checkPanel(page: Page, model = "synthetic-alpha-01") {
   const panel = page.getByTestId("post-match-analysis");
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute("data-version", "LC_POST_MATCH_ANALYSIS_V2");
@@ -31,7 +31,10 @@ async function checkPanel(page: Page) {
   // Nothing claims a cause, and the prose has no en or em dashes.
   await expectFactualWording(panel);
   // V2 names the model from the match's own setup, says plainly what the record does not keep, and dates the evidence.
-  await expect(panel.getByTestId("pma-versions-model")).toHaveText("Model: synthetic-alpha-01, as recorded in this match's setup.");
+  await expect(panel.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
+  // Rollout step 2: a quick match records calibrated-t20-03, so the panel says the notes were measured on another model.
+  if (model === "synthetic-alpha-01") await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
+  else await expect(panel.getByTestId("pma-versions-evidence")).toContainText("This match's model is not the one the notes were measured under");
   await expect(panel.getByTestId("pma-versions-captain")).toHaveText(/Computer captain: not recorded\.|no computer captain version applies/);
   await expect(panel.getByTestId("pma-versions-evidence")).toContainText(
     "tactical validation of 27 November 2026, model synthetic-alpha-01 with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3");
@@ -88,7 +91,8 @@ test("an exhibition shows the same analysis and fits a 390 px screen", async ({ 
   await page.getByRole("button", { name: /Quick match/ }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 60_000 });
   await playToTheEnd(page);
-  const panel = await checkPanel(page);
+  // Rollout step 2: a quick match is a standalone T20 exhibition, so it is played on calibrated-t20-03.
+  const panel = await checkPanel(page, "calibrated-t20-03");
   const box = await panel.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);

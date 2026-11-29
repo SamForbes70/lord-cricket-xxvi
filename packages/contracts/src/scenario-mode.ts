@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, FormatSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
+import { CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
 
 /**
  * Stage 12: fictional scenario challenges (docs/ROADMAP_AND_AI_GUIDE.md).
@@ -50,6 +51,21 @@ export const ScenarioChallengeSchema = z.strictObject({
   briefing: z.string().min(1).max(480),
   checkpoint: ScenarioCheckpointSchema,
 });
+
+/**
+ * Rollout step 2 (docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md): a T20 challenge played on a registered
+ * gameplay model other than synthetic-alpha-01. V1's fields, plus `modelId`: the model its checkpoint was produced on and
+ * the match is played on. A V1 challenge means synthetic-alpha-01, as before. Because the challenge hash covers the whole
+ * definition, a V2 challenge never shares personal bests with a V1 challenge of the same id.
+ */
+export const SCENARIO_CHALLENGE_V2_SCHEMA_ID = "LC_SCENARIO_CHALLENGE_V2" as const;
+export const ScenarioChallengeV2Schema = z.strictObject({
+  ...ScenarioChallengeSchema.shape,
+  schemaId: z.literal(SCENARIO_CHALLENGE_V2_SCHEMA_ID),
+  format: z.literal("T20"),
+  modelId: z.enum([CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_03_MODEL_ID]),
+});
+export const AnyScenarioChallengeSchema = z.discriminatedUnion("schemaId", [ScenarioChallengeSchema, ScenarioChallengeV2Schema]);
 
 export const ScenarioOutcomeSchema = z.enum(["COMPLETED", "FAILED"]);
 
@@ -102,7 +118,10 @@ export const ScenarioRecordLedgerSchema = z
 export type ScenarioDifficulty = z.infer<typeof ScenarioDifficultySchema>;
 export type ScenarioObjective = z.infer<typeof ScenarioObjectiveSchema>;
 export type ScenarioCheckpoint = z.infer<typeof ScenarioCheckpointSchema>;
-export type ScenarioChallenge = z.infer<typeof ScenarioChallengeSchema>;
+export type ScenarioChallengeV1 = z.infer<typeof ScenarioChallengeSchema>;
+export type ScenarioChallengeV2 = z.infer<typeof ScenarioChallengeV2Schema>;
+/** Either version. Code that needs the model reads `modelId` on V2; V1 is synthetic-alpha-01. */
+export type ScenarioChallenge = ScenarioChallengeV1 | ScenarioChallengeV2;
 export type ScenarioOutcome = z.infer<typeof ScenarioOutcomeSchema>;
 export type ScenarioPersonalBest = z.infer<typeof ScenarioPersonalBestSchema>;
 export type ScenarioAttempt = z.infer<typeof ScenarioAttemptSchema>;

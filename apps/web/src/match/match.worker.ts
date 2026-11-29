@@ -26,6 +26,8 @@ import { createODIMatchController } from "./controller-odi.js";
 import { createRed5MatchController } from "./controller-red5.js";
 import {
   ARCHIVE_PINS,
+  GAMEPLAY_ARCHIVE_PINS,
+  t20ArchivePinsFor,
   ODI_ARCHIVE_PINS,
   RED5_ARCHIVE_PINS,
   CareerFixtureLaunchSchema,
@@ -39,7 +41,7 @@ import {
   type ScenarioStatus,
   type TournamentBinding,
 } from "./protocol.js";
-import { competitionById, scenarioById } from "@lcxxvi/data";
+import { competitionById, scenarioById, scenarioDefinitions } from "@lcxxvi/data";
 import { emptyScenarioLedger, evaluateScenarioResult, recordScenarioFinish, recordScenarioStart, scenarioAttemptFor } from "@lcxxvi/projections";
 import type { ScenarioRecordLedger } from "@lcxxvi/contracts";
 import { scenarioResultOf, startScenarioOnController } from "./scenario-runtime.js";
@@ -184,6 +186,8 @@ function durableHistoryFromSession(session: AnySession) {
               keeperId: team.keeperId,
             })),
             groundId: session.setup.ground.groundId,
+            // Rollout step 2: a match on a gameplay model was started with that model named.
+            ...(session.setup.versions.model !== ARCHIVE_PINS.model ? { model: session.setup.versions.model } : {}),
           }
         : {
             version: UI_VERSION,
@@ -237,13 +241,24 @@ async function loadScenarioLedger(): Promise<ScenarioRecordLedger> {
     return emptyScenarioLedger();
   }
 }
+/**
+ * Rollout step 2: the exact challenge an attempt was started against, found by its recorded hash among the current and
+ * retired definitions of its id, so a synthetic-alpha-01 attempt started before the calibrated pack still shows its own
+ * briefing. Falls back to the current definition, as before, when no definition matches.
+ */
+async function challengeForAttempt(attempt: { scenarioId: string; challengeSha256: string }) {
+  const candidates = scenarioDefinitions(attempt.scenarioId);
+  for (const candidate of candidates)
+    if ((await sha256Text(canonicalJson(candidate))) === attempt.challengeSha256) return candidate;
+  return candidates[0] ?? null;
+}
 /** The active match's scenario, scoring it once when its managed lineage has just completed. */
 async function scenarioStatusFor(gameId: string | null, phase: string | null): Promise<ScenarioStatus | null> {
   if (!gameId) return null;
   let ledger = await loadScenarioLedger();
   let attempt = scenarioAttemptFor(ledger, gameId);
   if (!attempt) return null;
-  const challenge = scenarioById(attempt.scenarioId);
+  const challenge = await challengeForAttempt(attempt);
   if (!challenge) return null;
   if (attempt.outcome === null && phase === "COMPLETE" && bindableSave(gameId) && !readOnly) {
     const session = controller.snapshot();
@@ -862,7 +877,8 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       if (!loaded) throw new Error("Save not found.");
       const fmt = sessionFormat(loaded.session);
       const delegation = loaded.delegationJournal;
-      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? ODI_ARCHIVE_PINS : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : ARCHIVE_PINS;
+      // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model).
+      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? ODI_ARCHIVE_PINS : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions);
       // Stage 14: a tied exhibition's super overs travel with it (archive V5).
       const superOverRecord = loaded.rosterPack ? null : await repository.loadSuperOverRecord(String((loaded.session as AnySession).setup.gameId));
       const archive = await createPortableArchive(
@@ -889,6 +905,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
     try {
       const imported = await readPortableArchive(request.archive, [
         ARCHIVE_PINS,
+        ...GAMEPLAY_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
         ROSTER_ODI_ARCHIVE_POLICY,
         ROSTER_RED5_ARCHIVE_POLICY,

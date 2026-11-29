@@ -35,6 +35,8 @@ import {
   validateT20Field,
   rehydrateT20Session,
   conditionDeltaFromCompletedT20Session,
+  registeredModel,
+  MODEL_REGISTRY,
 } from "@lcxxvi/simulation";
 import {
   FIELD_REGISTRY,
@@ -356,6 +358,7 @@ export function createMatchController(
         : null;
     return {
       format: "T20",
+      modelId: s.setup.versions.model,
       fatigueBp: { ...c.fatigueBp },
       captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(s.commands, t.teamId, names)])),
       revision: s.revision,
@@ -598,6 +601,10 @@ export function createMatchController(
               request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE")
               ? request.careerFixture
               : null;
+          // Rollout step 2: the gameplay model is for standalone T20 exhibitions only. Careers, imported rosters and
+          // the computer-run paths stay on synthetic-alpha-01 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout").
+          if (request.model && (request.careerFixture || request.rosterPack))
+            throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
           if (request.rosterPack && (request.worldCopy || (request.careerFixture && !careerRosterFixture))) {
             throw new Error("An imported roster cannot replace a career or edited world.");
           }
@@ -626,16 +633,20 @@ export function createMatchController(
             if (!request.careerFixture) displayWorld = rosterPack.world;
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
+          // V1 names synthetic-alpha-01, as before. V2 names the registered gameplay model the request asked for.
+          const gameplay = request.model ? MODEL_REGISTRY[request.model] : null;
+          if (gameplay && (!gameplay.gameplay || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
+            throw new Error("Worker build identity mismatch.");
           const setup = validateT20MatchSetup(
             {
-              setupVersion: "LC_T20_SETUP_V1",
+              setupVersion: gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,
                 format: "T20",
                 worldPackId: FROZEN_WORLD_PINS.worldPackId,
                 rulesId: "LC_T20_01",
-                modelId: "synthetic-alpha-01",
+                modelId: gameplay ? gameplay.modelId : "synthetic-alpha-01",
                 randomId: "SHA256_COUNTER_V1",
                 seed: careerFixture ? careerFixture.matchSeed : privateSeed(),
                 teamIds: request.selections.map((t) => t.teamId),
@@ -650,7 +661,7 @@ export function createMatchController(
               worldFileSha256: FROZEN_WORLD_PINS.worldFileSha256,
               worldCanonicalSha256: PINS.worldHash,
               rulesHash: PINS.rulesHash,
-              modelHash: MODEL_PACK_SHA256,
+              modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
             },
@@ -658,7 +669,9 @@ export function createMatchController(
             manifest,
           );
           const draft = createT20Session(setup);
-          for (const [key, value] of Object.entries(PINS))
+          // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
+          const expected = gameplay ? { ...PINS, modelHash: gameplay.modelHash } : PINS;
+          for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
                 key as keyof typeof draft.executionManifest

@@ -32,6 +32,7 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
 } from "@lcxxvi/contracts";
+import { GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY } from "@lcxxvi/simulation";
 
 export const UI_VERSION = "LC_T20_UI_V2" as const;
 // Shared build identity. No seed, setup object, random service or private diagnostics cross this boundary.
@@ -77,6 +78,24 @@ export const ARCHIVE_PINS = Object.freeze({
   rulesHash: PINS.rulesHash,
   worldHash: PINS.worldHash,
 });
+/**
+ * Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md): the pins of a standalone T20 match that recorded a registered
+ * gameplay model other than synthetic-alpha-01. Only the model and its hash differ from ARCHIVE_PINS. An export of such
+ * a match is written as LC_ARCHIVE_V6_GAMEPLAY_MODEL and never under ARCHIVE_PINS (docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md).
+ */
+export type T20ArchivePinSet = Readonly<{ [K in keyof typeof ARCHIVE_PINS]: string }>;
+export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
+  Object.values(MODEL_REGISTRY)
+    .filter((entry) => entry.gameplay && entry.modelId !== ARCHIVE_PINS.model)
+    .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
+);
+/** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
+export function t20ArchivePinsFor(versions: { model: string; modelHash: string }): T20ArchivePinSet {
+  if (versions.model === ARCHIVE_PINS.model && versions.modelHash === ARCHIVE_PINS.modelHash) return ARCHIVE_PINS;
+  const pins = GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
+  return pins;
+}
 export const ODI_ARCHIVE_PINS = Object.freeze({
   engine: ODI_PINS.engine,
   eventChain: ODI_PINS.eventChain,
@@ -134,6 +153,12 @@ export const RequestSchema = z.discriminatedUnion("type", [
     careerFixture: CareerFixtureLaunchSchema.nullable().optional(),
     worldCopy: NewGameWorldCopySchema.nullable().optional(),
     rosterPack: StagedRosterPackSchema.nullable().optional(),
+    /**
+     * Rollout step 2: a standalone T20 exhibition (quick, guided or custom match, or a T20 scenario challenge) names
+     * the gameplay model here and is set up through an LC_T20_SETUP_V2 request. Absent means synthetic-alpha-01
+     * (LC_T20_SETUP_V1), as before. Refused with a career fixture, an imported roster or another format.
+     */
+    model: z.literal(GAMEPLAY_T20_MODEL_ID).optional(),
   }),
   z.strictObject({
     ...base,
@@ -256,6 +281,8 @@ export type Catalog = {
 };
 export type Candidate = { id: string; name: string; reason: string; batting?: { power:number; rotation:number; defence:number }; recommended?: true };
 export type View = {
+  /** The model the match's own setup records (`versions.model`). Display only. */
+  modelId?: string;
   captainNotes?: Record<string, string>;
   fatigueBp?: Record<string,number>;
   format: "T20" | "ODI" | "RED_BALL";

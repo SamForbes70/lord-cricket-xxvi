@@ -1,10 +1,19 @@
-import { canonicalJson } from "@lcxxvi/contracts";
+import { canonicalJson, PROBABILITY_MODEL_ID } from "@lcxxvi/contracts";
 import type { T20Session, ODISession, Red5Session } from "@lcxxvi/simulation";
 import type { Request } from "./protocol.js";
 
 type Session = T20Session | ODISession | Red5Session;
 export type DiagnosticFailure = { requestType: string; sequence: number | null; invariantCode: string | null; command: Extract<Request, { type: "COMMAND" }>["command"] | null };
-export type DiagnosticPreview = { format: string | null; eventCount: number; revision: number | null; byteCount: number; sha256: string; failure: { requestType: string; sequence: number | null; invariantCode: string | null } | null; includesSeed: boolean; engine: string | null; rulesHash: string | null; modelHash: string | null };
+export type DiagnosticPreview = { format: string | null; eventCount: number; revision: number | null; byteCount: number; sha256: string; failure: { requestType: string; sequence: number | null; invariantCode: string | null } | null; includesSeed: boolean; engine: string | null; rulesHash: string | null; modelHash: string | null;
+  /** The file's version and the model the match records (rollout step 2). Absent in previews made before it. */
+  fileVersion?: "LC_MATCH_DIAGNOSTIC_V1" | "LC_MATCH_DIAGNOSTIC_V2"; model?: string | null };
+/** V1, unchanged, for every match on synthetic-alpha-01 and for no match at all. */
+export const DIAGNOSTIC_VERSION = "LC_MATCH_DIAGNOSTIC_V1" as const;
+/**
+ * Rollout step 2 (docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md): a match on another gameplay model. V1 states
+ * `modelStatus: "SYNTHETIC_ALPHA"`, which would be untrue here, so V2 drops it and names the match's own model instead.
+ */
+export const GAMEPLAY_DIAGNOSTIC_VERSION = "LC_MATCH_DIAGNOSTIC_V2" as const;
 
 /**
  * The seed makes every future draw of an unfinished match replayable, so it is included only when the
@@ -12,11 +21,16 @@ export type DiagnosticPreview = { format: string | null; eventCount: number; rev
  */
 export async function createDiagnostic(session: Session | null, failure: DiagnosticFailure | null, includeSeed = false): Promise<{ preview: DiagnosticPreview; bytes: Uint8Array }> {
   const seed = session && (includeSeed || session.core?.phase === "COMPLETE") ? session.setup.seed : null;
-  const report = { version: "LC_MATCH_DIAGNOSTIC_V1", modelStatus: "SYNTHETIC_ALPHA", format: session?.setup.format ?? null,
+  const model = session?.setup.versions.model ?? null;
+  const gameplay = model !== null && model !== PROBABILITY_MODEL_ID;
+  const body = { format: session?.setup.format ?? null,
     gameId: session?.setup.gameId ?? null, matchId: session?.setup.matchId ?? null,
     seed, revision: session?.revision ?? null,
     manifest: session?.executionManifest ?? null, lastEventHash: session?.lastEventHash ?? null,
     failure, events: session?.events ?? [] };
+  const report = gameplay
+    ? { version: GAMEPLAY_DIAGNOSTIC_VERSION, model, ...body }
+    : { version: DIAGNOSTIC_VERSION, modelStatus: "SYNTHETIC_ALPHA", ...body };
   const bytes = new TextEncoder().encode(canonicalJson(report));
   if (bytes.length > 20 * 1024 * 1024) throw new Error("Diagnostic exceeds the 20 MiB export limit.");
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -24,5 +38,6 @@ export async function createDiagnostic(session: Session | null, failure: Diagnos
   return { bytes, preview: { format: report.format, eventCount: report.events.length, revision: report.revision,
     byteCount: bytes.length, sha256, includesSeed: report.seed !== null,
     engine: report.manifest?.engine ?? null, rulesHash: report.manifest?.rulesHash ?? null, modelHash: report.manifest?.modelHash ?? null,
+    fileVersion: report.version, model,
     failure: failure ? { requestType: failure.requestType, sequence: failure.sequence, invariantCode: failure.invariantCode } : null } };
 }

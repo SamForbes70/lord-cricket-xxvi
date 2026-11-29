@@ -1,4 +1,5 @@
 import type { View } from "./protocol.js";
+import { matchEngineLabel } from "./model-label.js";
 
 type Cell = string | number | null | undefined;
 export type ScorecardRow = readonly [string, string, string, string, string, string, string];
@@ -8,7 +9,8 @@ export function scorecardRows(view: View): ScorecardRow[] {
   const name = (id: string) => view.names[id] ?? view.teams.find(team => team.id === id)?.name ?? id;
   const rules = view.format === "T20" ? "LC_T20_01" : view.format === "ODI" ? "LC_ODI_01" : "LC_RED5_01";
   const rows: ScorecardRow[] = [
-    ["Match", "Format", view.format, "Rules", rules, "Model", "synthetic-alpha-01 (SYNTHETIC_ALPHA)"],
+    // The model the match's own setup records. A synthetic-alpha-01 match keeps its original wording.
+    ["Match", "Format", view.format, "Rules", rules, "Model", !view.modelId || view.modelId === "synthetic-alpha-01" ? "synthetic-alpha-01 (SYNTHETIC_ALPHA)" : matchEngineLabel(view.modelId)],
     ["Match", "Ground", view.ground, "Result", view.resultText ?? "Unavailable", "Match ID", view.scorecard.matchId],
   ];
   view.scorecard.innings.forEach((innings, index) => {

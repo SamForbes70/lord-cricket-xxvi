@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ScenarioChallengeSchema,
+  AnyScenarioChallengeSchema,
+  SCENARIO_CHALLENGE_V2_SCHEMA_ID,
   ScenarioRecordLedgerSchema,
   WorldPackSchema,
   canonicalJson,
   type ScenarioChallenge,
 } from "@lcxxvi/contracts";
-import { SCENARIO_PACK, scenarioById } from "@lcxxvi/data";
+import { RETIRED_SCENARIO_PACK, SCENARIO_PACK, scenarioById, scenarioDefinitions } from "@lcxxvi/data";
 import {
   MAX_SCENARIO_ATTEMPTS,
   emptyScenarioLedger,
@@ -22,6 +23,7 @@ import {
   executeRed5Command,
   executeT20Command,
   fixtureAutopilotStep,
+  GAMEPLAY_T20_MODEL_ID,
   odiFixtureAutopilotStep,
   red5FixtureAutopilotStep,
 } from "@lcxxvi/simulation";
@@ -71,7 +73,8 @@ describe("Stage 12 curated scenario pack", () => {
     const teams = new Set(world.teams.map((t) => t.teamId));
     const grounds = new Set(world.grounds.map((g) => g.groundId));
     for (const challenge of SCENARIO_PACK) {
-      expect(ScenarioChallengeSchema.parse(challenge)).toEqual(challenge);
+      // Rollout step 2: either version (V2 adds the gameplay model the challenge is played on).
+      expect(AnyScenarioChallengeSchema.parse(challenge)).toEqual(challenge);
       expect(challenge.sourceType).toBe("FICTIONAL_CURATED");
       expect(challenge.teamIds[0]).not.toBe(challenge.teamIds[1]);
       for (const teamId of challenge.teamIds) expect(teams.has(teamId)).toBe(true);
@@ -92,7 +95,29 @@ describe("Stage 12 curated scenario pack", () => {
       const session = ctl.snapshot()!;
       // Nothing was staged by hand: the checkpoint session is a plain engine session the controller accepted on restore.
       expect(session.setup.seed).toBe(challenge.seed);
+      // Rollout step 2: a V2 challenge is played on the gameplay model it names; every other one on synthetic-alpha-01.
+      expect(session.setup.versions.model, challenge.scenarioId).toBe(challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID ? challenge.modelId : "synthetic-alpha-01");
       expect(session.commands.every((c) => c.actorId === "SYSTEM" || c.actorId.startsWith("AI:"))).toBe(true);
+    }
+  }, 120_000);
+
+  it("rollout step 2: the four non-tie T20 challenges are V2 on calibrated-t20-03; their V1 definitions stay resolvable", () => {
+    const v2 = SCENARIO_PACK.filter((s) => s.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID);
+    expect(v2.map((s) => s.scenarioId)).toEqual(["t20-death-overs-chase", "t20-tail-end-chase", "t20-defend-55", "t20-defend-19"]);
+    for (const challenge of v2) expect("modelId" in challenge && challenge.modelId).toBe(GAMEPLAY_T20_MODEL_ID);
+    // The tied T20 challenges go to a super over, which plays synthetic-alpha-01 only, so they stay V1.
+    expect(scenarioById("t20-super-over-decider")?.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
+    expect(scenarioById("t20-six-to-defend")?.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
+    expect(RETIRED_SCENARIO_PACK.map((s) => s.scenarioId)).toEqual(v2.map((s) => s.scenarioId));
+    for (const retired of RETIRED_SCENARIO_PACK) {
+      expect(retired.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
+      // The offered definition comes first; the retired one still starts exactly where it always did, on synthetic-alpha-01.
+      expect(scenarioDefinitions(retired.scenarioId)).toEqual([scenarioById(retired.scenarioId), retired]);
+      const ctl = controllerFor(retired);
+      const response = startScenarioOnController(ctl, retired, "ui-1");
+      expect(response.error).toBeNull();
+      expect(response.revision).toBe(retired.checkpoint.revision);
+      expect(ctl.snapshot()!.setup.versions.model).toBe("synthetic-alpha-01");
     }
   }, 120_000);
 
