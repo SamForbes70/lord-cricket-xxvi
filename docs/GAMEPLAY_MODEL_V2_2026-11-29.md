@@ -11,6 +11,7 @@ On 29 November 2026 the owner instructed: "switch on the calibrated model for ne
 - A new persisted version identifier, `LC_T20_SETUP_V2` (`T20MatchSetupRequestV2Schema`, `AnyT20MatchSetupRequestSchema` in `packages/contracts/src/world.ts`). Its shape is V1's. A V2 request names a registered gameplay model in `setup.modelId` and `modelHash`.
 - `validateT20MatchSetup` accepts V1 and V2. V1 behaves exactly as before (synthetic-alpha-01, checked against the world manifest). V2 looks the model up in the registry and requires `gameplay: true` and a model other than synthetic-alpha-01.
 - `MODEL_REGISTRY["calibrated-t20-01"].gameplay` is now `true`. `GAMEPLAY_T20_MODEL_ID` and `GAMEPLAY_T20_MODEL_HASH` name the model that new T20 games use. `calibrated-t20-02` stays research only.
+- Update, C7 (aggression balance, `docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md`): `GAMEPLAY_T20_MODEL_ID` and `GAMEPLAY_T20_MODEL_HASH` now name `calibrated-t20-03`, which is `calibrated-t20-01` with one added delivery term so that permanent maximum aggression loses. `calibrated-t20-01` stays a registered gameplay model, unchanged.
 - `rehydrateT20Session` rebuilds a V1 request for a save that records synthetic-alpha-01 and a V2 request for a save that records a gameplay model.
 - Tests: `tests/unit/t20-gameplay-model-v2.test.ts` (new). Two Stage C registry tests were updated because they asserted the old decision.
 - Two generated schemas added: `AnyT20MatchSetupRequestSchema.json`, `T20MatchSetupRequestV2Schema.json`.
@@ -38,7 +39,8 @@ From `docs/pavilion/BATTING_POLICY_V3.md` section 5 and the captain V6 records:
 - Correction (29 November 2026): an earlier version of this page said that slog-always wins 92.4% against the calibrated model's default. That misread the table. In `docs/pavilion/BATTING_POLICY_V3.md` section 5 (tactical validation, `calibrated-t20-01`, captain V6, 200 matches each), every percentage is the **good side's** (the captain's) share of decided matches:
   - "Aggression 0 every ball" (blocking): the captain wins 92.4% (87.8 to 95.3). Blocking loses heavily, which is the right direction.
   - "Aggression 4 every ball" (slogging every ball): the captain wins only 45.4% (38.6 to 52.4), with a run difference of -1.9 (-7.4 to 3.6) an innings. The interval includes 50%, so permanent maximum aggression is not shown to be worse than the captain.
-  - So slog-always is not a dominant strategy, but it has no measurable cost against sensible captaincy, which real T20 says it should. That is the defect to close before the model is a good game. The follow-up is `docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md` (model `calibrated-t20-03`).
+  - So at 200 matches slog-always has no measurable cost against sensible captaincy, where real T20 says it should lose. At 1,000 matches (`docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md` section 5b) it is worse than that: the captain wins only 43.5% (40.4 to 46.6), so on `calibrated-t20-01` permanent maximum aggression measurably beats the captain.
+  - The fix is `calibrated-t20-03` (C7, same record), under which the captain wins 57.8% (50.7 to 64.6) at 200 matches and 54.3% (51.2 to 57.4) at 1,000.
 
 ## Rollout
 
