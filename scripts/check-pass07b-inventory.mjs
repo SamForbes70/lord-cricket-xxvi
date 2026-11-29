@@ -14,7 +14,8 @@ const historical=JSON.parse(readFileSync(historicalPath,"utf8"));
 const inventory=JSON.parse(readFileSync("tests/fixtures/t20/current-inventory.json","utf8"));
 // Pass 07A entries whose bytes have changed since: the lockfile (dependency updates) and five in-memory
 // request schemas widened by Stage C (pull request #143, merged as 899f911) to accept calibrated-t20-01, and again by
-// C6 (pull request #174, merged as 976ee76) to accept calibrated-t20-02.
+// C6 (pull request #174, merged as 976ee76) to accept calibrated-t20-02, and by C7 (aggression balance) to accept
+// calibrated-t20-03.
 const SUPERSEDED_07A=new Set(["package-lock.json",...["GenerateDeliveryRequestSchema","NormaliseCategoriesRequestSchema",
   "ProbabilityContextSchema","ProbabilityRequestSchema","SampleCategoryRequestSchema"]
   .map(name=>`packages/contracts/schemas/${name}.json`)]);

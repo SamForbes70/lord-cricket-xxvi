@@ -45,7 +45,10 @@ export const CALIBRATED_T20_03_DELIVERY_PACK = deepFreeze({
   },
   /**
    * V4: added to the aerial catch chance (bp, before the clamp to 0 to 10,000) for each aggression level above 3, by
-   * phase. Death overs 0: there calibrated-t20-01's step from 3 to 4 already costs about the real rate.
+   * phase. Powerplay 2,300: interpolated between measured candidates (1,200 and 2,400) so that the powerplay step from
+   * aggression 2 to 4 costs the real fit-period rate of about 0.13 extra wickets per extra run (calibrated-t20-01: 0.067).
+   * Middle and death 0: there calibrated-t20-01's step from 2 to 4 (0.144 and 0.120) already lies within the
+   * real fit-to-selection span (0.126 to 0.155) or its sampling interval.
    */
   catchOpportunityTopAggressionPhaseBp: { T20_EARLY: 2300, T20_MIDDLE: 0, T20_LATE: 0 },
 });

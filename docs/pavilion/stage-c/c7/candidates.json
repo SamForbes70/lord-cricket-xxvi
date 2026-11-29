@@ -1,0 +1,139 @@
+{
+  "version": "LC_STAGE_C_C7_CANDIDATES_V1",
+  "researchOnly": true,
+  "powerplayLevel2": {
+    "runsPerOver": 6.400833333333333,
+    "wicketsPer100": 3.5000000000000004
+  },
+  "powerplayLevel3": {
+    "runsPerOver": 8.439582977268842,
+    "wicketsPer100": 5.605879336865493
+  },
+  "candidates": [
+    {
+      "powerplayBp": 0,
+      "powerplayLevel4": {
+        "runsPerOver": 10.315913094539049,
+        "wicketsPer100": 7.848894108436093,
+        "legalBalls": 5109
+      },
+      "powerplayStep2to4": 0.06664836029440345,
+      "powerplayStep3to4": 0.07172559085180175,
+      "allOut": {
+        "goodWins": 89,
+        "poorWins": 107,
+        "tiesOrNoResult": 4,
+        "goodWinPercentOfDecided": 45.4,
+        "goodWinPercent95": [
+          38.6,
+          52.4
+        ],
+        "meanRunDifference": -1.9,
+        "meanRunDifference95": [
+          -7.4,
+          3.6
+        ]
+      }
+    },
+    {
+      "powerplayBp": 1200,
+      "powerplayLevel4": {
+        "runsPerOver": 10.045311516677156,
+        "wicketsPer100": 9.33501153765471,
+        "legalBalls": 4767
+      },
+      "powerplayStep2to4": 0.09606332502121438,
+      "powerplayStep3to4": 0.1393435606057053,
+      "allOut": {
+        "goodWins": 105,
+        "poorWins": 90,
+        "tiesOrNoResult": 5,
+        "goodWinPercentOfDecided": 53.8,
+        "goodWinPercent95": [
+          46.8,
+          60.7
+        ],
+        "meanRunDifference": 3.9,
+        "meanRunDifference95": [
+          -1.7,
+          9.5
+        ]
+      }
+    },
+    {
+      "powerplayBp": 2300,
+      "powerplayLevel4": {
+        "runsPerOver": 9.777576032682704,
+        "wicketsPer100": 10.758057194734453,
+        "legalBalls": 4406
+      },
+      "powerplayStep2to4": 0.12896553586033543,
+      "powerplayStep3to4": 0.2310405649874757,
+      "allOut": {
+        "goodWins": 111,
+        "poorWins": 81,
+        "tiesOrNoResult": 8,
+        "goodWinPercentOfDecided": 57.8,
+        "goodWinPercent95": [
+          50.7,
+          64.6
+        ],
+        "meanRunDifference": 7.5,
+        "meanRunDifference95": [
+          1.3,
+          13.6
+        ]
+      }
+    },
+    {
+      "powerplayBp": 2400,
+      "powerplayLevel4": {
+        "runsPerOver": 9.742126882701962,
+        "wicketsPer100": 10.93108169785486,
+        "legalBalls": 4382
+      },
+      "powerplayStep2to4": 0.13344080527002553,
+      "powerplayStep3to4": 0.2452985579423662,
+      "allOut": {
+        "goodWins": 112,
+        "poorWins": 80,
+        "tiesOrNoResult": 8,
+        "goodWinPercentOfDecided": 58.3,
+        "goodWinPercent95": [
+          51.3,
+          65.1
+        ],
+        "meanRunDifference": 7.5,
+        "meanRunDifference95": [
+          1.3,
+          13.7
+        ]
+      }
+    },
+    {
+      "powerplayBp": 3600,
+      "powerplayLevel4": {
+        "runsPerOver": 9.45193260654113,
+        "wicketsPer100": 12.51238850346878,
+        "legalBalls": 4036
+      },
+      "powerplayStep2to4": 0.1772290121650523,
+      "powerplayStep3to4": 0.4093354094415737,
+      "allOut": {
+        "goodWins": 124,
+        "poorWins": 66,
+        "tiesOrNoResult": 10,
+        "goodWinPercentOfDecided": 65.3,
+        "goodWinPercent95": [
+          58.3,
+          71.7
+        ],
+        "meanRunDifference": 11.1,
+        "meanRunDifference95": [
+          4.6,
+          17.7
+        ]
+      }
+    }
+  ]
+}

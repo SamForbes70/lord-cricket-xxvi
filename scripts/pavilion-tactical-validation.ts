@@ -12,6 +12,11 @@
  * Deterministic: the same command gives the same output. Read-only: no game file is changed.
  *
  *   node --import tsx scripts/pavilion-tactical-validation.ts [output.json] [experiment ...] [--model=...] [--captain=V4|V5|V6] [--advance=OVER|DELIVERY]
+ *        [--repeats=N] [--first-repeat=F]
+ *
+ * C7 (29 November 2026): `--repeats=N` plays the corpus N times (default 1, the 200-match design), repeat r > 0 with each
+ * seed suffixed `-c1r<r>` as in scripts/stage-c/c1-game-balls.ts; `--first-repeat=F` starts at repeat F (default 0).
+ * With the defaults the output is unchanged; otherwise it also records `repeats` and `firstRepeat`.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { isBowlingCapable, suggestedEleven } from "@lcxxvi/data";
@@ -49,6 +54,11 @@ const ADVANCE = process.argv.find((a) => a.startsWith("--advance="))?.slice(10) 
 if (ADVANCE !== "OVER" && ADVANCE !== "DELIVERY") throw new Error(`unknown advance ${ADVANCE}`);
 const captainAdvice = CAPTAIN === "V4" ? adviseT20CaptainV4 : CAPTAIN === "V5" ? adviseT20CaptainV5 : adviseT20Captain;
 const ARGS = process.argv.filter((a) => !a.startsWith("--"));
+const REPEATS = Number(process.argv.find((a) => a.startsWith("--repeats="))?.slice(10) ?? 1);
+const FIRST_REPEAT = Number(process.argv.find((a) => a.startsWith("--first-repeat="))?.slice(15) ?? 0);
+if (!Number.isInteger(REPEATS) || REPEATS < 1 || !Number.isInteger(FIRST_REPEAT) || FIRST_REPEAT < 0) throw new Error("bad --repeats or --first-repeat");
+const SEEDED_CASES = Array.from({ length: REPEATS }, (_, n) => FIRST_REPEAT + n).flatMap((r) =>
+  (corpus.cases as { seed: string }[]).map((raw) => (r === 0 ? raw : { ...raw, seed: `${raw.seed}-c1r${r}` })));
 const setupFor = (request: unknown) => MODEL !== "synthetic-alpha-01"
   ? validateT20ResearchMatchSetup(request, bytes, manifest, MODEL as (typeof RESEARCH_MODELS)[number])
   : validateT20MatchSetup(request, bytes, manifest);
@@ -183,7 +193,7 @@ function experiment(name: string) {
   let goodWins = 0, poorWins = 0, other = 0;
   const goodRuns: number[] = [], poorRuns: number[] = [], diff: number[] = [];
   const poorCommands: Record<string, number> = {};
-  for (const raw of corpus.cases) {
+  for (const raw of SEEDED_CASES) {
     for (const poorSide of [0, 1]) {
       const request = createT20CorpusRequest(raw, base, world as never) as { selectedTeams: { teamId: string }[] };
       const teams = request.selectedTeams.map((t) => t.teamId);
@@ -225,6 +235,7 @@ const output = {
   model: MODEL,
   captain: CAPTAIN === "V4" ? T20_TACTICAL_CAPTAIN_V4_ID : CAPTAIN === "V5" ? T20_TACTICAL_CAPTAIN_V5_ID : T20_TACTICAL_CAPTAIN_ID,
   advance: ADVANCE,
+  ...(REPEATS !== 1 || FIRST_REPEAT !== 0 ? { repeats: REPEATS, firstRepeat: FIRST_REPEAT } : {}),
   design: "100 frozen corpus seeds, each played twice with the poor management on each side; good = the tactical captain named in `captain`, suggested eleven, engine default field",
   note: "Second-innings runs stop when the target is reached, so the run difference understates the gap in matches the chasing side wins.",
   results,

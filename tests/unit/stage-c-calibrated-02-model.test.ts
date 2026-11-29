@@ -70,7 +70,8 @@ describe("calibrated-t20-02 (C6), research only", () => {
     expect(entry.skillPack).toBe(CALIBRATED_T20_02_PACK);
     expect(entry.deliveryPack).toBe(CALIBRATED_T20_02_DELIVERY_PACK);
     expect(entry.tacticsPack).toBe(CALIBRATED_T20_TACTICS_PACK);
-    expect(Object.values(MODEL_REGISTRY).filter((m) => m.gameplay).map((m) => m.modelId)).toEqual([PROBABILITY_MODEL_ID, "calibrated-t20-01"]);
+    // C7: calibrated-t20-03 is the third gameplay model (docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md).
+    expect(Object.values(MODEL_REGISTRY).filter((m) => m.gameplay).map((m) => m.modelId)).toEqual([PROBABILITY_MODEL_ID, "calibrated-t20-01", "calibrated-t20-03"]);
     expect(sha256Hex(canonicalStateBytes(CALIBRATED_T20_02_PACK))).toBe(CALIBRATED_T20_02_PACK_SHA256);
     expect(sha256Hex(canonicalStateBytes(CALIBRATED_T20_02_DELIVERY_PACK))).toBe(CALIBRATED_T20_02_DELIVERY_PACK_SHA256);
     expect(sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_T20_02_DELIVERY_PACK_SHA256, skillPackSha256: CALIBRATED_T20_02_PACK_SHA256,

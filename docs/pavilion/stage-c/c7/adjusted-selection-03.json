@@ -1,0 +1,86 @@
+{
+ "passes": 5,
+ "sumLogDistance": 0.06335702313558858,
+ "ratios": {
+  "runs.batter": {
+   "game": 1.3567498565164788,
+   "real": 1.428524521708944,
+   "realRange": [
+    1.3920820484469325,
+    1.5368260859501885
+   ],
+   "inRange": false,
+   "logDistance": 0.02570847481891585
+  },
+  "runs.bowler": {
+   "game": 0.7760988200245609,
+   "real": 0.7538592428525241,
+   "realRange": [
+    0.7073653344412093,
+    0.7930968363266353
+   ],
+   "inRange": true,
+   "logDistance": 0.0
+  },
+  "boundary.batter": {
+   "game": 1.650502472187031,
+   "real": 1.752506539089621,
+   "realRange": [
+    1.6795331128515716,
+    1.977578179494779
+   ],
+   "inRange": false,
+   "logDistance": 0.017436075623111107
+  },
+  "boundary.bowler": {
+   "game": 0.6507257013767255,
+   "real": 0.6660451286019957,
+   "realRange": [
+    0.5846458170666619,
+    0.721948913607982
+   ],
+   "inRange": true,
+   "logDistance": 0.0
+  },
+  "nonDot.batter": {
+   "game": 1.2426351330879786,
+   "real": 1.2193426818377118,
+   "realRange": [
+    1.1806948283700744,
+    1.2533354697202548
+   ],
+   "inRange": true,
+   "logDistance": 0.0
+  },
+  "nonDot.bowler": {
+   "game": 0.8477523260338958,
+   "real": 0.8374976688607544,
+   "realRange": [
+    0.8015146066114993,
+    0.8510738348490942
+   ],
+   "inRange": true,
+   "logDistance": 0.0
+  },
+  "dismissal.batter": {
+   "game": 0.7728146875804786,
+   "real": 1.0,
+   "realRange": [
+    0.7885941167789414,
+    1.0
+   ],
+   "inRange": false,
+   "logDistance": 0.02021247269356162
+  },
+  "dismissal.bowler": {
+   "game": 1.1632367104916583,
+   "real": 1.4805517941620834,
+   "realRange": [
+    1.0,
+    1.901637928913588
+   ],
+   "inRange": true,
+   "logDistance": 0.0
+  }
+ }
+}
