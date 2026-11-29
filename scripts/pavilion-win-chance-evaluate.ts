@@ -9,14 +9,28 @@
  * it was worse in both; with V3 (the suggested eleven, Pavilion P04 stage A) it is better in one fold and worse in
  * the other, so the unrecalibrated estimate stays.
  *
- *   node --import tsx scripts/pavilion-win-chance-evaluate.ts [output.json]
+ *   node --import tsx scripts/pavilion-win-chance-evaluate.ts [output.json] [--model=calibrated-t20-03]
+ *
+ * Stage C slice C8 (docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md): `--model=calibrated-t20-03` plays the same
+ * matches on the calibrated gameplay model and scores them against that model's own table
+ * (T20_EXPECTATION_TABLE_CALIBRATED_T20_03); its output also names the model and its hash. Adding
+ * `--table=synthetic` scores the same calibrated chases against the synthetic-alpha-01 table instead, which is what a
+ * calibrated match showed before C8. Without `--model` the script and its output are unchanged.
  *
  * In-model evidence only: it says nothing about real cricket.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { suggestedEleven } from "@lcxxvi/data";
-import { validateT20MatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard } from "@lcxxvi/simulation";
-import { t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE } from "@lcxxvi/projections";
+import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY } from "@lcxxvi/simulation";
+import { t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03 } from "@lcxxvi/projections";
+
+/** C8: the model to evaluate. Default synthetic-alpha-01, exactly as before. */
+const MODEL = process.argv.find((a) => a.startsWith("--model="))?.slice(8) ?? "synthetic-alpha-01";
+if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03") throw new Error(`unknown model ${MODEL}`);
+const CALIBRATED = MODEL === "calibrated-t20-03";
+const TABLE_ARG = process.argv.find((a) => a.startsWith("--table="))?.slice(8);
+if (TABLE_ARG !== undefined && (TABLE_ARG !== "synthetic" || !CALIBRATED)) throw new Error("--table=synthetic needs --model=calibrated-t20-03");
+const TABLE = CALIBRATED && TABLE_ARG !== "synthetic" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_03 : T20_EXPECTATION_TABLE;
 
 const bytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
 const world = JSON.parse(bytes.toString("utf8"));
@@ -36,7 +50,8 @@ const points: { p: number; won: 0 | 1; over: number; fold: 0 | 1 }[] = [];
 let caseIndex = 0;
 let chases = 0, chasesWon = 0;
 for (const raw of corpus.cases) {
-  const setup = validateT20MatchSetup(withSuggestedElevens(createT20CorpusRequest(raw, base, world) as never), bytes, manifest);
+  const request = withSuggestedElevens(createT20CorpusRequest(raw, base, world) as never);
+  const setup = CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
   const game = runFixtureT20(setup);
   const card = projectT20Scorecard(game);
   const target = card.innings[0]!.runs + 1;
@@ -45,7 +60,7 @@ for (const raw of corpus.cases) {
   caseIndex += 1;
   let runs = 0, wickets = 0, legal = 0;
   const record = (over: number) => {
-    const p = t20ChaseWinChanceRaw(target - runs, wickets, legal);
+    const p = t20ChaseWinChanceRaw(target - runs, wickets, legal, TABLE);
     if (p !== null) points.push({ p, won, over, fold: (caseIndex % 2) as 0 | 1 });
   };
   record(0);
@@ -93,8 +108,9 @@ const bands = (pts: typeof points) => [0, 0.1, 0.3, 0.5, 0.7, 0.9].map((lo, i, a
 });
 const result = {
   version: "LC_PAVILION_WIN_CHANCE_EVALUATION_V1",
-  table: T20_EXPECTATION_TABLE.version,
-  corpusSha256: T20_EXPECTATION_TABLE.inputCorpusSha256,
+  table: TABLE.version,
+  ...(CALIBRATED ? { model: MODEL, modelHash: MODEL_REGISTRY["calibrated-t20-03"].modelHash } : {}),
+  corpusSha256: TABLE.inputCorpusSha256,
   chases, chasesWon, points: points.length,
   brier: { raw: +brier((x) => x.p).toFixed(4), baseRate: +brier(() => baseRate).toFixed(4), coinFlip: 0.25 },
   crossValidation: folds,
@@ -103,6 +119,6 @@ const result = {
   calibrationRecalibrated: bands(points.map((x) => ({ ...x, p: sigmoid(shipped.a + shipped.b * logit(x.p)) }))),
   note: "In-model evidence on the 100-match synthetic corpus: predicted at the start of every over of every chase. Not real cricket.",
 };
-const out = process.argv[2];
+const out = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (out) writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
 console.log(JSON.stringify(result, null, 2));

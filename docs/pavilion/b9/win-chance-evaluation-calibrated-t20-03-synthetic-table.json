@@ -1,0 +1,128 @@
+{
+  "version": "LC_PAVILION_WIN_CHANCE_EVALUATION_V1",
+  "table": "LC_T20_EXPECTATION_TABLE_V4",
+  "model": "calibrated-t20-03",
+  "modelHash": "520d635a602fff7ba01eb43469d2dc6d14ef9e455bfde312277ba179bca56ca6",
+  "corpusSha256": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014",
+  "chases": 100,
+  "chasesWon": 51,
+  "points": 1801,
+  "brier": {
+    "raw": 0.1949,
+    "baseRate": 0.251,
+    "coinFlip": 0.25
+  },
+  "crossValidation": [
+    {
+      "heldOutFold": 0,
+      "fit": {
+        "a": 1.6572,
+        "b": 0.881
+      },
+      "raw": 0.238,
+      "recalibrated": 0.1441
+    },
+    {
+      "heldOutFold": 1,
+      "fit": {
+        "a": 151425698.0829,
+        "b": -177544512.5795
+      },
+      "raw": 0.1496,
+      "recalibrated": 0.7224
+    }
+  ],
+  "recalibration": {
+    "a": 850029.0388,
+    "b": -755999.1739
+  },
+  "calibrationRaw": [
+    {
+      "from": 0,
+      "to": 0.1,
+      "points": 1025,
+      "meanPredicted": 0.014,
+      "observedWinRate": 0.174
+    },
+    {
+      "from": 0.1,
+      "to": 0.3,
+      "points": 270,
+      "meanPredicted": 0.194,
+      "observedWinRate": 0.652
+    },
+    {
+      "from": 0.3,
+      "to": 0.5,
+      "points": 143,
+      "meanPredicted": 0.392,
+      "observedWinRate": 0.783
+    },
+    {
+      "from": 0.5,
+      "to": 0.7,
+      "points": 100,
+      "meanPredicted": 0.608,
+      "observedWinRate": 0.92
+    },
+    {
+      "from": 0.7,
+      "to": 0.9,
+      "points": 119,
+      "meanPredicted": 0.806,
+      "observedWinRate": 1
+    },
+    {
+      "from": 0.9,
+      "to": 1,
+      "points": 144,
+      "meanPredicted": 0.965,
+      "observedWinRate": 1
+    }
+  ],
+  "calibrationRecalibrated": [
+    {
+      "from": 0,
+      "to": 0.1,
+      "points": 231,
+      "meanPredicted": 0,
+      "observedWinRate": 1
+    },
+    {
+      "from": 0.1,
+      "to": 0.3,
+      "points": 0,
+      "meanPredicted": null,
+      "observedWinRate": null
+    },
+    {
+      "from": 0.3,
+      "to": 0.5,
+      "points": 0,
+      "meanPredicted": null,
+      "observedWinRate": null
+    },
+    {
+      "from": 0.5,
+      "to": 0.7,
+      "points": 0,
+      "meanPredicted": null,
+      "observedWinRate": null
+    },
+    {
+      "from": 0.7,
+      "to": 0.9,
+      "points": 0,
+      "meanPredicted": null,
+      "observedWinRate": null
+    },
+    {
+      "from": 0.9,
+      "to": 1,
+      "points": 1570,
+      "meanPredicted": 1,
+      "observedWinRate": 0.376
+    }
+  ],
+  "note": "In-model evidence on the 100-match synthetic corpus: predicted at the start of every over of every chase. Not real cricket."
+}

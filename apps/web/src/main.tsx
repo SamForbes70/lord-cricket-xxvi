@@ -5,7 +5,7 @@ import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
-import { matchSituation, oppositionWatch, t20ChaseWinChance } from "@lcxxvi/projections";
+import { matchSituation, oppositionWatch, t20ChaseWinChance, t20ExpectationTableFor } from "@lcxxvi/projections";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { careerIntroFor, requestInspectPlayer } from "./match/career-intro-handoff.js";
 import {
@@ -1248,6 +1248,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         lastWicket: situationLastFall ? { runs: situationLastFall.runs, legalBalls: situationLastFall.legalBalls } : null,
         partnershipKnown: situationFalls !== null && situationFalls.length === i.wickets,
         matchComplete: view.resultText !== null,
+        // C8: the likely total reads the table measured on this match's own model.
+        modelId: view.modelId ?? null,
       })
     : null;
   const chaseRuns = i?.targetToWin == null ? null : Math.max(0, i.targetToWin - i.runs);
@@ -1622,7 +1624,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               uneven in some probability bands, so it is labelled experimental and stays closed until the player opens
               it (no setting is stored). */}
           {view && i && view.format === "T20" && i.targetToWin != null && !view.resultText && (() => {
-            const chance = t20ChaseWinChance(Math.max(0, i.targetToWin - i.runs), i.wickets, i.legalBalls);
+            // C8: the table measured on this match's own model; none is shown for a model without one.
+            const table = t20ExpectationTableFor(view.modelId);
+            const chance = table ? t20ChaseWinChance(Math.max(0, i.targetToWin - i.runs), i.wickets, i.legalBalls, table) : null;
             if (chance === null || chance === 0 || chance === 100) return null;
             return (
               <details className="win-chance" data-testid="win-chance">

@@ -17,21 +17,40 @@ export const MATCH_SITUATION_RULES = {
 } as const;
 
 import { T20_EXPECTATION_TABLE } from "./t20-expectation-table.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03 } from "./t20-expectation-table-calibrated-t20-03.js";
 
 /** Cells with fewer innings than this fall back to every wicket band at that over. */
 const MIN_CELL_INNINGS = 5;
+
+/** A runs-still-to-come table as the generator writes it: rows[over][wicket band]. */
+export interface T20ExpectationTable {
+  readonly version: string;
+  readonly rows: readonly (readonly { readonly n: number; readonly meanX10: number | null; readonly sdX10: number | null }[])[];
+}
+
+/**
+ * Stage C slice C8 (docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md): the table measured on the model a match records.
+ * synthetic-alpha-01, or no model recorded (every match from before rollout step 2), reads T20_EXPECTATION_TABLE
+ * exactly as before; calibrated-t20-03 reads its own table. Any other model has no measured table, so null: the game
+ * then shows no likely total and no win chance rather than another model's.
+ */
+export function t20ExpectationTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
+  if (modelId === undefined || modelId === null || modelId === "synthetic-alpha-01") return T20_EXPECTATION_TABLE;
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
+  return null;
+}
 
 /**
  * Pavilion B7: the likely T20 first-innings total from the game's own model: runs so far plus the mean runs that
  * innings in the model's 100-match corpus went on to add from the same over and wicket band, interpolated within
  * the over and rounded to the nearest 5. Null before the first ball or once ten wickets are down.
  */
-export function likelyT20Total(runs: number, wickets: number, legalBalls: number): number | null {
+export function likelyT20Total(runs: number, wickets: number, legalBalls: number, table: T20ExpectationTable = T20_EXPECTATION_TABLE): number | null {
   if (wickets >= 10 || legalBalls >= 120) return runs;
   const band = wickets >= 6 ? 3 : Math.floor(wickets / 2);
   const remainingAt = (over: number): number | null => {
     if (over >= 20) return 0;
-    const row = T20_EXPECTATION_TABLE.rows[over]!;
+    const row = table.rows[over]!;
     const cell = row[band]!;
     if (cell.n >= MIN_CELL_INNINGS && cell.meanX10 !== null) return cell.meanX10 / 10;
     let n = 0, sumX10 = 0;
@@ -54,11 +73,11 @@ function normalCdf(z: number): number {
 }
 
 /** Mean and spread of the runs still to come from a point in a T20 innings, from the model's own table. */
-function t20RemainingRuns(wickets: number, legalBalls: number): { mean: number; sd: number } | null {
+function t20RemainingRuns(wickets: number, legalBalls: number, table: T20ExpectationTable): { mean: number; sd: number } | null {
   const band = wickets >= 6 ? 3 : Math.floor(wickets / 2);
   const at = (over: number): { mean: number; sd: number } | null => {
     if (over >= 20) return { mean: 0, sd: 0 };
-    const row = T20_EXPECTATION_TABLE.rows[over]!;
+    const row = table.rows[over]!;
     const cell = row[band]!;
     if (cell.n >= MIN_CELL_INNINGS && cell.meanX10 !== null && cell.sdX10 !== null) return { mean: cell.meanX10 / 10, sd: cell.sdX10 / 10 };
     let n = 0, mean = 0, square = 0;
@@ -82,10 +101,10 @@ function t20RemainingRuns(wickets: number, legalBalls: number): { mean: number; 
  * Returns 100 or 0 once the chase is decided, otherwise a multiple of 5 from 5 to 95. Null when the table has too
  * few innings at that point. It describes this synthetic model, not real cricket.
  */
-export function t20ChaseWinChance(runsNeeded: number, wickets: number, legalBalls: number): number | null {
+export function t20ChaseWinChance(runsNeeded: number, wickets: number, legalBalls: number, table: T20ExpectationTable = T20_EXPECTATION_TABLE): number | null {
   if (runsNeeded <= 0) return 100;
   if (wickets >= 10 || legalBalls >= 120) return 0;
-  const raw = t20ChaseWinChanceRaw(runsNeeded, wickets, legalBalls);
+  const raw = t20ChaseWinChanceRaw(runsNeeded, wickets, legalBalls, table);
   if (raw === null) return null;
   // Nearest 5, and never 0 or 100 while the chase is open: on the corpus the estimate is off by up to about 14
   // points in the middle range (docs/pavilion/b9), so more precision would be false.
@@ -93,10 +112,10 @@ export function t20ChaseWinChance(runsNeeded: number, wickets: number, legalBall
 }
 
 /** The unrounded chance as a probability (0 to 1), or null where the table is too thin. Used by the evaluation script. */
-export function t20ChaseWinChanceRaw(runsNeeded: number, wickets: number, legalBalls: number): number | null {
+export function t20ChaseWinChanceRaw(runsNeeded: number, wickets: number, legalBalls: number, table: T20ExpectationTable = T20_EXPECTATION_TABLE): number | null {
   if (runsNeeded <= 0) return 1;
   if (wickets >= 10 || legalBalls >= 120) return 0;
-  const remaining = t20RemainingRuns(wickets, legalBalls);
+  const remaining = t20RemainingRuns(wickets, legalBalls, table);
   if (!remaining) return null;
   // Needing r runs means scoring at least r: the continuity correction takes the half run below.
   return remaining.sd > 0 ? 1 - normalCdf((runsNeeded - 0.5 - remaining.mean) / remaining.sd) : remaining.mean >= runsNeeded ? 1 : 0;
@@ -115,6 +134,11 @@ export interface MatchSituationInput {
   /** True when the fall-of-wickets record accounts for every wicket, so a partnership can be stated honestly. */
   partnershipKnown: boolean;
   matchComplete: boolean;
+  /**
+   * C8: the model the match's own setup records. Absent or null means synthetic-alpha-01 (every match from before
+   * rollout step 2), read exactly as before. A T20 likely total reads that model's table (t20ExpectationTableFor).
+   */
+  modelId?: string | null;
 }
 
 export interface MatchSituation {
@@ -137,6 +161,12 @@ const PRESSURE_LABEL: Record<PressureLevel, string> = { IN_CONTROL: "In control"
 const rate = (x100: number) => (x100 / 100).toFixed(2);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** C8: the T20 likely total from the table of the match's own model, or null when that model has no measured table. */
+function t20LikelyTotalFor(input: MatchSituationInput): number | null {
+  const table = t20ExpectationTableFor(input.modelId);
+  return table ? likelyT20Total(input.runs, input.wickets, input.legalBalls, table) : null;
+}
+
 export function matchSituation(input: MatchSituationInput): MatchSituation | null {
   if (input.format === "RED_BALL" || input.matchComplete) return null;
   const inningsBalls = input.format === "ODI" ? 300 : 120;
@@ -153,7 +183,7 @@ export function matchSituation(input: MatchSituationInput): MatchSituation | nul
   if (input.targetToWin === null) {
     // T20 reads the model's own scoring; a one-day innings still reads the current rate, and says so.
     const projectedTotal = !steady || wicketsInHand === 0 ? null
-      : input.format === "T20" ? likelyT20Total(input.runs, input.wickets, input.legalBalls)
+      : input.format === "T20" ? t20LikelyTotalFor(input)
       : Math.round((input.runs * inningsBalls) / input.legalBalls);
     if (projectedTotal !== null) facts.push(input.format === "T20" ? `Likely total about ${projectedTotal}` : `On course for ${projectedTotal} at this rate`);
     if (partnership && partnership.balls > 0) facts.push(`Partnership ${partnership.runs} from ${plural(partnership.balls, "ball")}`);
