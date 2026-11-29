@@ -1,5 +1,5 @@
 import type { PostMatchAnalysis, PostMatchAnalysisV2, PostMatchDecision, PostMatchMeasuredEffectV2 } from "@lcxxvi/projections";
-import { POST_MATCH_MEASURED_NOTES, POST_MATCH_ANALYSIS_RULES } from "@lcxxvi/projections";
+import { POST_MATCH_MEASURED_NOTES, POST_MATCH_ANALYSIS_RULES, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
 import "./post-match-analysis.css";
 
 const PHASE_LABEL = { POWERPLAY: "Powerplay", MIDDLE: "Middle", DEATH: "Death" } as const;
@@ -219,7 +219,7 @@ export function PostMatchAnalysisPanel({ analysis, focusTeamIds, teamName }: {
         <summary>What is and is not measured</summary>
         <ul>
           <li>
-            The measured notes come from the tactical validation of {analysis.evidence.dateText} (batting policy V3 page): {analysis.evidence.matchesPerExperiment} simulated
+            The measured notes come from the tactical validation of {analysis.evidence.dateText} ({analysis.evidence.model === "synthetic-alpha-01" ? "batting policy V3 page" : "calibrated projections page"}): {analysis.evidence.matchesPerExperiment} simulated
             matches for each experiment under <code>{analysis.evidence.model}</code>, with the computer captain <code>{analysis.evidence.captain}</code> and
             batting policy <code>{analysis.evidence.battingPolicy}</code> making every choice on both sides except the one under test, asked before every ball.
             They are simulated matches, not human play.
@@ -228,11 +228,8 @@ export function PostMatchAnalysisPanel({ analysis, focusTeamIds, teamName }: {
             Each experiment held one poor setting on one side for a whole match or innings. A single change during a match, as listed above, was not measured:
             the notes say what a setting did over whole matches.
           </li>
-          <li>
-            Batting order and the old selection rule showed clear effects on results; the weakest eleven did not show one the measurement could tell apart from none.
-            Blocking every ball showed a clear effect; attacking every ball did not change results measurably.
-          </li>
-          <li>Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect on results, so what followed them is shown as a record only.</li>
+          {/* C8: the findings of the evidence this match's notes quote (synthetic-alpha-01's are the original wording). */}
+          {postMatchEvidenceFindingsV2(analysis.evidence).map((finding) => <li key={finding}>{finding}</li>)}
           <li>Batting intent, the toss and the choice to bat or bowl were not measured.</li>
           <li>
             &quot;What followed&quot; covers the next {POST_MATCH_ANALYSIS_RULES.followLegalBalls / 6} overs of that innings. Picks made by the

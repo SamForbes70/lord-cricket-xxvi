@@ -1,0 +1,317 @@
+{
+  "version": "LC_C8_PROJECTION_COMPARE_V1",
+  "tables": {
+    "synthetic-alpha-01": "LC_T20_EXPECTATION_TABLE_V4",
+    "calibrated-t20-03": "LC_T20_EXPECTATION_TABLE_C03_V1"
+  },
+  "meanFirstInnings": {
+    "synthetic-alpha-01": {
+      "innings": 100,
+      "mean": 106.9,
+      "sd": 21.2,
+      "mean95": [
+        102.7,
+        111.1
+      ]
+    },
+    "calibrated-t20-03": {
+      "innings": 100,
+      "mean": 147,
+      "sd": 30.5,
+      "mean95": [
+        141,
+        153
+      ]
+    }
+  },
+  "likelyTotal": [
+    {
+      "runs": 0,
+      "wickets": 0,
+      "legalBalls": 0,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 105,
+          "cellN": 100,
+          "cellMean": 106.9,
+          "total95": [
+            102.7,
+            111.1
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 145,
+          "cellN": 100,
+          "cellMean": 147,
+          "total95": [
+            141,
+            153
+          ]
+        }
+      }
+    },
+    {
+      "runs": 12,
+      "wickets": 0,
+      "legalBalls": 12,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 110,
+          "cellN": 88,
+          "cellMean": 95.8,
+          "total95": [
+            103.4,
+            112.2
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 145,
+          "cellN": 93,
+          "cellMean": 133.6,
+          "total95": [
+            139.8,
+            151.4
+          ]
+        }
+      }
+    },
+    {
+      "runs": 45,
+      "wickets": 1,
+      "legalBalls": 36,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 115,
+          "cellN": 48,
+          "cellMean": 71,
+          "total95": [
+            111.3,
+            120.7
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 145,
+          "cellN": 65,
+          "cellMean": 101.8,
+          "total95": [
+            141.3,
+            152.3
+          ]
+        }
+      }
+    },
+    {
+      "runs": 80,
+      "wickets": 3,
+      "legalBalls": 60,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 130,
+          "cellN": 46,
+          "cellMean": 51.5,
+          "total95": [
+            126.7,
+            136.3
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 150,
+          "cellN": 45,
+          "cellMean": 70.6,
+          "total95": [
+            145.3,
+            155.9
+          ]
+        }
+      }
+    },
+    {
+      "runs": 115,
+      "wickets": 4,
+      "legalBalls": 90,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 140,
+          "cellN": 38,
+          "cellMean": 26.9,
+          "total95": [
+            138.6,
+            145.2
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 150,
+          "cellN": 23,
+          "cellMean": 35.6,
+          "total95": [
+            146.4,
+            154.8
+          ]
+        }
+      }
+    },
+    {
+      "runs": 140,
+      "wickets": 6,
+      "legalBalls": 108,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "likelyTotal": 150,
+          "cellN": 48,
+          "cellMean": 9.9,
+          "total95": [
+            148.3,
+            151.5
+          ]
+        },
+        "calibrated-t20-03": {
+          "likelyTotal": 150,
+          "cellN": 19,
+          "cellMean": 9.3,
+          "total95": [
+            147.1,
+            151.5
+          ]
+        }
+      }
+    }
+  ],
+  "chaseWinChance": [
+    {
+      "runsNeeded": 107,
+      "wickets": 0,
+      "legalBalls": 0,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 50,
+          "rawPercent": 50.8
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 90,
+          "rawPercent": 90.8
+        }
+      }
+    },
+    {
+      "runsNeeded": 147,
+      "wickets": 0,
+      "legalBalls": 0,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 5,
+          "rawPercent": 3.1
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 50,
+          "rawPercent": 50.7
+        }
+      }
+    },
+    {
+      "runsNeeded": 170,
+      "wickets": 0,
+      "legalBalls": 0,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 5,
+          "rawPercent": 0.2
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 25,
+          "rawPercent": 23
+        }
+      }
+    },
+    {
+      "runsNeeded": 60,
+      "wickets": 1,
+      "legalBalls": 60,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 35,
+          "rawPercent": 35.8
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 90,
+          "rawPercent": 90.8
+        }
+      }
+    },
+    {
+      "runsNeeded": 90,
+      "wickets": 2,
+      "legalBalls": 60,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 5,
+          "rawPercent": 1.1
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 15,
+          "rawPercent": 15
+        }
+      }
+    },
+    {
+      "runsNeeded": 80,
+      "wickets": 3,
+      "legalBalls": 60,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 5,
+          "rawPercent": 4.5
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 30,
+          "rawPercent": 31.2
+        }
+      }
+    },
+    {
+      "runsNeeded": 50,
+      "wickets": 4,
+      "legalBalls": 84,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 5,
+          "rawPercent": 5.3
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 10,
+          "rawPercent": 11.2
+        }
+      }
+    },
+    {
+      "runsNeeded": 30,
+      "wickets": 5,
+      "legalBalls": 96,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 20,
+          "rawPercent": 20.8
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 50,
+          "rawPercent": 50.9
+        }
+      }
+    },
+    {
+      "runsNeeded": 12,
+      "wickets": 7,
+      "legalBalls": 108,
+      "byModel": {
+        "synthetic-alpha-01": {
+          "shownPercent": 40,
+          "rawPercent": 38.6
+        },
+        "calibrated-t20-03": {
+          "shownPercent": 35,
+          "rawPercent": 33
+        }
+      }
+    }
+  ],
+  "note": "Read from the committed tables; no match played. Intervals are for the cell mean at the start of an over (normal approximation); the win chance method gives none. In-model only: not real cricket."
+}

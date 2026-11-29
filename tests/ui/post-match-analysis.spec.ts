@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { POST_MATCH_EVIDENCE_V2, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
 import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
 
 /**
@@ -32,15 +33,19 @@ async function checkPanel(page: Page, model = "synthetic-alpha-01") {
   await expectFactualWording(panel);
   // V2 names the model from the match's own setup, says plainly what the record does not keep, and dates the evidence.
   await expect(panel.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
-  // Rollout step 2: a quick match records calibrated-t20-03, so the panel says the notes were measured on another model.
-  if (model === "synthetic-alpha-01") await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
-  else await expect(panel.getByTestId("pma-versions-evidence")).toContainText("This match's model is not the one the notes were measured under");
+  // Rollout step 2: a quick match records calibrated-t20-03. C8: its notes now come from the tactical validation of that
+  // model, so neither panel says the notes were measured on another model.
+  const evidence = model === "synthetic-alpha-01" ? POST_MATCH_EVIDENCE_V2 : POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
+  expect(evidence.model).toBe(model);
+  await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
   await expect(panel.getByTestId("pma-versions-captain")).toHaveText(/Computer captain: not recorded\.|no computer captain version applies/);
   await expect(panel.getByTestId("pma-versions-evidence")).toContainText(
-    "tactical validation of 27 November 2026, model synthetic-alpha-01 with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3");
+    `tactical validation of ${evidence.dateText}, model ${model} with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3`);
   await panel.getByTestId("pma-footnote").locator("summary").click();
-  await expect(panel.getByText("Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect")).toBeVisible();
-  await expect(panel.getByTestId("pma-footnote")).toContainText("tactical validation of 27 November 2026");
+  if (model === "synthetic-alpha-01")
+    await expect(panel.getByText("Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect")).toBeVisible();
+  for (const finding of postMatchEvidenceFindingsV2(evidence)) await expect(panel.getByTestId("pma-footnote")).toContainText(finding);
+  await expect(panel.getByTestId("pma-footnote")).toContainText(`tactical validation of ${evidence.dateText}`);
   await expect(panel).not.toContainText("25 November 2026");
   return panel;
 }
