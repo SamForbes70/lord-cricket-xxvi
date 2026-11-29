@@ -1,2 +1,4 @@
 # Frozen JSON packs, fixtures and generated schemas require identical bytes on Windows.
 *.json text eol=lf
+# Portable match archives are zip files: never convert their bytes.
+*.lcxxvi binary

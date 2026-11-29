@@ -1,8 +1,8 @@
 {
-  "id": "LC_T20_INVENTORY_REFRESH_2026_11_29_C7",
+  "id": "LC_T20_INVENTORY_REFRESH_2026_11_29_ROLLOUT2",
   "sourceArchiveSha256": "34e5ed0708672ad9fd5ac4b4a85e00afdad94457d673aaa0686cdb3e5c856301",
-  "historicalCommit": "b251b731dd53a615a765c168da22770f2d5bcd15",
-  "inheritedSchemaCount": 411,
+  "historicalCommit": "e76bd6c71708c45ee9ba6f4a0995a1a4329cb56a",
+  "inheritedSchemaCount": 413,
   "artifactHashes": {
     "package-lock.json": "f77a86c0a091cf79cf41003eb24361814615d85bc0a0edbcd702fab3996d2ba7",
     "packages/contracts/schemas/AcademyTrainingFocusSchema.json": "3781bcfcd2b9a54d531d892b67bd692df0698bf21c4ba7211a378096cb70ea2e",
@@ -16,6 +16,7 @@
     "packages/contracts/schemas/AnyLifecycleSeasonStateSchema.json": "c4233b9abe9e880a89993f62449f705d8cc6dc9dea5036bd94f6e232813e9a6c",
     "packages/contracts/schemas/AnyPlayerLifecycleStateCoreSchema.json": "975ffe076fef5077ae39fb4e24dfff5a942955d95c49ae2c91958b4ee541dd01",
     "packages/contracts/schemas/AnyPlayerLifecycleStateSchema.json": "800e18ff7f30be41cca5b1aba13db22c29851e2233d99782559eefe2f88177f6",
+    "packages/contracts/schemas/AnyScenarioChallengeSchema.json": "cd4ab81f270ae712cc4c37939e9a1f15f6b3f9b28073a5d557e20f21dd2daa9e",
     "packages/contracts/schemas/AnyT20MatchSetupRequestSchema.json": "db56292171ecff095cf774d8f07201eb223a32bfba6581ddc42b6898e66e480d",
     "packages/contracts/schemas/AnyT20SeasonStateCoreSchema.json": "eafccc68dbf90aa67a2a20a03dabf57f79ac7f6d4691b4d53b4558b2a7d1c4dc",
     "packages/contracts/schemas/AnyT20SeasonStateSchema.json": "fa0f2118b1386822ac06a53eb7b08562ba89585c113ebb8281e4564d4c0ef8dc",
@@ -309,6 +310,7 @@
     "packages/contracts/schemas/SampleCategoryRequestSchema.json": "ffcd9d842349f845b0bd379579f6992b00da1a78b71a777935c6f46d7a35b15d",
     "packages/contracts/schemas/ScenarioAttemptSchema.json": "6ab64f1e9c60971a08808cb5dcbf6754dca22f6d97ade8f6d56f842010b6959f",
     "packages/contracts/schemas/ScenarioChallengeSchema.json": "44928b11d64cfe047607a98fc1900a66691f4786760715fc02527e3b6ed186d9",
+    "packages/contracts/schemas/ScenarioChallengeV2Schema.json": "d2431ab00aa621dd835db8ae16453417ac90cbdb0fc189a8c9aff991648e6bbe",
     "packages/contracts/schemas/ScenarioCheckpointSchema.json": "7af7b7938da50b2085faed59bdf389f0f3061f31df89cdca59797a5b55a0d5c5",
     "packages/contracts/schemas/ScenarioDifficultySchema.json": "635a803432443da5895a9e036bf61435168500c48b505c5629552238fc3df889",
     "packages/contracts/schemas/ScenarioObjectiveSchema.json": "7d33197d8297c0d5ddc28d46cf654663d61a02a495e2acb9787357254ead53f3",
