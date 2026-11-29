@@ -18,6 +18,7 @@ export const MATCH_SITUATION_RULES = {
 
 import { T20_EXPECTATION_TABLE } from "./t20-expectation-table.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03 } from "./t20-expectation-table-calibrated-t20-03.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN } from "./t20-expectation-table-calibrated-t20-03-captain.js";
 
 /** Cells with fewer innings than this fall back to every wicket band at that over. */
 const MIN_CELL_INNINGS = 5;
@@ -38,6 +39,27 @@ export function t20ExpectationTableFor(modelId: string | null | undefined): T20E
   if (modelId === undefined || modelId === null || modelId === "synthetic-alpha-01") return T20_EXPECTATION_TABLE;
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
   return null;
+}
+
+/**
+ * Stage C slice C8B (docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md, section 10): the table the likely total reads.
+ * A calibrated-t20-03 match reads the table measured with the live computer captain batting
+ * (LC_T20_EXPECTATION_TABLE_C03_CAPTAIN_V1), since the computer side bats under that captain; every other model reads
+ * exactly what t20ExpectationTableFor gives, so synthetic-alpha-01 is unchanged.
+ */
+export function t20LikelyTotalTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN;
+  return t20ExpectationTableFor(modelId);
+}
+
+/**
+ * C8B: the table the experimental chase win chance reads. It stays t20ExpectationTableFor's table for every model,
+ * calibrated-t20-03 included (LC_T20_EXPECTATION_TABLE_C03_V1): on the B9 evaluation the captain-based table scored
+ * worse on the calibrated corpus chases (Brier 0.134 against 0.105) and was not consistently better on chases played by
+ * the live computer captain (0.158 against 0.162 overall, better in one fold and worse in the other); section 10.
+ */
+export function t20WinChanceTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
+  return t20ExpectationTableFor(modelId);
 }
 
 /**
@@ -136,7 +158,7 @@ export interface MatchSituationInput {
   matchComplete: boolean;
   /**
    * C8: the model the match's own setup records. Absent or null means synthetic-alpha-01 (every match from before
-   * rollout step 2), read exactly as before. A T20 likely total reads that model's table (t20ExpectationTableFor).
+   * rollout step 2), read exactly as before. A T20 likely total reads that model's table (t20LikelyTotalTableFor, C8B).
    */
   modelId?: string | null;
 }
@@ -163,7 +185,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** C8: the T20 likely total from the table of the match's own model, or null when that model has no measured table. */
 function t20LikelyTotalFor(input: MatchSituationInput): number | null {
-  const table = t20ExpectationTableFor(input.modelId);
+  const table = t20LikelyTotalTableFor(input.modelId);
   return table ? likelyT20Total(input.runs, input.wickets, input.legalBalls, table) : null;
 }
 

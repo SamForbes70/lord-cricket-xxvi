@@ -34,6 +34,11 @@ test("Stage 12 scenario challenge starts at its checkpoint, plays to a result an
   await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveText("calibrated 2026 (calibrated-t20-03)");
   await expect(page.getByTestId("scenario-engine-odi-cup-final-chase")).toHaveText("synthetic alpha (synthetic-alpha-01)");
   await expect(page.getByTestId("scenario-record-t20-death-overs-chase")).toHaveText("Not attempted yet.");
+  // C8B (ADR 036): the calibrated T20 labels follow the measured win rate; two moved from Hard to Standard.
+  for (const [id, label] of [["t20-death-overs-chase", "Standard"], ["t20-super-over-decider", "Standard"], ["t20-tail-end-chase", "Elite"], ["t20-defend-55", "Standard"], ["t20-defend-19", "Elite"], ["t20-six-to-defend", "Elite"]] as const) {
+    await expect(page.getByTestId(`scenario-${id}`)).toHaveAttribute("data-difficulty", label.toUpperCase());
+    await expect(page.getByTestId(`scenario-${id}`).locator(".scenario-difficulty")).toHaveText(label);
+  }
 
   await page.getByRole("button", { name: "Play Death-overs chase" }).click();
   await expect(page).toHaveURL(/#exhibition$/);

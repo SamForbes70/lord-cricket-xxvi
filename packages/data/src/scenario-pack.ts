@@ -21,6 +21,13 @@ import {
  * so that each situation keeps the original's runs needed, balls left and wickets in hand as closely as the search
  * allowed; their synthetic-alpha-01 definitions are kept in RETIRED_SCENARIO_PACK below.
  *
+ * Difficulty (docs/decisions/ADR-036-SCENARIO-DIFFICULTY-BY-MEASUREMENT.md, Stage C slice C8B): the six calibrated T20
+ * labels follow the measured share of similar matches the player's side wins on calibrated-t20-03
+ * (docs/pavilion/stage-c/c8/scenario-difficulty.json): STANDARD at 50% or more, HARD from 20% to under 50%, ELITE below
+ * 20%. That moved the Death-overs chase and Level at the death from HARD to STANDARD; a label is part of the definition,
+ * so their hashes and personal bests start afresh. The retired synthetic-alpha-01 definitions and the one-day and
+ * red-ball challenges keep their hand-set labels.
+ *
  * Not included: a red-ball "survive day five" challenge. Under the current synthetic model every autopilot five-day match
  * in the seed search finished by day three, so no fixed seed reaches a day-five draw position.
  */
@@ -31,7 +38,8 @@ const SCENARIOS: readonly ScenarioChallenge[] = [
     title: "Death-overs chase",
     format: "T20",
     modelId: CALIBRATED_T20_03_MODEL_ID,
-    difficulty: "HARD",
+    // C8B: measured 65.6% (57.0 to 73.3) for the player's side, so STANDARD by ADR 036 (was HARD by hand).
+    difficulty: "STANDARD",
     sourceType: "FICTIONAL_CURATED",
     seed: "lc-scenario-t20-c03-215",
     matchId: "human-t20",
@@ -179,7 +187,8 @@ const SCENARIOS: readonly ScenarioChallenge[] = [
     title: "Level at the death",
     format: "T20",
     modelId: CALIBRATED_T20_03_MODEL_ID,
-    difficulty: "HARD",
+    // C8B: measured 77.1% (63.5 to 86.7) for the player's side, so STANDARD by ADR 036 (was HARD by hand).
+    difficulty: "STANDARD",
     sourceType: "FICTIONAL_CURATED",
     seed: "lc-tie-c03-1634",
     matchId: "human-t20",

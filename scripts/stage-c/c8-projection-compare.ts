@@ -9,15 +9,23 @@
  * population standard deviation). The win chance method gives no interval. Pure reading of committed tables: no
  * match is played.
  *
- *   node --import tsx scripts/stage-c/c8-projection-compare.ts [output.json]
+ *   node --import tsx scripts/stage-c/c8-projection-compare.ts [output.json] [--captain]
+ *
+ * Stage C slice C8B (same record, section 10): `--captain` adds a third column, "calibrated-t20-03-captain", read from
+ * T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN (first innings under the live computer captain), and names the output
+ * LC_C8B_PROJECTION_COMPARE_V1. Without it the output is unchanged.
  */
 import { writeFileSync } from "node:fs";
 import {
   likelyT20Total, t20ChaseWinChance, t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03,
-  type T20ExpectationTable,
+  T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN, type T20ExpectationTable,
 } from "@lcxxvi/projections";
 
-const TABLES: [string, T20ExpectationTable][] = [["synthetic-alpha-01", T20_EXPECTATION_TABLE], ["calibrated-t20-03", T20_EXPECTATION_TABLE_CALIBRATED_T20_03]];
+const CAPTAIN = process.argv.includes("--captain");
+const TABLES: [string, T20ExpectationTable][] = [
+  ["synthetic-alpha-01", T20_EXPECTATION_TABLE], ["calibrated-t20-03", T20_EXPECTATION_TABLE_CALIBRATED_T20_03],
+  ...(CAPTAIN ? [["calibrated-t20-03-captain", T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN] as [string, T20ExpectationTable]] : []),
+];
 const band = (wickets: number) => (wickets >= 6 ? 3 : Math.floor(wickets / 2));
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -51,13 +59,13 @@ const meanFirstInnings = Object.fromEntries(TABLES.map(([model, table]) => {
   return [model, { innings: c.n, mean: c.meanX10! / 10, sd: c.sdX10! / 10, mean95: [round1(c.meanX10! / 10 - 1.96 * c.sdX10! / 10 / Math.sqrt(c.n)), round1(c.meanX10! / 10 + 1.96 * c.sdX10! / 10 / Math.sqrt(c.n))] }];
 }));
 const result = {
-  version: "LC_C8_PROJECTION_COMPARE_V1",
+  version: CAPTAIN ? "LC_C8B_PROJECTION_COMPARE_V1" : "LC_C8_PROJECTION_COMPARE_V1",
   tables: Object.fromEntries(TABLES.map(([model, table]) => [model, table.version])),
   meanFirstInnings,
   likelyTotal: likely,
   chaseWinChance: chances,
   note: "Read from the committed tables; no match played. Intervals are for the cell mean at the start of an over (normal approximation); the win chance method gives none. In-model only: not real cricket.",
 };
-const out = process.argv[2];
+const out = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (out) writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
 console.log(JSON.stringify(result, null, 2));
