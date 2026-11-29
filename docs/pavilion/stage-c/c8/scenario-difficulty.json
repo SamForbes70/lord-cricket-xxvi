@@ -1,0 +1,467 @@
+{
+  "version": "LC_C8_SCENARIO_DIFFICULTY_V1",
+  "method": "scripts/rollout/scenario-difficulty.ts: seeds lc-c8-difficulty-<n>, both pairings, worker-identical starts, fixture autopilot to the end; a match counts for a challenge when its chase reaches the checkpoint ball with the same side batting, runs needed within 3 and wickets down within 1; player wins outright, 95% Wilson interval. tableChancePercent: the in-model chase win chance at the exact checkpoint from the table of the challenge's model, from the player's side.",
+  "runs": [
+    {
+      "model": "synthetic-alpha-01",
+      "from": 1,
+      "to": 1000,
+      "matches": 2000
+    },
+    {
+      "model": "synthetic-alpha-01",
+      "from": 1001,
+      "to": 2000,
+      "matches": 2000
+    },
+    {
+      "model": "synthetic-alpha-01",
+      "from": 2001,
+      "to": 3000,
+      "matches": 2000
+    },
+    {
+      "model": "synthetic-alpha-01",
+      "from": 3001,
+      "to": 4000,
+      "matches": 2000
+    },
+    {
+      "model": "calibrated-t20-03",
+      "from": 1,
+      "to": 1000,
+      "matches": 2000
+    },
+    {
+      "model": "calibrated-t20-03",
+      "from": 1001,
+      "to": 2000,
+      "matches": 2000
+    },
+    {
+      "model": "calibrated-t20-03",
+      "from": 2001,
+      "to": 3000,
+      "matches": 2000
+    },
+    {
+      "model": "calibrated-t20-03",
+      "from": 3001,
+      "to": 4000,
+      "matches": 2000
+    }
+  ],
+  "byModel": [
+    {
+      "model": "synthetic-alpha-01",
+      "seeds": 4000,
+      "matches": 8000,
+      "challenges": [
+        {
+          "scenarioId": "t20-death-overs-chase",
+          "title": "Death-overs chase",
+          "difficulty": "HARD",
+          "seed": "lc-scenario-t20-2",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 23,
+            "legalBallsLeft": 24,
+            "wicketsDown": 5
+          },
+          "window": {
+            "runsNeeded": [
+              20,
+              26
+            ],
+            "wicketsDown": [
+              4,
+              6
+            ]
+          },
+          "similarMatches": 98,
+          "playerWins": 32,
+          "ties": 8,
+          "playerLosses": 58,
+          "playerWinPercent": 32.7,
+          "playerWinPercent95": [
+            24.2,
+            42.4
+          ],
+          "tableChancePercent": 50,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        },
+        {
+          "scenarioId": "t20-tail-end-chase",
+          "title": "Tail-end chase",
+          "difficulty": "ELITE",
+          "seed": "lc-scenario-t20-12",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 46,
+            "legalBallsLeft": 30,
+            "wicketsDown": 7
+          },
+          "window": {
+            "runsNeeded": [
+              43,
+              49
+            ],
+            "wicketsDown": [
+              6,
+              8
+            ]
+          },
+          "similarMatches": 74,
+          "playerWins": 2,
+          "ties": 3,
+          "playerLosses": 69,
+          "playerWinPercent": 2.7,
+          "playerWinPercent95": [
+            0.7,
+            9.3
+          ],
+          "tableChancePercent": 0.5,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        },
+        {
+          "scenarioId": "t20-defend-55",
+          "title": "Hold the line",
+          "difficulty": "STANDARD",
+          "seed": "lc-scenario-t20-11",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 55,
+            "legalBallsLeft": 30,
+            "wicketsDown": 4
+          },
+          "window": {
+            "runsNeeded": [
+              52,
+              58
+            ],
+            "wicketsDown": [
+              3,
+              5
+            ]
+          },
+          "similarMatches": 45,
+          "playerWins": 45,
+          "ties": 0,
+          "playerLosses": 0,
+          "playerWinPercent": 100,
+          "playerWinPercent95": [
+            92.1,
+            100
+          ],
+          "tableChancePercent": 99.6,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        },
+        {
+          "scenarioId": "t20-defend-19",
+          "title": "Nineteen to defend",
+          "difficulty": "ELITE",
+          "seed": "lc-scenario-t20-1",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 19,
+            "legalBallsLeft": 30,
+            "wicketsDown": 4
+          },
+          "window": {
+            "runsNeeded": [
+              16,
+              22
+            ],
+            "wicketsDown": [
+              3,
+              5
+            ]
+          },
+          "similarMatches": 113,
+          "playerWins": 23,
+          "ties": 7,
+          "playerLosses": 83,
+          "playerWinPercent": 20.4,
+          "playerWinPercent95": [
+            14,
+            28.7
+          ],
+          "tableChancePercent": 20.7,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        },
+        {
+          "scenarioId": "t20-super-over-decider",
+          "title": "Level at the death",
+          "difficulty": "HARD",
+          "seed": "lc-tie-469",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 12,
+            "legalBallsLeft": 12,
+            "wicketsDown": 8
+          },
+          "window": {
+            "runsNeeded": [
+              9,
+              15
+            ],
+            "wicketsDown": [
+              7,
+              9
+            ]
+          },
+          "similarMatches": 109,
+          "playerWins": 51,
+          "ties": 5,
+          "playerLosses": 53,
+          "playerWinPercent": 46.8,
+          "playerWinPercent95": [
+            37.7,
+            56.1
+          ],
+          "tableChancePercent": 38.6,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        },
+        {
+          "scenarioId": "t20-six-to-defend",
+          "title": "Six to defend",
+          "difficulty": "ELITE",
+          "seed": "lc-tie-555",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 6,
+            "legalBallsLeft": 18,
+            "wicketsDown": 5
+          },
+          "window": {
+            "runsNeeded": [
+              3,
+              9
+            ],
+            "wicketsDown": [
+              4,
+              6
+            ]
+          },
+          "similarMatches": 112,
+          "playerWins": 3,
+          "ties": 3,
+          "playerLosses": 106,
+          "playerWinPercent": 2.7,
+          "playerWinPercent95": [
+            0.9,
+            7.6
+          ],
+          "tableChancePercent": 6.9,
+          "table": "LC_T20_EXPECTATION_TABLE_V4"
+        }
+      ]
+    },
+    {
+      "model": "calibrated-t20-03",
+      "seeds": 4000,
+      "matches": 8000,
+      "challenges": [
+        {
+          "scenarioId": "t20-death-overs-chase",
+          "title": "Death-overs chase",
+          "difficulty": "HARD",
+          "seed": "lc-scenario-t20-c03-215",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 23,
+            "legalBallsLeft": 24,
+            "wicketsDown": 5
+          },
+          "window": {
+            "runsNeeded": [
+              20,
+              26
+            ],
+            "wicketsDown": [
+              4,
+              6
+            ]
+          },
+          "similarMatches": 128,
+          "playerWins": 84,
+          "ties": 10,
+          "playerLosses": 34,
+          "playerWinPercent": 65.6,
+          "playerWinPercent95": [
+            57,
+            73.3
+          ],
+          "tableChancePercent": 78.3,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        },
+        {
+          "scenarioId": "t20-tail-end-chase",
+          "title": "Tail-end chase",
+          "difficulty": "ELITE",
+          "seed": "lc-scenario-t20-c03-40",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 47,
+            "legalBallsLeft": 30,
+            "wicketsDown": 7
+          },
+          "window": {
+            "runsNeeded": [
+              44,
+              50
+            ],
+            "wicketsDown": [
+              6,
+              8
+            ]
+          },
+          "similarMatches": 56,
+          "playerWins": 10,
+          "ties": 1,
+          "playerLosses": 45,
+          "playerWinPercent": 17.9,
+          "playerWinPercent95": [
+            10,
+            29.8
+          ],
+          "tableChancePercent": 2.2,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        },
+        {
+          "scenarioId": "t20-defend-55",
+          "title": "Hold the line",
+          "difficulty": "STANDARD",
+          "seed": "lc-scenario-t20-c03-6",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 55,
+            "legalBallsLeft": 30,
+            "wicketsDown": 5
+          },
+          "window": {
+            "runsNeeded": [
+              52,
+              58
+            ],
+            "wicketsDown": [
+              4,
+              6
+            ]
+          },
+          "similarMatches": 110,
+          "playerWins": 109,
+          "ties": 0,
+          "playerLosses": 1,
+          "playerWinPercent": 99.1,
+          "playerWinPercent95": [
+            95,
+            99.8
+          ],
+          "tableChancePercent": 96.8,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        },
+        {
+          "scenarioId": "t20-defend-19",
+          "title": "Nineteen to defend",
+          "difficulty": "ELITE",
+          "seed": "lc-scenario-t20-c03-80",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 19,
+            "legalBallsLeft": 30,
+            "wicketsDown": 4
+          },
+          "window": {
+            "runsNeeded": [
+              16,
+              22
+            ],
+            "wicketsDown": [
+              3,
+              5
+            ]
+          },
+          "similarMatches": 97,
+          "playerWins": 6,
+          "ties": 0,
+          "playerLosses": 91,
+          "playerWinPercent": 6.2,
+          "playerWinPercent95": [
+            2.9,
+            12.8
+          ],
+          "tableChancePercent": 4.7,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        },
+        {
+          "scenarioId": "t20-super-over-decider",
+          "title": "Level at the death",
+          "difficulty": "HARD",
+          "seed": "lc-tie-c03-1634",
+          "player": "CHASING",
+          "checkpoint": {
+            "runsNeeded": 10,
+            "legalBallsLeft": 12,
+            "wicketsDown": 8
+          },
+          "window": {
+            "runsNeeded": [
+              7,
+              13
+            ],
+            "wicketsDown": [
+              7,
+              9
+            ]
+          },
+          "similarMatches": 48,
+          "playerWins": 37,
+          "ties": 1,
+          "playerLosses": 10,
+          "playerWinPercent": 77.1,
+          "playerWinPercent95": [
+            63.5,
+            86.7
+          ],
+          "tableChancePercent": 48.4,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        },
+        {
+          "scenarioId": "t20-six-to-defend",
+          "title": "Ten to defend",
+          "difficulty": "ELITE",
+          "seed": "lc-tie-c03-737",
+          "player": "DEFENDING",
+          "checkpoint": {
+            "runsNeeded": 10,
+            "legalBallsLeft": 18,
+            "wicketsDown": 5
+          },
+          "window": {
+            "runsNeeded": [
+              7,
+              13
+            ],
+            "wicketsDown": [
+              4,
+              6
+            ]
+          },
+          "similarMatches": 64,
+          "playerWins": 6,
+          "ties": 5,
+          "playerLosses": 53,
+          "playerWinPercent": 9.4,
+          "playerWinPercent95": [
+            4.4,
+            19
+          ],
+          "tableChancePercent": 3.3,
+          "table": "LC_T20_EXPECTATION_TABLE_C03_V1"
+        }
+      ]
+    }
+  ],
+  "note": "In-model only, not real cricket. The autopilot is not a player. The difficulty labels were set by hand; no rule for them is recorded."
+}

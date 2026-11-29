@@ -112,7 +112,41 @@ So a calibrated match's analysis now says bowler choice and the field showed cle
 
 ## 6. Scenario difficulty
 
-SCENARIO_SECTION
+**How the labels were set.** By hand. Stage 12 (`d50b98e`, `c68af91`) gave each challenge STANDARD, HARD or ELITE with no measurement and no recorded rule (`packages/contracts/src/scenario-mode.ts` defines only the three values; `docs/ROADMAP_AND_AI_GUIDE.md` lists the field). Rollout step 2 (#198) moved the six T20 challenges to `calibrated-t20-03` on new seeds chosen to keep each original's runs needed, balls left and wickets in hand, and kept the labels. So there is no existing rule to re-apply, and **no label is changed here.**
+
+**Method (new; no earlier harness existed).** `scripts/rollout/scenario-difficulty.ts`, built on the two seed-search scripts' harness: each match starts exactly as the worker starts a scenario (the controller's `START` with the scenario pack's eleven, and `model` for a V2 challenge) and the engine's fixture autopilot plays it to the end. Seeds `lc-c8-difficulty-1` to `-4000`, both team pairings the T20 challenges use, the same seeds for both models: 8,000 matches a model. A match counts for a challenge when its chase reaches the challenge's checkpoint ball with the same side batting, runs needed within 3 of the challenge's and wickets down within 1. The rate is the share the player's side wins outright (a tie does not complete a challenge), with a 95% Wilson interval. `synthetic-alpha-01` is measured against the retired definitions (`RETIRED_SCENARIO_PACK`), `calibrated-t20-03` against the current pack. Also shown: the in-model chase win chance at the exact checkpoint from the table of the challenge's own model, from the player's side. Output: `docs/pavilion/stage-c/c8/scenario-difficulty.json`.
+
+[Inference] The autopilot is not a player and neither side manages the finish, so the rate describes how situations like this one tend to go, not how hard the challenge is for a good captain against the computer captain V6 the player actually faces.
+
+| Challenge (player) | Label | `synthetic-alpha-01`: situation; similar matches; player wins; table | `calibrated-t20-03`: situation; similar matches; player wins; table |
+| --- | --- | --- | --- |
+| Death-overs chase (chasing) | HARD | 23 from 24, 5 down; 98; **32.7% (24.2 to 42.4)**; 50.0% | 23 from 24, 5 down; 128; **65.6% (57.0 to 73.3)**; 78.3% |
+| Tail-end chase (chasing) | ELITE | 46 from 30, 7 down; 74; **2.7% (0.7 to 9.3)**; 0.5% | 47 from 30, 7 down; 56; **17.9% (10.0 to 29.8)**; 2.2% |
+| Hold the line (defending) | STANDARD | 55 from 30, 4 down; 45; **100.0% (92.1 to 100.0)**; 99.6% | 55 from 30, 5 down; 110; **99.1% (95.0 to 99.8)**; 96.8% |
+| Nineteen to defend (defending) | ELITE | 19 from 30, 4 down; 113; **20.4% (14.0 to 28.7)**; 20.7% | 19 from 30, 4 down; 97; **6.2% (2.9 to 12.8)**; 4.7% |
+| Level at the death (chasing) | HARD | 12 from 12, 8 down; 109; **46.8% (37.7 to 56.1)**; 38.6% | 10 from 12, 8 down; 48; **77.1% (63.5 to 86.7)**; 48.4% |
+| Six to defend, now Ten to defend (defending) | ELITE | 6 from 18, 5 down; 112; **2.7% (0.9 to 7.6)**; 6.9% | 10 from 18, 5 down; 64; **9.4% (4.4 to 19.0)**; 3.3% |
+
+Ties in the windows (not counted as wins): `synthetic-alpha-01` 8, 3, 0, 7, 5, 3; `calibrated-t20-03` 10, 1, 0, 0, 1, 5, in table order.
+
+**Reading.**
+- On `calibrated-t20-03` the two chases near the death got easier for the chaser: the Death-overs chase from 32.7% to 65.6% and Level at the death from 46.8% to 77.1%, both with intervals that do not overlap the synthetic ones. [Inference] Late-innings scoring is higher in the calibrated model, so the same equation is worth more to the batting side; the tables say the same (section 4c).
+- The defences got harder for the same reason: Nineteen to defend from 20.4% to 6.2%. Ten to defend (10 from 18, 9.4%) is about as hard as Six to defend was (2.7%); the intervals overlap.
+- The Tail-end chase is still the hardest chase, though less extreme (2.7% to 17.9%). Hold the line stays near certain for the defending side.
+- The table's chance and the autopilot rate move the same way between models for every challenge except Ten to defend, but they differ in size and do not rank the challenges identically (for example Level at the death, table 48.4% against 77.1%; the Tail-end chase, 2.2% against 17.9%). [Inference] The table describes the average side in that over and wicket band, not these two teams and elevens.
+
+**Proposed rule, not applied** (for the owner): label by the measured player win rate, STANDARD at 50% or more, HARD from 20% to under 50%, ELITE under 20%. On `synthetic-alpha-01` this reproduces five of the six hand-set labels; Nineteen to defend (20.4%) sits on the HARD and ELITE line. On `calibrated-t20-03` it would keep four labels and move two:
+
+| Challenge | Current | Proposed on `calibrated-t20-03` | Basis |
+| --- | --- | --- | --- |
+| Death-overs chase | HARD | STANDARD | 65.6% (57.0 to 73.3), interval wholly above 50% |
+| Level at the death | HARD | STANDARD | 77.1% (63.5 to 86.7), interval wholly above 50%; the pinned seed itself finishes tied under the autopilot |
+| Tail-end chase | ELITE | ELITE | 17.9% (10.0 to 29.8), interval crosses 20% |
+| Hold the line | STANDARD | STANDARD | 99.1% |
+| Nineteen to defend | ELITE | ELITE | 6.2% |
+| Ten to defend | ELITE | ELITE | 9.4% |
+
+[Inference] Changing a label would change the challenge definition and so its hash, which keys personal bests (ADR 035, "Scenario challenge"); that is a further reason to leave the decision to the owner, with a recorded rule, rather than apply it here.
 
 ## 7. Compatibility and formats
 
@@ -124,7 +158,7 @@ SCENARIO_SECTION
 
 - **The table convention.** Both tables use the fixture autopilot (the B7 method). On `calibrated-t20-03` captain V6 first innings average about 14 runs more than the autopilot's (section 3). A table built from captain V6 innings would describe calibrated quick matches better; it would be a new table version and a change of method, so it is for the owner.
 - **V4 recalibration.** The committed synthetic evaluation shows recalibration better in both folds, which by B9's rule would ship it; it does not ship. Changing it would change `synthetic-alpha-01` outputs, so it was not touched.
-- **Scenario labels.** No rule exists; the measured rates and a proposed rule are in section 6 for the owner to decide.
+- **Scenario labels.** No rule exists; the measured rates and a proposed rule are in section 6 for the owner to decide. Under that rule the Death-overs chase and Level at the death would become STANDARD on `calibrated-t20-03`. A measurement with the player's side under captain V6 (rather than the autopilot) would describe difficulty against the real opponent better.
 - **Other models.** A match on `calibrated-t20-01` (registered, no screen path) shows no likely total and no win chance and keeps the "another model" line on its notes.
 - **Careers** (rollout step 3) will need the same: a career on the calibrated model should read these tables, which it will automatically through the recorded model.
 
@@ -142,6 +176,6 @@ Linux container, 4 cores, Node 22. Table and evaluation runs at the working tree
 | `node --import tsx scripts/stage-c/c8-projection-compare.ts docs/pavilion/stage-c/c8/projection-compare.json` | PASS (exit 0) |
 | `node --import tsx scripts/pavilion-tactical-validation.ts <out> <experiments> --model=calibrated-t20-03 --captain=V6` (three runs: 4, 4 and 3 experiments, merged) | PASS (exit 0 each; all 11 identical to C7) |
 | `node --import tsx scripts/stage-c/c8-synthetic-golden.ts <dir of f0e61c4 sources> f0e61c4 tests/fixtures/c8/synthetic-golden.json` | PASS (exit 0) |
-| `node --import tsx scripts/rollout/scenario-difficulty.ts run <model> <from> <to> <out>` (8 runs) and `summarise` | SCENARIO_COMMANDS |
+| `node --import tsx scripts/rollout/scenario-difficulty.ts run <model> <from> <to> <out>` (8 runs) and `summarise` | PASS (exit 0, all 8 runs and the summary; 8,000 matches a model) |
 
 The repository checks are recorded with their revision in the pull request description.

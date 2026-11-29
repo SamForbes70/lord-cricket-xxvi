@@ -181,3 +181,16 @@ describe("C8: post-match notes for a calibrated-t20-03 match come from its own m
     for (const d of synthetic.decisions) expect(d.measuredNote).toBe(POST_MATCH_MEASURED_NOTES_V2[d.kind]);
   }, 60_000);
 });
+
+describe("C8: scenario difficulty is recorded against the definitions it measured", () => {
+  test("each model's challenges are the pack's T20 challenges on that model, with their seeds and unchanged labels", async () => {
+    const { SCENARIO_PACK, RETIRED_SCENARIO_PACK } = await import("@lcxxvi/data");
+    const record = JSON.parse(readFileSync("docs/pavilion/stage-c/c8/scenario-difficulty.json", "utf8"));
+    const packs = { "synthetic-alpha-01": RETIRED_SCENARIO_PACK.filter((c) => c.format === "T20" && !("modelId" in c)), "calibrated-t20-03": SCENARIO_PACK.filter((c) => "modelId" in c && c.modelId === "calibrated-t20-03") };
+    for (const m of record.byModel as { model: keyof typeof packs; seeds: number; challenges: { scenarioId: string; seed: string; difficulty: string; similarMatches: number; playerWins: number }[] }[]) {
+      expect(m.seeds).toBe(4000);
+      expect(m.challenges.map((c) => [c.scenarioId, c.seed, c.difficulty])).toEqual(packs[m.model].map((c) => [c.scenarioId, c.seed, c.difficulty]));
+      for (const c of m.challenges) expect(c.similarMatches).toBeGreaterThanOrEqual(c.playerWins);
+    }
+  });
+});
