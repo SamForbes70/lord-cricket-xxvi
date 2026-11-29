@@ -21,7 +21,8 @@ export const GAMEPLAY_DIAGNOSTIC_VERSION = "LC_MATCH_DIAGNOSTIC_V2" as const;
  */
 export async function createDiagnostic(session: Session | null, failure: DiagnosticFailure | null, includeSeed = false): Promise<{ preview: DiagnosticPreview; bytes: Uint8Array }> {
   const seed = session && (includeSeed || session.core?.phase === "COMPLETE") ? session.setup.seed : null;
-  const model = session?.setup.versions.model ?? null;
+  // A diagnostic must never fail: a session without recorded versions is reported as V1, as before.
+  const model = (session?.setup as { versions?: { model?: string } } | undefined)?.versions?.model ?? null;
   const gameplay = model !== null && model !== PROBABILITY_MODEL_ID;
   const body = { format: session?.setup.format ?? null,
     gameId: session?.setup.gameId ?? null, matchId: session?.setup.matchId ?? null,
