@@ -262,6 +262,7 @@ export function createRed5MatchController(
         : null;
     return {
       format: "RED_BALL",
+      modelId: s.setup.versions.model,
       revision: s.revision,
       phase: c.phase,
       nextDecision: decision[c.phase as keyof typeof decision] ?? c.phase,
@@ -473,6 +474,8 @@ export function createRed5MatchController(
             throw new Error("Red-ball controller received a non-red-ball start.");
           if (session) throw new Error("A match is already in progress.");
           if (request.careerFixture) throw new Error("Career fixtures require T20.");
+          // Rollout step 2: only T20 has a gameplay model other than synthetic-alpha-01.
+          if (request.model) throw new Error("Red-ball matches use the synthetic match engine only.");
           if (request.rosterPack && request.worldCopy) throw new Error("Choose either a roster or an edited world.");
           rosterPack = request.rosterPack ?? null;
           setWorldCopy(request.worldCopy ?? null);

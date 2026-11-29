@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { canonicalJson, type ScenarioChallenge, type ScenarioRecordLedger } from "@lcxxvi/contracts";
 import { SCENARIO_PACK } from "@lcxxvi/data";
+import { matchEngineLabel } from "../match/model-label.js";
 import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
 import "../career/career.css";
 import { careerWorld } from "../career/world-state.js";
@@ -93,7 +94,8 @@ export function ScenariosApp() {
                 <h2>{challenge.title}</h2>
                 <p>
                   <small>
-                    {FORMAT_LABELS[challenge.format]} · {DIFFICULTY_LABELS[challenge.difficulty]}
+                    {FORMAT_LABELS[challenge.format]} · {DIFFICULTY_LABELS[challenge.difficulty]} · match engine{" "}
+                    <span data-testid={`scenario-engine-${challenge.scenarioId}`}>{matchEngineLabel("modelId" in challenge ? challenge.modelId : "synthetic-alpha-01")}</span>
                   </small>
                 </p>
                 <p>{challenge.briefing}</p>

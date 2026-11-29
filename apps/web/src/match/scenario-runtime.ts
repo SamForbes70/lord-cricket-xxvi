@@ -1,9 +1,10 @@
-import type { ScenarioChallenge, ScenarioCheckpoint } from "@lcxxvi/contracts";
+import { SCENARIO_CHALLENGE_V2_SCHEMA_ID, type ScenarioChallenge, type ScenarioCheckpoint } from "@lcxxvi/contracts";
 import {
   executeODICommand,
   executeRed5Command,
   executeT20Command,
   fixtureAutopilotStep,
+  GAMEPLAY_T20_MODEL_ID,
   odiFixtureAutopilotStep,
   red5FixtureAutopilotStep,
   type ODISession,
@@ -113,6 +114,8 @@ export function startScenarioOnController(controller: ScenarioController, challe
     return scenarioPackEleven(team);
   };
   const selections: [Selection, Selection] = [pick(challenge.teamIds[0]), pick(challenge.teamIds[1])];
+  // Rollout step 2: a V2 challenge is played on the gameplay model its checkpoint was produced on; V1 on synthetic-alpha-01.
+  if (challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID && challenge.modelId !== GAMEPLAY_T20_MODEL_ID) throw new Error("SCENARIO_MODEL_UNSUPPORTED");
   const started = controller.handle({
     version: UI_VERSION,
     requestId,
@@ -121,6 +124,7 @@ export function startScenarioOnController(controller: ScenarioController, challe
     format: challenge.format,
     selections,
     groundId: challenge.groundId,
+    ...(challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID ? { model: GAMEPLAY_T20_MODEL_ID } : {}),
   });
   if (started.error) throw new Error(started.error);
   const session = controller.snapshot();

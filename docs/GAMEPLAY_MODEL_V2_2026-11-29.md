@@ -1,6 +1,6 @@
 # Gameplay model V2: calibrated-t20-01 for new T20 games, 29 November 2026
 
-Status: foundation built (this pull request). Not yet live for players: no screen, career, tournament or off-screen fixture calls the new path. See "Rollout" below.
+Status: foundation built (pull request #196); aggression balance fixed (pull request #197, `calibrated-t20-03`); rollout step 2 built on branch `stage-c/rollout-quick-match`: new standalone T20 exhibitions, their super overs, and the six T20 scenario challenges use `calibrated-t20-03`. Careers, tournaments and every other path stay on synthetic-alpha-01. See "Rollout" below.
 
 ## Owner decision
 
@@ -45,8 +45,13 @@ From `docs/pavilion/BATTING_POLICY_V3.md` section 5 and the captain V6 records:
 ## Rollout
 
 1. This pull request: the versioned foundation. No player-facing behaviour changes.
-2. Next: new standalone T20 matches (quick match, scenarios). Needs the web controller to build V2 requests, the archive and save pins in `apps/web/src/match/protocol.ts` to accept the model, the model labels in scorecard and diagnostic exports and the UI, and a browser run of the Playwright suites (not run in this environment).
-3. Then: careers and seasons. A season must use one model for human-played and computer-run fixtures alike. That needs a season state V3, the world state and portable archive versions that accept it, and a V2 completed-match archive. Existing seasons stay on V1.
+2. Done on branch `stage-c/rollout-quick-match` (decision record: `docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md`). New standalone T20 matches started from the match screen use `calibrated-t20-03` through an `LC_T20_SETUP_V2` request: Quick match, Guided first match, a custom T20 exhibition (with or without an edited world copy), and all six T20 scenario challenges (now `LC_SCENARIO_CHALLENGE_V2`, on new seeds that keep each original's runs needed, balls left and wickets in hand as closely as the search allowed; the two tied ones still finish level under the autopilot). Level at the death needs 10 from 12 with 2 in hand (original 12), and Six to defend became Ten to defend (10 from 18 with 5 in hand; original 6).
+   - Stay on synthetic-alpha-01 (V1): careers and seasons, tournaments, tours and auctions, rain matches, imported-roster matches (their own roster setup pins synthetic-alpha-01, so they would need a new roster setup version), and one-day and red-ball matches.
+   - Super overs (decision of 29 November 2026 on pull request #198): a tied calibrated T20 match plays its super overs on calibrated-t20-03. The super-over engine now generates with the tied match's own model, which for a synthetic-alpha-01 match is exactly the request it always built; the super overs of a calibrated match are recorded as `LC_T20_SUPER_OVER_RECORD_V2`, which names the model. V1 records replay unchanged.
+   - Existing saves and exports resume on the model they recorded; a match never changes model.
+   - Persisted formats: match exports of a calibrated match are `LC_ARCHIVE_V6_GAMEPLAY_MODEL` (V1 to V5 unchanged and still read); V6 can carry a V2 super-over record; match diagnostics of a calibrated match are `LC_MATCH_DIAGNOSTIC_V2`. IndexedDB match saves did not need a new version: the session records its model, and the save layout never pinned one. A build from before this change refuses a V6 export.
+   - Labels: the exhibition set-up screen, the scenario cards, the match diagnostic preview, the scorecard export and the About panel name the engine, for example "calibrated 2026 (calibrated-t20-03)".
+3. Next: careers and seasons. A season must use one model for human-played and computer-run fixtures alike. That needs a season state V3, the world state and portable archive versions that accept it, and a V2 completed-match archive. Existing seasons stay on V1.
 4. Give permanent maximum aggression a measurable cost (owner order of 29 November 2026: before quick match and scenarios use the calibrated model; see `docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md`).
 
 ## Verification record

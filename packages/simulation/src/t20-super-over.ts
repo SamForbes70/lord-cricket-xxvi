@@ -5,8 +5,9 @@ import {
   EXP_LUT_VERSION,
   PROBABILITY_MODEL_ID,
   SuperOverCommandSchema,
-  SuperOverRecordSchema,
+  AnySuperOverRecordSchema,
   T20_SUPER_OVER_RECORD_SCHEMA_ID,
+  T20_SUPER_OVER_RECORD_V2_SCHEMA_ID,
   T20_SUPER_OVER_RULES_ID,
   ODI_SUPER_OVER_RECORD_SCHEMA_ID,
   ODI_SUPER_OVER_RULES_ID,
@@ -15,13 +16,14 @@ import {
   type Player,
   type SuperOverCommand,
   type SuperOverRoundSummary,
-  type SuperOverRecord,
+  type AnySuperOverRecord,
 } from "@lcxxvi/contracts";
-import { FIELD_REGISTRY, T20_POWERPLAY_SLOTS, ODI_POWERPLAY_SLOTS, MODEL_PACK_SHA256, DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256 } from "@lcxxvi/data";
+import { FIELD_REGISTRY, T20_POWERPLAY_SLOTS, ODI_POWERPLAY_SLOTS, DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256 } from "@lcxxvi/data";
 import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectInningsBatter, selectInningsBowler, scoreDelivery } from "@lcxxvi/domain";
 import { createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
 import { validateT20Field, type T20Session } from "./t20-match.js";
+import { registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateODIField, type ODISession } from "./odi-match.js";
 
 /**
@@ -79,6 +81,17 @@ function profileOf(session: SuperOverSession) {
   return PROFILES[session.setup.format];
 }
 
+/**
+ * Rollout step 2: the model every super-over ball is generated with is the tied match's own (`setup.versions`), so a
+ * match never changes model. For a synthetic-alpha-01 match that is exactly the request the engine always built.
+ * One-day matches have no other model.
+ */
+function superOverModel(session: SuperOverSession): RegisteredModel {
+  const model = registeredModel(session.setup.versions.model, session.setup.versions.modelHash);
+  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && model.gameplay)), "UNSUPPORTED_MODEL");
+  return model;
+}
+
 export type SuperOverPhase = "AWAITING_LINEUP" | "READY" | "COMPLETE";
 
 type SuperOverInnings = {
@@ -106,6 +119,11 @@ export type T20SuperOverState = {
   /** Null while undecided; also null when the super overs end tied because a side ran out of eligible players. */
   winnerTeamId: string | null;
   completionReason: "WON" | "NO_ELIGIBLE_PLAYERS" | null;
+  /**
+   * Rollout step 2: present only after a match on a gameplay model other than synthetic-alpha-01 (record V2). Absent
+   * for synthetic-alpha-01, so the state, and the hash every V1 record stores, are exactly as before.
+   */
+  gameplayModel?: { modelId: string; modelHash: string };
 };
 
 function teamOf(session: SuperOverSession, teamId: string) {
@@ -186,6 +204,7 @@ export function createT20SuperOver(session: SuperOverSession): T20SuperOverState
   assert(isTiedLimitedOversMatch(session), "MATCH_NOT_TIED");
   const battedSecond = session.core.innings[1]?.innings.battingTeamId;
   assert(battedSecond, "NO_SECOND_INNINGS");
+  const model = superOverModel(session);
   const state: T20SuperOverState = {
     rulesId: profileOf(session).rulesId,
     gameId: session.setup.gameId,
@@ -200,6 +219,7 @@ export function createT20SuperOver(session: SuperOverSession): T20SuperOverState
     deliveries: [],
     winnerTeamId: null,
     completionReason: null,
+    ...(model.modelId === PROBABILITY_MODEL_ID ? {} : { gameplayModel: { modelId: model.modelId, modelHash: model.modelHash } }),
   };
   openInnings(session, state, battedSecond);
   return state;
@@ -277,6 +297,8 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
   const format = session.setup.format;
   const slots = fieldSlots(session, ledger);
   profileOf(session).validateField(slots, ledger.outfieldIds, striker.batHand, ledger.innings.legalBalls);
+  const model = superOverModel(session);
+  assert((state.gameplayModel?.modelId ?? PROBABILITY_MODEL_ID) === model.modelId, "MODEL_MISMATCH");
   const generated = generateDelivery({
     kind: "GENERATE_DELIVERY",
     generatorVersion: "LC_CONDITIONAL_DELIVERY_V1",
@@ -284,8 +306,8 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
     stagePackHash: DELIVERY_STAGE_PACK_SHA256,
     randomVersion: RANDOM_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
-    modelId: PROBABILITY_MODEL_ID,
-    modelHash: MODEL_PACK_SHA256,
+    modelId: model.modelId,
+    modelHash: model.modelHash,
     lutVersion: EXP_LUT_VERSION,
     lutHash: EXP_LUT_SHA256,
     rulesHash: session.setup.versions.rulesHash,
@@ -304,6 +326,8 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
       intendedLength: "GOOD",
       effort: "NORMAL",
       variationId: "stock",
+      // As the match engine does: a calibrated model's skill pack reads the bowler's variation (absent otherwise).
+      ...(model.skillPack ? { variationRating: bowler.skills[format].variation } : {}),
     },
     batting: {
       defenceRating: striker.skills[format].defence,
@@ -466,22 +490,34 @@ export function replaySuperOver(session: SuperOverSession, commands: readonly Su
   return state;
 }
 
-export function superOverRecord(state: T20SuperOverState, commands: readonly SuperOverCommand[]): SuperOverRecord {
-  return SuperOverRecordSchema.parse({
-    schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_SCHEMA_ID : T20_SUPER_OVER_RECORD_SCHEMA_ID,
-    rulesId: state.rulesId,
+export function superOverRecord(state: T20SuperOverState, commands: readonly SuperOverCommand[]): AnySuperOverRecord {
+  const base = {
     gameId: state.gameId,
     baseLastEventHash: state.baseLastEventHash,
     commands: [...commands],
     stateSha256: superOverStateSha256(state),
+  };
+  // Rollout step 2: V2 only for a gameplay-model match; every other record is built exactly as before.
+  if (state.gameplayModel)
+    return AnySuperOverRecordSchema.parse({ schemaId: T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
+      modelId: state.gameplayModel.modelId, modelHash: state.gameplayModel.modelHash, ...base });
+  return AnySuperOverRecordSchema.parse({
+    schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_SCHEMA_ID : T20_SUPER_OVER_RECORD_SCHEMA_ID,
+    rulesId: state.rulesId,
+    ...base,
   });
 }
 
 /** Verifies a stored record against the tied match it claims to belong to, and returns the replayed state. */
 export function verifySuperOverRecord(session: SuperOverSession, raw: unknown): T20SuperOverState {
-  const record = SuperOverRecordSchema.parse(raw);
+  const record = AnySuperOverRecordSchema.parse(raw);
   assert(record.rulesId === profileOf(session).rulesId, "RECORD_FORMAT_MISMATCH");
   assert(record.gameId === session.setup.gameId && record.baseLastEventHash === session.lastEventHash, "RECORD_MATCH_MISMATCH");
+  // Rollout step 2: a V2 record names its match's own model; a V1 record belongs to a synthetic-alpha-01 match.
+  const model = superOverModel(session);
+  assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID
+    ? record.modelId === model.modelId && record.modelHash === model.modelHash
+    : model.modelId === PROBABILITY_MODEL_ID, "RECORD_MODEL_MISMATCH");
   const state = replaySuperOver(session, record.commands);
   assert(superOverStateSha256(state) === record.stateSha256, "RECORD_STATE_MISMATCH");
   return state;

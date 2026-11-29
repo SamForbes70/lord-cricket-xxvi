@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
+import { CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
 
 /**
  * Stage 14: super overs for tied T20 and one-day exhibitions (owner decision, 17 November 2026: ICC standard, exhibitions only).
@@ -54,6 +55,26 @@ export const ODISuperOverRecordSchema = z.strictObject({
 /** Either format's record; the stored row is read with this. */
 export const SuperOverRecordSchema = z.discriminatedUnion("schemaId", [T20SuperOverRecordSchema, ODISuperOverRecordSchema]);
 
+/**
+ * Rollout step 2 (docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md): the record of super overs after a tied T20
+ * match played on a registered gameplay model other than synthetic-alpha-01. The same rules (`LC_T20_SUPER_OVER_01`) and
+ * fields as V1, plus the model and hash every super-over ball is generated with, which are the parent match's own, so
+ * a match never changes model. A V1 record means synthetic-alpha-01, as before, and is read and replayed unchanged.
+ */
+export const T20_SUPER_OVER_RECORD_V2_SCHEMA_ID = "LC_T20_SUPER_OVER_RECORD_V2" as const;
+export const T20SuperOverRecordV2Schema = z.strictObject({
+  schemaId: z.literal(T20_SUPER_OVER_RECORD_V2_SCHEMA_ID),
+  rulesId: z.literal(T20_SUPER_OVER_RULES_ID),
+  modelId: z.enum([CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_03_MODEL_ID]),
+  modelHash: HashSchema,
+  gameId: IDSchema,
+  baseLastEventHash: HashSchema,
+  commands: z.array(SuperOverCommandSchema).max(2000),
+  stateSha256: HashSchema,
+});
+/** Every record version: the V1 records above and the V2 gameplay-model record. Stored rows and archives are read with this. */
+export const AnySuperOverRecordSchema = z.discriminatedUnion("schemaId", [T20SuperOverRecordSchema, ODISuperOverRecordSchema, T20SuperOverRecordV2Schema]);
+
 export const SuperOverInningsSummarySchema = z.strictObject({
   battingTeamId: IDSchema,
   runs: CounterSchema,
@@ -70,5 +91,7 @@ export type SuperOverCommand = z.infer<typeof SuperOverCommandSchema>;
 export type T20SuperOverRecord = z.infer<typeof T20SuperOverRecordSchema>;
 export type ODISuperOverRecord = z.infer<typeof ODISuperOverRecordSchema>;
 export type SuperOverRecord = z.infer<typeof SuperOverRecordSchema>;
+export type T20SuperOverRecordV2 = z.infer<typeof T20SuperOverRecordV2Schema>;
+export type AnySuperOverRecord = z.infer<typeof AnySuperOverRecordSchema>;
 export type SuperOverInningsSummary = z.infer<typeof SuperOverInningsSummarySchema>;
 export type SuperOverRoundSummary = z.infer<typeof SuperOverRoundSummarySchema>;

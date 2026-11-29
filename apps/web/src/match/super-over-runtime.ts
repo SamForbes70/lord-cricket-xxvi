@@ -1,4 +1,4 @@
-import type { SuperOverCommand, SuperOverRecord } from "@lcxxvi/contracts";
+import type { AnySuperOverRecord, SuperOverCommand } from "@lcxxvi/contracts";
 import {
   createT20SuperOver,
   eligibleSuperOverBatters,
@@ -22,11 +22,15 @@ import type { SuperOverView } from "./protocol.js";
  */
 
 export type SuperOverStore = {
-  load(gameId: string): Promise<SuperOverRecord | null>;
-  save(record: SuperOverRecord, expectedCommands: number): Promise<SuperOverRecord>;
+  load(gameId: string): Promise<AnySuperOverRecord | null>;
+  save(record: AnySuperOverRecord, expectedCommands: number): Promise<AnySuperOverRecord>;
 };
 
-/** Exhibitions only (owner decision 2a), standard T20 and one-day setups only (not roster packs), and only a completed tie. */
+/**
+ * Exhibitions only (owner decision 2a), standard T20 and one-day setups only (not roster packs), and only a completed tie.
+ * Rollout step 2: a tied T20 match on a gameplay model (calibrated-t20-03) plays its super overs on that same model
+ * (record LC_T20_SUPER_OVER_RECORD_V2), so the match never changes model.
+ */
 export function superOverEligible(session: unknown, careerBound: boolean): session is SuperOverSession {
   const s = session as SuperOverSession | null;
   const setupVersion = (s?.setup as { setupVersion?: string } | undefined)?.setupVersion;

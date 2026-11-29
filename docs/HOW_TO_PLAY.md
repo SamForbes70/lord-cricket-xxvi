@@ -1,6 +1,8 @@
 # How to play Lord Cricket XXVI
 
-A guide for testing the latest build on a laptop. Everything in the game is fictional: eight clubs, their players and grounds, and every result. The match model is a synthetic alpha; it makes no claim to match real cricket.
+A guide for testing the latest build on a laptop. Everything in the game is fictional: eight clubs, their players and grounds, and every result. It makes no claim to match real cricket.
+
+**Match engines.** A new T20 exhibition (Quick match, Guided first match or a custom T20 match) and all six T20 scenario challenges use **calibrated 2026** (`calibrated-t20-03`), a model calibrated against real men's T20 international ball by ball records that does not pass every calibration check. Everything else uses the synthetic alpha (`synthetic-alpha-01`): careers, tournaments, tours, auctions, rain matches, imported rosters, one-day and five-day matches, and every match saved before this change. A match keeps the engine it started with, super overs included. The exhibition set-up screen, the scenario cards and the match diagnostic say which engine a match uses.
 
 ## Start the game
 
@@ -36,7 +38,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 | Play your club's match | **Home**, then play the fixture | Play ball by ball, or press **Play captain's highlights** to play in short passages with plans |
 | See your squad, youth and contracts | **Squad**, **Contracts** | Promote youth players in Squad; renew contracts and sign free agents in Contracts |
 | Read the season and your stories | **Career**, **Fixtures**, **Statistics** | Story cards, past seasons, replays, leaderboards and awards |
-| Play a one-off match | **Exhibition matches** | T20, one-day or five-day. A tied T20 or one-day match goes to a super over |
+| Play a one-off match | **Exhibition matches** | T20, one-day or five-day. A tied T20 or one-day match goes to a super over, played on the match's own engine |
 | Try a match situation | **Scenario challenges** | 12 challenges. **Death-overs chase** and **Nineteen to defend** open in captain's highlights |
 | Play with rain or player reviews | **Rain-affected matches** | T20 or one-day exhibitions with rain, player reviews (DRS), or both |
 | Run a tournament | **Tournaments** | Built-in competitions, your own, tours against a touring XI, and auctions before your own tournament. Pick **Your team** to play your matches yourself |

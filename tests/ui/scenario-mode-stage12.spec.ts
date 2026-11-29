@@ -29,6 +29,10 @@ test("Stage 12 scenario challenge starts at its checkpoint, plays to a result an
   await page.goto("/#scenarios");
   const list = page.getByRole("list", { name: "Scenario challenges" });
   await expect(list.locator("> li")).toHaveCount(12, { timeout: 30_000 });
+  await expect(page.getByTestId("scenario-engine-t20-death-overs-chase")).toHaveText("calibrated 2026 (calibrated-t20-03)");
+  // Rollout step 2: every T20 challenge, the tied ones too, is played on calibrated-t20-03; other formats are not.
+  await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveText("calibrated 2026 (calibrated-t20-03)");
+  await expect(page.getByTestId("scenario-engine-odi-cup-final-chase")).toHaveText("synthetic alpha (synthetic-alpha-01)");
   await expect(page.getByTestId("scenario-record-t20-death-overs-chase")).toHaveText("Not attempted yet.");
 
   await page.getByRole("button", { name: "Play Death-overs chase" }).click();
@@ -36,7 +40,10 @@ test("Stage 12 scenario challenge starts at its checkpoint, plays to a result an
   const banner = page.getByTestId("scenario-banner");
   await expect(banner).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("scenario-objective")).toHaveText("Objective: Score 23 from the last 24 balls with 5 wickets in hand.");
-  await expect(banner).toContainText("Northlight Ridge are 68 for 5 after 16 overs");
+  // Rollout step 2: this challenge is now LC_SCENARIO_CHALLENGE_V2 on calibrated-t20-03, from a new seed whose checkpoint
+  // keeps the original's 23 needed from 24 balls with 5 wickets in hand.
+  await expect(banner).toContainText("Northlight Ridge are 70 for 5 after 16 overs");
+  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-03");
   // The player's opponent is the tactical captain, and the player cannot take it over.
   await expect(page.locator("#ai-opponent-select")).toHaveValue("team-06");
   await expect(page.locator("#ai-opponent-select")).toBeDisabled();
@@ -84,8 +91,9 @@ test("Stage 12 red-ball scenario starts in the fourth innings and replaces an op
 });
 
 for (const challenge of [
-  { title: "Death-overs chase", startingScore: "68/5", plan: "Attack the boundary" },
-  { title: "Nineteen to defend", startingScore: "52/4", plan: "Hold the channel" },
+  // Rollout step 2: the V2 (calibrated-t20-03) checkpoints of these two challenges.
+  { title: "Death-overs chase", startingScore: "70/5", plan: "Attack the boundary" },
+  { title: "Nineteen to defend", startingScore: "56/4", plan: "Hold the channel" },
 ]) {
   test(`Close finish: ${challenge.title} applies a captain's plan, reports the passage and replays the checkpoint`, async ({page}) => {
     test.setTimeout(180_000);

@@ -91,7 +91,8 @@ import type { DelegationCategory } from "./match/ai-opponent.js";
 import { readRoutinePicks, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
 import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js";
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
-import { createStagedRosterPack } from "@lcxxvi/simulation";
+import { createStagedRosterPack, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
+import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel } from "./display-labels.js";
 import { ModeMasthead } from "./ModeMasthead.js";
@@ -1541,8 +1542,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 world={stagedRoster?.world ?? stagedWorld?.world ?? careerWorld}
                 busy={busy || fatal || editingWorld}
                 showBriefings={briefingsPref === "shown"}
+                rosterStaged={Boolean(stagedRoster)}
                 start={(format, selections, groundId) =>
-                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}) })
+                  // Rollout step 2: a standalone T20 exhibition (quick, guided or custom) uses the calibrated gameplay
+                  // model. An imported roster, one-day and red-ball keep synthetic-alpha-01.
+                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(format === "T20" && !stagedRoster ? { model: GAMEPLAY_T20_MODEL_ID } : {}) })
                 }
                 // Pavilion P03a: a quick or guided match is the player against the computer, not a hot seat for both XIs.
                 onQuickStart={(opponentTeamId) => changeAiOpponent(opponentTeamId)}
@@ -1556,7 +1560,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       {view && (
         <>
           <section
-            className="scorestrip" data-quay={view.ground === "Aster Quay"} data-stage={view.resultText ? "result" : i?.targetToWin ? "chase" : i ? "innings" : "toss"}
+            className="scorestrip" data-match-engine={view.modelId} data-quay={view.ground === "Aster Quay"} data-stage={view.resultText ? "result" : i?.targetToWin ? "chase" : i ? "innings" : "toss"}
             aria-label="Match scoreboard"
             data-testid="scorestrip"
             /* Both sides' kit colours as a thin stripe along the top: the scoreboard is where edited-world colours show. */
@@ -2392,7 +2396,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         {diagnosticPreview && <div role="region" aria-label="Diagnostic preview">
           <p>Format: {diagnosticPreview.format ?? "Unavailable"}. Events: {diagnosticPreview.eventCount}. Revision: {diagnosticPreview.revision ?? "Unavailable"}. Size: {diagnosticPreview.byteCount} bytes.</p>
           <p>Seed: {diagnosticPreview.includesSeed ? "Included in file" : "Not included"}. Latest failure: {diagnosticPreview.failure ? `${diagnosticPreview.failure.requestType}, sequence ${diagnosticPreview.failure.sequence ?? "unavailable"}, code ${diagnosticPreview.failure.invariantCode ?? "unavailable"}` : "None recorded in this session"}.</p>
-          <p>File version: LC_MATCH_DIAGNOSTIC_V1. Model status: SYNTHETIC_ALPHA. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>
+          {diagnosticPreview.fileVersion === "LC_MATCH_DIAGNOSTIC_V2"
+            ? <p>File version: LC_MATCH_DIAGNOSTIC_V2. Match engine: {matchEngineLabel(diagnosticPreview.model)}. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>
+            : <p>File version: LC_MATCH_DIAGNOSTIC_V1. Model status: SYNTHETIC_ALPHA. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>}
           <p>Rules hash: <code>{diagnosticPreview.rulesHash ?? "Unavailable"}</code>. Model hash: <code>{diagnosticPreview.modelHash ?? "Unavailable"}</code>.</p>
           <p>SHA-256: <code>{diagnosticPreview.sha256}</code></p>
           <button type="button" disabled={busy || fatal} onClick={() => send({ type: "EXPORT_DIAGNOSTIC", sha256: diagnosticPreview.sha256 })}>Download diagnostic</button>
@@ -2496,9 +2502,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             Matches use the game's own rules, which are not certified against
             ICC playing conditions and make no claim to match real cricket.
           </p>
+          <p data-testid="about-match-engines">
+            Match engines: a new T20 exhibition or T20 scenario challenge uses
+            calibrated 2026 (calibrated-t20-03), calibrated against real men's
+            T20 international ball by ball records but not passing every
+            calibration check. Careers, tournaments, tours, rain matches,
+            imported rosters, one-day and red-ball matches use synthetic-alpha-01
+            (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
+            engine it started with, and each save, export and diagnostic names it.
+          </p>
           <p>
-            Model: synthetic-alpha-01 (SYNTHETIC_ALPHA), not empirically
-            calibrated. Every result is deterministic: the same match history
+            Every result is deterministic: the same match history
             always produces the same scorecard. Exports carry that history and
             the pinned engine, model and rules identity needed to resume a
             match and check it. Red-ball weather delays are deterministic, and
@@ -2514,6 +2528,7 @@ function Setup({
   world,
   busy,
   showBriefings,
+  rosterStaged = false,
   start,
   onQuickStart,
 }: {
@@ -2521,6 +2536,8 @@ function Setup({
   world: WorldPack;
   busy: boolean;
   showBriefings: boolean;
+  /** An imported roster is staged: its matches stay on synthetic-alpha-01. */
+  rosterStaged?: boolean;
   start: (
     format: "T20" | "ODI" | "RED_BALL",
     teams: [Selection, Selection],
@@ -2637,6 +2654,10 @@ function Setup({
             <option value="RED_BALL" disabled={!world.rulesIds.includes("LC_RED5_01")}>Red ball · five days</option>
           </select>
         </label>
+        {/* Rollout step 2: which match engine this exhibition will record. Shown before the match starts. */}
+        <p className="setup-engine-note" data-testid="setup-match-engine">
+          Match engine: {matchEngineLabel(format === "T20" && !rosterStaged ? GAMEPLAY_T20_MODEL_ID : "synthetic-alpha-01")}.
+        </p>
         <label>
           Ground{" "}
           <select
