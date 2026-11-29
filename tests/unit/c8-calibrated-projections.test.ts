@@ -15,8 +15,11 @@ import {
   t20ChaseWinChance,
   t20ChaseWinChanceRaw,
   t20ExpectationTableFor,
+  t20LikelyTotalTableFor,
+  t20WinChanceTableFor,
   T20_EXPECTATION_TABLE,
   T20_EXPECTATION_TABLE_CALIBRATED_T20_03,
+  T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN,
   type MatchSituationInput,
   type PostMatchDecisionKind,
 } from "@lcxxvi/projections";
@@ -69,8 +72,10 @@ describe("C8: the table follows the model the match records", () => {
   test("a calibrated match's situation reads the calibrated table; a model without a table shows no likely total", () => {
     const input: MatchSituationInput = { format: "T20", runs: 45, wickets: 1, legalBalls: 36, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false };
     expect(matchSituation(input)!.facts).toContain("Likely total about 115");
-    expect(matchSituation({ ...input, modelId: "calibrated-t20-03" })!.facts).toContain("Likely total about 145");
-    expect(matchSituation({ ...input, modelId: "calibrated-t20-03" })!.projectedTotal).toBe(likelyT20Total(45, 1, 36, T20_EXPECTATION_TABLE_CALIBRATED_T20_03));
+    // C8B, intended change: a calibrated match's likely total now reads the table measured with the live computer
+    // captain batting (C8 read the autopilot table here: 145).
+    expect(matchSituation({ ...input, modelId: "calibrated-t20-03" })!.facts).toContain("Likely total about 165");
+    expect(matchSituation({ ...input, modelId: "calibrated-t20-03" })!.projectedTotal).toBe(likelyT20Total(45, 1, 36, T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN));
     const none = matchSituation({ ...input, modelId: "calibrated-t20-01" })!;
     expect(none.projectedTotal).toBeNull();
     expect(none.facts.some((f) => f.startsWith("Likely total"))).toBe(false);
@@ -115,6 +120,58 @@ describe("C8: the table follows the model the match records", () => {
       for (const [model, table] of Object.entries(tables)) expect(row.byModel[model].likelyTotal).toBe(likelyT20Total(row.runs, row.wickets, row.legalBalls, table));
     for (const row of compare.chaseWinChance)
       for (const [model, table] of Object.entries(tables)) expect(row.byModel[model].shownPercent).toBe(t20ChaseWinChance(row.runsNeeded, row.wickets, row.legalBalls, table));
+  });
+});
+
+describe("C8B: the likely total of a calibrated match reads the live computer captain's own innings", () => {
+  test("likely total: calibrated-t20-03 reads the captain table; synthetic-alpha-01, no model and other models are as before", () => {
+    expect(t20LikelyTotalTableFor("calibrated-t20-03")).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN);
+    for (const model of [undefined, null, "synthetic-alpha-01", "calibrated-t20-01", "calibrated-t20-02", "unknown"]) expect(t20LikelyTotalTableFor(model)).toBe(t20ExpectationTableFor(model));
+  });
+
+  test("win chance: every model, calibrated-t20-03 included, keeps the table C8 shipped (the better Brier score)", () => {
+    for (const model of [undefined, null, "synthetic-alpha-01", "calibrated-t20-03", "calibrated-t20-01", "unknown"]) expect(t20WinChanceTableFor(model)).toBe(t20ExpectationTableFor(model));
+    const file = (name: string) => JSON.parse(readFileSync(`docs/pavilion/b9/win-chance-evaluation-calibrated-t20-03${name}.json`, "utf8"));
+    const autopilot = { shipped: file(""), captain: file("-captain-table") };
+    const captainChases = { shipped: file("-captain-chases"), captain: file("-captain-chases-captain-table") };
+    expect(autopilot.captain.table).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN.version);
+    expect(captainChases.captain.table).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN.version);
+    expect(captainChases.shipped.table).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_03.version);
+    for (const e of [autopilot.captain, captainChases.shipped, captainChases.captain]) {
+      expect(e.model).toBe("calibrated-t20-03");
+      expect(e.chases).toBe(100);
+    }
+    for (const e of [captainChases.shipped, captainChases.captain]) expect(e.driver).toMatch(/^live computer captain/);
+    // On the corpus chases (the B9 method) the shipped table is clearly better ...
+    expect(autopilot.shipped.brier.raw).toBeLessThan(autopilot.captain.brier.raw);
+    // ... and on chases played by the computer captain neither table is better in both folds.
+    const better = captainChases.captain.crossValidation.map((f: { raw: number }, n: number) => f.raw < captainChases.shipped.crossValidation[n].raw);
+    expect(better.sort()).toEqual([false, true]);
+  });
+
+  test("the captain table is generated data with its provenance: model, hash, captain, corpus, 100 innings", () => {
+    const t = T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN;
+    expect(t.version).toBe("LC_T20_EXPECTATION_TABLE_C03_CAPTAIN_V1");
+    expect(t.modelId).toBe("calibrated-t20-03");
+    expect(t.modelHash).toBe(MODEL_REGISTRY["calibrated-t20-03"].modelHash);
+    expect(t.captain).toBe(T20_TACTICAL_CAPTAIN_ID);
+    expect(t.battingPolicy).toBe(T20_BATTING_POLICY_V3_ID);
+    expect(t.inputCorpusSha256).toBe(T20_EXPECTATION_TABLE.inputCorpusSha256);
+    expect(t.innings).toBe(100);
+    expect(t.rows).toHaveLength(20);
+    expect(t.rows[0]![0]!.n).toBe(100);
+    expect(readFileSync("packages/projections/src/t20-expectation-table-calibrated-t20-03-captain.ts", "utf8")).toMatch(/^\/\*\*\r?\n \* GENERATED by scripts\/pavilion-t20-expectation\.ts --model=calibrated-t20-03 --driver=captain\./);
+    // The computer captain's mean first innings is 159.8 runs, 12.8 more than the autopilot's 147.0.
+    expect(t.rows[0]![0]!.meanX10).toBe(1598);
+    expect(likelyT20Total(0, 0, 0, t)).toBe(160);
+  });
+
+  test("the recorded C8B comparison is what the committed tables give", () => {
+    const compare = JSON.parse(readFileSync("docs/pavilion/stage-c/c8/projection-compare-captain.json", "utf8"));
+    expect(compare.version).toBe("LC_C8B_PROJECTION_COMPARE_V1");
+    const tables = { "synthetic-alpha-01": T20_EXPECTATION_TABLE, "calibrated-t20-03": T20_EXPECTATION_TABLE_CALIBRATED_T20_03, "calibrated-t20-03-captain": T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN } as const;
+    for (const row of compare.likelyTotal)
+      for (const [model, table] of Object.entries(tables)) expect(row.byModel[model].likelyTotal).toBe(likelyT20Total(row.runs, row.wickets, row.legalBalls, table));
   });
 });
 
@@ -183,14 +240,42 @@ describe("C8: post-match notes for a calibrated-t20-03 match come from its own m
 });
 
 describe("C8: scenario difficulty is recorded against the definitions it measured", () => {
-  test("each model's challenges are the pack's T20 challenges on that model, with their seeds and unchanged labels", async () => {
+  /** ADR 036 (C8B): STANDARD when the player's side wins 50% or more, HARD from 20% to under 50%, ELITE below 20%. */
+  const byRule = (percent: number) => (percent >= 50 ? "STANDARD" : percent >= 20 ? "HARD" : "ELITE");
+  /** The hand-set labels the record was measured under (C8), before ADR 036 applied the rule to the calibrated pack. */
+  const MEASURED_UNDER: Record<string, string> = {
+    "t20-death-overs-chase": "HARD", "t20-tail-end-chase": "ELITE", "t20-defend-55": "STANDARD",
+    "t20-defend-19": "ELITE", "t20-super-over-decider": "HARD", "t20-six-to-defend": "ELITE",
+  };
+  type Recorded = { scenarioId: string; seed: string; difficulty: string; similarMatches: number; playerWins: number; playerWinPercent: number };
+
+  test("each model's challenges are the pack's T20 challenges on that model, with their seeds", async () => {
     const { SCENARIO_PACK, RETIRED_SCENARIO_PACK } = await import("@lcxxvi/data");
     const record = JSON.parse(readFileSync("docs/pavilion/stage-c/c8/scenario-difficulty.json", "utf8"));
     const packs = { "synthetic-alpha-01": RETIRED_SCENARIO_PACK.filter((c) => c.format === "T20" && !("modelId" in c)), "calibrated-t20-03": SCENARIO_PACK.filter((c) => "modelId" in c && c.modelId === "calibrated-t20-03") };
-    for (const m of record.byModel as { model: keyof typeof packs; seeds: number; challenges: { scenarioId: string; seed: string; difficulty: string; similarMatches: number; playerWins: number }[] }[]) {
+    for (const m of record.byModel as { model: keyof typeof packs; seeds: number; challenges: Recorded[] }[]) {
       expect(m.seeds).toBe(4000);
-      expect(m.challenges.map((c) => [c.scenarioId, c.seed, c.difficulty])).toEqual(packs[m.model].map((c) => [c.scenarioId, c.seed, c.difficulty]));
+      expect(m.challenges.map((c) => [c.scenarioId, c.seed])).toEqual(packs[m.model].map((c) => [c.scenarioId, c.seed]));
+      // The record keeps the labels it was measured under. The retired synthetic definitions still carry them.
+      expect(Object.fromEntries(m.challenges.map((c) => [c.scenarioId, c.difficulty]))).toEqual(MEASURED_UNDER);
+      if (m.model === "synthetic-alpha-01") expect(packs[m.model].map((c) => c.difficulty)).toEqual(m.challenges.map((c) => c.difficulty));
       for (const c of m.challenges) expect(c.similarMatches).toBeGreaterThanOrEqual(c.playerWins);
     }
+  });
+
+  test("C8B: every calibrated T20 label is the ADR 036 rule applied to its measured win rate", async () => {
+    const { SCENARIO_PACK } = await import("@lcxxvi/data");
+    const record = JSON.parse(readFileSync("docs/pavilion/stage-c/c8/scenario-difficulty.json", "utf8"));
+    const measured = (record.byModel as { model: string; challenges: Recorded[] }[]).find((m) => m.model === "calibrated-t20-03")!.challenges;
+    const calibrated = SCENARIO_PACK.filter((c) => "modelId" in c && c.modelId === "calibrated-t20-03");
+    expect(calibrated).toHaveLength(6);
+    for (const challenge of calibrated) {
+      const m = measured.find((c) => c.scenarioId === challenge.scenarioId)!;
+      expect(m.playerWinPercent).toBe(+((100 * m.playerWins) / m.similarMatches).toFixed(1));
+      expect(challenge.difficulty, challenge.scenarioId).toBe(byRule(m.playerWinPercent));
+    }
+    // The two the rule moved; the other four kept their hand-set labels.
+    expect(calibrated.filter((c) => c.difficulty !== MEASURED_UNDER[c.scenarioId]).map((c) => [c.scenarioId, c.difficulty]))
+      .toEqual([["t20-death-overs-chase", "STANDARD"], ["t20-super-over-decider", "STANDARD"]]);
   });
 });
