@@ -1,4 +1,4 @@
-import { PROBABILITY_MODEL_ID, type SuperOverCommand, type SuperOverRecord } from "@lcxxvi/contracts";
+import type { AnySuperOverRecord, SuperOverCommand } from "@lcxxvi/contracts";
 import {
   createT20SuperOver,
   eligibleSuperOverBatters,
@@ -22,23 +22,21 @@ import type { SuperOverView } from "./protocol.js";
  */
 
 export type SuperOverStore = {
-  load(gameId: string): Promise<SuperOverRecord | null>;
-  save(record: SuperOverRecord, expectedCommands: number): Promise<SuperOverRecord>;
+  load(gameId: string): Promise<AnySuperOverRecord | null>;
+  save(record: AnySuperOverRecord, expectedCommands: number): Promise<AnySuperOverRecord>;
 };
 
 /**
  * Exhibitions only (owner decision 2a), standard T20 and one-day setups only (not roster packs), and only a completed tie.
- * Rollout step 2: only a match on synthetic-alpha-01, the super-over engine's own model. A tied match on a gameplay model
- * (calibrated-t20-03) stays a tie: a super over there would change the match's model part way through.
+ * Rollout step 2: a tied T20 match on a gameplay model (calibrated-t20-03) plays its super overs on that same model
+ * (record LC_T20_SUPER_OVER_RECORD_V2), so the match never changes model.
  */
 export function superOverEligible(session: unknown, careerBound: boolean): session is SuperOverSession {
   const s = session as SuperOverSession | null;
   const setupVersion = (s?.setup as { setupVersion?: string } | undefined)?.setupVersion;
-  const model = (s?.setup as { versions?: { model?: string } } | undefined)?.versions?.model;
   return (
     !careerBound &&
     !!s &&
-    model === PROBABILITY_MODEL_ID &&
     ((s.setup?.format === "T20" && setupVersion === "LC_T20_SETUP_V1") || (s.setup?.format === "ODI" && setupVersion === "LC_ODI_SETUP_V1")) &&
     isTiedLimitedOversMatch(s)
   );

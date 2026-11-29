@@ -30,7 +30,9 @@ test("Stage 12 scenario challenge starts at its checkpoint, plays to a result an
   const list = page.getByRole("list", { name: "Scenario challenges" });
   await expect(list.locator("> li")).toHaveCount(12, { timeout: 30_000 });
   await expect(page.getByTestId("scenario-engine-t20-death-overs-chase")).toHaveText("calibrated 2026 (calibrated-t20-03)");
-  await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveText("synthetic alpha (synthetic-alpha-01)");
+  // Rollout step 2: every T20 challenge, the tied ones too, is played on calibrated-t20-03; other formats are not.
+  await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveText("calibrated 2026 (calibrated-t20-03)");
+  await expect(page.getByTestId("scenario-engine-odi-cup-final-chase")).toHaveText("synthetic alpha (synthetic-alpha-01)");
   await expect(page.getByTestId("scenario-record-t20-death-overs-chase")).toHaveText("Not attempted yet.");
 
   await page.getByRole("button", { name: "Play Death-overs chase" }).click();

@@ -24,6 +24,10 @@ import {
   executeT20Command,
   fixtureAutopilotStep,
   GAMEPLAY_T20_MODEL_ID,
+  createT20SuperOver,
+  executeSuperOverCommand,
+  superOverAutopilotCommand,
+  superOverRecord,
   odiFixtureAutopilotStep,
   red5FixtureAutopilotStep,
 } from "@lcxxvi/simulation";
@@ -101,13 +105,11 @@ describe("Stage 12 curated scenario pack", () => {
     }
   }, 120_000);
 
-  it("rollout step 2: the four non-tie T20 challenges are V2 on calibrated-t20-03; their V1 definitions stay resolvable", () => {
+  it("rollout step 2: every T20 challenge is V2 on calibrated-t20-03; their V1 definitions stay resolvable", () => {
     const v2 = SCENARIO_PACK.filter((s) => s.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID);
-    expect(v2.map((s) => s.scenarioId)).toEqual(["t20-death-overs-chase", "t20-tail-end-chase", "t20-defend-55", "t20-defend-19"]);
+    expect(v2.map((s) => s.scenarioId)).toEqual(["t20-death-overs-chase", "t20-tail-end-chase", "t20-defend-55", "t20-defend-19", "t20-super-over-decider", "t20-six-to-defend"]);
+    expect(SCENARIO_PACK.filter((s) => s.format === "T20").every((s) => s.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID)).toBe(true);
     for (const challenge of v2) expect("modelId" in challenge && challenge.modelId).toBe(GAMEPLAY_T20_MODEL_ID);
-    // The tied T20 challenges go to a super over, which plays synthetic-alpha-01 only, so they stay V1.
-    expect(scenarioById("t20-super-over-decider")?.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
-    expect(scenarioById("t20-six-to-defend")?.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
     expect(RETIRED_SCENARIO_PACK.map((s) => s.scenarioId)).toEqual(v2.map((s) => s.scenarioId));
     for (const retired of RETIRED_SCENARIO_PACK) {
       expect(retired.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
@@ -118,6 +120,23 @@ describe("Stage 12 curated scenario pack", () => {
       expect(response.error).toBeNull();
       expect(response.revision).toBe(retired.checkpoint.revision);
       expect(ctl.snapshot()!.setup.versions.model).toBe("synthetic-alpha-01");
+    }
+  }, 120_000);
+
+  it("rollout step 2: the two tied T20 challenges still finish level under the autopilot and go to calibrated super overs", () => {
+    for (const id of ["t20-super-over-decider", "t20-six-to-defend"]) {
+      const challenge = scenarioById(id)!;
+      const ctl = controllerFor(challenge);
+      startScenarioOnController(ctl, challenge, "ui-1");
+      const finished = finishWithAutopilot(ctl.snapshot());
+      expect(finished.core.result.kind, id).toBe("TIE");
+      let state = createT20SuperOver(finished);
+      const commands = [];
+      for (let c = superOverAutopilotCommand(finished, state); c; c = superOverAutopilotCommand(finished, state)) {
+        commands.push(c);
+        state = executeSuperOverCommand(finished, state, c);
+      }
+      expect(superOverRecord(state, commands)).toMatchObject({ schemaId: "LC_T20_SUPER_OVER_RECORD_V2", modelId: "calibrated-t20-03" });
     }
   }, 120_000);
 

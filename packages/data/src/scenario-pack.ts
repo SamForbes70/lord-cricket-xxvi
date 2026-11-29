@@ -15,11 +15,11 @@ import {
  * The last four (owner decision 12a, 17 November 2026) start from matches the engine's own autopilot finishes tied; a
  * tie at the end goes to a super over, but only an outright win completes the challenge.
  *
- * Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md): the first four T20 challenges are LC_SCENARIO_CHALLENGE_V2 and
- * are played on calibrated-t20-03. Their seeds were found with scripts/rollout/scenario-seed-search.ts so that each
- * situation keeps the original's runs needed, balls left and wickets in hand as closely as the search allowed; their
- * synthetic-alpha-01 definitions are kept in RETIRED_SCENARIO_PACK below. The two tied T20 challenges stay V1 on
- * synthetic-alpha-01, because a tie there goes to a super over, and the super-over engine plays synthetic-alpha-01 only.
+ * Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md): all six T20 challenges are LC_SCENARIO_CHALLENGE_V2 and are
+ * played on calibrated-t20-03 (their super overs too, record LC_T20_SUPER_OVER_RECORD_V2). Their seeds were found with
+ * scripts/rollout/scenario-seed-search.ts and, for the two the autopilot finishes tied, scripts/rollout/tie-seed-search.ts,
+ * so that each situation keeps the original's runs needed, balls left and wickets in hand as closely as the search
+ * allowed; their synthetic-alpha-01 definitions are kept in RETIRED_SCENARIO_PACK below.
  *
  * Not included: a red-ball "survive day five" challenge. Under the current synthetic model every autopilot five-day match
  * in the seed search finished by day three, so no fixed seed reaches a day-five draw position.
@@ -174,40 +174,42 @@ const SCENARIOS: readonly ScenarioChallenge[] = [
     checkpoint: { inningsIndex: 3, legalBalls: 84, revision: 301, battingTeamId: "team-07", runs: 28, wickets: 3, targetToWin: 91 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V2_SCHEMA_ID,
     scenarioId: "t20-super-over-decider",
     title: "Level at the death",
     format: "T20",
+    modelId: CALIBRATED_T20_03_MODEL_ID,
     difficulty: "HARD",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-tie-469",
+    seed: "lc-tie-c03-1634",
     matchId: "human-t20",
     teamIds: ["team-03", "team-06"],
     groundId: "ground-03",
     playerTeamId: "team-06",
     objective: "WIN",
-    objectiveSummary: "Score 12 from the last 12 balls with 2 wickets in hand.",
+    objectiveSummary: "Score 10 from the last 12 balls with 2 wickets in hand.",
     briefing:
-      "Silver Fen are 71 for 8 after 18 overs, chasing 83 against Northlight Ridge. Left to the engine, this match finishes level. Finish it level and it goes to a super over; only an outright win completes the challenge.",
-    checkpoint: { inningsIndex: 1, legalBalls: 108, revision: 109, battingTeamId: "team-06", runs: 71, wickets: 8, targetToWin: 83 },
+      "Silver Fen are 110 for 8 after 18 overs, chasing 120 against Northlight Ridge. Left to the engine, this match finishes level. Finish it level and it goes to a super over; only an outright win completes the challenge.",
+    checkpoint: { inningsIndex: 1, legalBalls: 108, revision: 104, battingTeamId: "team-06", runs: 110, wickets: 8, targetToWin: 120 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V2_SCHEMA_ID,
     scenarioId: "t20-six-to-defend",
-    title: "Six to defend",
+    title: "Ten to defend",
     format: "T20",
+    modelId: CALIBRATED_T20_03_MODEL_ID,
     difficulty: "ELITE",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-tie-555",
+    seed: "lc-tie-c03-737",
     matchId: "human-t20",
     teamIds: ["team-01", "team-02"],
     groundId: "ground-01",
     playerTeamId: "team-01",
     objective: "WIN",
-    objectiveSummary: "Stop Copper Vale scoring 6 from the last 18 balls.",
+    objectiveSummary: "Stop Copper Vale scoring 10 from the last 18 balls.",
     briefing:
-      "Copper Vale are 70 for 5 after 17 overs, chasing 76 at Aster Quay. Left to the engine, this match ends in a tie. Aster Harbour need five wickets, or to keep the last six runs out, to win outright.",
-    checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 98, battingTeamId: "team-02", runs: 70, wickets: 5, targetToWin: 76 },
+      "Copper Vale are 77 for 5 after 17 overs, chasing 87 at Aster Quay. Left to the engine, this match ends in a tie. Aster Harbour need five wickets, or to keep the last ten runs out, to win outright.",
+    checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 92, battingTeamId: "team-02", runs: 77, wickets: 5, targetToWin: 87 },
   },
   {
     schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
@@ -252,7 +254,7 @@ export const SCENARIO_PACK: readonly ScenarioChallenge[] = Object.freeze(
 );
 
 /**
- * Rollout step 2: the synthetic-alpha-01 definitions of the four T20 challenges now played on calibrated-t20-03. They are
+ * Rollout step 2: the synthetic-alpha-01 definitions of the six T20 challenges now played on calibrated-t20-03. They are
  * no longer offered, but stay resolvable so a scenario match started before the change resumes with its own briefing
  * and is scored against the definition it was started from (each attempt records that definition's hash).
  */
@@ -328,6 +330,42 @@ const RETIRED_SCENARIOS: readonly ScenarioChallenge[] = [
     briefing:
       "Silver Fen are 52 for 4 after 15 overs, chasing 71. Northlight Ridge need six wickets, or to keep the runs below 19, in the last five overs.",
     checkpoint: { inningsIndex: 1, legalBalls: 90, revision: 99, battingTeamId: "team-06", runs: 52, wickets: 4, targetToWin: 71 },
+  },
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "t20-super-over-decider",
+    title: "Level at the death",
+    format: "T20",
+    difficulty: "HARD",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-tie-469",
+    matchId: "human-t20",
+    teamIds: ["team-03", "team-06"],
+    groundId: "ground-03",
+    playerTeamId: "team-06",
+    objective: "WIN",
+    objectiveSummary: "Score 12 from the last 12 balls with 2 wickets in hand.",
+    briefing:
+      "Silver Fen are 71 for 8 after 18 overs, chasing 83 against Northlight Ridge. Left to the engine, this match finishes level. Finish it level and it goes to a super over; only an outright win completes the challenge.",
+    checkpoint: { inningsIndex: 1, legalBalls: 108, revision: 109, battingTeamId: "team-06", runs: 71, wickets: 8, targetToWin: 83 },
+  },
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "t20-six-to-defend",
+    title: "Six to defend",
+    format: "T20",
+    difficulty: "ELITE",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-tie-555",
+    matchId: "human-t20",
+    teamIds: ["team-01", "team-02"],
+    groundId: "ground-01",
+    playerTeamId: "team-01",
+    objective: "WIN",
+    objectiveSummary: "Stop Copper Vale scoring 6 from the last 18 balls.",
+    briefing:
+      "Copper Vale are 70 for 5 after 17 overs, chasing 76 at Aster Quay. Left to the engine, this match ends in a tie. Aster Harbour need five wickets, or to keep the last six runs out, to win outright.",
+    checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 98, battingTeamId: "team-02", runs: 70, wickets: 5, targetToWin: 76 },
   },
 ];
 export const RETIRED_SCENARIO_PACK: readonly ScenarioChallenge[] = Object.freeze(

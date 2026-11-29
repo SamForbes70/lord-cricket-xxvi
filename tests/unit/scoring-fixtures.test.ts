@@ -180,8 +180,11 @@ it("accounts for all exported schema definitions", () => {
       ([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType,
     )
     .map(([name]) => name);
-  // Rollout step 2: ScenarioChallengeV2Schema and AnyScenarioChallengeSchema (LC_SCENARIO_CHALLENGE_V2).
-  expect(names).toHaveLength(409);
+  // Rollout step 2: ScenarioChallengeV2Schema and AnyScenarioChallengeSchema (LC_SCENARIO_CHALLENGE_V2), and
+  // T20SuperOverRecordV2Schema and AnySuperOverRecordSchema (LC_T20_SUPER_OVER_RECORD_V2).
+  expect(names).toHaveLength(411);
+  expect(names).toContain("T20SuperOverRecordV2Schema");
+  expect(names).toContain("AnySuperOverRecordSchema");
   expect(names).toContain("ScenarioChallengeV2Schema");
   expect(names).toContain("AnyScenarioChallengeSchema");
   expect(names).toContain("T20MatchSetupRequestV2Schema");

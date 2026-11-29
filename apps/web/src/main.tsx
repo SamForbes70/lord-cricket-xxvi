@@ -2119,12 +2119,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               onCommand={(command) => send({ type: "SUPER_OVER", action: { kind: "COMMAND", command } })}
             />
           )}
-          {/* Rollout step 2: the super-over engine plays synthetic-alpha-01 only, and a match never changes engine. */}
-          {view.phase === "COMPLETE" && !superOver && view.format === "T20" && view.scorecard?.result.kind === "TIE" && view.modelId && view.modelId !== "synthetic-alpha-01" && (
-            <p className="result-note" data-testid="no-super-over-note">
-              The match is tied. Super overs are not yet available on the {matchEngineLabel(view.modelId)} match engine, so the tie stands.
-            </p>
-          )}
           {view.resultText && (
             <section className="result">
               <h2>{view.resultText}</h2>

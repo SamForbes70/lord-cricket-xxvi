@@ -15,8 +15,17 @@ import {
   executeT20Command,
   fixtureAutopilotStep,
   rehydrateT20Session,
+  createT20SuperOver,
+  executeSuperOverCommand,
+  superOverAutopilotCommand,
+  superOverRecord,
+  superOverStateSha256,
+  summariseSuperOver,
+  verifySuperOverRecord,
   type T20Session,
 } from "@lcxxvi/simulation";
+import type { SuperOverCommand } from "@lcxxvi/contracts";
+import { scenarioPackEleven } from "../../apps/web/src/match/scenario-runtime.js";
 import { MODEL_PACK_SHA256 } from "@lcxxvi/data";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
@@ -71,6 +80,34 @@ function summaryFor(s: T20Session): SaveSummary {
     teams: [s.setup.teams[0].name, s.setup.teams[1].name], ground: s.setup.ground.name, phase: s.core.phase, revision: s.revision,
     eventCount: s.events.length, lastEventHash: s.lastEventHash, updatedAt: "2026-11-29T00:00:00.000Z", completed: s.core.phase === "COMPLETE",
   };
+}
+
+/**
+ * A tied T20 exhibition played to the end by the fixture autopilot with the Stage 14 / scenario eleven at ground-03:
+ * seed lc-tie-469 ties on synthetic-alpha-01 (tests/unit/super-over-stage14.test.ts) and lc-tie-c03-86 ties on
+ * calibrated-t20-03 (scripts/rollout/tie-seed-search.ts).
+ */
+function tiedMatch(calibrated: boolean): T20Session {
+  const ctl = createMatchController(worldBytes, manifest, () => (calibrated ? "lc-tie-c03-86" : "lc-tie-469"),
+    () => ({ gameId: calibrated ? "game-tie-c03" : "game-rollout2-old-super-over", matchId: "human-t20" }));
+  const catalog = ctl.currentResponse("ui-0").catalog!;
+  const eleven = (id: string) => scenarioPackEleven(catalog.teams.find((t) => t.id === id)!);
+  const r = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "START", format: "T20",
+    selections: [eleven("team-03"), eleven("team-06")], groundId: "ground-03", ...(calibrated ? { model: GAMEPLAY_T20_MODEL_ID } : {}) });
+  if (r.error) throw new Error(r.error);
+  let s = ctl.snapshot()!;
+  while (s.core.phase !== "COMPLETE") s = executeT20Command(s, fixtureAutopilotStep(s)).session;
+  expect(s.core.result?.kind).toBe("TIE");
+  return s;
+}
+function autopilotSuperOvers(s: T20Session) {
+  let state = createT20SuperOver(s);
+  const commands: SuperOverCommand[] = [];
+  for (let c = superOverAutopilotCommand(s, state); c; c = superOverAutopilotCommand(s, state)) {
+    commands.push(c);
+    state = executeSuperOverCommand(s, state, c);
+  }
+  return { state, commands };
 }
 
 describe("rollout step 2: new standalone T20 exhibitions use calibrated-t20-03", () => {
@@ -174,7 +211,7 @@ describe("rollout step 2: exports", () => {
     }
   });
 
-  it("neither version can carry the other's matches, and a super over never travels with a calibrated match", async () => {
+  it("neither version can carry the other's matches", async () => {
     const calibrated = controller();
     start(calibrated, true);
     const c = play(calibrated, 20);
@@ -184,7 +221,6 @@ describe("rollout step 2: exports", () => {
     await expect(createPortableArchive(c, summaryFor(c), ARCHIVE_PINS, "2026-11-29T00:00:00.000Z")).rejects.toThrow("ARCHIVE_MODEL_VERSION_MISMATCH");
     await expect(createPortableArchive(v, summaryFor(v), GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === "calibrated-t20-03")!, "2026-11-29T00:00:00.000Z")).rejects.toThrow("ARCHIVE_MODEL_VERSION_MISMATCH");
     await expect(createPortableArchive(c, summaryFor(c), GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === "calibrated-t20-01")!, "2026-11-29T00:00:00.000Z")).rejects.toThrow("ARCHIVE_MODEL_PINS_MISMATCH");
-    await expect(createPortableArchive(c, summaryFor(c), t20ArchivePinsFor(c.setup.versions), "2026-11-29T00:00:00.000Z", null, null, null, {})).rejects.toThrow("ARCHIVE_SUPER_OVER_MODEL_UNSUPPORTED");
 
     const v6 = await createPortableArchive(c, summaryFor(c), t20ArchivePinsFor(c.setup.versions), "2026-11-29T00:00:00.000Z");
     // A V6 file relabelled V1 is refused (the version and the model must agree), as is a V1 file relabelled V6.
@@ -261,23 +297,59 @@ describe("rollout step 2: diagnostics, labels and super overs", () => {
     expect(scorecardRows({ ...view, modelId: "synthetic-alpha-01" })[0]![6]).toBe("synthetic-alpha-01 (SYNTHETIC_ALPHA)");
   });
 
-  it("a tied match is offered a super over only on synthetic-alpha-01, the super-over engine's model", () => {
-    // Seed lc-tie-469 with the Stage 14 eleven ties under the autopilot (tests/unit/super-over-stage14.test.ts).
-    const ctl = createMatchController(worldBytes, manifest, () => "lc-tie-469", () => ({ gameId: "game-tie", matchId: "human-t20" }));
-    const catalog = ctl.currentResponse("ui-0").catalog!;
-    const eleven = (id: string) => {
-      const team = catalog.teams.find((t) => t.id === id)!;
-      const keeper = team.players.find((p) => p.role === "KEEPER")!;
-      const bowlers = team.players.filter((p) => p.id !== keeper.id && p.canBowl).slice(0, 6);
-      const xi = [keeper, ...bowlers, ...team.players.filter((p) => p !== keeper && !bowlers.includes(p))].slice(0, 11);
-      return { teamId: id, playerIds: xi.map((p) => p.id), captainId: keeper.id, keeperId: keeper.id };
-    };
-    ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "START", format: "T20", selections: [eleven("team-03"), eleven("team-06")], groundId: "ground-03" });
-    let s = ctl.snapshot()!;
-    while (s.core.phase !== "COMPLETE") s = executeT20Command(s, fixtureAutopilotStep(s)).session;
-    expect(s.core.result?.kind).toBe("TIE");
+  it("a tied calibrated match plays its super overs on calibrated-t20-03 (record V2) and travels in archive V6", async () => {
+    const s = tiedMatch(true);
+    expect(s.setup.versions.model).toBe("calibrated-t20-03");
     expect(superOverEligible(s, false)).toBe(true);
-    const relabelled = { ...s, setup: { ...s.setup, versions: { ...s.setup.versions, model: "calibrated-t20-03", modelHash: GAMEPLAY_T20_MODEL_HASH } } };
-    expect(superOverEligible(relabelled, false)).toBe(false);
-  });
+    const { state, commands } = autopilotSuperOvers(s);
+    expect(state.phase).toBe("COMPLETE");
+    expect(state.gameplayModel).toEqual({ modelId: "calibrated-t20-03", modelHash: GAMEPLAY_T20_MODEL_HASH });
+    const record = superOverRecord(state, commands);
+    expect(record).toMatchObject({ schemaId: "LC_T20_SUPER_OVER_RECORD_V2", rulesId: "LC_T20_SUPER_OVER_01", modelId: "calibrated-t20-03", modelHash: GAMEPLAY_T20_MODEL_HASH });
+    expect(superOverStateSha256(verifySuperOverRecord(s, record))).toBe(record.stateSha256);
+    // The record only belongs to this model: on the same match relabelled synthetic-alpha-01 it is refused.
+    const relabelled = { ...s, setup: { ...s.setup, versions: { ...s.setup.versions, model: "synthetic-alpha-01", modelHash: MODEL_PACK_SHA256 } } } as T20Session;
+    expect(() => verifySuperOverRecord(relabelled, record)).toThrow("RECORD_MODEL_MISMATCH");
+    // A V1 record cannot claim a calibrated match.
+    const v1Shaped = { schemaId: "LC_T20_SUPER_OVER_RECORD_V1", rulesId: record.rulesId, gameId: record.gameId, baseLastEventHash: record.baseLastEventHash, commands: record.commands, stateSha256: record.stateSha256 };
+    expect(() => verifySuperOverRecord(s, v1Shaped)).toThrow("RECORD_MODEL_MISMATCH");
+    // Export and import: V6 carries the V2 record, and a V1-shaped record is refused for this match.
+    const bytes = await createPortableArchive(s, summaryFor(s), t20ArchivePinsFor(s.setup.versions), "2026-11-29T00:00:00.000Z", null, null, null, record);
+    const read = await readPortableArchive(bytes, IMPORT_PINS);
+    expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V6_GAMEPLAY_MODEL");
+    expect(Object.keys(read.manifest.files).sort()).toEqual(["events.ndjson", "game.json", "super-over.json"]);
+    expect(read.superOverRecord).toEqual(record);
+    expect(superOverStateSha256(verifySuperOverRecord(read.session as T20Session, read.superOverRecord))).toBe(record.stateSha256);
+    await expect(createPortableArchive(s, summaryFor(s), t20ArchivePinsFor(s.setup.versions), "2026-11-29T00:00:00.000Z", null, null, null, v1Shaped)).rejects.toThrow("ARCHIVE_SUPER_OVER_MODEL_MISMATCH");
+  }, 60_000);
+
+  it("a synthetic-alpha-01 tie still gets a V1 record, and an old V5 super-over export replays identically", async () => {
+    const s = tiedMatch(false);
+    const { state, commands } = autopilotSuperOvers(s);
+    expect(state).not.toHaveProperty("gameplayModel");
+    expect(superOverRecord(state, commands).schemaId).toBe("LC_T20_SUPER_OVER_RECORD_V1");
+    // tests/fixtures/rollout-step2/t20-v5-super-over.lcxxvi: the same tied match (seed lc-tie-469) with super overs played
+    // to a result by the super-over autopilot, written by main at 47f0a9b. Its stored state hash and the rounds that
+    // build printed are reproduced exactly by this build's engine.
+    const bytes = new Uint8Array(readFileSync("tests/fixtures/rollout-step2/t20-v5-super-over.lcxxvi"));
+    const { createHash } = await import("node:crypto");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("8e36c3e310fbcf2555a19494186df71afb91fac2513b1846e4dd89d9f76e8ffe");
+    const read = await readPortableArchive(bytes, IMPORT_PINS);
+    expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V5_SUPER_OVER");
+    expect(read.superOverRecord).toMatchObject({ schemaId: "LC_T20_SUPER_OVER_RECORD_V1", stateSha256: "14cd83dc272a0be26a9710738a38cc438f14a3ee73f342028ea27799c629d166" });
+    const ctl = controller("unused", "game-imported");
+    ctl.restore(read.session);
+    const session = ctl.snapshot()!;
+    expect(session.setup.versions.model).toBe("synthetic-alpha-01");
+    const replayed = verifySuperOverRecord(session, read.superOverRecord);
+    expect(superOverStateSha256(replayed)).toBe("14cd83dc272a0be26a9710738a38cc438f14a3ee73f342028ea27799c629d166");
+    expect(replayed.winnerTeamId).toBe("team-06");
+    expect(summariseSuperOver(replayed)).toEqual([
+      { roundNumber: 1, innings: [{ battingTeamId: "team-06", runs: 2, wickets: 0, legalBalls: 6 }, { battingTeamId: "team-03", runs: 2, wickets: 1, legalBalls: 6 }] },
+      { roundNumber: 2, innings: [{ battingTeamId: "team-03", runs: 0, wickets: 1, legalBalls: 6 }, { battingTeamId: "team-06", runs: 1, wickets: 0, legalBalls: 1 }] },
+    ]);
+    // It re-exports as V5, unchanged.
+    const again = await createPortableArchive(session, read.summary, t20ArchivePinsFor(session.setup.versions), read.manifest.exportedAt, null, null, null, read.superOverRecord);
+    expect((await readPortableArchive(again, IMPORT_PINS)).manifest.archiveVersion).toBe("LC_ARCHIVE_V5_SUPER_OVER");
+  }, 60_000);
 });

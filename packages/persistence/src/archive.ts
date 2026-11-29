@@ -1,4 +1,4 @@
-import { SuperOverRecordSchema, type SuperOverRecord, RosterSeasonStateSchema, RosterSeasonPortableManifestSchema, type RosterSeasonState, StagedRosterPackSchema, type StagedRosterPack, canonicalJson, replayDelegationJournal, type DelegationJournal, SeasonPortableManifestSchema, SeasonPortableManifestV2Schema, SeasonPortableManifestV3Schema, SeasonSaveSummarySchema, SeasonArchiveSchema, PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V2_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V3_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V3_SCHEMA_VERSION, PersistentWorldPortableManifestSchema, PersistentWorldPortableV2ManifestSchema, PersistentWorldPortableV3ManifestSchema, PersistentWorldSaveSummarySchema, type CompletedCareerMatchEventArchive, type PersistentWorldPortableManifest, type PersistentWorldPortableV2Manifest, type PersistentWorldPortableV3Manifest, type PersistentWorldSaveSummary, type PersistentWorldState, type PersistentWorldStateV2, type PersistentWorldStateV3, type SeasonPortableManifest, type SeasonPortableManifestV2, type SeasonPortableManifestV3, type SeasonSaveSummary, type SeasonArchive, type T20SeasonState, CareerAwardsLedgerSchema, type CareerAwardsLedger, type NewGameWorldCopy,
+import { AnySuperOverRecordSchema, type AnySuperOverRecord, T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, RosterSeasonStateSchema, RosterSeasonPortableManifestSchema, type RosterSeasonState, StagedRosterPackSchema, type StagedRosterPack, canonicalJson, replayDelegationJournal, type DelegationJournal, SeasonPortableManifestSchema, SeasonPortableManifestV2Schema, SeasonPortableManifestV3Schema, SeasonSaveSummarySchema, SeasonArchiveSchema, PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V2_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V3_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V3_SCHEMA_VERSION, PersistentWorldPortableManifestSchema, PersistentWorldPortableV2ManifestSchema, PersistentWorldPortableV3ManifestSchema, PersistentWorldSaveSummarySchema, type CompletedCareerMatchEventArchive, type PersistentWorldPortableManifest, type PersistentWorldPortableV2Manifest, type PersistentWorldPortableV3Manifest, type PersistentWorldSaveSummary, type PersistentWorldState, type PersistentWorldStateV2, type PersistentWorldStateV3, type SeasonPortableManifest, type SeasonPortableManifestV2, type SeasonPortableManifestV3, type SeasonSaveSummary, type SeasonArchive, type T20SeasonState, CareerAwardsLedgerSchema, type CareerAwardsLedger, type NewGameWorldCopy,
   PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION,
   PersistentWorldPortableV4ManifestSchema,
   type PersistentWorldPortableV4Manifest,
@@ -43,8 +43,9 @@ export const SUPER_OVER_ARCHIVE_VERSION = "LC_ARCHIVE_V5_SUPER_OVER" as const;
 /**
  * Rollout step 2 (docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md): a standalone T20 match archive whose match
  * recorded a gameplay model other than synthetic-alpha-01 (`setup.versions.model`). The layout is V1's (or V2's, with
- * `world-copy.json`, when `saveSchema` is the presentation save), with `delegation.json` optional as in V5. It never
- * embeds a roster pack or a super-over record. Its pins must name the match's own model and hash, and V1 to V5 archives
+ * `world-copy.json`, when `saveSchema` is the presentation save), with `delegation.json` and `super-over.json` each optional
+ * (listed when present). Its super-over record is LC_T20_SUPER_OVER_RECORD_V2, naming the match's model. It never
+ * embeds a roster pack. Its pins must name the match's own model and hash, and V1 to V5 archives
  * must name synthetic-alpha-01, so neither version can carry the other's matches. Older readers refuse it.
  */
 export const GAMEPLAY_MODEL_ARCHIVE_VERSION = "LC_ARCHIVE_V6_GAMEPLAY_MODEL" as const;
@@ -232,9 +233,14 @@ export type ArchiveManifest = {
 };
 
 /** The record must belong to this exact match; the engine replay check happens where the engine is available. */
-function validateSuperOverForSession(record: SuperOverRecord, session: Record<string, unknown>): void {
+function validateSuperOverForSession(record: AnySuperOverRecord, session: Record<string, unknown>): void {
   const setup = asRecord(session.setup, "ARCHIVE_SETUP");
   if (record.gameId !== setup.gameId || record.baseLastEventHash !== session.lastEventHash) throw new Error("ARCHIVE_SUPER_OVER_MATCH_MISMATCH");
+  // Rollout step 2: a V2 super-over record names its match's own gameplay model; any other record a synthetic-alpha-01 match.
+  const recorded = sessionModel(session);
+  if (record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID
+    ? recorded?.model !== record.modelId || recorded?.modelHash !== record.modelHash
+    : recorded?.model !== PROBABILITY_MODEL_ID) throw new Error("ARCHIVE_SUPER_OVER_MODEL_MISMATCH");
 }
 function asRecord(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -397,7 +403,6 @@ export async function createPortableArchive(
   const gameplayModel = !!recordedModel && recordedModel.model !== PROBABILITY_MODEL_ID;
   // Synthetic-alpha-01 matches keep exactly the checks and versions they had; only a gameplay-model match is checked here.
   if (gameplayModel || pins.model !== PROBABILITY_MODEL_ID) validateArchiveModel(sessionRecord, pins, gameplayModel, isRoster);
-  if (gameplayModel && superOverRaw !== null) throw new Error("ARCHIVE_SUPER_OVER_MODEL_UNSUPPORTED");
   const gameText = canonicalJson(session);
   const events = sessionRecord.events;
   if (!Array.isArray(events)) throw new Error("ARCHIVE_SESSION_EVENTS_INVALID");
@@ -416,7 +421,7 @@ export async function createPortableArchive(
     validateDelegationForSession(delegation, sessionRecord);
     payloads.push({ name: "delegation.json", data: encoder.encode(canonicalJson(delegation)) });
   }
-  const superOver = superOverRaw === null ? null : SuperOverRecordSchema.parse(superOverRaw);
+  const superOver = superOverRaw === null ? null : AnySuperOverRecordSchema.parse(superOverRaw);
   if (superOver) {
     if (rosterPack) throw new Error("ARCHIVE_SUPER_OVER_ROSTER_UNSUPPORTED");
     validateSuperOverForSession(superOver, sessionRecord);
@@ -455,7 +460,7 @@ export async function readPortableArchive(
   worldCopy: NewGameWorldCopy | null;
   rosterPack: StagedRosterPack | null;
   delegationJournal: DelegationJournal | null;
-  superOverRecord: SuperOverRecord | null;
+  superOverRecord: AnySuperOverRecord | null;
 }> {
   const files = parseZip(bytes);
   const allowed = new Set(["manifest.json", "game.json", "events.ndjson", "world-copy.json", "roster-pack.json", "delegation.json", "super-over.json"]);
@@ -473,9 +478,11 @@ export async function readPortableArchive(
   }
   const version = asRecord(manifestValue, "ARCHIVE_MANIFEST").archiveVersion;
   if (version !== ARCHIVE_VERSION && version !== PRESENTATION_ARCHIVE_VERSION && version !== ROSTER_ARCHIVE_VERSION && version !== DELEGATION_ARCHIVE_VERSION && version !== SUPER_OVER_ARCHIVE_VERSION && version !== GAMEPLAY_MODEL_ARCHIVE_VERSION) throw new Error("ARCHIVE_VERSION_UNSUPPORTED");
-  const hasSuperOver = version === SUPER_OVER_ARCHIVE_VERSION;
   const gameplayVersion = version === GAMEPLAY_MODEL_ARCHIVE_VERSION;
   const listedFiles = asRecord(manifestValue, "ARCHIVE_MANIFEST").files;
+  // V5 always carries super overs; V6 carries them when it lists `super-over.json`.
+  const hasSuperOver = version === SUPER_OVER_ARCHIVE_VERSION ||
+    (gameplayVersion && !!listedFiles && typeof listedFiles === "object" && Object.hasOwn(listedFiles as object, "super-over.json"));
   const hasDelegation = version === DELEGATION_ARCHIVE_VERSION ||
     ((hasSuperOver || gameplayVersion) && !!listedFiles && typeof listedFiles === "object" && Object.hasOwn(listedFiles as object, "delegation.json"));
   const saveSchema = asRecord(manifestValue, "ARCHIVE_MANIFEST").saveSchema;
@@ -612,11 +619,11 @@ export async function readPortableArchive(
     canonicalJson(sessionEvents) !== canonicalJson(archiveEvents)
   )
     throw new Error("ARCHIVE_EVENT_STREAM_MISMATCH");
-  let superOverRecord: SuperOverRecord | null = null;
+  let superOverRecord: AnySuperOverRecord | null = null;
   if (hasSuperOver) {
     let raw: unknown;
     try { raw = JSON.parse(decoder.decode(files.get("super-over.json")!)); } catch { throw new Error("ARCHIVE_SUPER_OVER_JSON_INVALID"); }
-    superOverRecord = SuperOverRecordSchema.parse(raw);
+    superOverRecord = AnySuperOverRecordSchema.parse(raw);
     validateSuperOverForSession(superOverRecord, gameRecord);
   }
   return { session, summary: manifest.summary, manifest, worldCopy, rosterPack, delegationJournal, superOverRecord };
