@@ -26,6 +26,8 @@ Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi. Default b
 | 16 Product-quality acceptance | Passed by the owner's direct instruction, none of its four parts run ([record](verification-stage16/OWNER_DIRECTION_2026-11-18.md)) | #85 |
 | 17 Release | Published by the owner on 19 November 2026: [`alpha-2026-11-19`](https://github.com/SamForbes70/lord-cricket-xxvi/releases/tag/alpha-2026-11-19), from `main` at `ff8284a`; record in [release-2026-11-18/](release-2026-11-18/RELEASE_RECORD.json) | #85, #87, #94 |
 
+**Gameplay model (29 November 2026):** the owner approved `calibrated-t20-01` for new T20 games. The versioned foundation (`LC_T20_SETUP_V2`) is in [GAMEPLAY_MODEL_V2_2026-11-29.md](GAMEPLAY_MODEL_V2_2026-11-29.md); no player-facing path uses it yet, and that record lists the remaining rollout steps.
+
 **Owner actions still open:**
 
 - **Branch protection is partly on** (checked 20 November 2026): pull requests are required and force pushes and deletion are blocked, but no status checks are required and admins can bypass it. Add `pass07a` and `windows-browser-acceptance` as required checks and turn on "Do not allow bypassing" ([BRANCH_PROTECTION.md](BRANCH_PROTECTION.md)).

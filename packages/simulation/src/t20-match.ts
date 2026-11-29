@@ -434,7 +434,9 @@ export function rehydrateT20Session(
   assert(Array.isArray(candidateSetup.teams) && candidateSetup.teams.length === 2, "SAVE_TEAMS");
   const setup = validateT20MatchSetup(
     {
-      setupVersion: "LC_T20_SETUP_V1",
+      // A save records the model its match used. V1 means synthetic-alpha-01, as before; a registered gameplay model
+      // (calibrated-t20-01, owner decision 29 November 2026) is rebuilt from a V2 request.
+      setupVersion: candidateSetup.versions.model === "synthetic-alpha-01" ? "LC_T20_SETUP_V1" : "LC_T20_SETUP_V2",
       setup: {
         schemaVersion: "1.0.0",
         gameId: candidateSetup.gameId,

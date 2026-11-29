@@ -2,7 +2,7 @@ import {
   CALIBRATED_T20_02_MODEL_ID,
   CALIBRATED_T20_MODEL_ID,
   canonicalJson,
-  T20MatchSetupRequestSchema,
+  AnyT20MatchSetupRequestSchema,
   ODIMatchSetupRequestSchema,
   Red5MatchSetupRequestSchema,
   type Player,
@@ -23,7 +23,7 @@ import {
   validateDefaultWorld,
 } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
-import { MODEL_REGISTRY, type RegisteredModel } from "./model-registry.js";
+import { MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
 const VERIFIED_SETUP_INSTANCES = new WeakSet<object>();
 const VERIFIED_ODI_SETUP_INSTANCES = new WeakSet<object>();
@@ -178,12 +178,22 @@ function buildT20MatchSetup(
   stageInput: unknown,
   research: RegisteredModel | null,
 ): FrozenT20Setup {
-  const request = T20MatchSetupRequestSchema.parse(input);
+  const request = AnyT20MatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
   assert(request.setup.format === "T20", "only T20 setup is supported");
   assert(request.setup.worldPackId === world.packId, "wrong world ID");
   assert(request.setup.randomId === manifest.randomId, "unsupported random ID");
-  assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
+  // V2 (owner decision, 29 November 2026): the request itself names a registered gameplay model other than
+  // synthetic-alpha-01. V1 requests keep the world manifest's model, as before. The research entry point stays V1.
+  let gameplay: RegisteredModel | null = null;
+  if (request.setupVersion === "LC_T20_SETUP_V2") {
+    assert(research === null, "a research set-up must use a V1 request");
+    gameplay = registeredModel(request.setup.modelId, request.modelHash);
+    assert(gameplay !== null && gameplay.gameplay && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
+  } else {
+    assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
+  }
+  const chosen = research ?? gameplay;
   assert(
     request.setup.rulesId === "LC_T20_01" &&
       world.rulesIds.includes(request.setup.rulesId),
@@ -216,8 +226,8 @@ function buildT20MatchSetup(
   const ruleHash = sha256Hex(canonicalStateBytes(ruleInput));
   assert(request.rulesHash === ruleHash, "T20 rules hash mismatch");
   assert(
-    request.modelHash === MODEL_PACK_SHA256 &&
-      request.modelHash === manifest.modelHash,
+    gameplay !== null ||
+      (request.modelHash === MODEL_PACK_SHA256 && request.modelHash === manifest.modelHash),
     "probability model hash mismatch",
   );
   assert(
@@ -297,8 +307,8 @@ function buildT20MatchSetup(
     random: manifest.randomId,
     rules: request.setup.rulesId,
     rulesHash: ruleHash,
-    model: research ? research.modelId : manifest.modelId,
-    modelHash: research ? research.modelHash : MODEL_PACK_SHA256,
+    model: chosen ? chosen.modelId : manifest.modelId,
+    modelHash: chosen ? chosen.modelHash : MODEL_PACK_SHA256,
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenT20Setup = deepFreeze({
