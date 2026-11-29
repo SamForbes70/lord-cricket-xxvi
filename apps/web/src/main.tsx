@@ -73,7 +73,7 @@ import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
 import { WorldEditor } from "./world/WorldEditor.js";
 import { offlineUpdateCoordinator } from "./offline-update.js";
-import { focusIsLost, focusScreenHeading, screenTitle } from "./route-focus.js";
+import { focusScreenHeading, restoreDecisionFocus, screenTitle } from "./route-focus.js";
 import {
   delegationForTeam,
   redBallProfileForTeam,
@@ -940,23 +940,40 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // sent back to the top of the page (about 65 Tab presses from Next delivery). When the panel settles and focus was
   // lost from inside it, focus returns to the same control, or to the decision heading if that control has gone. A
   // phase change still moves focus to the heading first (the effect above), so a new decision is announced.
+  // Firefox drops focus from a disabled control only at its next rendering update, not when it is disabled, so a fast
+  // command can settle while the control just used (an opener now "Already batting") still holds focus, disabled.
+  // focusIsLost counts that as lost, and a late drop from a disabled decision control after the panel has settled
+  // restores focus too, so the outcome no longer depends on whether a frame fell inside the command.
   const lastDecisionControl = useRef<HTMLElement | null>(null);
+  const decisionLocked = busy || aiStepPending;
+  const decisionSettled = useRef(false);
+  decisionSettled.current = !decisionLocked && Boolean(view);
   useEffect(() => {
+    let frame = 0;
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null;
       lastDecisionControl.current = target && target.closest("#decision") && target.matches("button, select, input, a[href], summary") ? target : null;
     };
+    const onFocusOut = (event: FocusEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      // Only a drop to nowhere from a disabled decision control; a click elsewhere on the page is left alone.
+      if (event.relatedTarget || !target?.closest("#decision") || !target.matches(":disabled")) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (decisionSettled.current) restoreDecisionFocus(lastDecisionControl.current, decisionRef.current);
+      });
+    };
     document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
   }, []);
-  const decisionLocked = busy || aiStepPending;
   useEffect(() => {
     if (decisionLocked || !view) return;
-    const last = lastDecisionControl.current;
-    if (!last || !focusIsLost()) return;
-    const usable = last.isConnected && !last.matches(":disabled") && last.getClientRects().length > 0;
-    if (usable) last.focus({ preventScroll: true });
-    else decisionRef.current?.focus({ preventScroll: true });
+    restoreDecisionFocus(lastDecisionControl.current, decisionRef.current);
   }, [decisionLocked, view]);
   useEffect(() => {
     if (!view || busy || inflight.current || heldPanelClick.current) return;
