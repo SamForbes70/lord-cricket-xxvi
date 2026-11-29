@@ -38,6 +38,28 @@ export const POST_MATCH_EVIDENCE_V2 = {
   file: "docs/pavilion/batting-policy-v3/tactical-validation-v6-synthetic.json",
 } as const;
 
+/**
+ * Stage C slice C8 (docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md): the same tactical validation on
+ * `calibrated-t20-03`, the model that quick, guided and custom T20 exhibitions and the T20 scenarios use since rollout
+ * step 2. Same script, captain, batting policy, advance, seeds and 200 matches per experiment. A match that records
+ * calibrated-t20-03 quotes these notes; every other match quotes POST_MATCH_EVIDENCE_V2, exactly as before.
+ */
+export const POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03 = {
+  date: "2026-11-29",
+  dateText: "29 November 2026",
+  model: "calibrated-t20-03",
+  captain: "LC_T20_TACTICAL_CAPTAIN_V6",
+  battingPolicy: "LC_T20_BATTING_POLICY_V3",
+  validationVersion: "LC_PAVILION_TACTICAL_VALIDATION_V1",
+  advance: "DELIVERY",
+  matchesPerExperiment: 200,
+  page: "docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md",
+  file: "docs/pavilion/stage-c/c8/tactical-validation-v6-03.json",
+} as const;
+
+/** The evidence a V2 analysis quotes: one of the two measurements above. */
+export type PostMatchEvidenceV2 = typeof POST_MATCH_EVIDENCE_V2 | typeof POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
+
 /** One experiment of the evidence file, as committed: the good side's share of decided matches with its 95% interval. */
 export interface PostMatchExperimentV2 {
   experiment: string;
@@ -59,6 +81,23 @@ export const POST_MATCH_EXPERIMENTS_V2: Readonly<Record<string, PostMatchExperim
   ["bowling-effort-maximum", 51, [44.1, 57.9], 0.8, [-2.9, 4.4]],
   ["bowling-effort-conserve", 49.5, [42.6, 56.4], -0.6, [-4, 2.9]],
   ["field-attacking-throughout", 56.1, [49.1, 62.9], 3.7, [-0.1, 7.5]],
+] as const).map(([experiment, share, shareCi, runs, runsCi]) => [experiment, {
+  experiment, goodWinPercentOfDecided: share, goodWinPercent95: shareCi, meanRunDifference: runs, meanRunDifference95: runsCi,
+}]));
+
+/** C8: copied from docs/pavilion/stage-c/c8/tactical-validation-v6-03.json; a unit test checks every value against it. */
+export const POST_MATCH_EXPERIMENTS_V2_CALIBRATED_T20_03: Readonly<Record<string, PostMatchExperimentV2>> = Object.fromEntries(([
+  ["selection-weakest", 86.3, [80.8, 90.4], 27.2, [20.5, 34]],
+  ["selection-old-rule", 86.3, [80.7, 90.5], 21.4, [16.4, 26.5]],
+  ["batting-order-reversed", 80.4, [74.3, 85.4], 18.7, [13.7, 23.7]],
+  ["aggression-all-out", 57.8, [50.7, 64.6], 7.5, [1.3, 13.6]],
+  ["aggression-blocking", 92.4, [87.8, 95.3], 33.4, [27.3, 39.5]],
+  ["bowling-worst-first", 66.3, [59.5, 72.5], 15.7, [9.6, 21.8]],
+  ["bowling-plan-full-max", 52.1, [45, 59.1], 0.8, [-5.2, 6.7]],
+  ["bowling-length-good", 52.1, [45, 59], 1, [-4.9, 6.9]],
+  ["bowling-effort-maximum", 53.7, [46.6, 60.6], 1.3, [-4.6, 7.2]],
+  ["bowling-effort-conserve", 47.1, [40.2, 54.2], -0.8, [-6.8, 5.1]],
+  ["field-attacking-throughout", 64.2, [57.2, 70.7], 10.8, [4.1, 17.4]],
 ] as const).map(([experiment, share, shareCi, runs, runsCi]) => [experiment, {
   experiment, goodWinPercentOfDecided: share, goodWinPercent95: shareCi, meanRunDifference: runs, meanRunDifference95: runsCi,
 }]));
@@ -98,10 +137,17 @@ export const POST_MATCH_DECISION_EXPERIMENTS_V2: Readonly<Record<PostMatchDecisi
 
 /** Derived from the experiments' intervals, never set by hand. */
 export function postMatchEffectV2(kind: PostMatchDecisionKind): PostMatchMeasuredEffectV2 {
+  return effectFrom(POST_MATCH_EXPERIMENTS_V2, kind);
+}
+function effectFrom(experiments: Readonly<Record<string, PostMatchExperimentV2>>, kind: PostMatchDecisionKind): PostMatchMeasuredEffectV2 {
   const ids = POST_MATCH_DECISION_EXPERIMENTS_V2[kind];
   if (ids.length === 0) return "NOT_MEASURED";
-  const above = ids.filter((id) => POST_MATCH_EXPERIMENTS_V2[id]!.goodWinPercent95[0] > 50).length;
+  const above = ids.filter((id) => experiments[id]!.goodWinPercent95[0] > 50).length;
   return above === ids.length ? "CLEAR" : above === 0 ? "NONE_DETECTED" : "MIXED";
+}
+/** C8: the same rule on the calibrated-t20-03 measurement. */
+export function postMatchEffectV2CalibratedT2003(kind: PostMatchDecisionKind): PostMatchMeasuredEffectV2 {
+  return effectFrom(POST_MATCH_EXPERIMENTS_V2_CALIBRATED_T20_03, kind);
 }
 
 const UNDER = "Measured under these versions";
@@ -130,6 +176,107 @@ export const POST_MATCH_MEASURED_NOTES_V2: Readonly<Record<PostMatchDecisionKind
   TOSS: "Not measured.",
   INNINGS_CHOICE: "Not measured.",
 };
+
+/**
+ * C8: the notes for a calibrated-t20-03 match, from its own measurement. The wording follows each experiment's
+ * interval (the same rule as the effect), so it says "cannot tell apart from no effect" only where the interval
+ * includes 50%, and "shown as a record only" only where no experiment for the kind has an interval above 50%.
+ */
+function notesFrom(experiments: Readonly<Record<string, PostMatchExperimentV2>>): Readonly<Record<PostMatchDecisionKind, string>> {
+  const e = (id: string) => experiments[id]!;
+  const share = (id: string) => `${pct(e(id).goodWinPercentOfDecided)} of decided matches, 95% interval ${ci(e(id).goodWinPercent95)}`;
+  const unclear = (id: string) => (e(id).goodWinPercent95[0] > 50 ? "" : ", which the measurement cannot tell apart from no effect");
+  const runDifference = (id: string) => `a run difference of ${e(id).meanRunDifference.toFixed(1)} runs an innings, 95% interval ${ci(e(id).meanRunDifference95)}`;
+  const recordOnly = (kind: PostMatchDecisionKind) => (effectFrom(experiments, kind) === "NONE_DETECTED" ? " No detectable effect on results, so this is shown as a record only." : "");
+  const plans = ["bowling-plan-full-max", "bowling-length-good", "bowling-effort-maximum", "bowling-effort-conserve"];
+  const plansAbove = plans.filter((id) => e(id).goodWinPercent95[0] > 50).length;
+  const values = plans.map((id) => e(id).goodWinPercentOfDecided);
+  return {
+    SELECTION:
+      `${UNDER}: against an eleven picked by the old selection rule, the suggested eleven won ${share("selection-old-rule")}${unclear("selection-old-rule")}. ` +
+      `Against the weakest eleven it won ${share("selection-weakest")}${unclear("selection-weakest")}.`,
+    BATTER:
+      `${UNDER}: against the same eleven batting in reverse order, the usual order won ${share("batting-order-reversed")}${unclear("batting-order-reversed")}. ` +
+      "Single batter picks were not measured on their own.",
+    BATTING_PLAN:
+      `${UNDER}, for one aggression held all match: against blocking (aggression 0) every ball, the computer captain's batting won ${share("aggression-blocking")}${unclear("aggression-blocking")}. ` +
+      `Against attacking (aggression 4) every ball it won ${share("aggression-all-out")}${unclear("aggression-all-out")}, with ${runDifference("aggression-all-out")}. ` +
+      "Batting intent was not measured.",
+    BOWLER:
+      `${UNDER}: against the weakest available bowler every over, the computer captain's choices won ${share("bowling-worst-first")}${unclear("bowling-worst-first")}.` + recordOnly("BOWLER"),
+    BOWLING_PLAN:
+      `${UNDER}: against four bowling plans held all innings (full length at maximum effort, good length throughout, maximum effort, conserve effort), ` +
+      `the computer captain's plans won between ${pct(Math.min(...values))} and ${pct(Math.max(...values))} of decided matches, ` +
+      (plansAbove === 0 ? "every 95% interval including 50%." : `${plansAbove} of the four 95% intervals above 50%.`) + recordOnly("BOWLING_PLAN"),
+    FIELD:
+      `${UNDER}: against the two-slip powerplay field held for all 20 overs, the computer captain's fields won ${share("field-attacking-throughout")}${unclear("field-attacking-throughout")}.` +
+      recordOnly("FIELD") + " Other field changes were not measured.",
+    TOSS: "Not measured.",
+    INNINGS_CHOICE: "Not measured.",
+  };
+}
+/** C8: the notes a calibrated-t20-03 match shows. */
+export const POST_MATCH_MEASURED_NOTES_V2_CALIBRATED_T20_03: Readonly<Record<PostMatchDecisionKind, string>> = notesFrom(POST_MATCH_EXPERIMENTS_V2_CALIBRATED_T20_03);
+
+/**
+ * C8: the evidence, effect rule and notes for the model a match records. calibrated-t20-03 has its own measurement;
+ * every other model, or none, keeps the synthetic-alpha-01 measurement exactly as before (and the panel then says the
+ * notes were measured under another model).
+ */
+function evidenceFor(model: string | null | undefined): {
+  evidence: PostMatchEvidenceV2;
+  effect: (kind: PostMatchDecisionKind) => PostMatchMeasuredEffectV2;
+  notes: Readonly<Record<PostMatchDecisionKind, string>>;
+} {
+  if (model === POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.model)
+    return { evidence: POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, effect: postMatchEffectV2CalibratedT2003, notes: POST_MATCH_MEASURED_NOTES_V2_CALIBRATED_T20_03 };
+  return { evidence: POST_MATCH_EVIDENCE_V2, effect: postMatchEffectV2, notes: POST_MATCH_MEASURED_NOTES_V2 };
+}
+
+/** How the footnote names each experiment. */
+const FINDING_NAMES: Readonly<Record<string, string>> = {
+  "batting-order-reversed": "batting order",
+  "selection-old-rule": "the old selection rule",
+  "selection-weakest": "the weakest eleven",
+  "aggression-blocking": "blocking every ball",
+  "aggression-all-out": "attacking every ball",
+  "bowling-worst-first": "bowler choice",
+  "field-attacking-throughout": "the two-slip field held all innings",
+};
+function sentenceList(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+function capitalise(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
+
+/**
+ * C8: the summary lines of the panel's "What is and is not measured" footnote, from the evidence a V2 analysis quotes.
+ * For the synthetic-alpha-01 measurement they are the two sentences the panel always showed, word for word. For
+ * calibrated-t20-03 they follow its experiments' intervals with the same rule as the notes.
+ */
+export function postMatchEvidenceFindingsV2(evidence: PostMatchEvidenceV2): readonly [string, string] {
+  if (evidence.model === POST_MATCH_EVIDENCE_V2.model) return [
+    "Batting order and the old selection rule showed clear effects on results; the weakest eleven did not show one the measurement could tell apart from none. " +
+      "Blocking every ball showed a clear effect; attacking every ball did not change results measurably.",
+    "Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect on results, so what followed them is shown as a record only.",
+  ];
+  const experiments = POST_MATCH_EXPERIMENTS_V2_CALIBRATED_T20_03;
+  const clear = (id: string) => experiments[id]!.goodWinPercent95[0] > 50;
+  const describe = (ids: readonly string[], plans: boolean) => {
+    const shown = ids.filter(clear).map((id) => FINDING_NAMES[id]!);
+    const unclear = ids.filter((id) => !clear(id)).map((id) => FINDING_NAMES[id]!);
+    const planIds = ["bowling-plan-full-max", "bowling-length-good", "bowling-effort-maximum", "bowling-effort-conserve"];
+    if (plans) (planIds.every((id) => !clear(id)) ? unclear : shown).push("the four bowling plans tested");
+    const parts: string[] = [];
+    if (shown.length) parts.push(`${capitalise(sentenceList(shown))} showed clear effects on results`);
+    if (unclear.length) parts.push(`${parts.length ? sentenceList(unclear) : capitalise(sentenceList(unclear))} showed no effect the measurement could tell apart from none` +
+      (plans ? ", so what followed them is shown as a record only" : ""));
+    return `${parts.join("; ")}.`;
+  };
+  return [
+    describe(["batting-order-reversed", "selection-old-rule", "selection-weakest", "aggression-blocking", "aggression-all-out"], false),
+    describe(["bowling-worst-first", "field-attacking-throughout"], true),
+  ];
+}
 
 /** The versions a finished match records, from its own setup (`setup.versions`). Null when not available. */
 export interface PostMatchRecordedVersionsV2 {
@@ -164,7 +311,10 @@ export interface PostMatchVersionsV2 {
   computerDecisions: number;
   /** This build's computer captain and batting policy. Not the match's own record. */
   buildCaptain: PostMatchBuildCaptainV2;
-  /** The notes were measured under the match's own model. False when the match's model is another, or not recorded. */
+  /**
+   * The notes were measured under the match's own model. False when the match's model has no measurement of its own
+   * (C8: synthetic-alpha-01 and calibrated-t20-03 each have one), or is not recorded.
+   */
   evidenceModelMatches: boolean;
 }
 
@@ -174,16 +324,17 @@ export interface PostMatchAnalysisV2 extends Omit<PostMatchAnalysis, "version" |
   rulesVersion: typeof POST_MATCH_ANALYSIS_VERSION;
   decisions: PostMatchDecisionV2[];
   versions: PostMatchVersionsV2;
-  evidence: typeof POST_MATCH_EVIDENCE_V2;
+  evidence: PostMatchEvidenceV2;
 }
 
 export function projectPostMatchAnalysisV2(input: PostMatchAnalysisV2Input): PostMatchAnalysisV2 {
   const { recordedVersions, buildCaptain, ...v1Input } = input;
   const v1 = projectPostMatchAnalysis(v1Input);
+  const chosen = evidenceFor(recordedVersions?.model);
   const decisions = v1.decisions.map((decision): PostMatchDecisionV2 => ({
     ...decision,
-    measured: postMatchEffectV2(decision.kind),
-    measuredNote: POST_MATCH_MEASURED_NOTES_V2[decision.kind],
+    measured: chosen.effect(decision.kind),
+    measuredNote: chosen.notes[decision.kind],
   }));
   const computerDecisions = Object.values(v1.commandCounts).reduce((sum, counts) => sum + counts.ai, 0);
   return {
@@ -201,8 +352,8 @@ export function projectPostMatchAnalysisV2(input: PostMatchAnalysisV2Input): Pos
       computerCaptainRecorded: false,
       computerDecisions,
       buildCaptain: { captain: buildCaptain.captain, battingPolicy: buildCaptain.battingPolicy },
-      evidenceModelMatches: recordedVersions?.model === POST_MATCH_EVIDENCE_V2.model,
+      evidenceModelMatches: recordedVersions?.model === chosen.evidence.model,
     },
-    evidence: POST_MATCH_EVIDENCE_V2,
+    evidence: chosen.evidence,
   };
 }

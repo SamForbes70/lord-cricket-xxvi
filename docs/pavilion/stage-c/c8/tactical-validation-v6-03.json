@@ -1,0 +1,331 @@
+{
+  "version": "LC_PAVILION_TACTICAL_VALIDATION_V1",
+  "model": "calibrated-t20-03",
+  "captain": "LC_T20_TACTICAL_CAPTAIN_V6",
+  "advance": "DELIVERY",
+  "design": "100 frozen corpus seeds, each played twice with the poor management on each side; good = the tactical captain named in `captain`, suggested eleven, engine default field",
+  "note": "Second-innings runs stop when the target is reached, so the run difference understates the gap in matches the chasing side wins.",
+  "results": [
+    {
+      "experiment": "selection-weakest",
+      "area": "Selection",
+      "poor": "Weakest eleven: the weaker keeper, the five weakest bowlers and the five weakest other players, batting in skill order",
+      "matches": 200,
+      "goodWins": 170,
+      "poorWins": 27,
+      "tiesOrNoResult": 3,
+      "goodWinPercentOfDecided": 86.3,
+      "goodWinPercent95": [
+        80.8,
+        90.4
+      ],
+      "meanRunsGood": 180.6,
+      "meanRunsPoor": 153.4,
+      "meanRunDifference": 27.2,
+      "meanRunDifference95": [
+        20.5,
+        34
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 9.3,
+        "SET_BATTING_PLAN": 12.8,
+        "SET_BOWLER": 18.6,
+        "SET_BOWLING_PLAN": 28.5
+      }
+    },
+    {
+      "experiment": "selection-old-rule",
+      "area": "Selection",
+      "poor": "The pre-stage-A rule: keeper, the first six bowling-capable players, then squad order (no specialist batters)",
+      "matches": 200,
+      "goodWins": 164,
+      "poorWins": 26,
+      "tiesOrNoResult": 10,
+      "goodWinPercentOfDecided": 86.3,
+      "goodWinPercent95": [
+        80.7,
+        90.5
+      ],
+      "meanRunsGood": 127.6,
+      "meanRunsPoor": 106.2,
+      "meanRunDifference": 21.4,
+      "meanRunDifference95": [
+        16.4,
+        26.5
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 9.4,
+        "SET_BATTING_PLAN": 11.6,
+        "SET_BOWLER": 18.4,
+        "SET_BOWLING_PLAN": 29.1
+      }
+    },
+    {
+      "experiment": "batting-order-reversed",
+      "area": "Selection (batting order)",
+      "poor": "The suggested eleven batting in reverse order (tail first)",
+      "matches": 200,
+      "goodWins": 156,
+      "poorWins": 38,
+      "tiesOrNoResult": 6,
+      "goodWinPercentOfDecided": 80.4,
+      "goodWinPercent95": [
+        74.3,
+        85.4
+      ],
+      "meanRunsGood": 140.4,
+      "meanRunsPoor": 121.7,
+      "meanRunDifference": 18.7,
+      "meanRunDifference95": [
+        13.7,
+        23.7
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 9.4,
+        "SET_BATTING_PLAN": 12.5,
+        "SET_BOWLER": 18.7,
+        "SET_BOWLING_PLAN": 29.4
+      }
+    },
+    {
+      "experiment": "aggression-all-out",
+      "area": "Batting aggression",
+      "poor": "Aggression 4 every ball",
+      "matches": 200,
+      "goodWins": 111,
+      "poorWins": 81,
+      "tiesOrNoResult": 8,
+      "goodWinPercentOfDecided": 57.8,
+      "goodWinPercent95": [
+        50.7,
+        64.6
+      ],
+      "meanRunsGood": 144.9,
+      "meanRunsPoor": 137.4,
+      "meanRunDifference": 7.5,
+      "meanRunDifference95": [
+        1.3,
+        13.6
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 10.2,
+        "SET_BATTING_PLAN": 10,
+        "SET_BOWLER": 18.4,
+        "SET_BOWLING_PLAN": 29.2
+      }
+    },
+    {
+      "experiment": "aggression-blocking",
+      "area": "Batting aggression",
+      "poor": "Aggression 0 every ball",
+      "matches": 200,
+      "goodWins": 182,
+      "poorWins": 15,
+      "tiesOrNoResult": 3,
+      "goodWinPercentOfDecided": 92.4,
+      "goodWinPercent95": [
+        87.8,
+        95.3
+      ],
+      "meanRunsGood": 130,
+      "meanRunsPoor": 96.6,
+      "meanRunDifference": 33.4,
+      "meanRunDifference95": [
+        27.3,
+        39.5
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 4.1,
+        "SET_BATTING_PLAN": 4.1,
+        "SET_BOWLER": 18,
+        "SET_BOWLING_PLAN": 26.9
+      }
+    },
+    {
+      "experiment": "bowling-worst-first",
+      "area": "Bowling choice",
+      "poor": "Weakest available bowler first, every over (quota-safe)",
+      "matches": 200,
+      "goodWins": 132,
+      "poorWins": 67,
+      "tiesOrNoResult": 1,
+      "goodWinPercentOfDecided": 66.3,
+      "goodWinPercent95": [
+        59.5,
+        72.5
+      ],
+      "meanRunsGood": 171.1,
+      "meanRunsPoor": 155.4,
+      "meanRunDifference": 15.7,
+      "meanRunDifference95": [
+        9.6,
+        21.8
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.7,
+        "SET_BATTING_PLAN": 12.3,
+        "SET_BOWLER": 19,
+        "SET_BOWLING_PLAN": 29.9
+      }
+    },
+    {
+      "experiment": "bowling-plan-full-max",
+      "area": "Bowling plan",
+      "poor": "Full length at maximum effort all innings",
+      "matches": 200,
+      "goodWins": 99,
+      "poorWins": 91,
+      "tiesOrNoResult": 10,
+      "goodWinPercentOfDecided": 52.1,
+      "goodWinPercent95": [
+        45,
+        59.1
+      ],
+      "meanRunsGood": 152.9,
+      "meanRunsPoor": 152.2,
+      "meanRunDifference": 0.8,
+      "meanRunDifference95": [
+        -5.2,
+        6.7
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.2,
+        "SET_BATTING_PLAN": 12.6,
+        "SET_BOWLER": 18.8,
+        "SET_BOWLING_PLAN": 18.8
+      }
+    },
+    {
+      "experiment": "bowling-length-good",
+      "area": "Bowling plan (length)",
+      "poor": "Good length all innings (no yorkers at the death), the captain's effort",
+      "matches": 200,
+      "goodWins": 100,
+      "poorWins": 92,
+      "tiesOrNoResult": 8,
+      "goodWinPercentOfDecided": 52.1,
+      "goodWinPercent95": [
+        45,
+        59
+      ],
+      "meanRunsGood": 152.4,
+      "meanRunsPoor": 151.4,
+      "meanRunDifference": 1,
+      "meanRunDifference95": [
+        -4.9,
+        6.9
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.1,
+        "SET_BATTING_PLAN": 12.5,
+        "SET_BOWLER": 19.1,
+        "SET_BOWLING_PLAN": 18
+      }
+    },
+    {
+      "experiment": "bowling-effort-maximum",
+      "area": "Bowling plan (effort)",
+      "poor": "Maximum effort all innings, the captain's length",
+      "matches": 200,
+      "goodWins": 102,
+      "poorWins": 88,
+      "tiesOrNoResult": 10,
+      "goodWinPercentOfDecided": 53.7,
+      "goodWinPercent95": [
+        46.6,
+        60.6
+      ],
+      "meanRunsGood": 153.5,
+      "meanRunsPoor": 152.3,
+      "meanRunDifference": 1.3,
+      "meanRunDifference95": [
+        -4.6,
+        7.2
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.2,
+        "SET_BATTING_PLAN": 12.4,
+        "SET_BOWLER": 18.8,
+        "SET_BOWLING_PLAN": 37.9
+      }
+    },
+    {
+      "experiment": "bowling-effort-conserve",
+      "area": "Bowling plan (effort)",
+      "poor": "Conserve effort all innings, the captain's length",
+      "matches": 200,
+      "goodWins": 90,
+      "poorWins": 101,
+      "tiesOrNoResult": 9,
+      "goodWinPercentOfDecided": 47.1,
+      "goodWinPercent95": [
+        40.2,
+        54.2
+      ],
+      "meanRunsGood": 150.7,
+      "meanRunsPoor": 151.5,
+      "meanRunDifference": -0.8,
+      "meanRunDifference95": [
+        -6.8,
+        5.1
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.2,
+        "SET_BATTING_PLAN": 12.5,
+        "SET_BOWLER": 19,
+        "SET_BOWLING_PLAN": 39
+      }
+    },
+    {
+      "experiment": "field-attacking-throughout",
+      "area": "Field setting",
+      "poor": "The two-slip powerplay field held for all 20 overs",
+      "matches": 200,
+      "goodWins": 122,
+      "poorWins": 68,
+      "tiesOrNoResult": 10,
+      "goodWinPercentOfDecided": 64.2,
+      "goodWinPercent95": [
+        57.2,
+        70.7
+      ],
+      "meanRunsGood": 164.9,
+      "meanRunsPoor": 154.2,
+      "meanRunDifference": 10.8,
+      "meanRunDifference95": [
+        4.1,
+        17.4
+      ],
+      "poorSideCommandsPerMatch": {
+        "CALL_TOSS": 0.5,
+        "CHOOSE_INNINGS": 0.5,
+        "SET_BATTER": 8.4,
+        "SET_BATTING_PLAN": 12.1,
+        "SET_BOWLER": 18.8,
+        "SET_BOWLING_PLAN": 29.6,
+        "SET_FIELD": 12.8
+      }
+    }
+  ],
+  "note2": "Merged from three runs (the same command with the experiments named), Stage C slice C8 at 3ccb6f7."
+}

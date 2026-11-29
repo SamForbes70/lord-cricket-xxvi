@@ -1,0 +1,16 @@
+{
+  "version": "LC_C8_SYNTHETIC_GOLDEN_V1",
+  "source": "f0e61c4",
+  "grid": "tests/unit/c8-synthetic-golden-grid.ts",
+  "projections": {
+    "likelyT20Total": "17a6b21143fcfc4d06a8bddf7227eed0e6b0d5fe376e97e1b9e1f683ae52dfca",
+    "t20ChaseWinChance": "4ea5e73368d6f38dff89269480e22418a75c5b283dc1eed1238edc6fd5f48889",
+    "t20ChaseWinChanceRaw": "16e64157f956f3d42a55185e170e3f06f5b689270995320f9b6a64ad4d3c2263",
+    "matchSituation": "7f4bfbe982a755b46506c2bb11acbc856c4ca62569f246b2e31409ec8fbae7ec"
+  },
+  "postMatch": {
+    "recordedSynthetic": "4a892d976d42b14ca6a1f7a78f0fed5fe342f1139792d99c7fb04a5cf59e9967",
+    "recordedNone": "1da371078b28bae4b6e5c78590aed0183a058812163caa4ec85e244d9a7fcf7c",
+    "recordedCalibrated01": "420504bfbadb5fd870a0949c2dd33bfd67d2f5a9f525fa25caffc07b702ccb4e"
+  }
+}
