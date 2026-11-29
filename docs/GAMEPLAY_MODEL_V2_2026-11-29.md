@@ -35,14 +35,17 @@ From `docs/pavilion/BATTING_POLICY_V3.md` section 5 and the captain V6 records:
 
 - The calibrated model passes 6 of 8 adjusted gates on the whole calibration split (8 of 8 on the fit period, 6 of 8 on the selection period). The final holdout is unread.
 - Tactics have much stronger effect than on the live model (for example, weakest eleven loses 85.8% against 56.0%; a two-slip field changes the result 65.1% against 56.1%).
-- Slog-always (maximum aggression every ball) wins 92.4% against the calibrated model's default, so it is a dominant strategy there. It must be closed before the model is a good game, and is the first follow-up.
+- Correction (29 November 2026): an earlier version of this page said that slog-always wins 92.4% against the calibrated model's default. That misread the table. In `docs/pavilion/BATTING_POLICY_V3.md` section 5 (tactical validation, `calibrated-t20-01`, captain V6, 200 matches each), every percentage is the **good side's** (the captain's) share of decided matches:
+  - "Aggression 0 every ball" (blocking): the captain wins 92.4% (87.8 to 95.3). Blocking loses heavily, which is the right direction.
+  - "Aggression 4 every ball" (slogging every ball): the captain wins only 45.4% (38.6 to 52.4), with a run difference of -1.9 (-7.4 to 3.6) an innings. The interval includes 50%, so permanent maximum aggression is not shown to be worse than the captain.
+  - So slog-always is not a dominant strategy, but it has no measurable cost against sensible captaincy, which real T20 says it should. That is the defect to close before the model is a good game. The follow-up is `docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md` (model `calibrated-t20-03`).
 
 ## Rollout
 
 1. This pull request: the versioned foundation. No player-facing behaviour changes.
 2. Next: new standalone T20 matches (quick match, scenarios). Needs the web controller to build V2 requests, the archive and save pins in `apps/web/src/match/protocol.ts` to accept the model, the model labels in scorecard and diagnostic exports and the UI, and a browser run of the Playwright suites (not run in this environment).
 3. Then: careers and seasons. A season must use one model for human-played and computer-run fixtures alike. That needs a season state V3, the world state and portable archive versions that accept it, and a V2 completed-match archive. Existing seasons stay on V1.
-4. Close slog-always dominance (follow-up in the playability plan).
+4. Give permanent maximum aggression a measurable cost (owner order of 29 November 2026: before quick match and scenarios use the calibrated model; see `docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md`).
 
 ## Verification record
 

@@ -42,8 +42,8 @@ const base = JSON.parse(readFileSync("tests/fixtures/world/t20-valid-setup.json"
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: { seed: string; caseId: string }[] };
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 const MODEL = process.argv.find((a) => a.startsWith("--model="))?.slice(8) ?? "calibrated-t20-01";
-/** C6: calibrated-t20-02 (research only) is accepted as well; it is reached through validateT20ResearchMatchSetup. */
-const RESEARCH_MODELS = ["calibrated-t20-01", "calibrated-t20-02"] as const;
+/** C6: calibrated-t20-02 (research only) is accepted as well; C7: calibrated-t20-03 too. Both are reached through validateT20ResearchMatchSetup. */
+const RESEARCH_MODELS = ["calibrated-t20-01", "calibrated-t20-02", "calibrated-t20-03"] as const;
 if (MODEL !== "synthetic-alpha-01" && !(RESEARCH_MODELS as readonly string[]).includes(MODEL)) throw new Error(`unknown model ${MODEL}`);
 const FORCED = process.argv.find((a) => a.startsWith("--aggression="))?.slice(13);
 const forced = FORCED === undefined ? null : Number(FORCED);
