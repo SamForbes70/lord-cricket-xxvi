@@ -440,7 +440,11 @@ export function generateDelivery(raw: unknown): GeneratedDelivery {
         // V3 (calibrated-t20-02 only): a term by phase; calibrated-t20-01's pack has none, so it adds nothing there.
         const phaseBp=dpack?.catchOpportunityPhaseBp && req.phase.startsWith("T20_")
           ? dpack.catchOpportunityPhaseBp[req.phase as "T20_EARLY"|"T20_MIDDLE"|"T20_LATE"][contact] : 0;
-        const opportunityBp=dpack ? clamp(dpack.catchOpportunityBp[contact]+dpack.catchOpportunityAggressionBp[contact]*(req.batting.aggression-2)+phaseBp,0,10000)
+        // V4 (calibrated-t20-03 only): the all-out slog (aggression above 3) is skied to a fielder more often, by phase.
+        // calibrated-t20-01 and calibrated-t20-02 have no such field, so it adds nothing there.
+        const topBp=dpack?.catchOpportunityTopAggressionPhaseBp && contact === "AERIAL" && req.phase.startsWith("T20_")
+          ? dpack.catchOpportunityTopAggressionPhaseBp[req.phase as "T20_EARLY"|"T20_MIDDLE"|"T20_LATE"]*Math.max(0,req.batting.aggression-3) : 0;
+        const opportunityBp=dpack ? clamp(dpack.catchOpportunityBp[contact]+dpack.catchOpportunityAggressionBp[contact]*(req.batting.aggression-2)+phaseBp+topBp,0,10000)
           : DELIVERY_STAGE_PACK.catchOpportunityBp[contact];
         // C5 tactics (calibrated-t20-01 only): an edge's catch chance follows the keeper and slip cordon's cover.
         const chanceWeight=rounded(opportunityBp,contact === "EDGE" ? calibratedEdgeCoverBp(req,fielder) : fielder.coverageBp);

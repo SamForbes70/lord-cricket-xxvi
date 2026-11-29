@@ -19,7 +19,14 @@ export const CALIBRATED_T20_MODEL_ID = "calibrated-t20-01" as const;
  * select it.
  */
 export const CALIBRATED_T20_02_MODEL_ID = "calibrated-t20-02" as const;
-export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID] as const;
+/**
+ * Stage C C7 (aggression balance, owner decision of 29 November 2026): calibrated-t20-03 is calibrated-t20-01 with one
+ * added delivery term, the top-level slog's catch risk by phase (docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md).
+ * calibrated-t20-01 and calibrated-t20-02 are unchanged. As for them, only the in-memory request and context schemas
+ * accept the id; every persisted schema keeps its literal.
+ */
+export const CALIBRATED_T20_03_MODEL_ID = "calibrated-t20-03" as const;
+export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID] as const;
 export type ProbabilityModelId = (typeof PROBABILITY_MODEL_IDS)[number];
 export const PROBABILITY_SCALE = 10000 as const;
 export const PROBABILITY_MASS = 4294967296 as const;

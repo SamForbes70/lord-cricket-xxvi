@@ -1,0 +1,438 @@
+{
+  "version": "LC_STAGE_C_C7_AGGRESSION_STEPS_V1",
+  "definition": "first innings; balls batted at level k in the file forced to k; step = extra wickets a ball per extra run a ball; 95% match bootstrap",
+  "realMiddleToDeathWicketsPerRun": {
+    "fit": 0.12589851025051094,
+    "selection": 0.15508827412309142
+  },
+  "models": {
+    "calibrated-t20-01": {
+      "files": [
+        "/home/user/lcx-data/c6/m01/f-0.json",
+        "/home/user/lcx-data/c6/m01/f-1.json",
+        "/home/user/lcx-data/c6/m01/f-2.json",
+        "/home/user/lcx-data/c6/m01/f-3.json",
+        "/home/user/lcx-data/c6/m01/f-4.json"
+      ],
+      "innings": {
+        "0": {
+          "runs": 96.485,
+          "wickets": 2.255,
+          "allOutPercent": 0.0,
+          "innings": 200
+        },
+        "1": {
+          "runs": 116.955,
+          "wickets": 3.26,
+          "allOutPercent": 1.0,
+          "innings": 200
+        },
+        "2": {
+          "runs": 140.23,
+          "wickets": 4.645,
+          "allOutPercent": 3.5000000000000004,
+          "innings": 200
+        },
+        "3": {
+          "runs": 164.34,
+          "wickets": 7.01,
+          "allOutPercent": 20.5,
+          "innings": 200
+        },
+        "4": {
+          "runs": 166.485,
+          "wickets": 8.9,
+          "allOutPercent": 59.0,
+          "innings": 200
+        }
+      },
+      "phases": {
+        "powerplay": {
+          "levels": {
+            "0": {
+              "legalBalls": 6946,
+              "runsPerOver": 3.9614166426720416,
+              "wicketsPer100": 1.9867549668874172,
+              "caughtPer100": 0.9357903829542182
+            },
+            "1": {
+              "legalBalls": 6676,
+              "runsPerOver": 5.087777112043139,
+              "wicketsPer100": 2.816057519472738,
+              "caughtPer100": 1.5877771120431396
+            },
+            "2": {
+              "legalBalls": 7200,
+              "runsPerOver": 6.400833333333333,
+              "wicketsPer100": 3.5,
+              "caughtPer100": 2.1527777777777777
+            },
+            "3": {
+              "legalBalls": 5851,
+              "runsPerOver": 8.439582977268843,
+              "wicketsPer100": 5.605879336865493,
+              "caughtPer100": 3.3498547256879165
+            },
+            "4": {
+              "legalBalls": 5109,
+              "runsPerOver": 10.315913094539049,
+              "wicketsPer100": 7.8488941084360935,
+              "caughtPer100": 4.932472108044627
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.06664836029440345,
+              "ci95": [
+                0.04989075079496718,
+                0.08668742269856249
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.07172559085180175,
+              "ci95": [
+                0.039015388767872396,
+                0.12143429644147621
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.06197561362562593,
+              "ci95": [
+                0.03699996350214608,
+                0.09242574837149671
+              ]
+            }
+          }
+        },
+        "middle": {
+          "levels": {
+            "0": {
+              "legalBalls": 10800,
+              "runsPerOver": 5.498888888888889,
+              "wicketsPer100": 1.8518518518518519,
+              "caughtPer100": 0.8888888888888888
+            },
+            "1": {
+              "legalBalls": 10800,
+              "runsPerOver": 6.521111111111111,
+              "wicketsPer100": 2.5462962962962963,
+              "caughtPer100": 1.3796296296296295
+            },
+            "2": {
+              "legalBalls": 10800,
+              "runsPerOver": 7.641666666666667,
+              "wicketsPer100": 3.8518518518518516,
+              "caughtPer100": 2.3333333333333335
+            },
+            "3": {
+              "legalBalls": 10650,
+              "runsPerOver": 8.974647887323943,
+              "wicketsPer100": 6.122065727699531,
+              "caughtPer100": 3.7934272300469485
+            },
+            "4": {
+              "legalBalls": 10226,
+              "runsPerOver": 9.768042245257188,
+              "wicketsPer100": 8.967338157637395,
+              "caughtPer100": 5.750048894973597
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.14434382215327268,
+              "ci95": [
+                0.1107561431608608,
+                0.1909652943979112
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.21517211975262854,
+              "ci95": [
+                0.11749362617493281,
+                0.5010572929374916
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.10218661031375652,
+              "ci95": [
+                0.0637436828073699,
+                0.1635757127865926
+              ]
+            }
+          }
+        },
+        "death": {
+          "levels": {
+            "0": {
+              "legalBalls": 6000,
+              "runsPerOver": 4.603,
+              "wicketsPer100": 1.6833333333333333,
+              "caughtPer100": 1.2833333333333334
+            },
+            "1": {
+              "legalBalls": 5973,
+              "runsPerOver": 5.581115017579106,
+              "wicketsPer100": 2.812656956303365,
+              "caughtPer100": 2.276912774150343
+            },
+            "2": {
+              "legalBalls": 5924,
+              "runsPerOver": 6.694800810263335,
+              "wicketsPer100": 4.405806887238352,
+              "caughtPer100": 3.7305874409182986
+            },
+            "3": {
+              "legalBalls": 5333,
+              "runsPerOver": 8.366022876429778,
+              "wicketsPer100": 6.825426589161823,
+              "caughtPer100": 5.737858616163511
+            },
+            "4": {
+              "legalBalls": 3693,
+              "runsPerOver": 9.69293257514216,
+              "wicketsPer100": 10.398050365556458,
+              "caughtPer100": 8.475494178174925
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.1199195488706673,
+              "ci95": [
+                0.0889981306655063,
+                0.16475354745655812
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.16154635601178255,
+              "ci95": [
+                0.08908587722315649,
+                0.3127282974494779
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.08686887580920065,
+              "ci95": [
+                0.050553237761508905,
+                0.14683292923759114
+              ]
+            }
+          }
+        }
+      }
+    },
+    "calibrated-t20-03": {
+      "files": [
+        ".c7/m03/f-0.json",
+        ".c7/m03/f-1.json",
+        ".c7/m03/f-2.json",
+        ".c7/m03/f-3.json",
+        ".c7/m03/f-4.json"
+      ],
+      "innings": {
+        "0": {
+          "runs": 96.485,
+          "wickets": 2.255,
+          "allOutPercent": 0.0,
+          "innings": 200
+        },
+        "1": {
+          "runs": 116.955,
+          "wickets": 3.26,
+          "allOutPercent": 1.0,
+          "innings": 200
+        },
+        "2": {
+          "runs": 140.23,
+          "wickets": 4.645,
+          "allOutPercent": 3.5000000000000004,
+          "innings": 200
+        },
+        "3": {
+          "runs": 164.34,
+          "wickets": 7.01,
+          "allOutPercent": 20.5,
+          "innings": 200
+        },
+        "4": {
+          "runs": 153.72,
+          "wickets": 9.17,
+          "allOutPercent": 66.5,
+          "innings": 200
+        }
+      },
+      "phases": {
+        "powerplay": {
+          "levels": {
+            "0": {
+              "legalBalls": 6946,
+              "runsPerOver": 3.9614166426720416,
+              "wicketsPer100": 1.9867549668874172,
+              "caughtPer100": 0.9357903829542182
+            },
+            "1": {
+              "legalBalls": 6676,
+              "runsPerOver": 5.087777112043139,
+              "wicketsPer100": 2.816057519472738,
+              "caughtPer100": 1.5877771120431396
+            },
+            "2": {
+              "legalBalls": 7200,
+              "runsPerOver": 6.400833333333333,
+              "wicketsPer100": 3.5,
+              "caughtPer100": 2.1527777777777777
+            },
+            "3": {
+              "legalBalls": 5851,
+              "runsPerOver": 8.439582977268843,
+              "wicketsPer100": 5.605879336865493,
+              "caughtPer100": 3.3498547256879165
+            },
+            "4": {
+              "legalBalls": 4406,
+              "runsPerOver": 9.777576032682706,
+              "wicketsPer100": 10.758057194734453,
+              "caughtPer100": 7.694053563322742
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.12896553586033543,
+              "ci95": [
+                0.10116732447825537,
+                0.1657281505704987
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.2310405649874757,
+              "ci95": [
+                0.14759930392902848,
+                0.3927638286204079
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.06197561362562593,
+              "ci95": [
+                0.03699996350214608,
+                0.09242574837149671
+              ]
+            }
+          }
+        },
+        "middle": {
+          "levels": {
+            "0": {
+              "legalBalls": 10800,
+              "runsPerOver": 5.498888888888889,
+              "wicketsPer100": 1.8518518518518519,
+              "caughtPer100": 0.8888888888888888
+            },
+            "1": {
+              "legalBalls": 10800,
+              "runsPerOver": 6.521111111111111,
+              "wicketsPer100": 2.5462962962962963,
+              "caughtPer100": 1.3796296296296295
+            },
+            "2": {
+              "legalBalls": 10800,
+              "runsPerOver": 7.641666666666667,
+              "wicketsPer100": 3.8518518518518516,
+              "caughtPer100": 2.3333333333333335
+            },
+            "3": {
+              "legalBalls": 10650,
+              "runsPerOver": 8.974647887323943,
+              "wicketsPer100": 6.122065727699531,
+              "caughtPer100": 3.7934272300469485
+            },
+            "4": {
+              "legalBalls": 9966,
+              "runsPerOver": 9.530403371462974,
+              "wicketsPer100": 9.121011438892234,
+              "caughtPer100": 5.8298213927353
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.16738679055666375,
+              "ci95": [
+                0.12577630891147784,
+                0.23085382238597305
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.3237696213656225,
+              "ci95": [
+                0.15484755251623147,
+                1.1372339225296475
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.10218661031375652,
+              "ci95": [
+                0.0637436828073699,
+                0.1635757127865926
+              ]
+            }
+          }
+        },
+        "death": {
+          "levels": {
+            "0": {
+              "legalBalls": 6000,
+              "runsPerOver": 4.603,
+              "wicketsPer100": 1.6833333333333333,
+              "caughtPer100": 1.2833333333333334
+            },
+            "1": {
+              "legalBalls": 5973,
+              "runsPerOver": 5.581115017579106,
+              "wicketsPer100": 2.812656956303365,
+              "caughtPer100": 2.276912774150343
+            },
+            "2": {
+              "legalBalls": 5924,
+              "runsPerOver": 6.694800810263335,
+              "wicketsPer100": 4.405806887238352,
+              "caughtPer100": 3.7305874409182986
+            },
+            "3": {
+              "legalBalls": 5333,
+              "runsPerOver": 8.366022876429778,
+              "wicketsPer100": 6.825426589161823,
+              "caughtPer100": 5.737858616163511
+            },
+            "4": {
+              "legalBalls": 3249,
+              "runsPerOver": 9.593721144967683,
+              "wicketsPer100": 10.649430594028932,
+              "caughtPer100": 8.802708525700215
+            }
+          },
+          "steps": {
+            "2to4": {
+              "wicketsPerRun": 0.1292265323481685,
+              "ci95": [
+                0.094562230448237,
+                0.17987555777845382
+              ]
+            },
+            "3to4": {
+              "wicketsPerRun": 0.1868865063769065,
+              "ci95": [
+                0.09787799200045094,
+                0.4120591384449636
+              ]
+            },
+            "2to3": {
+              "wicketsPerRun": 0.08686887580920065,
+              "ci95": [
+                0.050553237761508905,
+                0.14683292923759114
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
