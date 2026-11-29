@@ -180,7 +180,9 @@ it("accounts for all exported schema definitions", () => {
       ([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType,
     )
     .map(([name]) => name);
-  expect(names).toHaveLength(405);
+  expect(names).toHaveLength(407);
+  expect(names).toContain("T20MatchSetupRequestV2Schema");
+  expect(names).toContain("AnyT20MatchSetupRequestSchema");
   expect(names).toContain("CareerMatchDigestSchema");
   expect(names).toContain("PersistentWorldPortableV4ManifestSchema");
   expect(names).toContain("PersistentWorldPortableV5ManifestSchema");
