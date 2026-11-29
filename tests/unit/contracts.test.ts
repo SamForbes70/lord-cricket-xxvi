@@ -230,7 +230,7 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   const files = readdirSync("packages/contracts/schemas").filter((f) =>
     f.endsWith("Schema.json"),
   );
-  expect(files.length).toBe(409);
+  expect(files.length).toBe(411);
   for (const name of ["DelegationCategorySchema.json", "DelegationChangeSchema.json", "DelegationJournalSchema.json", "PersistentWorldStateSchema.json", "PersistentCareerProjectionSchema.json", "CompletedSeasonRecordSchema.json"]) expect(files).toContain(name);
   for (const added of [
     "M7JAdjudicationRequest",
@@ -271,6 +271,8 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
     "MatchAwardRecord",
     "SeasonAwardsSummary",
     "CareerAwardsLedger",
+    "T20MatchSetupRequestV2",
+    "AnyT20MatchSetupRequest",
   ]) {
     expect(files).toContain(`${added}Schema.json`);
   }
