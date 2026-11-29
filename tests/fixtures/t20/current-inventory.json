@@ -1,8 +1,8 @@
 {
-  "id": "LC_T20_INVENTORY_REFRESH_2026_11_27",
+  "id": "LC_T20_INVENTORY_REFRESH_2026_11_29",
   "sourceArchiveSha256": "34e5ed0708672ad9fd5ac4b4a85e00afdad94457d673aaa0686cdb3e5c856301",
-  "historicalCommit": "976ee76fe5190653b51afbca91a72ac8cd9c7ad7",
-  "inheritedSchemaCount": 409,
+  "historicalCommit": "38d7b8b4021974d12f3e9d74948dbb9fa9ab0a2d",
+  "inheritedSchemaCount": 411,
   "artifactHashes": {
     "package-lock.json": "f77a86c0a091cf79cf41003eb24361814615d85bc0a0edbcd702fab3996d2ba7",
     "packages/contracts/schemas/AcademyTrainingFocusSchema.json": "3781bcfcd2b9a54d531d892b67bd692df0698bf21c4ba7211a378096cb70ea2e",
@@ -16,6 +16,7 @@
     "packages/contracts/schemas/AnyLifecycleSeasonStateSchema.json": "c4233b9abe9e880a89993f62449f705d8cc6dc9dea5036bd94f6e232813e9a6c",
     "packages/contracts/schemas/AnyPlayerLifecycleStateCoreSchema.json": "975ffe076fef5077ae39fb4e24dfff5a942955d95c49ae2c91958b4ee541dd01",
     "packages/contracts/schemas/AnyPlayerLifecycleStateSchema.json": "800e18ff7f30be41cca5b1aba13db22c29851e2233d99782559eefe2f88177f6",
+    "packages/contracts/schemas/AnyT20MatchSetupRequestSchema.json": "db56292171ecff095cf774d8f07201eb223a32bfba6581ddc42b6898e66e480d",
     "packages/contracts/schemas/AnyT20SeasonStateCoreSchema.json": "eafccc68dbf90aa67a2a20a03dabf57f79ac7f6d4691b4d53b4558b2a7d1c4dc",
     "packages/contracts/schemas/AnyT20SeasonStateSchema.json": "fa0f2118b1386822ac06a53eb7b08562ba89585c113ebb8281e4564d4c0ef8dc",
     "packages/contracts/schemas/AppliedMatchConditionSchema.json": "dbc8be69e5a82de40981e40deaec8bdeaecce545c10704d9ebe0789f84e21507",
@@ -376,6 +377,7 @@
     "packages/contracts/schemas/T20MatchEventSchema.json": "8ea509ac3baf784d5cc9cabb850780facc525ae3f563effddae8aaa727d9b045",
     "packages/contracts/schemas/T20MatchExecutionManifestSchema.json": "3cdf68bff6cf8eb158113f4d59b3466ab85d2fdc4af92dab2c9a0918bf4de0f8",
     "packages/contracts/schemas/T20MatchSetupRequestSchema.json": "1f8947389a88b965b6c204191319a0f8c98adaca06556628285daf484eac6949",
+    "packages/contracts/schemas/T20MatchSetupRequestV2Schema.json": "c1c9fa24deecf32f6ae317f195cb6371fbb222ba8c21ef6fd1bc7d3185196ad3",
     "packages/contracts/schemas/T20OffscreenFixturePolicySchema.json": "75a1c128b5b4d1502d72f31e9ef97ac0003f9e082b8280e992d1d5cb2c28a8f3",
     "packages/contracts/schemas/T20ReplayCaseSchema.json": "09720b771bc898bc0c25145ca6ce80b46ea9f46d347d28291a2f5321bfa32999",
     "packages/contracts/schemas/T20ScorecardSchema.json": "e3a6d2a4da5874bd8bbce9f1ae0a2d79f8511ecbba972df97df850b6cf65cd25",

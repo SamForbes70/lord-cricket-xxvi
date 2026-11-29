@@ -12,9 +12,12 @@ import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 /**
  * Stage C (owner decision, 25 November 2026, option A): probability models keyed by model id.
- * synthetic-alpha-01 is the only gameplay model and is unchanged. calibrated-t20-01 is research only: it adds the
- * CALIBRATED_T20_PACK skill terms to synthetic-alpha-01's packs and is reachable only through
- * validateT20ResearchMatchSetup. Each entry pins the SHA-256 that a set-up records as `versions.modelHash`.
+ * synthetic-alpha-01 is unchanged and remains the model of every V1 set-up, save and archive. calibrated-t20-01 adds the
+ * CALIBRATED_T20_PACK skill terms to synthetic-alpha-01's packs. Owner decision, 29 November 2026: it is also a
+ * gameplay model, for new T20 games through an `LC_T20_SETUP_V2` request (see docs/GAMEPLAY_MODEL_V2_2026-11-29.md).
+ * Its packs and hashes are not touched: their manifests still say RESEARCH_ONLY because the manifests are hash-pinned
+ * and the measured evidence is recorded against those hashes. The registry's `gameplay` flag is the approval.
+ * Each entry pins the SHA-256 that a set-up records as `versions.modelHash`.
  * C4: calibrated-t20-01 also carries the delivery-outcome component CALIBRATED_T20_DELIVERY_PACK, and its model hash
  * covers both components (CALIBRATED_T20_MODEL_HASH).
  * C5: a third component, the tactics pack CALIBRATED_T20_TACTICS_PACK (bowling length, effort and slip cordon; design
@@ -70,11 +73,18 @@ if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_T20_02_DELIVE
 
 export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel>> = Object.freeze({
   [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, gameplay: true, skillPack: null, deliveryPack: null, tacticsPack: null }),
-  [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, gameplay: false,
+  [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, gameplay: true,
     skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
   [CALIBRATED_T20_02_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_02_MODEL_ID, modelHash: CALIBRATED_T20_02_MODEL_HASH, gameplay: false,
     skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
 });
+
+/**
+ * The model that new T20 games use (owner decision, 29 November 2026). A new T20 set-up request is
+ * `LC_T20_SETUP_V2` and names this id and hash; V1 requests keep synthetic-alpha-01.
+ */
+export const GAMEPLAY_T20_MODEL_ID = CALIBRATED_T20_MODEL_ID;
+export const GAMEPLAY_T20_MODEL_HASH = CALIBRATED_T20_MODEL_HASH;
 
 /** The registered model for an id and hash pair, or null when the pair is not registered. */
 export function registeredModel(modelId: unknown, modelHash: unknown): RegisteredModel | null {
