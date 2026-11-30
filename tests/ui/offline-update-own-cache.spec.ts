@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+// This spec tests the offline copy, so its contexts install the service worker in every browser (playwright.ui.config.ts
+// blocks it in Firefox otherwise; docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md).
+test.use({ serviceWorkers: "allow" });
+
 // docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md: the offline service worker answered every request with
 // caches.match(), which searches every cache the game keeps, oldest first. After an update the older build's cached
 // page was found first, so the player went on running the older build (and its faults) after installing a new one.
