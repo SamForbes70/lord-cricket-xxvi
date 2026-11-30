@@ -13,7 +13,7 @@ A new management career plays every T20 fixture of every season on one gameplay 
 
 An existing career stays on `synthetic-alpha-01` for ever: its seasons, saves, archives, digests, statistics and replays are unchanged byte for byte. A career never switches model mid-season.
 
-**Opt-in at a season boundary: no** (default of this change). A world state V6 career rolls over into V6, and a V5 career into V6, exactly as before. Whether an existing career may move to the gameplay model when it starts a new season is left as a possible later owner decision. It would need new versions: a V7 world holds only archives on its own model (see "Read rules"), so a career that changed model would hold both, and the finished-season record does not name a model.
+**Opt-in at a season boundary: no** (default of this change). A world state V6 career rolls over into V6, and a V5 career into V6, exactly as before. Owner decision, 30 November 2026: no opt-in for existing careers for now; revisit after the playtests (docs/pavilion/HUMAN_EVALUATION_PLAN.md). It would need new versions: a V7 world holds only archives on its own model (see "Read rules"), so a career that changed model would hold both, and the finished-season record does not name a model.
 
 Tournaments, tours, auctions, rain matches, one-day and red-ball matches and imported-roster matches are not changed by this decision. An imported-roster match keeps `LC_T20_ROSTER_SETUP_V2`, which is `synthetic-alpha-01`.
 
