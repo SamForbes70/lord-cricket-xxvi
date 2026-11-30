@@ -1,6 +1,6 @@
 # Hosted Windows `net::ERR_CONNECTION_FAILED` on the browser suite (Directive 02, item E1)
 
-Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **cause not proven; diagnostics added, not a fix.**
+Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-system error captured on 30 November (10055, `WSAENOBUFS`); [Inference] a transient resource shortage on the hosted runner; diagnostics added, not a fix.**
 
 ## Summary
 
@@ -93,6 +93,21 @@ The fix (diagnostics only, no test outcome changes): every Chromium launch now g
 Run 46167972728, first attempt, on #194's head `d1cffc8` (merge commit `e2eb766`), job `windows-acceptance (core)` 141049682733. In the `persistence-m4` step (`playwright.m4.config.ts`, the Vite development server on `http://127.0.0.1:4190`, step 17:13:03 to 17:13:39 UTC), 16 tests passed and the last, `tests\m4\world-state-v4-roster-packs.spec.ts:10` ("a new world state V4 save stores its roster packs as rows and reloads as V4"), failed after 110 ms: `page.goto: net::ERR_CONNECTION_FAILED at http://127.0.0.1:4190/#exhibition`. The re-run of the run (attempt 2) passed every job.
 
 What it adds: the fault is not specific to `vite preview` or to port 4180; it also struck the development server on 4190, again in hosted Windows Chromium, again immediately, with earlier tests in the same step passing against the same server. The step had no NetLog or server log, so nothing more can be said. The `persistence-m4` and `career` steps now record the same diagnostics as `match-ui` (see "Extended diagnostics" below). The cause is still not proven. No retry was added.
+
+## Sixth occurrence: first operating-system error captured, pull request #206 (30 November 2026)
+
+Run 46413680680, first attempt, on #206's head `f8977d8`, job `windows-acceptance (chromium)` 141830821352, artifact `windows-browser-acceptance-chromium` 15380161115. In `match-ui` (step 11:56:38 to 12:50:45 UTC), 155 tests passed and `tests\ui\edited-world.spec.ts:3` failed: the second tab's "Import saved game" never appeared. The trace shows `http://127.0.0.1:4180/assets/reviews-J7HYA2VD.js` failing with `net::ERR_CONNECTION_FAILED`, so that page's module graph did not finish loading. The re-run of the failed job (attempt 2, job 141868704181) passed.
+
+What the diagnostics recorded:
+
+- **The operating-system error is 10055.** `match-ui-chromium-netlog-summary.json` holds, at 12:07:12.259Z (inside the test, which started at 12:07:01), `TCP_CONNECT_ATTEMPT` with `os_error` 10055, then 1 ms later `TCP_CONNECT`, `TRANSPORT_CONNECT_JOB_CONNECT`, `SOCKET_POOL`, `URL_REQUEST_START_JOB` and `REQUEST_ALIVE` all ending `ERR_CONNECTION_FAILED` (`net_error` -104). This is the first occurrence with the error captured. 10055 is `WSAENOBUFS`, "no buffer space available" (Windows Sockets error codes, Microsoft documentation). The rest of the summary holds only Chromium's routine UDP probe failures (`ERR_ADDRESS_UNREACHABLE`).
+- **The log covers the failure.** `coverage.uncoveredRanges` is empty and `filesWithOverlappingWriters` is empty; the NetLog covers 11:56:47 to 12:50:40 continuously.
+- **The server was alive.** `match-ui-preview-server.jsonl` has one start, no exit and no `probe-error` lines; its last summary at 12:46:41 reports 199 probes and 0 failures.
+- **Local ports were not exhausted.** `match-ui-network-diagnostics.json` (`LC_NETWORK_DIAGNOSTICS_V2`): the dynamic port range is 49152 plus 16,384 ports; before the step there were 14 connections in `TIME_WAIT` and 20 established, after it 47 in `TIME_WAIT` (all on port 4180) and 10 established. Over the step `netstat -s -p tcp` counted 2,539 active opens and 4 failed connection attempts. These counts are taken before and after the step, not at 12:07:12, so a short spike cannot be ruled out, but nothing suggests one.
+
+What it means. [Inference] `WSAENOBUFS` on a connect with a few dozen sockets in use points away from the game, the preview server and ephemeral-port exhaustion, and towards a transient shortage of a kernel resource on the hosted runner (non-paged memory for socket buffers, or a limit imposed by a network filter driver on the image). That is outside this repository's control. It fits the earlier findings: one connect fails within milliseconds while connections opened in the same millisecond succeed, only on hosted Windows, about once in a hundred runs.
+
+Decision for now: keep treating it as a known infrastructure fault. One re-run of the failed job is allowed after the failure has been shown to be this signature (the failing request's `TCP_CONNECT_ATTEMPT` has `os_error` 10055, or the NetLog does not cover it). Still no retry inside the tests, so a different cause cannot hide behind it. If the rate rises, the next step is to record the runner's non-paged pool and socket counts at the moment of failure, not only before and after the step.
 
 ## Not this fault: a Firefox stall on `main` at `543ec4a` (28 November 2026)
 
