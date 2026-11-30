@@ -52,6 +52,7 @@ import { tourCompetition } from "../tournament/generated-roster.js";
 import { verifySuperOverRecord } from "@lcxxvi/simulation";
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
+import { createRequestQueue, requestIdOf } from "./request-queue.js";
 
 const worldBytes = new TextEncoder().encode(worldText);
 const repository = new IndexedDbSaveRepository();
@@ -732,7 +733,8 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
       const response = controller.handle(engineRequest);
       if (response.error) {
         refused = response.error;
-        return { error: response.error, blocked: false };
+        // Nothing was applied or saved; advance-with-captains.ts skips a refused computer command.
+        return { error: response.error, blocked: false, refused: true };
       }
       const session = controller.peek()!;
       try {
@@ -1427,7 +1429,48 @@ async function handle(raw: unknown): Promise<Response> {
   return typeof type === "string" && LAUNCH_REPLY_TYPES.has(type) ? withLaunch(response) : response;
 }
 
-let queue = Promise.resolve();
+/** Records the failure of a request for the diagnostic export, as every failed request always has. */
+function noteFailure(raw: unknown, error: string | null, thrown: unknown) {
+  const parsed = RequestSchema.safeParse(raw);
+  if (!parsed.success || ["PREVIEW_DIAGNOSTIC", "EXPORT_DIAGNOSTIC"].includes(parsed.data.type)) return;
+  const session = controller.snapshot();
+  const code = thrown instanceof Error ? thrown.message : error;
+  lastFailure = { requestType: parsed.data.type, sequence: session ? session.events.length + 1 : null,
+    invariantCode: code && /^[A-Z][A-Z0-9_]{2,80}$/.test(code) ? code : null,
+    command: parsed.data.type === "COMMAND" ? parsed.data.command : null };
+  diagnostic = null;
+}
+// Every request gets exactly one reply, even when building the reply fails (request-queue.ts). The queue once became
+// a rejected promise when an error reply itself threw, and the worker then never answered the page again.
+const requests = createRequestQueue<Response>({
+  started: () => leaseRenewal.requestStarted(),
+  finished: () => leaseRenewal.requestFinished(),
+  async handle(raw) {
+    const handled = await handle(raw);
+    // Every reply moves the page's next command id past every id the open match has committed. Only launch replies did,
+    // so after an import (or a match resumed by a career, scenario or tournament start) the page reused ids an older
+    // build had committed: the worker took the request as already done and did nothing, without a word, and a computer
+    // decision lost that way left the match waiting for good (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md).
+    const response = { ...handled, commandIdFloor: Math.max(handled.commandIdFloor ?? 0, commandIdFloor()) };
+    const parsed = RequestSchema.safeParse(raw);
+    if (response.error) noteFailure(raw, response.error, null);
+    else if (parsed.success && ["BOOT", "START", "LOAD_SAVE", "IMPORT_SAVE"].includes(parsed.data.type) && !(parsed.data.type === "BOOT" && lastFailure?.requestType === "RECOVERY")) { lastFailure = null; diagnostic = null; }
+    return response;
+  },
+  async failed(raw, e) {
+    noteFailure(raw, null, e);
+    return decorate(controller.currentResponse(requestIdOf(raw), e instanceof Error ? e.message : "Unexpected persistence failure."));
+  },
+  lastResort(raw, e) {
+    const message = `The match engine could not answer this request. ${e instanceof Error ? e.message : ""}`.trim();
+    try {
+      return { ...controller.currentResponse(requestIdOf(raw), message), archive: null };
+    } catch {
+      return { version: UI_VERSION, requestId: requestIdOf(raw), revision: 0, pins: PINS, catalog: null, view: null, error: message, verification: null };
+    }
+  },
+  post: (reply) => self.postMessage(reply),
+});
 self.onmessage = (event: MessageEvent<unknown>) => {
   const raw = event.data;
   const parsed = RequestSchema.safeParse(raw);
@@ -1439,44 +1482,7 @@ self.onmessage = (event: MessageEvent<unknown>) => {
     if (activeAnalyticsRebuild?.requestId === parsed.data.targetRequestId && activeAnalyticsRebuild.revision === parsed.data.expectedRevision) activeAnalyticsRebuild.cancelled = true;
     return;
   }
-  queue = queue.then(async () => {
-    leaseRenewal.requestStarted();
-    try {
-      const response = await handle(raw);
-      const parsed = RequestSchema.safeParse(raw);
-      if (response.error && parsed.success && !["PREVIEW_DIAGNOSTIC", "EXPORT_DIAGNOSTIC"].includes(parsed.data.type)) {
-        const session = controller.snapshot();
-        lastFailure = { requestType: parsed.data.type, sequence: session ? session.events.length + 1 : null,
-          invariantCode: /^[A-Z][A-Z0-9_]{2,80}$/.test(response.error) ? response.error : null,
-          command: parsed.data.type === "COMMAND" ? parsed.data.command : null };
-        diagnostic = null;
-      } else if (parsed.success && ["BOOT", "START", "LOAD_SAVE", "IMPORT_SAVE"].includes(parsed.data.type) && !response.error && !(parsed.data.type === "BOOT" && lastFailure?.requestType === "RECOVERY")) { lastFailure = null; diagnostic = null; }
-      self.postMessage(response);
-    } catch (e) {
-      const failed = RequestSchema.safeParse(raw);
-      if (failed.success && !["PREVIEW_DIAGNOSTIC", "EXPORT_DIAGNOSTIC"].includes(failed.data.type)) {
-        const session = controller.snapshot();
-        const code = e instanceof Error && /^[A-Z][A-Z0-9_]{2,80}$/.test(e.message) ? e.message : null;
-        lastFailure = { requestType: failed.data.type, sequence: session ? session.events.length + 1 : null,
-          invariantCode: code, command: failed.data.type === "COMMAND" ? failed.data.command : null };
-        diagnostic = null;
-      }
-      const requestId =
-        raw && typeof raw === "object" && "requestId" in raw
-          ? String((raw as Record<string, unknown>).requestId)
-          : "invalid";
-      self.postMessage(
-        await decorate(
-          controller.currentResponse(
-            requestId,
-            e instanceof Error ? e.message : "Unexpected persistence failure.",
-          ),
-        ),
-      );
-    } finally {
-      leaseRenewal.requestFinished();
-    }
-  });
+  void requests.push(raw);
 };
 setInterval(() => {
   if (!activeSaveId || readOnly) return;
