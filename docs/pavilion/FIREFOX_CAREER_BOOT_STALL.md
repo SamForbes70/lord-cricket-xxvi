@@ -91,9 +91,9 @@ Firefox, Linux container, `--repeat-each 20`, the build served by `vite preview`
 | Spec | Build and set-up | Result |
 | --- | --- | --- |
 | `career-replay-and-recovery.spec.ts` | `3b54e09` | 40 of 40 passed |
-| `awards-stage10.spec.ts` | `3b54e09` | AWARDS_BEFORE |
-| `career-replay-and-recovery.spec.ts` | this branch, Firefox offline copy blocked | REPLAY_AFTER |
-| `awards-stage10.spec.ts` | this branch, Firefox offline copy blocked | AWARDS_AFTER |
+| `awards-stage10.spec.ts` | `3b54e09` | 40 of 40 passed |
+| `career-replay-and-recovery.spec.ts` | this branch, Firefox offline copy blocked | 40 of 40 passed |
+| `awards-stage10.spec.ts` | this branch, Firefox offline copy blocked | 41 of 41 passed (a run of `--repeat-each 20` stopped by the agent's 30 minute limit after 13 passes, then `--repeat-each 14`, 28 of 28) |
 
 With deletions slowed to 150 ms (the reproduction above), `career-replay-and-recovery.spec.ts` `--repeat-each 5`: 5 of 10 passed on `3b54e09` (every test at line 100 failed as on hosted Windows); 10 of 10 on this branch. Attribution, `--repeat-each 3`: the offline copy blocked with the old build, 6 of 6; this branch's build with the offline copy allowed, 3 of 6, each failure now showing "Waiting for this browser's saved game storage to open. 9 seconds so far."
 
