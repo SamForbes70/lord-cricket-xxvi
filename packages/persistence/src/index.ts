@@ -8,8 +8,8 @@ import {
   type ScenarioRecordLedger,
   AnySuperOverRecordSchema,
   type AnySuperOverRecord,
-  TournamentRunSchema,
-  type TournamentRun,
+  AnyTournamentRunSchema,
+  type AnyTournamentRun,
   UserCompetitionRecordSchema,
   USER_COMPETITION_SCHEMA_ID,
   type UserCompetition,
@@ -201,6 +201,11 @@ export async function sha256Bytes(
   copy.set(bytes);
   const digest = await crypto.subtle.digest("SHA-256", copy);
   return bytesHex(new Uint8Array(digest));
+}
+/** Rollout step 5 (ADR 038): two stored runs have the same version and, for V2, the same model and hash. */
+export function sameTournamentRunModel(a: AnyTournamentRun, b: AnyTournamentRun): boolean {
+  if (a.schemaId !== b.schemaId) return false;
+  return a.schemaId === "LC_TOURNAMENT_RUN_V1" || (b.schemaId === "LC_TOURNAMENT_RUN_V2" && a.modelId === b.modelId && a.modelHash === b.modelHash);
 }
 export async function sha256Text(text: string): Promise<string> {
   return sha256Bytes(new TextEncoder().encode(text));
@@ -404,19 +409,19 @@ export class IndexedDbSaveRepository {
   }
 
   /** Stage 15: every stored tournament run. A damaged row is skipped and reported by id. */
-  async listTournamentRuns(): Promise<{ runs: TournamentRun[]; damaged: string[] }> {
+  async listTournamentRuns(): Promise<{ runs: AnyTournamentRun[]; damaged: string[] }> {
     const db = await this.open();
     const tx = db.transaction("projections", "readonly");
     const rows = (await req(
       tx.objectStore("projections").getAll(IDBKeyRange.bound([TOURNAMENT_OWNER, TOURNAMENT_RUNS_SCOPE, ""], [TOURNAMENT_OWNER, TOURNAMENT_RUNS_SCOPE, "\uffff"])),
     )) as { key: string; payload: string; sha256: string }[];
     await txDone(tx);
-    const runs: TournamentRun[] = [];
+    const runs: AnyTournamentRun[] = [];
     const damaged: string[] = [];
     for (const row of rows) {
       try {
         if ((await sha256Text(row.payload)) !== row.sha256) throw new Error("hash");
-        const run = TournamentRunSchema.parse(JSON.parse(row.payload));
+        const run = AnyTournamentRunSchema.parse(JSON.parse(row.payload));
         if (run.runId !== row.key) throw new Error("key");
         runs.push(run);
       } catch {
@@ -426,18 +431,22 @@ export class IndexedDbSaveRepository {
     return { runs, damaged };
   }
 
-  /** Writes a run only if the stored one still has `expectedResults` results; results are append-only. */
-  async saveTournamentRun(runRaw: TournamentRun, expectedResults: number): Promise<TournamentRun> {
-    const run = TournamentRunSchema.parse(runRaw);
+  /**
+   * Writes a run only if the stored one still has `expectedResults` results; results are append-only. A run never
+   * changes version or model (rollout step 5, ADR 038): a V1 run is written back as V1.
+   */
+  async saveTournamentRun(runRaw: AnyTournamentRun, expectedResults: number): Promise<AnyTournamentRun> {
+    const run = AnyTournamentRunSchema.parse(runRaw);
     const payload = canonicalJson(run);
     const sha256 = await sha256Text(payload);
     const db = await this.open();
     const tx = db.transaction("projections", "readwrite");
     const store = tx.objectStore("projections");
     const existing = (await req(store.get([TOURNAMENT_OWNER, TOURNAMENT_RUNS_SCOPE, run.runId]))) as { payload: string } | undefined;
-    const stored = existing ? TournamentRunSchema.parse(JSON.parse(existing.payload)) : null;
+    const stored = existing ? AnyTournamentRunSchema.parse(JSON.parse(existing.payload)) : null;
     const ok = stored
       ? stored.results.length === expectedResults && stored.competitionSha256 === run.competitionSha256 && stored.seed === run.seed &&
+        sameTournamentRunModel(stored, run) &&
         canonicalJson(stored.results) === canonicalJson(run.results.slice(0, expectedResults))
       : expectedResults === 0;
     if (!ok) {
@@ -650,9 +659,9 @@ export class IndexedDbSaveRepository {
    * Stores a finished auction and the run that plays with its squads, together: the run is never stored without its
    * auction. Neither may replace an existing row.
    */
-  async addAuctionedTournamentRun(auctionRaw: TournamentAuctionRecord, runRaw: TournamentRun): Promise<void> {
+  async addAuctionedTournamentRun(auctionRaw: TournamentAuctionRecord, runRaw: AnyTournamentRun): Promise<void> {
     const auction = TournamentAuctionRecordSchema.parse(auctionRaw);
-    const run = TournamentRunSchema.parse(runRaw);
+    const run = AnyTournamentRunSchema.parse(runRaw);
     if (auction.runId !== run.runId || auction.competitionId !== run.competitionId || run.results.length !== 0) throw new Error("TOURNAMENT_AUCTION_RUN_MISMATCH");
     const auctionPayload = canonicalJson(auction);
     const runPayload = canonicalJson(run);

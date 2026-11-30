@@ -1,5 +1,9 @@
 import { CloseFinish, boundaryCount, requiredRate, isCloseFinish, passageReport, type Passage } from "./match/CloseFinish.js";
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import React, { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LEFT_TO_TITLE_EVENT, registerOpenMatch, setLeaveNotice, type OpenMatch } from "./break-glass.js";
+import { LeaveToTitle } from "./LeaveToTitle.js";
+import { ResetGameData } from "./ResetGameData.js";
+import { runPendingReset } from "./reset-game-data.js";
 import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
@@ -96,7 +100,7 @@ import { createStagedRosterPack, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulatio
 import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel } from "./display-labels.js";
-import { ModeMasthead } from "./ModeMasthead.js";
+import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import { takeNewMatchRequest } from "./new-match-request.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
 // largest screens the title, exhibition, scenario and tournament routes never draw, and splitting them takes about a
@@ -518,7 +522,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       name: owner,
     });
     worker.current = w;
-    w.onmessage = (e: MessageEvent<Response | AnalyticsProgress>) => {
+    const onReply = (e: MessageEvent<Response | AnalyticsProgress>) => {
       const r = e.data;
       if (
         r.version !== UI_VERSION ||
@@ -550,6 +554,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       }
       currentRevision.current = r.revision;
       serial.current = Math.max(serial.current, 10000 + r.revision, r.commandIdFloor ?? 0);
+      if (advanced) {
+        const refusal = r.advance?.captainRefusals?.at(-1);
+        setCaptainRefusal(refusal ? `The computer captain's last choice could not be applied, so play went on without it (${refusal.error}).` : "");
+      }
       if (r.careerFixture && !careerLaunch.current) {
         // The durable binding restored the career link that sessionStorage lost with the old tab.
         const restored = r.careerFixture as CareerUserMatchLaunch;
@@ -686,7 +694,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const requestId = auxId();
         inflight.current = requestId;
         setBusy(true);
-        w.postMessage({ version: UI_VERSION, requestId, expectedRevision: r.revision, type: "TOURNAMENT_START", format: launch.format, runId: launch.runId, runSeed: launch.runSeed, fixture: launch.fixture, ...(launch.roster ? { rosterPack: launch.roster.pack, selections: launch.roster.selections } : {}) });
+        w.postMessage({ version: UI_VERSION, requestId, expectedRevision: r.revision, type: "TOURNAMENT_START", format: launch.format, runId: launch.runId, runSeed: launch.runSeed, fixture: launch.fixture, ...(launch.roster ? { rosterPack: launch.roster.pack, selections: launch.roster.selections } : {}), ...(launch.model ? { model: launch.model } : {}) });
       } else       if (r.catalog && !r.view && !careerLaunch.current && scenarioLaunch.current && !r.error) {
         const scenarioId = scenarioLaunch.current;
         scenarioLaunch.current = null;
@@ -766,6 +774,20 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         setTimeout(() => URL.revokeObjectURL(url), 0);
       }
     };
+    // A reply the page fails to process must not leave the match controls disabled with nothing said: the request has
+    // been answered, so the page settles and says what went wrong (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md).
+    w.onmessage = (e: MessageEvent<Response | AnalyticsProgress>) => {
+      try {
+        onReply(e);
+      } catch (thrown) {
+        advanceBatch.current = null;
+        advanceInFlight.current = null;
+        resumeAfterAi.current = null;
+        setBatchState("idle");
+        setBusy(inflight.current !== null);
+        setError(`The match screen could not show the last reply. ${thrown instanceof Error ? thrown.message : ""} Reload the page, or use Leave and go to title.`.replace(/\s+/g, " ").trim());
+      }
+    };
     const failed = () => {
       rebuildRequest.current = null;
       setAnalyticsRebuild({ state: "IDLE", applied: 0, total: 0 });
@@ -793,6 +815,18 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     };
     window.addEventListener("pagehide", releaseLease);
     window.addEventListener("pageshow", reacquire);
+    // "Leave and go to title" stops this worker at once, whatever it is doing, so a worker that no longer answers
+    // cannot keep the match (break-glass.ts).
+    const unregisterOpenMatch = registerOpenMatch({
+      describe: () => describeOpenMatchRef.current(),
+      stop: () => {
+        advanceBatch.current = null;
+        advanceInFlight.current = null;
+        inflight.current = null;
+        w.onmessage = null;
+        w.terminate();
+      },
+    });
     newMatchAsked.current = takeNewMatchRequest();
     const id = `ui-${++serial.current}`;
     inflight.current = id;
@@ -804,6 +838,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       careerFixture: careerLaunch.current,
     });
     return () => {
+      unregisterOpenMatch();
       window.removeEventListener("pagehide", releaseLease);
       window.removeEventListener("pageshow", reacquire);
       w.terminate();
@@ -811,15 +846,38 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   }, []);
   // A lease that expired while the owning tab was closing leaves a restored match read-only. Retry for a
   // bounded time (about 30 s) so a legitimate reopen recovers on its own; a live second tab is never taken over.
+  const [writerRetriesOver, setWriterRetriesOver] = useState(false);
   useEffect(() => {
+    setWriterRetriesOver(false);
     if (!persistence?.readOnly || fatal) return;
     let attempts = 0;
     const timer = window.setInterval(() => {
-      if (++attempts > 6) { window.clearInterval(timer); return; }
+      if (++attempts > 6) { window.clearInterval(timer); setWriterRetriesOver(true); return; }
       retryWriter();
     }, 5_000);
     return () => window.clearInterval(timer);
   }, [persistence?.readOnly, fatal]);
+  // A request the worker has not answered for a long time is said on screen, with the way out, instead of leaving the
+  // controls disabled with nothing said (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). It changes nothing by itself.
+  const [slowReplySeconds, setSlowReplySeconds] = useState(0);
+  // A computer command the engine refused is skipped by the advance and said here (advance-with-captains.ts).
+  const [captainRefusal, setCaptainRefusal] = useState("");
+  useEffect(() => {
+    let watched: string | null = null;
+    let since = 0;
+    const timer = window.setInterval(() => {
+      const current = inflight.current;
+      if (!current || current !== watched) {
+        watched = current;
+        since = Date.now();
+        setSlowReplySeconds(0);
+        return;
+      }
+      const waited = Math.floor((Date.now() - since) / 1000);
+      setSlowReplySeconds(waited >= SLOW_REPLY_SECONDS ? waited : 0);
+    }, 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
   function retryWriter() {
     if (inflight.current || fatal) return;
     const requestId = auxId();
@@ -874,6 +932,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     setPaceOverride(saved === "highlights" ? true : saved === "manual" ? false : null);
   }, [persistence?.saveId]);
   const highlights = paceOverride ?? (!!scenario && isCloseFinish(scenario.scenarioId));
+  // What "Leave and go to title" would set aside: an unfinished match, or this tab's career match (break-glass.ts).
+  const describeOpenMatchRef = useRef<() => OpenMatch | null>(() => null);
+  describeOpenMatchRef.current = () => {
+    const saveTitle = persistence?.saves.find((save) => save.saveId === persistence.saveId)?.title ?? "";
+    if (careerLaunch.current && view?.phase !== "COMPLETE") return { kind: "CAREER", title: saveTitle };
+    if (view?.phase === "COMPLETE") return null;
+    return { kind: "MATCH", title: saveTitle };
+  };
   // CP04: match moments. A batched advance (Finish innings, Finish match, Next key moment) keeps the baseline from
   // its start and settles once when it ends, so at most one moment (the batch's most significant) is shown and no
   // backlog is replayed. A single reply (Next delivery, Finish over) settles at once. See match-moments.ts.
@@ -1340,7 +1406,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         </label>
         <span className="save-status" data-testid="save-status">
           {persistence?.readOnly
-            ? "Read only · another tab owns this save (retrying)"
+            ? writerRetriesOver ? "Read only · another tab or window has this match open" : "Read only · another tab owns this save (retrying)"
             : persistence?.savedAt
               ? `Saved · ${new Date(persistence.savedAt).toLocaleTimeString()}`
               : "Local autosave ready"}
@@ -1471,6 +1537,30 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         title={careerLaunch.current ? "Career match" : view?.matchId?.startsWith("tour-m") ? "Tournament match" : scenario ? "Scenario challenge" : "Exhibition match"}
         back={careerLaunch.current ? undefined : view?.matchId?.startsWith("tour-m") ? { label: "Tournaments", href: "#tournaments" } : scenario ? { label: "Scenarios", href: "#scenarios" } : { label: "Title screen", href: "#title" }}
       />
+      {persistence?.readOnly && !fatal && (
+        <section className="stuck-notice" data-testid="read-only-notice" aria-label="Read only">
+          <p role="status">
+            {writerRetriesOver
+              ? "This match is open in another tab or window of the game, so it is read only here and cannot move on. Close the other one, then press Retry write access. Or use Leave and go to title at the top of the screen: the match is kept."
+              : "This match is open in another tab or window of the game, so it is read only here for now. This tab keeps asking for it; close the other one to carry on here."}
+          </p>
+          <div className="actions">
+            <button type="button" disabled={busy || fatal} onClick={retryWriter}>Retry write access</button>
+          </div>
+        </section>
+      )}
+      {slowReplySeconds > 0 && !fatal && (
+        <section className="stuck-notice" data-testid="slow-reply-notice" aria-label="Waiting for the match engine">
+          <p role="status">
+            The match engine has not answered for {slowReplySeconds} seconds. It may still be working on a long step. If
+            nothing changes, use Leave and go to title at the top of the screen: the match is kept in Saved games and
+            nothing is deleted. Reloading the page also stops it.
+          </p>
+          <div className="actions">
+            <button type="button" onClick={() => window.location.reload()}>Reload the page</button>
+          </div>
+        </section>
+      )}
       {!view && preferences}
       {view?.matchId?.startsWith("tour-m") && (
         <section className="career-match-banner" data-testid="tournament-banner" aria-label="Tournament match">
@@ -1766,6 +1856,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             {batchState !== "idle" && <button type="button" disabled={batchState === "stopping"} onClick={stopAdvance}>Stop simulation</button>}
             {keyMoment && !batchState.startsWith("run") && <p role="status" className="key-moment" data-testid="key-moment">Key moment: {keyMoment}</p>}
             {/* CP13: progress during a run is shown, not announced: as a live region it spoke once per saved chunk. */}
+            {captainRefusal && <p role="status" className="routine-note" data-testid="captain-refusal">{captainRefusal}</p>}
             {batchProgress && !(view.phase === "COMPLETE" && view.resultText) && <p className="batch-progress">Saved match events {batchProgress.from} to {batchProgress.to}.</p>}
             <fieldset disabled={busy || aiStepPending || fatal || persistence?.readOnly}>
               <legend className="sr-only">Match decisions</legend>
@@ -2432,7 +2523,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <>
               {!careerLaunch.current && <button type="button" disabled={busy || fatal} onClick={() => send({ type: "BOOT", fresh: true })}>New exhibition</button>}
               {careerLaunch.current && view.phase !== "COMPLETE" && <button type="button" disabled={busy || fatal} onClick={abandonCareerMatch}>Abandon career match</button>}
-              {persistence?.readOnly && <button type="button" disabled={busy || fatal} onClick={retryWriter}>Retry write access</button>}
               <button
                 type="button"
                 disabled={busy || fatal || persistence?.readOnly}
@@ -2525,12 +2615,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             ICC playing conditions and make no claim to match real cricket.
           </p>
           <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition, T20 scenario challenge, career
-            or T20 rain or player-review match uses calibrated 2026
-            (calibrated-t20-03), calibrated against real men's T20 international
-            ball by ball records but not passing every calibration check. Older
-            careers and rain matches, tournaments, tours, imported rosters,
-            one-day and red-ball matches use synthetic-alpha-01
+            Match engines: a new T20 exhibition, T20 scenario challenge, career,
+            T20 tournament, tour or auction, or T20 rain or player-review match
+            uses calibrated 2026 (calibrated-t20-03), calibrated against real
+            men's T20 international ball by ball records but not passing every
+            calibration check. Older careers, tournaments and rain matches,
+            imported rosters, one-day and red-ball matches use synthetic-alpha-01
             (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
@@ -3051,6 +3141,37 @@ function Tactics({
  * before, and any other hash still opens the career screen.
  */
 const DEFAULT_ROUTE = "#title";
+/** How long a request may go unanswered before the match screen says so. A long advance can take most of this. */
+const SLOW_REPLY_SECONDS = 30;
+/**
+ * A screen that throws while drawing used to blank the whole page with no way on. This keeps the way out on screen
+ * (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md); the error is shown in plain words.
+ */
+class ScreenBoundary extends Component<{ route: string; children: ReactNode }, { failed: string | null }> {
+  override state: { failed: string | null } = { failed: null };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: error instanceof Error ? error.message : "Unknown error" };
+  }
+  override componentDidUpdate(previous: { route: string }) {
+    if (previous.route !== this.props.route && this.state.failed) this.setState({ failed: null });
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="career-shell" data-testid="screen-failed">
+        <ModeMasthead title="This screen stopped working" />
+        <section className="stuck-notice" role="alert">
+          <p>Something went wrong while drawing this screen, so it cannot be used. Your saves are not affected.</p>
+          <p className="muted">Detail: {this.state.failed}</p>
+          <div className="actions">
+            <LeaveToTitle />
+            <button type="button" onClick={() => window.location.reload()}>Reload the page</button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+}
 function RootApp() {
   const [hash, setHash] = useState(window.location.hash || DEFAULT_ROUTE);
   const [retainedMatch, setRetainedMatch] = useState(() => sessionStorage.getItem("lcxxvi-inspecting-match") === "1");
@@ -3064,16 +3185,21 @@ function RootApp() {
   }, [hash]);
   useEffect(() => {
     const onHash = () => setHash(window.location.hash || DEFAULT_ROUTE);
+    // "Leave and go to title" also lets go of a match kept open behind a career inspection.
+    const onLeft = () => setRetainedMatch(false);
     window.addEventListener("hashchange", onHash);
+    window.addEventListener(LEFT_TO_TITLE_EVENT, onLeft);
     const unsub = offlineUpdateCoordinator.subscribe(setOfflineState);
     void offlineUpdateCoordinator.register();
     return () => {
       window.removeEventListener("hashchange", onHash);
+      window.removeEventListener(LEFT_TO_TITLE_EVENT, onLeft);
       unsub();
     };
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
   const finish = (roster: boolean) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = roster ? "#roster-career" : "#career"; };
+  const careerRoute = hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain";
   return <>
     {offlineState.waitingWorkerPresent && (
       <section role="status" aria-live="polite" className="panel" data-testid="safe-update-banner">
@@ -3096,20 +3222,33 @@ function RootApp() {
         <a href={offlineState.recoveryBuildPath}>Recovery build</a>
       </section>
     )}
-    {(hash === "#exhibition" || retainedMatch) && <div hidden={hash !== "#exhibition"}><MatchApp onInspectCareer={inspect} onReturnCareer={finish} /></div>}
-    {hash === "#title" && <TitleScreen />}
-    {hash === "#scenarios" && <ScenariosApp />}
-    {hash === "#tournaments" && <TournamentsApp />}
-    <Suspense fallback={null}>
-      {hash === "#rain" && <RainApp />}
-      {hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain" && (hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />)}
-    </Suspense>
+    <ScreenBoundary route={hash}>
+      {(hash === "#exhibition" || retainedMatch) && <div hidden={hash !== "#exhibition"}><MatchApp onInspectCareer={inspect} onReturnCareer={finish} /></div>}
+      {hash === "#title" && <TitleScreen />}
+      {hash === "#scenarios" && <ScenariosApp />}
+      {hash === "#tournaments" && <TournamentsApp />}
+      <Suspense fallback={null}>
+        {hash === "#rain" && <RainApp />}
+        {careerRoute && (
+          // The career screens have their own masthead, so their way out is a slim strip above them.
+          <LeaveControlElsewhere.Provider value={true}>
+            <LeaveToTitle variant="strip" />
+            {hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />}
+          </LeaveControlElsewhere.Provider>
+        )}
+      </Suspense>
+      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><ResetGameData /></div>}
+    </ScreenBoundary>
   </>;
 }
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root missing");
-createRoot(root).render(<RootApp />);
+// A "Reset game data" asked for on the previous page runs before anything opens the database (reset-game-data.ts).
+void runPendingReset().catch(() => "Game data could not be reset. Close every window of the game and try again.").then((resetNotice) => {
+  if (resetNotice) setLeaveNotice(resetNotice);
+  createRoot(root).render(<RootApp />);
+});
 
 /** Kit colours of the side a player is in, for their portrait on the match screen. */
 function activeKit(view: View, playerId: string): readonly string[] {

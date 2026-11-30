@@ -215,9 +215,9 @@ const isRecordedRelease = record !== null && (commit === record?.testedRevision?
 // Which probability model each mode uses in this build (docs/GAMEPLAY_MODEL_V2_2026-11-29.md keeps the current list;
 // keep these lines in step with it when a mode moves).
 const engines = [
-  "calibrated-t20-03: Quick match, Guided first match, custom T20 exhibitions, the six T20 scenario challenges, new management careers (every T20 fixture, played or computer run), and new T20 rain-shortened and player-review matches.",
-  "synthetic-alpha-01: careers and rain matches started before the calibrated model, one-day rain matches, tournaments, tours, auctions, one-day and five-day red-ball matches, and imported-roster matches.",
-  "A saved match or career always continues on the model it started with.",
+  "calibrated-t20-03: Quick match, Guided first match, custom T20 exhibitions, the six T20 scenario challenges, new management careers (every T20 fixture, played or computer run), new T20 tournaments, tours and auctions (every match, played or simulated), and new T20 rain-shortened and player-review matches.",
+  "synthetic-alpha-01: careers, tournaments and rain matches started before the calibrated model, one-day tournaments, one-day rain matches, one-day and five-day red-ball matches, and imported-roster matches.",
+  "A saved match, career or tournament always continues on the model it started with.",
 ];
 const version = `Lord Cricket XXVI playable build
 Repository : https://github.com/SamForbes70/lord-cricket-xxvi

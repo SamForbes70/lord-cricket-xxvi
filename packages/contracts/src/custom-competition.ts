@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
+import { CareerGameplayModelIdSchema } from "./roster-import.js";
 
 /**
  * Stage 15, first slice: custom tournaments for the fictional world (owner decision, 17 November 2026, answer 5a).
@@ -108,6 +109,33 @@ export const TournamentRunSchema = z.strictObject({
 });
 
 /**
+ * Rollout step 5 (docs/decisions/ADR-038-GAMEPLAY-MODEL-TOURNAMENTS.md): a T20 run started on a gameplay model records
+ * it, and every one of its matches, played by the player or simulated, is played on that model. V2 has V1's fields plus
+ * `modelId` and `modelHash` (a registered gameplay model other than synthetic-alpha-01, checked against the registry by
+ * the application). A V1 run carries no model and means synthetic-alpha-01, for ever; a run never changes version or
+ * model. One-day runs stay V1 (there is no calibrated one-day model).
+ */
+export const TOURNAMENT_RUN_V2_SCHEMA_ID = "LC_TOURNAMENT_RUN_V2" as const;
+export const TournamentRunV2Schema = z.strictObject({
+  schemaId: z.literal(TOURNAMENT_RUN_V2_SCHEMA_ID),
+  runId: IDSchema,
+  competitionId: IDSchema,
+  competitionSha256: HashSchema,
+  seed: z.string().min(1).max(128),
+  results: z.array(TournamentResultSchema).max(64),
+  modelId: CareerGameplayModelIdSchema,
+  modelHash: HashSchema,
+});
+/** Every stored run version. Code that reads stored runs uses this; `TournamentRunSchema` stays V1 only. */
+export const AnyTournamentRunSchema = z.discriminatedUnion("schemaId", [TournamentRunSchema, TournamentRunV2Schema]);
+/** The gameplay model a run records (V2), or null for a V1 run (synthetic-alpha-01). */
+export function tournamentRunGameplayModel(run: { schemaId: string }): { modelId: z.infer<typeof CareerGameplayModelIdSchema>; modelHash: string } | null {
+  if (run.schemaId !== TOURNAMENT_RUN_V2_SCHEMA_ID) return null;
+  const { modelId, modelHash } = run as z.infer<typeof TournamentRunV2Schema>;
+  return { modelId, modelHash };
+}
+
+/**
  * Stage 15, user-authored tournaments (owner decision 5a: the parts that need no historical data). A player builds a
  * competition from the fictional world's teams and grounds. It has the same shape as a curated one, marked
  * `USER_AUTHORED`, and its id always starts with `user-`, so it can never collide with a curated competition.
@@ -189,3 +217,6 @@ export type TournamentStage = z.infer<typeof TournamentStageSchema>;
 export type TournamentFixture = z.infer<typeof TournamentFixtureSchema>;
 export type TournamentResult = z.infer<typeof TournamentResultSchema>;
 export type TournamentRun = z.infer<typeof TournamentRunSchema>;
+export type TournamentRunV2 = z.infer<typeof TournamentRunV2Schema>;
+/** A stored run of either version. */
+export type AnyTournamentRun = z.infer<typeof AnyTournamentRunSchema>;
