@@ -2,6 +2,7 @@ import {
   OffscreenFixtureOutcomeSchema,
   OffscreenFixtureOutcomeV2Schema,
   RosterOffscreenFixtureOutcomeV3Schema,
+  RosterOffscreenFixtureOutcomeV4Schema,
   RosterOffscreenFixtureOutcomeSchema, RosterSeasonScheduleSchema, RosterSeasonMatchCompletionSchema, RosterSeasonProjectionSchema,
   type RosterSeasonProjection, type RosterSeasonMatchCompletion,
   SeasonScheduleSchema,
@@ -415,7 +416,11 @@ export function validateT20SeasonProjection(input: {
 export function rosterCompletionFromOffscreen(scheduleRaw: unknown, outcomeRaw: unknown): RosterSeasonMatchCompletion {
   const schedule = RosterSeasonScheduleSchema.parse(scheduleRaw);
   // A lifecycle season state V2 records policy V2 (V3) outcomes; the completion they produce has the same form.
-  const outcome = (outcomeRaw as { executionVersion?: unknown } | null)?.executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V3"
+  // A lifecycle season state V3 records gameplay-model (V4) outcomes; the completion has the same form again.
+  const executionVersion = (outcomeRaw as { executionVersion?: unknown } | null)?.executionVersion;
+  const outcome = executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V4"
+    ? RosterOffscreenFixtureOutcomeV4Schema.parse(outcomeRaw)
+    : executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V3"
     ? RosterOffscreenFixtureOutcomeV3Schema.parse(outcomeRaw)
     : RosterOffscreenFixtureOutcomeSchema.parse(outcomeRaw);
   const fixture = schedule.fixtures.find(entry => entry.fixtureId === outcome.fixtureId);

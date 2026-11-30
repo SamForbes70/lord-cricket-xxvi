@@ -6,6 +6,8 @@ import {
   PERSISTENT_WORLD_SAVE_V5_SCHEMA_VERSION,
   PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION,
   PERSISTENT_WORLD_SAVE_V6_SCHEMA_VERSION,
+  PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION,
+  PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION,
   PersistentWorldPortableV3ManifestSchema,
 } from "./squad-economy.js";
 
@@ -67,3 +69,19 @@ export const PersistentWorldPortableV7ManifestSchema = PersistentWorldPortableV4
   ]),
 });
 export type PersistentWorldPortableV7Manifest = z.infer<typeof PersistentWorldPortableV7ManifestSchema>;
+
+/**
+ * Export of a world state V7 save (rollout step 3, docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): the V7 export's
+ * layout with a V7 save schema and `game.json` holding the full V7 state. Its match archives are lifecycle archives V3.
+ * The V8 reader accepts only world state V7, and the V7 reader refuses V8.
+ */
+export const PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION = "LC_PERSISTENT_WORLD_PORTABLE_V8_WORLD_V7" as const;
+
+export const PersistentWorldPortableV8ManifestSchema = PersistentWorldPortableV4ManifestSchema.extend({
+  archiveVersion: z.literal(PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION),
+  saveSchema: z.enum([
+    PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION,
+    PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION,
+  ]),
+});
+export type PersistentWorldPortableV8Manifest = z.infer<typeof PersistentWorldPortableV8ManifestSchema>;

@@ -231,8 +231,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
     f.endsWith("Schema.json"),
   );
   // Rollout step 2 adds ScenarioChallengeV2Schema.json, AnyScenarioChallengeSchema.json, T20SuperOverRecordV2Schema.json
-  // and AnySuperOverRecordSchema.json.
-  expect(files.length).toBe(415);
+  // and AnySuperOverRecordSchema.json. Rollout step 3 (ADR 037) adds 14: world state V7 (core, full, stored), export V8,
+  // lifecycle season state V3 (core, full), the every-version season unions (3), lifecycle archive V3 (core, full), the
+  // roster off-screen outcome V4, the roster manifest V3 and the career gameplay model id.
+  expect(files.length).toBe(429);
   for (const name of ["ScenarioChallengeV2Schema.json", "AnyScenarioChallengeSchema.json", "T20SuperOverRecordV2Schema.json", "AnySuperOverRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["DelegationCategorySchema.json", "DelegationChangeSchema.json", "DelegationJournalSchema.json", "PersistentWorldStateSchema.json", "PersistentCareerProjectionSchema.json", "CompletedSeasonRecordSchema.json"]) expect(files).toContain(name);
   for (const added of [

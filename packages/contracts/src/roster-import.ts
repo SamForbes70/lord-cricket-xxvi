@@ -4,6 +4,7 @@ import { WorldPackSchema } from "./configuration.js";
 import { SeasonFixtureSchema, SeasonRoundSchema } from "./competition.js";
 import { AppliedMatchConditionSchema, MatchConditionDeltaSchema, PlayerCareerConditionSchema, PlayerReadinessSchema, PlayerTrainingAssignmentSchema } from "./career.js";
 import { T20MatchExecutionManifestSchema } from "./t20-match.js";
+import { CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
 import { ODIMatchExecutionManifestSchema } from "./odi-match.js";
 import { Red5MatchExecutionManifestSchema } from "./red-ball-match.js";
 import { OffscreenFixtureOutcomeSchema } from "./season-execution.js";
@@ -38,6 +39,17 @@ export const RosterMatchPreparationSchema = z.strictObject({
 export const RosterT20ExecutionManifestSchema = T20MatchExecutionManifestSchema.extend({
   engine: z.literal("LC_T20_MATCH_ROSTER_V2"),
 });
+
+/**
+ * Rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a roster T20 match on a registered gameplay model
+ * other than synthetic-alpha-01. The V2 manifest's fields; `modelHash` is that model's hash. Its setup is
+ * `LC_T20_ROSTER_SETUP_V3`, which names the model. V2 (synthetic-alpha-01) is unchanged.
+ */
+export const RosterT20ExecutionManifestV3Schema = T20MatchExecutionManifestSchema.extend({
+  engine: z.literal("LC_T20_MATCH_ROSTER_V3"),
+});
+/** The gameplay models a career season may name (the models other than synthetic-alpha-01 that gameplay may use). */
+export const CareerGameplayModelIdSchema = z.enum([CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_03_MODEL_ID]);
 
 export const RosterODIExecutionManifestSchema = ODIMatchExecutionManifestSchema.extend({
   engine: z.literal("LC_ODI_MATCH_ROSTER_V2"),
@@ -88,6 +100,22 @@ export const RosterOffscreenFixtureOutcomeV3Schema = OffscreenFixtureOutcomeSche
   engineManifest: RosterT20ExecutionManifestSchema,
 });
 export type RosterOffscreenFixtureOutcomeV3 = z.infer<typeof RosterOffscreenFixtureOutcomeV3Schema>;
+
+/**
+ * A roster off-screen fixture in a lifecycle season state V3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): career
+ * fixture policy V2 on the season's gameplay model. The V3 record with new execution and policy identifiers, the model
+ * and its hash, and the V3 engine manifest.
+ */
+export const RosterOffscreenFixtureOutcomeV4Schema = OffscreenFixtureOutcomeSchema.extend({
+  executionVersion: z.literal("LC_T20_ROSTER_OFFSCREEN_FIXTURE_V4"),
+  policyVersion: z.literal("LC_T20_ROSTER_OFFSCREEN_POLICY_V4"),
+  selectionPolicyId: z.literal("LC_SEASON_XI_BASELINE_V2"),
+  captainPolicyId: z.literal("LC_FIXTURE_CAPTAIN_V2"),
+  modelId: CareerGameplayModelIdSchema,
+  modelHash: HashSchema,
+  engineManifest: RosterT20ExecutionManifestV3Schema,
+});
+export type RosterOffscreenFixtureOutcomeV4 = z.infer<typeof RosterOffscreenFixtureOutcomeV4Schema>;
 
 export const RosterSeasonMatchCompletionSchema = T20SeasonMatchCompletionSchema.extend({
   completionVersion: z.literal("LC_T20_ROSTER_SEASON_COMPLETION_V2"),

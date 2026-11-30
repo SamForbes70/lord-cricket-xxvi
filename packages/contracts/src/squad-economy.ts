@@ -11,6 +11,7 @@ import {
 import {
   ActivePersistentSeasonStateSchema,
   ActivePersistentSeasonStateV2Schema,
+  LifecycleSeasonStateV3Schema,
   LifecycleAbilityBandSummarySchema,
   PlayerLifecycleStateSchema,
   PlayerLifecycleStateV2Schema,
@@ -47,6 +48,15 @@ export const PERSISTENT_WORLD_STATE_V6_VERSION = "LC_PERSISTENT_WORLD_STATE_V6" 
 export const PERSISTENT_WORLD_SAVE_V6_SCHEMA_VERSION = "LC_PERSISTENT_WORLD_SAVE_V6" as const;
 export const PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION =
   "LC_PERSISTENT_WORLD_SAVE_V6_PRESENTATION" as const;
+/**
+ * World state V7 (rollout step 3, docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): V6's shape, hashing and storage,
+ * but its current season is a lifecycle season state V3, which names the gameplay model of every T20 fixture in it.
+ * Only a new career starts on V7 and it stays V7; no earlier world becomes V7.
+ */
+export const PERSISTENT_WORLD_STATE_V7_VERSION = "LC_PERSISTENT_WORLD_STATE_V7" as const;
+export const PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION = "LC_PERSISTENT_WORLD_SAVE_V7" as const;
+export const PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION =
+  "LC_PERSISTENT_WORLD_SAVE_V7_PRESENTATION" as const;
 
 export const DEFAULT_ANNUAL_CLUB_WAGE_BUDGET_K = 2_500 as const;
 export const MIN_PLAYER_ANNUAL_WAGE_K = 35 as const;
@@ -310,6 +320,23 @@ export const PersistentWorldStateV6StoredSchema = z.strictObject({
   completedSeasons: z.array(CompletedSeasonReferenceSchema).max(MAX_PERSISTENT_SEASONS - 1),
 });
 
+/** World state V7: V6 with a lifecycle season state V3 (a gameplay model season). Hashed and stored as V6 is. */
+export const PersistentWorldStateV7CoreSchema = PersistentWorldStateV6CoreSchema.extend({
+  worldStateVersion: z.literal(PERSISTENT_WORLD_STATE_V7_VERSION),
+  currentSeason: LifecycleSeasonStateV3Schema,
+});
+
+export const PersistentWorldStateV7Schema = z.strictObject({
+  ...PersistentWorldStateV7CoreSchema.shape,
+  stateSha256: HashSchema,
+});
+
+/** A V7 checkpoint payload: finished seasons as references, as in V5 and V6. */
+export const PersistentWorldStateV7StoredSchema = z.strictObject({
+  ...PersistentWorldStateV7Schema.shape,
+  completedSeasons: z.array(CompletedSeasonReferenceSchema).max(MAX_PERSISTENT_SEASONS - 1),
+});
+
 export const PersistentWorldPortableV3ManifestSchema = z.strictObject({
   archiveVersion: z.literal(PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION),
   saveSchema: z.enum([
@@ -414,6 +441,9 @@ export type PersistentWorldStateV5Stored = z.infer<typeof PersistentWorldStateV5
 export type PersistentWorldStateV6Core = z.infer<typeof PersistentWorldStateV6CoreSchema>;
 export type PersistentWorldStateV6 = z.infer<typeof PersistentWorldStateV6Schema>;
 export type PersistentWorldStateV6Stored = z.infer<typeof PersistentWorldStateV6StoredSchema>;
+export type PersistentWorldStateV7Core = z.infer<typeof PersistentWorldStateV7CoreSchema>;
+export type PersistentWorldStateV7 = z.infer<typeof PersistentWorldStateV7Schema>;
+export type PersistentWorldStateV7Stored = z.infer<typeof PersistentWorldStateV7StoredSchema>;
 export type PersistentWorldPortableV3Manifest = z.infer<
   typeof PersistentWorldPortableV3ManifestSchema
 >;

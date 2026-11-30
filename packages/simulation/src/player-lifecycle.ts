@@ -3,12 +3,18 @@ import {
   canonicalJson,
   CompletedLifecycleMatchEventArchiveCoreSchema,
   CompletedLifecycleMatchEventArchiveSchema,
+  CompletedLifecycleModelMatchEventArchiveCoreSchema,
+  CompletedLifecycleModelMatchEventArchiveSchema,
+  LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+  PROBABILITY_MODEL_ID,
+  seasonGameplayModel,
+  type CompletedLifecycleModelMatchEventArchive,
   FictionalPlayerLifecycleModelSchema,
   FormatSkillsSchema,
   LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
   LifecycleDiagnosticSeasonSnapshotSchema,
-  AnyLifecycleSeasonStateCoreSchema,
-  AnyLifecycleSeasonStateSchema,
+  EveryLifecycleSeasonStateCoreSchema,
+  EveryLifecycleSeasonStateSchema,
   isLifecycleSeasonState,
   MAX_ACTIVE_TEAM_SQUAD_SIZE,
   MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES,
@@ -39,6 +45,7 @@ import {
   type LifecycleAbilityBandSummary,
   type LifecycleDiagnosticSeasonSnapshot,
   type LifecycleSeasonState,
+  type LifecycleSeasonStateCore,
   type NewGameWorldCopy,
   type PersistentWorldIdentity,
   type Player,
@@ -66,7 +73,8 @@ import { advanceRosterCareerDay, createRosterCareerDayState } from "./roster-car
 import { createStagedRosterPack, validateStagedRosterPack } from "./roster-import.js";
 import { simulateRosterOffscreenFixture } from "./roster-offscreen-fixture.js";
 import { generateRosterSeasonSchedule, validateRosterSeasonSchedule } from "./roster-season-schedule.js";
-import { createRosterT20Session, type RosterT20Session } from "./roster-t20-match.js";
+import { createRosterT20Session, rosterSetupGameplayModel, type RosterT20Session } from "./roster-t20-match.js";
+import { registeredModel } from "./model-registry.js";
 import {
   eventChainManifest,
   projectT20Scorecard,
@@ -295,20 +303,33 @@ export function validatePlayerLifecycleState(raw: unknown): PlayerLifecycleState
   return parsed;
 }
 
-export function sealLifecycleSeasonState(coreInput: Omit<LifecycleSeasonState, "stateSha256">): LifecycleSeasonState {
-  const core = AnyLifecycleSeasonStateCoreSchema.parse(coreInput);
+/**
+ * A lifecycle season state V3 must name a registered gameplay model other than synthetic-alpha-01 with its own hash
+ * (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). V1 and V2 seasons carry no model and mean synthetic-alpha-01.
+ */
+function assertSeasonGameplayModel(state: { seasonStateVersion: string }): void {
+  const model = seasonGameplayModel(state);
+  if (!model) return;
+  const entry = registeredModel(model.modelId, model.modelHash);
+  assertLifecycle(entry !== null && entry.gameplay && entry.modelId !== PROBABILITY_MODEL_ID, "SEASON_MODEL_NOT_GAMEPLAY");
+}
+
+export function sealLifecycleSeasonState(coreInput: LifecycleSeasonStateCore): LifecycleSeasonState {
+  const core = EveryLifecycleSeasonStateCoreSchema.parse(coreInput);
+  assertSeasonGameplayModel(core);
   const stateSha256 = sha256Hex(canonicalStateBytes(core));
-  return AnyLifecycleSeasonStateSchema.parse({ ...core, stateSha256 });
+  return EveryLifecycleSeasonStateSchema.parse({ ...core, stateSha256 });
 }
 
 export function validateLifecycleSeasonState(
   raw: unknown,
   pack: StagedRosterPack,
 ): LifecycleSeasonState {
-  const state = AnyLifecycleSeasonStateSchema.parse(raw);
+  const state = EveryLifecycleSeasonStateSchema.parse(raw);
   const { stateSha256, ...coreRaw } = state;
-  const core = AnyLifecycleSeasonStateCoreSchema.parse(coreRaw);
+  const core = EveryLifecycleSeasonStateCoreSchema.parse(coreRaw);
   assertLifecycle(sha256Hex(canonicalStateBytes(core)) === stateSha256, "SEASON_HASH_MISMATCH");
+  assertSeasonGameplayModel(state);
   const validatedPack = validateStagedRosterPack(pack, ALLOWED_RULES, ALLOWED_VARIATIONS);
   const packSha = hasher.hash(validatedPack);
   assertLifecycle(state.rosterPackSha256 === packSha, "SEASON_ROSTER_PACK_HASH_MISMATCH");
@@ -1467,7 +1488,7 @@ export function createCompletedLifecycleMatchEventArchive(input: {
   completion: T20SeasonMatchCompletion;
   session: RosterT20Session;
   rosterPackSha256: string;
-}): CompletedLifecycleMatchEventArchive {
+}): CompletedLifecycleMatchEventArchive | CompletedLifecycleModelMatchEventArchive {
   const completion = T20SeasonMatchCompletionSchema.parse(input.completion);
   const { session } = input;
   assertLifecycle(session.core.phase === "COMPLETE", "ARCHIVE_SESSION_INCOMPLETE");
@@ -1499,7 +1520,10 @@ export function createCompletedLifecycleMatchEventArchive(input: {
     },
   });
   const eventChain = eventChainManifest(session as unknown as T20Session);
-  const core = CompletedLifecycleMatchEventArchiveCoreSchema.parse({
+  // A gameplay-model match (roster set-up V3, lifecycle season state V3 only) is archived as V3 with its model, so its
+  // replay uses that model; a synthetic-alpha-01 match keeps the V2 archive exactly as before.
+  const model = rosterSetupGameplayModel(session.setup);
+  const coreFields = {
     archiveVersion: LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
     seasonId: completion.seasonId,
     scheduleSha256: completion.scheduleSha256,
@@ -1515,9 +1539,19 @@ export function createCompletedLifecycleMatchEventArchive(input: {
     eventChain,
     events: session.events,
     scorecardSha256,
-  });
+  };
+  const core = model
+    ? CompletedLifecycleModelMatchEventArchiveCoreSchema.parse({
+        ...coreFields,
+        archiveVersion: LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+        modelId: model.modelId,
+        modelHash: model.modelHash,
+      })
+    : CompletedLifecycleMatchEventArchiveCoreSchema.parse(coreFields);
   const archiveSha256 = sha256Hex(canonicalStateBytes(core));
-  const sealed = CompletedLifecycleMatchEventArchiveSchema.parse({ ...core, archiveSha256 });
+  const sealed = model
+    ? CompletedLifecycleModelMatchEventArchiveSchema.parse({ ...core, archiveSha256 })
+    : CompletedLifecycleMatchEventArchiveSchema.parse({ ...core, archiveSha256 });
   const byteLength = new TextEncoder().encode(canonicalJson(sealed)).byteLength;
   assertLifecycle(
     byteLength <= MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES,
@@ -1531,10 +1565,19 @@ export function replayCompletedLifecycleMatchEventArchive(
   packInput: StagedRosterPack,
   expectedCompletion?: T20SeasonMatchCompletion,
 ): CareerArchivedReplaySummary {
-  const archive = CompletedLifecycleMatchEventArchiveSchema.parse(archiveInput);
+  // V2 replays on synthetic-alpha-01, exactly as before; V3 on the model it records.
+  const isModelArchive = (archiveInput as { archiveVersion?: unknown } | null)?.archiveVersion === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION;
+  const archive = isModelArchive
+    ? CompletedLifecycleModelMatchEventArchiveSchema.parse(archiveInput)
+    : CompletedLifecycleMatchEventArchiveSchema.parse(archiveInput);
   const { archiveSha256, ...coreRaw } = archive;
-  const core = CompletedLifecycleMatchEventArchiveCoreSchema.parse(coreRaw);
+  const core = isModelArchive
+    ? CompletedLifecycleModelMatchEventArchiveCoreSchema.parse(coreRaw)
+    : CompletedLifecycleMatchEventArchiveCoreSchema.parse(coreRaw);
   assertLifecycle(sha256Hex(canonicalStateBytes(core)) === archiveSha256, "REPLAY_HASH_MISMATCH");
+  const archiveModel = archive.archiveVersion === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION
+    ? { modelId: archive.modelId, modelHash: archive.modelHash }
+    : null;
   const pack = validateStagedRosterPack(packInput, ALLOWED_RULES, ALLOWED_VARIATIONS);
   assertLifecycle(hasher.hash(pack) === archive.rosterPackSha256, "REPLAY_ROSTER_PACK_MISMATCH");
   if (expectedCompletion) {
@@ -1546,7 +1589,7 @@ export function replayCompletedLifecycleMatchEventArchive(
       "REPLAY_COMPLETION_MISMATCH",
     );
   }
-  const initial = createRosterT20Session(pack, archive.preparation);
+  const initial = createRosterT20Session(pack, archive.preparation, archiveModel);
   const replayed = replayT20EventsFromInitial(
     initial as unknown as T20Session,
     archive.events,

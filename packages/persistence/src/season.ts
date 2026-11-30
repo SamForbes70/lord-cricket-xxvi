@@ -3,10 +3,15 @@ import {
   CompletedCareerMatchEventArchiveSchema,
   CompletedLifecycleMatchEventArchiveCoreSchema,
   CompletedLifecycleMatchEventArchiveSchema,
+  CompletedLifecycleModelMatchEventArchiveCoreSchema,
+  CompletedLifecycleModelMatchEventArchiveSchema,
+  LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+  LIFECYCLE_SEASON_STATE_V3_VERSION,
+  type CompletedLifecycleModelMatchEventArchive,
   LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
   LIFECYCLE_SEASON_STATE_VERSION,
-  AnyLifecycleSeasonStateCoreSchema,
-  AnyLifecycleSeasonStateSchema,
+  EveryLifecycleSeasonStateCoreSchema,
+  EveryLifecycleSeasonStateSchema,
   LIFECYCLE_SEASON_STATE_V2_VERSION,
   T20_SEASON_STATE_V2_VERSION,
   T20SeasonStateV2CoreSchema,
@@ -49,7 +54,8 @@ import {
 
 export type AnyCareerMatchEventArchive =
   | CompletedCareerMatchEventArchive
-  | CompletedLifecycleMatchEventArchive;
+  | CompletedLifecycleMatchEventArchive
+  | CompletedLifecycleModelMatchEventArchive;
 
 export const CAREER_MATCH_EVENTS_SCOPE = "CAREER_MATCH_EVENTS_V1" as const;
 /** Per-match digests derived from the archives (docs/design/MATCH_ARCHIVE_STORAGE_V2.md). */
@@ -289,12 +295,12 @@ export async function validateT20SeasonArchive(raw: unknown): Promise<SeasonArch
 function lifecycleSeasonCore(state: LifecycleSeasonState): LifecycleSeasonStateCore {
   const { stateSha256, ...core } = state;
   void stateSha256;
-  return AnyLifecycleSeasonStateCoreSchema.parse(core);
+  return EveryLifecycleSeasonStateCoreSchema.parse(core);
 }
 
 /** Either lifecycle season state version; the world state's own schema decides which it may hold. */
 export async function validateLifecycleSeasonState(raw: unknown): Promise<LifecycleSeasonState> {
-  const state = AnyLifecycleSeasonStateSchema.parse(raw);
+  const state = EveryLifecycleSeasonStateSchema.parse(raw);
   const expectedHash = await seasonSha256Text(canonicalJson(lifecycleSeasonCore(state)));
   assertSeason(state.stateSha256 === expectedHash, "LIFECYCLE_SEASON_HASH_MISMATCH");
   const { scheduleSha256, ...scheduleCore } = state.schedule;
@@ -337,7 +343,7 @@ export async function validateActivePersistentSeasonState(
     typeof raw === "object" && raw !== null
       ? (raw as { seasonStateVersion?: unknown }).seasonStateVersion
       : undefined;
-  if (version === LIFECYCLE_SEASON_STATE_VERSION || version === LIFECYCLE_SEASON_STATE_V2_VERSION) {
+  if (version === LIFECYCLE_SEASON_STATE_VERSION || version === LIFECYCLE_SEASON_STATE_V2_VERSION || version === LIFECYCLE_SEASON_STATE_V3_VERSION) {
     return validateLifecycleSeasonState(raw);
   }
   if (version === T20_SEASON_STATE_V2_VERSION) {
@@ -553,7 +559,7 @@ export async function validateCompletedCareerMatchEventArchive(
 }
 
 function assertLifecycleArchiveCompletionBinding(
-  archive: CompletedLifecycleMatchEventArchive,
+  archive: CompletedLifecycleMatchEventArchive | CompletedLifecycleModelMatchEventArchive,
   completionRaw: unknown,
 ): void {
   const completion = T20SeasonMatchCompletionSchema.parse(completionRaw);
@@ -576,17 +582,40 @@ export async function validateCompletedLifecycleMatchEventArchive(
   raw: unknown,
   completionRaw?: unknown,
 ): Promise<CompletedLifecycleMatchEventArchive> {
+  return (await validateLifecycleArchiveOfVersion(raw, completionRaw, LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION)) as CompletedLifecycleMatchEventArchive;
+}
+
+/**
+ * Lifecycle archive V3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): checked exactly as V2, plus its model fields
+ * by schema. Which model a save's archives may name is checked against the world state that holds them.
+ */
+export async function validateCompletedLifecycleModelMatchEventArchive(
+  raw: unknown,
+  completionRaw?: unknown,
+): Promise<CompletedLifecycleModelMatchEventArchive> {
+  return (await validateLifecycleArchiveOfVersion(raw, completionRaw, LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION)) as CompletedLifecycleModelMatchEventArchive;
+}
+
+async function validateLifecycleArchiveOfVersion(
+  raw: unknown,
+  completionRaw: unknown,
+  version: typeof LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION | typeof LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+): Promise<CompletedLifecycleMatchEventArchive | CompletedLifecycleModelMatchEventArchive> {
   if (typeof raw === "object" && raw !== null) {
     const priorDigest = verifiedArchiveDigests.get(raw);
-    if (priorDigest && (await seasonSha256Text(canonicalJson(raw))) === priorDigest) {
-      const verified = raw as CompletedLifecycleMatchEventArchive;
+    if (priorDigest && (raw as { archiveVersion?: unknown }).archiveVersion === version && (await seasonSha256Text(canonicalJson(raw))) === priorDigest) {
+      const verified = raw as CompletedLifecycleMatchEventArchive | CompletedLifecycleModelMatchEventArchive;
       if (completionRaw !== undefined) assertLifecycleArchiveCompletionBinding(verified, completionRaw);
       return verified;
     }
   }
-  const archive = CompletedLifecycleMatchEventArchiveSchema.parse(raw);
+  const archive = version === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION
+    ? CompletedLifecycleModelMatchEventArchiveSchema.parse(raw)
+    : CompletedLifecycleMatchEventArchiveSchema.parse(raw);
   const { archiveSha256, ...coreRaw } = archive;
-  const core = CompletedLifecycleMatchEventArchiveCoreSchema.parse(coreRaw);
+  const core = version === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION
+    ? CompletedLifecycleModelMatchEventArchiveCoreSchema.parse(coreRaw)
+    : CompletedLifecycleMatchEventArchiveCoreSchema.parse(coreRaw);
   const canonicalCore = canonicalJson(core);
   const byteLength = new TextEncoder().encode(canonicalJson(archive)).byteLength;
   assertSeason(
@@ -646,6 +675,9 @@ export async function validateAnyCareerMatchEventArchive(
       : undefined;
   if (version === LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION) {
     return validateCompletedLifecycleMatchEventArchive(raw, completionRaw);
+  }
+  if (version === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION) {
+    return validateCompletedLifecycleModelMatchEventArchive(raw, completionRaw);
   }
   return validateCompletedCareerMatchEventArchive(raw, completionRaw);
 }

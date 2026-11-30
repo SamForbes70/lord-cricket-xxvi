@@ -2,3 +2,4 @@
 *.json text eol=lf
 # Portable match archives are zip files: never convert their bytes.
 *.lcxxvi binary
+*.gz binary

@@ -6,8 +6,13 @@ import {
   usesFixturePolicyV2,
   T20_SEASON_STATE_V2_VERSION,
   PERSISTENT_WORLD_STATE_V6_VERSION,
+  PERSISTENT_WORLD_STATE_V7_VERSION,
   PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION,
+  PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
+  LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+  seasonGameplayModel,
   type PersistentWorldStateV6,
+  type PersistentWorldStateV7,
   LifecycleSquadTrainingConditionViewSchema,
   type LifecycleSquadTrainingConditionView,
   PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION,
@@ -27,7 +32,6 @@ import {
   type CareerAwardsLedger,
   type CareerStoriesProjection,
   type CompletedCareerMatchEventArchive,
-  type CompletedLifecycleMatchEventArchive,
   type ContractOffer,
   type ContractOfferKind,
   type HistoricalFilterQuery,
@@ -124,6 +128,8 @@ import {
   simulateOffscreenFixtureV2,
   simulateRosterOffscreenFixture,
   simulateRosterOffscreenFixtureV2,
+  simulateRosterOffscreenFixtureV4,
+  rosterSetupGameplayModel,
   submitContractOffer as applySubmitContractOffer,
   withdrawContractOffer as applyWithdrawContractOffer,
   type CareerArchivedReplaySummary,
@@ -149,6 +155,7 @@ import {
   createPersistentWorldPortableArchiveV5,
   createPersistentWorldPortableArchiveV6,
   createPersistentWorldPortableArchiveV7,
+  createPersistentWorldPortableArchiveV8,
   createSeasonPortableArchive,
   createT20SeasonArchive,
   describeSeasonPersistenceError,
@@ -163,6 +170,7 @@ import {
   readPersistentWorldPortableArchiveV5,
   readPersistentWorldPortableArchiveV6,
   readPersistentWorldPortableArchiveV7,
+  readPersistentWorldPortableArchiveV8,
   readSeasonPortableArchive,
   sealPersistentCareerProjection,
   sealPersistentWorldStateV2,
@@ -404,12 +412,13 @@ type AnyCareerMutationResult =
 /** Contracts-era worlds: V3, and V4 (the same rules with bounded embedded roster packs). */
 function isEconomyWorld(
   world: AnyPersistentWorldState | null | undefined,
-): world is PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 {
+): world is PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 {
   return (
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V3_VERSION ||
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V4_VERSION ||
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ||
-    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION
+    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ||
+    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
   );
 }
 
@@ -1334,6 +1343,7 @@ export class CareerApplicationService {
         priorSeasonFinalStateSha256: priorSeasonSha,
         carryForwardDirectives: beforeSeason.careerState.trainingAssignments,
         seasonStateVersion: lifecycleSeasonVersionFor(beforeWorld.worldStateVersion),
+        gameplayModel: seasonGameplayModel(beforeSeason),
       });
       const nextEconomy =
         isEconomyWorld(beforeWorld)
@@ -1445,7 +1455,7 @@ export class CareerApplicationService {
       const { nextState }:
         | { nextState: PersistentWorldState }
         | { nextState: PersistentWorldStateV2 }
-        | { nextState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 } =
+        | { nextState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 } =
         isEconomyWorld(beforeWorld)
           ? await rolloverPersistentWorldCareerSeasonV3(beforeWorld, expectedRevision + 1)
           : beforeWorld.worldStateVersion === PERSISTENT_WORLD_STATE_V2_VERSION
@@ -1587,7 +1597,7 @@ export class CareerApplicationService {
 
   async copySingleSeasonToPersistentWorld(
     customTitle?: string,
-  ): Promise<PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6> {
+  ): Promise<PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7> {
     const { state: sourceState, saveId: sourceSaveId } = this.requireWritable();
     if (this.persistentState) {
       throw new Error("This career is already a persistent multi-season world.");
@@ -1992,7 +2002,7 @@ export class CareerApplicationService {
     commandId: string,
     commandName: string,
     payload: unknown,
-    mutate: (worldState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6) => Promise<{
+    mutate: (worldState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7) => Promise<{
       economy: SquadEconomyState;
       lifecycle: PlayerLifecycleState;
       rosterChanged: boolean;
@@ -2045,6 +2055,7 @@ export class CareerApplicationService {
           priorSeasonFinalStateSha256: priorSeasonSha,
           carryForwardDirectives: beforeSeason.careerState.trainingAssignments,
           seasonStateVersion: lifecycleSeasonVersionFor(beforeWorld.worldStateVersion),
+          gameplayModel: seasonGameplayModel(beforeSeason),
         });
       }
       const nextWorld = await rebuildPersistentWorldStateV3(
@@ -2321,7 +2332,7 @@ export class CareerApplicationService {
           state.schedule,
           pack,
         );
-        return { ...stateCore(state), careerState: changed };
+        return { ...stateCore(state), careerState: changed } as ActiveSeasonCore;
       }
       const changed = setTrainingDirective(state.careerState, {
         command: "SET_TRAINING_DIRECTIVE",
@@ -2355,7 +2366,7 @@ export class CareerApplicationService {
           throw new Error("Career date cannot pass the next managed fixture.");
         }
         return {
-          core: { ...stateCore(state), careerState },
+          core: { ...stateCore(state), careerState } as ActiveSeasonCore,
           ...(nextLifecycle ? { nextLifecycle } : {}),
         };
       }
@@ -2364,7 +2375,7 @@ export class CareerApplicationService {
         throw new Error("Career date cannot pass the next managed fixture.");
       }
       return {
-        core: { ...stateCore(state), careerState },
+        core: { ...stateCore(state), careerState } as ActiveSeasonCore,
         ...(nextLifecycle ? { nextLifecycle } : {}),
       };
     });
@@ -2380,20 +2391,25 @@ export class CareerApplicationService {
     // Season states V2 run their computer fixtures under career fixture policy V2; V1 seasons keep V1, so a season
     // already under way finishes exactly as it began (docs/pavilion/CAREER_FIXTURE_POLICY_V2.md).
     const policyV2 = usesFixturePolicyV2(state);
+    // A lifecycle season state V3 plays every fixture on its own gameplay model (policy V2), so one season uses one
+    // model throughout (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). Every other season is synthetic-alpha-01.
+    const gameplayModel = seasonGameplayModel(state);
     if (isLifecycleSeasonState(state)) {
       const pack = this.requireActiveRosterPack();
-      const simulated = (policyV2 ? simulateRosterOffscreenFixtureV2 : simulateRosterOffscreenFixture)(
-        pack,
-        state.schedule,
-        state.careerState,
-        fixtureId,
-      );
+      const simulated = gameplayModel
+        ? simulateRosterOffscreenFixtureV4(pack, state.schedule, state.careerState, fixtureId, gameplayModel)
+        : (policyV2 ? simulateRosterOffscreenFixtureV2 : simulateRosterOffscreenFixture)(
+          pack,
+          state.schedule,
+          state.careerState,
+          fixtureId,
+        );
       const rosterCompletion = rosterCompletionFromOffscreen(state.schedule, simulated.outcome);
       const completion = T20SeasonMatchCompletionSchema.parse({
         ...rosterCompletion,
         completionVersion: "LC_T20_SEASON_MATCH_COMPLETION_V1",
       });
-      const archive: CompletedLifecycleMatchEventArchive =
+      const archive: AnyCareerMatchEventArchive =
         createCompletedLifecycleMatchEventArchive({
           completion,
           rosterPackSha256: state.rosterPackSha256,
@@ -2667,6 +2683,11 @@ export class CareerApplicationService {
     if (state.careerState.currentDate !== fixture.matchDayDate) {
       throw new Error("Managed fixture is not ready.");
     }
+    if (seasonGameplayModel(state)) {
+      // Slice 1 of rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): no player entry point creates a
+      // gameplay-model career yet, and the match screen cannot yet play its fixtures on the season's model.
+      throw new Error("This career's own fixtures cannot be played on the match screen in this build. Simulate them instead.");
+    }
     const selections = this.matchDayTeams(state, fixture.fixtureId);
     if (pick) {
       const call = this.selectionCall();
@@ -2824,6 +2845,18 @@ export class CareerApplicationService {
               /* legacy or synthetic test payload without full rehydratable RosterT20Session */
             }
           }
+          // A season plays every fixture on one model: a gameplay-model season accepts only a match on its own model,
+          // and every other season only a synthetic-alpha-01 match (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md).
+          const seasonModel = seasonGameplayModel(state);
+          const matchModel = resolvedRosterSession ? rosterSetupGameplayModel(resolvedRosterSession.setup) : null;
+          if (
+            (seasonModel && !resolvedRosterSession) ||
+            (resolvedRosterSession &&
+              (seasonModel?.modelId ?? null) !== (matchModel?.modelId ?? null)) ||
+            (seasonModel && matchModel && seasonModel.modelHash !== matchModel.modelHash)
+          ) {
+            throw new Error("Managed match was not played on this season's match engine.");
+          }
           const maybeArchive: AnyCareerMatchEventArchive[] = resolvedRosterSession
             ? [
                 createCompletedLifecycleMatchEventArchive({
@@ -2865,7 +2898,7 @@ export class CareerApplicationService {
               projection,
               completedMatches,
               phase: completedMatches.length === 56 ? "COMPLETE" : "ACTIVE",
-            },
+            } as ActiveSeasonCore,
             matchEventArchives: maybeArchive,
           };
         }
@@ -3008,6 +3041,17 @@ export class CareerApplicationService {
         : [];
       // The awards ledger is derived and no longer exported (rebuilt on import), so it is not synced here.
       const awardsLedger = null;
+      if (loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION) {
+        // World state V7 (a gameplay-model career) exports as V8: the V7 layout, a V7 save schema.
+        return createPersistentWorldPortableArchiveV8(
+          loaded.state,
+          loaded.summary,
+          nowIso(),
+          loaded.worldCopy ?? null,
+          eventArchives.length > 0 ? eventArchives : null,
+          rosterPacks.length > 0 ? rosterPacks : null,
+        );
+      }
       if (loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION) {
         // World state V6 exports as V7: the V6 layout, a V6 save schema.
         return createPersistentWorldPortableArchiveV7(
@@ -3113,13 +3157,16 @@ export class CareerApplicationService {
       version === PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION ||
       version === PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION ||
       version === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION ||
-      version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
+      version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION ||
+      version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
     ) {
       if (!this.persistentRepository) {
         throw new Error("Persistent world storage is unavailable.");
       }
       const imported =
-        version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
+        version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+          ? await readPersistentWorldPortableArchiveV8(bytes)
+          : version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
           ? await readPersistentWorldPortableArchiveV7(bytes)
           : version === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION
           ? await readPersistentWorldPortableArchiveV6(bytes)
@@ -3277,7 +3324,8 @@ export class CareerApplicationService {
       const archive = loaded.archives.find((a) => a.fixtureId === fixtureId);
       if (!archive) return { status: "UNAVAILABLE" };
       try {
-        if (archive.archiveVersion === LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION) {
+        // Lifecycle archives V2 replay on synthetic-alpha-01, V3 on the gameplay model they record.
+        if (archive.archiveVersion === LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION || archive.archiveVersion === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION) {
           const pack = await this.findRosterPackByShaIncludingStored(archive.rosterPackSha256);
           if (!pack) {
             return {
@@ -3992,7 +4040,8 @@ export class CareerApplicationService {
           ...(this.getEconomyState()?.freeAgents.map((fa) => fa.player) ?? []),
           ...(this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V4_VERSION ||
           this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ||
-          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION
+          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ||
+          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
             ? [...(await this.loadStoredRosterPacks()).values()].flatMap((pack) => pack.world.players)
             : []),
         ],
