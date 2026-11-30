@@ -1,5 +1,7 @@
 # Stage 5 Observed Playtest Protocol — Tactical Briefings & Feedback (`LC_TACTICAL_BRIEFING_V1`)
 
+> **Superseded for planning on 30 November 2026 by [pavilion/HUMAN_EVALUATION_PLAN.md](pavilion/HUMAN_EVALUATION_PLAN.md).** This script was written when every match ran on `synthetic-alpha-01`; new T20 exhibitions and the T20 scenarios now use `calibrated-t20-03`. It is kept unchanged below as the Stage 5 record. It has not been run.
+
 ## Purpose & Scope
 
 This protocol defines the structured human discovery playtest introduced with **Stage 5 (`S05-01`: Make tactical decisions understandable)**. It evaluates whether pre-match briefings, plain-language tactical control trade-offs, contextual legal presets, and post-spell factual plan-vs-outcome summaries make selection and in-match captaincy decisions understandable without claiming unmeasured retention gains or empirical cricket realism.

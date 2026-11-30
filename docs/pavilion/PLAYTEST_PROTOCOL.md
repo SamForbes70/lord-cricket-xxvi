@@ -1,5 +1,7 @@
 # Project Pavilion: human enjoyment gate (playtest protocol)
 
+> **Superseded on 30 November 2026 by [HUMAN_EVALUATION_PLAN.md](HUMAN_EVALUATION_PLAN.md).** That plan keeps this session as its core session, adds the calibrated model, scenario labels, aggression, listening, screen-reader and Windows hardware strands, and uses the sheet templates in [playtests/TEMPLATES.md](playtests/TEMPLATES.md). This page is kept unchanged below as the protocol given on 24 November 2026. Nothing in either has been run.
+
 Owner direction of 24 November 2026, item 4: "Conduct independent human playtests of the consolidated build. Measure friction, comprehension, enjoyment, memorable moments, tactical agency and voluntary replay. Record observed behaviour rather than treating automated UI tests as evidence of enjoyment."
 
 This page is the protocol and the recording sheet. It is written to be run by the owner (or someone the owner asks) with people who have not seen the game. Nothing here has been run yet. Automated tests and scripted measurements in other Pavilion documents are not evidence of enjoyment and must not be quoted as such.
