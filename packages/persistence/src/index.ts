@@ -864,12 +864,12 @@ export class IndexedDbSaveRepository {
     const suppliedCopyHash = worldCopyPayload ? await sha256Text(worldCopyPayload) : null;
     const rosterPack = input.rosterPack ? StagedRosterPackSchema.parse(input.rosterPack) : null;
     if (rosterPack && worldCopy) throw new Error("SAVE_WORLD_TYPE_CONFLICT");
-    if (["LC_T20_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"].includes(String(objectRecord(objectRecord(input.session).setup).setupVersion)) && !rosterPack) throw new Error("SAVE_ROSTER_REQUIRED");
+    if (ROSTER_SAVE_SETUP_VERSIONS.includes(String(objectRecord(objectRecord(input.session).setup).setupVersion)) && !rosterPack) throw new Error("SAVE_ROSTER_REQUIRED");
     const rosterPayload = rosterPack ? canonicalJson(rosterPack) : null;
     const suppliedRosterHash = rosterPayload ? await sha256Text(rosterPayload) : null;
     if (rosterPack) {
       const setup = objectRecord(objectRecord(input.session).setup);
-      if (!["LC_T20_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"].includes(String(setup.setupVersion)) || setup.rosterPackHash !== suppliedRosterHash ||
+      if (!ROSTER_SAVE_SETUP_VERSIONS.includes(String(setup.setupVersion)) || setup.rosterPackHash !== suppliedRosterHash ||
           objectRecord(setup.versions).worldHash !== await sha256Text(canonicalJson(rosterPack.world))) throw new Error("SAVE_ROSTER_SESSION_MISMATCH");
     }
     const eventRows = await Promise.all(
@@ -1227,8 +1227,8 @@ export class IndexedDbSaveRepository {
       try {
         const session = JSON.parse(row.payload);
         const setup = objectRecord(objectRecord(session).setup);
-        if (rosterPack && (!["LC_T20_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"].includes(String(setup.setupVersion)) || setup.rosterPackHash !== game.rosterPackSha256 || objectRecord(setup.versions).worldHash !== rosterWorldHash)) continue;
-        if (!rosterPack && ["LC_T20_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"].includes(String(setup.setupVersion))) continue;
+        if (rosterPack && (!ROSTER_SAVE_SETUP_VERSIONS.includes(String(setup.setupVersion)) || setup.rosterPackHash !== game.rosterPackSha256 || objectRecord(setup.versions).worldHash !== rosterWorldHash)) continue;
+        if (!rosterPack && ROSTER_SAVE_SETUP_VERSIONS.includes(String(setup.setupVersion))) continue;
         let delegationJournal: DelegationJournal | undefined;
         const checkpoint = delegationRows[row.generation]?.value as { checkpointSerial?: unknown; record?: unknown } | undefined;
         if (row.delegationTracked) {
@@ -1305,6 +1305,13 @@ export class IndexedDbSaveRepository {
     await txDone(tx);
   }
 }
+
+/**
+ * Roster set-ups a match save may hold with its roster pack. `LC_T20_ROSTER_SETUP_V3` (rollout step 3, ADR 037) is a
+ * gameplay-model career fixture: the save layout does not pin a model, the session records its own (as for the
+ * frozen-world LC_T20_SETUP_V2 matches of rollout step 2), and it is rebuilt on that model.
+ */
+const ROSTER_SAVE_SETUP_VERSIONS: readonly string[] = ["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"];
 
 export * from "./archive.js";
 export * from "./season.js";

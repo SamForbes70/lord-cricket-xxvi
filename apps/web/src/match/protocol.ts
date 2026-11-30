@@ -20,6 +20,9 @@ import {
   RedBallTacticalProfileSchema,
   SuperOverCommandSchema,
   TournamentFixtureSchema,
+  CareerGameplayModelIdSchema,
+  type NewGameWorldCopy,
+  type StagedRosterPack,
   type SuperOverRoundSummary,
   type DelegationJournal,
   type T20Command,
@@ -129,6 +132,7 @@ const careerFixtureShape = {
   careerStateSha256: z.string().regex(/^[a-f0-9]{64}$/),
   managedTeamId: z.string().min(1).max(128).optional(),
 };
+export const CAREER_LAUNCH_V5_LIFECYCLE_MODEL = "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL" as const;
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V2"), worldCopy: NewGameWorldCopySchema }),
@@ -139,7 +143,35 @@ export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
     rosterPack: StagedRosterPackSchema,
     worldCopy: NewGameWorldCopySchema.optional(),
   }),
+  /**
+   * Rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a fixture of a lifecycle season state V3. V4's
+   * fields plus the season's gameplay model and hash; the match is an LC_T20_ROSTER_SETUP_V3 match on that model.
+   */
+  z.strictObject({
+    ...careerFixtureShape,
+    launchVersion: z.literal(CAREER_LAUNCH_V5_LIFECYCLE_MODEL),
+    rosterPack: StagedRosterPackSchema,
+    worldCopy: NewGameWorldCopySchema.optional(),
+    modelId: CareerGameplayModelIdSchema,
+    modelHash: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
 ]);
+/** A launch whose match is a roster match (an imported-roster career V3, a lifecycle career V4 or V5). */
+export function careerLaunchRosterPack(launch: CareerFixtureLaunch | null | undefined): StagedRosterPack | null {
+  return launch && (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" || launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" ||
+    launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL) ? launch.rosterPack : null;
+}
+/** The world copy whose names a launch shows: V2's, or a lifecycle launch's optional one. */
+export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undefined): NewGameWorldCopy | null {
+  if (!launch) return null;
+  if (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2") return launch.worldCopy;
+  if (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" || launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL) return launch.worldCopy ?? null;
+  return null;
+}
+/** The gameplay model a launch names (V5 only); null means synthetic-alpha-01. */
+export function careerLaunchGameplayModel(launch: CareerFixtureLaunch | null | undefined): { modelId: string; modelHash: string } | null {
+  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
+}
 
 export const ADVANCE_WITH_CAPTAINS_VERSION = "LC_ADVANCE_WITH_CAPTAINS_V1" as const;
 export const RequestSchema = z.discriminatedUnion("type", [

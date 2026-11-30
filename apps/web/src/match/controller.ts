@@ -61,6 +61,9 @@ import {
   PINS,
   UI_VERSION,
   RequestSchema,
+  careerLaunchGameplayModel,
+  careerLaunchRosterPack,
+  careerLaunchWorldCopy,
   type Catalog,
   type Response,
   type View,
@@ -132,12 +135,7 @@ export function createMatchController(
     displayWorld = rosterPack?.world ?? (copy ? validateNewGameWorldCopy(copy, world).world : world);
   }
   function bindCareerFixture(fixture: typeof careerFixture) {
-    const copy =
-      fixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2"
-        ? fixture.worldCopy
-        : fixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-          ? (fixture.worldCopy ?? null)
-          : null;
+    const copy = careerLaunchWorldCopy(fixture);
     setWorldCopy(copy);
     careerFixture = fixture;
   }
@@ -595,20 +593,16 @@ export function createMatchController(
             throw new Error("T20 controller received a non-T20 start.");
           if (session) throw new Error("A match is already in progress.");
           if (request.careerFixture && request.worldCopy) throw new Error("A career match cannot replace its world copy.");
-          const careerRosterFixture =
-            request.careerFixture &&
-            (request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ||
-              request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE")
-              ? request.careerFixture
-              : null;
-          // Rollout step 2: the gameplay model is for standalone T20 exhibitions only. Careers, imported rosters and
-          // the computer-run paths stay on synthetic-alpha-01 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout").
+          const careerRosterFixture = careerLaunchRosterPack(request.careerFixture) ? request.careerFixture! : null;
+          // Rollout step 2: the `model` field is for standalone T20 exhibitions only. A career fixture names its model in
+          // its own launch (V5, a gameplay-model career season; ADR 037); imported rosters stay on synthetic-alpha-01.
           if (request.model && (request.careerFixture || request.rosterPack))
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
+          const careerModel = careerLaunchGameplayModel(request.careerFixture);
           if (request.rosterPack && (request.worldCopy || (request.careerFixture && !careerRosterFixture))) {
             throw new Error("An imported roster cannot replace a career or edited world.");
           }
-          if (careerRosterFixture && JSON.stringify(request.rosterPack) !== JSON.stringify(careerRosterFixture.rosterPack)) {
+          if (careerRosterFixture && JSON.stringify(request.rosterPack) !== JSON.stringify(careerLaunchRosterPack(careerRosterFixture))) {
             throw new Error("Career roster binding mismatch.");
           }
           rosterPack = request.rosterPack ?? null;
@@ -626,7 +620,9 @@ export function createMatchController(
             ? { gameId: careerFixture.matchGameId, matchId: careerFixture.matchId }
             : privateIdentity();
           if (rosterPack) {
-            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } });
+            // A gameplay-model career fixture (launch V5) is an LC_T20_ROSTER_SETUP_V3 match on its season's model; the
+            // roster engine checks the model against the registry. Everything else is the V2 synthetic-alpha-01 match.
+            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } }, careerModel);
             const cmd: T20Command = { kind: "CONFIRM_TEAMS", payload: {}, actorId: "SYSTEM", commandId: id, expectedRevision: 0 };
             session = executeRosterT20Command(draft, cmd).session as unknown as T20Session;
             bindCareerFixture(request.careerFixture ?? null);

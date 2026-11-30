@@ -30,6 +30,7 @@ import {
   PINS,
   UI_VERSION,
   ADVANCE_WITH_CAPTAINS_VERSION,
+  careerLaunchRosterPack,
   type Action,
   type Catalog,
   type Selection,
@@ -723,7 +724,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           selections: careerLaunch.current.selections,
           groundId: careerLaunch.current.groundId,
           careerFixture: careerLaunch.current,
-          ...(careerLaunch.current.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" || careerLaunch.current.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" ? { rosterPack: careerLaunch.current.rosterPack } : {}),
+          ...(careerLaunchRosterPack(careerLaunch.current) ? { rosterPack: careerLaunchRosterPack(careerLaunch.current)! } : {}),
         });
       }
       if (r.catalog && !r.view && !careerLaunch.current && !recoverIssued.current && !r.error) {
