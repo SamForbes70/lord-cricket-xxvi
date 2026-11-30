@@ -21,10 +21,30 @@ export function screenTitle(hash: string): string {
   return name ? `${name} | ${GAME}` : GAME;
 }
 
-/** True when nothing useful holds focus: the control that had it went with the old screen. */
+/**
+ * True when nothing useful holds focus: the control that had it went with the old screen, or it is disabled. A
+ * disabled control counts as lost because browsers drop focus from it at different times: Chromium moves focus to the
+ * page body as soon as the control (or its fieldset) is disabled, but Firefox keeps the disabled control as the active
+ * element until its next rendering update and only then moves focus to the body. Code that checks in between would
+ * otherwise see focus as kept and then lose it a frame later.
+ */
 export function focusIsLost(doc: Document = document): boolean {
   const active = doc.activeElement;
-  return !active || active === doc.body || active === doc.documentElement || !active.isConnected;
+  return !active || active === doc.body || active === doc.documentElement || !active.isConnected || active.matches(":disabled");
+}
+
+/**
+ * CP13: returns keyboard focus to the decision panel once it has settled after a command. When focus was lost (see
+ * focusIsLost), it goes back to the last decision control used, or to the decision heading if that control has gone,
+ * is disabled (a batter already picked) or is not shown. Returns the element focused, or null when focus was kept.
+ */
+export function restoreDecisionFocus(last: HTMLElement | null, heading: HTMLElement | null, doc: Document = document): HTMLElement | null {
+  if (!last || !focusIsLost(doc)) return null;
+  const usable = last.isConnected && !last.matches(":disabled") && last.getClientRects().length > 0;
+  const target = usable ? last : heading;
+  if (!target) return null;
+  target.focus({ preventScroll: true });
+  return target;
 }
 
 /**

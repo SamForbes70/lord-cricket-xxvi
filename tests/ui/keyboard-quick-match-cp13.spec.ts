@@ -119,10 +119,19 @@ test("Next delivery keeps keyboard focus, and only settled news is announced", a
   await expect(decision).toHaveAttribute("data-phase", "READY");
   await tabTo(page, () => document.activeElement?.textContent?.trim() === "Next delivery", "Next delivery");
   const revision = Number(await decision.getAttribute("data-revision"));
+  // Every decision the panel shows while the ball is applied. A wicket on this ball passes through the next batter's
+  // decision (the computer's, when it bats) and back to READY: a change of decision, which moves focus to the heading.
+  await page.evaluate(() => {
+    const panel = document.querySelector("#decision")!;
+    const shown: string[] = [];
+    (window as unknown as { __cp13Phases: string[] }).__cp13Phases = shown;
+    new MutationObserver(() => shown.push(panel.getAttribute("data-phase") ?? "")).observe(panel, { attributes: true, attributeFilter: ["data-phase"] });
+  });
   await page.keyboard.press("Enter");
   await expect(decision).not.toHaveAttribute("data-revision", String(revision), { timeout: 30_000 });
   await settled(page);
-  if ((await decision.getAttribute("data-phase")) === "READY") {
+  const shownPhases = await page.evaluate(() => (window as unknown as { __cp13Phases: string[] }).__cp13Phases);
+  if ((await decision.getAttribute("data-phase")) === "READY" && shownPhases.every((phase) => phase === "READY")) {
     // The same decision: focus stays on Next delivery, so Enter bowls the next ball with no Tab at all.
     await expect(decision.getByRole("button", { name: "Next delivery" })).toBeFocused();
   } else {

@@ -175,3 +175,57 @@ Specs changed: none. No existing spec asserted the removed live roles: the one t
 - **CD-051 further splitting.** Scenarios and Tournaments could load on demand once their launch-key constants move to small modules and `career.css` is imported from `main` itself to keep its cascade place; the `reviews` chunk (330 kB, loaded with `main`) and the workers (768 to 930 kB each) were not examined. Any of these needs its own measured before and after.
 - **No bundle or load budget exists.** If the owner wants one, the measurements above are a starting point; setting it is the owner's decision.
 - **Firefox full `tests/ui` and `tests/m4`** were not run (see Checks), and hosted CI is in the pull request.
+
+## Follow-up, 29 November 2026: focus lost after an opener pick on Firefox
+
+Branch `pavilion/cp13-focus-race`, draft pull request, from `main` at `4eb05fb`.
+
+**Symptom.** Hosted run 46288979981, attempt 1, job windows-acceptance (firefox), head `6f6468e` (pull request #199): `keyboard-quick-match-cp13.spec.ts:42` failed with "focus after AWAITING_BATTER": after the first opener was picked, focus was on the page body. The re-run passed. The attempt 1 artifact (`windows-browser-acceptance-firefox`, created 18:37 UTC, before attempt 2 started) was still available. Its trace shows the pick (Enter at 1100920 ms) settled at revision 4 within about 150 ms, with the phase still AWAITING_BATTER for the same side. Its page snapshot shows the picked button, "Nave Elmford", now disabled ("Already batting").
+
+**Cause.** Browsers drop focus from a control that becomes disabled at different times. A probe page (a focused button, then disabled) in the container's browsers measured:
+
+| Browser | Fieldset disabled | Button's own `disabled` |
+| --- | --- | --- |
+| Chromium 141 | focus on the body at once (synchronous, with blur and focusout) | the same |
+| Firefox 142 | the button keeps focus through a microtask and moves to the body a task later | the disabled button stays `document.activeElement` until the next rendering update (after the first animation frame), then blur and focusout fire |
+
+Picking the first opener does not change the decision (a second opener is still needed), so the phase-change effect does not move focus to the heading, and the button used becomes disabled for good. The settle effect returns focus only when `focusIsLost()` is true. A probe in the real page (focus events, `aria-busy` and `disabled` changes and animation frames, with timestamps) recorded both orders on Firefox. Usually a frame fell inside the command, Firefox moved focus to the body before the panel settled, and the effect put focus on the heading. Sometimes the whole command ran inside one frame (busy at 3037 ms, settled at 3085 ms, no frame between): when the effect ran, the disabled button still held focus, so focus was not "lost" and nothing happened; at the next frame (3108 ms) Firefox moved focus to the body and no effect ran again. Chromium never shows the late drop, which is why only Firefox failed, and only sometimes. Of the candidate mechanisms in the brief, effect ordering, `lastDecisionControl` being cleared, an unmounted control, `getClientRects()` and React batching were not involved: the remembered control was the right one and the effects ran in order. The late `blur` on Firefox was the cause.
+
+**Fix** (presentation only, `apps/web/src`). `focusIsLost` (`route-focus.ts`) now also counts a disabled active element as lost, since every browser drops focus from it sooner or later. The settle logic moves into `restoreDecisionFocus` in the same file and behaves as before otherwise: back to the control used if it is still enabled and shown, else to the decision heading. As a second guard, `MatchApp` listens for `focusout` from a disabled decision control to nowhere and, on the next frame, restores focus if the panel has settled; a click elsewhere on the page (an enabled control losing focus) is left alone. No engine, worker protocol, command, persisted format or outcome changes.
+
+**Repeat runs** of the whole spec: three tests, `--repeat-each=30` (90 tests a run), one worker, `--trace off`, local untracked copies of `playwright.ui.config.ts` on ports 4271 to 4275, Firefox 142 (Playwright 1495) and Chromium 141 (1243) from `/opt/pw-browsers`. Two runs went at a time on the 4-core container, so the timing is under load. "Before" is a build of `4eb05fb` (`main`), "after" a build of this branch. Test 1 is the one that failed on hosted Firefox; test 2 is "Next delivery keeps keyboard focus".
+
+| Run | Spec | Firefox: failed of 90 | Chromium: failed of 90 |
+| --- | --- | --- | --- |
+| Before, first run | as on `main` | 6: test 1 four times ("focus after AWAITING_BATTER"), test 2 twice (first-ball wicket, below) | 1: test 2 (first-ball wicket) |
+| Before, second run | with the test 2 correction | 2: test 1 twice ("focus after AWAITING_BATTER") | 0 |
+| After (`6a51882`) | as on `main` | 0 | not run |
+| After (`d239b09`) | with the test 2 correction | 0 | 0 |
+
+Before the fix, test 1 failed in 6 of 60 Firefox repetitions (10%) and never on Chromium; after it, in none of 60 on Firefox and none of 30 on Chromium. [Inference: with a 10% rate before, 60 clean repetitions after would happen by chance about once in 550 tries (0.9 to the power 60), so the fix very likely removes the failure, but repeat runs cannot prove a race is gone.] The first Firefox "before" run wrote its log to a scratch folder another agent also used; its line numbers and failure folders match this branch's spec, so it is counted, but the second Firefox run is the clean comparison. A further Chromium "before" log in that shared folder, whose line numbers matched neither worktree, was discarded and is not counted.
+
+**A second, test-side intermittent failure.** The repeat runs also showed the spec's second test ("Next delivery keeps keyboard focus") failing now and then on both browsers before the fix (Firefox 2 of 30, Chromium 1 of 30, in the first "before" runs in the table above). In each case a wicket fell on the first ball (0/1 after 0.1 overs): the decision went to the next batter's pick (made by the computer) and back to READY, so focus moved to the decision heading, which is the designed behaviour for a change of decision. The test looked only at the final phase, saw READY and expected focus on Next delivery. The test now records every decision the panel shows while the ball is applied and expects Next delivery only when the decision never changed, and the heading otherwise. Both expectations stay exact; this is not a focus fault and the app is unchanged for it.
+
+**Tests.** `tests/unit/route-focus-cp13.test.ts` gains five tests of `restoreDecisionFocus` that put the page in each browser's state at the moment the panel settles. The Firefox-order test (the disabled opener still focused) fails without the `focusIsLost` change and passes with it. `tests/ui/keyboard-quick-match-cp13.spec.ts`: the second test's expectation as above; the first test, the one that failed on hosted Firefox, is unchanged.
+
+**Checks** (Linux container, Node 22, Chromium 141 and Firefox 142 from `/opt/pw-browsers`; browser runs used untracked local config copies with `--trace off`):
+
+| Check | Command | Revision | Result |
+| --- | --- | --- | --- |
+| Compiled packages | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `d239b09` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | `d239b09` | PASS (exit 0) |
+| Lint and package boundaries | `npm run lint` | `d239b09` | PASS (exit 0) |
+| Build | `npm run build` | `d239b09` | PASS (exit 0) |
+| Unit suite | `npx vitest run --maxWorkers=2` | `d239b09` | PASS (exit 0): 156 files, 1,346 tests |
+| CP13 spec, 30 repeats | `npx playwright test --config <local ui copy> --project <browser> --trace off --repeat-each=30 tests/ui/keyboard-quick-match-cp13.spec.ts` | `4eb05fb`, `6a51882`, `d239b09` | see the table above |
+| Chromium, full `tests/ui` | `npx playwright test --config <local ui copy> --project chromium --trace off` | `d239b09` | PASS (exit 0): 147 passed |
+| Chromium, full `tests/m4` | `npx playwright test --config <local m4 copy> --trace off` | `d239b09` | PASS (exit 0): 17 passed |
+| Chromium and Firefox, full `tests/m6g` | `npx playwright test --config <local m6g copy with a Firefox project> --trace off` | `d239b09` | PASS (exit 0): 24 passed (12 a browser) |
+| Firefox, the CP13 spec and nine specs on the match and title screens | `npx playwright test --config <local ui copy> --project firefox --trace off <specs>` | `d239b09` | PASS (exit 0): 24 passed |
+| Merge with `origin/main` | `git merge-tree --write-tree origin/main HEAD` | `d239b09` on `4eb05fb` | PASS (exit 0, no conflicts) |
+| Firefox, full `tests/ui` and `tests/m4` | | | NOT RUN |
+| Hosted CI | | | NOT RUN locally; see the pull request |
+
+The nine Firefox specs: `accessibility-release-audit`, `match`, `finish-over-per-ball`, `match-navigation`, `dugout-view`, `title-front-door-cp12`, `title-new-match-cp12b`, `field-presentation-stage6`, `audio-cp09`.
+
+**Remaining.** Whether hosted Windows Firefox stays clean can only be seen over later runs. A focused control removed from the page (rather than disabled) is still handled only by the settle check, which already counts a disconnected element as lost. No screen reader was used.
