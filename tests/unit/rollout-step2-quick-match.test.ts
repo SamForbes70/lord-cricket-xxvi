@@ -139,17 +139,19 @@ describe("rollout step 2: new standalone T20 exhibitions use calibrated-t20-03",
     expect(play(calibrated, 30).lastEventHash).not.toBe(play(ctl, 30).lastEventHash);
   });
 
-  it("refuses the model for imported rosters, one-day, red-ball and any model other than the gameplay one", () => {
+  it("takes the model for an imported roster; refuses it for one-day, red-ball and any model other than the gameplay one", () => {
     const world = JSON.parse(new TextDecoder().decode(worldBytes));
     const players = world.players.map((player: Record<string, unknown>) => Object.fromEntries(Object.entries(player).filter(([key]) => key !== "provenance")));
     const roster = createStagedRosterPack(JSON.stringify({ version: "LC_ROSTER_IMPORT_V1", sourceId: "test", world: { ...world, players } }), world.rulesIds, ["stock"]);
     const rosterCtl = controller();
     const boot = rosterCtl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "BOOT" });
     const teams = boot.catalog!.teams;
-    const refused = rosterCtl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format: "T20",
+    // Rollout step 5, slice 3 (ADR 040): an imported roster now takes the model (tests/unit/rollout-rosters.test.ts);
+    // before, this START was refused.
+    const accepted = rosterCtl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format: "T20",
       selections: [teams[0]!.suggested, teams[1]!.suggested], groundId: boot.catalog!.grounds[0]!.id, rosterPack: roster, model: GAMEPLAY_T20_MODEL_ID });
-    expect(refused.error).toBe("The calibrated match engine is for standalone T20 exhibitions only.");
-    expect(rosterCtl.snapshot()).toBeNull();
+    expect(accepted.error).toBeNull();
+    expect(rosterCtl.snapshot()!.setup.versions.model).toBe(GAMEPLAY_T20_MODEL_ID);
 
     for (const [make, format] of [[createODIMatchController, "ODI"], [createRed5MatchController, "RED_BALL"]] as const) {
       const ctl = make(worldBytes, manifest, () => "rollout2-seed", () => ({ gameId: "game-rollout2", matchId: "m" }));

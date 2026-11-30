@@ -595,10 +595,12 @@ export function createMatchController(
           if (request.careerFixture && request.worldCopy) throw new Error("A career match cannot replace its world copy.");
           const careerRosterFixture = careerLaunchRosterPack(request.careerFixture) ? request.careerFixture! : null;
           // Rollout step 2: the `model` field is for standalone T20 exhibitions only. A career fixture names its model in
-          // its own launch (V5, a gameplay-model career season; ADR 037); imported rosters stay on synthetic-alpha-01.
-          if (request.model && (request.careerFixture || request.rosterPack))
+          // its own launch (V5, a gameplay-model career season; ADR 037). Rollout step 5, slice 3 (ADR 040): a standalone
+          // imported-roster T20 exhibition may name it too, and is then an LC_T20_ROSTER_SETUP_V3 match on that model.
+          if (request.model && request.careerFixture)
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
           const careerModel = careerLaunchGameplayModel(request.careerFixture);
+          const rosterExhibitionModel = request.model && request.rosterPack ? { modelId: MODEL_REGISTRY[request.model].modelId, modelHash: MODEL_REGISTRY[request.model].modelHash } : null;
           if (request.rosterPack && (request.worldCopy || (request.careerFixture && !careerRosterFixture))) {
             throw new Error("An imported roster cannot replace a career or edited world.");
           }
@@ -622,7 +624,7 @@ export function createMatchController(
           if (rosterPack) {
             // A gameplay-model career fixture (launch V5) is an LC_T20_ROSTER_SETUP_V3 match on its season's model; the
             // roster engine checks the model against the registry. Everything else is the V2 synthetic-alpha-01 match.
-            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } }, careerModel);
+            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } }, careerModel ?? rosterExhibitionModel);
             const cmd: T20Command = { kind: "CONFIRM_TEAMS", payload: {}, actorId: "SYSTEM", commandId: id, expectedRevision: 0 };
             session = executeRosterT20Command(draft, cmd).session as unknown as T20Session;
             bindCareerFixture(request.careerFixture ?? null);
