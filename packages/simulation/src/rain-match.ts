@@ -6,16 +6,18 @@ import {
   PROBABILITY_MODEL_ID,
   RainMatchRecordSchema,
   ExtraRulesCommandSchema,
-  ExhibitionRulesRecordSchema,
+  AnyExhibitionRulesRecordSchema,
   ExtraRulesRecordSchema,
+  ExtraRulesRecordV2Schema,
   EXTRA_RULES_RECORD_SCHEMA_ID,
+  EXTRA_RULES_RECORD_V2_SCHEMA_ID,
   T20_DRS_RULES_ID,
   ODI_DRS_RULES_ID,
   REVIEWS_PER_INNINGS,
   type BallTracking,
   type DeliveryResolution,
   type ExtraRulesCommand,
-  type ExhibitionRulesRecord,
+  type AnyExhibitionRulesRecord,
   RainPlanSchema,
   RAIN_MATCH_RECORD_SCHEMA_ID,
   T20_RAIN_RULES_ID,
@@ -46,6 +48,7 @@ import {
 import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectInningsBatter, selectInningsBowler, scoreDelivery } from "@lcxxvi/domain";
 import { createRandomService, createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
+import { registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateT20Field } from "./t20-match.js";
 import { validateODIField } from "./odi-match.js";
 import {
@@ -510,7 +513,19 @@ function conditionsUpdate(setup: RainSetup, state: RainMatchState, event: Delive
   }
 }
 
+/**
+ * Rollout step 5, slice 2 (ADR 039): the model every ball is generated with is the setup's own, as for the match engine
+ * and the super-over engine. For a synthetic-alpha-01 setup (every V1 record, every one-day match) that is exactly the
+ * request this engine always built. A gameplay model is T20 only.
+ */
+function rainModel(setup: RainSetup): RegisteredModel {
+  const model = registeredModel(setup.versions.model, setup.versions.modelHash);
+  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (setup.format === "T20" && model.gameplay)), "UNSUPPORTED_MODEL");
+  return model;
+}
+
 function bowlBall(setup: RainSetup, state: RainMatchState): void {
+  const model = rainModel(setup);
   const ledger = ledgerOf(state);
   const context = contextFromLedger(ledger);
   const striker = playerOf(setup, context.strikerId);
@@ -526,8 +541,8 @@ function bowlBall(setup: RainSetup, state: RainMatchState): void {
     stagePackHash: DELIVERY_STAGE_PACK_SHA256,
     randomVersion: RANDOM_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
-    modelId: PROBABILITY_MODEL_ID,
-    modelHash: MODEL_PACK_SHA256,
+    modelId: model.modelId,
+    modelHash: model.modelHash,
     lutVersion: EXP_LUT_VERSION,
     lutHash: EXP_LUT_SHA256,
     rulesHash: setup.versions.rulesHash,
@@ -546,6 +561,8 @@ function bowlBall(setup: RainSetup, state: RainMatchState): void {
       intendedLength: "GOOD",
       effort: "NORMAL",
       variationId: "stock",
+      // As the match engine does: a calibrated model's skill pack reads the bowler's variation (absent otherwise).
+      ...(model.skillPack ? { variationRating: bowler.skills[format].variation } : {}),
     },
     batting: {
       defenceRating: striker.skills[format].defence,
@@ -820,8 +837,9 @@ const selectedTeamsOf = (setup: RainSetup) =>
  * The durable record of a match. A rain-only match keeps the original `LC_RAIN_MATCH_RECORD_V1`; a match with player
  * reviews, or with the weather off, uses `LC_EXTRA_RULES_RECORD_V1`.
  */
-export function rainMatchRecord(setup: RainSetup, state: RainMatchState, commands: readonly RainCommand[]): ExhibitionRulesRecord {
+export function rainMatchRecord(setup: RainSetup, state: RainMatchState, commands: readonly RainCommand[]): AnyExhibitionRulesRecord {
   const options = exhibitionRuleOptions(state);
+  const model = rainModel(setup);
   const common = {
     rulesId: state.rulesId,
     gameId: setup.gameId,
@@ -832,20 +850,31 @@ export function rainMatchRecord(setup: RainSetup, state: RainMatchState, command
     commands: [...commands],
     stateSha256: rainStateSha256(state),
   };
+  // Rollout step 5, slice 2 (ADR 039): a match on a gameplay model is always the V2 record, naming its model.
+  if (model.modelId !== PROBABILITY_MODEL_ID)
+    return ExtraRulesRecordV2Schema.parse({ schemaId: EXTRA_RULES_RECORD_V2_SCHEMA_ID, ...common, rain: options.rain, reviewRulesId: state.reviews?.rulesId ?? null, modelId: model.modelId, modelHash: model.modelHash });
   if (options.rain && !options.reviews) return RainMatchRecordSchema.parse({ schemaId: RAIN_MATCH_RECORD_SCHEMA_ID, ...common });
   return ExtraRulesRecordSchema.parse({ schemaId: EXTRA_RULES_RECORD_SCHEMA_ID, ...common, rain: options.rain, reviewRulesId: state.reviews?.rulesId ?? null });
 }
 
 /** The opt-in rules a stored record was played under. */
-export function recordRuleOptions(record: ExhibitionRulesRecord): ExhibitionRuleOptions {
+export function recordRuleOptions(record: AnyExhibitionRulesRecord): ExhibitionRuleOptions {
   return record.schemaId === RAIN_MATCH_RECORD_SCHEMA_ID ? RAIN_ONLY : { rain: record.rain, reviews: record.reviewRulesId !== null };
 }
 
 /** Verifies a stored record against the setup it claims to belong to, and returns the replayed state. */
 export function verifyRainMatchRecord(setup: RainSetup, raw: unknown): RainMatchState {
-  const record = ExhibitionRulesRecordSchema.parse(raw);
+  const record = AnyExhibitionRulesRecordSchema.parse(raw);
   assert(record.rulesId === profileOf(setup).rulesId, "RECORD_FORMAT_MISMATCH");
-  if (record.schemaId === EXTRA_RULES_RECORD_SCHEMA_ID) {
+  // A record and its setup are on the same model: V2 names a gameplay model, V1 records mean synthetic-alpha-01.
+  const model = rainModel(setup);
+  assert(
+    record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID
+      ? model.modelId !== PROBABILITY_MODEL_ID && record.modelId === model.modelId && record.modelHash === model.modelHash
+      : model.modelId === PROBABILITY_MODEL_ID,
+    "RECORD_MODEL_MISMATCH",
+  );
+  if (record.schemaId === EXTRA_RULES_RECORD_SCHEMA_ID || record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID) {
     assert(record.rain || record.reviewRulesId !== null, "RECORD_NO_RULES");
     assert(record.reviewRulesId === null || record.reviewRulesId === (setup.format === "T20" ? T20_DRS_RULES_ID : ODI_DRS_RULES_ID), "RECORD_FORMAT_MISMATCH");
   }
@@ -862,8 +891,14 @@ export function verifyRainMatchRecord(setup: RainSetup, raw: unknown): RainMatch
   return state;
 }
 
-/** The choices that fix a rain-affected exhibition, as stored in its record. */
-export type RainSetupChoices = Pick<ExhibitionRulesRecord, "gameId" | "matchId" | "seed" | "groundId" | "selectedTeams"> & { format: "T20" | "ODI" };
+/**
+ * The choices that fix a rain-affected exhibition, as stored in its record. `model` (rollout step 5, slice 2; T20 only)
+ * names a registered gameplay model; absent or null means synthetic-alpha-01, exactly as before.
+ */
+export type RainSetupChoices = Pick<AnyExhibitionRulesRecord, "gameId" | "matchId" | "seed" | "groundId" | "selectedTeams"> & {
+  format: "T20" | "ODI";
+  model?: { modelId: string; modelHash: string } | null;
+};
 
 /**
  * Builds the frozen T20 or one-day setup for a rain-affected exhibition through the same validated path as an ordinary
@@ -871,8 +906,11 @@ export type RainSetupChoices = Pick<ExhibitionRulesRecord, "gameId" | "matchId" 
  */
 export function buildRainSetup(choices: RainSetupChoices, worldBytes: Readonly<Uint8Array>, manifest: unknown): RainSetup {
   const rulesId = choices.format === "T20" ? "LC_T20_01" : "LC_ODI_01";
+  // A gameplay model goes through the same validated V2 request as a calibrated exhibition (ADR 035); T20 only.
+  const gameplay = choices.model ? registeredModel(choices.model.modelId, choices.model.modelHash) : null;
+  assert(!choices.model || (gameplay !== null && gameplay.gameplay && gameplay.modelId !== PROBABILITY_MODEL_ID && choices.format === "T20"), "UNSUPPORTED_MODEL");
   const request = {
-    setupVersion: choices.format === "T20" ? "LC_T20_SETUP_V1" : "LC_ODI_SETUP_V1",
+    setupVersion: gameplay ? "LC_T20_SETUP_V2" : choices.format === "T20" ? "LC_T20_SETUP_V1" : "LC_ODI_SETUP_V1",
     setup: {
       schemaVersion: "1.0.0",
       gameId: choices.gameId,
@@ -880,7 +918,7 @@ export function buildRainSetup(choices: RainSetupChoices, worldBytes: Readonly<U
       format: choices.format,
       worldPackId: FROZEN_WORLD_PINS.worldPackId,
       rulesId,
-      modelId: "synthetic-alpha-01",
+      modelId: gameplay ? gameplay.modelId : "synthetic-alpha-01",
       randomId: "SHA256_COUNTER_V1",
       seed: choices.seed,
       teamIds: choices.selectedTeams.map((t) => t.teamId),
@@ -890,7 +928,7 @@ export function buildRainSetup(choices: RainSetupChoices, worldBytes: Readonly<U
     worldFileSha256: FROZEN_WORLD_PINS.worldFileSha256,
     worldCanonicalSha256: FROZEN_WORLD_PINS.worldCanonicalSha256,
     rulesHash: generatorRuleHash(rulesId),
-    modelHash: MODEL_PACK_SHA256,
+    modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
     stagePackHash: DELIVERY_STAGE_PACK_SHA256,
     selectedTeams: choices.selectedTeams,
   };

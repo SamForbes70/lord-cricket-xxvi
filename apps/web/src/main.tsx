@@ -2616,13 +2616,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </p>
           <p data-testid="about-match-engines">
             Match engines: a new T20 exhibition (with the world's clubs or an
-            imported roster), T20 scenario challenge, career, or T20 tournament,
-            tour or auction uses calibrated 2026 (calibrated-t20-03), calibrated
-            against real men's T20 international ball by ball records but not
-            passing every calibration check. Older careers, tournaments and
-            matches, rain matches, one-day and red-ball matches use
-            synthetic-alpha-01 (SYNTHETIC_ALPHA), not empirically calibrated. A
-            match keeps the
+            imported roster), T20 scenario challenge, career, T20 tournament,
+            tour or auction, or T20 rain or player-review match uses calibrated
+            2026 (calibrated-t20-03), calibrated against real men's T20
+            international ball by ball records but not passing every calibration
+            check. Older careers, tournaments, rain matches and imported-roster
+            matches, one-day and red-ball matches use synthetic-alpha-01
+            (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
           <p>

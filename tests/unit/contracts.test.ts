@@ -234,9 +234,11 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // and AnySuperOverRecordSchema.json. Rollout step 3 (ADR 037) adds 14: world state V7 (core, full, stored), export V8,
   // lifecycle season state V3 (core, full), the every-version season unions (3), lifecycle archive V3 (core, full), the
   // roster off-screen outcome V4, the roster manifest V3 and the career gameplay model id. Rollout step 5 (ADR 038) adds
-  // TournamentRunV2Schema.json and AnyTournamentRunSchema.json (LC_TOURNAMENT_RUN_V2).
-  expect(files.length).toBe(431);
+  // TournamentRunV2Schema.json and AnyTournamentRunSchema.json (LC_TOURNAMENT_RUN_V2), and slice 2 (ADR 039)
+  // ExtraRulesRecordV2Schema.json and AnyExhibitionRulesRecordSchema.json (LC_EXTRA_RULES_RECORD_V2).
+  expect(files.length).toBe(433);
   for (const name of ["TournamentRunV2Schema.json", "AnyTournamentRunSchema.json", "TournamentRunSchema.json"]) expect(files).toContain(name);
+  for (const name of ["ExtraRulesRecordV2Schema.json", "AnyExhibitionRulesRecordSchema.json", "ExhibitionRulesRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["ScenarioChallengeV2Schema.json", "AnyScenarioChallengeSchema.json", "T20SuperOverRecordV2Schema.json", "AnySuperOverRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["DelegationCategorySchema.json", "DelegationChangeSchema.json", "DelegationJournalSchema.json", "PersistentWorldStateSchema.json", "PersistentCareerProjectionSchema.json", "CompletedSeasonRecordSchema.json"]) expect(files).toContain(name);
   for (const added of [
