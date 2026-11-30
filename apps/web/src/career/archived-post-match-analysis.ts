@@ -7,7 +7,8 @@ import type { CareerReplayOutcome } from "./service.js";
 export const T20_DEFAULT_FIELD = { powerplay: T20_POWERPLAY_SLOTS, later: T20_LATER_SLOTS, powerplayLegalBalls: 36 } as const;
 
 export type ArchivedAnalysisResult =
-  | { status: "READY"; analysis: ArchivedPostMatchAnalysis }
+  /** `modelId`: the model the archived match was played on (its own setup), for the notes measured on it. */
+  | { status: "READY"; analysis: ArchivedPostMatchAnalysis; modelId: string }
   | { status: "UNAVAILABLE"; reason: string };
 
 /**
@@ -37,6 +38,7 @@ export function archivedPostMatchAnalysis(
     const players = teams.flatMap((t) => t.playerIds);
     return {
       status: "READY",
+      modelId: session.setup.versions.model,
       analysis: projectArchivedPostMatchAnalysis({
         events: session.events,
         scorecard: completion.scorecard,

@@ -53,7 +53,7 @@ test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserve
   await season1Detail.getByRole("button", { name: "View replay" }).first().click();
   // Before #52 a replay parses every archive of the world; Firefox on the Windows runner took just over 10 s.
   await expect(page.getByTestId("career-replay-viewer")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("replay-archive-meta")).toContainText(/LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V(1|2_LIFECYCLE)/);
+  await expect(page.getByTestId("replay-archive-meta")).toContainText(/LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V(1|2_LIFECYCLE|3_LIFECYCLE_MODEL)/);
   await page.getByTestId("career-replay-viewer").getByRole("button", { name: "Close replay" }).click();
 
   // Inspect All-time career statistics & archived Season 1 scope.

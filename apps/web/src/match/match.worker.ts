@@ -31,6 +31,9 @@ import {
   ODI_ARCHIVE_PINS,
   RED5_ARCHIVE_PINS,
   CareerFixtureLaunchSchema,
+  careerLaunchGameplayModel,
+  careerLaunchRosterPack,
+  careerLaunchWorldCopy,
   RequestSchema,
   UI_VERSION,
   PINS,
@@ -166,6 +169,8 @@ function rosterPins(session: RosterT20Session | RosterODISession | RosterRed5Ses
     rules: session.setup.versions.rules, rulesHash: session.setup.versions.rulesHash, worldHash: session.setup.versions.worldHash };
 }
 const ROSTER_ARCHIVE_POLICY = { engine: "LC_T20_MATCH_ROSTER_V2", eventChain: ARCHIVE_PINS.eventChain, random: ARCHIVE_PINS.random, model: ARCHIVE_PINS.model, modelHash: ARCHIVE_PINS.modelHash, rules: ARCHIVE_PINS.rules, rulesHash: ARCHIVE_PINS.rulesHash };
+/** Rollout step 3 (ADR 037): a gameplay-model career fixture's roster match (set-up V3) exports with its model's pins. */
+const ROSTER_GAMEPLAY_ARCHIVE_POLICIES = GAMEPLAY_ARCHIVE_PINS.map((pins) => ({ ...ROSTER_ARCHIVE_POLICY, engine: "LC_T20_MATCH_ROSTER_V3", model: pins.model, modelHash: pins.modelHash }));
 const ROSTER_RED5_ARCHIVE_POLICY = { engine: "LC_RED5_MATCH_ROSTER_V2", eventChain: RED5_ARCHIVE_PINS.eventChain, random: RED5_ARCHIVE_PINS.random, model: RED5_ARCHIVE_PINS.model, modelHash: RED5_ARCHIVE_PINS.modelHash, rules: RED5_ARCHIVE_PINS.rules, rulesHash: RED5_ARCHIVE_PINS.rulesHash };
 const ROSTER_ODI_ARCHIVE_POLICY = { engine: "LC_ODI_MATCH_ROSTER_V2", eventChain: ODI_ARCHIVE_PINS.eventChain, random: ODI_ARCHIVE_PINS.random, model: ODI_ARCHIVE_PINS.model, modelHash: ODI_ARCHIVE_PINS.modelHash, rules: ODI_ARCHIVE_PINS.rules, rulesHash: ODI_ARCHIVE_PINS.rulesHash };
 
@@ -403,17 +408,14 @@ async function rebindManaged(): Promise<string | null> {
     launch.scheduleSha256 !== binding.scheduleSha256 || launch.careerStateSha256 !== binding.careerStateSha256
   ) return "The saved career binding does not match its launch and was preserved.";
   if (launch.matchGameId !== gameId || launch.matchId !== String(session.setup.matchId)) return "The saved match does not belong to the career fixture.";
-  const requestedCopy =
-    launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2"
-      ? launch.worldCopy
-      : launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-        ? (launch.worldCopy ?? null)
-        : null;
-  const requestedRoster =
-    launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ||
-    launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-      ? launch.rosterPack
-      : null;
+  const requestedCopy = careerLaunchWorldCopy(launch);
+  const requestedRoster = careerLaunchRosterPack(launch);
+  // A match never changes model: a gameplay-model launch (V5) binds only a match on that model, and every other launch
+  // only a synthetic-alpha-01 match (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md).
+  const launchModel = careerLaunchGameplayModel(launch);
+  const sessionVersions = (session.setup as { versions?: { model?: unknown; modelHash?: unknown } }).versions;
+  if ((launchModel?.modelId ?? "synthetic-alpha-01") !== sessionVersions?.model ||
+    (launchModel && launchModel.modelHash !== sessionVersions?.modelHash)) return "The saved match was played on a different match engine.";
   if (canonicalJson(requestedRoster) !== canonicalJson(activeRosterPack)) return "The saved match belongs to a different roster.";
   if (requestedRoster) {
     // A roster-pack match stores no world copy (persistence keeps one world type per save).
@@ -566,12 +568,7 @@ async function commitCandidate(
       }
       return decorate(controller.currentResponse(request.requestId, "SAVE_ALREADY_EXISTS: a saved match already exists for this game. Resume it instead of starting it again."));
     }
-    activeWorldCopy =
-      request.careerFixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2"
-        ? request.careerFixture.worldCopy
-        : request.careerFixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-          ? (request.careerFixture.worldCopy ?? null)
-          : (request.worldCopy ?? null);
+    activeWorldCopy = request.careerFixture ? careerLaunchWorldCopy(request.careerFixture) : (request.worldCopy ?? null);
     activeRosterPack = request.rosterPack ?? null;
     activeSaveId = candidateId;
     readOnly = !(await repository.acquireLease(activeSaveId, ownerId, nowMs()));
@@ -907,6 +904,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ARCHIVE_PINS,
         ...GAMEPLAY_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
+        ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_ODI_ARCHIVE_POLICY,
         ROSTER_RED5_ARCHIVE_POLICY,
         ODI_ARCHIVE_PINS,
@@ -1219,17 +1217,8 @@ async function handleInner(raw: unknown): Promise<Response> {
     const matchesCareerFixture =
       current?.setup.gameId === request.careerFixture.matchGameId &&
       current?.setup.matchId === request.careerFixture.matchId;
-    const requestedCopy =
-      request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2"
-        ? request.careerFixture.worldCopy
-        : request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-          ? (request.careerFixture.worldCopy ?? null)
-          : null;
-    const requestedRoster =
-      request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ||
-      request.careerFixture.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-        ? request.careerFixture.rosterPack
-        : null;
+    const requestedCopy = careerLaunchWorldCopy(request.careerFixture);
+    const requestedRoster = careerLaunchRosterPack(request.careerFixture);
     if (matchesCareerFixture && canonicalJson(requestedCopy) !== canonicalJson(activeWorldCopy)) {
       return decorate(controller.currentResponse(request.requestId, "The saved match belongs to a different world copy."));
     }

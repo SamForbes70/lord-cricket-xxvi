@@ -125,8 +125,10 @@ describe("a gameplay-model career (world state V7)", () => {
     }
   });
 
-  it("refuses to play its own fixture on the match screen in this slice", async () => {
-    await expect(svc.prepareUserMatch()).rejects.toThrow(/cannot be played on the match screen/);
+  it("launches its own fixture on the match screen on the season's model (launch V5)", async () => {
+    const launch = await svc.prepareUserMatch();
+    expect(launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL");
+    if (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL") expect([launch.modelId, launch.modelHash]).toEqual([MODEL.modelId, MODEL.modelHash]);
   });
 
   it("stores its checkpoint by reference and recovers it", async () => {
@@ -218,12 +220,12 @@ describe("roster match set-up V3", () => {
     expect(() => createRosterT20Session(pack, request, { modelId: MODEL.modelId, modelHash: "0".repeat(64) })).toThrow(/MODEL_NOT_GAMEPLAY/);
   }, 60_000);
 
-  it("new careers still start on world state V6 in this slice", async () => {
+  it("new careers start on world state V7 on the gameplay model", async () => {
     const { svc } = service("rollout3-default");
     await svc.boot();
     await svc.createCareer(careerWorld.teams[1]!.teamId, null, { seed: "rollout3-default", worldId: "world-rollout3-default", careerId: "career-rollout3-default" });
-    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V6_VERSION);
-    expect(seasonGameplayModel(svc.getState()!)).toBeNull();
+    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
+    expect(seasonGameplayModel(svc.getState()!)).toEqual(MODEL);
   }, 60_000);
 });
 
