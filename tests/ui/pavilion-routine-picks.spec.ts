@@ -12,15 +12,27 @@ test("routine picks are made for the player, key moments are asked, and the swit
   const routine = decision.getByTestId("routine-picks");
   const toggle = routine.getByRole("checkbox", { name: /routine batter and bowler picks/ });
   await expect(toggle).toBeChecked();
-  // The side calling the toss is the player's own; make sure that side bats first, whichever way the coin falls.
+  // The side calling the toss is the player's own; make sure that side bowls first, whichever way the coin falls.
+  // Its bowler for the second over of the first innings is then always a routine pick: no chase, not the opening over,
+  // not the first over after the powerplay and not the death. A side that bats first can go a whole match without a
+  // routine pick: in hosted run 46460264249 its one wicket fell in the death overs and every bowler it chose in the
+  // chase was a key moment (191 to win, a tight chase from the first ball), so no note ever came.
   const playerSide = (await decision.getByRole("heading", { level: 2 }).textContent())!.replace(/: call the toss$/i, "");
   await decision.getByRole("button", { name: "Call heads" }).click();
   await expect(decision).toHaveAttribute("data-phase", "AWAITING_INNINGS");
   const tossWinner = (await decision.getByRole("heading", { level: 2 }).textContent())!.replace(/ won the toss.*$/i, "");
-  await decision.getByRole("button", { name: tossWinner.toLowerCase() === playerSide.toLowerCase() ? "Bat first" : "Bowl first" }).click();
-  // Choosing the openers is a key moment, so the player is asked.
+  await decision.getByRole("button", { name: tossWinner.toLowerCase() === playerSide.toLowerCase() ? "Bowl first" : "Bat first" }).click();
+  // The other side's openers are the player's to choose here too (manual decisions for both teams), but they are not
+  // the player's own side's choice, so no key moment is shown for them. Choosing the opening bowler is a key moment.
+  const key = routine.getByTestId("routine-key");
   await expect(decision).toHaveAttribute("data-phase", "AWAITING_BATTER");
-  await expect(routine.getByTestId("routine-key")).toHaveText("Key moment: your openers. Your choice.");
+  for (let n = 0; n < 4 && (await decision.getAttribute("data-phase")) === "AWAITING_BATTER"; n += 1) {
+    await expect(key).toHaveCount(0);
+    await decision.locator("button[data-candidate]:enabled").first().click();
+    await expect(decision).toHaveAttribute("aria-busy", "false");
+  }
+  await expect(decision).toHaveAttribute("data-phase", "AWAITING_BOWLER");
+  await expect(key).toHaveText("Key moment: who opens the bowling. Your choice.");
   // Play on, answering whatever is asked, until a routine pick has been made for the player.
   // The note shows in the decision panel: in the routine box, or on the advance hint's line when play can go on.
   const note = decision.getByTestId("routine-note");
