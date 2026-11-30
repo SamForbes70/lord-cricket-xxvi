@@ -4,6 +4,8 @@ import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuest
 import { CricketerFigure } from "./world/CricketerFigure.js";
 import { careerWorld } from "./career/world-state.js";
 import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
+import { takeLeaveNotice } from "./break-glass.js";
+import "./leave-to-title.css";
 import { requestNewMatch } from "./new-match-request.js";
 
 /** Session flag read by the exhibition setup: start a T20 with the suggested XIs straight away (valid for a minute). */
@@ -45,6 +47,8 @@ export function TitleScreen() {
   const [sound, setSound] = useState(() => soundOn());
   const [asked, setAsked] = useState(() => soundQuestionAnswered());
   const [resume, setResume] = useState<ContinueTarget | null>(null);
+  // What "Leave and go to title" did, said once (break-glass.ts); nothing is stored.
+  const [leaveNotice] = useState(() => takeLeaveNotice());
   const firstAction = useRef<HTMLElement | null>(null);
   const answeredByQuestion = useRef(false);
   useEffect(() => {
@@ -88,6 +92,7 @@ export function TitleScreen() {
           Lord Cricket <span>XXVI</span>
         </h1>
         <p className="title-tagline">Eight clubs, eight grounds, every ball decided by you or your captain.</p>
+        {leaveNotice && <p role="status" className="leave-notice" data-testid="leave-notice">{leaveNotice}</p>}
         {/* CP09 (CD-028) put the first-run sound question in view on first launch; CP12 keeps it in view but places it
             after the wordmark, so the page's one h1 comes before this h2 and the question sits just above the actions. */}
         {!asked && (

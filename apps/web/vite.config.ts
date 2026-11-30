@@ -90,18 +90,25 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   event.respondWith((
     async () => {
-      const cached = await caches.match(req, { ignoreSearch: req.mode === "navigate" });
+      // This build's own copy first. caches.match() alone searches every retained cache, oldest first, so an older
+      // build's page kept being served after an update: the player never got the new build
+      // (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). Older retained copies are only an offline fallback now.
+      const own = await caches.open(CACHE_NAME);
+      const options = { ignoreSearch: req.mode === "navigate" };
+      const cached = await own.match(req, options);
       if (cached) return cached;
       try {
         const net = await fetch(req);
         if (net && net.ok && url.pathname.startsWith("/assets/")) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(req, net.clone());
+          own.put(req, net.clone());
         }
         return net;
       } catch (err) {
+        const older = await caches.match(req, options);
+        if (older) return older;
         if (req.mode === "navigate") {
-          const fallback = await caches.match(url.pathname === "/engineering.html" ? "/engineering.html" : "/index.html");
+          const page = url.pathname === "/engineering.html" ? "/engineering.html" : "/index.html";
+          const fallback = (await own.match(page)) ?? (await caches.match(page));
           if (fallback) return fallback;
         }
         throw err;
