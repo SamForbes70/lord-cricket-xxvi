@@ -1,6 +1,6 @@
 # Human evaluation plan
 
-Written 30 November 2026 against `main` at `c0a40bb` (merge of pull request #202). Supersedes [PLAYTEST_PROTOCOL.md](PLAYTEST_PROTOCOL.md), which is kept unchanged below a pointer as the record of the 24 November protocol.
+Written 30 November 2026 against `main` at `c0a40bb` (merge of pull request #202). Updated the same day: the study build is `main` at `6c0ef48`, after careers slice 2 (section 5.1). Supersedes [PLAYTEST_PROTOCOL.md](PLAYTEST_PROTOCOL.md), which is kept unchanged below a pointer as the record of the 24 November protocol.
 
 > **This is a plan. Nothing in it has been run.** No participant has been recruited, observed, recorded or quoted, and no result exists. Every threshold below is a judgement made before any data, so that results can be read against it honestly afterwards. A handful of sessions gives direction (what to fix, what to look at next), not statistical proof.
 
@@ -79,8 +79,8 @@ The study gives observations and quotations, not a score. Re-scoring the categor
 
 - **The 19 November release is not suitable.** `alpha-2026-11-19` was built from `ff8284a`, before the calibrated model existed, so every match in it runs on `synthetic-alpha-01`. The GitHub API also lists no downloadable assets on that release (checked 30 November 2026 with `gh api repos/SamForbes70/lord-cricket-xxvi/releases`).
 - **Use `main` at a stated commit, from the hosted CI artifact.** Every push to `main` runs the `verify` workflow, whose Windows job builds and smoke-tests `LordCricketXXVI.exe` and uploads the zip as the artifact **`windows-game`** (`lord-cricket-xxvi-windows-<commit>.zip`, kept 30 days).
-  - Today: `main` at `c0a40bb`, run [46343557564](https://github.com/SamForbes70/lord-cricket-xxvi/actions/runs/46343557564) (conclusion success), artifact `windows-game`, 1,648,720 bytes, expires 30 December 2026.
-  - **If careers slice 2 (`stage-c/rollout-careers-2`) has merged before the study starts, use the `windows-game` artifact of the first green `main` run that contains it**, so that new careers are on `calibrated-t20-03` (section 5.3). Record the commit from `VERSION.txt` in the unzipped folder on every sheet.
+  - **The study build (owner decision, 30 November 2026: "use the build after careers slice 2"):** `main` at `6c0ef48` (merge of pull request #206, which follows careers slice 2 in #204, the `VERSION.txt` fix in #205 and the break-glass controls in #206). Run [46441346594](https://github.com/SamForbes70/lord-cricket-xxvi/actions/runs/46441346594) (conclusion success), artifact `windows-game` (id 15392346000), which holds `lord-cricket-xxvi-windows-6c0ef48.zip`, 1,661,188 bytes, SHA-256 `0ec93c5d4795bb4e9899653f53bc26c04a30d06e74eb8514ea121a77cc0f616c`. The artifact expires on 30 December 2026. Its `VERSION.txt` reads "unreleased build from main, newer than release alpha-2026-11-19" and lists the engine for each mode. Record the commit from `VERSION.txt` in the unzipped folder on every sheet.
+  - Earlier candidate, superseded: `c0a40bb`, run [46343557564](https://github.com/SamForbes70/lord-cricket-xxvi/actions/runs/46343557564), which has no careers slice 2.
   - **One build per round.** Do not change build between participants of the same round. If a fix lands mid-study, start a new round.
   - Downloading an artifact needs a signed-in GitHub account. For a remote participant, download it yourself and share the zip directly; record its SHA-256 (`certutil -hashfile <zip> SHA256` on Windows, `shasum -a 256 <zip>` on macOS) so everyone is known to have the same file.
   - Publishing a new GitHub release for testers is a public deployment and needs the owner's own decision (AGENTS.md, "Reserved decisions"); this plan does not assume one.
@@ -96,7 +96,7 @@ The study gives observations and quotations, not a score. Re-scoring the categor
 
 Check the engine label before each session (the exhibition set-up screen, the scenario cards, the match diagnostic and the About panel name it, for example "calibrated 2026 (calibrated-t20-03)").
 
-| Mode | Engine at `c0a40bb` | After careers slice 2 merges |
+| Mode | Engine at `c0a40bb` | At `6c0ef48` (the study build, careers slice 2 merged) |
 | --- | --- | --- |
 | Quick match, Guided first match, custom T20 exhibition | `calibrated-t20-03` | same |
 | The six T20 scenario challenges | `calibrated-t20-03` | same |
@@ -106,7 +106,7 @@ Check the engine label before each session (the exhibition set-up screen, the sc
 | Tournaments, tours, auctions, rain matches, imported rosters, one-day and five-day matches, the six one-day and red-ball scenarios | `synthetic-alpha-01` | same |
 | Any match saved before its mode changed | the engine it started on | same |
 
-This plan uses only the calibrated modes, except the career strand, which waits for slice 2 (section 6.5).
+This plan uses only the calibrated modes; the study build contains slice 2, so the career strand (section 6.5) can run on it. Tournaments, tours and auctions moved to `calibrated-t20-03` in pull request #207 (ADR 038), after the study build: in `6c0ef48` they still run on `synthetic-alpha-01`, and the plan does not use them.
 
 ### 5.4 Starting save state
 
@@ -192,7 +192,7 @@ Part D of the 24 November protocol (free time, the voluntary replay measure) is 
 
 ### 6.5 1C: a short career start (after slice 2 merges)
 
-- **State plainly to yourself before running it:** at `c0a40bb` a new career still runs on `synthetic-alpha-01`. **New careers will use `calibrated-t20-03` once careers slice 2 (`stage-c/rollout-careers-2`) merges** (ADR 037). Run 1C only on a build that contains slice 2, and check that the career screens name the calibrated engine. If you run it earlier, record the engine as `synthetic-alpha-01` and do not use it as evidence about the calibrated career.
+- **State plainly to yourself before running it:** in the study build (`6c0ef48`) a new career runs on `calibrated-t20-03` (careers slice 2, ADR 037). Check that the career screens name the calibrated engine. On an older build (for example `c0a40bb`) a new career runs on `synthetic-alpha-01`; if 1C is ever run on one, record the engine as `synthetic-alpha-01` and do not use it as evidence about the calibrated career.
 - **Purpose:** whether a new player can start a career and play the first fixture, and whether the Clubhouse makes them want the second.
 - **Must answer:** Career experience and emotional rewards; Player and club identity; Interface (Squad, Office); whether a calibrated career fixture feels like the quick match they just played (consistency of model across modes).
 - **Participants:** three to five; one or two returning players if possible, marked as such.
@@ -390,7 +390,7 @@ After:
 
 ## 15. What the owner must decide or provide before running it
 
-1. **Which build:** `main` at `c0a40bb` now, or wait for careers slice 2 to merge and use that commit (needed for 1C). The `c0a40bb` artifact expires on 30 December 2026.
+1. **Which build:** decided 30 November 2026: `main` at `6c0ef48`, the first build after careers slice 2 (section 5.1). Its artifact expires on 30 December 2026; keep a copy of the zip and its SHA-256.
 2. **How remote testers get the zip:** share the CI artifact yourself, or publish a pre-release (a public deployment, which is your decision).
 3. **A testing Windows account** on the laptop, and the most modest laptop you can borrow.
 4. **People:** three for the afternoon; five to eight for the full playtest round; three to five for listening; at least one regular screen-reader user if you can find one, and whether you are content to run strand 3 with sighted testers only if you cannot.
