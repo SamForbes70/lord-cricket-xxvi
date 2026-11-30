@@ -1,0 +1,392 @@
+{
+  "career-v6": {
+    "exportVersions": {
+      "seasonStart": "LC_PERSISTENT_WORLD_PORTABLE_V7_WORLD_V6",
+      "midSeason": "LC_PERSISTENT_WORLD_PORTABLE_V7_WORLD_V6"
+    },
+    "midSeason": {
+      "stateSha256": "18242101bb147bbaa72fc48188df89ed333dd5450d11406d55f1784fb53cf5fb",
+      "revision": 6,
+      "completedFixtures": 12
+    },
+    "afterStartImportOneRound": {
+      "worldStateVersion": "LC_PERSISTENT_WORLD_STATE_V6",
+      "seasonStateVersion": "LC_T20_LIFECYCLE_SEASON_STATE_V2",
+      "revision": 2,
+      "stateSha256": "5eff2aa227e30b069153da7954acfde1130ca2b774ac4b84a7f65a07722cd2c2",
+      "seasonStateSha256": "fbbf104405719610f2b4eda4a63f41dbbefbea6d39da03dd28273b31a2e974a4",
+      "completions": [
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "7a06938a2f5cb4a2d4cfc52a02539eb36bff295d4d831d09c7f5d79e30500fb6",
+          "scorecardSha256": "131122912aab067d853fb1127cccb73eb486018266e4e5731fece19150fef899"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "2d14d83e13563470beec1baa14670a19f2a31ed973410d9ef3553f5d65c09e99",
+          "scorecardSha256": "9e922f2478ae411aeaf2621b2e3bbd9cbc4f2bdb652a3a486a227f457b063842"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "964083f8c1c310045423ff160d1d40412e417071fa7ba94abaf0bb556cb5bd5e",
+          "scorecardSha256": "24c785ad4a14fb3dc8cd25a43f5dc782d7df6ed9586269907db24f70b56a74f8"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "99c1975ac83138512c21fa22d3735134054a5de788dd2be405f3f7e166334cb3",
+          "scorecardSha256": "2416d5f1d00c3172851afc84c02f26a9504b53dce071830e3e82a2ad291690eb"
+        }
+      ],
+      "nextUserLaunch": {
+        "launchVersion": "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE",
+        "fixtureId": "fx-a49dd1cfea053cdb-r02-m04",
+        "selectionsSha256": "e78873d7dad931ae287925fb694fb20840bbcc73fd3085252ebff294a5c426ca"
+      },
+      "replay": {
+        "fixtureId": "fx-a49dd1cfea053cdb-r01-m01",
+        "status": "READY",
+        "scorecardSha256": "131122912aab067d853fb1127cccb73eb486018266e4e5731fece19150fef899",
+        "archiveVersion": "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE"
+      }
+    },
+    "afterMidImportTwoRounds": {
+      "worldStateVersion": "LC_PERSISTENT_WORLD_STATE_V6",
+      "seasonStateVersion": "LC_T20_LIFECYCLE_SEASON_STATE_V2",
+      "revision": 10,
+      "stateSha256": "8e6dbee033c758a8c1f6cef9121ed09cc3bc1b55937b287ffe17763f28aeeb33",
+      "seasonStateSha256": "f40209e1f3a99154bb7a11153a20c5739407759f7fc60e98a8993c2f6e88cdc1",
+      "completions": [
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "7a06938a2f5cb4a2d4cfc52a02539eb36bff295d4d831d09c7f5d79e30500fb6",
+          "scorecardSha256": "131122912aab067d853fb1127cccb73eb486018266e4e5731fece19150fef899"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "2d14d83e13563470beec1baa14670a19f2a31ed973410d9ef3553f5d65c09e99",
+          "scorecardSha256": "9e922f2478ae411aeaf2621b2e3bbd9cbc4f2bdb652a3a486a227f457b063842"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "964083f8c1c310045423ff160d1d40412e417071fa7ba94abaf0bb556cb5bd5e",
+          "scorecardSha256": "24c785ad4a14fb3dc8cd25a43f5dc782d7df6ed9586269907db24f70b56a74f8"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r01-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "99c1975ac83138512c21fa22d3735134054a5de788dd2be405f3f7e166334cb3",
+          "scorecardSha256": "2416d5f1d00c3172851afc84c02f26a9504b53dce071830e3e82a2ad291690eb"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r02-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "fcaff615ff8e440f68b8f6a6464d81d5c81ef29f069bf40ffa9a88fe63772031",
+          "scorecardSha256": "10d1ddc0cf949906c0646ef0efe1b816e51b43310e0729b61b7093932155c579"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r02-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "909e94256cab5d5c2e8d60a10571e85049d8077aa8cbae2864e46f8a872c14d4",
+          "scorecardSha256": "3e4b82efc9d68d2a1f905ec58c96de1700c3dd7903eac820ced049019e8b1da1"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r02-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "9fae1a80ab0d727259804cde8f262a82cf373c30eff97e389c45da8c315247a4",
+          "scorecardSha256": "c62c323b2681d93cbeb1f8a84fc1906ca105beed0af16c993c2401afbac10f17"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r02-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "3b07f54f2e5fe9caf4d6c4a65a31c1ef00d00d29c5eee268d89b8adf0881e717",
+          "scorecardSha256": "b2f61973a529ab4e72898defe7c01880a93993e0f9e195b9cbce19dbe334a026"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r03-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "c71b78c63e05b365f037feb92c8620947ad7f97b8cb2598bce6a795d6b811215",
+          "scorecardSha256": "1f5fab0e98682c2f5e6cfbdd2c5e2b25ea1e259f4c6c45f651154aae2d29624f"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r03-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "fcb07affa954d2aa0f5ac2dabe57bc41b872709c2d27e2278dc57fe11a737edf",
+          "scorecardSha256": "e923b79739560e0583f8726831c609761423fb33ff7aa9595a8a0f05e969e683"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r03-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "e2950bc9117838b4685b1abdc27191aa72729394f6c1449dfa322bc2227498f2",
+          "scorecardSha256": "92e10b7cfdf81b5df7ab72576e09cf0960a98c79fdefdf5034cbb0b656a22840"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r03-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "4404dfb48b1fd1fcfd2ce3b99222b9c58312ca9288eb83d15cf93502a390f1b8",
+          "scorecardSha256": "a742c3aef17ddeb4c5b36179bb5ffd577ca479c01317829e7de9d8097e59bc8b"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r04-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "f591f7e0a3f87ed80eff17d7a90a2c7828ff963f2b9ae252cd8fc29506f10686",
+          "scorecardSha256": "532ce323b6cad689d2c709f3117ca266da3097e83057117261c197ee11ffae08"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r04-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "0718e237d0b3b37b898f9465a734754b624a09f2746f77c0c1c8d2ab66cb9a86",
+          "scorecardSha256": "32f5046e62b13883c94379a1225a1698dffe10e88e34219cd81fb2c1be103451"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r04-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "58c6e87730e23daf2a68e60bf3c69aaa3a100b30a5f6a4db45b6d21a6a142990",
+          "scorecardSha256": "8e8230e95ad0561f79efdc0e676094174c892087892ba34fbb89a475fc22cc81"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r04-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "e5d855d2024842644f2ac5994d087da2f4b117c315036662138b737f5c5ada7c",
+          "scorecardSha256": "d40272b4edaec11509e4b45ad5a191622446ec0a476017429cab87544abb1775"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r05-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "09dd056386709334bbd4b9ae13b9178f32df79e85f1285b70a41e68126fb9d91",
+          "scorecardSha256": "b119016010cde167a0ccd078d244a998181c1993be420321add2a3e31c2f337c"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r05-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "d25e2e24efdb4dec113b04c4f6662d7c1ed9009fc826926e407d324339967130",
+          "scorecardSha256": "94ddb3dc265070cef11be1922177a2ff608e391a7a25a3d652df3a7672c64634"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r05-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "2225e230170e3993e54867861e24c95cd71bf79258968702e74e82eda0408327",
+          "scorecardSha256": "19dc7c6c6f2def0fe4289ed006b4c52d52afd29466519b345d5baf10bd6e9342"
+        },
+        {
+          "fixtureId": "fx-a49dd1cfea053cdb-r05-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "aad50a0aed4c57cae6dce0ba5186b7ca9c96f3561071049f028260b4b9801ae5",
+          "scorecardSha256": "e9f1640563aaf7d643350f1996878a30776614dec9ed82b81843d8e38aea8cc8"
+        }
+      ],
+      "nextUserLaunch": {
+        "launchVersion": "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE",
+        "fixtureId": "fx-a49dd1cfea053cdb-r06-m01",
+        "selectionsSha256": "6dd4915476a2a9d35d03b083fdb131a4085400f68fd15687cb02ae37aac49ba1"
+      },
+      "replay": {
+        "fixtureId": "fx-a49dd1cfea053cdb-r01-m01",
+        "status": "READY",
+        "scorecardSha256": "131122912aab067d853fb1127cccb73eb486018266e4e5731fece19150fef899",
+        "archiveVersion": "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE"
+      }
+    }
+  },
+  "career-v5": {
+    "exportVersions": {
+      "seasonStart": "LC_PERSISTENT_WORLD_PORTABLE_V6_WORLD_V5",
+      "midSeason": "LC_PERSISTENT_WORLD_PORTABLE_V6_WORLD_V5"
+    },
+    "midSeason": {
+      "stateSha256": "b0c776cfaaa985083c26de287e1dd0b61fd2995d947a14a833dff3161d618c6e",
+      "revision": 6,
+      "completedFixtures": 12
+    },
+    "afterStartImportOneRound": {
+      "worldStateVersion": "LC_PERSISTENT_WORLD_STATE_V5",
+      "seasonStateVersion": "LC_T20_LIFECYCLE_SEASON_STATE_V1",
+      "revision": 2,
+      "stateSha256": "48baf7b1c980e4ffe98fc0139fd297d19c03c4ccc4c8ab101f5b53bfa974d6d3",
+      "seasonStateSha256": "ab9be659a0905c88760facf2c9846820491e45d894ed99acb4b86b55d91877d7",
+      "completions": [
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "376c86a512329a6a354950de16150e702fb702614be9885b297bedb0683d1ee6",
+          "scorecardSha256": "062427a436a879643695877b065b6c9d573f20300982eeb43c5e2fc949bad98a"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "150cb27e1a52debd71310f2f089616a3fd74817649312fc602e3064ebd31fdad",
+          "scorecardSha256": "e8e40554fa4662a106780162177240d92f9eac2746afbcca59caacf0d465dfa2"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "49b0633a64b578889023053ae6d806cac89ef1707bd2851bdc18b46875c1817d",
+          "scorecardSha256": "bdac37b044a0abedf2e16f52e78a4ae356d5c1ebc837d53988abc4c32c8e42bd"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "ded1b5add000da68919a1d71ed50cea149dac69c937f11ba7b81c7b196af36b9",
+          "scorecardSha256": "30c854517425b58f02cb7808d67fe88182d5f435615d32e08cdba68253f87874"
+        }
+      ],
+      "nextUserLaunch": {
+        "launchVersion": "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE",
+        "fixtureId": "fx-6ba9c4364e2432fe-r02-m02",
+        "selectionsSha256": "19c803806b9d3a1fdd7db833dfe76899af2356232f67b3d202fd1ed16a81461e"
+      },
+      "replay": {
+        "fixtureId": "fx-6ba9c4364e2432fe-r01-m01",
+        "status": "READY",
+        "scorecardSha256": "062427a436a879643695877b065b6c9d573f20300982eeb43c5e2fc949bad98a",
+        "archiveVersion": "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE"
+      }
+    },
+    "afterMidImportTwoRounds": {
+      "worldStateVersion": "LC_PERSISTENT_WORLD_STATE_V5",
+      "seasonStateVersion": "LC_T20_LIFECYCLE_SEASON_STATE_V1",
+      "revision": 10,
+      "stateSha256": "6030c0991d017a623da0261a8e7f18a40bbd6a5dbd905eee6099f7614e5393b7",
+      "seasonStateSha256": "c7193ca023321e26940e006a2dfd51c92d47b503658c0ce771c23723d122bd85",
+      "completions": [
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "376c86a512329a6a354950de16150e702fb702614be9885b297bedb0683d1ee6",
+          "scorecardSha256": "062427a436a879643695877b065b6c9d573f20300982eeb43c5e2fc949bad98a"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "150cb27e1a52debd71310f2f089616a3fd74817649312fc602e3064ebd31fdad",
+          "scorecardSha256": "e8e40554fa4662a106780162177240d92f9eac2746afbcca59caacf0d465dfa2"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "49b0633a64b578889023053ae6d806cac89ef1707bd2851bdc18b46875c1817d",
+          "scorecardSha256": "bdac37b044a0abedf2e16f52e78a4ae356d5c1ebc837d53988abc4c32c8e42bd"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r01-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "ded1b5add000da68919a1d71ed50cea149dac69c937f11ba7b81c7b196af36b9",
+          "scorecardSha256": "30c854517425b58f02cb7808d67fe88182d5f435615d32e08cdba68253f87874"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r02-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "040bc8a0333cac482bd623819e26ae946aa026f1c599718b4b38155cec165cb1",
+          "scorecardSha256": "f6ecad0f4802d118a214dadc61015cefa36ef469ce7092fea236e7af517c1146"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r02-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "11f38fcc1dace0f434168daafb8ffec0338a8b9d5e1586eb88fb201be1fcd0b0",
+          "scorecardSha256": "a0511f5a0c6fd482ac4bdef129e83f4c417bad8e6ba3c9f2123e6ffb5fe08fad"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r02-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "53979bb7bae35b9b0ab6fa124bb1d078acce51417a46cafec521ea10c9ea6eec",
+          "scorecardSha256": "27868b3dac6778202fe9ab4590acf83b6cafdba41631d9c22d23e2b490f31fad"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r02-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "a6a5a3435a1dc7cd7b742866f3c8b8321b13ad569c7668c32c4f727b790bf5da",
+          "scorecardSha256": "13c0a86559f08122784521cebc014919e1f823919edca0972616212dee9398d3"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r03-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "3d8247ebbfcc06ad35f7bc155ce94d8ba31dbec922f5499d214069a1f784b9be",
+          "scorecardSha256": "3c6bf3173124e14e19f6963de0b1b969ca2ddc777b0907a5505a8c26a04a2db6"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r03-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "7fe1699f562462b51413521009d074092d346dc981d9f7848b42ae7ebab4395a",
+          "scorecardSha256": "2fc6d7bea1ced2f19178c34436a01c65f222db1120bb7aaffe4c350dae3850ff"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r03-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "77646acaaaf2aadce2dac4a137eb708c45e615ac2c3b21a01abc591065b98395",
+          "scorecardSha256": "83779800d19e1832997ab5727d2a5cfcebfbe51adadab2893f1cc971f8dc1b96"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r03-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "165cf7b31b96e11531d23b329219ee912f12daf1a0d9b7e8e1d7e03915c330f0",
+          "scorecardSha256": "02dc689c18dba559e727b6efc57d1c1c8a298fd754695600a0814c1f8dc89b4a"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r04-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "cd9642af4c1b9be3393d4a18e61cbbb80cbcb16b27b7e044c5f0171f5c48270e",
+          "scorecardSha256": "9822c447515e05fa30478197078f1a40d07077db612a30fa022279842e548e77"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r04-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "9623c1d5d957c818711bf61306b0438a66657da898444a487c8f3a8f2d2b0f9c",
+          "scorecardSha256": "4c95b3b8171ab33e565b8e17a2ee5875e1d101791373b722f98e8943b309ddcb"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r04-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "c116e0437202363cbbd86d71c4d1db162fe85d2bf1ef157ec5ee89b9889ad010",
+          "scorecardSha256": "fa6c35c19425c13529284251199d741c78c81cef13911d9941df9491d1ffc070"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r04-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "ffaa7656aba9e6a236a6c1e5aaf5894b5f84f419768aebc08f35d5c288a62be8",
+          "scorecardSha256": "92c48a8f56a43497c8f5c914e962d26c194735968a505dcc38593192f45b45b9"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r05-m01",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "09b1c74f338721723be49e18aa64edc1052b3bfdcf27782462c40a15d32b2743",
+          "scorecardSha256": "00404506c9abb4462f2ffac1c2a1f106dd1c035fc97f6367c4e5ff4d23f122ae"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r05-m02",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "f9e42866f29a39b8b90df5378e5170b72f8518a98220083936bc97af086ab8c1",
+          "scorecardSha256": "2ff50e091c84ff232dbb400b4ee415ad8808669bbd36cdc349e68e968bf1742b"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r05-m03",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "4db554b54b7ebd474387518f4a727270233336287577aeaded1d60f73f04f0c4",
+          "scorecardSha256": "844c0863b8e6832d833ab9b1ca90c0d0ff8c1f62a96ceb94226e036b0919c57a"
+        },
+        {
+          "fixtureId": "fx-6ba9c4364e2432fe-r05-m04",
+          "source": "OFFSCREEN",
+          "sourceCompletionSha256": "7b77af96920a8f3aae2240459d0080ec3d9c1327deadff45eaad21d3d36ebc42",
+          "scorecardSha256": "0cdf8089981a90a99aadfc2f60f353ea0ea6eb313616a657313bb2f6a72e41e4"
+        }
+      ],
+      "nextUserLaunch": {
+        "launchVersion": "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE",
+        "fixtureId": "fx-6ba9c4364e2432fe-r06-m04",
+        "selectionsSha256": "c0ed167d1c793542da8bf3a70d1049fea1ec2d4133759cc00f11649ccb819134"
+      },
+      "replay": {
+        "fixtureId": "fx-6ba9c4364e2432fe-r01-m01",
+        "status": "READY",
+        "scorecardSha256": "062427a436a879643695877b065b6c9d573f20300982eeb43c5e2fc949bad98a",
+        "archiveVersion": "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE"
+      }
+    }
+  }
+}

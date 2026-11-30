@@ -7,8 +7,13 @@ import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.m
 import {
   LIFECYCLE_SEASON_STATE_VERSION,
   LIFECYCLE_SEASON_STATE_V2_VERSION,
+  LIFECYCLE_SEASON_STATE_V3_VERSION,
   PERSISTENT_WORLD_STATE_V6_VERSION,
+  PERSISTENT_WORLD_STATE_V7_VERSION,
+  seasonGameplayModel,
   usesFixturePolicyV2,
+  type LifecycleSeasonStateV3,
+  type PersistentWorldStateV7,
   type ActivePersistentSeasonStateV1,
   type ActivePersistentSeasonStateV2,
   type PersistentWorldStateV6,
@@ -66,6 +71,8 @@ import {
   expectLifecycleV1,
   expectLifecycleV2,
   sealPlayerLifecycleState,
+  GAMEPLAY_T20_MODEL_HASH,
+  GAMEPLAY_T20_MODEL_ID,
 } from "@lcxxvi/simulation";
 import {
   createRosterSeasonProjection,
@@ -82,6 +89,7 @@ import {
   sealPersistentWorldStateV4,
   sealPersistentWorldStateV5,
   sealPersistentWorldStateV6,
+  sealPersistentWorldStateV7,
   type AnyPersistentWorldState,
 } from "@lcxxvi/persistence";
 
@@ -131,7 +139,8 @@ export type CreateCareerOptions = {
     | typeof PERSISTENT_WORLD_STATE_V3_VERSION
     | typeof PERSISTENT_WORLD_STATE_V4_VERSION
     | typeof PERSISTENT_WORLD_STATE_V5_VERSION
-    | typeof PERSISTENT_WORLD_STATE_V6_VERSION;
+    | typeof PERSISTENT_WORLD_STATE_V6_VERSION
+    | typeof PERSISTENT_WORLD_STATE_V7_VERSION;
 };
 
 /** World states V2 to V5 hold only season states V1 (career fixture policy V1). */
@@ -142,9 +151,22 @@ export function expectSeasonPolicyV1(season: ActivePersistentSeasonState): Activ
 
 /** World state V6 holds only season states V2 (career fixture policy V2). docs/pavilion/CAREER_FIXTURE_POLICY_V2.md */
 export function expectSeasonPolicyV2(season: ActivePersistentSeasonState): ActivePersistentSeasonStateV2 {
-  if (!usesFixturePolicyV2(season)) throw new Error("A world state V6 holds only season states V2.");
+  if (!usesFixturePolicyV2(season) || seasonGameplayModel(season)) throw new Error("A world state V6 holds only season states V2.");
   return season as ActivePersistentSeasonStateV2;
 }
+
+/**
+ * World state V7 holds only lifecycle season states V3, which name their gameplay model
+ * (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md).
+ */
+export function expectSeasonGameplayModelV3(season: ActivePersistentSeasonState): LifecycleSeasonStateV3 {
+  if (season.seasonStateVersion !== LIFECYCLE_SEASON_STATE_V3_VERSION) throw new Error("A world state V7 holds only lifecycle season states V3.");
+  return season;
+}
+
+/** The model a new gameplay-model career (world state V7) plays its T20 fixtures on. */
+export const NEW_CAREER_GAMEPLAY_MODEL = Object.freeze({ modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH });
+export type SeasonGameplayModel = NonNullable<ReturnType<typeof seasonGameplayModel>>;
 
 export async function createInitialSeasonState(input: {
   seasonId: string;
@@ -496,9 +518,19 @@ export async function createLifecycleSeasonStateForWorld(input: {
   startDate: string;
   priorSeasonFinalStateSha256: string | null;
   carryForwardDirectives?: readonly PlayerTrainingAssignment[];
-  /** V1 (fixture policy V1) unless the world is V6. docs/pavilion/CAREER_FIXTURE_POLICY_V2.md */
-  seasonStateVersion?: typeof LIFECYCLE_SEASON_STATE_VERSION | typeof LIFECYCLE_SEASON_STATE_V2_VERSION;
+  /**
+   * V1 (fixture policy V1) unless the world is V6 (V2) or V7 (V3). docs/pavilion/CAREER_FIXTURE_POLICY_V2.md,
+   * docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md
+   */
+  seasonStateVersion?: typeof LIFECYCLE_SEASON_STATE_VERSION | typeof LIFECYCLE_SEASON_STATE_V2_VERSION | typeof LIFECYCLE_SEASON_STATE_V3_VERSION;
+  /** Required for, and only for, a season state V3: the gameplay model of every T20 fixture of the season. */
+  gameplayModel?: SeasonGameplayModel | null;
 }): Promise<LifecycleSeasonState> {
+  const seasonStateVersion = input.seasonStateVersion ?? LIFECYCLE_SEASON_STATE_VERSION;
+  const gameplayModel = input.gameplayModel ?? null;
+  if ((seasonStateVersion === LIFECYCLE_SEASON_STATE_V3_VERSION) !== (gameplayModel !== null)) {
+    throw new Error("A gameplay model belongs to a lifecycle season state V3, and a season state V3 needs one.");
+  }
   const built = createPersistentLifecycleSeasonScheduleAndDayState({
     worldIdentity: input.worldIdentity,
     rosterPack: input.rosterPack,
@@ -510,8 +542,7 @@ export async function createLifecycleSeasonStateForWorld(input: {
     ...(input.carryForwardDirectives ? { carryForwardDirectives: input.carryForwardDirectives } : {}),
   });
   const projection = createRosterSeasonProjection(built.schedule);
-  return sealLifecycleSeasonState({
-    seasonStateVersion: input.seasonStateVersion ?? LIFECYCLE_SEASON_STATE_VERSION,
+  const fields = {
     seasonId: built.seasonId,
     gameId: built.gameId,
     careerId: input.careerId,
@@ -522,8 +553,11 @@ export async function createLifecycleSeasonStateForWorld(input: {
     projection,
     completedMatches: [],
     revision: 0,
-    phase: "ACTIVE",
-  });
+    phase: "ACTIVE" as const,
+  };
+  return gameplayModel
+    ? sealLifecycleSeasonState({ seasonStateVersion: LIFECYCLE_SEASON_STATE_V3_VERSION, ...fields, modelId: gameplayModel.modelId, modelHash: gameplayModel.modelHash })
+    : sealLifecycleSeasonState({ seasonStateVersion: seasonStateVersion as typeof LIFECYCLE_SEASON_STATE_VERSION | typeof LIFECYCLE_SEASON_STATE_V2_VERSION, ...fields });
 }
 
 export async function createInitialPersistentWorldCareerStateV2(input: {
@@ -801,7 +835,7 @@ export async function copyCompletedSingleSeasonToPersistentWorldStateV2(input: {
   });
 }
 
-type EconomyWorldState = PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6;
+type EconomyWorldState = PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7;
 type EconomyWorldVersion = EconomyWorldState["worldStateVersion"];
 
 /**
@@ -816,6 +850,14 @@ async function sealEconomyWorld(
   },
 ): Promise<EconomyWorldState> {
   const { currentSeason, ...rest } = input;
+  if (worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION) {
+    return sealPersistentWorldStateV7({
+      ...rest,
+      worldStateVersion,
+      currentSeason: expectSeasonGameplayModelV3(currentSeason),
+      lifecycle: expectLifecycleV2(rest.lifecycle),
+    });
+  }
   if (worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION) {
     return sealPersistentWorldStateV6({
       ...rest,
@@ -833,9 +875,11 @@ async function sealEconomyWorld(
     : sealPersistentWorldStateV3({ ...core, worldStateVersion, lifecycle: expectLifecycleV1(core.lifecycle) });
 }
 
-/** The season state version a world's lifecycle seasons are created with: V2 only in world state V6. */
+/** The season state version a world's lifecycle seasons are created with: V2 only in world state V6, V3 only in V7. */
 export function lifecycleSeasonVersionFor(worldStateVersion: string) {
-  return worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ? LIFECYCLE_SEASON_STATE_V2_VERSION : LIFECYCLE_SEASON_STATE_VERSION;
+  return worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
+    ? LIFECYCLE_SEASON_STATE_V3_VERSION
+    : worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ? LIFECYCLE_SEASON_STATE_V2_VERSION : LIFECYCLE_SEASON_STATE_VERSION;
 }
 
 /**
@@ -843,6 +887,8 @@ export function lifecycleSeasonVersionFor(worldStateVersion: string) {
  * (owner decision, 25 November 2026; docs/pavilion/CAREER_FIXTURE_POLICY_V2.md). V3 and V4 stay as they are.
  */
 export function worldVersionAfterRollover(worldStateVersion: EconomyWorldVersion): EconomyWorldVersion {
+  // A V6 career stays V6 for ever (owner decision default, docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md: no opt-in to
+  // a gameplay model at a season boundary), and a V7 career stays V7.
   return worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ? PERSISTENT_WORLD_STATE_V6_VERSION : worldStateVersion;
 }
 
@@ -856,8 +902,11 @@ export async function createInitialPersistentWorldCareerStateV3(input: {
   worldCopy?: NewGameWorldCopy | null;
   /** V4 (bounded embedded packs) for new careers; V3 kept for compatibility. */
   worldStateVersion?: EconomyWorldVersion;
+  /** World state V7 only: the gameplay model; defaults to the model new T20 games use. */
+  gameplayModel?: SeasonGameplayModel;
 }): Promise<EconomyWorldState> {
   const worldStateVersion = input.worldStateVersion ?? PERSISTENT_WORLD_STATE_V3_VERSION;
+  const gameplayModel = worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ? (input.gameplayModel ?? NEW_CAREER_GAMEPLAY_MODEL) : null;
   const startDate = input.startDate ?? INITIAL_PERSISTENT_START_DATE;
   const calendarYear =
     input.calendarYear ??
@@ -887,6 +936,7 @@ export async function createInitialPersistentWorldCareerStateV3(input: {
     startDate,
     priorSeasonFinalStateSha256: null,
     seasonStateVersion: lifecycleSeasonVersionFor(worldStateVersion),
+    gameplayModel,
   });
   const economy = createInitialSquadEconomyState({
     worldIdentity,
@@ -988,6 +1038,8 @@ export async function rolloverPersistentWorldCareerSeasonV3(
     priorSeasonFinalStateSha256: closedRecord.finalSeasonStateSha256,
     carryForwardDirectives: worldState.currentSeason.careerState.trainingAssignments,
     seasonStateVersion: lifecycleSeasonVersionFor(nextWorldStateVersion),
+    // A V7 career's next season keeps its model; earlier worlds have none.
+    gameplayModel: seasonGameplayModel(worldState.currentSeason),
   });
   const { careerProjection, receipt } = await rolloverProjectionAndReceipt(
     worldState,
@@ -1022,6 +1074,10 @@ export async function copyCompletedSingleSeasonToPersistentWorldStateV3(input: {
   worldStateVersion?: EconomyWorldVersion;
 }): Promise<EconomyWorldState> {
   const worldStateVersion = input.worldStateVersion ?? PERSISTENT_WORLD_STATE_V3_VERSION;
+  if (worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION) {
+    // A copied single season is an existing career; it keeps synthetic-alpha-01 (ADR 037).
+    throw new Error("A finished single season is copied into world state V6 or earlier, never V7.");
+  }
   const { sourceState } = input;
   if (sourceState.phase !== "COMPLETE") {
     throw new Error(

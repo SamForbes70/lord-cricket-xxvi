@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "calibrated-t20-01",
+    "calibrated-t20-03"
+  ],
+  "$id": "urn:lcxxvi:CareerGameplayModelId:1",
+  "title": "CareerGameplayModelId"
+}

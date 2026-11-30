@@ -181,8 +181,9 @@ it("accounts for all exported schema definitions", () => {
     )
     .map(([name]) => name);
   // Rollout step 2: ScenarioChallengeV2Schema and AnyScenarioChallengeSchema (LC_SCENARIO_CHALLENGE_V2), and
-  // T20SuperOverRecordV2Schema and AnySuperOverRecordSchema (LC_T20_SUPER_OVER_RECORD_V2).
-  expect(names).toHaveLength(411);
+  // T20SuperOverRecordV2Schema and AnySuperOverRecordSchema (LC_T20_SUPER_OVER_RECORD_V2). Rollout step 3 (ADR 037):
+  // 14 more for gameplay-model careers (world state V7, export V8, season state V3, archive V3, outcome V4 and others).
+  expect(names).toHaveLength(425);
   expect(names).toContain("T20SuperOverRecordV2Schema");
   expect(names).toContain("AnySuperOverRecordSchema");
   expect(names).toContain("ScenarioChallengeV2Schema");

@@ -21,6 +21,8 @@ import {
   type PersistentWorldStateV4,
   type PersistentWorldStateV5,
   type PersistentWorldStateV6,
+  type PersistentWorldStateV7,
+  type CompletedLifecycleModelMatchEventArchive,
   type RetiredPlayerRecord,
   type T20SeasonMatchCompletion,
   type T20SeasonState,
@@ -111,7 +113,8 @@ export type HistoricalMatchFact = {
 
 export type AnyCareerMatchEventArchive =
   | CompletedCareerMatchEventArchive
-  | CompletedLifecycleMatchEventArchive;
+  | CompletedLifecycleMatchEventArchive
+  | CompletedLifecycleModelMatchEventArchive;
 
 export type AnyPersistentWorldState =
   | PersistentWorldState
@@ -119,7 +122,8 @@ export type AnyPersistentWorldState =
   | PersistentWorldStateV3
   | PersistentWorldStateV4
   | PersistentWorldStateV5
-  | PersistentWorldStateV6;
+  | PersistentWorldStateV6
+  | PersistentWorldStateV7;
 
 export type HistoricalSeasonInput = {
   readonly seasonNumber: number;
