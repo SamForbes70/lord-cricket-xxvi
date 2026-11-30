@@ -36,7 +36,16 @@ The game installs a service worker that keeps an offline copy of each build in a
 | Browser closed and opened again (new worker now active) | alpha | alpha |
 | Reloaded again | alpha | alpha |
 
-`scripts/stuck-match/owner-story.mjs` plays the whole report: the match freezes on the alpha, freezes again after a reload, the `c0a40bb` build is installed, the game is started again (Finish over pressed six times: 0 moved), and closed and opened once more (still the alpha, 0 moved). The "Application update staged" banner was on screen, but its "Apply update safely" button is disabled while a match is busy, and the frozen match is busy for ever. So the owner was, as far as we can tell, still running the alpha's code, whatever build was installed. [Inference] We cannot see the owner's browser, so this is the most likely explanation, not a certainty; the build's own name for its script, shown by the browser's developer tools as `assets/main-*.js`, would settle it.
+`scripts/stuck-match/owner-story.mjs` plays the whole report: the match freezes on the alpha (1), freezes again after a reload (2), a newer build is installed on the same address and the game started again (3), then the game window is closed and opened once more (4). At 3 and 4 the computer opponent is chosen again, as a career, scenario or tournament match restores it, and Finish over is pressed six times.
+
+| Step | `c0a40bb` installed, Chromium | `c0a40bb`, Firefox | This branch installed, Chromium | This branch, Firefox |
+| --- | --- | --- | --- | --- |
+| 1, 2 | frozen ("Applying…", no message) | frozen | frozen | frozen |
+| 3 | alpha served, 0 of 6 moved | alpha served, 0 of 6 moved | alpha served, 0 of 6 moved | this branch served, 6 of 6 moved |
+| 4 | alpha served, 0 of 6 moved | alpha served, 0 of 6 moved | this branch served, 6 of 6 moved | this branch served, 6 of 6 moved |
+
+"This branch" is the build of `394c559` (its page script `main-DMRlAtYl.js`); the alpha's is `main-O7K-xtjw.js`.
+ The "Application update staged" banner was on screen, but its "Apply update safely" button is disabled while a match is busy, and the frozen match is busy for ever. So the owner was, as far as we can tell, still running the alpha's code, whatever build was installed. [Inference] We cannot see the owner's browser, so this is the most likely explanation, not a certainty; the build's own name for its script, shown by the browser's developer tools as `assets/main-*.js`, would settle it.
 
 When `c0a40bb` is really loaded (its offline copy cleared by the script), the frozen alpha save plays on: 6 of 6 presses moved it.
 
@@ -72,7 +81,7 @@ All in `apps/web`. No engine, rules, generator, random stream, probability table
 
 | Fault | Change |
 | --- | --- |
-| 2. Older build served after an update | `apps/web/vite.config.ts` (the generated `sw.js`): each build answers from its own cache first, then the network; an older retained copy is used only when offline. The first start after installing this build may still show the older build (its worker is still in charge); the next start, or "Apply update safely" on the title screen, runs this one. Confirmed with `owner-story.mjs`: on the fourth step this build is served and Finish over moves 6 of 6 times. |
+| 2. Older build served after an update | `apps/web/vite.config.ts` (the generated `sw.js`): each build answers from its own cache first, then the network; an older retained copy is used only when offline. The first start after installing this build may still show the older build (its worker is still in charge); the next start, or "Apply update safely" on the title screen, runs this one. Confirmed with `owner-story.mjs` (table above): this build is served from the next start in Chromium and from the first in Firefox, and Finish over moves 6 of 6 times. |
 | 1 and the same shape today: a reply under another id | `apps/web/src/match/request-queue.ts`: every reply carries the request's own id. |
 | 4. Dead queue | `request-queue.ts`: every request is answered: the full reply, or an error reply, or a last-resort reply built from the id alone; the queue never rejects. Used by `match.worker.ts`. |
 | 3. Reused command ids | `match.worker.ts`: every reply carries `commandIdFloor`, the highest id the open match has committed, as the launch replies already did. |
