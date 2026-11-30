@@ -1,0 +1,140 @@
+{
+  "t20-rain": {
+    "storedSchemaId": "LC_RAIN_MATCH_RECORD_V1",
+    "storedCommands": 63,
+    "storedStateSha256": "2606f1608eff5be4b3498697b55599244facc0a59e4f7e3fdc831043d2094f96",
+    "storedRowSha256": "0ad6b6fc8cab0ee1f07d66310587c8f15bb739171dcbb27fda0c0872bdd95314",
+    "stoppagesWhenStored": [
+      "Rain with Copper Vale 56/4 after 10 overs: 2 overs lost. Each side now has 18 overs."
+    ],
+    "final": {
+      "commands": 65,
+      "stateSha256": "4838304ddce0f924b20186837feb5fdcfb5459c1e2fdee0ae54f073128a2e54b",
+      "resultText": "Aster Harbour won by 2 runs (rain rules).",
+      "stoppages": [
+        "Rain with Copper Vale 56/4 after 10 overs: 2 overs lost. Each side now has 18 overs.",
+        "Rain stopped play for good with Aster Harbour 22/0 after 5 overs."
+      ],
+      "innings": [
+        {
+          "battingTeamId": "team-02",
+          "score": "94/8",
+          "overs": "18",
+          "target": null
+        },
+        {
+          "battingTeamId": "team-01",
+          "score": "22/0",
+          "overs": "5",
+          "target": 95
+        }
+      ],
+      "reviewLog": null,
+      "rowSha256": "751420377b0d3793e02542402c67b60172b0a19013702eb439e9d7609488557b"
+    }
+  },
+  "t20-rain-reviews": {
+    "storedSchemaId": "LC_EXTRA_RULES_RECORD_V1",
+    "storedCommands": 79,
+    "storedStateSha256": "b67f0284f2a2d361f5243b55cbf235eec795558c9014e8b496248feb7bed8d6f",
+    "storedRowSha256": "41fca3514dcc1c94743c277f2ea693f22f1784277eb4e782b6f2c6fd063c71e0",
+    "stoppagesWhenStored": [],
+    "final": {
+      "commands": 107,
+      "stateSha256": "ffd0cc4177dfc88d906f5368dee998d9ea37fda956205003221c9697e329c6f1",
+      "resultText": "Silver Fen won by 5 wickets (rain rules).",
+      "stoppages": [
+        "Rain with Silver Fen 65/3 after 12 overs: 2 overs lost. Silver Fen now have 18 overs; revised target 91."
+      ],
+      "innings": [
+        {
+          "battingTeamId": "team-03",
+          "score": "100/8",
+          "overs": "20",
+          "target": null
+        },
+        {
+          "battingTeamId": "team-06",
+          "score": "93/5",
+          "overs": "16.5",
+          "target": 91
+        }
+      ],
+      "reviewLog": [
+        "Galen Valecombe (leg before, off Elio Rookmere): given not out; Silver Fen did not review.",
+        "Isen Harbrook (caught behind, off Walen Glenmere): given out; Northlight Ridge did not review.",
+        "Belan Falkholt (leg before, off Walen Glenmere): given out; Northlight Ridge did not review.",
+        "Jora Wrenthorne (leg before, off Deren Norbridge): given out; Silver Fen reviewed: umpire's call, so the decision stands and the review is kept. Ball tracking: pitching in line, impact in line, wickets umpire's call."
+      ],
+      "rowSha256": "32c5d328d65437114c0d0f59247baf69f855761e55810430d95457ccc824c0b9"
+    }
+  },
+  "t20-reviews": {
+    "storedSchemaId": "LC_EXTRA_RULES_RECORD_V1",
+    "storedCommands": 60,
+    "storedStateSha256": "3a40bb7aaf0a5a01076a2186c34ba8c38ad0082ee03ae294c2bb669b38f0586d",
+    "storedRowSha256": "f8023f2d4b178c3b61d740e0946bdf45267601a798a382642d807c87704c1c0c",
+    "stoppagesWhenStored": [],
+    "final": {
+      "commands": 108,
+      "stateSha256": "e848825a3bac1820aaa3ee6e352eafd01e897ecfe9de6b8cd86ff18dd874415a",
+      "resultText": "Westmere Isles won by 19 runs.",
+      "stoppages": [],
+      "innings": [
+        {
+          "battingTeamId": "team-04",
+          "score": "134/3",
+          "overs": "20",
+          "target": null
+        },
+        {
+          "battingTeamId": "team-08",
+          "score": "115/8",
+          "overs": "20",
+          "target": 135
+        }
+      ],
+      "reviewLog": [
+        "Galen Ashcombe (caught behind, off Elio Yewwell): given not out; Moonstone Bay did not review.",
+        "Galen Ashcombe (leg before, off Galen Zornwick): given not out; Moonstone Bay did not review.",
+        "Nerin Yewfield (caught behind, off Talor Zornbrook): given not out; Westmere Isles did not review.",
+        "Nerin Yewfield (leg before, off Saren Elmstead): given out; Moonstone Bay did not review."
+      ],
+      "rowSha256": "010cf321075cfe722dddf7a59cf73b041b54d8254ae0f0974a0d514ac82e4890"
+    }
+  },
+  "odi-rain": {
+    "storedSchemaId": "LC_RAIN_MATCH_RECORD_V1",
+    "storedCommands": 96,
+    "storedStateSha256": "2ce937d16aa88b8ddcbce175831720db61a70dcd5268ee390e29511559d6ccc5",
+    "storedRowSha256": "e974bf5fa69ee88d82da7cb1ba877fe15b9a7cdc88c23ff367de3f10f62eb06f",
+    "stoppagesWhenStored": [
+      "Rain with Ember Plains 147/9 after 35 overs: 8 overs lost. Each side now has 42 overs."
+    ],
+    "final": {
+      "commands": 131,
+      "stateSha256": "2db3674dc5a2ec51c0b0d7ba430e86f59f22a0a143e51b7ad4a3d458b716a901",
+      "resultText": "Larchwood won by 9 wickets (rain rules).",
+      "stoppages": [
+        "Rain with Ember Plains 147/9 after 35 overs: 8 overs lost. Each side now has 42 overs.",
+        "Rain with Larchwood 7/0 after 2 overs: 22 overs lost. Larchwood now have 20 overs; revised target 92."
+      ],
+      "innings": [
+        {
+          "battingTeamId": "team-05",
+          "score": "149/10",
+          "overs": "35.5",
+          "target": null
+        },
+        {
+          "battingTeamId": "team-07",
+          "score": "95/1",
+          "overs": "17.5",
+          "target": 92
+        }
+      ],
+      "reviewLog": null,
+      "rowSha256": "fca24046b8d22ba6bb793e271c75b6bddad6e9b4d68b654d0eda801e9622e2d2"
+    }
+  }
+}

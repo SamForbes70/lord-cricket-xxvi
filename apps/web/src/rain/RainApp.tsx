@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { ExhibitionRulesRecord } from "@lcxxvi/contracts";
-import type { RainCommand } from "@lcxxvi/simulation";
+import type { AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
+import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
+import { matchEngineLabel } from "../match/model-label.js";
 import { IndexedDbSaveRepository } from "@lcxxvi/persistence";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import type { RainOpenMatch } from "./rain-runtime.js";
@@ -41,7 +42,7 @@ function ask(worker: Worker, call: WorkerCall): Promise<RainOpenMatch> {
 export function RainApp() {
   const repository = useRef(new IndexedDbSaveRepository());
   const worker = useRef<Worker | null>(null);
-  const [records, setRecords] = useState<ExhibitionRulesRecord[] | null>(null);
+  const [records, setRecords] = useState<AnyExhibitionRulesRecord[] | null>(null);
   const [match, setMatch] = useState<RainOpenMatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -109,10 +110,12 @@ export function RainApp() {
       return;
     }
     const token = randomToken();
-    await step({ type: "START", format, gameId: `rain-${Date.now().toString(36)}-${token.slice(0, 6)}`, matchId: `rain-m-${token.slice(6)}`, seed: `rain-${token}`, groundId: ground, teamIds: [yourTeam, opponent], rules: { rain, reviews } }, null);
+    // Rollout step 5, slice 2 (ADR 039): a new T20 match is on the gameplay model; a one-day match stays synthetic-alpha-01.
+    const model = format === "T20" ? { modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH } : undefined;
+    await step({ type: "START", format, gameId: `rain-${Date.now().toString(36)}-${token.slice(0, 6)}`, matchId: `rain-m-${token.slice(6)}`, seed: `rain-${token}`, groundId: ground, teamIds: [yourTeam, opponent], rules: { rain, reviews }, ...(model ? { model } : {}) }, null);
   }
 
-  async function openRecord(record: ExhibitionRulesRecord) {
+  async function openRecord(record: AnyExhibitionRulesRecord) {
     if (!worker.current) return;
     setBusy(true);
     setProblem(null);
@@ -142,6 +145,7 @@ export function RainApp() {
           back={{ label: "Back to rain matches", onClick: () => { setMatch(null); void reload(); }, disabled: busy }}
         />
         <p className="muted">Exhibition only: not part of any career or tournament. The weather is fixed by the match seed, and you only see a stoppage when it happens.</p>
+        <p data-testid="rain-engine">Match engine: {matchEngineLabel(v.modelId)}.</p>
         {problem && <p role="alert">{problem}</p>}
         <section aria-label="Scoreboard" data-testid="rain-scoreboard">
           <h2>{v.teams.map((t) => t.name).join(" v ")}</h2>
@@ -261,6 +265,7 @@ export function RainApp() {
           <label><input type="checkbox" checked={rain} onChange={(e) => setRain(e.target.checked)} /> Rain</label>{" "}
           <label><input type="checkbox" checked={reviews} onChange={(e) => setReviews(e.target.checked)} /> Player reviews (DRS)</label>
         </p>
+        <p data-testid="rain-new-engine">Match engine: {matchEngineLabel(format === "T20" ? GAMEPLAY_T20_MODEL_ID : "synthetic-alpha-01")}. A saved match keeps the engine it started with.</p>
         <p><button type="button" disabled={busy || records === null} onClick={() => void start()}>Start match</button></p>
       </section>
       <section aria-label="Saved rain matches">
@@ -270,7 +275,7 @@ export function RainApp() {
             {records.map((r) => (
               <li key={r.gameId} data-testid={`rain-record-${r.gameId}`}>
                 {r.rulesId === "LC_T20_RAIN_01" ? "T20" : "One-day"}
-                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions){" "}
+                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions; {matchEngineLabel(r.schemaId === "LC_EXTRA_RULES_RECORD_V2" ? r.modelId : "synthetic-alpha-01")}){" "}
                 <button type="button" disabled={busy} onClick={() => void openRecord(r)}>Open</button>{" "}
                 <button type="button" disabled={busy} onClick={() => void remove(r.gameId)}>Delete</button>
               </li>

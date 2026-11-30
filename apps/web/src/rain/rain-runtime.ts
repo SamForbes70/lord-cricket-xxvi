@@ -1,4 +1,4 @@
-import { ExtraRulesCommandSchema, ExhibitionRulesRecordSchema, type ExhibitionRulesRecord } from "@lcxxvi/contracts";
+import { AnyExhibitionRulesRecordSchema, ExtraRulesCommandSchema, exhibitionRulesRecordModel, type AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
 import {
   buildRainSetup,
   createRainMatch,
@@ -61,9 +61,11 @@ export type RainView = {
   options: RainPlayerOption[];
   lastBall: string | null;
   resultText: string | null;
+  /** The model the match's setup records (display only): every ball of the match is generated with it. */
+  modelId: string;
 };
 
-export type RainOpenMatch = { record: ExhibitionRulesRecord; view: RainView };
+export type RainOpenMatch = { record: AnyExhibitionRulesRecord; view: RainView };
 
 const oversText = (balls: number) => `${Math.floor(balls / 6)}${balls % 6 ? `.${balls % 6}` : ""}`;
 
@@ -75,8 +77,9 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
   const teamName = (id: string) => catalog.teams.find((t) => t.id === id)?.name ?? id;
   const playerName = (setup: RainSetup, id: string) => setup.teams.flatMap((t) => t.xi).find((p) => p.playerId === id)?.name ?? id;
 
-  function choicesFromRecord(record: ExhibitionRulesRecord): RainSetupChoices {
-    return { format: record.rulesId === "LC_T20_RAIN_01" ? "T20" : "ODI", ...record };
+  /** The record's own choices, with the model it names (rollout step 5, slice 2: V2 only; V1 is synthetic-alpha-01). */
+  function choicesFromRecord(record: AnyExhibitionRulesRecord): RainSetupChoices {
+    return { format: record.rulesId === "LC_T20_RAIN_01" ? "T20" : "ODI", ...record, model: exhibitionRulesRecordModel(record) };
   }
 
   function describeBall(setup: RainSetup, state: RainMatchState): string | null {
@@ -126,7 +129,7 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
     }
   }
 
-  function view(setup: RainSetup, state: RainMatchState, record: ExhibitionRulesRecord): RainView {
+  function view(setup: RainSetup, state: RainMatchState, record: AnyExhibitionRulesRecord): RainView {
     const innings: RainInningsView[] = state.innings.map((ledger, index) => {
       const i = ledger.innings;
       const onStrike = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
@@ -197,6 +200,7 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
       };
     }
     return {
+      modelId: setup.versions.model,
       rules: { rain: state.weatherOff !== true, reviews: state.reviews !== undefined },
       reviews,
       gameId: record.gameId,
@@ -223,8 +227,8 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
 
   /** Makes `record` the open match, replaying it on the engine unless it is already open at that exact state. */
   function ensure(raw: unknown): void {
-    const record = ExhibitionRulesRecordSchema.parse(raw);
-    if (open && open.setup.gameId === record.gameId && open.commands.length === record.commands.length && rainStateSha256(open.state) === record.stateSha256) return;
+    const record = AnyExhibitionRulesRecordSchema.parse(raw);
+    if (open && open.setup.gameId === record.gameId && open.setup.versions.model === (exhibitionRulesRecordModel(record)?.modelId ?? "synthetic-alpha-01") && open.commands.length === record.commands.length && rainStateSha256(open.state) === record.stateSha256) return;
     const setup = buildRainSetup(choicesFromRecord(record), worldBytes, manifest);
     const state = verifyRainMatchRecord(setup, record);
     open = { setup, state, commands: [...record.commands] };
@@ -247,6 +251,8 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
       groundId: string;
       teamIds: [string, string];
       rules?: ExhibitionRuleOptions;
+      /** Rollout step 5, slice 2 (ADR 039): a gameplay model for a T20 match; absent for synthetic-alpha-01. */
+      model?: { modelId: string; modelHash: string } | null;
     }): RainOpenMatch {
       const pick = (id: string) => {
         const team = catalog.teams.find((t) => t.id === id);
@@ -254,7 +260,7 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
         return team.suggested;
       };
       if (input.teamIds[0] === input.teamIds[1]) throw new Error("Choose two different teams.");
-      const setup = buildRainSetup({ ...input, selectedTeams: [pick(input.teamIds[0]), pick(input.teamIds[1])] }, worldBytes, manifest);
+      const setup = buildRainSetup({ ...input, model: input.model ?? null, selectedTeams: [pick(input.teamIds[0]), pick(input.teamIds[1])] }, worldBytes, manifest);
       const rules = input.rules ?? { rain: true, reviews: false };
       if (!rules.rain && !rules.reviews) throw new Error("Choose rain, player reviews or both.");
       open = { setup, state: createRainMatch(setup, rules), commands: [] };
