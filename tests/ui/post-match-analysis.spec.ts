@@ -63,7 +63,8 @@ test("a managed career match ends with an analysis of the player's own decisions
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   const changed = await playToTheEnd(page);
   expect(changed).toBe(true);
-  const panel = await checkPanel(page);
+  // Rollout step 3 (ADR 037): a new career plays its own fixtures on calibrated-t20-03, so its notes are that model's.
+  const panel = await checkPanel(page, "calibrated-t20-03");
   // The managed side comes first; the batting plan change is listed with what followed. The aggression control
   // can also set an opponent batter's plan, which then appears under that side.
   await expect(panel.getByTestId("pma-decisions").locator(".pma-side").first().locator(".pma-decision[data-kind='SELECTION']")).toHaveCount(1);
@@ -82,7 +83,10 @@ test("a managed career match ends with an analysis of the player's own decisions
   const picks = panel.locator(".pma-picks");
   await expect(picks.locator("summary")).toHaveText(/Batter and bowler picks \(\d+\)/);
   await picks.locator("summary").click();
-  await expect(picks.locator(".pma-decision[data-kind='BOWLER'] .pma-measured").first()).toHaveText(/No detectable effect on results, so this is shown as a record only\.$/);
+  // On calibrated-t20-03 bowler choice showed a clear effect (C8 tactical validation), so the note is not "record only".
+  const bowlerNote = picks.locator(".pma-decision[data-kind='BOWLER'] .pma-measured").first();
+  await expect(bowlerNote).toContainText("against the weakest available bowler every over, the computer captain's choices won");
+  await expect(bowlerNote).not.toContainText("No detectable effect");
   if (SHOTS) {
     await panel.scrollIntoViewIfNeeded();
     await panel.screenshot({ path: `${SHOTS}/pma-career-1366-picks-open.png` });

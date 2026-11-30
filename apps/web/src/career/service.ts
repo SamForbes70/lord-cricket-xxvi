@@ -272,6 +272,14 @@ export type CareerUserMatchLaunch = CareerUserMatchLaunchCore & (
       rosterPack: StagedRosterPack;
       worldCopy?: NewGameWorldCopy;
     }
+  | {
+      /** A fixture of a gameplay-model season (lifecycle season state V3; ADR 037): V4 plus the season's model. */
+      launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL";
+      rosterPack: StagedRosterPack;
+      worldCopy?: NewGameWorldCopy;
+      modelId: NonNullable<ReturnType<typeof seasonGameplayModel>>["modelId"];
+      modelHash: string;
+    }
 );
 
 export type CareerActiveSeasonState = ActivePersistentSeasonState;
@@ -778,9 +786,9 @@ export class CareerApplicationService {
             ? await createInitialPersistentWorldCareerStateV2(createWorldArgs)
             : await createInitialPersistentWorldCareerStateV3({
                 ...createWorldArgs,
-                // New careers use world state V6 (V5 storage, fixture policy V2 seasons;
-                // docs/pavilion/CAREER_FIXTURE_POLICY_V2.md). V3 to V5 stay selectable.
-                worldStateVersion: options?.worldStateVersion ?? PERSISTENT_WORLD_STATE_V6_VERSION,
+                // New careers use world state V7 (V6 storage and fixture policy V2, every T20 fixture on the gameplay
+                // model calibrated-t20-03; docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). V3 to V6 stay selectable.
+                worldStateVersion: options?.worldStateVersion ?? PERSISTENT_WORLD_STATE_V7_VERSION,
               });
       const saveId = options?.saveId ?? `pworld:${worldId}`;
       if (!(await this.persistentRepository.acquireLease(saveId, this.ownerId, Date.now()))) {
@@ -2683,11 +2691,6 @@ export class CareerApplicationService {
     if (state.careerState.currentDate !== fixture.matchDayDate) {
       throw new Error("Managed fixture is not ready.");
     }
-    if (seasonGameplayModel(state)) {
-      // Slice 1 of rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): no player entry point creates a
-      // gameplay-model career yet, and the match screen cannot yet play its fixtures on the season's model.
-      throw new Error("This career's own fixtures cannot be played on the match screen in this build. Simulate them instead.");
-    }
     const selections = this.matchDayTeams(state, fixture.fixtureId);
     if (pick) {
       const call = this.selectionCall();
@@ -2706,8 +2709,12 @@ export class CareerApplicationService {
     }
     if (isLifecycleSeasonState(state)) {
       const pack = this.requireActiveRosterPack();
+      // A gameplay-model season's own fixture is played on the match screen on that model (launch V5, ADR 037).
+      const gameplayModel = seasonGameplayModel(state);
       return {
-        launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" as const,
+        ...(gameplayModel
+          ? { launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL" as const, modelId: gameplayModel.modelId, modelHash: gameplayModel.modelHash }
+          : { launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" as const }),
         rosterPack: structuredClone(pack),
         ...(this.worldCopy
           ? { worldCopy: structuredClone(this.worldCopy) }

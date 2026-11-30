@@ -13,8 +13,8 @@ import type {
   SeasonCheckpointInspection,
   T20SeasonMatchCompletion,
 } from "@lcxxvi/contracts";
-import {
-} from "@lcxxvi/contracts";
+import { seasonGameplayModel } from "@lcxxvi/contracts";
+import { matchEngineLabel } from "../match/model-label.js";
 import {
   CareerApplicationService,
   careerWorld,
@@ -280,6 +280,13 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
   const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => loadStoredAudioPreferences());
   const state = service.getState();
   const persistentWorld = service.getPersistentState();
+  /**
+   * Rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): the engine every T20 fixture of the current season
+   * is played on. A season that names no model is synthetic-alpha-01 (every career from before the rollout).
+   */
+  const careerModelId = (state ? seasonGameplayModel(state)?.modelId : null) ?? "synthetic-alpha-01";
+  const careerEngineText = matchEngineLabel(careerModelId);
+  const careerEngineStatus = careerModelId === "synthetic-alpha-01" ? "SYNTHETIC_ALPHA" : `match engine ${careerEngineText}`;
   const lifecycleState = service.getLifecycleState();
   const economyState = service.getEconomyState();
   const latestTransition = service.latestLifecycleTransition();
@@ -1886,6 +1893,10 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
       {screen === "SETTINGS" && (
         <section aria-labelledby="settings-heading">
           <h2 id="settings-heading">Settings</h2>
+          <p data-testid="settings-match-engine">
+            Match engine for this career: {careerEngineText}. Every T20 fixture of a season, yours and the computer&apos;s, uses
+            it, and a career keeps the engine it started with.
+          </p>
           {settingsGrid}
           <div className="career-panel settings-actions">
             <h3>Career file &amp; recovery</h3>
@@ -1946,15 +1957,16 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
         </section>
       )}
           <section className="career-disclosure compact" aria-label="Model disclosure">
-        Fictional players and clubs. Results come from the game's own model, not from real cricket.
+        Fictional players and clubs. Results come from the game's own model, not from real cricket.{" "}
+        <span data-testid="career-match-engine">Match engine: {careerEngineText}.</span>
         <AboutDetails summary="About the model">
         {persistentWorld
           ? economyState && lifecycleState
-            ? `Fictional data · SYNTHETIC_ALPHA · persistent world V3 (${persistentWorld.completedSeasons.length} completed seasons) · fictional lifecycle (${lifecycleState.model.modelVersion}) · fictional domestic contracts & budgets (${economyState.model.modelVersion}, symmetrical AI caps) · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
+            ? `Fictional data · ${careerEngineStatus} · persistent world V3 (${persistentWorld.completedSeasons.length} completed seasons) · fictional lifecycle (${lifecycleState.model.modelVersion}) · fictional domestic contracts & budgets (${economyState.model.modelVersion}, symmetrical AI caps) · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
             : lifecycleState
-              ? `Fictional data · SYNTHETIC_ALPHA · persistent world V2 (${persistentWorld.completedSeasons.length} completed seasons) · fictional player lifecycle (${lifecycleState.model.modelVersion}) · contracts and finances deferred in V2 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
-              : `Fictional data · SYNTHETIC_ALPHA · Stage 2 V1 persistent world (${persistentWorld.completedSeasons.length} completed seasons) · permanent ageing and contracts deferred in V1 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
-          : "Fictional data · SYNTHETIC_ALPHA · legacy V0.1 single-season career · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI."}
+              ? `Fictional data · ${careerEngineStatus} · persistent world V2 (${persistentWorld.completedSeasons.length} completed seasons) · fictional player lifecycle (${lifecycleState.model.modelVersion}) · contracts and finances deferred in V2 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
+              : `Fictional data · ${careerEngineStatus} · Stage 2 V1 persistent world (${persistentWorld.completedSeasons.length} completed seasons) · permanent ageing and contracts deferred in V1 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
+          : `Fictional data · ${careerEngineStatus} · legacy V0.1 single-season career · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`}
         </AboutDetails>
       </section>
     </main>

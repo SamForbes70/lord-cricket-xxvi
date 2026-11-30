@@ -8,7 +8,6 @@ import {
   PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION,
   PERSISTENT_WORLD_STATE_V2_VERSION,
   PERSISTENT_WORLD_STATE_V3_VERSION,
-  PERSISTENT_WORLD_STATE_V6_VERSION,
   SQUAD_ECONOMY_MODEL_VERSION,
   type NewGameWorldCopy,
   type PersistentWorldSaveSummary,
@@ -467,8 +466,8 @@ describe("Stage 4 domestic contracts, club budgets, and recruitment (LC_PERSISTE
     await service.createCareer(teamId);
 
     const persistent = service.getPersistentState()!;
-    // New careers start on world state V6 (docs/pavilion/CAREER_FIXTURE_POLICY_V2.md).
-    expect(persistent.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V6_VERSION);
+    // New careers start on world state V7 (rollout step 3, docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md; before it, V6).
+    expect(persistent.worldStateVersion).toBe("LC_PERSISTENT_WORLD_STATE_V7");
     const economy0 = service.getEconomyState()!;
     expect(economy0.model.modelVersion).toBe(SQUAD_ECONOMY_MODEL_VERSION);
     expect(economy0.clubBudgets).toHaveLength(8);

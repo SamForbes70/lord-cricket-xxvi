@@ -1,5 +1,6 @@
 import type { Ref } from "react";
-import { POST_MATCH_ANALYSIS_RULES } from "@lcxxvi/projections";
+import { POST_MATCH_ANALYSIS_RULES, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
+import { matchEngineLabel } from "../match/model-label.js";
 import { DecisionItem, PhaseTable, TurningPoints } from "../match/PostMatchAnalysisPanel.js";
 import type { ArchivedAnalysisResult } from "./archived-post-match-analysis.js";
 import "../match/post-match-analysis.css";
@@ -83,7 +84,17 @@ export function ArchivedPostMatchAnalysisPanel({ result, teamName, panelRef }: {
             end of that over. Each change is compared with the setting in place just before it, worked out from the record the
             same way the match applies it. A change that left a setting as it was is not listed.
           </li>
-          <li>Bowling plans and field settings showed no detectable effect on results in the current model, so what followed them is shown as a record only. Batting aggression showed a small effect at most.</li>
+          {/* C8 pattern (rollout step 3, ADR 037): the note measured on the match's own engine. synthetic-alpha-01 keeps its words. */}
+          {result.modelId === "synthetic-alpha-01" ? (
+            <li>Bowling plans and field settings showed no detectable effect on results in the current model, so what followed them is shown as a record only. Batting aggression showed a small effect at most.</li>
+          ) : result.modelId === POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.model ? (
+            <li data-testid="apma-engine-note">
+              Match engine: {matchEngineLabel(result.modelId)}. Measured on that engine ({POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.dateText}):{" "}
+              {postMatchEvidenceFindingsV2(POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03).join(" ")}
+            </li>
+          ) : (
+            <li data-testid="apma-engine-note">Match engine: {matchEngineLabel(result.modelId)}. The effect of plans and fields has not been measured on this engine, so what followed them is shown as a record only.</li>
+          )}
           <li>&quot;What followed&quot; covers the next {POST_MATCH_ANALYSIS_RULES.followLegalBalls / 6} overs of that innings.</li>
           <li>Analysis version {analysis.version}. Nothing here is saved; it is worked out again from the stored record each time.</li>
         </ul>

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   canonicalJson,
+  usesFixturePolicyV2,
   LIFECYCLE_SEASON_STATE_VERSION,
   LIFECYCLE_SEASON_STATE_V2_VERSION,
   PERSISTENT_WORLD_STATE_V4_VERSION,
@@ -536,12 +537,15 @@ describe("career fixture policy V2 across a V5 career's rollover", () => {
     expect(PersistentWorldStateV5Schema.safeParse(v5Final).success).toBe(true);
   });
 
-  it("starts a new career on world state V6 with a policy V2 first season; V4 stays V4", async () => {
+  // Rollout step 3 (ADR 037): new careers now start on world state V7, whose lifecycle season state V3 keeps policy V2 and
+  // adds the gameplay model. This test pinned the previous default (V6).
+  it("starts a new career on world state V7 with a policy V2 first season; V4 stays V4", async () => {
     const svc = new CareerApplicationService("policy-v2-new", new InMemorySeasonRepo(), undefined, new InMemoryPersistentWorldRepo(new InMemorySeasonRepo()));
     await svc.boot();
     await svc.createCareer(careerWorld.teams[1]!.teamId, null, { seed: "policy-v2-new", worldId: "world-policy-v2-new", careerId: "career-policy-v2-new" });
-    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V6_VERSION);
-    expect(svc.getState()!.seasonStateVersion).toBe(LIFECYCLE_SEASON_STATE_V2_VERSION);
+    expect(svc.getPersistentState()!.worldStateVersion).toBe("LC_PERSISTENT_WORLD_STATE_V7");
+    expect(svc.getState()!.seasonStateVersion).toBe("LC_T20_LIFECYCLE_SEASON_STATE_V3");
+    expect(usesFixturePolicyV2(svc.getState()!)).toBe(true);
     const old = new CareerApplicationService("policy-v2-v4", new InMemorySeasonRepo(), undefined, new InMemoryPersistentWorldRepo(new InMemorySeasonRepo()));
     await old.boot();
     await old.createCareer(careerWorld.teams[1]!.teamId, null, { seed: "policy-v2-v4", worldId: "world-policy-v2-v4", careerId: "career-policy-v2-v4", worldStateVersion: PERSISTENT_WORLD_STATE_V4_VERSION });

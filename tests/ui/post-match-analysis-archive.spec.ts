@@ -112,7 +112,7 @@ test("the Home match report reopens the analysis of a simulated fixture from its
   // A simulated fixture has no plan or field changes in its record.
   await expect(panel.getByTestId("apma-no-changes")).toBeVisible();
   // The ball-by-ball replay is still below it, unchanged.
-  await expect(page.getByTestId("replay-archive-meta")).toContainText("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE");
+  await expect(page.getByTestId("replay-archive-meta")).toContainText("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL");
   if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pma2-report-1366-simulated.png` });
   await page.getByRole("button", { name: "Close replay" }).click();
   await expect(panel).toHaveCount(0);

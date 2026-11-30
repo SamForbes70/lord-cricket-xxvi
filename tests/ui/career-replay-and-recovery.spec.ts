@@ -23,8 +23,9 @@ test("V01-018 completed career match event archives replay in UI, survive .lcxxv
   const viewer = page.getByTestId("career-replay-viewer");
   await expect(viewer).toBeVisible();
   const metaText = await page.getByTestId("replay-archive-meta").textContent();
-  // New careers start in the Stage 3 lifecycle world, whose simulated fixtures write the lifecycle archive version.
-  expect(metaText).toContain("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE");
+  // New careers start in the Stage 3 lifecycle world, whose simulated fixtures write the lifecycle archive version. Since
+  // rollout step 3 (ADR 037) a new career is on the gameplay model, so that is the lifecycle archive V3, which names it.
+  expect(metaText).toContain("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL");
   await expect(viewer.locator("tbody tr").first()).toBeVisible();
 
   const innings2Button = viewer.getByRole("button", { name: /Innings 2:/i });

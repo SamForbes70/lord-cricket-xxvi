@@ -1,7 +1,7 @@
 import { canonicalJson, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import type { T20Session } from "@lcxxvi/simulation";
 import { createMatchController } from "./controller.js";
-import { CareerFixtureLaunchSchema, UI_VERSION, type CareerFixtureLaunch, type CareerMatchResult } from "./protocol.js";
+import { CareerFixtureLaunchSchema, UI_VERSION, careerLaunchGameplayModel, careerLaunchRosterPack, type CareerFixtureLaunch, type CareerMatchResult } from "./protocol.js";
 
 export type SavedManagedMatch = {
   session: unknown;
@@ -27,11 +27,9 @@ export function regenerateManagedResult(
 ): RegeneratedManagedResult {
   const launch: CareerFixtureLaunch = CareerFixtureLaunchSchema.parse(rawLaunch);
   const roster = saved.rosterPack ?? null;
-  if (
-    launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ||
-    launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE"
-  ) {
-    if (!roster || canonicalJson(roster) !== canonicalJson(launch.rosterPack)) {
+  const launchRoster = careerLaunchRosterPack(launch);
+  if (launchRoster) {
+    if (!roster || canonicalJson(roster) !== canonicalJson(launchRoster)) {
       throw new Error("The saved match belongs to a different roster.");
     }
   } else if (roster) {
@@ -55,6 +53,12 @@ export function regenerateManagedResult(
     careerFixture: launch,
   });
   if (bound.error) throw new Error(bound.error);
+  // A match never changes model: the saved match must be on the model its launch names (V5), or synthetic-alpha-01.
+  const launchModel = careerLaunchGameplayModel(launch);
+  const versions = controller.snapshot()?.setup.versions;
+  if ((launchModel?.modelId ?? "synthetic-alpha-01") !== versions?.model || (launchModel && launchModel.modelHash !== versions?.modelHash)) {
+    throw new Error("The saved match was played on a different match engine.");
+  }
   if (controller.snapshot()?.core.phase !== "COMPLETE") return { complete: false };
   const response = controller.currentResponse("ui-2");
   if (response.error) throw new Error(response.error);
