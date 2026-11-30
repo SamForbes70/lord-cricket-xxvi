@@ -18,8 +18,8 @@ import {
   type UserTour,
   TournamentAuctionRecordSchema,
   type TournamentAuctionRecord,
-  ExhibitionRulesRecordSchema,
-  type ExhibitionRulesRecord,
+  AnyExhibitionRulesRecordSchema,
+  type AnyExhibitionRulesRecord,
   type StagedRosterPack,
   type ID,
   type MatchState,
@@ -458,19 +458,19 @@ export class IndexedDbSaveRepository {
   }
 
   /** Stage 14: every stored rain or player-review exhibition. A damaged row is skipped and reported by game id. */
-  async listRainMatches(): Promise<{ records: ExhibitionRulesRecord[]; damaged: string[] }> {
+  async listRainMatches(): Promise<{ records: AnyExhibitionRulesRecord[]; damaged: string[] }> {
     const db = await this.open();
     const tx = db.transaction("projections", "readonly");
     const rows = (await req(
       tx.objectStore("projections").getAll(IDBKeyRange.bound([RAIN_OWNER, RAIN_MATCHES_SCOPE, ""], [RAIN_OWNER, RAIN_MATCHES_SCOPE, "\uffff"])),
     )) as { key: string; payload: string; sha256: string }[];
     await txDone(tx);
-    const records: ExhibitionRulesRecord[] = [];
+    const records: AnyExhibitionRulesRecord[] = [];
     const damaged: string[] = [];
     for (const row of rows) {
       try {
         if ((await sha256Text(row.payload)) !== row.sha256) throw new Error("hash");
-        const record = ExhibitionRulesRecordSchema.parse(JSON.parse(row.payload));
+        const record = AnyExhibitionRulesRecordSchema.parse(JSON.parse(row.payload));
         if (record.gameId !== row.key) throw new Error("key");
         records.push(record);
       } catch {
@@ -482,20 +482,22 @@ export class IndexedDbSaveRepository {
 
   /**
    * Writes a rain match record only if the stored one still has `expectedCommands` commands and the same setup:
-   * commands are append-only, so a stale tab cannot overwrite newer play.
+   * commands are append-only, so a stale tab cannot overwrite newer play. The version and model are part of the setup
+   * (rollout step 5, slice 2): a record is never rewritten on another version or model.
    */
-  async saveRainMatch(recordRaw: ExhibitionRulesRecord, expectedCommands: number): Promise<ExhibitionRulesRecord> {
-    const record = ExhibitionRulesRecordSchema.parse(recordRaw);
+  async saveRainMatch(recordRaw: AnyExhibitionRulesRecord, expectedCommands: number): Promise<AnyExhibitionRulesRecord> {
+    const record = AnyExhibitionRulesRecordSchema.parse(recordRaw);
     const payload = canonicalJson(record);
     const sha256 = await sha256Text(payload);
     const db = await this.open();
     const tx = db.transaction("projections", "readwrite");
     const store = tx.objectStore("projections");
     const existing = (await req(store.get([RAIN_OWNER, RAIN_MATCHES_SCOPE, record.gameId]))) as { payload: string } | undefined;
-    const stored = existing ? ExhibitionRulesRecordSchema.parse(JSON.parse(existing.payload)) : null;
-    const setupOf = (a: ExhibitionRulesRecord) =>
-      canonicalJson([a.schemaId, a.rulesId, a.matchId, a.seed, a.groundId, a.selectedTeams, a.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? null : [a.rain, a.reviewRulesId]]);
-    const sameSetup = (a: ExhibitionRulesRecord) => setupOf(a) === setupOf(record);
+    const stored = existing ? AnyExhibitionRulesRecordSchema.parse(JSON.parse(existing.payload)) : null;
+    const setupOf = (a: AnyExhibitionRulesRecord) =>
+      canonicalJson([a.schemaId, a.rulesId, a.matchId, a.seed, a.groundId, a.selectedTeams, a.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? null : [a.rain, a.reviewRulesId],
+        ...(a.schemaId === "LC_EXTRA_RULES_RECORD_V2" ? [[a.modelId, a.modelHash]] : [])]);
+    const sameSetup = (a: AnyExhibitionRulesRecord) => setupOf(a) === setupOf(record);
     const ok = stored
       ? stored.commands.length === expectedCommands && sameSetup(stored) && canonicalJson(stored.commands) === canonicalJson(record.commands.slice(0, expectedCommands))
       : expectedCommands === 0;

@@ -2525,11 +2525,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             ICC playing conditions and make no claim to match real cricket.
           </p>
           <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition or T20 scenario challenge uses
-            calibrated 2026 (calibrated-t20-03), calibrated against real men's
-            T20 international ball by ball records but not passing every
-            calibration check. Careers, tournaments, tours, rain matches,
-            imported rosters, one-day and red-ball matches use synthetic-alpha-01
+            Match engines: a new T20 exhibition, T20 scenario challenge, career
+            or T20 rain or player-review match uses calibrated 2026
+            (calibrated-t20-03), calibrated against real men's T20 international
+            ball by ball records but not passing every calibration check. Older
+            careers and rain matches, tournaments, tours, imported rosters,
+            one-day and red-ball matches use synthetic-alpha-01
             (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
