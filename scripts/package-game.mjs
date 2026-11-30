@@ -207,19 +207,38 @@ for (const candidate of [["docs", "release-2026-11-18"], ["docs", "release-v01"]
   }
 }
 const list = (items) => (items ?? []).map((t) => `  - ${t}`).join("\n");
+// A build is the recorded release only when it is the release's own commit: the tested revision, or the commit the
+// release tag points at. Every other build (any later commit on main) is an unreleased build newer than that release,
+// so it must not repeat the release's model line or its authorisation.
+const releaseTagCommit = record?.releaseTag ? (git(["rev-parse", "--verify", "--quiet", `${record.releaseTag}^{commit}`]).stdout ?? "").trim() : "";
+const isRecordedRelease = record !== null && (commit === record?.testedRevision?.commit || (releaseTagCommit !== "" && commit === releaseTagCommit));
+// Which probability model each mode uses in this build (docs/GAMEPLAY_MODEL_V2_2026-11-29.md keeps the current list;
+// keep these lines in step with it when a mode moves).
+const engines = [
+  "calibrated-t20-03: Quick match, Guided first match, custom T20 exhibitions, the six T20 scenario challenges, and new management careers (every T20 fixture, played or computer run).",
+  "synthetic-alpha-01: careers started before the calibrated model, tournaments, tours, auctions, rain-shortened matches, one-day and five-day red-ball matches, and imported-roster matches.",
+  "A saved match or career always continues on the model it started with.",
+];
 const version = `Lord Cricket XXVI playable build
 Repository : https://github.com/SamForbes70/lord-cricket-xxvi
 Commit     : ${commit}${dirty ? " (working tree had uncommitted changes when packaged)" : ""}
-Model      : ${record?.modelStatus ?? "SYNTHETIC_ALPHA"} (not empirically calibrated)
+${isRecordedRelease
+  ? `Model      : ${record?.modelStatus ?? "SYNTHETIC_ALPHA"} (not empirically calibrated)`
+  : `Build      : unreleased build from main${record?.releaseTag ? `, newer than release ${record.releaseTag}` : ""}`}
 Packaged by: node scripts/package-game.mjs
-
-Known limits (from ${recordPath ?? "no release record"})
+${isRecordedRelease ? "" : `
+Match engine by mode (docs/GAMEPLAY_MODEL_V2_2026-11-29.md)
+${list(engines)}
+`}
+Known limits (from ${recordPath ?? "no release record"}${isRecordedRelease || !record ? "" : `, written for release ${record.releaseTag}; some may no longer apply to this newer build`})
 ${list(record?.knownLimits)}
 
 Recovery instructions
 ${list(record?.recoveryInstructions)}
 
-${record?.publicDeploymentAuthorised === true ? `Release ${record.releaseTag}, authorised by the owner on ${record.publicDeploymentAuthorisation?.date}.` : "Public deployment is not authorised by this package."}
+${isRecordedRelease && record?.publicDeploymentAuthorised === true
+  ? `Release ${record.releaseTag}, authorised by the owner on ${record.publicDeploymentAuthorisation?.date}.`
+  : "Public deployment is not authorised by this package."}
 `;
 const readme = `LORD CRICKET XXVI - playable build
 ==================================
