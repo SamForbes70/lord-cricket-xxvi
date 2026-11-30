@@ -1,0 +1,72 @@
+{
+  "roster-t20": {
+    "archiveSha256": "954cd78f1b026414b04fbc329693ac49a3b19f8301fa381ba93920e961590616",
+    "mid": {
+      "revision": 61,
+      "lastEventHash": "12aa2fc5387b37cc203982c8c6188504dae1190f8ba6f0d8f22b823922935fce",
+      "model": "synthetic-alpha-01",
+      "engine": "LC_T20_MATCH_ROSTER_V2"
+    },
+    "final": {
+      "revision": 104,
+      "lastEventHash": "09884b3b0c53873d356787ad13234f8665a5b50a45609b98d0bb3aecf28c07a5",
+      "result": {
+        "kind": "WIN",
+        "winnerTeamId": "team-02",
+        "marginType": "WICKETS",
+        "marginRuns": null,
+        "marginWickets": 6,
+        "completionReason": "TARGET_REACHED"
+      },
+      "innings": [
+        {
+          "battingTeamId": "team-01",
+          "runs": 110,
+          "wickets": 8,
+          "legalBalls": 120
+        },
+        {
+          "battingTeamId": "team-02",
+          "runs": 111,
+          "wickets": 4,
+          "legalBalls": 103
+        }
+      ]
+    }
+  },
+  "roster-odi": {
+    "archiveSha256": "13ba38f89b7f901da612d8896f9436f78ef8361ec0405c95ccb18a21d2f00db8",
+    "mid": {
+      "revision": 81,
+      "lastEventHash": "eb1aba03ca3ec86ba9868ae4e16454b4f2fc63640c5acd7f5010a251ac6a55ad",
+      "model": "synthetic-alpha-01",
+      "engine": "LC_ODI_MATCH_ROSTER_V2"
+    },
+    "final": {
+      "revision": 200,
+      "lastEventHash": "3de54119f19401c59f13f6f01a7d832cb9497fab37eedea4d9e3dba1ee078e65",
+      "result": {
+        "kind": "WIN",
+        "winnerTeamId": "team-01",
+        "marginType": "RUNS",
+        "marginRuns": 124,
+        "marginWickets": null,
+        "completionReason": "CHASE_COMPLETE_SHORT"
+      },
+      "innings": [
+        {
+          "battingTeamId": "team-01",
+          "runs": 268,
+          "wickets": 10,
+          "legalBalls": 295
+        },
+        {
+          "battingTeamId": "team-02",
+          "runs": 144,
+          "wickets": 10,
+          "legalBalls": 177
+        }
+      ]
+    }
+  }
+}
