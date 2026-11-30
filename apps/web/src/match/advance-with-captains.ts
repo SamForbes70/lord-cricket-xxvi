@@ -59,6 +59,12 @@ export type AdvanceReport = {
   consultedBeforeBall: number[];
   /** The revision at which every seat was last asked and had nothing to do, if that is the final revision. */
   settledRevision: number | null;
+  /**
+   * Computer commands the engine refused. A refused command changes nothing, so it is skipped and play goes on; before,
+   * the same refusal stopped every advance and the match could never move again
+   * (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). Each seat is asked again from the next revision.
+   */
+  captainRefusals: { seat: string; revision: number; error: string }[];
 };
 
 /** The seats in the order the page has always asked them: the tactical captain first, then delegated sides. */
@@ -102,7 +108,7 @@ export interface AdvancePort {
    * Executes and durably commits one engine command, exactly as a single request would. `blocked` is true when the
    * engine could not bowl the next ball in the resulting state (the page's `advanceReason` while READY).
    */
-  commit(origin: "AI" | "HUMAN", command: UnplacedCommand): Promise<{ error: string | null; blocked: boolean }>;
+  commit(origin: "AI" | "HUMAN", command: UnplacedCommand): Promise<{ error: string | null; blocked: boolean; refused?: boolean }>;
   /** True once the player has asked this advance to stop. Checked only after the first ball. */
   stopRequested(): boolean;
 }
@@ -125,7 +131,7 @@ export async function advanceWithCaptains(
 ): Promise<AdvanceReport> {
   const report: AdvanceReport = {
     version: ADVANCE_WITH_CAPTAINS_VERSION, scope, stop: "ERROR", balls: 0, commands: 0, captainCommands: 0,
-    seats: seats.map(seatKey), consultedBeforeBall: [], settledRevision: null,
+    seats: seats.map(seatKey), consultedBeforeBall: [], settledRevision: null, captainRefusals: [],
   };
   let blocked = initiallyBlocked;
   const first = port.session();
@@ -141,10 +147,19 @@ export async function advanceWithCaptains(
       if (session.core.phase === "COMPLETE") return { stop: null, session };
       let acted = false;
       for (const seat of seats) {
+        // A seat whose command was refused at this revision has nothing more it can do here.
+        if (report.captainRefusals.some(refusal => refusal.seat === seatKey(seat) && refusal.revision === session.revision)) continue;
         const command = port.propose(session, seat);
         if (!command) continue;
         if (report.commands >= limit) return { stop: "LIMIT", session };
         const result = await port.commit("AI", unplace(command));
+        if (result.error && result.refused) {
+          // Nothing was committed: skip it and ask the next seat (no command or revision is used up).
+          report.captainRefusals.push({ seat: seatKey(seat), revision: session.revision, error: result.error });
+          current = session;
+          acted = true;
+          break;
+        }
         report.commands += 1;
         report.captainCommands += 1;
         if (result.error) return { stop: "ERROR", session };

@@ -32,6 +32,18 @@ export function tournamentMatchIdentity(runId: string, matchNumber: number): { g
   return { gameId: `tour-${runId}-m${matchNumber}`.slice(0, 128), matchId: `tour-m${matchNumber}` };
 }
 
+/**
+ * Rollout step 5 (ADR 038): the gameplay model a tournament run records (`tournamentRunGameplayModel`), or null for a
+ * synthetic-alpha-01 run (V1, and every one-day run).
+ */
+export type TournamentModel = { modelId: string; modelHash: string } | null;
+
+/** True when a session is on the run's model: null means synthetic-alpha-01. */
+export function sessionOnTournamentModel(session: { setup: { versions: { model: string; modelHash: string } } }, model: TournamentModel): boolean {
+  const v = session.setup.versions;
+  return model === null ? v.model === "synthetic-alpha-01" : v.model === model.modelId && v.modelHash === model.modelHash;
+}
+
 /** True when a tied match at this stage must be settled by super overs. */
 export function isKnockoutStage(stage: TournamentFixture["stage"]): boolean {
   return stage === "SEMI_FINAL" || stage === "FINAL";
@@ -49,6 +61,8 @@ export function tournamentResultFromSession(input: {
   session: T20Session | ODISession;
   superOverWinnerTeamId: string | null;
   teamName: (teamId: string) => string;
+  /** The run's model (absent or null: synthetic-alpha-01). A match on any other model is refused. */
+  model?: TournamentModel;
 }): TournamentResult {
   const { fixture, session } = input;
   const identity = tournamentMatchIdentity(input.runId, fixture.matchNumber);
@@ -63,6 +77,7 @@ export function tournamentResultFromSession(input: {
     session.setup.ground.groundId !== fixture.groundId
   )
     throw new Error("TOURNAMENT_MATCH_MISMATCH");
+  if (!sessionOnTournamentModel(session, input.model ?? null)) throw new Error("TOURNAMENT_MATCH_MODEL_MISMATCH");
   if (session.core.phase !== "COMPLETE" || !session.core.result) throw new Error("TOURNAMENT_MATCH_NOT_COMPLETE");
   const result = session.core.result;
   if (result.kind !== "WIN" && result.kind !== "TIE") throw new Error("TOURNAMENT_RESULT_UNSUPPORTED");
@@ -102,7 +117,10 @@ export function tournamentResultFromSession(input: {
   };
 }
 
-/** Simulates one fixture with both captains on the fixture autopilot (and super overs for a tied knockout match). */
+/**
+ * Simulates one fixture with both captains on the fixture autopilot (and super overs for a tied knockout match). A run
+ * on a gameplay model (`model`, T20 only) plays the match, and any super overs, on that model.
+ */
 export function playTournamentFixture(input: {
   competition: Competition;
   fixture: TournamentFixture;
@@ -111,13 +129,16 @@ export function playTournamentFixture(input: {
   worldBytes: Uint8Array;
   worldManifest: unknown;
   teamName: (teamId: string) => string;
+  model?: TournamentModel;
 }): TournamentResult {
   const { competition, fixture } = input;
+  const model = input.model ?? null;
+  if (model && competition.format !== "T20") throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
   const seed = fixtureSeed(input.runSeed, fixture.fixtureId);
   const identity = () => tournamentMatchIdentity(input.runId, fixture.matchNumber);
   const ctl =
     competition.format === "T20"
-      ? createMatchController(input.worldBytes, input.worldManifest, () => seed, identity)
+      ? createMatchController(input.worldBytes, input.worldManifest, () => seed, identity, model ? { tournamentModel: model } : {})
       : createODIMatchController(input.worldBytes, input.worldManifest, () => seed, identity);
   const catalog = ctl.currentResponse("ui-0").catalog;
   if (!catalog) throw new Error("TOURNAMENT_CATALOGUE_UNAVAILABLE");
@@ -149,5 +170,5 @@ export function playTournamentFixture(input: {
     while (state.phase !== "COMPLETE") state = executeSuperOverCommand(session, state, superOverAutopilotCommand(session, state)!);
     superOverWinnerTeamId = state.winnerTeamId;
   }
-  return tournamentResultFromSession({ ...input, session, superOverWinnerTeamId });
+  return tournamentResultFromSession({ ...input, session, superOverWinnerTeamId, model });
 }

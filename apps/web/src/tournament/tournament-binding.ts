@@ -1,7 +1,7 @@
-import type { Competition, TournamentRun } from "@lcxxvi/contracts";
+import { tournamentRunGameplayModel, type AnyTournamentRun, type Competition } from "@lcxxvi/contracts";
 import { viewTournament } from "@lcxxvi/projections";
 import type { TournamentBinding } from "../match/protocol.js";
-import { fixtureSeed, tournamentMatchIdentity } from "./runner.js";
+import { fixtureSeed, sessionOnTournamentModel, tournamentMatchIdentity } from "./runner.js";
 
 /** The parts of a match session's setup that fix which tournament fixture it is. */
 export type TournamentMatchSetup = {
@@ -11,19 +11,23 @@ export type TournamentMatchSetup = {
   seed: string;
   teamIds: readonly string[];
   groundId: string;
+  /** The model the match's setup records; absent means synthetic-alpha-01. It must be the run's (ADR 038). */
+  modelId?: string;
+  modelHash?: string;
 };
 
 /**
  * Finds the stored tournament run and fixture a match belongs to, from stored data only: each run's competition is
  * expanded into its fixtures (the same derivation the Tournaments screen uses), and the match must carry exactly that
- * fixture's game id, match id, seed, teams (home first) and ground. The game id string is never parsed.
+ * fixture's game id, match id, seed, teams (home first) and ground, and be on the run's model (rollout step 5). The game id
+ * string is never parsed.
  *
  * `auctionPlayerTeamId` is the team the player bid for in the run's stored auction, or null (no auction, or the
  * computer bid for every team). It is reported as the player's team only when it is one of the fixture's two teams.
  */
 export function findTournamentBinding(
   setup: TournamentMatchSetup,
-  runs: readonly TournamentRun[],
+  runs: readonly AnyTournamentRun[],
   competitionFor: (competitionId: string) => Competition | null,
   auctionPlayerTeamId: (runId: string) => string | null,
 ): TournamentBinding | null {
@@ -45,7 +49,8 @@ export function findTournamentBinding(
         fixtureSeed(run.seed, fixture.fixtureId) !== setup.seed ||
         setup.teamIds[0] !== fixture.homeTeamId ||
         setup.teamIds[1] !== fixture.awayTeamId ||
-        setup.groundId !== fixture.groundId
+        setup.groundId !== fixture.groundId ||
+        !sessionOnTournamentModel({ setup: { versions: { model: setup.modelId ?? "synthetic-alpha-01", modelHash: setup.modelHash ?? "" } } }, tournamentRunGameplayModel(run))
       )
         continue;
       const teamIds: [string, string] = [fixture.homeTeamId, fixture.awayTeamId];
