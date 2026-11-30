@@ -13,7 +13,7 @@ import {
   type RosterT20Session,
   type T20Session,
 } from "@lcxxvi/simulation";
-import { fixtureSeed, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
+import { fixtureSeed, tournamentMatchIdentity, tournamentResultFromSession, type TournamentModel } from "./runner.js";
 
 /**
  * Stage 15 sides that are not one of the world's eight clubs (owner decisions A1a and A2a, 18 November 2026).
@@ -147,7 +147,10 @@ export function generatedRunRoster(world: WorldPack, input: { tour: UserTour } |
   return { squads, pack: generatedRosterPack(world, `auction-${input.runId}`, squads) };
 }
 
-/** Simulates one fixture between generated squads, both captains on the fixture autopilot. */
+/**
+ * Simulates one fixture between generated squads, both captains on the fixture autopilot. A run on a gameplay model
+ * (`model`, T20 only; rollout step 5, ADR 038) plays an LC_T20_ROSTER_SETUP_V3 match on that model.
+ */
 export function playGeneratedFixture(input: {
   world: WorldPack;
   pack: StagedRosterPack;
@@ -157,8 +160,11 @@ export function playGeneratedFixture(input: {
   runId: string;
   runSeed: string;
   teamName: (teamId: string) => string;
+  model?: TournamentModel;
 }): TournamentResult {
   const { fixture, competition } = input;
+  const model = input.model ?? null;
+  if (model && competition.format !== "T20") throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
   const identity = tournamentMatchIdentity(input.runId, fixture.matchNumber);
   const request = {
     gameId: identity.gameId,
@@ -169,7 +175,7 @@ export function playGeneratedFixture(input: {
   };
   let session: T20Session | ODISession;
   if (competition.format === "T20") {
-    let s: RosterT20Session = createRosterT20Session(input.pack, request);
+    let s: RosterT20Session = createRosterT20Session(input.pack, request, model);
     while (s.core.phase !== "COMPLETE") s = executeRosterT20Command(s, fixtureAutopilotStep(s as unknown as T20Session)).session;
     session = s as unknown as T20Session;
   } else {
@@ -179,5 +185,5 @@ export function playGeneratedFixture(input: {
   }
   // No super over between generated squads: a tied league match is a tie, and a tied knockout match goes to the
   // higher-placed side (knockoutWinner).
-  return tournamentResultFromSession({ competition, fixture, runId: input.runId, runSeed: input.runSeed, session, superOverWinnerTeamId: null, teamName: input.teamName });
+  return tournamentResultFromSession({ competition, fixture, runId: input.runId, runSeed: input.runSeed, session, superOverWinnerTeamId: null, teamName: input.teamName, model });
 }

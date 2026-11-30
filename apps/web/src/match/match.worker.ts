@@ -49,7 +49,8 @@ import { emptyScenarioLedger, evaluateScenarioResult, recordScenarioFinish, reco
 import type { ScenarioRecordLedger } from "@lcxxvi/contracts";
 import { scenarioResultOf, startScenarioOnController } from "./scenario-runtime.js";
 import { applySuperOverAction, loadSuperOverState, superOverEligible, superOverView, type SuperOverStore } from "./super-over-runtime.js";
-import { fixtureSeed, tournamentMatchIdentity } from "../tournament/runner.js";
+import { fixtureSeed, sessionOnTournamentModel, tournamentMatchIdentity, type TournamentModel } from "../tournament/runner.js";
+import { checkedTournamentModel } from "../tournament/simulate-next.js";
 import { findTournamentBinding } from "../tournament/tournament-binding.js";
 import { tourCompetition } from "../tournament/generated-roster.js";
 import { verifySuperOverRecord } from "@lcxxvi/simulation";
@@ -307,6 +308,7 @@ async function tournamentStatus(): Promise<TournamentBinding | null> {
   if (!session) return null;
   const setup = session.setup as unknown as {
     format: string; gameId: unknown; matchId: unknown; seed: unknown; teams: readonly { teamId: string }[]; ground: { groundId: string };
+    versions?: { model?: string; modelHash?: string };
   };
   const gameId = String(setup.gameId);
   if (!bindableSave(gameId)) return null;
@@ -327,6 +329,7 @@ async function tournamentStatus(): Promise<TournamentBinding | null> {
           seed: String(setup.seed),
           teamIds: setup.teams.map((team) => team.teamId),
           groundId: setup.ground.groundId,
+          ...(setup.versions?.model !== undefined ? { modelId: setup.versions.model, modelHash: setup.versions.modelHash ?? "" } : {}),
         },
         runs,
         (competitionId) => {
@@ -984,10 +987,22 @@ async function startTournamentMatch(request: Extract<Request, { type: "TOURNAMEN
     return decorate(controller.currentResponse(request.requestId, "A generated-squad tournament match needs both its roster and its teams."));
   const roster = request.rosterPack ?? null;
   const sameRoster = () => canonicalJson(activeRosterPack) === canonicalJson(roster);
+  // Rollout step 5 (ADR 038): a run on a gameplay model plays its fixture on it; a saved match on another model is refused.
+  let model: TournamentModel;
+  try {
+    model = checkedTournamentModel(request.model, request.format);
+  } catch {
+    return decorate(controller.currentResponse(request.requestId, "This tournament's match engine is not available in this build."));
+  }
+  const sameModel = () => {
+    const resumed = controller.snapshot() as Readonly<AnySession> | null;
+    return resumed !== null && sessionOnTournamentModel(resumed as unknown as { setup: { versions: { model: string; modelHash: string } } }, model);
+  };
   const identity = tournamentMatchIdentity(request.runId, request.fixture.matchNumber);
   const saveId = `auto:${identity.gameId}`;
   if (activeSaveId === saveId && active) {
     if (!sameRoster()) return decorate(controller.currentResponse(request.requestId, "The saved match belongs to a different roster."));
+    if (!sameModel()) return decorate(controller.currentResponse(request.requestId, "The saved match is on a different match engine."));
     return decorate(controller.currentResponse(request.requestId));
   }
   if ((await repository.list()).some((save) => save.saveId === saveId)) {
@@ -1000,13 +1015,14 @@ async function startTournamentMatch(request: Extract<Request, { type: "TOURNAMEN
       return decorate(controller.currentResponse(request.requestId, error instanceof Error ? error.message : "The tournament match could not be resumed."));
     }
     if (!sameRoster()) return decorate(controller.currentResponse(request.requestId, "The saved match belongs to a different roster."));
+    if (!sameModel()) return decorate(controller.currentResponse(request.requestId, "The saved match is on a different match engine."));
     return decorate(controller.currentResponse(request.requestId));
   }
   const seed = fixtureSeed(request.runSeed, request.fixture.fixtureId);
   const fixed = () => seed;
   const ids = () => identity;
   const candidate: MatchController =
-    request.format === "ODI" ? createODIMatchController(worldBytes, manifest, fixed, ids) : createMatchController(worldBytes, manifest, fixed, ids);
+    request.format === "ODI" ? createODIMatchController(worldBytes, manifest, fixed, ids) : createMatchController(worldBytes, manifest, fixed, ids, model ? { tournamentModel: model } : {});
   let selections: Extract<Request, { type: "START" }>["selections"];
   if (request.selections) {
     selections = request.selections;

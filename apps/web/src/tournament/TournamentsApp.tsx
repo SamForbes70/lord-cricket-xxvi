@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { canonicalJson, TOURNAMENT_RUN_SCHEMA_ID, type Competition, type TournamentFixture, type TournamentResult, type TournamentRun, type TournamentStage, type UserCompetition, type UserTour, UserTourSchema, TOURNAMENT_AUCTION_SCHEMA_ID, type TournamentAuctionRecord, type WorldPack, type StagedRosterPack } from "@lcxxvi/contracts";
+import { canonicalJson, TOURNAMENT_RUN_SCHEMA_ID, TOURNAMENT_RUN_V2_SCHEMA_ID, tournamentRunGameplayModel, type AnyTournamentRun, type Competition, type TournamentFixture, type TournamentResult, type TournamentStage, type UserCompetition, type UserTour, UserTourSchema, TOURNAMENT_AUCTION_SCHEMA_ID, type TournamentAuctionRecord, type WorldPack, type StagedRosterPack } from "@lcxxvi/contracts";
 import { TOURNAMENT_PACK, competitionById } from "@lcxxvi/data";
 import { viewTournament } from "@lcxxvi/projections";
 import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
-import { rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
-import { isKnockoutStage, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
-import type { TournamentWorkerRequest, TournamentWorkerResponse } from "./tournament.worker.js";
+import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { isKnockoutStage, sessionOnTournamentModel, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
+import type { TournamentWorkerRequest, TournamentWorkerResponse } from "./simulate-next.js";
+import { matchEngineLabel } from "../match/model-label.js";
 import { buildUserCompetition, parseUserCompetitionPack, userCompetitionPackText, type StructureChoice, type UserCompetitionDraft } from "./user-competitions.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { CricketerFigure } from "../world/CricketerFigure.js";
@@ -49,7 +50,26 @@ export type TournamentLaunch = {
   fixture: TournamentFixture;
   playerTeamId: string;
   roster?: { pack: StagedRosterPack; selections: ReturnType<typeof generatedSelections> };
+  /** Rollout step 5 (ADR 038): the run's gameplay model (a V2 run); absent for a synthetic-alpha-01 run. */
+  model?: { modelId: string; modelHash: string };
 };
+
+/**
+ * A new run (rollout step 5, ADR 038): a T20 run is V2 on the gameplay model, so every one of its matches, played or
+ * simulated, is on it; a one-day run is V1 on synthetic-alpha-01 (there is no calibrated one-day model).
+ */
+async function newRun(competition: Competition): Promise<AnyTournamentRun> {
+  const base = {
+    runId: `run-${randomToken()}`,
+    competitionId: competition.competitionId,
+    competitionSha256: await sha256Text(canonicalJson(competition)),
+    seed: `tour-${randomToken()}`,
+    results: [],
+  };
+  return competition.format === "T20"
+    ? { schemaId: TOURNAMENT_RUN_V2_SCHEMA_ID, ...base, modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH }
+    : { schemaId: TOURNAMENT_RUN_SCHEMA_ID, ...base };
+}
 
 /** The player's team in a run: a per-browser preference, not part of the stored run. */
 const teamKey = (runId: string) => `lcxxvi-tournament-team:${runId}`;
@@ -63,7 +83,7 @@ export function readPlayerTeam(runId: string): string | null {
 
 /** Plays one fixture in the background worker (owner decision 11a). */
 let workerSerial = 0;
-function simulateInWorker(worker: Worker, run: TournamentRun, competition: Competition, tour: UserTour | null, squads: GeneratedSquad[] | null): Promise<TournamentResult> {
+function simulateInWorker(worker: Worker, run: AnyTournamentRun, competition: Competition, tour: UserTour | null, squads: GeneratedSquad[] | null): Promise<TournamentResult> {
   const id = ++workerSerial;
   return new Promise((resolve, reject) => {
     const onMessage = (event: MessageEvent<TournamentWorkerResponse>) => {
@@ -73,7 +93,8 @@ function simulateInWorker(worker: Worker, run: TournamentRun, competition: Compe
       else reject(new Error(event.data.error ?? "The match could not be played."));
     };
     worker.addEventListener("message", onMessage);
-    const request: TournamentWorkerRequest = { id, competition, ...(tour ? { tour } : {}), ...(squads ? { squads } : {}), runId: run.runId, runSeed: run.seed, results: run.results };
+    const model = tournamentRunGameplayModel(run);
+    const request: TournamentWorkerRequest = { id, competition, ...(tour ? { tour } : {}), ...(squads ? { squads } : {}), runId: run.runId, runSeed: run.seed, results: run.results, ...(model ? { model } : {}) };
     worker.postMessage(request);
   });
 }
@@ -105,7 +126,7 @@ function randomToken(): string {
 
 export function TournamentsApp() {
   const repository = useRef(new IndexedDbSaveRepository());
-  const [runs, setRuns] = useState<TournamentRun[] | null>(null);
+  const [runs, setRuns] = useState<AnyTournamentRun[] | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -120,7 +141,7 @@ export function TournamentsApp() {
   const [auctions, setAuctions] = useState<Record<string, TournamentAuctionRecord>>({});
   const [auction, setAuction] = useState<{ competition: Competition; state: AuctionState } | null>(null);
   /** An auctioned run's squads, found by running its stored auction again; refused if they no longer match. */
-  const squadsFor = (run: TournamentRun, competition: Competition): GeneratedSquad[] | null => {
+  const squadsFor = (run: AnyTournamentRun, competition: Competition): GeneratedSquad[] | null => {
     const record = auctions[run.runId];
     if (!record) return null;
     const state = replayAuction(fullWorld, competition, record.seed, record.playerTeamId, record.decisions);
@@ -136,7 +157,7 @@ export function TournamentsApp() {
     return competitionById(competitionId) ?? userCompetitions.find((c) => c.competitionId === competitionId) ?? (tour ? tourCompetition(tour) : null);
   };
   /** The generated roster a tour or auctioned run plays with, or null for a run between the world's own clubs. */
-  const generatedRosterFor = (run: TournamentRun): { pack: StagedRosterPack; squads: GeneratedSquad[] } | null => {
+  const generatedRosterFor = (run: AnyTournamentRun): { pack: StagedRosterPack; squads: GeneratedSquad[] } | null => {
     const tour = tourFor(run.competitionId);
     if (tour) return generatedRunRoster(fullWorld, { tour });
     const competition = findCompetition(run.competitionId);
@@ -182,14 +203,7 @@ export function TournamentsApp() {
     setBusy(true);
     setProblem(null);
     try {
-      const run: TournamentRun = {
-        schemaId: TOURNAMENT_RUN_SCHEMA_ID,
-        runId: `run-${randomToken()}`,
-        competitionId: competition.competitionId,
-        competitionSha256: await sha256Text(canonicalJson(competition)),
-        seed: `tour-${randomToken()}`,
-        results: [],
-      };
+      const run = await newRun(competition);
       await repository.current.saveTournamentRun(run, 0);
       const team = chosenTeam[competition.competitionId];
       if (team) {
@@ -237,14 +251,7 @@ export function TournamentsApp() {
     setProblem(null);
     try {
       const { competition, state } = auction;
-      const run: TournamentRun = {
-        schemaId: TOURNAMENT_RUN_SCHEMA_ID,
-        runId: `run-${randomToken()}`,
-        competitionId: competition.competitionId,
-        competitionSha256: await sha256Text(canonicalJson(competition)),
-        seed: `tour-${randomToken()}`,
-        results: [],
-      };
+      const run = await newRun(competition);
       await repository.current.addAuctionedTournamentRun(
         {
           schemaId: TOURNAMENT_AUCTION_SCHEMA_ID,
@@ -267,7 +274,7 @@ export function TournamentsApp() {
     }
   }
 
-  async function store(current: TournamentRun, result: TournamentResult): Promise<TournamentRun> {
+  async function store(current: AnyTournamentRun, result: TournamentResult): Promise<AnyTournamentRun> {
     const next = { ...current, results: [...current.results, result] };
     await repository.current.saveTournamentRun(next, current.results.length);
     setRuns((all) => (all ?? []).map((r) => (r.runId === next.runId ? next : r)));
@@ -278,7 +285,7 @@ export function TournamentsApp() {
    * Simulates the next fixture, or every remaining one, in the background worker. It stops before a fixture the player
    * has chosen to play, unless `includePlayer` is set for that one match.
    */
-  async function play(run: TournamentRun, all: boolean, includePlayer = false) {
+  async function play(run: AnyTournamentRun, all: boolean, includePlayer = false) {
     const competition = findCompetition(run.competitionId);
     if (!competition || !worker.current) return;
     setBusy(true);
@@ -309,7 +316,7 @@ export function TournamentsApp() {
   }
 
   /** Hands the player's fixture to the match screen. */
-  function playYourself(run: TournamentRun, fixture: TournamentFixture) {
+  function playYourself(run: AnyTournamentRun, fixture: TournamentFixture) {
     const competition = findCompetition(run.competitionId);
     const team = playerTeams[run.runId];
     if (!competition || !team) return;
@@ -321,7 +328,8 @@ export function TournamentsApp() {
       setProblem(error instanceof Error ? error.message : "This tournament's squads could not be rebuilt.");
       return;
     }
-    const launch: TournamentLaunch = { format: competition.format, runId: run.runId, runSeed: run.seed, fixture, playerTeamId: team, ...(roster ? { roster } : {}) };
+    const model = tournamentRunGameplayModel(run);
+    const launch: TournamentLaunch = { format: competition.format, runId: run.runId, runSeed: run.seed, fixture, playerTeamId: team, ...(roster ? { roster } : {}), ...(model ? { model } : {}) };
     try {
       sessionStorage.setItem(TOURNAMENT_LAUNCH_KEY, JSON.stringify(launch));
     } catch {
@@ -336,7 +344,7 @@ export function TournamentsApp() {
    * events), checked against the fixture's seed, ids, teams and ground, and, for a tied knockout match, its super overs
    * are replayed.
    */
-  async function recordPlayed(run: TournamentRun, fixture: TournamentFixture): Promise<string | null> {
+  async function recordPlayed(run: AnyTournamentRun, fixture: TournamentFixture): Promise<string | null> {
     const competition = findCompetition(run.competitionId);
     if (!competition) return null;
     const { gameId } = tournamentMatchIdentity(run.runId, fixture.matchNumber);
@@ -355,6 +363,8 @@ export function TournamentsApp() {
       if (loaded.rosterPack) return "Your saved match was played with different squads, so it cannot be recorded.";
       session = competition.format === "T20" ? rehydrateT20Session(loaded.session, worldBytes, worldManifest) : rehydrateODISession(loaded.session, worldBytes, worldManifest);
     }
+    const model = tournamentRunGameplayModel(run);
+    if (!sessionOnTournamentModel(session, model)) return "Your saved match was played on a different match engine, so it cannot be recorded.";
     if (session.core.phase !== "COMPLETE") return "Your match is not finished yet.";
     let superOverWinnerTeamId: string | null = null;
     // No super over between generated squads: a tied knockout goes to the higher-placed side.
@@ -364,7 +374,7 @@ export function TournamentsApp() {
       if (!state || state.phase !== "COMPLETE") return "Your match is tied. Play the super over on the match screen, then come back.";
       superOverWinnerTeamId = state.winnerTeamId;
     }
-    const result = tournamentResultFromSession({ competition, fixture, runId: run.runId, runSeed: run.seed, session, superOverWinnerTeamId, teamName });
+    const result = tournamentResultFromSession({ competition, fixture, runId: run.runId, runSeed: run.seed, session, superOverWinnerTeamId, teamName, model });
     await store(run, result);
     return null;
   }
@@ -521,6 +531,10 @@ export function TournamentsApp() {
             captains are automatic. A tied semi-final or final goes to a super over. Results stay here and never touch a
             career.
           </p>
+          <p data-testid="tournament-engines">
+            A new T20 tournament, tour or auction plays every match on {matchEngineLabel(GAMEPLAY_T20_MODEL_ID)}; a one-day
+            tournament uses {matchEngineLabel("synthetic-alpha-01")}. A tournament already started keeps its engine.
+          </p>
           <ol className="career-stories" aria-label="Tournaments">
             {[...TOURNAMENT_PACK.competitions, ...userCompetitions, ...tours.map(tourCompetition)].map((c) => {
               const tour = tourFor(c.competitionId);
@@ -612,7 +626,7 @@ export function TournamentsApp() {
 }
 
 function TournamentRunView(props: {
-  run: TournamentRun;
+  run: AnyTournamentRun;
   competition: Competition;
   busy: boolean;
   playerTeamId: string | null;
@@ -631,6 +645,7 @@ function TournamentRunView(props: {
   return (
     <section aria-labelledby="tournament-run-heading" data-testid="tournament-run">
       <h2 id="tournament-run-heading">{competition.title}</h2>
+      <p data-testid="tournament-engine">Match engine: {matchEngineLabel(tournamentRunGameplayModel(run)?.modelId ?? "synthetic-alpha-01")}. Every match of this tournament uses it.</p>
       {props.auctioned && <p>Squads were rebuilt by auction before this tournament. You can play your team's matches or simulate them; a tied knockout match goes to the higher-placed side.</p>}
       <div className="action-row">
         <button type="button" onClick={props.onBack} disabled={busy}>
