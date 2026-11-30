@@ -228,7 +228,7 @@ Part D of the 24 November protocol (free time, the voluntary replay measure) is 
 8. "If this were on your computer at home, would you play another match? Why or why not?" (compare with what they did in free time)
 9. Then hand over the SUS form (section 10).
 
-Optional, if the owner wants a validated enjoyment measure: the seven-item interest and enjoyment subscale of the Intrinsic Motivation Inventory (section 10) in place of question 7. Do not use both in the same round, and do not change instrument mid-round.
+Owner decision, 30 November 2026: the round uses the single 1 to 5 enjoyment item (question 7) for every session. The Intrinsic Motivation Inventory subscale (section 10) is not used in this round; do not change instrument mid-round.
 
 ## 7. Strand 2: listening test
 
@@ -320,7 +320,7 @@ Only standard instruments or simple, plainly labelled questions are used. No sta
 | --- | --- | --- | --- |
 | **System Usability Scale (SUS)**, ten items, 1 to 5 agreement | 1A, 1C, core session; optional in strand 3 | Brooke, J. (1996). SUS: a "quick and dirty" usability scale. In P. W. Jordan, B. Thomas, B. A. Weerdmeester and I. L. McClelland (eds), *Usability Evaluation in Industry*, pp. 189 to 194. London: Taylor and Francis. Interpretation: Bangor, A., Kortum, P. T. and Miller, J. T. (2008). An empirical evaluation of the System Usability Scale. *International Journal of Human-Computer Interaction*, 24(6), 574 to 594, doi:10.1080/10447310802205776 | Score each form the standard way (odd items: response minus 1; even items: 5 minus response; sum times 2.5, giving 0 to 100). Report every participant's score. No pass mark is set, because a mean of five scores cannot support one; compare rounds only with the same tasks |
 | **Single enjoyment item**, 1 to 5, with "why" | 1A, 1C, core session | Not a validated instrument; kept from the 24 November protocol for continuity | Every score with its reason; never an average over fewer than ten people |
-| **Intrinsic Motivation Inventory, interest and enjoyment subscale** (optional replacement for the single item) | 1A, 1C | Ryan, R. M. (1982). Control and information in the intrapersonal sphere: an extension of cognitive evaluation theory. *Journal of Personality and Social Psychology*, 43(3), 450 to 461. McAuley, E., Duncan, T. and Tammen, V. V. (1989). Psychometric properties of the Intrinsic Motivation Inventory in a competitive sport setting: a confirmatory factor analysis. *Research Quarterly for Exercise and Sport*, 60(1), 48 to 58, doi:10.1080/02701367.1989.10607413 | Copy the item wording from the published scale, record which version, adapt only "this activity" to "this game", and report each person's subscale score |
+| **Intrinsic Motivation Inventory, interest and enjoyment subscale** (not used in this round: owner chose the single item on 30 November 2026) | 1A, 1C | Ryan, R. M. (1982). Control and information in the intrapersonal sphere: an extension of cognitive evaluation theory. *Journal of Personality and Social Psychology*, 43(3), 450 to 461. McAuley, E., Duncan, T. and Tammen, V. V. (1989). Psychometric properties of the Intrinsic Motivation Inventory in a competitive sport setting: a confirmatory factor analysis. *Research Quarterly for Exercise and Sport*, 60(1), 48 to 58, doi:10.1080/02701367.1989.10607413 | Copy the item wording from the published scale, record which version, adapt only "this activity" to "this game", and report each person's subscale score |
 | Aggression statements, difficulty ratings, listening ratings | 1B, 1D, strand 2 | Simple questions written for this plan, **not validated** | Counts per answer, with quotations |
 
 SUS uses "system" in its items; replacing it with "game" is a common adaptation. Record that the adapted wording was used. The items are in [playtests/TEMPLATES.md](playtests/TEMPLATES.md).
@@ -394,7 +394,7 @@ After:
 2. **How remote testers get the zip:** share the CI artifact yourself, or publish a pre-release (a public deployment, which is your decision).
 3. **A testing Windows account** on the laptop, and the most modest laptop you can borrow.
 4. **People:** three for the afternoon; five to eight for the full playtest round; three to five for listening; at least one regular screen-reader user if you can find one, and whether you are content to run strand 3 with sighted testers only if you cannot.
-5. **Whether to use the single enjoyment item or the IMI subscale** for the whole round.
+5. **Enjoyment measure: decided.** The owner chose the single 1 to 5 enjoyment item for the whole round (30 November 2026).
 6. **Whether any session may be recorded at all**, and where such recordings would be kept outside the repository.
 7. **Whether a second observer** is available for at least one session.
 8. **A Mac** with VoiceOver, if VoiceOver is to be covered; otherwise strand 3 is Windows and NVDA only, and the record says so.
