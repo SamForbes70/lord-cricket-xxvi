@@ -1,8 +1,8 @@
 {
-  "id": "LC_T20_INVENTORY_REFRESH_2026_11_30_ROLLOUT5_TOURNAMENTS",
+  "id": "LC_T20_INVENTORY_REFRESH_2026_11_30_ROLLOUT5_RAIN",
   "sourceArchiveSha256": "34e5ed0708672ad9fd5ac4b4a85e00afdad94457d673aaa0686cdb3e5c856301",
-  "historicalCommit": "18b1fbc8e2e7589056a5e638fa020c8acc0f3428",
-  "inheritedSchemaCount": 431,
+  "historicalCommit": "42b5c8553e71e73ab759e26e2c15c3b405389739",
+  "inheritedSchemaCount": 433,
   "artifactHashes": {
     "package-lock.json": "f77a86c0a091cf79cf41003eb24361814615d85bc0a0edbcd702fab3996d2ba7",
     "packages/contracts/schemas/AcademyTrainingFocusSchema.json": "3781bcfcd2b9a54d531d892b67bd692df0698bf21c4ba7211a378096cb70ea2e",
@@ -12,6 +12,7 @@
     "packages/contracts/schemas/ActivePersistentSeasonStateV2Schema.json": "a064a286e809b56f40035488820c849d912bdb7919a2f36a24accad61bcab2da",
     "packages/contracts/schemas/AdministrativeEventSchema.json": "fe2e628fe5dff56a2fb56c626071fb3db46285496f470dbe1e9cde673f49e9b2",
     "packages/contracts/schemas/AnyActivePersistentSeasonStateSchema.json": "ab8cabdc47e3afe59e14b939043a6440b7a073fcddad103bdc03f4883af805c7",
+    "packages/contracts/schemas/AnyExhibitionRulesRecordSchema.json": "f8937630da6e88c5aff20d93e9422cf8471b9d17d1b482162b2b1bce734cd4c9",
     "packages/contracts/schemas/AnyLifecycleSeasonStateCoreSchema.json": "ffc17caa122693f5b3c3f9ff8412f58d730950ed280ca558949de2ee0990003e",
     "packages/contracts/schemas/AnyLifecycleSeasonStateSchema.json": "c4233b9abe9e880a89993f62449f705d8cc6dc9dea5036bd94f6e232813e9a6c",
     "packages/contracts/schemas/AnyPlayerLifecycleStateCoreSchema.json": "975ffe076fef5077ae39fb4e24dfff5a942955d95c49ae2c91958b4ee541dd01",
@@ -124,6 +125,7 @@
     "packages/contracts/schemas/ExhibitionRulesRecordSchema.json": "d9d6bd7cadd1e51cacbf9d735944f363bb410c94f06057174952e652d25a285e",
     "packages/contracts/schemas/ExtraRulesCommandSchema.json": "dad2b282f1c2628848af7a79fcaad0387b2ec051eae094d980d7a04c0889abd8",
     "packages/contracts/schemas/ExtraRulesRecordSchema.json": "5b5a6cbd4845a2f4c0f24decc11ae291b06ecdf612d862c70b22edc37d82e6c3",
+    "packages/contracts/schemas/ExtraRulesRecordV2Schema.json": "27d0edf00bb58a27a5705a9d34d4b48be212ea82b7a7cfcd253a718f347d76c4",
     "packages/contracts/schemas/ExtrasSchema.json": "e0b4e363bf6e9745eb5506cd4c6f50160735f4974538fc36be6ec941903605e0",
     "packages/contracts/schemas/FictionalPlayerLifecycleModelSchema.json": "56046090293ae7e74f2c729e55411b5eed41e585098e226447e7641ac9f7fc03",
     "packages/contracts/schemas/FictionalSquadEconomyModelSchema.json": "b38cc7817c42a2b056bff23d00c0e39448831d05a5e15ca7681ff326f93a3961",
