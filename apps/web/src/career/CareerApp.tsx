@@ -55,6 +55,7 @@ import { handOverCareerIntro, takeInspectPlayer } from "../match/career-intro-ha
 import { NoValue } from "../NoValue.js";
 import { AWARD_NOTICE_TEXT, careerPhaseLabel } from "../display-labels.js";
 import { ModeMasthead } from "../ModeMasthead.js";
+import { CareerBootStatus, resetCareerBootClock, type CareerBootPhase } from "./CareerBootStatus.js";
 
 const OWNER_KEY = "lcxxvi-career-writer-owner";
 const LAUNCH_KEY = "lcxxvi-career-match-launch";
@@ -161,7 +162,41 @@ const CLUB_PLACES: readonly { id: string; label: string; screens: readonly Scree
 ];
 const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", STATISTICS: "Statistics", CAREER: "Stories" };
 
-export function CareerApp({ inspectionOnly = false, openSettings = false }: { inspectionOnly?: boolean; openSettings?: boolean } = {}) {
+type CareerAppProps = { inspectionOnly?: boolean; openSettings?: boolean };
+
+/** Set once this page's storage has answered, so a later visit to the career screen does not wait again. */
+let storageAnswered = false;
+
+/**
+ * Opens this browser's saved game storage before the career screens draw (docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md).
+ * The screens read their settings from local storage while they draw, and in Firefox that read stops the whole page
+ * for as long as the browser holds its storage, with nothing on screen. Waiting here first, on IndexedDB, which does
+ * not stop the page, keeps the loading screen drawn and saying what it is waiting for.
+ */
+export function CareerApp(props: CareerAppProps = {}) {
+  const [ready, setReady] = useState(storageAnswered);
+  useEffect(() => {
+    if (ready) return undefined;
+    let alive = true;
+    void service
+      .openStorage()
+      .catch(() => {
+        /* the career's own start-up reports a storage failure */
+      })
+      .finally(() => {
+        storageAnswered = true;
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+  useEffect(() => resetCareerBootClock, []);
+  if (!ready) return <CareerBootStatus phase="STORAGE" />;
+  return <CareerAppScreens {...props} />;
+}
+
+function CareerAppScreens({ inspectionOnly = false, openSettings = false }: CareerAppProps) {
   const [, redraw] = useState(0);
   // CP12 (CD-046): the title screen's Settings link (`#settings`) opens the Settings screen of the active career.
   const [screen, setScreen] = useState<Screen>(openSettings ? "SETTINGS" : "HOME");
@@ -229,6 +264,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
   }
   const [copyName, setCopyName] = useState("");
   const [busy, setBusy] = useState(true);
+  const [bootPhase, setBootPhase] = useState<CareerBootPhase>("CAREER");
   const [uiError, setUiError] = useState("");
   useEffect(() => {
     offlineUpdateCoordinator.setBusySource("career", busy);
@@ -384,6 +420,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
         else await service.boot();
         await afterBoot();
         if (alive) {
+          setBootPhase("SAVES");
           setSavedCareers(await service.listCareers());
           setBusy(false);
           // LC_PLAYER_IDENTITY_V3: a match chip asked for this player's page. Inspection only, so nothing can change.
@@ -1154,11 +1191,7 @@ export function CareerApp({ inspectionOnly = false, openSettings = false }: { in
   );
 
   if (busy && !state && savedCareers.length === 0) {
-    return (
-      <main className="career-shell">
-        <p>Loading Lord Cricket XXVI…</p>
-      </main>
-    );
+    return <CareerBootStatus phase={bootPhase} />;
   }
 
   // CP12 (CD-046): Settings from the title screen when no career is loaded. The same controls as the career's Settings

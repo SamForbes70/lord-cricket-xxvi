@@ -10,7 +10,9 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:4173", headless: true, viewport: { width: 1366, height: 768 } },
   projects: [
     { name: "chromium", use: { browserName: "chromium", ...(chromiumArgs.length ? { launchOptions: { args: chromiumArgs } } : {}) } },
-    { name: "firefox", use: { browserName: "firefox" } },
+    // As in playwright.ui.config.ts: Firefox test contexts do not install the offline copy, whose deletion when a
+    // context closes holds the next context's storage (docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md).
+    { name: "firefox", use: { browserName: "firefox", serviceWorkers: "block" } },
   ],
   // The same `vite preview` as before, through the wrapper that can log the server's exit and liveness.
   webServer: { command: "node scripts/ui-preview-server.mjs --port=4173", url: "http://127.0.0.1:4173", reuseExistingServer: false },

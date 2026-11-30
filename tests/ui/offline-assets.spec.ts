@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+// This spec tests the offline copy, so its contexts install the service worker in every browser (playwright.ui.config.ts
+// blocks it in Firefox otherwise; docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md).
+test.use({ serviceWorkers: "allow" });
+
 test("V01-027: precaches offline assets, starts offline, retains recovery build, and defers updates during active transactions", async ({
   context,
   page,

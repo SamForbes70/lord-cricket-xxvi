@@ -32,7 +32,12 @@ export default defineConfig({
           : {}),
       },
     },
-    { name: "firefox", use: { browserName: "firefox" } },
+    // Firefox test contexts do not install the game's offline copy unless the spec tests it (test.use({ serviceWorkers:
+    // "allow" })). Playwright's Firefox deletes each closed context's site data, and the next context's storage waits
+    // until that is done; the offline copy is most of the files to delete, and on hosted Windows that wait once kept
+    // the career screen loading for more than 10 seconds (docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md). Chromium
+    // contexts are kept in memory and still install it.
+    { name: "firefox", use: { browserName: "firefox", serviceWorkers: "block" } },
   ],
   use: {
     baseURL: "http://127.0.0.1:4180",
