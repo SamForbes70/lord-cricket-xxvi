@@ -14,6 +14,8 @@ import {
   seasonGameplayModel,
 } from "@lcxxvi/contracts";
 import { GAMEPLAY_T20_MODEL_HASH } from "@lcxxvi/simulation";
+import { createPortableArchive, readPortableArchive, ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION, type SaveSummary } from "@lcxxvi/persistence";
+import { ARCHIVE_PINS, GAMEPLAY_ARCHIVE_PINS } from "../../apps/web/src/match/protocol.js";
 import { CareerApplicationService, careerWorld } from "../../apps/web/src/career/service.js";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { regenerateManagedResult } from "../../apps/web/src/match/managed-result.js";
@@ -83,6 +85,27 @@ describe("a new career plays on the gameplay model", () => {
     const asV4 = { ...launch, launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" } as Record<string, unknown>;
     delete asV4.modelId; delete asV4.modelHash;
     expect(() => regenerateManagedResult({ session: played.session, rosterPack: (launch as unknown as { rosterPack: never }).rosterPack }, asV4, worldBytes, manifest)).toThrow(/different match engine/);
+
+    // The single-match export of this fixture is LC_ARCHIVE_V7_ROSTER_GAMEPLAY_MODEL, read back with the model's pins.
+    const live = played.session as unknown as { setup: { versions: Record<string, string>; gameId: string; matchId: string; teams: { name: string }[]; ground: { name: string } };
+      executionManifest: { engine: string; eventChain: string }; core: { phase: "COMPLETE" }; revision: number; events: unknown[]; lastEventHash: string };
+    const pins = { engine: live.executionManifest.engine, eventChain: live.executionManifest.eventChain, random: live.setup.versions.random!,
+      model: live.setup.versions.model!, modelHash: live.setup.versions.modelHash!, rules: live.setup.versions.rules!, rulesHash: live.setup.versions.rulesHash!,
+      worldHash: live.setup.versions.worldHash! };
+    const summary: SaveSummary = { saveId: `auto:${live.setup.gameId}`, kind: "AUTO", title: "Career fixture", matchGameId: live.setup.gameId,
+      matchId: live.setup.matchId, teams: [live.setup.teams[0]!.name, live.setup.teams[1]!.name], ground: live.setup.ground.name, phase: "COMPLETE",
+      revision: live.revision, eventCount: live.events.length, lastEventHash: live.lastEventHash, updatedAt: "2026-11-30T00:00:00.000Z", completed: true };
+    const pack = (launch as unknown as { rosterPack: unknown }).rosterPack;
+    const bytes = await createPortableArchive(played.session, summary, pins, "2026-11-30T00:00:00.000Z", null, pack);
+    const policies = GAMEPLAY_ARCHIVE_PINS.map((p) => ({ engine: "LC_T20_MATCH_ROSTER_V3", eventChain: ARCHIVE_PINS.eventChain, random: ARCHIVE_PINS.random,
+      model: p.model, modelHash: p.modelHash, rules: ARCHIVE_PINS.rules, rulesHash: ARCHIVE_PINS.rulesHash }));
+    const read = await readPortableArchive(bytes, policies);
+    expect(read.manifest.archiveVersion).toBe(ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION);
+    expect(read.manifest.pins.model).toBe(CALIBRATED_T20_03_MODEL_ID);
+    // Pins naming synthetic-alpha-01 do not export it, and a reader that only knows the synthetic-alpha-01 roster pins refuses it.
+    await expect(createPortableArchive(played.session, summary, { ...pins, engine: "LC_T20_MATCH_ROSTER_V2", model: ARCHIVE_PINS.model, modelHash: ARCHIVE_PINS.modelHash },
+      "2026-11-30T00:00:00.000Z", null, pack)).rejects.toThrow();
+    await expect(readPortableArchive(bytes, [{ ...policies[0]!, engine: "LC_T20_MATCH_ROSTER_V2", model: ARCHIVE_PINS.model, modelHash: ARCHIVE_PINS.modelHash }])).rejects.toThrow("ARCHIVE_PINS_UNSUPPORTED");
 
     await svc.completeUserMatch(rebuilt.careerResult);
     const done = svc.getState()!.completedMatches.find((m) => m.fixtureId === launch.fixtureId)!;
