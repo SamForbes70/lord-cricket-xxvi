@@ -23,7 +23,7 @@ Unchanged rules, with the reason:
 - **Recording a result.** `tournamentResultFromSession` now also requires the match to be on the run's model (`TOURNAMENT_MATCH_MODEL_MISMATCH`); a V1 run accepts only `synthetic-alpha-01`. The Tournaments screen says "Your saved match was played on a different match engine, so it cannot be recorded." The match worker binds a saved match to a stored run (`findTournamentBinding`) only when the match is on the run's model.
 - **Projections.** A tournament match on the match screen reports its own model in the view (`modelId` from its set-up), so the likely total, the win chance and the post-match notes read that model's tables and notes (C8, C8B). Standings, net run rate and knockout progression are computed from results only and have no model rule.
 
-The match controller refuses a `START` that names its own `model` (or a career fixture or edited world) when it was created for a tournament, and the `model` field of an ordinary `START` with an imported roster is still refused: imported-roster matches are the last slice of this step, after rain matches.
+The match controller refuses a `START` that names its own `model` (or a career fixture or edited world) when it was created for a tournament, and the `model` field of an ordinary `START` with an imported roster was still refused here (imported-roster T20 exhibitions moved later, in slice 3: ADR 040).
 
 ## Persisted formats
 

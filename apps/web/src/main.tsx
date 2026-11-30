@@ -1652,11 +1652,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 world={stagedRoster?.world ?? stagedWorld?.world ?? careerWorld}
                 busy={busy || fatal || editingWorld}
                 showBriefings={briefingsPref === "shown"}
-                rosterStaged={Boolean(stagedRoster)}
                 start={(format, selections, groundId) =>
                   // Rollout step 2: a standalone T20 exhibition (quick, guided or custom) uses the calibrated gameplay
-                  // model. An imported roster, one-day and red-ball keep synthetic-alpha-01.
-                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(format === "T20" && !stagedRoster ? { model: GAMEPLAY_T20_MODEL_ID } : {}) })
+                  // model; rollout step 5, slice 3 (ADR 040): with an imported roster too. One-day and red-ball keep
+                  // synthetic-alpha-01.
+                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(format === "T20" ? { model: GAMEPLAY_T20_MODEL_ID } : {}) })
                 }
                 // Pavilion P03a: a quick or guided match is the player against the computer, not a hot seat for both XIs.
                 onQuickStart={(opponentTeamId) => changeAiOpponent(opponentTeamId)}
@@ -2615,12 +2615,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             ICC playing conditions and make no claim to match real cricket.
           </p>
           <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition, T20 scenario challenge, career,
-            T20 tournament, tour or auction, or T20 rain or player-review match
-            uses calibrated 2026 (calibrated-t20-03), calibrated against real
-            men's T20 international ball by ball records but not passing every
-            calibration check. Older careers, tournaments and rain matches,
-            imported rosters, one-day and red-ball matches use synthetic-alpha-01
+            Match engines: a new T20 exhibition (with the world's clubs or an
+            imported roster), T20 scenario challenge, career, T20 tournament,
+            tour or auction, or T20 rain or player-review match uses calibrated
+            2026 (calibrated-t20-03), calibrated against real men's T20
+            international ball by ball records but not passing every calibration
+            check. Older careers, tournaments, rain matches and imported-roster
+            matches, one-day and red-ball matches use synthetic-alpha-01
             (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
@@ -2641,7 +2642,6 @@ function Setup({
   world,
   busy,
   showBriefings,
-  rosterStaged = false,
   start,
   onQuickStart,
 }: {
@@ -2649,8 +2649,6 @@ function Setup({
   world: WorldPack;
   busy: boolean;
   showBriefings: boolean;
-  /** An imported roster is staged: its matches stay on synthetic-alpha-01. */
-  rosterStaged?: boolean;
   start: (
     format: "T20" | "ODI" | "RED_BALL",
     teams: [Selection, Selection],
@@ -2769,7 +2767,7 @@ function Setup({
         </label>
         {/* Rollout step 2: which match engine this exhibition will record. Shown before the match starts. */}
         <p className="setup-engine-note" data-testid="setup-match-engine">
-          Match engine: {matchEngineLabel(format === "T20" && !rosterStaged ? GAMEPLAY_T20_MODEL_ID : "synthetic-alpha-01")}.
+          Match engine: {matchEngineLabel(format === "T20" ? GAMEPLAY_T20_MODEL_ID : "synthetic-alpha-01")}.
         </p>
         <label>
           Ground{" "}
