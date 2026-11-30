@@ -1,8 +1,8 @@
 {
-  "id": "LC_T20_INVENTORY_REFRESH_2026_11_30_ROLLOUT3_CAREERS",
+  "id": "LC_T20_INVENTORY_REFRESH_2026_11_30_ROLLOUT5_TOURNAMENTS",
   "sourceArchiveSha256": "34e5ed0708672ad9fd5ac4b4a85e00afdad94457d673aaa0686cdb3e5c856301",
-  "historicalCommit": "2d109fc789610a1680503e51c92f4f5c8c280590",
-  "inheritedSchemaCount": 429,
+  "historicalCommit": "18b1fbc8e2e7589056a5e638fa020c8acc0f3428",
+  "inheritedSchemaCount": 431,
   "artifactHashes": {
     "package-lock.json": "f77a86c0a091cf79cf41003eb24361814615d85bc0a0edbcd702fab3996d2ba7",
     "packages/contracts/schemas/AcademyTrainingFocusSchema.json": "3781bcfcd2b9a54d531d892b67bd692df0698bf21c4ba7211a378096cb70ea2e",
@@ -21,6 +21,7 @@
     "packages/contracts/schemas/AnyT20MatchSetupRequestSchema.json": "db56292171ecff095cf774d8f07201eb223a32bfba6581ddc42b6898e66e480d",
     "packages/contracts/schemas/AnyT20SeasonStateCoreSchema.json": "eafccc68dbf90aa67a2a20a03dabf57f79ac7f6d4691b4d53b4558b2a7d1c4dc",
     "packages/contracts/schemas/AnyT20SeasonStateSchema.json": "fa0f2118b1386822ac06a53eb7b08562ba89585c113ebb8281e4564d4c0ef8dc",
+    "packages/contracts/schemas/AnyTournamentRunSchema.json": "96424da570388f58fc02bcc30777436c65ef652555c74621c44df090bb1589f5",
     "packages/contracts/schemas/AppliedMatchConditionSchema.json": "dbc8be69e5a82de40981e40deaec8bdeaecce545c10704d9ebe0789f84e21507",
     "packages/contracts/schemas/AppliedSeasonMatchSchema.json": "99211827f640c2dfb8ed5bfe16b15255833ab0eae8c446da7a2dc6797e662fbb",
     "packages/contracts/schemas/ArchiveEntrySchema.json": "3d4b52d89a3ae3fdc0202c19c67b27080957df41461db0fe2fb99c4f9df34506",
@@ -418,6 +419,7 @@
     "packages/contracts/schemas/TournamentFixtureSchema.json": "71ef654b02cb0a0a4f31ecf068c35a34f8edc96233254d5c1a0bfe670e60ff87",
     "packages/contracts/schemas/TournamentResultSchema.json": "9de76073ec4a6d94228a7b7f64e55ebd46c6dba1e20acc1db0844f8e3c552071",
     "packages/contracts/schemas/TournamentRunSchema.json": "a1fec12e826384d0b56cc8cb37dffdb4df8810d0692184ccd1680103ce7aad02",
+    "packages/contracts/schemas/TournamentRunV2Schema.json": "ce9302ee3e39832df6fb9c1db2955c66034d62f495b230c080b069d8d4eb1c1c",
     "packages/contracts/schemas/TournamentStageSchema.json": "63464df39dced39fe2ba3a6fafb00b201a55a255399cf7e841006cd8fb2c88ca",
     "packages/contracts/schemas/TrackingReadingSchema.json": "a75b5ae1a0563c5a25a8349ab7522ff503e24081174d616833ea5f43fff5a3d3",
     "packages/contracts/schemas/TrainingDirectiveSchema.json": "887c68ceb32e6417f0f1b15b21e0919b53173d3716f86308da9b61a8c05a23df",

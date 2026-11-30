@@ -1,0 +1,72 @@
+[
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_COMPETITIONS_V1",
+    "key": "user-rollout5-t20",
+    "payload": "{\"competition\":{\"competitionId\":\"user-rollout5-t20\",\"format\":\"T20\",\"groundIds\":[\"ground-01\",\"ground-05\"],\"points\":{\"loss\":0,\"tie\":1,\"win\":2},\"sourceType\":\"USER_AUTHORED\",\"structure\":{\"finalTopTwo\":true,\"kind\":\"ROUND_ROBIN\",\"legs\":1},\"summary\":\"A T20 round robin for 4 teams, then a final between the top two.\",\"teamIds\":[\"team-01\",\"team-02\",\"team-05\",\"team-07\"],\"title\":\"Rollout Five Cup\",\"worldPackId\":\"fictional-eight-01\"},\"schemaId\":\"LC_USER_COMPETITION_V1\"}",
+    "sha256": "ecb480268011908e3b6870f621d33e3b08566cc86beeefeac75bc96ea869010f"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_COMPETITIONS_V1",
+    "key": "user-rollout5-auction",
+    "payload": "{\"competition\":{\"competitionId\":\"user-rollout5-auction\",\"format\":\"T20\",\"groundIds\":[\"ground-02\",\"ground-06\"],\"points\":{\"loss\":0,\"tie\":1,\"win\":2},\"sourceType\":\"USER_AUTHORED\",\"structure\":{\"finalTopTwo\":true,\"kind\":\"ROUND_ROBIN\",\"legs\":1},\"summary\":\"A T20 round robin for 3 teams, then a final between the top two.\",\"teamIds\":[\"team-02\",\"team-03\",\"team-06\"],\"title\":\"Rollout Five Auction Cup\",\"worldPackId\":\"fictional-eight-01\"},\"schemaId\":\"LC_USER_COMPETITION_V1\"}",
+    "sha256": "02c0cb6fa8c1a2b7f009853f4cbf8ee73b2baece19c56c20075e5712d8d196fc"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_COMPETITIONS_V1",
+    "key": "user-rollout5-odi",
+    "payload": "{\"competition\":{\"competitionId\":\"user-rollout5-odi\",\"format\":\"ODI\",\"groundIds\":[\"ground-04\"],\"points\":{\"loss\":0,\"tie\":1,\"win\":2},\"sourceType\":\"USER_AUTHORED\",\"structure\":{\"kind\":\"SERIES\",\"matches\":3},\"summary\":\"A 3-match one-day series.\",\"teamIds\":[\"team-04\",\"team-08\"],\"title\":\"Rollout Five One-Day Series\",\"worldPackId\":\"fictional-eight-01\"},\"schemaId\":\"LC_USER_COMPETITION_V1\"}",
+    "sha256": "df7de9ab6d5536fe647aef8ac8f0386a97916c31b2b065006bd8ae9fae00e232"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_TOURS_V1",
+    "key": "user-tour-rollout5",
+    "payload": "{\"schemaId\":\"LC_USER_TOUR_V1\",\"tour\":{\"format\":\"T20\",\"groundIds\":[\"ground-04\",\"ground-08\"],\"hostTeamId\":\"team-04\",\"matches\":5,\"title\":\"Rollout Five Tour\",\"tourId\":\"user-tour-rollout5\",\"touringName\":\"Rollout Wanderers\"}}",
+    "sha256": "2943fc701ef1058b6e15379986ef6ac21f9d0d2bb0312df6b42a69da0bca4d71"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_AUCTIONS_V1",
+    "key": "run-rollout5-auction",
+    "payload": "{\"competitionId\":\"user-rollout5-auction\",\"decisions\":[{\"kind\":\"BID\",\"max\":9},{\"kind\":\"PASS\"},{\"kind\":\"BID\",\"max\":6},{\"kind\":\"BID\",\"max\":5},{\"kind\":\"AUTO\"}],\"playerTeamId\":\"team-03\",\"runId\":\"run-rollout5-auction\",\"schemaId\":\"LC_TOURNAMENT_AUCTION_V1\",\"seed\":\"auction-rollout5\",\"squadsSha256\":\"d9753d01ddc515d640f9d5db7935b143bbc3972423aff75a5a8e0429110ac1b8\"}",
+    "sha256": "4802cdfe2a4795d5e36cadcf8d5f250fca1c306b311aa4753f33047191a9d4e0"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-rollout5-curated",
+    "payload": "{\"competitionId\":\"eight-nations-cup\",\"competitionSha256\":\"5a65c349d05439a686769f045d39abff7998bb7ef41257a0623847134c6317a9\",\"results\":[{\"awayLegalBalls\":120,\"awayRuns\":105,\"awayTeamId\":\"team-07\",\"awayWickets\":5,\"fixtureId\":\"eight-nations-cup:m1\",\"homeLegalBalls\":120,\"homeRuns\":100,\"homeTeamId\":\"team-01\",\"homeWickets\":4,\"lastEventHash\":\"a531dbcc072790ca1107bcdaf6d71362b6563bd7321a76282e653c7bb5231d1f\",\"resultKind\":\"WIN\",\"resultText\":\"Larchwood won by 5 runs. Aster Harbour 100/4 (20.0); Larchwood 105/5 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-07\"},{\"awayLegalBalls\":104,\"awayRuns\":79,\"awayTeamId\":\"team-05\",\"awayWickets\":10,\"fixtureId\":\"eight-nations-cup:m2\",\"homeLegalBalls\":120,\"homeRuns\":128,\"homeTeamId\":\"team-03\",\"homeWickets\":2,\"lastEventHash\":\"4258afd283f0c232bbfd136d81cf5591f584fe2b955ffdc91c81a6e2d7281d83\",\"resultKind\":\"WIN\",\"resultText\":\"Northlight Ridge won by 49 runs. Northlight Ridge 128/2 (20.0); Ember Plains 79/10 (17.2).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-03\"},{\"awayLegalBalls\":71,\"awayRuns\":79,\"awayTeamId\":\"team-01\",\"awayWickets\":2,\"fixtureId\":\"eight-nations-cup:m3\",\"homeLegalBalls\":120,\"homeRuns\":78,\"homeTeamId\":\"team-05\",\"homeWickets\":5,\"lastEventHash\":\"1553bbfa7ac2eb072254826f54ed8528aa7733ecd7444db95fe00885573c6ccb\",\"resultKind\":\"WIN\",\"resultText\":\"Aster Harbour won by 8 wickets. Ember Plains 78/5 (20.0); Aster Harbour 79/2 (11.5).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-01\"},{\"awayLegalBalls\":120,\"awayRuns\":124,\"awayTeamId\":\"team-07\",\"awayWickets\":8,\"fixtureId\":\"eight-nations-cup:m4\",\"homeLegalBalls\":116,\"homeRuns\":109,\"homeTeamId\":\"team-03\",\"homeWickets\":10,\"lastEventHash\":\"f8c241901158c30b753ea751044d483c784976a1e1dba7e01cda480e2437cc87\",\"resultKind\":\"WIN\",\"resultText\":\"Larchwood won by 15 runs. Northlight Ridge 109/10 (19.2); Larchwood 124/8 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-07\"},{\"awayLegalBalls\":108,\"awayRuns\":97,\"awayTeamId\":\"team-03\",\"awayWickets\":10,\"fixtureId\":\"eight-nations-cup:m5\",\"homeLegalBalls\":103,\"homeRuns\":98,\"homeTeamId\":\"team-01\",\"homeWickets\":3,\"lastEventHash\":\"13d303cc0d3c0f5ceec18ac55cee3ead2c60f50bc9bfdcb0c0e5be009d640c1b\",\"resultKind\":\"WIN\",\"resultText\":\"Aster Harbour won by 7 wickets. Aster Harbour 98/3 (17.1); Northlight Ridge 97/10 (18.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-01\"},{\"awayLegalBalls\":120,\"awayRuns\":102,\"awayTeamId\":\"team-07\",\"awayWickets\":6,\"fixtureId\":\"eight-nations-cup:m6\",\"homeLegalBalls\":120,\"homeRuns\":154,\"homeTeamId\":\"team-05\",\"homeWickets\":3,\"lastEventHash\":\"16e61181c376474a2ed41e4aca1412c5c849af26026e71a801ba6144a4f9874a\",\"resultKind\":\"WIN\",\"resultText\":\"Ember Plains won by 52 runs. Ember Plains 154/3 (20.0); Larchwood 102/6 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-05\"},{\"awayLegalBalls\":98,\"awayRuns\":66,\"awayTeamId\":\"team-08\",\"awayWickets\":10,\"fixtureId\":\"eight-nations-cup:m7\",\"homeLegalBalls\":84,\"homeRuns\":67,\"homeTeamId\":\"team-02\",\"homeWickets\":3,\"lastEventHash\":\"cd6205f06dc4f9a732b826e8a8607853d255cffb6105aafff0493c35efa382f3\",\"resultKind\":\"WIN\",\"resultText\":\"Copper Vale won by 7 wickets. Copper Vale 67/3 (14.0); Moonstone Bay 66/10 (16.2).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-02\"}],\"runId\":\"run-rollout5-curated\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-rollout5-curated\"}",
+    "sha256": "30086190ed46d756ef3eb09d65b2429a3e1afe539ae12b0e18639abc02466d70"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-rollout5-user",
+    "payload": "{\"competitionId\":\"user-rollout5-t20\",\"competitionSha256\":\"27196ea2a5c8c281065272f0e7c370070d30d06dd047e408721107ef42a5f867\",\"results\":[{\"awayLegalBalls\":120,\"awayRuns\":132,\"awayTeamId\":\"team-07\",\"awayWickets\":8,\"fixtureId\":\"user-rollout5-t20:m1\",\"homeLegalBalls\":75,\"homeRuns\":59,\"homeTeamId\":\"team-01\",\"homeWickets\":10,\"lastEventHash\":\"066308f60bb6707dd788b2d4598a945a9629aa51b08c812bdadbfc26968867a4\",\"resultKind\":\"WIN\",\"resultText\":\"Larchwood won by 73 runs. Aster Harbour 59/10 (12.3); Larchwood 132/8 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-07\"},{\"awayLegalBalls\":120,\"awayRuns\":116,\"awayTeamId\":\"team-05\",\"awayWickets\":3,\"fixtureId\":\"user-rollout5-t20:m2\",\"homeLegalBalls\":120,\"homeRuns\":97,\"homeTeamId\":\"team-02\",\"homeWickets\":4,\"lastEventHash\":\"4dde23151d02215d439326bb39ac031d0c695d321c7c9c84dffd54319759388f\",\"resultKind\":\"WIN\",\"resultText\":\"Ember Plains won by 19 runs. Copper Vale 97/4 (20.0); Ember Plains 116/3 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-05\"},{\"awayLegalBalls\":112,\"awayRuns\":91,\"awayTeamId\":\"team-01\",\"awayWickets\":10,\"fixtureId\":\"user-rollout5-t20:m3\",\"homeLegalBalls\":120,\"homeRuns\":107,\"homeTeamId\":\"team-05\",\"homeWickets\":6,\"lastEventHash\":\"fe295fa0933dd4ee259d68615ec1e2890004efe9305f3e99c783472a11e1a1ff\",\"resultKind\":\"WIN\",\"resultText\":\"Ember Plains won by 16 runs. Ember Plains 107/6 (20.0); Aster Harbour 91/10 (18.4).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-05\"}],\"runId\":\"run-rollout5-user\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-rollout5-user\"}",
+    "sha256": "0ef700fd1f83d4e63dd19178c35b44def37a4dfab4608bfe7d85bd92b6c08f71"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-rollout5-tour",
+    "payload": "{\"competitionId\":\"user-tour-rollout5\",\"competitionSha256\":\"ae9985b90b35eb027df9d8f6fd0786593414141fbe323f842c3e4f9b9edbb822\",\"results\":[{\"awayLegalBalls\":120,\"awayRuns\":101,\"awayTeamId\":\"xi-rollout5\",\"awayWickets\":9,\"fixtureId\":\"user-tour-rollout5:m1\",\"homeLegalBalls\":120,\"homeRuns\":128,\"homeTeamId\":\"team-04\",\"homeWickets\":7,\"lastEventHash\":\"926c25f689c0efae3213ba864da76dc4a0ffaaf3b94de17dc43b1d85956a4ee3\",\"resultKind\":\"WIN\",\"resultText\":\"Westmere Isles won by 27 runs. Westmere Isles 128/7 (20.0); Rollout Wanderers 101/9 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-04\"},{\"awayLegalBalls\":120,\"awayRuns\":91,\"awayTeamId\":\"team-04\",\"awayWickets\":9,\"fixtureId\":\"user-tour-rollout5:m2\",\"homeLegalBalls\":52,\"homeRuns\":94,\"homeTeamId\":\"xi-rollout5\",\"homeWickets\":0,\"lastEventHash\":\"94eb9ef1879c9ec9731a26d452403c12121be5d5d5abfe32c1abb0d72c222bd1\",\"resultKind\":\"WIN\",\"resultText\":\"Rollout Wanderers won by 10 wickets. Rollout Wanderers 94/0 (8.4); Westmere Isles 91/9 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"xi-rollout5\"}],\"runId\":\"run-rollout5-tour\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-rollout5-tour\"}",
+    "sha256": "c5abd9e15c3414ee3f70746c300a30244142162f885971fc843d94d8208c4870"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-rollout5-auction",
+    "payload": "{\"competitionId\":\"user-rollout5-auction\",\"competitionSha256\":\"9da8e7ee5906fd6b0824f94c69183265304c1ed5c0a1087f9582cf01d97ea3c9\",\"results\":[{\"awayLegalBalls\":86,\"awayRuns\":60,\"awayTeamId\":\"team-06\",\"awayWickets\":6,\"fixtureId\":\"user-rollout5-auction:m1\",\"homeLegalBalls\":82,\"homeRuns\":58,\"homeTeamId\":\"team-03\",\"homeWickets\":10,\"lastEventHash\":\"dc2d29e175c7db0195d6536c5179d82ac3397cba19dde80240806e724211b98a\",\"resultKind\":\"WIN\",\"resultText\":\"Silver Fen won by 4 wickets. Northlight Ridge 58/10 (13.4); Silver Fen 60/6 (14.2).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-06\"},{\"awayLegalBalls\":120,\"awayRuns\":80,\"awayTeamId\":\"team-02\",\"awayWickets\":8,\"fixtureId\":\"user-rollout5-auction:m2\",\"homeLegalBalls\":101,\"homeRuns\":81,\"homeTeamId\":\"team-06\",\"homeWickets\":4,\"lastEventHash\":\"bf0c07c1199b3d4585e6df6ec319f348de6ce46c2c5840fc1f1bf9d15d385d48\",\"resultKind\":\"WIN\",\"resultText\":\"Silver Fen won by 6 wickets. Silver Fen 81/4 (16.5); Copper Vale 80/8 (20.0).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-06\"}],\"runId\":\"run-rollout5-auction\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-rollout5-auction\"}",
+    "sha256": "081381ce3a88b8962622bb94e09e77dc9780d85b5fd5488087d614ee18003141"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-rollout5-odi",
+    "payload": "{\"competitionId\":\"user-rollout5-odi\",\"competitionSha256\":\"74d7006144265004430ca584c4267eea56063bd650831e21e60be59513c50573\",\"results\":[{\"awayLegalBalls\":267,\"awayRuns\":189,\"awayTeamId\":\"team-08\",\"awayWickets\":7,\"fixtureId\":\"user-rollout5-odi:m1\",\"homeLegalBalls\":240,\"homeRuns\":185,\"homeTeamId\":\"team-04\",\"homeWickets\":10,\"lastEventHash\":\"61865c44872eb7302c948d3525f0f58da8dc7cef3fc05009fb64a4359800f6ba\",\"resultKind\":\"WIN\",\"resultText\":\"Moonstone Bay won by 3 wickets. Westmere Isles 185/10 (40.0); Moonstone Bay 189/7 (44.3).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-08\"}],\"runId\":\"run-rollout5-odi\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-rollout5-odi\"}",
+    "sha256": "09596309975de83f2bf290cf9e60a9ba609e815349f56bef8c7061e66c77d518"
+  }
+]

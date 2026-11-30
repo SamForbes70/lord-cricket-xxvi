@@ -81,7 +81,17 @@ export function createMatchController(
     gameId: "human-exhibition",
     matchId: "human-t20",
   }),
+  /**
+   * Rollout step 5 (ADR 038): the gameplay model of the tournament run whose fixture this controller starts. Only the
+   * tournament paths (the simulator and TOURNAMENT_START) pass it. Its START is then an LC_T20_SETUP_V2 match between
+   * the world's clubs, or an LC_T20_ROSTER_SETUP_V3 match on a tour's or auction's generated roster, on that model. It
+   * never applies to a career fixture, and a START that names its own `model` is refused. Without it nothing changes.
+   */
+  options: { tournamentModel?: { modelId: string; modelHash: string } | null } = {},
 ) {
+  const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
+  if (options.tournamentModel && (!tournamentGameplay || !tournamentGameplay.gameplay || tournamentGameplay.modelId === "synthetic-alpha-01"))
+    throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
   const { world } = verifyFrozenWorldBytes(worldBytes, manifest);
   const catalog: Catalog = {
     teams: world.teams.map((t) => {
@@ -599,8 +609,11 @@ export function createMatchController(
           // imported-roster T20 exhibition may name it too, and is then an LC_T20_ROSTER_SETUP_V3 match on that model.
           if (request.model && request.careerFixture)
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
+          if (tournamentGameplay && (request.careerFixture || request.model || request.worldCopy))
+            throw new Error("A tournament fixture names its model through its run only.");
           const careerModel = careerLaunchGameplayModel(request.careerFixture);
           const rosterExhibitionModel = request.model && request.rosterPack ? { modelId: MODEL_REGISTRY[request.model].modelId, modelHash: MODEL_REGISTRY[request.model].modelHash } : null;
+          const tournamentRosterModel = tournamentGameplay ? { modelId: tournamentGameplay.modelId, modelHash: tournamentGameplay.modelHash } : null;
           if (request.rosterPack && (request.worldCopy || (request.careerFixture && !careerRosterFixture))) {
             throw new Error("An imported roster cannot replace a career or edited world.");
           }
@@ -624,7 +637,7 @@ export function createMatchController(
           if (rosterPack) {
             // A gameplay-model career fixture (launch V5) is an LC_T20_ROSTER_SETUP_V3 match on its season's model; the
             // roster engine checks the model against the registry. Everything else is the V2 synthetic-alpha-01 match.
-            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } }, careerModel ?? rosterExhibitionModel);
+            const draft = createRosterT20Session(rosterPack, { ...identity, seed: careerFixture ? careerFixture.matchSeed : privateSeed(), format: "T20", selection: { groundId: request.groundId, teams: request.selections } }, careerModel ?? tournamentRosterModel ?? rosterExhibitionModel);
             const cmd: T20Command = { kind: "CONFIRM_TEAMS", payload: {}, actorId: "SYSTEM", commandId: id, expectedRevision: 0 };
             session = executeRosterT20Command(draft, cmd).session as unknown as T20Session;
             bindCareerFixture(request.careerFixture ?? null);
@@ -632,7 +645,7 @@ export function createMatchController(
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
           // V1 names synthetic-alpha-01, as before. V2 names the registered gameplay model the request asked for.
-          const gameplay = request.model ? MODEL_REGISTRY[request.model] : null;
+          const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
           if (gameplay && (!gameplay.gameplay || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
           const setup = validateT20MatchSetup(
