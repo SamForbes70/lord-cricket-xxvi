@@ -699,6 +699,15 @@ export class CareerApplicationService {
     this.emit();
   }
 
+  /**
+   * Opens this browser's saved game storage and reads only which career is active, so that the career screen can wait
+   * for storage without stopping the page (docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md). Changes nothing.
+   */
+  async openStorage(): Promise<void> {
+    if (this.persistentRepository) await this.persistentRepository.activeSaveId();
+    else await this.repository.activeSaveId();
+  }
+
   async boot(): Promise<void> {
     try {
       const active = this.persistentRepository
