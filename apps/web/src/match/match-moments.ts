@@ -118,7 +118,7 @@ function teamName(view: View, id: string | null | undefined): string {
 }
 
 /** The player a wicket cue dismissed: only the striker can be out other than run out; a run out is matched by name. */
-function dismissedId(view: View, cue: Cue): string | null {
+export function dismissedId(view: View, cue: Cue): string | null {
   const ledger = view.innings[cue.inningsIndex];
   if (!ledger || !cue.dismissalKind) return null;
   if (cue.dismissalKind !== "RUN_OUT") return cue.strikerId;

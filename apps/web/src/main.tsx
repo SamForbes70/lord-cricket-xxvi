@@ -21,6 +21,7 @@ import {
   type CommittedSequenceWindow,
 } from "./match/LiveFieldPanel.js";
 import { AudioControlsPanel } from "./match/AudioControlsPanel.js";
+import { matchAnnouncement } from "./match/ball-announcement.js";
 import {
   AUDIO_PREFERENCES_STORAGE_KEY,
   CricketAudioManager,
@@ -947,20 +948,24 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const momentBase = useRef<MomentBaseline | null>(null);
   const momentToken = useRef(0);
   const [shownMoment, setShownMoment] = useState<ShownMoment | null>(null);
-  // CP13: the moment a screen reader hears. The banner is visual and leaves after a few seconds; this line stays in a
-  // polite live region that is always in the page, so each new moment (four, six, wicket, milestones, the result) is
-  // announced once, and a run of balls announces only its most significant moment, as the banner shows.
-  const [momentSpoken, setMomentSpoken] = useState("");
+  // CP13: what a screen reader hears. The banner is visual and leaves after a few seconds; this line stays in a polite
+  // live region that is always in the page. Each ball is announced once as a sentence (bowler, batter, what happened,
+  // the score), with a milestone, maiden, hat-trick or the result added; a run of balls is announced once when it ends,
+  // as its most significant moment and the score (ball-announcement.ts). Nothing here moves focus.
+  const [spokenLine, setSpokenLine] = useState("");
+  const announceBase = useRef<View | null>(null);
   useEffect(() => {
-    if (!view) { momentBase.current = null; setShownMoment(null); return; }
+    if (!view) { momentBase.current = null; announceBase.current = null; setShownMoment(null); return; }
     const base = momentBase.current;
-    if (!base || !continuesFrom(base, view)) { momentBase.current = momentBaseline(view); setShownMoment(null); return; }
+    if (!base || !continuesFrom(base, view)) { momentBase.current = momentBaseline(view); announceBase.current = view; setShownMoment(null); return; }
     if (momentBatching || view.revision === base.revision) return;
     const settled = settleMoment(base, view);
+    const spoken = matchAnnouncement(announceBase.current, view, settled.moment, momentsPref !== "off");
     momentBase.current = momentBaseline(view);
+    announceBase.current = view;
+    if (spoken) setSpokenLine(spoken);
     if (settled.moment && momentsPref !== "off") {
       setShownMoment({ moment: settled.moment, summary: settled.summary, token: ++momentToken.current });
-      setMomentSpoken(`${settled.moment.word}. ${settled.moment.line}`);
       // CP09: the moment's sting, after the ball's own cue. Brief, or Full under reduced motion, is one soft note.
       const reduce = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       const stingMode = momentStingMode(momentsPref, reduce);
@@ -1749,7 +1754,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           })()}
           <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
             <BroadcastStage view={view} quiet={momentBatching} />
-            <p className="sr-only" role="status" aria-atomic="true" data-testid="moment-announcer">{momentSpoken}</p>
+            <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
             {shownMoment && momentsPref !== "off" && (
               <MatchMomentBanner
                 key={shownMoment.token}
@@ -2499,7 +2504,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         onChangePreferences={setAudioPrefs}
         onUnlockAudio={() => audioManagerRef.current?.unlockFromUserGesture()}
         onUiInteract={(caption) => void audioManagerRef.current?.playUiFeedback(caption)}
-        quiet={momentBatching}
       />
       <section className="panel" aria-label="Match diagnostic export">
         <h2>Match diagnostic</h2>

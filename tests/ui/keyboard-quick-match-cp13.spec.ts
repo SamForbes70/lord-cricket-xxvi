@@ -82,9 +82,9 @@ test("a Quick match T20 is played from the title to the result with the keyboard
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
   await expect(page.getByTestId("result-moment")).toBeVisible();
   await expect(decision.locator("h2")).toBeFocused();
-  // The result is also spoken through the moment line, a polite live region that stays in the page.
-  await expect(page.getByTestId("moment-announcer")).toHaveAttribute("role", "status");
-  await expect(page.getByTestId("moment-announcer")).toContainText("Full time.");
+  // The result is also spoken through the match announcer, a polite live region that stays in the page.
+  await expect(page.getByTestId("match-announcer")).toHaveAttribute("role", "status");
+  await expect(page.getByTestId("match-announcer")).toContainText("Full time.");
 
   expect(await pointerEvents(page)).toEqual([]);
   expect(pageErrors).toEqual([]);
@@ -141,7 +141,23 @@ test("Next delivery keeps keyboard focus, and only settled news is announced", a
   await expect(decision.locator(".working")).not.toHaveAttribute("role", "status");
   await expect(page.getByTestId("field-legality-feedback")).not.toHaveAttribute("role", "status");
   await expect(page.getByTestId("field-legality-verdict")).toHaveAttribute("role", "status");
-  await expect(page.getByTestId("audio-caption-banner")).toHaveAttribute("aria-live", "polite");
+  // The ball is announced once, as a sentence in the match announcer: bowler, batter, what happened and the score.
+  // The audio caption still shows its short text but is not a live region, so the ball is not said twice.
+  const announcer = page.getByTestId("match-announcer");
+  await expect(announcer).toHaveAttribute("role", "status");
+  await expect(announcer).toHaveAttribute("aria-atomic", "true");
+  await expect(announcer).toHaveText(/^.+ to .+, [a-z].*\. .+ \d+ for \d+(, before the first legal ball| after 0\.1 overs)\./);
+  const banner = page.getByTestId("audio-caption-banner");
+  await expect(banner).toBeVisible();
+  await expect(banner).not.toHaveAttribute("role", /.+/);
+  await expect(banner).not.toHaveAttribute("aria-live", /.+/);
+  // Nothing else beside the stage speaks the ball: the announcer is the only live region there with text.
+  const liveWithText = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log]"))
+      .filter((node) => (node.textContent ?? "").trim() !== "" && node.closest(".stage-slot") !== null)
+      .map((node) => node.getAttribute("data-testid") ?? node.className),
+  );
+  expect(liveWithText).toEqual(["match-announcer"]);
   expect(await pointerEvents(page)).toEqual([]);
 });
 
