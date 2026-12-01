@@ -69,7 +69,7 @@ test("each ball is announced once as a sentence, a finished over once, and nothi
     await expect.poll(async () => (await said(page)).length).toBe(before + 1);
     const text = (await announcer.textContent()) ?? "";
     expect(text, `ball ${ball + 1}`).toMatch(SENTENCE);
-    expect(text).not.toMatch(/[–—]/);
+    expect(text).not.toMatch(/[\u2013\u2014]/);
     spoken.push(text);
     captions.push(((await page.getByTestId("audio-caption-banner").textContent()) ?? "").trim());
     // The announcement never takes focus: it stays on Next delivery, or the heading when the decision changed.

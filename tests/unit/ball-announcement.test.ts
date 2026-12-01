@@ -386,6 +386,6 @@ describe("pieces", () => {
 
   it("no en or em dashes in anything said", () => {
     const samples = [say(start(), { boundary: "FOUR", sector: 2 }), say(start(), { out: "RUN_OUT", outId: "n2", bat: 1 }), say(start(), { legality: "NO_BALL", boundary: "SIX", sector: 4, trajectory: "AERIAL" })];
-    for (const text of samples) expect(text).not.toMatch(/[–—]/);
+    for (const text of samples) expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 });
