@@ -7,6 +7,7 @@ import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
 import { takeLeaveNotice } from "./break-glass.js";
 import "./leave-to-title.css";
 import { requestNewMatch } from "./new-match-request.js";
+import { readReducedMotionSetting, reducedMotionClass } from "./motion-setting.js";
 
 /** Session flag read by the exhibition setup: start a T20 with the suggested XIs straight away (valid for a minute). */
 export const QUICK_MATCH_KEY = "lcxxvi-quick-match";
@@ -43,6 +44,8 @@ const MODES: { href: string; title: string; text: string; icon: string }[] = [
  * already stores (`title-continue.ts`); Settings opens the shared settings (`#settings`).
  */
 export function TitleScreen() {
+  // The Settings page's Reduced motion setting stops this screen's fade and transitions (motion-setting.ts).
+  const [reducedMotion] = useState(readReducedMotionSetting);
   const teams = careerWorld.teams;
   const [sound, setSound] = useState(() => soundOn());
   const [asked, setAsked] = useState(() => soundQuestionAnswered());
@@ -78,7 +81,7 @@ export function TitleScreen() {
     chooseSound(on);
   };
   return (
-    <main className="title-screen" data-testid="title-screen">
+    <main className={`title-screen ${reducedMotionClass(reducedMotion)}`} data-testid="title-screen">
       <div className="title-hero">
         <CricketerFigure className="title-figure title-figure-left" pose="batter" kit={teams[0]?.colours ?? []} seed="title-batter" height={380} />
         <CricketerFigure className="title-figure title-figure-right" pose="bowler" kit={teams[7]?.colours ?? teams[1]?.colours ?? []} seed="title-bowler" height={380} />

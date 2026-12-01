@@ -31,6 +31,7 @@ import {
   type AuctionState,
 } from "./auction.js";
 import "../career/career.css";
+import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.js";
 import { NoValue } from "../NoValue.js";
 import { ModeMasthead } from "../ModeMasthead.js";
 
@@ -125,6 +126,8 @@ function randomToken(): string {
 }
 
 export function TournamentsApp() {
+  // The Settings page's Reduced motion setting stops this screen's fade and transitions (motion-setting.ts).
+  const [reducedMotion] = useState(readReducedMotionSetting);
   const repository = useRef(new IndexedDbSaveRepository());
   const [runs, setRuns] = useState<AnyTournamentRun[] | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
@@ -494,7 +497,7 @@ export function TournamentsApp() {
   const activeCompetition = active ? findCompetition(active.competitionId) : null;
 
   return (
-    <main className="career-shell" data-testid="tournaments-screen">
+    <main className={`career-shell ${reducedMotionClass(reducedMotion)}`} data-testid="tournaments-screen">
       <ModeMasthead title="Tournaments" back={{ label: "Title screen", href: "#title" }} />
       {problem && <p role="alert">{problem}</p>}
       {auction ? (

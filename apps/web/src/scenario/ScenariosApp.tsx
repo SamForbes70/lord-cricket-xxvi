@@ -4,6 +4,7 @@ import { SCENARIO_PACK } from "@lcxxvi/data";
 import { matchEngineLabel } from "../match/model-label.js";
 import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
 import "../career/career.css";
+import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.js";
 import { careerWorld } from "../career/world-state.js";
 import { ART_WASH, groundArtBackground } from "../world/ground-art.js";
 import { ModeMasthead } from "../ModeMasthead.js";
@@ -28,6 +29,8 @@ function bestText(type: string | null, value: number | null): string | null {
  * apart from every career; nothing here changes a career save.
  */
 export function ScenariosApp() {
+  // The Settings page's Reduced motion setting stops this screen's fade and transitions (motion-setting.ts).
+  const [reducedMotion] = useState(readReducedMotionSetting);
   const [bests, setBests] = useState<Record<string, Best> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -72,7 +75,7 @@ export function ScenariosApp() {
     window.location.hash = "#exhibition";
   };
   return (
-    <main className="career-shell" data-testid="scenarios-screen">
+    <main className={`career-shell ${reducedMotionClass(reducedMotion)}`} data-testid="scenarios-screen">
       <ModeMasthead title="Scenario challenges" back={{ label: "Title screen", href: "#title" }} />
       <p>
         Each challenge starts part-way through a match in the fictional world. Every ball before you take over was played by

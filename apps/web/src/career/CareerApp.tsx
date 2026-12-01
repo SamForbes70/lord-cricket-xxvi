@@ -42,6 +42,7 @@ import { archivedPostMatchAnalysis } from "./archived-post-match-analysis.js";
 import type { NewGameWorldCopy } from "../world/new-game-world.js";
 import { offlineUpdateCoordinator } from "../offline-update.js";
 import "./career.css";
+import { readReducedMotionSetting, reducedMotionClass, writeReducedMotionSetting } from "../motion-setting.js";
 import "./settings.css";
 import "../data-table.css";
 import { StatisticsScreen } from "./StatisticsScreen.js";
@@ -292,7 +293,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     return saved && ["90", "100", "115", "125", "150"].includes(saved) ? saved : "100";
   });
   const [density, setDensity] = useState(() => localStorage.getItem("lcxxvi-career-density") ?? "comfortable");
-  const [reducedMotion, setReducedMotion] = useState(() => localStorage.getItem("lcxxvi-career-motion") === "reduced");
+  const [reducedMotion, setReducedMotion] = useState(() => readReducedMotionSetting());
   const [showTacticalBriefings, setShowTacticalBriefings] = useState(
     () => localStorage.getItem("lcxxvi-tactical-briefings") !== "hidden",
   );
@@ -459,7 +460,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   useEffect(() => {
     localStorage.setItem("lcxxvi-career-scale", scale);
     localStorage.setItem("lcxxvi-career-density", density);
-    localStorage.setItem("lcxxvi-career-motion", reducedMotion ? "reduced" : "full");
+    writeReducedMotionSetting(reducedMotion);
     localStorage.setItem("lcxxvi-tactical-briefings", showTacticalBriefings ? "shown" : "hidden");
     localStorage.setItem("lcxxvi-highlight-pacing", highlightPacing);
     localStorage.setItem("lcxxvi-highlight-motion", highlightMotion);
@@ -1199,7 +1200,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   if (!state && openSettings) {
     return (
       <main
-        className={`career-shell text-scale-root density-${density} ${reducedMotion ? "reduced-motion" : ""}`}
+        className={`career-shell text-scale-root density-${density} ${reducedMotionClass(reducedMotion)}`}
         style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
         data-testid="settings-screen"
       >
@@ -1208,9 +1209,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         <section aria-labelledby="settings-heading">
           <h2 id="settings-heading">Display, matches and sound</h2>
           <p>
-            Kept in this browser, not in a save. Text scale, layout density and reduced motion apply to the career
-            screens; a match has its own text size and layout under Match settings. The match and sound settings apply
-            everywhere. Career file actions appear here once a career is loaded.
+            Kept in this browser, not in a save. Text scale and layout density apply to the career screens. Reduced
+            motion applies to the career screens, the title screen, Scenarios, Tournaments and Rain and player reviews;
+            a match has its own text size, layout and Highlight motion under Match settings. The match and sound settings
+            apply everywhere. Career file actions appear here once a career is loaded.
           </p>
           {settingsGrid}
           <p>
@@ -1226,7 +1228,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   if (!state) {
     return (
       <main
-        className={`career-shell club-selection text-scale-root density-${density} ${reducedMotion ? "reduced-motion" : ""}`}
+        className={`career-shell club-selection text-scale-root density-${density} ${reducedMotionClass(reducedMotion)}`}
         style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
       >
         {inspectionOnly && (
@@ -1440,7 +1442,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
 
   return (
     <main
-      className={`career-shell text-scale-root density-${density} ${reducedMotion ? "reduced-motion" : ""}`}
+      className={`career-shell text-scale-root density-${density} ${reducedMotionClass(reducedMotion)}`}
       style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
     >
       {inspectionOnly && (

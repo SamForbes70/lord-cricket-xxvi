@@ -8,6 +8,7 @@ import type { RainOpenMatch } from "./rain-runtime.js";
 import type { RainWorkerRequest, RainWorkerResponse } from "./rain.worker.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import "../career/career.css";
+import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.js";
 import { ModeMasthead } from "../ModeMasthead.js";
 
 /**
@@ -40,6 +41,8 @@ function ask(worker: Worker, call: WorkerCall): Promise<RainOpenMatch> {
 }
 
 export function RainApp() {
+  // The Settings page's Reduced motion setting stops this screen's fade and transitions (motion-setting.ts).
+  const [reducedMotion] = useState(readReducedMotionSetting);
   const repository = useRef(new IndexedDbSaveRepository());
   const worker = useRef<Worker | null>(null);
   const [records, setRecords] = useState<AnyExhibitionRulesRecord[] | null>(null);
@@ -137,7 +140,7 @@ export function RainApp() {
     const v = match.view;
     const yourTurn = v.pending && v.pending.teamId === playerTeamId;
     return (
-      <main className="career-shell" aria-labelledby="rain-title">
+      <main className={`career-shell ${reducedMotionClass(reducedMotion)}`} aria-labelledby="rain-title" data-testid="rain-screen">
         <ModeMasthead
           titleId="rain-title"
           eyebrow="Rain and player reviews"
@@ -244,7 +247,7 @@ export function RainApp() {
   }
 
   return (
-    <main className="career-shell" aria-labelledby="rain-title">
+    <main className={`career-shell ${reducedMotionClass(reducedMotion)}`} aria-labelledby="rain-title" data-testid="rain-screen">
       {/* CD-027: the rain screen had no masthead and no way back. */}
       <ModeMasthead titleId="rain-title" title="Rain and player reviews" back={{ label: "Title screen", href: "#title" }} />
       <p className="muted">
