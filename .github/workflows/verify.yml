@@ -26,6 +26,8 @@ jobs:
           python3 scripts/m7k-select-review-cases.py --out "$RUNNER_TEMP/m7k-review.json"
           diff docs/verification-m7k/LC_M7K_REPRESENTATIVE_REVIEW.json "$RUNNER_TEMP/m7k-review.json"
       - run: npm run verify:07a
+      - name: Production bundle budgets (docs/BUNDLE_BUDGETS.json)
+        run: npm run budgets:check
       - name: M7K isolated research archive acceptance
         run: |
           npx vite build --config vite.m7k.config.ts

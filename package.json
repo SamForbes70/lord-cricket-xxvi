@@ -15,6 +15,7 @@
     "build": "tsc -b && vite build --config apps/web/vite.config.ts && vite build --config vite.runtime.config.ts",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tools.json --noEmit",
     "lint": "eslint . && node scripts/check-boundaries.mjs",
+    "budgets:check": "node scripts/bundle-budgets.mjs",
     "test": "vitest run",
     "schemas": "node --import tsx scripts/generate-schemas.ts",
     "schemas:check": "node --import tsx scripts/generate-schemas.ts --check",
