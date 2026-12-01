@@ -26,7 +26,8 @@ test("batter and bowler questions mark the computer captain's choice, which the 
   // Plain copy: no model badge in the masthead, technical detail in the About panel.
   await expect(page.locator("header .alpha")).toHaveCount(0);
   const about = page.getByTestId("about-panel");
-  await expect(about).toContainText("SYNTHETIC_ALPHA");
+  // The model identifier, in its lower-case form; the stored status spelling (SYNTHETIC_ALPHA) is not shown to players.
+  await expect(about).toContainText("synthetic-alpha-01");
   await expect(about.locator("summary")).toHaveText("About this game");
 });
 

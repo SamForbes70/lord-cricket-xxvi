@@ -16,7 +16,7 @@ import {
 } from "./service.js";
 import { NoValue } from "../NoValue.js";
 import "../data-table.css";
-import { AWARD_NOTICE_TEXT } from "../display-labels.js";
+import { AWARD_NOTICE_TEXT, plainDisplayText } from "../display-labels.js";
 
 
 /** The career Statistics screen (split out of CareerApp.tsx, audit Phase 5); behaviour unchanged. */
@@ -785,7 +785,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                             ({award.winnerTeamId ? service.teamName(award.winnerTeamId) : <NoValue />})
                           </p>
                           <p className="season-award-stat">
-                            {award.headlineStat ?? <NoValue />}{" "}
+                            {award.headlineStat ? plainDisplayText(award.headlineStat) : <NoValue />}{" "}
                             {award.scoreX100 !== null
                               ? `· ${(award.scoreX100 / 100).toFixed(2)} pts`
                               : ""}
@@ -797,7 +797,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                           Unavailable ({award.unavailableReason ?? "Not awarded"})
                         </p>
                       )}
-                      <p className="match-award-explain">{award.explanationText}</p>
+                      <p className="match-award-explain">{plainDisplayText(award.explanationText)}</p>
                       <small className="historical-rule-meta">
                         Qualification: {award.qualificationRule}
                       </small>

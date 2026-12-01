@@ -53,7 +53,7 @@ import { FixturesScreen } from "./FixturesScreen.js";
 
 import { handOverCareerIntro, takeInspectPlayer } from "../match/career-intro-handoff.js";
 import { NoValue } from "../NoValue.js";
-import { AWARD_NOTICE_TEXT, careerPhaseLabel } from "../display-labels.js";
+import { AWARD_NOTICE_TEXT, careerPhaseLabel, plainDisplayText } from "../display-labels.js";
 import { ModeMasthead } from "../ModeMasthead.js";
 import { CareerBootStatus, resetCareerBootClock, type CareerBootPhase } from "./CareerBootStatus.js";
 
@@ -322,7 +322,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
    */
   const careerModelId = (state ? seasonGameplayModel(state)?.modelId : null) ?? "synthetic-alpha-01";
   const careerEngineText = matchEngineLabel(careerModelId);
-  const careerEngineStatus = careerModelId === "synthetic-alpha-01" ? "SYNTHETIC_ALPHA" : `match engine ${careerEngineText}`;
+  const careerEngineStatus = careerModelId === "synthetic-alpha-01" ? `match engine ${careerEngineText}, not empirically calibrated` : `match engine ${careerEngineText}`;
   const lifecycleState = service.getLifecycleState();
   const economyState = service.getEconomyState();
   const latestTransition = service.latestLifecycleTransition();
@@ -855,7 +855,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                   {matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
                   {((matchAward.scoreTotalX100 ?? 0) / 100).toFixed(2)} pts
                 </p>
-                <p className="match-award-explain">{matchAward.explanationText}</p>
+                <p className="match-award-explain">{plainDisplayText(matchAward.explanationText)}</p>
                 {matchAward.components && (
                   <p className="match-award-breakdown">
                     Bat {(matchAward.components.battingPointsX100 / 100).toFixed(1)} · Bowl{" "}
@@ -869,7 +869,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                 )}
               </>
             ) : (
-              <p data-testid="replay-match-award-winner">{matchAward.explanationText}</p>
+              <p data-testid="replay-match-award-winner">{plainDisplayText(matchAward.explanationText)}</p>
             )}
             <p className="award-notice">{AWARD_NOTICE_TEXT}</p>
           </div>

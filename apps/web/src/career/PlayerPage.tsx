@@ -17,7 +17,7 @@ import {
   type WorldPack,
 } from "@lcxxvi/contracts";
 import { NoValue } from "../NoValue.js";
-import { AWARD_NOTICE_TEXT, NO_VALUE_TEXT, roleLabel } from "../display-labels.js";
+import { AWARD_NOTICE_TEXT, NO_VALUE_TEXT, plainDisplayText, roleLabel } from "../display-labels.js";
 
 export type PlayerAwardsSummary = {
   playerOfTheMatchCount: number;
@@ -554,7 +554,7 @@ export function PlayerPage({
                           {award.tieBroken ? <small> · Tie-break applied</small> : null}
                         </td>
                         <td>{award.winnerTeamId ? teamName(award.winnerTeamId) : <NoValue />}</td>
-                        <td>{award.headlineStat ?? <NoValue />}</td>
+                        <td>{award.headlineStat ? plainDisplayText(award.headlineStat) : <NoValue />}</td>
                         <td>
                           {award.scoreX100 !== null ? `${(award.scoreX100 / 100).toFixed(2)} pts` : <NoValue />}
                         </td>

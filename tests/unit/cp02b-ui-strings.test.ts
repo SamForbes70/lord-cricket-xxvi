@@ -7,6 +7,7 @@ import {
   enumLabel,
   matchPhaseLabel,
   NO_VALUE_TEXT,
+  plainDisplayText,
   roleLabel,
 } from "../../apps/web/src/display-labels.js";
 
@@ -27,6 +28,22 @@ describe("CP02B UI strings", () => {
   test("no en or em dash in any web app source file", () => {
     const files = sourceFiles(ROOT);
     expect(files.filter((file) => file.endsWith(".tsx")).length).toBeGreaterThan(30);
+    const found: string[] = [];
+    for (const file of files) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (DASH.test(line)) found.push(`${relative(".", file)}:${index + 1}: ${line.trim().slice(0, 100)}`);
+        });
+    }
+    expect(found).toEqual([]);
+  });
+
+  // Projection text cleanup: the projection files that build display text (commentary, field restrictions, the tactical
+  // assistant and spell reviews, historical statistics) are held to the same rule. awards.ts is not: its explanation and headline
+  // text is kept in the stored awards ledger, so screens pass it through plainDisplayText instead.
+  test("no en or em dash in the projection files that build display text", () => {
+    const files = ["commentary.ts", "display-words.ts", "field-presentation.ts", "tactical-briefing.ts", "historical-stats.ts"].map((name) => join("packages/projections/src", name));
     const found: string[] = [];
     for (const file of files) {
       readFileSync(file, "utf8")
@@ -72,5 +89,17 @@ describe("CP02B display labels", () => {
 
   test("a missing value is the word none, never a dash or a dot", () => {
     expect(NO_VALUE_TEXT).toBe("none");
+  });
+
+  test("stored award text reads without dashes, and is otherwise unchanged", () => {
+    expect(plainDisplayText("Ann Lee (Aster Harbour) awarded Player of the Match with 72.29 pts \u2014 21 (18) \u00b7 2/41 (4.0).")).toBe(
+      "Ann Lee (Aster Harbour) awarded Player of the Match with 72.29 pts: 21 (18) \u00b7 2/41 (4.0).",
+    );
+    expect(plainDisplayText("Ann Lee (Aster Harbour) won Best bowler \u2013 9 wkts")).toBe("Ann Lee (Aster Harbour) won Best bowler: 9 wkts");
+    expect(plainDisplayText("overs 1\u20136")).toBe("overs 1 to 6");
+    expect(plainDisplayText("Econ \u2013")).toBe("Econ none");
+    expect(plainDisplayText("3 wkts (econ \u2013)")).toBe("3 wkts (econ none)");
+    expect(plainDisplayText("No dashes here: 2/41")).toBe("No dashes here: 2/41");
+    expect(plainDisplayText("well-known")).toBe("well-known");
   });
 });

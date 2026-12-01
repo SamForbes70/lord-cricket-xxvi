@@ -11,6 +11,7 @@ import {
   type MatchResult,
 } from "@lcxxvi/contracts";
 import { inningsSummary, overContext, wicketContext, type OverRecord } from "./commentary-context.js";
+import { completionReasonWords } from "./display-words.js";
 import {
   SECTOR_NAMES,
   battingPlanText,
@@ -1345,13 +1346,13 @@ export function projectMatchCommentary(
           }
         } else if (r.kind === "TIE") {
           short = "Match tied";
-          standardText = `Result: Match tied (${r.completionReason}).`;
+          standardText = `Result: Match tied (${completionReasonWords(r.completionReason)}).`;
         } else if (r.kind === "DRAW") {
           short = "Match drawn";
-          standardText = `Result: Match drawn (${r.completionReason}).`;
+          standardText = `Result: Match drawn (${completionReasonWords(r.completionReason)}).`;
         } else {
           short = "No result";
-          standardText = `Result: No result (${r.completionReason}).`;
+          standardText = `Result: No result (${completionReasonWords(r.completionReason)}).`;
         }
       } else {
         factSlots.push({

@@ -99,7 +99,7 @@ import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
 import { createStagedRosterPack, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
-import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel } from "./display-labels.js";
+import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import { takeNewMatchRequest } from "./new-match-request.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
@@ -2262,7 +2262,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                         {view.matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
                         {((view.matchAward.scoreTotalX100 ?? 0) / 100).toFixed(1)} pts
                       </p>
-                      <p className="match-award-explain">{view.matchAward.explanationText}</p>
+                      <p className="match-award-explain">{plainDisplayText(view.matchAward.explanationText)}</p>
                       {view.matchAward.components && (
                         <p className="match-award-breakdown" data-testid="match-award-breakdown">
                           Bat {(view.matchAward.components.battingPointsX100 / 100).toFixed(1)} · Bowl{" "}
@@ -2284,7 +2284,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                       )}
                     </>
                   ) : (
-                    <p data-testid="match-award-winner">{view.matchAward.explanationText}</p>
+                    <p data-testid="match-award-winner">{plainDisplayText(view.matchAward.explanationText)}</p>
                   )}
                   <details className="technical-details">
                     <summary>How this award is worked out</summary>
@@ -2621,8 +2621,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             2026 (calibrated-t20-03), calibrated against real men's T20
             international ball by ball records but not passing every calibration
             check. Older careers, tournaments, rain matches and imported-roster
-            matches, one-day and red-ball matches use synthetic-alpha-01
-            (SYNTHETIC_ALPHA), not empirically calibrated. A match keeps the
+            matches, one-day and red-ball matches use synthetic alpha
+            (synthetic-alpha-01), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
           <p>

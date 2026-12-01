@@ -359,8 +359,8 @@ export function InMatchTacticalAssistantPanel({
                       </small>
                     </td>
                     <td>
-                      {sp.acceptedPlan.primaryLength} · {sp.acceptedPlan.primaryLine} ·{" "}
-                      {sp.acceptedPlan.primaryEffort} ({sp.acceptedPlan.primaryVariationId})
+                      {enumLabel(sp.acceptedPlan.primaryLength)} length · {enumLabel(sp.acceptedPlan.primaryLine)} ·{" "}
+                      {enumLabel(sp.acceptedPlan.primaryEffort)} effort ({sp.acceptedPlan.primaryVariationId})
                       <small>
                         Field: {sp.acceptedPlan.latestRingFielders} ring /{" "}
                         {sp.acceptedPlan.latestBoundaryFielders} deep ·{" "}
