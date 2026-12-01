@@ -21,6 +21,8 @@ Inside `pass07a` on run 46598372635, the gate times in `pass07a-results.json` (a
 
 **`pr-gate.yml`** runs on every pull request, on Ubuntu 24.04 with Node 22, as four parallel jobs: `static-checks`, `unit (1/4)` to `unit (4/4)`, `browser-smoke` and the aggregating `pr-gate` job. `scripts/ci-pr-gate.mjs` fails a unit shard on any failed or skipped test (the same `vitestEvidence` check as `verify.mjs`), fails a browser run on any skipped or flaky test (`playwrightEvidence`), and fails `pr-gate` unless every job passed and the shards together ran every file under `tests/unit`. A newer push to the same pull request cancels the older gate run.
 
+The first gate run (46767204982, on `e8f2fea`) used Vitest's own `--shard=i/4`, which splits by file name: the shards took 522 s, 428 s, 128 s and 133 s and the run 9 min 56 s, too close to the limit. The shards are now balanced by measured time instead: `scripts/ci-unit-weights.json` holds the per-file seconds of the 50 files that took 3 s or more in run 46598372635, other files count as 2 s, and `scripts/ci-pr-gate.mjs --unit-files=<i>` assigns the longest file first to the least-loaded shard (about 330 measured seconds each).
+
 **`verify.yml`** keeps its jobs, steps, caching (the `npm` cache of `actions/setup-node`), Windows connection diagnostics (the NetLog collection in `owner-acceptance.mjs` and the Playwright configurations, unchanged) and check names. Only its triggers changed: `push` to `main`, a nightly `schedule` at 16:17 UTC (runs against `main`) and `workflow_dispatch` (any branch). It no longer runs on `pull_request`.
 
 ## Where every check went

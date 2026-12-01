@@ -35,7 +35,7 @@ Hosted CI is split in two ([split record](verification-pass07a/CI_PR_GATE_SPLIT_
 **Pull requests** run [the fast gate](../.github/workflows/pr-gate.yml), all on Ubuntu 24.04 with Node 22, in parallel:
 
 - `static-checks`: synthetic diagnostic and M7K provenance tests, schemas, build, typecheck, lint and package boundaries, scoring fixtures and engine, determinism, probability and generator vectors, the fictional world audit and the bundle budgets.
-- `unit (1/4)` to `unit (4/4)`: the whole Vitest unit and contract suite in four shards; each fails on any failed or skipped test.
+- `unit (1/4)` to `unit (4/4)`: the whole Vitest unit and contract suite in four shards of similar run time (`scripts/ci-pr-gate.mjs --unit-files=<i>` splits the files by the measured seconds in `scripts/ci-unit-weights.json`; a file not listed counts as 2 s); each fails on any failed or skipped test. Refresh the weights from a `pass07a-verification` artifact's `unit-results.json` when a shard grows much slower than the others.
 - `browser-smoke`: Chromium only. The smoke suite (`tests/smoke`), the M4 IndexedDB persistence suite, the "desktop essential" layout regression and nine critical UI specs (boot, first-load budget, clubhouse navigation, command acknowledgement, quick match, match report, recovery notice, offline assets, accessibility audit); each run fails on any skipped or flaky test.
 - `pr-gate`: the one check to require on pull requests. It fails unless every job above passed and the four shards together ran every unit test file.
 

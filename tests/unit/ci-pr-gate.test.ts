@@ -1,7 +1,7 @@
 /** The fast pull request gate fails closed and the full suite still runs on main (docs/VERIFICATION_GUIDE.md). */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { combinePrGate, GATE_JOBS, UNIT_SHARDS, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
+import { combinePrGate, GATE_JOBS, partitionUnitFiles, UNIT_SHARDS, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
 const passed = Object.fromEntries(GATE_JOBS.map(job => [job, { result: "success" }]));
@@ -19,6 +19,17 @@ describe("PR gate", () => {
     }
     expect(combinePrGate({ needs: {}, shardOutputs: {}, expectedFiles: 10 }).status).toBe("FAIL");
   });
+  it("splits every unit file into exactly one shard of similar measured time", () => {
+    const weights = JSON.parse(read("scripts/ci-unit-weights.json"));
+    const files = unitTestFiles();
+    const groups = partitionUnitFiles(files, weights);
+    expect(groups).toHaveLength(UNIT_SHARDS);
+    expect(groups.flatMap(group => group.files).sort()).toEqual(files);
+    const times = groups.map(group => group.seconds);
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(Math.max(...Object.values(weights.seconds as Record<string, number>)));
+    expect(partitionUnitFiles([...files].reverse(), weights)).toEqual(groups);
+    for (const file of Object.keys(weights.seconds)) expect(files, `${file} in ci-unit-weights.json no longer exists`).toContain(file);
+  });
   it("counts this suite's own files", () => {
     expect(unitTestFiles()).toContain("tests/unit/ci-pr-gate.test.ts");
   });
@@ -26,7 +37,8 @@ describe("PR gate", () => {
     const workflow = read(".github/workflows/pr-gate.yml");
     expect(workflow).toMatch(/\non:\n {2}pull_request:\n/);
     expect(workflow).toContain(`shard: [${Array.from({ length: UNIT_SHARDS }, (_, i) => i + 1).join(", ")}]`);
-    expect(workflow).toContain(`--shard=\${{ matrix.shard }}/${UNIT_SHARDS}`);
+    expect(workflow).toContain("files=$(node scripts/ci-pr-gate.mjs --unit-files=${{ matrix.shard }})");
+    expect(workflow).toContain("npx vitest run $files --maxWorkers=2");
     for (let shard = 1; shard <= UNIT_SHARDS; shard++) expect(workflow).toContain(`shard-${shard}-files: \${{ steps.evidence.outputs.shard-${shard}-files }}`);
     expect(workflow).toContain(`  pr-gate:\n    needs: [${GATE_JOBS.join(", ")}]\n    if: always()\n`);
     for (const job of GATE_JOBS) expect(workflow).toContain(`\n  ${job}:\n`);

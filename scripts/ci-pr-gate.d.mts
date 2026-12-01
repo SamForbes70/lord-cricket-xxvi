@@ -6,3 +6,8 @@ export function combinePrGate(options: {
   shardOutputs: Record<string, string>;
   expectedFiles: number;
 }): { status: "PASS" | "FAIL"; unitFiles: number; expectedFiles: number; problems: string[] };
+export function partitionUnitFiles(
+  files: string[],
+  weights: { defaultSeconds: number; seconds?: Record<string, number> },
+  shards?: number,
+): Array<{ seconds: number; files: string[] }>;

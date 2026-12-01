@@ -76,7 +76,10 @@ jobs:
       - name: Record evidence boundary
         run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV, 'LCXXVI_CI_STARTED_AT=' + Date.now() + '\n')"
       - name: Unit and contract tests, shard ${{ matrix.shard }} of 4
-        run: npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/unit-${{ matrix.shard }}.json"
+        run: |
+          # Files split by measured run time (scripts/ci-unit-weights.json), not by Vitest's --shard, which split unevenly.
+          files=$(node scripts/ci-pr-gate.mjs --unit-files=${{ matrix.shard }})
+          npx vitest run $files --maxWorkers=2 --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/unit-${{ matrix.shard }}.json"
       - name: Check the shard ran every test it holds, none skipped
         id: evidence
         run: node scripts/ci-pr-gate.mjs --unit-shard=${{ matrix.shard }} --report="$RUNNER_TEMP/unit-${{ matrix.shard }}.json"

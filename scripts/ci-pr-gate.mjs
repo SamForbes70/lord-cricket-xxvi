@@ -1,6 +1,8 @@
 /**
  * Evidence checks for the fast pull request gate (.github/workflows/pr-gate.yml, docs/VERIFICATION_GUIDE.md).
  *
+ *   node scripts/ci-pr-gate.mjs --unit-files=<i>                          the unit test files of shard i, balanced by the
+ *                                                                          measured seconds in scripts/ci-unit-weights.json
  *   node scripts/ci-pr-gate.mjs --unit-shard=<i> --report=<vitest json>   one unit shard: every test passed, none
  *                                                                          skipped; writes shard-<i>-files to the step outputs
  *   node scripts/ci-pr-gate.mjs --browser --report=<playwright json>      one browser run: passed, nothing skipped or flaky
@@ -29,6 +31,23 @@ export function unitTestFiles(root = ".") {
   return found.sort();
 }
 
+/**
+ * Splits the unit files into UNIT_SHARDS groups of similar run time: longest file first, each into the group with the
+ * least time so far (ties by name, so the split is the same on every runner). Vitest's own --shard splits by file
+ * name and put 522 s in one shard and 128 s in another on the first gate run.
+ */
+export function partitionUnitFiles(files, weights, shards = UNIT_SHARDS) {
+  const seconds = file => weights.seconds?.[file] ?? weights.defaultSeconds;
+  const ordered = [...files].sort((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1));
+  const groups = Array.from({ length: shards }, () => ({ seconds: 0, files: [] }));
+  for (const file of ordered) {
+    const lightest = groups.reduce((best, group) => (group.seconds < best.seconds ? group : best));
+    lightest.files.push(file);
+    lightest.seconds += seconds(file);
+  }
+  return groups.map(group => ({ seconds: group.seconds, files: group.files.sort() }));
+}
+
 /** Fails unless every gate job succeeded and the shards' file counts add up to the whole unit suite. */
 export function combinePrGate({ needs, shardOutputs, expectedFiles }) {
   const problems = [];
@@ -51,7 +70,14 @@ function argument(name) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (argument("unit-shard")) {
+  if (argument("unit-files")) {
+    const shard = Number(argument("unit-files"));
+    if (!Number.isSafeInteger(shard) || shard < 1 || shard > UNIT_SHARDS) throw new Error("CI_PR_GATE_SHARD");
+    const weights = JSON.parse(readFileSync(new URL("./ci-unit-weights.json", import.meta.url), "utf8"));
+    const group = partitionUnitFiles(unitTestFiles(), weights)[shard - 1];
+    console.error(`Unit shard ${shard}/${UNIT_SHARDS}: ${group.files.length} files, about ${group.seconds} s measured`);
+    console.log(group.files.join(" "));
+  } else if (argument("unit-shard")) {
     const shard = Number(argument("unit-shard"));
     const startedAt = Number(process.env.LCXXVI_CI_STARTED_AT);
     const evidence = vitestEvidence(JSON.parse(readFileSync(argument("report"), "utf8")), startedAt);
@@ -71,7 +97,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## PR gate ${result.status}\n\nUnit files run: ${result.unitFiles} of ${result.expectedFiles}\n\n${result.problems.map(p => `- ${p}`).join("\n")}\n`);
     process.exitCode = result.status === "PASS" ? 0 : 1;
   } else {
-    console.error("Usage: ci-pr-gate.mjs --unit-shard=<i> --report=<file> | --browser --report=<file> | --combine");
+    console.error("Usage: ci-pr-gate.mjs --unit-files=<i> | --unit-shard=<i> --report=<file> | --browser --report=<file> | --combine");
     process.exitCode = 2;
   }
 }
