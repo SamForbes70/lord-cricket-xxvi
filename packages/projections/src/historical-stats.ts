@@ -30,12 +30,13 @@ import {
   CAREER_MATCH_DIGEST_VERSION,
   type CareerMatchDigest,
 } from "@lcxxvi/contracts";
+import { completionReasonWords } from "./display-words.js";
 
 export const HISTORICAL_T20_COMPETITION_ID = "LC_T20_LEAGUE_01" as const;
 export const HISTORICAL_T20_COMPETITION_LABEL = "Lord Cricket T20 League" as const;
 
 export const HISTORICAL_SEPARATION_NOTICE =
-  "Career statistics only — exhibition matches, scenario attempts, and imported-roster worlds remain isolated from these totals and leaderboards." as const;
+  "Career statistics only: exhibition matches, scenario attempts, and imported-roster worlds remain isolated from these totals and leaderboards." as const;
 
 export const DEFAULT_HISTORICAL_FILTER_QUERY: HistoricalFilterQuery = {
   seasonScope: "ALL",
@@ -211,7 +212,7 @@ function formatMatchResultSummary(completion: T20SeasonMatchCompletion): string 
     return `${r.winnerTeamId} won`;
   }
   if (r.kind === "TIE") return "Match tied";
-  return r.completionReason || "No result";
+  return r.completionReason ? completionReasonWords(r.completionReason) : "No result";
 }
 
 function normalizeArchiveMap(
@@ -1215,7 +1216,7 @@ export function finalizeHistoricalStatisticsProjection(
           primaryValueX100: p.runs,
           secondaryTieRankValue: 1_000_000 - p.battingInnings,
           primaryDisplay: String(p.runs),
-          secondaryDisplay: `${p.battingInnings} inn · SR ${p.strikeRateX100 === null ? "–" : formatX100(p.strikeRateX100)}`,
+          secondaryDisplay: `${p.battingInnings} inn · SR ${p.strikeRateX100 === null ? "none" : formatX100(p.strikeRateX100)}`,
           denominatorCount: p.battingInnings,
           denominatorLabel: `${p.battingInnings} innings`,
           contributingFixtureIds: p.contributingMatches
@@ -1232,7 +1233,7 @@ export function finalizeHistoricalStatisticsProjection(
       summary: `Minimum ${minBatAvgInnings} innings and ${minBatAvgDismissals} dismissal${minBatAvgDismissals === 1 ? "" : "s"} in scope.`,
       secondaryRule: "Higher total runs breaks identical averages.",
       denominatorDefinition: "Batting average = runs / dismissals (not-outs do not increment denominator).",
-      nullPolicy: "0 dismissals yields null (–) and is excluded rather than Infinity.",
+      nullPolicy: "0 dismissals yields null (shown as none) and is excluded rather than Infinity.",
       tieRule: "Competition rank; identical average and runs share rank.",
       candidates: players
         .filter((p) => p.battingInnings >= 1)
@@ -1246,7 +1247,7 @@ export function finalizeHistoricalStatisticsProjection(
             p.battingAverageX100 !== null,
           primaryValueX100: p.battingAverageX100 ?? 0,
           secondaryTieRankValue: p.runs,
-          primaryDisplay: p.battingAverageX100 === null ? "–" : formatX100(p.battingAverageX100),
+          primaryDisplay: p.battingAverageX100 === null ? "none" : formatX100(p.battingAverageX100),
           secondaryDisplay: `${p.runs} runs / ${p.dismissals} dis · ${p.battingInnings} inn`,
           denominatorCount: p.dismissals,
           denominatorLabel: `${p.dismissals} dismissals`,
@@ -1264,7 +1265,7 @@ export function finalizeHistoricalStatisticsProjection(
       summary: `Minimum ${minBatSrBalls} legal/credited balls faced in scope.`,
       secondaryRule: "Higher total runs breaks identical strike rates.",
       denominatorDefinition: "Strike rate = (runs / ballsFaced) × 100.",
-      nullPolicy: "0 balls faced yields null (–) and is excluded.",
+      nullPolicy: "0 balls faced yields null (shown as none) and is excluded.",
       tieRule: "Competition rank; identical strike rate and runs share rank.",
       candidates: players
         .filter((p) => p.ballsFaced >= 1)
@@ -1275,7 +1276,7 @@ export function finalizeHistoricalStatisticsProjection(
           qualified: p.ballsFaced >= minBatSrBalls && p.strikeRateX100 !== null,
           primaryValueX100: p.strikeRateX100 ?? 0,
           secondaryTieRankValue: p.runs,
-          primaryDisplay: p.strikeRateX100 === null ? "–" : formatX100(p.strikeRateX100),
+          primaryDisplay: p.strikeRateX100 === null ? "none" : formatX100(p.strikeRateX100),
           secondaryDisplay: `${p.runs} runs (${p.ballsFaced} balls)`,
           denominatorCount: p.ballsFaced,
           denominatorLabel: `${p.ballsFaced} balls`,
@@ -1362,7 +1363,7 @@ export function finalizeHistoricalStatisticsProjection(
           primaryValueX100: p.bowlingWickets,
           secondaryTieRankValue: 1_000_000 - p.bowlingRunsConceded,
           primaryDisplay: String(p.bowlingWickets),
-          secondaryDisplay: `${formatOvers(p.bowlingLegalBalls)} ov · Econ ${p.economyX100 === null ? "–" : formatX100(p.economyX100)}`,
+          secondaryDisplay: `${formatOvers(p.bowlingLegalBalls)} ov · Econ ${p.economyX100 === null ? "none" : formatX100(p.economyX100)}`,
           denominatorCount: p.bowlingLegalBalls,
           denominatorLabel: `${formatOvers(p.bowlingLegalBalls)} overs`,
           contributingFixtureIds: p.contributingMatches
@@ -1379,7 +1380,7 @@ export function finalizeHistoricalStatisticsProjection(
       summary: `Minimum ${minBowlWickets} wickets taken in scope (lower is better).`,
       secondaryRule: "More wickets taken breaks identical averages.",
       denominatorDefinition: "Bowling average = runsConceded / wickets.",
-      nullPolicy: "0 wickets yields null (–) and is excluded.",
+      nullPolicy: "0 wickets yields null (shown as none) and is excluded.",
       tieRule: "Competition rank; identical average and wickets share rank.",
       candidates: players
         .filter((p) => p.bowlingInnings >= 1)
@@ -1391,7 +1392,7 @@ export function finalizeHistoricalStatisticsProjection(
           primaryValueX100: p.bowlingAverageX100 ?? 0,
           secondaryTieRankValue: 1_000_000 - p.bowlingWickets,
           primaryDisplay:
-            p.bowlingAverageX100 === null ? "–" : formatX100(p.bowlingAverageX100),
+            p.bowlingAverageX100 === null ? "none" : formatX100(p.bowlingAverageX100),
           secondaryDisplay: `${p.bowlingWickets} wkts · ${p.bowlingRunsConceded} runs`,
           denominatorCount: p.bowlingWickets,
           denominatorLabel: `${p.bowlingWickets} wickets`,
@@ -1409,7 +1410,7 @@ export function finalizeHistoricalStatisticsProjection(
       summary: `Minimum ${formatOvers(minEconBalls)} overs (${minEconBalls} legal balls) bowled in scope (lower is better).`,
       secondaryRule: "More legal balls bowled breaks identical economy rates.",
       denominatorDefinition: "Economy = runsConceded / (legalBalls / 6).",
-      nullPolicy: "0 legal balls yields null (–) and is excluded.",
+      nullPolicy: "0 legal balls yields null (shown as none) and is excluded.",
       tieRule: "Competition rank; identical economy and legal balls share rank.",
       candidates: players
         .filter((p) => p.bowlingLegalBalls >= 1)
@@ -1420,7 +1421,7 @@ export function finalizeHistoricalStatisticsProjection(
           qualified: p.bowlingLegalBalls >= minEconBalls && p.economyX100 !== null,
           primaryValueX100: p.economyX100 ?? 0,
           secondaryTieRankValue: 1_000_000 - p.bowlingLegalBalls,
-          primaryDisplay: p.economyX100 === null ? "–" : formatX100(p.economyX100),
+          primaryDisplay: p.economyX100 === null ? "none" : formatX100(p.economyX100),
           secondaryDisplay: `${formatOvers(p.bowlingLegalBalls)} ov · ${p.bowlingWickets} wkts`,
           denominatorCount: p.bowlingLegalBalls,
           denominatorLabel: `${formatOvers(p.bowlingLegalBalls)} overs`,
@@ -1438,7 +1439,7 @@ export function finalizeHistoricalStatisticsProjection(
       summary: `Minimum ${minBowlWickets} wickets taken in scope (balls per wicket, lower is better).`,
       secondaryRule: "More wickets taken breaks identical bowling strike rates.",
       denominatorDefinition: "Bowling strike rate = legalBalls / wickets.",
-      nullPolicy: "0 wickets yields null (–) and is excluded.",
+      nullPolicy: "0 wickets yields null (shown as none) and is excluded.",
       tieRule: "Competition rank; identical strike rate and wickets share rank.",
       candidates: players
         .filter((p) => p.bowlingInnings >= 1)
@@ -1450,7 +1451,7 @@ export function finalizeHistoricalStatisticsProjection(
           primaryValueX100: p.bowlingStrikeRateX100 ?? 0,
           secondaryTieRankValue: 1_000_000 - p.bowlingWickets,
           primaryDisplay:
-            p.bowlingStrikeRateX100 === null ? "–" : formatX100(p.bowlingStrikeRateX100),
+            p.bowlingStrikeRateX100 === null ? "none" : formatX100(p.bowlingStrikeRateX100),
           secondaryDisplay: `${p.bowlingWickets} wkts (${formatOvers(p.bowlingLegalBalls)} ov)`,
           denominatorCount: p.bowlingWickets,
           denominatorLabel: `${p.bowlingWickets} wickets`,
@@ -1596,7 +1597,7 @@ export function finalizeHistoricalStatisticsProjection(
     battingPosition: {
       available: true,
       bands: ["ALL", "OPENER", "TOP_ORDER", "MIDDLE_ORDER", "LOWER_ORDER"],
-      note: "Batting-position filters isolate innings batted at that slot (1–11); bowling & fielding reflect those same qualifying matches.",
+      note: "Batting-position filters isolate innings batted at that slot (1 to 11); bowling & fielding reflect those same qualifying matches.",
     },
     fielding: {
       available: fieldingCoverage !== "UNAVAILABLE",

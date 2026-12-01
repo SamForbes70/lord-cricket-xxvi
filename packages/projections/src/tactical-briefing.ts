@@ -23,6 +23,7 @@ import {
   type T20TeamSelection,
   compareCodePoints,
 } from "@lcxxvi/contracts";
+import { planWord } from "./display-words.js";
 
 const INSIDE_CIRCLE_SLOT_IDS = new Set([
   "slip-1",
@@ -120,10 +121,10 @@ function formatPitchSummary(
 
 function formatRulesSummaryFor(format: Format): string {
   if (format === "T20") {
-    return "20 overs per side · max 4 overs (24 balls) per bowler · Powerplay overs 0.0–5.5 allow at most 2 fielders outside the circle (max 5 thereafter).";
+    return "20 overs per side · max 4 overs (24 balls) per bowler · Powerplay overs 0.0 to 5.5 allow at most 2 fielders outside the circle (max 5 thereafter).";
   }
   if (format === "ODI") {
-    return "50 overs per side · max 10 overs (60 balls) per bowler · Field-circle limits: max 2 outside (0.0–9.5), max 4 (10.0–39.5), max 5 (40.0–49.5).";
+    return "50 overs per side · max 10 overs (60 balls) per bowler · Field-circle limits: max 2 outside (0.0 to 9.5), max 4 (10.0 to 39.5), max 5 (40.0 to 49.5).";
   }
   return "Five-day red-ball (up to 90 overs/day) · no bowler over cap or 30-yard circle restriction · new ball available at 80.0 overs · follow-on threshold 200+ runs.";
 }
@@ -218,7 +219,7 @@ function buildOpponentObservation(
   const bowlingStyles = [...styleSet];
   const observations: string[] = [
     `${poolLabel === "SELECTED_XI" ? "Selected XI" : "Squad pool"} batting handedness: ${rightHandBatters} RHB / ${leftHandBatters} LHB.`,
-    `Bowling options: ${paceOptions} pace and ${spinOptions} spin (${bowlingStyles.length > 0 ? bowlingStyles.join(", ") : "none"}).`,
+    `Bowling options: ${paceOptions} pace and ${spinOptions} spin (${bowlingStyles.length > 0 ? bowlingStyles.map((style) => planWord(style)).join(", ") : "none"}).`,
   ];
   if (leftHandBatters > 0 && rightHandBatters > 0) {
     observations.push(
@@ -276,7 +277,7 @@ export function buildPreMatchBriefing(
       ),
       formatRulesSummary: formatRulesSummaryFor(input.format),
       modelLimitsDisclosure:
-        "Moisture, bounce variability, and outfield speed have no effect in the current SYNTHETIC_ALPHA model; no hidden statistical bonuses apply.",
+        "Moisture, bounce variability, and outfield speed have no effect in the current synthetic alpha model; no hidden statistical bonuses apply.",
     },
     teams: [
       buildTeamReadiness(input.teams[0], sel0, conditions),
@@ -447,7 +448,7 @@ function buildControlGuide(
     {
       controlId: "BATTING_AGGRESSION",
       side: "BATTING",
-      label: "Batting aggression (0–4)",
+      label: "Batting aggression (0 to 4)",
       currentSetting: strikerPlan ? `Level ${strikerPlan.aggression} / 4` : "Awaiting striker",
       upside:
         "Higher aggression shifts contact toward scoring strokes and boundaries when chasing or accelerating late.",
@@ -458,47 +459,47 @@ function buildControlGuide(
       controlId: "BATTING_INTENT",
       side: "BATTING",
       label: "Batting intent",
-      currentSetting: strikerPlan ? strikerPlan.intent : "Awaiting striker",
+      currentSetting: strikerPlan ? planWord(strikerPlan.intent, true) : "Awaiting striker",
       upside:
-        "ROTATE boosts single-taking to turn strike over; PROTECT suppresses risky singles to shield a partner or survive a spell.",
+        "Rotate boosts single-taking to turn strike over; protect suppresses risky singles to shield a partner or survive a spell.",
       tradeOff:
-        "ROTATE adds run-out exposure against sharp ring fielders; PROTECT passes up singles and can stall scoreboard momentum.",
+        "Rotate adds run-out exposure against sharp ring fielders; protect passes up singles and can stall scoreboard momentum.",
     },
     {
       controlId: "BOWLING_LINE",
       side: "BOWLING",
       label: "Bowling line",
-      currentSetting: bowlingPlan ? bowlingPlan.line : "Awaiting bowler",
+      currentSetting: bowlingPlan ? planWord(bowlingPlan.line, true) : "Awaiting bowler",
       upside:
-        "STUMPS brings bowled and LBW into play and narrows straight sectors; OFF channels strokes into off-side catchers and ring stops.",
+        "Stumps brings bowled and LBW into play and narrows straight sectors; off stump channels strokes into off-side catchers and ring stops.",
       tradeOff:
-        "LEG line disables LBW dismissals and raises wide risk under the legality model.",
+        "A leg stump line disables LBW dismissals and raises wide risk under the legality model.",
     },
     {
       controlId: "BOWLING_LENGTH",
       side: "BOWLING",
       label: "Intended bowling length",
-      currentSetting: bowlingPlan ? bowlingPlan.length : "Awaiting bowler",
+      currentSetting: bowlingPlan ? planWord(bowlingPlan.length, true) : "Awaiting bowler",
       upside:
-        "GOOD balances control; YORKER raises misses and suppresses lofted contact; SHORT tests batters with higher aerial and edge rates.",
+        "Good length balances control; a yorker raises misses and suppresses lofted contact; short tests batters with higher aerial and edge rates.",
       tradeOff:
-        "Execution depends on control and low fatigue: missed YORKER or FULL balls spill into high-scoring full tosses.",
+        "Execution depends on control and low fatigue: missed yorkers or full balls spill into high-scoring full tosses.",
     },
     {
       controlId: "BOWLING_EFFORT",
       side: "BOWLING",
       label: "Bowling effort",
-      currentSetting: bowlingPlan ? bowlingPlan.effort : "Awaiting bowler",
+      currentSetting: bowlingPlan ? planWord(bowlingPlan.effort, true) : "Awaiting bowler",
       upside:
-        "CONSERVE lowers wide/no-ball risk and slows fatigue across longer spells; MAXIMUM pushes effort in short bursts.",
+        "Conserve lowers wide/no-ball risk and slows fatigue across longer spells; maximum pushes effort in short bursts.",
       tradeOff:
-        "MAXIMUM raises wide/no-ball risk and accelerates bowler fatigue, degrading movement and length accuracy later in the spell.",
+        "Maximum effort raises wide/no-ball risk and accelerates bowler fatigue, degrading movement and length accuracy later in the spell.",
     },
     {
       controlId: "BOWLING_VARIATION",
       side: "BOWLING",
       label: "Delivery variation",
-      currentSetting: bowlingPlan ? bowlingPlan.variationId : "Awaiting bowler",
+      currentSetting: bowlingPlan ? planWord(bowlingPlan.variationId, true) : "Awaiting bowler",
       upside:
         "Stock ball uses baseline control; selecting a bowler's supported variation changes pace or turn mix when batters settle.",
       tradeOff:
@@ -935,7 +936,7 @@ export function projectSpellAndStintReviews(
           ? Math.round((sp.runsConceded * 600) / sp.legalBalls)
           : null;
       const econStr =
-        economyX100 === null ? "—" : (economyX100 / 100).toFixed(2);
+        economyX100 === null ? "none" : (economyX100 / 100).toFixed(2);
       const bowlerName = names[sp.bowlerId] ?? sp.bowlerId;
       const statusWord =
         sp.status === "COMPLETED"
@@ -943,7 +944,7 @@ export function projectSpellAndStintReviews(
           : sp.status === "BETWEEN_OVERS"
             ? "Spell between overs"
             : "Current over";
-      const factualSummary = `${statusWord} (overs ${sp.startOver}–${sp.endOver}): accepted plan targeted ${bestPlan.length} length on ${bestPlan.line} (${bestPlan.effort} effort, ${bestPlan.variationId}, ${fieldCounts.ring} in ring / ${fieldCounts.boundary} deep). Recorded ${oversDisplay} overs, ${sp.wickets}/${sp.runsConceded} (econ ${econStr}), ${sp.intendedLengthMatches}/${sp.intendedLengthEvaluatedBalls} on intended length, ${sp.dots} dots, ${sp.boundaries} boundaries.`;
+      const factualSummary = `${statusWord} (overs ${sp.startOver} to ${sp.endOver}): accepted plan targeted ${planWord(bestPlan.length)} length on ${planWord(bestPlan.line)} (${planWord(bestPlan.effort)} effort, ${planWord(bestPlan.variationId)}, ${fieldCounts.ring} in ring / ${fieldCounts.boundary} deep). Recorded ${oversDisplay} overs, ${sp.wickets}/${sp.runsConceded} (econ ${econStr}), ${sp.intendedLengthMatches}/${sp.intendedLengthEvaluatedBalls} on intended length, ${sp.dots} dots, ${sp.boundaries} boundaries.`;
 
       return {
         spellId: `inn${sp.inningsIndex}-spell${sp.spellNumberInInnings}-${sp.bowlerId}`,
@@ -1004,9 +1005,9 @@ export function projectSpellAndStintReviews(
       const strikeRateX100 =
         st.ballsFaced > 0 ? Math.round((st.runs * 10000) / st.ballsFaced) : null;
       const srStr =
-        strikeRateX100 === null ? "—" : (strikeRateX100 / 100).toFixed(2);
+        strikeRateX100 === null ? "none" : (strikeRateX100 / 100).toFixed(2);
       const playerName = names[st.playerId] ?? st.playerId;
-      const factualSummary = `Accepted plan: aggression ${bestPlan.aggression}/4 (${bestPlan.intent}). Recorded ${st.runs}${st.dismissed ? "" : "*"} (${st.ballsFaced}b, SR ${srStr}), ${st.dots} dots, ${st.singles} singles, ${st.boundaries} boundaries.`;
+      const factualSummary = `Accepted plan: aggression ${bestPlan.aggression}/4 (${planWord(bestPlan.intent)}). Recorded ${st.runs}${st.dismissed ? "" : "*"} (${st.ballsFaced}b, SR ${srStr}), ${st.dots} dots, ${st.singles} singles, ${st.boundaries} boundaries.`;
       return {
         stintId: `inn${st.inningsIndex}-bat-${st.playerId}`,
         inningsIndex: st.inningsIndex,
@@ -1055,28 +1056,28 @@ export function projectInMatchTacticalAssistant(
       ? (input.activeBattingPlans[strikerId] ?? { aggression: 2, intent: "NORMAL" as const })
       : null;
 
-  let phaseLabel = `${input.format} · ${input.phase}`;
+  let phaseLabel = `${input.format} · ${planWord(input.phase, true)}`;
   let fieldRestrictionLabel = "Named 9-man field · max 5 leg-side · max 2 behind square leg.";
   if (input.format === "T20") {
     if (legalBalls < 36) {
-      phaseLabel = "T20 Powerplay (Overs 0.0–5.5)";
+      phaseLabel = "T20 Powerplay (Overs 0.0 to 5.5)";
       fieldRestrictionLabel = "Max 2 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     } else if (legalBalls < 90) {
-      phaseLabel = "T20 Middle Overs (Overs 6.0–14.5)";
+      phaseLabel = "T20 Middle Overs (Overs 6.0 to 14.5)";
       fieldRestrictionLabel = "Max 5 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     } else {
-      phaseLabel = "T20 Late Overs (Overs 15.0–19.5)";
+      phaseLabel = "T20 Late Overs (Overs 15.0 to 19.5)";
       fieldRestrictionLabel = "Max 5 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     }
   } else if (input.format === "ODI") {
     if (legalBalls < 60) {
-      phaseLabel = "ODI Powerplay 1 (Overs 0.0–9.5)";
+      phaseLabel = "ODI Powerplay 1 (Overs 0.0 to 9.5)";
       fieldRestrictionLabel = "Max 2 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     } else if (legalBalls < 240) {
-      phaseLabel = "ODI Middle Overs (Overs 10.0–39.5)";
+      phaseLabel = "ODI Middle Overs (Overs 10.0 to 39.5)";
       fieldRestrictionLabel = "Max 4 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     } else {
-      phaseLabel = "ODI Late Overs (Overs 40.0–49.5)";
+      phaseLabel = "ODI Late Overs (Overs 40.0 to 49.5)";
       fieldRestrictionLabel = "Max 5 fielders outside 30-yard circle · max 5 leg-side · max 2 behind square leg.";
     }
   } else {
@@ -1099,7 +1100,7 @@ export function projectInMatchTacticalAssistant(
     const needed = Math.max(0, target - runs);
     scoreContextLabel =
       ballsRemaining !== null
-        ? `Chasing ${target}: need ${needed} from ${ballsRemaining} balls (RRR ${rrr ?? "—"}, CRR ${crr}, ${10 - wickets} wkts in hand).`
+        ? `Chasing ${target}: need ${needed} from ${ballsRemaining} balls (RRR ${rrr ?? "none"}, CRR ${crr}, ${10 - wickets} wkts in hand).`
         : `Fourth-innings target ${target}: need ${needed} more runs (${10 - wickets} wkts in hand).`;
   } else if (inn && input.format === "RED_BALL" && input.innings.length > 1) {
     const batTeam = inn.battingTeamId;
@@ -1152,7 +1153,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BATTING_PLAN",
         label: "Consolidate & protect wicket",
         whenToUse: "Rebuild after early wickets, survive a testing spell, or bat time in red-ball.",
-        tradeOff: "Lowers boundary frequency and passes up tight singles (aggression 1, PROTECT).",
+        tradeOff: "Lowers boundary frequency and passes up tight singles (aggression 1, protect).",
         contextualMatch: collapseRisk || (input.format === "RED_BALL" && wickets >= 5),
         contextualReason: collapseRisk
           ? `${wickets} wickets down with overs remaining.`
@@ -1165,7 +1166,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BATTING_PLAN",
         label: "Work singles & rotate strike",
         whenToUse: "Keep the scoreboard moving in middle overs or a measured chase.",
-        tradeOff: "Increases single attempts and run-out exposure against inner-ring fielders (aggression 2, ROTATE).",
+        tradeOff: "Increases single attempts and run-out exposure against inner-ring fielders (aggression 2, rotate).",
         contextualMatch: middlePhase || (rrrNum !== null && rrrNum >= 5 && rrrNum <= 8),
         contextualReason: middlePhase
           ? "Middle-overs spread field leaves single-taking pockets."
@@ -1180,7 +1181,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BATTING_PLAN",
         label: "Balanced tempo",
         whenToUse: "Default tempo when building an innings platform without extra run-out risk.",
-        tradeOff: "Neutral contact and running weights (aggression 2, NORMAL).",
+        tradeOff: "Neutral contact and running weights (aggression 2, normal intent).",
         contextualMatch: !collapseRisk && !middlePhase && !latePhase && (rrrNum === null || rrrNum <= 8),
         contextualReason: !collapseRisk && !middlePhase && !latePhase ? "Opening phase platform." : "",
         activeNow: strikerPlan.aggression === 2 && strikerPlan.intent === "NORMAL",
@@ -1191,7 +1192,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BATTING_PLAN",
         label: "Boundary push",
         whenToUse: "Accelerate in death overs or chase a steep required rate with wickets in hand.",
-        tradeOff: "Sharply increases aerial, edge, and miss dismissal exposure (aggression 4, NORMAL).",
+        tradeOff: "Sharply increases aerial, edge, and miss dismissal exposure (aggression 4, normal intent).",
         contextualMatch: (latePhase && wickets <= 6) || (rrrNum !== null && rrrNum > 8.5),
         contextualReason:
           rrrNum !== null && rrrNum > 8.5
@@ -1220,7 +1221,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BOWLING_PLAN",
         label: "Disciplined off-stump channel",
         whenToUse: "Standard containing and wicket-hunting plan feeding off-side ring and slip fielders.",
-        tradeOff: "Missed lengths spill to FULL rather than yorkers (OFF, GOOD, NORMAL).",
+        tradeOff: "Missed lengths spill to full rather than yorkers (off stump, good length, normal effort).",
         contextualMatch: !latePhase && bowlerFatigue < 4500,
         contextualReason: !latePhase && bowlerFatigue < 4500 ? "Controlled channel with fresh bowler." : "",
         activeNow:
@@ -1240,7 +1241,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BOWLING_PLAN",
         label: "Pitch full at the stumps",
         whenToUse: "Search for bowled/LBW with a new ball, seam/spin movement, or against lower-order batters.",
-        tradeOff: "Length errors become high-scoring full tosses (STUMPS, FULL, NORMAL).",
+        tradeOff: "Length errors become high-scoring full tosses (stumps, full length, normal effort).",
         contextualMatch: powerplay || wickets >= 7 || input.pitch.seamBp >= 5600,
         contextualReason:
           wickets >= 7
@@ -1267,7 +1268,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BOWLING_PLAN",
         label: "Conserve spell accuracy",
         whenToUse: "Extend a tired bowler's spell or cut extras when fatigue rises above 40%.",
-        tradeOff: "Uses CONSERVE effort rather than maximum pace effort (OFF, GOOD, CONSERVE).",
+        tradeOff: "Uses conserve effort rather than maximum pace effort (off stump, good length, conserve effort).",
         contextualMatch: bowlerFatigue >= 4000,
         contextualReason:
           bowlerFatigue >= 4000
@@ -1290,7 +1291,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BOWLING_PLAN",
         label: "Death-overs yorker plan",
         whenToUse: "Suppress lofted boundaries in the closing overs with a high-control, rested bowler.",
-        tradeOff: "Missed yorkers become full tosses, and MAXIMUM effort adds wide/no-ball and fatigue risk.",
+        tradeOff: "Missed yorkers become full tosses, and maximum effort adds wide/no-ball and fatigue risk.",
         contextualMatch: latePhase && bowlerFatigue < 4500,
         contextualReason:
           latePhase && bowlerFatigue < 4500 ? "Late overs with rested bowler." : "",
@@ -1311,7 +1312,7 @@ export function projectInMatchTacticalAssistant(
         commandKind: "SET_BOWLING_PLAN",
         label: "Short-ball examination",
         whenToUse: "Force aerial and edge contact for a short burst when catchers are in place.",
-        tradeOff: "Raises aerial boundary risk plus MAXIMUM effort extras and faster fatigue.",
+        tradeOff: "Raises aerial boundary risk plus maximum effort extras and faster fatigue.",
         contextualMatch: input.format === "RED_BALL" && wickets >= 6 && bowlerFatigue < 3500,
         contextualReason:
           input.format === "RED_BALL" && wickets >= 6 && bowlerFatigue < 3500

@@ -100,7 +100,8 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   });
 
   const spellSection = page.getByTestId("spell-outcome-reviews");
-  await expect(spellSection).toContainText("GOOD · OFF · NORMAL");
+  // Stored plan values are shown in words (projection text cleanup): GOOD, OFF and NORMAL read as below.
+  await expect(spellSection).toContainText("Good length · Off stump · Normal effort");
   await expect(spellSection).toContainText("on intended length");
 
   const battingStints = page.getByTestId("batting-stint-reviews");
@@ -120,7 +121,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
     timeout: 30_000,
   });
   await expect(page.getByTestId("spell-outcome-reviews")).toContainText(
-    "GOOD · OFF · NORMAL",
+    "Good length · Off stump · Normal effort",
   );
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

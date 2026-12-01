@@ -19,7 +19,7 @@ import {
 } from "@lcxxvi/contracts";
 
 export const FIELD_TRACKING_DISCLAIMER =
-  "Illustrative highlight from committed event categories — no measured ball speed, distance, or tracking coordinates." as const;
+  "Illustrative highlight from committed event categories: no measured ball speed, distance, or tracking coordinates." as const;
 
 type CanonicalFieldSlotMeta = {
   readonly slotId: string;
@@ -201,29 +201,29 @@ function maxOutsideCircleForState(format: Format, legalBalls: number): {
     return legalBalls < 36
       ? {
           maxOutsideCircle: 2,
-          phaseLabel: "T20 Powerplay (overs 1–6): max 2 outside circle",
+          phaseLabel: "T20 Powerplay (overs 1 to 6): max 2 outside circle",
         }
       : {
           maxOutsideCircle: 5,
-          phaseLabel: "T20 Overs 7–20: max 5 outside circle",
+          phaseLabel: "T20 Overs 7 to 20: max 5 outside circle",
         };
   }
   if (format === "ODI") {
     if (legalBalls < 60) {
       return {
         maxOutsideCircle: 2,
-        phaseLabel: "ODI Powerplay 1 (overs 1–10): max 2 outside circle",
+        phaseLabel: "ODI Powerplay 1 (overs 1 to 10): max 2 outside circle",
       };
     }
     if (legalBalls < 240) {
       return {
         maxOutsideCircle: 4,
-        phaseLabel: "ODI Powerplay 2 (overs 11–40): max 4 outside circle",
+        phaseLabel: "ODI Powerplay 2 (overs 11 to 40): max 4 outside circle",
       };
     }
     return {
       maxOutsideCircle: 5,
-      phaseLabel: "ODI Powerplay 3 (overs 41–50): max 5 outside circle",
+      phaseLabel: "ODI Powerplay 3 (overs 41 to 50): max 5 outside circle",
     };
   }
   return {

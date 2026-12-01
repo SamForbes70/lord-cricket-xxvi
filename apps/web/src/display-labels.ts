@@ -57,3 +57,17 @@ export function matchPhaseLabel(phase: string): string {
  */
 export const AWARD_NOTICE_TEXT =
   "Game award: the game's own transparent points rule for matches and seasons, not a formula used by any real governing body or broadcaster.";
+
+/**
+ * Text kept in a stored record (an award's explanation or headline figure, written when the award was made) as a
+ * player reads it: a spaced en or em dash becomes a colon, a number range written with a dash becomes "6 to 10", and
+ * a lone dash standing for no value becomes "none" (CD-030). Display only: the stored record keeps its recorded
+ * wording, so its hashes, exports and archives are unchanged.
+ */
+export function plainDisplayText(text: string): string {
+  return text
+    .replace(/\s+[\u2013\u2014]\s+/g, ": ")
+    .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1 to $2")
+    .replace(/(^|[\s(])[\u2013\u2014](?=$|[\s),.;])/g, `$1${NO_VALUE_TEXT}`)
+    .replace(/[\u2013\u2014]/g, " to ");
+}

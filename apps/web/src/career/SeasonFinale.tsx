@@ -3,6 +3,7 @@ import type { SeasonAwardsSummary, SeasonTeamTableRow } from "@lcxxvi/contracts"
 import type { SeasonObjective, SeasonObjectiveStatus, SeasonReview, SquadSeasonLine } from "@lcxxvi/projections";
 import "../data-table.css";
 import { NoValue } from "../NoValue.js";
+import { plainDisplayText } from "../display-labels.js";
 
 export const seasonFinaleSeenKey = (save: string, season: string) => JSON.stringify(["lcxxvi-season-finale-seen", save, season]);
 
@@ -188,7 +189,7 @@ export function SeasonFinale({ seasonLabel, table, focusTeamId, objective, objec
                     <dd>
                       <strong>{playerName(award.winnerPlayerId!)}</strong>
                       {award.winnerTeamId ? ` (${teamName(award.winnerTeamId)})` : ""}
-                      {award.headlineStat ? `: ${award.headlineStat}` : ""}
+                      {award.headlineStat ? `: ${plainDisplayText(award.headlineStat)}` : ""}
                     </dd>
                   </div>
                 ))}
