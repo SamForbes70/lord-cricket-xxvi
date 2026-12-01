@@ -17,6 +17,7 @@ import {
   type InningsLedger,
   type LiveFieldPresentation,
 } from "@lcxxvi/contracts";
+import { SECTOR_NAMES } from "./commentary-phrases.js";
 
 export const FIELD_TRACKING_DISCLAIMER =
   "Illustrative highlight from committed event categories: no measured ball speed, distance, or tracking coordinates." as const;
@@ -24,6 +25,11 @@ export const FIELD_TRACKING_DISCLAIMER =
 type CanonicalFieldSlotMeta = {
   readonly slotId: string;
   readonly label: string;
+  /**
+   * The slot's sector as the engine's field registry (ADR 004, `packages/data/src/defaults.ts`) stores it. That
+   * registry numbers the sectors in the opposite direction to the recorded shot sector (ADR 013); the engine's fielder
+   * choice reads it unchanged, so it is kept here as data and never used to draw a shot (ADR-041).
+   */
   readonly sector: number;
   readonly depth: "INNER" | "MIDDLE" | "DEEP";
   readonly insideCircle: boolean;
@@ -170,11 +176,42 @@ const BOWLER_RELEASE_POINT: FieldPointX10 = { x10: 1000, y10: 740 };
 const STRIKER_CREASE_POINT: FieldPointX10 = { x10: 1000, y10: 1180 };
 const KEEPER_POINT: FieldPointX10 = { x10: 1000, y10: 1340 };
 
+/**
+ * ADR-041: the drawing angle of a display sector (a recorded shot sector, ADR 013, reflected for a left-hander by
+ * `reflectSectorForHand`), in radians clockwise from straight down the pitch towards the bowler (the top of the
+ * diagram). Display sector 0 is behind square on the right and 7 behind square on the left, so a right-hander's off
+ * side (recorded 0 to 2: third man, point, cover) is drawn on the right, where the diagram places his off-side
+ * fielders, and a left-hander's on the left. This is the same angle the wagon wheel uses (`wheelAngle` in
+ * `apps/web/src/match/chart-layout.ts`), so the two never draw one ball on opposite sides.
+ */
+export function shotSectorDrawingAngle(displaySector: number): number {
+  if (!Number.isInteger(displaySector) || displaySector < 0 || displaySector > 7) {
+    throw new Error("INVALID_PRESENTATION_SECTOR");
+  }
+  return (3.5 - displaySector) * (Math.PI / 4);
+}
+
 export function reflectSectorForHand(sector: number, hand: Hand): number {
   if (!Number.isInteger(sector) || sector < 0 || sector > 7) {
     throw new Error("INVALID_PRESENTATION_SECTOR");
   }
   return hand === "L" ? 7 - sector : sector;
+}
+
+/**
+ * ADR-041: a highlight cue's points are drawn for the hand of the batter who faced that ball, but the diagram's
+ * fielders and side labels follow the batter now on strike. When the two differ (a single brought a batter of the other
+ * hand on strike), the ball is reflected into the diagram's frame, so it stays on the off or leg side the diagram
+ * shows for the batter who played it. Presentation only: the cue itself is not changed.
+ */
+export function cuePointsForDiagram(
+  cue: Pick<DeliveryHighlightCue, "strikerHand" | "pitchBouncePoint" | "targetPoint">,
+  diagramHand: Hand,
+): { pitchBouncePoint: FieldPointX10; targetPoint: FieldPointX10 } {
+  const flip = cue.strikerHand !== diagramHand;
+  const frame = (point: FieldPointX10): FieldPointX10 =>
+    flip ? { x10: 2000 - point.x10, y10: point.y10 } : point;
+  return { pitchBouncePoint: frame(cue.pitchBouncePoint), targetPoint: frame(cue.targetPoint) };
 }
 
 export function reflectPointForHand(
@@ -416,7 +453,7 @@ function sectorTargetPointX10(input: {
     input;
   const jitterSteps = ((variationByte >> 3) % 7) - 3;
   const jitterRad = jitterSteps * 0.045;
-  const baseAngle = (displaySector - 3.5) * (Math.PI / 4) + jitterRad;
+  const baseAngle = shotSectorDrawingAngle(displaySector) + jitterRad;
 
   const radiusX10 =
     boundary === "SIX"
@@ -560,7 +597,7 @@ export function buildDeliveryHighlightCues(input: {
 
     const sectorNote =
       recordedSector !== null
-        ? `Recorded sector ${recordedSector + 1} (${strikerHand}HB display sector ${(displaySector ?? recordedSector) + 1})`
+        ? `Recorded sector ${recordedSector + 1}, towards ${SECTOR_NAMES[recordedSector]} (${strikerHand}HB display sector ${(displaySector ?? recordedSector) + 1})`
         : "No shot sector recorded (pitch/keeper channel only)";
     const lengthNote = d.executedLength
       ? `${d.executedLength.toLowerCase().replaceAll("_", " ")} length`
