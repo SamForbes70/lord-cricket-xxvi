@@ -10,12 +10,6 @@ export type AudioControlsPanelProps = {
   readonly onUnlockAudio: () => void;
   readonly onUiInteract?: (caption: string) => void;
   readonly manifest?: AudioProvenanceManifest;
-  /**
-   * CP13: true while a run of balls is being played (Finish over, Finish innings, Finish match). The caption still
-   * shows every ball, but is not announced, so a screen reader is not read a queue of captions it cannot keep up with;
-   * the run's most significant moment is announced when it ends.
-   */
-  readonly quiet?: boolean;
 };
 
 function statusLabel(
@@ -37,7 +31,6 @@ export function AudioControlsPanel({
   onUnlockAudio,
   onUiInteract,
   manifest = ORIGINAL_AUDIO_PROVENANCE_MANIFEST,
-  quiet = false,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
 
@@ -94,12 +87,9 @@ export function AudioControlsPanel({
       </div>
 
       {preferences.captionsEnabled && (
-        <p
-          className="audio-caption-banner"
-          role="status"
-          aria-live={quiet ? "off" : "polite"}
-          data-testid="audio-caption-banner"
-        >
+        // Shown, not announced: what a screen reader hears after each ball is the match screen's own sentence
+        // (match-announcer, ball-announcement.ts), so the caption is not a live region and a ball is never said twice.
+        <p className="audio-caption-banner" data-testid="audio-caption-banner">
           <strong>Audio caption:</strong>{" "}
           {snapshot.lastCaption
             ? snapshot.lastCaption

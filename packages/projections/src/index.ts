@@ -18,6 +18,8 @@ export * from "./persistent-world.js";
 export * from "./tactical-briefing.js";
 export * from "./field-presentation.js";
 export * from "./commentary.js";
+// The stroke phrases the commentary uses, for the match screen's spoken ball sentence (apps/web/src/match/ball-announcement.ts).
+export { countWord, fieldedStroke, scoringStroke, sixStroke, type Stroke } from "./commentary-phrases.js";
 export * from "./audio-cues.js";
 export * from "./historical-stats.js";
 export * from "./awards.js";
