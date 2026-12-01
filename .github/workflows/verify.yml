@@ -1,8 +1,16 @@
+# Full suite: the Linux pass07a acceptance (with Firefox), the three hosted Windows acceptance legs and the windows-game
+# package the owner downloads. Since the CI split (docs/VERIFICATION_GUIDE.md, "Hosted CI") it no longer runs on pull
+# requests, which run the fast pr-gate.yml instead. It runs on every push to main (so every main commit still gets a
+# windows-game artifact), nightly against main, and on demand: `gh workflow run verify.yml --ref <branch>` runs it on a
+# pull request's branch before merge when a change needs Windows or Firefox evidence first.
 name: verify
 on:
   push:
     branches: [main]
-  pull_request:
+  schedule:
+    # Nightly against main at 16:17 UTC (03:17 in Sydney in summer, 02:17 in winter).
+    - cron: "17 16 * * *"
+  workflow_dispatch:
 jobs:
   pass07a:
     runs-on: ubuntu-24.04
@@ -164,9 +172,10 @@ jobs:
             test-results/owner-acceptance-*/
           if-no-files-found: warn
           retention-days: 7
-  # Keeps the check name windows-browser-acceptance (docs/BRANCH_PROTECTION.md asks for it as a required check). It
-  # fails unless all three legs passed, ran exactly their planned steps from this commit, together covered every step
-  # of the full plan, wrote both browsers' observations and passed the same number of tests in each browser.
+  # Keeps the check name windows-browser-acceptance, which reports on main commits (it no longer runs on pull requests,
+  # so it must not be a required pull request check: docs/BRANCH_PROTECTION.md). It fails unless all three legs passed,
+  # ran exactly their planned steps from this commit, together covered every step of the full plan, wrote both
+  # browsers' observations and passed the same number of tests in each browser.
   windows-browser-acceptance:
     needs: windows-acceptance
     if: always()
