@@ -70,4 +70,17 @@ A pull request can now merge before Firefox, Windows and the EXE have run on its
 
 ## Measured gate time
 
-Recorded in the pull request that made this change, from its own `pr-gate` run.
+From the jobs API of the gate runs on pull request #219 (wall time is run start to the `pr-gate` job's completion; every job started within 4 s of the run):
+
+| Job | Run 46767204982 (`e8f2fea`, Vitest `--shard`) | Run 46769159130 (`665460b`, balanced shards) |
+| --- | --- | --- |
+| `static-checks` | 1 min 36 s | 1 min 24 s |
+| `unit (1/4)` | 9 min 34 s (334 tests, 44 files) | 4 min 17 s (279 tests, 42 files) |
+| `unit (2/4)` | 8 min 3 s (507 tests, 44 files) | 4 min 46 s (390 tests, 44 files) |
+| `unit (3/4)` | 2 min 54 s (347 tests, 44 files) | 5 min 56 s (447 tests, 44 files) |
+| `unit (4/4)` | 2 min 58 s (273 tests, 42 files) | 4 min 48 s (346 tests, 44 files) |
+| `browser-smoke` | 3 min 27 s (15 + 17 + 1 + 13 tests) | 4 min 56 s (15 + 17 + 1 + 13 tests) |
+| `pr-gate` | 16 s | 7 s |
+| Wall time | 9 min 56 s | 6 min 8 s |
+
+Coverage: in both runs `pr-gate` reported 174 unit files run of 174 on disk. The shards ran 1,461 tests on `e8f2fea` and 1,462 on `665460b`: the 1,457 tests of `main` at `dba73c1` (run 46598372635) plus the four, then five, tests of the new `tests/unit/ci-pr-gate.test.ts`. No test was skipped (each shard's evidence check fails on any skipped, todo or failed test).
