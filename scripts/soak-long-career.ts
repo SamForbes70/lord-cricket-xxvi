@@ -13,6 +13,7 @@
  * entry. Writes one JSON result and prints one line per season. Exit code 0 only when every season completed with no
  * invariant break.
  */
+import { writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -50,6 +51,9 @@ try {
 } catch {
   // Not a checkout; the revision stays unknown.
 }
+const maxRssMiB = Number.parseInt(arg("max-rss-mib") ?? "0", 10);
+const partialRows: unknown[] = [];
+await mkdir(dirname(out), { recursive: true });
 const startedAt = new Date().toISOString();
 const started = performance.now();
 const result = await runLongCareerSoak({
@@ -60,6 +64,9 @@ const result = await runLongCareerSoak({
   fullReplaySeasons,
   ...(newIndexedDbFactory ? { newIndexedDbFactory } : {}),
   onSeason: (row) => {
+    partialRows.push(row);
+    // A partial result after every season, so a stopped run still leaves its evidence.
+    writeFileSync(`${out}.partial.json`, `${JSON.stringify({ seed, store, revision, partial: true, rows: partialRows }, null, 2)}\n`);
     console.log(
       JSON.stringify({
         seed,
@@ -71,10 +78,15 @@ const result = await runLongCareerSoak({
         exportBytes: row.exportBytes,
         rssMiB: row.memory.rssMiB,
         heapUsedMiB: row.memory.heapUsedMiB,
-        breaks: row.invariantBreaks.length,
-        softMisses: row.softTargetMisses.length,
+        heapTotalMiB: row.memory.heapTotalMiB,
+        externalMiB: row.memory.externalMiB,
+        arrayBuffersMiB: row.memory.arrayBuffersMiB,
+        breaks: row.invariantBreaks,
+        softMisses: row.softTargetMisses,
       }),
     );
+    // Guard for a shared machine: stop (recorded as aborted) before the process takes too much memory.
+    if (maxRssMiB > 0 && row.memory.rssMiB > maxRssMiB) throw new Error(`SOAK_RSS_LIMIT_EXCEEDED:${row.memory.rssMiB}>${maxRssMiB}`);
   },
 });
 const output = {
@@ -87,7 +99,6 @@ const output = {
   finishedAt: new Date().toISOString(),
   totalWallMs: Math.round(performance.now() - started),
 };
-await mkdir(dirname(out), { recursive: true });
 await writeFile(out, `${JSON.stringify(output, null, 2)}\n`);
 const status = result.aborted || result.invariantBreakCount > 0 || result.seasonsCompleted < seasons ? "FAIL" : "PASS";
 console.log(JSON.stringify({ status, seed, store, seasonsCompleted: result.seasonsCompleted, invariantBreakCount: result.invariantBreakCount, aborted: result.aborted, out }));

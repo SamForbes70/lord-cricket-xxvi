@@ -99,7 +99,7 @@ export interface SoakSeasonRow {
     ledgerEntries: number;
     distinctPlayersEver: number;
   };
-  memory: { rssMiB: number; heapUsedMiB: number; heapTotalMiB: number; externalMiB: number };
+  memory: { rssMiB: number; heapUsedMiB: number; heapTotalMiB: number; externalMiB: number; arrayBuffersMiB: number };
   invariantBreaks: string[];
   /** Soft targets the game aims for but does not guarantee; recorded, not counted as breaks. */
   softTargetMisses: string[];
@@ -121,7 +121,8 @@ export interface LongCareerSoakResult {
 }
 
 const MiB = 1024 * 1024;
-const EMERGENCY_BOWLING_FLOOR = 6;
+const GUARANTEED_KEEPERS = 1;
+const GUARANTEED_BOWLING_CAPABLE = 6;
 const T20_SKILL_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement"] as const;
 
 function sha256Hex(bytes: Uint8Array): string {
@@ -144,6 +145,7 @@ function memorySnapshot() {
     heapUsedMiB: round(usage.heapUsed),
     heapTotalMiB: round(usage.heapTotal),
     externalMiB: round(usage.external),
+    arrayBuffersMiB: round(usage.arrayBuffers),
   };
 }
 
@@ -297,11 +299,15 @@ function lifecycleChecks(
       if (freeAgentIds.has(id)) breaks.push(`FREE_AGENT_IN_SQUAD:${id}`);
       if (contractByPlayer.get(id) !== team.teamId) breaks.push(`SQUAD_CONTRACT_MISMATCH:${team.teamId}:${id}`);
     }
-    if (squad.filter((p) => p.role === "KEEPER").length < model.minSquadKeepers) breaks.push(`SQUAD_TOO_FEW_KEEPERS:${team.teamId}`);
+    // The season rollover guarantees at least 18 players, one keeper and six bowling-capable players (the economy's
+    // minimum top-up, packages/simulation/src/squad-economy.ts) and aims for the lifecycle model's two keepers and
+    // seven bowlers "when available" (packages/simulation/src/player-lifecycle.ts). Below a guarantee is a break; below
+    // a target is recorded as a soft-target miss.
+    const keepers = squad.filter((p) => p.role === "KEEPER").length;
+    if (keepers < GUARANTEED_KEEPERS) breaks.push(`SQUAD_TOO_FEW_KEEPERS:${team.teamId}:${keepers}`);
+    else if (keepers < model.minSquadKeepers) softTargetMisses.push(`SQUAD_KEEPERS_BELOW_TARGET:${team.teamId}:${keepers}`);
     const bowlers = squad.filter((p) => isBowlingCapable(p)).length;
-    // The lifecycle promotes youth toward minSquadBowlingCapable "when available"; its emergency intake guarantees six
-    // (packages/simulation/src/player-lifecycle.ts). Below six is a break; six is recorded as a soft-target miss.
-    if (bowlers < EMERGENCY_BOWLING_FLOOR) breaks.push(`SQUAD_TOO_FEW_BOWLERS:${team.teamId}:${bowlers}`);
+    if (bowlers < GUARANTEED_BOWLING_CAPABLE) breaks.push(`SQUAD_TOO_FEW_BOWLERS:${team.teamId}:${bowlers}`);
     else if (bowlers < model.minSquadBowlingCapable) softTargetMisses.push(`SQUAD_BOWLERS_BELOW_TARGET:${team.teamId}:${bowlers}`);
   }
   if (squadOf.size !== players.length) breaks.push(`ACTIVE_PLAYERS_NOT_IN_SQUADS:${players.length - squadOf.size}`);
