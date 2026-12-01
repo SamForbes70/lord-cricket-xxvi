@@ -1,0 +1,175 @@
+{
+ "note": "Fabricated match, not external evidence. Folded by scripts/stage-d/d1-real-extract.py (tests/test_d1_real_extract.py) and scripts/stage-d/odi-metrics.ts (tests/unit/stage-d-odi-metrics.test.ts); both must give this record.",
+ "expected": {
+  "matchId": "fab-1",
+  "date": "2016-01-01",
+  "teams": [
+   "Alpha",
+   "Beta"
+  ],
+  "result": "WIN",
+  "winner": "Alpha",
+  "innings": [
+   {
+    "battingTeam": "Alpha",
+    "bowlingTeam": "Beta",
+    "runs": 654,
+    "wickets": 4,
+    "legalBalls": 300,
+    "allOut": false,
+    "target": null,
+    "counted": true,
+    "phases": [
+     {
+      "balls": 61,
+      "legal": 60,
+      "runs": 131,
+      "batRuns": 130,
+      "wkts": 1,
+      "dots": 20,
+      "ones": 10,
+      "twos": 10,
+      "threes": 0,
+      "fours": 10,
+      "sixes": 10,
+      "wides": 1,
+      "noBalls": 0,
+      "byes": 0,
+      "legByes": 0
+     },
+     {
+      "balls": 180,
+      "legal": 180,
+      "runs": 391,
+      "batRuns": 390,
+      "wkts": 1,
+      "dots": 59,
+      "ones": 30,
+      "twos": 30,
+      "threes": 0,
+      "fours": 30,
+      "sixes": 30,
+      "wides": 0,
+      "noBalls": 0,
+      "byes": 1,
+      "legByes": 0
+     },
+     {
+      "balls": 61,
+      "legal": 60,
+      "runs": 132,
+      "batRuns": 131,
+      "wkts": 2,
+      "dots": 20,
+      "ones": 10,
+      "twos": 10,
+      "threes": 0,
+      "fours": 10,
+      "sixes": 10,
+      "wides": 0,
+      "noBalls": 1,
+      "byes": 0,
+      "legByes": 0
+     }
+    ],
+    "fow": [
+     10,
+     100,
+     250,
+     256
+    ],
+    "dismissals": {
+     "caught": 1,
+     "bowled": 1,
+     "lbw": 1,
+     "runOut": 1,
+     "stumped": 0,
+     "other": 0
+    }
+   },
+   {
+    "battingTeam": "Beta",
+    "bowlingTeam": "Alpha",
+    "runs": 0,
+    "wickets": 10,
+    "legalBalls": 10,
+    "allOut": true,
+    "target": 655,
+    "counted": true,
+    "phases": [
+     {
+      "balls": 10,
+      "legal": 10,
+      "runs": 0,
+      "batRuns": 0,
+      "wkts": 10,
+      "dots": 10,
+      "ones": 0,
+      "twos": 0,
+      "threes": 0,
+      "fours": 0,
+      "sixes": 0,
+      "wides": 0,
+      "noBalls": 0,
+      "byes": 0,
+      "legByes": 0
+     },
+     {
+      "balls": 0,
+      "legal": 0,
+      "runs": 0,
+      "batRuns": 0,
+      "wkts": 0,
+      "dots": 0,
+      "ones": 0,
+      "twos": 0,
+      "threes": 0,
+      "fours": 0,
+      "sixes": 0,
+      "wides": 0,
+      "noBalls": 0,
+      "byes": 0,
+      "legByes": 0
+     },
+     {
+      "balls": 0,
+      "legal": 0,
+      "runs": 0,
+      "batRuns": 0,
+      "wkts": 0,
+      "dots": 0,
+      "ones": 0,
+      "twos": 0,
+      "threes": 0,
+      "fours": 0,
+      "sixes": 0,
+      "wides": 0,
+      "noBalls": 0,
+      "byes": 0,
+      "legByes": 0
+     }
+    ],
+    "fow": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "dismissals": {
+     "caught": 0,
+     "bowled": 10,
+     "lbw": 0,
+     "runOut": 0,
+     "stumped": 0,
+     "other": 0
+    }
+   }
+  ]
+ }
+}
