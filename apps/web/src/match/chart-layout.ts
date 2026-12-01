@@ -155,7 +155,9 @@ export function overByOverRows(overs: readonly OverBar[], innings: readonly numb
  * 3 and 4, leg side 5 to 7, and the match commentary names them, for the same recorded sector, third man, point,
  * cover, mid-off, mid-on, midwicket, square leg and fine leg (`packages/projections/src/commentary.ts`). The chart uses
  * those names so it and the commentary call the same ball the same thing. They are a reading convention, not measured
- * positions: the engine's field template places its fielders on the sectors differently (see the CP08 record).
+ * positions. ADR-041 makes this the convention for every display (the live field diagram draws a shot at the same
+ * angle); the engine's field registry still numbers its fielders' sectors the other way, a known engine inconsistency
+ * left for a future model version.
  */
 export const SECTOR_REGIONS: readonly Readonly<{ name: string; side: "Off side" | "Straight" | "Leg side" }>[] = [
   { name: "Third man", side: "Off side" },

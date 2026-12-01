@@ -7,6 +7,7 @@ import {
   type LiveFieldPresentation,
 } from "@lcxxvi/contracts";
 import {
+  cuePointsForDiagram,
   evaluateFieldPlacementLegality,
   selectHighlightReelForMode,
 } from "@lcxxvi/projections";
@@ -345,6 +346,8 @@ export function LiveFieldPanel({
   // the caption above it says which ball it is (CP01 found it still showing a key moment from overs earlier).
   const activeCue: DeliveryHighlightCue | null =
     reelQueue[0] ?? pinnedCue ?? presentation.latestHighlight;
+  // ADR-041: draw the ball in the diagram's frame (the batter now on strike), on the side its own batter played it.
+  const cuePoints = activeCue ? cuePointsForDiagram(activeCue, presentation.strikerHand) : null;
   const showingLatest =
     activeCue !== null && activeCue.sequence === presentation.latestHighlight?.sequence && reelQueue.length === 0;
 
@@ -456,14 +459,14 @@ export function LiveFieldPanel({
                   className="fd-cue-delivery"
                   x1={activeCue.releasePoint.x10 / 10}
                   y1={activeCue.releasePoint.y10 / 10}
-                  x2={activeCue.pitchBouncePoint.x10 / 10}
-                  y2={activeCue.pitchBouncePoint.y10 / 10}
+                  x2={cuePoints!.pitchBouncePoint.x10 / 10}
+                  y2={cuePoints!.pitchBouncePoint.y10 / 10}
                 />
-                <circle className="fd-cue-dot" cx={activeCue.pitchBouncePoint.x10 / 10} cy={activeCue.pitchBouncePoint.y10 / 10} r="2.1" />
+                <circle className="fd-cue-dot" cx={cuePoints!.pitchBouncePoint.x10 / 10} cy={cuePoints!.pitchBouncePoint.y10 / 10} r="2.1" />
                 <line
                   className="fd-cue-line"
-                  x1={activeCue.pitchBouncePoint.x10 / 10}
-                  y1={activeCue.pitchBouncePoint.y10 / 10}
+                  x1={cuePoints!.pitchBouncePoint.x10 / 10}
+                  y1={cuePoints!.pitchBouncePoint.y10 / 10}
                   x2={activeCue.strikerCreasePoint.x10 / 10}
                   y2={activeCue.strikerCreasePoint.y10 / 10}
                   strokeWidth="1.2"
@@ -473,8 +476,8 @@ export function LiveFieldPanel({
                     <line
                       x1={activeCue.strikerCreasePoint.x10 / 10}
                       y1={activeCue.strikerCreasePoint.y10 / 10}
-                      x2={activeCue.targetPoint.x10 / 10}
-                      y2={activeCue.targetPoint.y10 / 10}
+                      x2={cuePoints!.targetPoint.x10 / 10}
+                      y2={cuePoints!.targetPoint.y10 / 10}
                       strokeWidth={activeCue.isKeyMoment ? "2.4" : "1.8"}
                       strokeDasharray={
                         activeCue.trajectory === "AERIAL"
@@ -485,10 +488,10 @@ export function LiveFieldPanel({
                       }
                       className={`fd-cue-line${isPlayingHighlight ? " field-shot-line-animated" : ""}`}
                     />
-                    <circle className="fd-cue-dot" cx={activeCue.targetPoint.x10 / 10} cy={activeCue.targetPoint.y10 / 10} r={activeCue.isKeyMoment ? "3.8" : "3"} />
+                    <circle className="fd-cue-dot" cx={cuePoints!.targetPoint.x10 / 10} cy={cuePoints!.targetPoint.y10 / 10} r={activeCue.isKeyMoment ? "3.8" : "3"} />
                   </>
                 ) : (
-                  <circle className="fd-cue-dot" cx={activeCue.targetPoint.x10 / 10} cy={activeCue.targetPoint.y10 / 10} r="2.8" />
+                  <circle className="fd-cue-dot" cx={cuePoints!.targetPoint.x10 / 10} cy={cuePoints!.targetPoint.y10 / 10} r="2.8" />
                 )}
               </g>
             )}
