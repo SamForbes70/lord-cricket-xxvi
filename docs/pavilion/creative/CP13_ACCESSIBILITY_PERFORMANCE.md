@@ -170,7 +170,7 @@ Specs changed: none. No existing spec asserted the removed live roles: the one t
 ## Remaining work
 
 - **Screen-reader walkthrough** with at least NVDA and VoiceOver, by a person, over the title, a quick match to the result and the Clubhouse. Not run; the owner's earlier screen-reader gate remains owner declared with no measurement stored.
-- **Per-ball spoken summary** (see above): a design choice between the caption and a fuller sentence.
+- **Per-ball spoken summary:** done (pull request #216, [CP13C](CP13C_SPOKEN_BALL_CAPTION.md)): each ball is announced once as a sentence and the caption is no longer a live region. Still to be heard with a screen reader (see the walkthrough item).
 - **Motion on the title, Scenarios, Tournaments and Rain** followed only the system setting. Done after the owner's direction of 1 December 2026: the Settings page's Reduced motion now reaches those screens and the page says so ([CP13B](CP13B_MOTION_SETTING_REACH.md)).
 - **CD-051 further splitting.** Scenarios and Tournaments could load on demand once their launch-key constants move to small modules and `career.css` is imported from `main` itself to keep its cascade place; the `reviews` chunk (330 kB, loaded with `main`) and the workers (768 to 930 kB each) were not examined. Any of these needs its own measured before and after.
 - **No bundle or load budget exists.** If the owner wants one, the measurements above are a starting point; setting it is the owner's decision.
