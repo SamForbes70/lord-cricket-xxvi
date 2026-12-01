@@ -98,7 +98,7 @@ Browser tests (Chromium; Firefox if available):
 
 If you use a pre-installed Chromium, set LCXXVI_CHROMIUM_EXECUTABLE to its path. The M4 persistence specs use a different config (playwright.m4.config.ts, project chromium-m4) and read LCXXVI_CHROMIUM_PATH. When last run on 8a7c164, the full UI suite had 60 specs passing in Chromium, including the managed-match recovery specs in tests/ui/managed-recovery.spec.ts. Verify that rather than assuming it.
 
-Hosted CI runs on every pull request: a Linux job and a Windows job running the UI and career suites in Chromium and Firefox. The Windows job takes roughly 25 to 30 minutes and records any skipped browser test as a failure (INCOMPLETE_BROWSER_EVIDENCE). Do not add skipped tests.
+Hosted CI runs a fast gate on every pull request (Linux and Chromium: static checks, the unit suite in four shards, a browser smoke; under 10 minutes). The full suite, a Linux job and three Windows legs running the UI and career suites in Chromium and Firefox, runs on every push to main, nightly and on demand; the slowest Windows leg takes 50 to 90 minutes and records any skipped browser test as a failure (INCOMPLETE_BROWSER_EVIDENCE). Do not add skipped tests.
 
 Manual check of the headline feature: start a career, press Play match, play a few steps, close the tab, reopen the game, and the match should return linked to the career. Finish it and the result should apply once, and a reload should not apply it again.
 

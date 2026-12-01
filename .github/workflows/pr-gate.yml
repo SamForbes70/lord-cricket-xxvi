@@ -1,0 +1,146 @@
+# Fast pull request gate (owner directive, Priority 0 item 3): typecheck, lint, the static and contract checks, the unit
+# suite in four parallel shards, the bundle budgets and a Chromium browser smoke on Linux, in under 10 minutes. The full
+# suite (verify.yml: the Linux pass07a acceptance, the three Windows legs and the windows-game package) runs on every
+# push to main, nightly and on demand; run it on a branch with `gh workflow run verify.yml --ref <branch>`.
+# The job named pr-gate is the single check to require on pull requests (docs/BRANCH_PROTECTION.md).
+name: pr-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Synthetic diagnostic summary checks
+        run: python3 -m unittest discover -s tests -p test_synthetic_quality_summary.py -v
+      - name: M7K review selection provenance and reproducibility
+        run: |
+          python3 -m unittest discover -s tests -p "test_m7k_*.py" -v
+          python3 scripts/m7k-select-review-cases.py --out "$RUNNER_TEMP/m7k-review.json"
+          diff docs/verification-m7k/LC_M7K_REPRESENTATIVE_REVIEW.json "$RUNNER_TEMP/m7k-review.json"
+      - name: Generated schemas are current
+        run: npm run schemas:check
+      - name: Build
+        run: npm run build
+      - name: Typecheck (packages and tools)
+        run: npm run typecheck
+      - name: Lint and package boundaries
+        run: npm run lint
+      - name: Scoring fixtures and scoring engine
+        run: |
+          npm run fixtures:audit
+          npm run fixtures:engine
+      - name: Determinism, probability and generator vectors
+        run: |
+          npm run vectors:check
+          npm run probability:check
+          npm run generator:check
+      - name: Fictional world content audit
+        run: npm run world:check
+      - name: Production bundle budgets (docs/BUNDLE_BUDGETS.json)
+        run: npm run budgets:check
+  unit:
+    name: unit (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      # Every shard runs to the end, so one shard's failure does not hide another's result.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      shard-1-files: ${{ steps.evidence.outputs.shard-1-files }}
+      shard-2-files: ${{ steps.evidence.outputs.shard-2-files }}
+      shard-3-files: ${{ steps.evidence.outputs.shard-3-files }}
+      shard-4-files: ${{ steps.evidence.outputs.shard-4-files }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build (the unit and contract tests read the compiled packages)
+        run: npm run build
+      - name: Record evidence boundary
+        run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV, 'LCXXVI_CI_STARTED_AT=' + Date.now() + '\n')"
+      - name: Unit and contract tests, shard ${{ matrix.shard }} of 4
+        run: npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/unit-${{ matrix.shard }}.json"
+      - name: Check the shard ran every test it holds, none skipped
+        id: evidence
+        run: node scripts/ci-pr-gate.mjs --unit-shard=${{ matrix.shard }} --report="$RUNNER_TEMP/unit-${{ matrix.shard }}.json"
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Smoke, determinism and world checks in Chromium
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/pr-gate-smoke.json"
+          npx playwright test --project=chromium --reporter=list,json
+          node scripts/ci-pr-gate.mjs --browser --report="$PLAYWRIGHT_JSON_OUTPUT_FILE"
+      - name: IndexedDB and managed-binding persistence in Chromium
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/pr-gate-m4.json"
+          npx playwright test --config playwright.m4.config.ts --reporter=list,json --output test-results/m4 --trace retain-on-failure
+          node scripts/ci-pr-gate.mjs --browser --report="$PLAYWRIGHT_JSON_OUTPUT_FILE"
+      - name: Exhibition layout regressions in Chromium
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/pr-gate-layout.json"
+          npx playwright test --config playwright.ui.config.ts --project=chromium --grep "desktop essential" --reporter=list,json --output test-results/layout --trace retain-on-failure
+          node scripts/ci-pr-gate.mjs --browser --report="$PLAYWRIGHT_JSON_OUTPUT_FILE"
+        env:
+          LCXXVI_UI_EVIDENCE_DIR: test-results/layout/images
+      - name: Critical screens in Chromium (boot, front door, quick match, report, recovery, offline, accessibility)
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/pr-gate-critical.json"
+          npx playwright test --config playwright.ui.config.ts --project=chromium --reporter=list,json --output test-results/ui-critical --trace retain-on-failure \
+            tests/ui/career-boot-status.spec.ts tests/ui/first-load-budget.spec.ts tests/ui/clubhouse-navigation.spec.ts \
+            tests/ui/command-ack.spec.ts tests/ui/rollout-step2-quick-match.spec.ts tests/ui/match-report.spec.ts \
+            tests/ui/recovery-notice.spec.ts tests/ui/offline-assets.spec.ts tests/ui/accessibility-release-audit.spec.ts
+          node scripts/ci-pr-gate.mjs --browser --report="$PLAYWRIGHT_JSON_OUTPUT_FILE"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        continue-on-error: true
+        with:
+          name: pr-gate-browser-smoke
+          path: |
+            test-results/
+          if-no-files-found: warn
+          retention-days: 7
+  # The single check to require on pull requests. It fails unless every gate job passed and the four unit shards
+  # together ran every unit test file.
+  pr-gate:
+    needs: [static-checks, unit, browser-smoke]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check every gate job passed and the unit shards covered the whole suite
+        run: node scripts/ci-pr-gate.mjs --combine
+        env:
+          LCXXVI_GATE_NEEDS: ${{ toJSON(needs) }}
+          LCXXVI_SHARD_OUTPUTS: ${{ toJSON(needs.unit.outputs) }}

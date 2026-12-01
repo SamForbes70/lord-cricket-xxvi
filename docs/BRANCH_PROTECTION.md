@@ -5,7 +5,7 @@ On 13 November 2026 five commits reached `main` with no pull request and no revi
 ## Recommended rule for `main`
 
 - Require a pull request before merging. Required approving reviews: `0` (a single owner cannot approve their own pull request; raise this if a second reviewer is added).
-- Require status checks to pass: `pass07a` and `windows-browser-acceptance`.
+- Require status checks to pass: `pr-gate`. Since the CI split on 1 December 2026 ([split record](verification-pass07a/CI_PR_GATE_SPLIT_2026-12-01.md)) pull requests run only the fast gate in `pr-gate.yml`; `pass07a` and `windows-browser-acceptance` run on pushes to `main`, nightly and on demand, and never report on a pull request. Requiring either of them would block every pull request forever. (This page asked for those two before the split; when it was checked on 1 December 2026 no status check was required.)
 - Apply the rules to administrators too (`enforce_admins`). This is what stops an admin-credentialed tool pushing straight to `main`. The owner can switch it off temporarily for a genuine emergency.
 - Block force pushes and deletion.
 
@@ -20,7 +20,7 @@ Run as the repository owner (needs the GitHub CLI signed in with admin rights):
 ```bash
 cat > protect.json <<'JSON'
 {
-  "required_status_checks": { "strict": false, "contexts": ["pass07a", "windows-browser-acceptance"] },
+  "required_status_checks": { "strict": false, "contexts": ["pr-gate"] },
   "enforce_admins": true,
   "required_pull_request_reviews": { "required_approving_review_count": 0 },
   "restrictions": null,

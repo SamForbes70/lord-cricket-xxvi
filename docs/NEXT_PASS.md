@@ -82,4 +82,4 @@ The owner accepted Stage 10 (`S10-01`) on 16 November 2026 ([OWNER_DECISIONS_202
 
 ## How to work
 
-Branch from `main`, open a draft pull request, wait for hosted CI (the Windows job takes 25 to 30 minutes), and merge only on green. Run `npx tsc -b` before the tests after any pull: stale compiled packages cause confusing unit failures. See [AGENTS.md](../AGENTS.md) and [VERIFICATION_GUIDE.md](VERIFICATION_GUIDE.md).
+Branch from `main`, open a draft pull request, wait for hosted CI (the pull request gate takes under 10 minutes; the full suite with Windows and Firefox runs on `main`, nightly and on demand, see [VERIFICATION_GUIDE.md](VERIFICATION_GUIDE.md)), and merge only on green. Run `npx tsc -b` before the tests after any pull: stale compiled packages cause confusing unit failures. See [AGENTS.md](../AGENTS.md) and [VERIFICATION_GUIDE.md](VERIFICATION_GUIDE.md).

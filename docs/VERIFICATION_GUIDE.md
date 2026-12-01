@@ -30,13 +30,24 @@ A reload, replacement tab, new context and browser process restart are distinct 
 
 ## Hosted checks
 
-[The workflow](../.github/workflows/verify.yml) runs on pull requests and pushes to main:
+Hosted CI is split in two ([split record](verification-pass07a/CI_PR_GATE_SPLIT_2026-12-01.md)).
+
+**Pull requests** run [the fast gate](../.github/workflows/pr-gate.yml), all on Ubuntu 24.04 with Node 22, in parallel:
+
+- `static-checks`: synthetic diagnostic and M7K provenance tests, schemas, build, typecheck, lint and package boundaries, scoring fixtures and engine, determinism, probability and generator vectors, the fictional world audit and the bundle budgets.
+- `unit (1/4)` to `unit (4/4)`: the whole Vitest unit and contract suite in four shards; each fails on any failed or skipped test.
+- `browser-smoke`: Chromium only. The smoke suite (`tests/smoke`), the M4 IndexedDB persistence suite, the "desktop essential" layout regression and nine critical UI specs (boot, first-load budget, clubhouse navigation, command acknowledgement, quick match, match report, recovery notice, offline assets, accessibility audit); each run fails on any skipped or flaky test.
+- `pr-gate`: the one check to require on pull requests. It fails unless every job above passed and the four shards together ran every unit test file.
+
+**The full suite** ([verify.yml](../.github/workflows/verify.yml)) runs on every push to `main`, nightly against `main` (16:17 UTC) and on demand (`gh workflow run verify.yml --ref <branch>`, which also runs it on a pull request's branch before merge):
 
 - `pass07a`: Ubuntu 24.04, Node 22, synthetic diagnostic tests, research review provenance, core verification, research archive browser acceptance, production performance observations and layout regressions.
 - `windows-acceptance (core)`, `(chromium)` and `(firefox)`: Windows, Node 22 and `scripts/owner-acceptance.mjs --skip-install --scope=<leg>` in parallel, with a 200-minute job timeout each; the core leg also builds and smoke-tests the EXE.
 - `windows-browser-acceptance`: fails unless all three Windows legs passed and together ran the whole acceptance plan with matching Chromium and Firefox test counts ([split record](verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md)).
 
-Both jobs collect structured evidence even on failure. Uploaded artifacts have seven-day retention. Retain durable release evidence in the approved repository/report process before expiry; a temporary artifact URL is not a permanent acceptance record.
+Firefox, Windows, the EXE build and smoke test, the research archive and performance observations run only in the full suite, so a pull request can merge before they have run on its code. A failure there shows on the `main` commit or the next nightly run; treat it as a regression to fix first. Run the full suite on the branch first when a change touches Windows, Firefox, the launcher, packaging or the acceptance scripts. Every push to `main` still uploads the `windows-game` artifact.
+
+The full suite's jobs collect structured evidence even on failure. Uploaded artifacts have seven-day retention. Retain durable release evidence in the approved repository/report process before expiry; a temporary artifact URL is not a permanent acceptance record.
 
 Check names alone do not describe every assertion. Inspect the workflow and collector on the tested revision. Record the PR head, tested merge revision when applicable, base and conclusion. Rerun when integration changes the relevant code; never borrow another branch's green badge.
 
