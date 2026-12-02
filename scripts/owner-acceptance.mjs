@@ -18,8 +18,12 @@ const steps = [
   ...["schemas:check", "build", "typecheck", "lint", "fixtures:engine"].map(name => ({ name: name.replace(":", "-"), args: ["run", name] })),
   { name: "frozen-world", node: true, args: ["scripts/verify-world.mjs"] },
   // The unit suite runs whole multi-season careers; on hosted Windows it took 533 s on one run and passed 900 s on the
-  // next, for the same code. 30 minutes gives the same kind of headroom as match-ui.
-  { name: "unit", timeoutMs: 1_800_000, args: ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit.json`], report: "unit.json" },
+  // next, for the same code. 30 minutes gave the same kind of headroom as match-ui until the suite grew: on 2 December
+  // 2026 it took 1,285 s and 1,653 s (EPYC 9V74) and was stopped at 1,800 s on a slower Xeon 8370C, about
+  // 1,800 s of work for two workers by its per-file times. 45 minutes is about 1.5 times the slowest expected run with the files now
+  // started longest first (vitest.config.ts); the core leg still ends well before the Firefox leg
+  // (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md). Two workers: see that record before raising it.
+  { name: "unit", timeoutMs: 2_700_000, args: ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit.json`], report: "unit.json" },
   // networkDiagnostics on the three browser suites with their own Vite server (port as in each Playwright config): see
   // docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md. Diagnostics only.
   { name: "persistence-m4", networkDiagnostics: { port: 4190 }, args: ["exec", "--", "playwright", "test", "--config=playwright.m4.config.ts", "--reporter=list,json", `--output=${directory}/m4`, "--trace=retain-on-failure"], report: "persistence-m4.json" },

@@ -267,7 +267,7 @@ describe("Batch 6: ODI & Red-ball tactical captains, profiles, delegation, and r
     const caller = session.setup.teams[0]!.teamId;
     expect(proposeOpponentRed5Command(session, caller, "AGGRESSIVE", ["BOWLER", "DECLARATION"])).toBeNull();
     expect(proposeOpponentRed5Command(session, caller, "AGGRESSIVE", ["TOSS"])?.kind).toBe("CALL_TOSS");
-  }, 30_000);
+  }, 60_000);
 
   it("surfaces deterministic red-ball clock, delaySecondsToday, pitch wear and AI command execution in controllers", () => {
     const redCtrl = createRed5MatchController(worldBytes, worldManifest, () => "red5-ctrl-weather-seed");
