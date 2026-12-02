@@ -20,6 +20,9 @@ import { isBowlingCapable } from "@lcxxvi/data";
 import {
   careerMatchEventArchiveByteLength,
   IndexedDbPersistentWorldRepository,
+  storedArchivePayloadBytes,
+  storedCareerMatchEventArchivePayload,
+  type AnyCareerMatchEventArchive,
   validateAnyPersistentWorldState,
   type AnyPersistentWorldState,
 } from "@lcxxvi/persistence";
@@ -67,6 +70,8 @@ export interface SoakSeasonRow {
   exportError: string | null;
   /** Canonical JSON bytes of every archive the career's archive list returned (0 when the list came back empty). */
   archiveRawBytes: number;
+  /** The same archives as this build stores them (base64 gzip), the quantity the 128 MB ceiling limits (ADR 042). */
+  archiveStoredBytes: number;
   /** Canonical JSON bytes of the world state after rollover (finished seasons in full). */
   worldStateJsonBytes: number;
   finalSeasonStateSha256: string;
@@ -520,10 +525,20 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
       if (source.worldStateVersion !== result.worldStateVersion) breaks.push(`WORLD_STATE_VERSION_CHANGED:${source.worldStateVersion}`);
       const sourceCanonical = canonicalJson(source);
       const sourcePacks = await rosterPackCount(session);
-      // What the statistics and awards screens read: every archive of the career, or an empty list on a load error.
-      const sourceArchiveList = await session.svc.loadCareerEventArchives();
+      // What the statistics and awards screens read: every archive of the career. A failed read throws
+      // LC_CAREER_ARCHIVE_LIST_UNAVAILABLE (before ADR 042 it returned an empty list), recorded as a break.
+      let sourceArchiveList: readonly AnyCareerMatchEventArchive[] = [];
+      try {
+        sourceArchiveList = await session.svc.loadCareerEventArchives();
+      } catch (error) {
+        breaks.push(`ARCHIVE_LIST_ERROR:${error instanceof Error ? error.message : String(error)}`);
+      }
       const sourceArchives = sourceArchiveList.length;
       const archiveRawBytes = sourceArchiveList.reduce((sum, a) => sum + careerMatchEventArchiveByteLength(a), 0);
+      let archiveStoredBytes = 0;
+      for (const archive of sourceArchiveList) {
+        archiveStoredBytes += storedArchivePayloadBytes(await storedCareerMatchEventArchivePayload(archive));
+      }
       if (sourceArchives !== seasonNumber * 56) breaks.push(`ARCHIVE_LIST_COUNT:${sourceArchives}/${seasonNumber * 56}`);
 
       let bytes: Uint8Array | null = null;
@@ -582,7 +597,12 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
       if (!reloadedStateMatches) breaks.push("RELOAD_STATE_MISMATCH");
       const checkpoints = await reloaded.svc.inspectCareerCheckpoints(expectedSaveId);
       if (checkpoints.corruptedGenerations.length > 0) breaks.push(`CHECKPOINT_CORRUPTED:${checkpoints.corruptedGenerations.length}`);
-      const importedArchives = (await reloaded.svc.loadCareerEventArchives()).length;
+      let importedArchives = 0;
+      try {
+        importedArchives = (await reloaded.svc.loadCareerEventArchives()).length;
+      } catch (error) {
+        breaks.push(`RELOAD_ARCHIVE_LIST_ERROR:${error instanceof Error ? error.message : String(error)}`);
+      }
       if (importedArchives !== sourceArchives) breaks.push(`ROUND_TRIP_ARCHIVE_COUNT:${importedArchives}/${sourceArchives}`);
       const importedPacks = await rosterPackCount(reloaded);
       if (importedPacks !== sourcePacks) breaks.push(`ROUND_TRIP_ROSTER_PACK_COUNT:${importedPacks}/${sourcePacks}`);
@@ -627,6 +647,7 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         exportSha256,
         exportError,
         archiveRawBytes,
+        archiveStoredBytes,
         worldStateJsonBytes: Buffer.byteLength(sourceCanonical),
         finalSeasonStateSha256,
         worldStateSha256AfterRollover: source.stateSha256,
