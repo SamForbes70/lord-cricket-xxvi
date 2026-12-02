@@ -1,6 +1,6 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { canonicalJson, type DelegationJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import {
   inspectDelivery,
@@ -23,7 +23,9 @@ import {
 } from "@lcxxvi/persistence";
 import { createMatchController } from "./controller.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
-import { advanceWithCaptains, captainSeats, proposeCaptainCommand } from "./advance-with-captains.js";
+import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
+import { directiveProvenance, directivesForDelivery } from "./directive-runtime.js";
+import { directiveFifthBowler, rankDirectiveBowlers } from "@lcxxvi/ai";
 import { createODIMatchController } from "./controller-odi.js";
 import { createRed5MatchController } from "./controller-red5.js";
 import {
@@ -79,6 +81,39 @@ let recovered = false;
 let recoveredFromGeneration: number | null = null;
 const emptyDelegation = (): DelegationJournal => ({ version: "LC_DELEGATION_JOURNAL_V1", changes: [] });
 let delegation = emptyDelegation();
+/**
+ * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): the open match's directive journal, or null. A standalone T20
+ * exhibition started by this build has one (and so plays the computer captain V7 and takes standing orders); every
+ * other match, including every match saved by an older build, has none and plays exactly as before.
+ */
+let directiveJournal: DirectiveJournal | null = null;
+/** The journal with an APPLIED entry for a committed command the directive compiler produced, or the journal unchanged. */
+function journalAfter(proposed: object | undefined, commandId: string, committedRevision: number): DirectiveJournal | null {
+  const provenance = proposed ? directiveProvenance.get(proposed) : undefined;
+  if (!directiveJournal || !provenance || provenance.sources.length === 0) return directiveJournal;
+  return appendDirectiveEntry(directiveJournal, {
+    kind: "APPLIED", matchRevision: committedRevision, commandId, teamId: provenance.teamId, by: provenance.by,
+    plan: provenance.plan, sources: [...provenance.sources],
+  });
+}
+function directivesView() {
+  const session = controller.peek();
+  if (!directiveJournal || !session) return null;
+  const journal = directiveJournal;
+  const recent = journal.entries.filter((entry) => entry.kind === "APPLIED").slice(-8);
+  return {
+    captain: journal.captain,
+    sheets: Object.fromEntries(session.setup.teams.map((team) => [team.teamId, directiveSheetForTeam(journal, team.teamId)])),
+    recent: recent as Extract<DirectiveJournal["entries"][number], { kind: "APPLIED" }>[],
+    entries: journal.entries.length,
+    bowlers: Object.fromEntries(session.setup.teams.map((team) => {
+      const xi = team.xi.map((p) => ({ playerId: p.playerId, bowlingStyle: p.bowlingStyle ?? null, control: p.skills.T20.control,
+        movement: p.skills.T20.movement, variation: p.skills.T20.variation, stamina: p.skills.T20.stamina }));
+      const ranked = rankDirectiveBowlers(xi, team.keeperId);
+      return [team.teamId, { ids: team.playerIds.filter((id) => ranked.includes(id)), fifthId: directiveFifthBowler(ranked), strongestId: ranked.at(-1) ?? null }];
+    })),
+  };
+}
 type AnySession = T20Session | ODISession | Red5Session;
 type MatchController =
   | ReturnType<typeof createMatchController>
@@ -377,6 +412,7 @@ async function decorate(
     persistence,
     archive,
     delegation,
+    directives: directivesView(),
     ...(fixture ? { managedStatus: await managedStatusFor(fixture.matchGameId) } : {}),
   };
 }
@@ -468,6 +504,7 @@ async function restoreSave(saveId: string): Promise<void> {
   recovered = loaded.recovered;
   recoveredFromGeneration = loaded.recoveredFromGeneration;
   delegation = loaded.delegationJournal ?? emptyDelegation();
+  directiveJournal = loaded.directiveJournal ?? null;
   let targetId = saveId;
   if (loaded.recovered) {
     // Preserve the damaged source untouched. Continuing occurs in a fresh recovered slot.
@@ -489,6 +526,10 @@ async function restoreSave(saveId: string): Promise<void> {
         session.revision,
       ),
       ...(loaded.delegationJournal ? { delegationJournal: loaded.delegationJournal } : {}),
+      // The directive journal travels with the match into the recovered slot, as of the recovered checkpoint's
+      // revision (repository.load truncates it). Without it the slot had no journal row while this worker still held
+      // one, so the next command's save was refused (DIRECTIVE_JOURNAL_NOT_ON_SAVE) and the match could not go on.
+      ...(loaded.directiveJournal ? { directiveJournal: loaded.directiveJournal } : {}),
       metadata: metadata(session, activeWorldCopy),
       worldCopy: persistedWorldCopy(),
       rosterPack: activeRosterPack,
@@ -520,6 +561,7 @@ async function initialise(): Promise<void> {
     activeWorldCopy = null;
     activeRosterPack = null;
     delegation = emptyDelegation();
+      directiveJournal = null;
     readOnly = false;
     recovered = false;
     recoveredFromGeneration = null;
@@ -540,6 +582,7 @@ async function rollback(error: unknown, requestId: string): Promise<Response> {
         activeWorldCopy = loaded.worldCopy ?? null;
         activeRosterPack = loaded.rosterPack ?? null;
         delegation = loaded.delegationJournal ?? emptyDelegation();
+  directiveJournal = loaded.directiveJournal ?? null;
       }
     } catch {
       /* leave current controller only if durable recovery itself is unavailable */
@@ -552,6 +595,7 @@ async function rollback(error: unknown, requestId: string): Promise<Response> {
 async function commitCandidate(
   request: Extract<Request, { type: "START" | "COMMAND" }>,
   response: Response,
+  options: { startDirectives?: boolean; proposed?: EngineCommand } = {},
 ): Promise<Response> {
   const session = controller.snapshot();
   if (!session || response.error) return decorate(response);
@@ -601,11 +645,17 @@ async function commitCandidate(
     }
   }
   const saveId = activeSaveId!;
+  // A new standalone T20 exhibition starts a directive journal (captain V7); a command the directive compiler produced
+  // adds its APPLIED entry in the same durable write.
+  const journal = request.type === "START"
+    ? (options.startDirectives ? emptyDirectiveJournal() : null)
+    : journalAfter(options.proposed, request.command.commandId, session.revision);
   try {
     const summary = await repository.commit({
       saveId,
       kind: "AUTO",
       title: defaultTitle(session, activeWorldCopy),
+      ...(journal ? { directiveJournal: journal } : {}),
       expectedRevision:
         request.type === "START" ? null : request.expectedRevision,
       session,
@@ -630,6 +680,7 @@ async function commitCandidate(
     await repository.setActiveSaveId(saveId);
     // A new match has no recovery to report. A command in the recovered slot keeps the notice: the first command
     // after a recovery can be the tactical captain's own, committed as the page opens, before the player has seen it.
+    directiveJournal = journal;
     if (request.type === "START") {
       delegation = emptyDelegation();
       recovered = false;
@@ -648,6 +699,7 @@ async function commitCandidate(
       },
       archive: null,
       delegation,
+      directives: directivesView(),
       scenario: await scenarioStatusFor(String(session.setup.gameId), response.view?.phase ?? null),
       tournament: await tournamentStatus(),
       superOver: await superOverStatus(response.view?.phase ?? null),
@@ -673,6 +725,7 @@ async function commitCandidate(
       activeWorldCopy = null;
       activeRosterPack = null;
       delegation = emptyDelegation();
+      directiveJournal = null;
       readOnly = false;
       controller = makeController();
       await repository.setActiveSaveId(null);
@@ -718,15 +771,15 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
   let failure: unknown = null;
   const firstSequence = start.events.length + 1;
   const flags = { matchAware: request.matchAware, clubStyle: request.clubStyle };
-  const seats = captainSeats(start, request.aiTeamId, delegation);
+  const seats = captainSeats(start, request.aiTeamId, delegation, directiveJournal);
   const initialView = controller.currentResponse(request.requestId).view;
   let refused: string | null = null;
   let revision = start.revision;
   const report = await advanceWithCaptains({
     session: () => controller.peek()! as AnySession,
-    propose: (session, seat) => proposeCaptainCommand(session, seat, flags, delegation),
+    propose: (session, seat) => proposeCaptainCommand(session, seat, flags, delegation, directiveJournal),
     stopRequested: () => stopAdvanceFor === request.requestId,
-    async commit(origin, unplaced) {
+    async commit(origin, unplaced, proposed) {
       const commandId = `ui-${nextCommandNumber++}`;
       const engineRequest = {
         version: UI_VERSION, type: "COMMAND", origin, requestId: commandId, expectedRevision: revision,
@@ -739,7 +792,11 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
         return { error: response.error, blocked: false, refused: true };
       }
       const session = controller.peek()!;
+      let journal: DirectiveJournal | null;
       try {
+        // A directive command's APPLIED entry goes in the same durable write, and is in the journal before the next
+        // proposal, so the compiler never mistakes its own command for one set by hand.
+        journal = journalAfter(proposed, commandId, session.revision);
         // The writer lease lasts 12 s; the timer below renews it every 4 s, and each commit checks it atomically.
         if (nowMs() - leaseRenewedAt > 4_000) {
           if (!(await repository.renewLease(saveId, ownerId, nowMs()))) throw new Error("This save is open read-only in this tab.");
@@ -754,6 +811,7 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
           revision: session.revision,
           events: session.events,
           command: { commandId, requestCanonical: canonicalJson(engineRequest), responseJson: canonicalJson(response), committedRevision: session.revision },
+          ...(journal ? { directiveJournal: journal } : {}),
           metadata: metadata(session, activeWorldCopy),
           worldCopy: persistedWorldCopy(),
           rosterPack: activeRosterPack,
@@ -765,6 +823,7 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
         failure = error;
         return { error: error instanceof Error ? error.message : "Durable save failed.", blocked: false };
       }
+      directiveJournal = journal;
       revision = session.revision;
       const view = response.view;
       return { error: null, blocked: Boolean(view && view.phase === "READY" && view.advanceReason) };
@@ -846,6 +905,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         activeWorldCopy = null;
         activeRosterPack = null;
         delegation = emptyDelegation();
+      directiveJournal = null;
         readOnly = false;
         recovered = false;
         recoveredFromGeneration = null;
@@ -894,6 +954,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         loaded.rosterPack ?? null,
         delegation?.changes.length ? delegation : null,
         superOverRecord,
+        // P1 item 3 (ADR 043): only a journal with the player's standing orders makes the export LC_ARCHIVE_V8_DIRECTIVES;
+        // any other match exports exactly as before (createPortableArchive applies the same rule).
+        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal! : null,
       );
       return decorate(controller.currentResponse(request.requestId), archive);
     } catch (e) {
@@ -931,6 +994,11 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         if (existing && canonicalJson(existing) !== canonicalJson(imported.superOverRecord))
           throw new Error("A different super-over record already exists for this game in this browser.");
       }
+      // P1 item 3 (ADR 043): a V8 archive brings its journal. Any other standalone T20 archive starts an empty journal
+      // naming captain V6: the computer side keeps the captain every pre-V8 export plays with (a new match exported
+      // before any order was set is indistinguishable from one), and the player may give standing orders from here on.
+      const importedJournal = imported.directiveJournal ??
+        (session.setup.format === "T20" && !imported.rosterPack ? emptyDirectiveJournal("LC_T20_TACTICAL_CAPTAIN_V6") : null);
       const target = `import-${randomHex(10)}`;
       if (!(await repository.acquireLease(target, ownerId, nowMs())))
         throw new Error("Imported save slot is locked.");
@@ -945,6 +1013,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         command: null,
         historyCommands: durableHistoryFromSession(session),
         ...(imported.delegationJournal ? { delegationJournal: imported.delegationJournal } : {}),
+        ...(importedJournal ? { directiveJournal: importedJournal } : {}),
         metadata: metadata(session, imported.worldCopy),
         worldCopy: imported.worldCopy,
         rosterPack: imported.rosterPack,
@@ -956,6 +1025,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         await repository.releaseLease(activeSaveId, ownerId);
       activeSaveId = target;
       delegation = imported.delegationJournal ?? emptyDelegation();
+      directiveJournal = importedJournal;
       activeWorldCopy = imported.worldCopy;
       activeRosterPack = imported.rosterPack;
       readOnly = false;
@@ -1058,6 +1128,7 @@ async function startTournamentMatch(request: Extract<Request, { type: "TOURNAMEN
   activeWorldCopy = null;
   activeRosterPack = roster;
   delegation = emptyDelegation();
+      directiveJournal = null;
   readOnly = false;
   recovered = false;
   recoveredFromGeneration = null;
@@ -1115,6 +1186,7 @@ async function startScenario(request: Extract<Request, { type: "SCENARIO_START" 
   activeWorldCopy = null;
   activeRosterPack = null;
   delegation = emptyDelegation();
+      directiveJournal = null;
   readOnly = false;
   recovered = false;
   recoveredFromGeneration = null;
@@ -1228,7 +1300,9 @@ async function handleInner(raw: unknown): Promise<Response> {
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : inspectDelivery(session as T20Session | ODISession, request.sequence);
-    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection };
+    // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
+    const deliveryDirectives = session.setup.format === "T20" ? directivesForDelivery(session as T20Session, directiveJournal, request.sequence) : null;
+    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();
@@ -1281,6 +1355,7 @@ async function handleInner(raw: unknown): Promise<Response> {
         activeWorldCopy = null;
         activeRosterPack = null;
         delegation = emptyDelegation();
+      directiveJournal = null;
         readOnly = false;
         recovered = false;
         recoveredFromGeneration = null;
@@ -1303,6 +1378,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     activeWorldCopy = null;
     activeRosterPack = null;
     delegation = emptyDelegation();
+      directiveJournal = null;
     readOnly = false;
     recovered = false;
     recoveredFromGeneration = null;
@@ -1327,6 +1403,25 @@ async function handleInner(raw: unknown): Promise<Response> {
   }
   const persistenceResponse = await handlePersistence(request);
   if (persistenceResponse) return persistenceResponse;
+  if (request.type === "SET_DIRECTIVES") {
+    const session = controller.snapshot();
+    if (!session) return decorate(controller.currentResponse(request.requestId, "Standing orders require an active match."));
+    if (session.setup.format !== "T20" || !directiveJournal)
+      return decorate(controller.currentResponse(request.requestId, "Standing orders are available in T20 exhibitions started from this version."));
+    if (!session.setup.teams.some(team => team.teamId === request.teamId)) return decorate(controller.currentResponse(request.requestId, "Unknown team for standing orders."));
+    if (request.expectedRevision !== session.revision) return decorate(controller.currentResponse(request.requestId, "Stale match revision."));
+    if (session.core.phase === "COMPLETE") return decorate(controller.currentResponse(request.requestId, "The match is over."));
+    if (readOnly || !activeSaveId || !(await repository.renewLease(activeSaveId, ownerId, nowMs()))) return decorate(controller.currentResponse(request.requestId, "Standing orders require a writable durable save."));
+    const xi = new Set(session.setup.teams.find(team => team.teamId === request.teamId)!.playerIds);
+    const opposition = new Set(session.setup.teams.find(team => team.teamId !== request.teamId)!.playerIds);
+    const sheet = request.sheet;
+    if (Object.keys(sheet.batters).some(id => !xi.has(id)) || Object.keys(sheet.bowlers).some(id => !xi.has(id)) ||
+      (sheet.target?.playerId !== undefined && !opposition.has(sheet.target.playerId)) || (sheet.seeOff?.playerId !== undefined && !opposition.has(sheet.seeOff.playerId)))
+      return decorate(controller.currentResponse(request.requestId, "Standing orders name a player who is not in this match."));
+    const next = appendDirectiveEntry(directiveJournal, { kind: "SHEET", matchRevision: session.revision, teamId: request.teamId, sheet });
+    directiveJournal = await repository.saveDirectiveJournal(activeSaveId, ownerId, nowMs(), next);
+    return decorate(controller.currentResponse(request.requestId));
+  }
   if (request.type === "SET_DELEGATION") {
     const session = controller.snapshot();
     if (!session) return decorate(controller.currentResponse(request.requestId, "Delegation requires an active match."));
@@ -1352,7 +1447,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (readOnly || !activeSaveId)
       return decorate(controller.currentResponse(request.requestId, "AI decision requires a writable durable save."));
     const command = proposeCaptainCommand(session, { teamId: request.teamId, delegated: Boolean(request.delegated) },
-      { matchAware: request.matchAware, clubStyle: request.clubStyle, redBallProfile: request.redBallProfile }, delegation);
+      { matchAware: request.matchAware, clubStyle: request.clubStyle, redBallProfile: request.redBallProfile }, delegation, directiveJournal);
     if (!command) return decorate(controller.currentResponse(request.requestId));
     // AI chooses a legal *engine* command through a public view. It receives no seed/future draws.
     // Every AI command is individually committed through the same atomic path as a human command.
@@ -1364,7 +1459,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     const prior = await repository.command(activeSaveId, request.requestId);
     if (prior) return decorate(controller.currentResponse(request.requestId));
     const response = controller.handle(aiRequest);
-    return commitCandidate(aiRequest, response);
+    return commitCandidate(aiRequest, response, { proposed: command });
   }
   if (request.type === "ADVANCE_WITH_CAPTAINS") return advanceRequest(request);
   if (request.type === "CHECK_SEEDED_WEATHER") {
@@ -1433,7 +1528,11 @@ async function handleInner(raw: unknown): Promise<Response> {
       ),
     );
   const response = controller.handle(request);
-  if (request.type === "START" || request.type === "COMMAND")
+  // P1 item 3: a standalone T20 exhibition started from the page (quick, guided or custom; not a career fixture, an
+  // imported roster, a scenario or a tournament, which start elsewhere) gets a directive journal and captain V7.
+  if (request.type === "START")
+    return commitCandidate(request, response, { startDirectives: request.format === "T20" && !request.careerFixture && !request.rosterPack });
+  if (request.type === "COMMAND")
     return commitCandidate(request, response);
   return decorate(response);
 }

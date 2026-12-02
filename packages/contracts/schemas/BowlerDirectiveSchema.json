@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "spell": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "CONSERVE",
+                "NORMAL",
+                "MAXIMUM"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "CONSERVE",
+                "NORMAL",
+                "MAXIMUM"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "CONSERVE",
+                "NORMAL",
+                "MAXIMUM"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "shortBalls": {
+      "type": "object",
+      "properties": {
+        "perOver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "ball": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "required": [
+        "perOver",
+        "ball"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:BowlerDirective:1",
+  "title": "BowlerDirective"
+}

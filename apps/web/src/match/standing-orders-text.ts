@@ -1,0 +1,67 @@
+/**
+ * Words for standing orders (P1 item 3, stage 1; docs/design/TACTICAL_DIRECTIVES.md). Display only.
+ */
+import { DIRECTIVE_TEMPO_ROLES, type DirectiveSheet, type DirectiveSource } from "@lcxxvi/contracts";
+
+export const PHASE_SHORT = ["Overs 1 to 6", "Overs 7 to 15", "Overs 16 to 20"] as const;
+const FIELD_LABELS: Record<DirectiveSource["field"], string> = { aggression: "Aggression", intent: "Intent", length: "Length", effort: "Effort" };
+const VALUE_LABELS: Record<string, string> = {
+  NORMAL: "normal", ROTATE: "rotate", PROTECT: "protect", SHORT: "short", GOOD: "good length", FULL: "full", YORKER: "yorker",
+  CONSERVE: "conserve", MAXIMUM: "maximum",
+};
+const valueLabel = (v: string | number) => typeof v === "number" ? String(v) : VALUE_LABELS[v] ?? v.toLowerCase();
+
+export const DIRECTIVE_NAMES: Record<DirectiveSource["directive"], string> = {
+  TEMPO: "Tempo", STRIKE: "Strike", FARM: "Farm the strike", TARGET: "Target a bowler", SEE_OFF: "See a bowler off",
+  SPELL: "Spell plan", SHORT_BALL_QUOTA: "Short-ball quota", SHORT_BALL_LIMIT: "One short ball an over",
+};
+
+/** "Aggression 3 (would have been 2): Target their fifth bowler: +1 (Name)". */
+export function directiveSourceText(source: DirectiveSource, nameOf: (id: string) => string): string {
+  const subject = source.subjectId ? ` (${nameOf(source.subjectId)})` : "";
+  return `${FIELD_LABELS[source.field]} ${valueLabel(source.value)} (would have been ${valueLabel(source.base)}): ${source.note}${subject}`;
+}
+
+const ROLE_LABELS = { ANCHOR: "Anchor", FLOATER: "Floater", FINISHER: "Finisher", CUSTOM: "Custom tempo" } as const;
+const STRIKE_LABELS = { ROTATE: "rotate the strike", PROTECT: "protect the wicket", FARM: "farm the strike" } as const;
+const levels = (values: readonly (number | string | null)[]) => values.map((v) => (v === null ? "own plan" : valueLabel(v))).join(", ");
+
+/** One line per order in a sheet, for the "active orders" list. */
+export function sheetLines(sheet: DirectiveSheet, nameOf: (id: string) => string): string[] {
+  const lines: string[] = [];
+  for (const [id, order] of Object.entries(sheet.batters)) {
+    const parts: string[] = [];
+    if (order.tempo) parts.push(order.tempo.role === "CUSTOM" ? `custom tempo (${levels(order.tempo.levels)})` : `${ROLE_LABELS[order.tempo.role]} (${order.tempo.levels.join(", ")})`);
+    if (order.strike) parts.push(STRIKE_LABELS[order.strike]);
+    if (parts.length) lines.push(`${nameOf(id)}: ${parts.join("; ")}`);
+  }
+  if (sheet.target) lines.push(`Target ${sheet.target.bowler === "FIFTH_BOWLER" ? "their fifth bowler" : nameOf(sheet.target.playerId!)}: +${sheet.target.boost} aggression (not in the last over)`);
+  if (sheet.seeOff) lines.push(`See off ${sheet.seeOff.bowler === "STRONGEST_BOWLER" ? "their strongest bowler" : nameOf(sheet.seeOff.playerId!)}: -${sheet.seeOff.drop} aggression (not in the last over)`);
+  for (const [id, order] of Object.entries(sheet.bowlers)) {
+    const parts: string[] = [];
+    if (order.spell) parts.push(`spell ${levels(order.spell)}`);
+    if (order.shortBalls) parts.push(order.shortBalls.perOver === 0 ? "no short balls" : `one short ball an over, ball ${order.shortBalls.ball}`);
+    if (parts.length) lines.push(`${nameOf(id)}: ${parts.join("; ")}`);
+  }
+  return lines;
+}
+
+export const TEMPO_OPTIONS = [
+  { value: "", label: "No tempo order" },
+  { value: "ANCHOR", label: `Anchor (${DIRECTIVE_TEMPO_ROLES.ANCHOR.join(", ")})` },
+  { value: "FLOATER", label: `Floater (${DIRECTIVE_TEMPO_ROLES.FLOATER.join(", ")})` },
+  { value: "FINISHER", label: `Finisher (${DIRECTIVE_TEMPO_ROLES.FINISHER.join(", ")})` },
+  { value: "CUSTOM", label: "Custom by phase" },
+] as const;
+export const SPELL_PRESETS = {
+  SAVE_FOR_DEATH: ["CONSERVE", "NORMAL", "MAXIMUM"],
+  FLAT_OUT: ["MAXIMUM", "MAXIMUM", "MAXIMUM"],
+  CONSERVE: ["CONSERVE", "CONSERVE", "CONSERVE"],
+} as const;
+export const SPELL_OPTIONS = [
+  { value: "", label: "No spell plan" },
+  { value: "SAVE_FOR_DEATH", label: "Save effort for the death (conserve, normal, maximum)" },
+  { value: "FLAT_OUT", label: "Flat out (maximum throughout)" },
+  { value: "CONSERVE", label: "Conserve throughout" },
+  { value: "CUSTOM", label: "Custom by phase" },
+] as const;

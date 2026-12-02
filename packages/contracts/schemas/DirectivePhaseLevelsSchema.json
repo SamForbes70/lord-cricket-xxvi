@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  ],
+  "minItems": 3,
+  "maxItems": 3,
+  "items": false,
+  "$id": "urn:lcxxvi:DirectivePhaseLevels:1",
+  "title": "DirectivePhaseLevels"
+}

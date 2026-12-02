@@ -8,6 +8,8 @@ import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
 import { DeliveryInspector } from "./match/DeliveryInspector.js";
+import { StandingOrdersPanel } from "./match/StandingOrdersPanel.js";
+import type { BallDirectives } from "./match/directive-runtime.js";
 import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
@@ -42,6 +44,7 @@ import {
   type Catalog,
   type Selection,
   type View,
+  type DirectivesView,
   type Request,
   type Response,
   type Verification,
@@ -376,7 +379,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [diagnosticPreview, setDiagnosticPreview] = useState<import("./match/diagnostic-export.js").DiagnosticPreview | null>(null);
   const [persistence, setPersistence] = useState<PersistenceView | null>(null);
   /** P1 item 2: the delivery inspector's open ball and the worker's answer (null while it works). */
-  const [inspector, setInspector] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
+  const [inspector, setInspector] = useState<{ sequence: number; inspection: DeliveryInspection | null; directives?: BallDirectives | null } | null>(null);
+  /** P1 item 3: the open match's standing orders (a directive journal), or null when it has none. */
+  const [directives, setDirectives] = useState<DirectivesView | null>(null);
   const inspectRequest = useRef<string | null>(null);
   const [scale, setScale] = useState(() => {
       const saved = localStorage.getItem("lcxxvi-match-scale");
@@ -672,6 +677,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       }
       if (r.persistence) setPersistence(r.persistence);
       if (r.delegation) setDelegation(r.delegation);
+      if (r.directives !== undefined) setDirectives(r.directives);
       if (r.view && "superOver" in r) setSuperOver(r.superOver ?? null);
       else if (!r.view && !r.error) setSuperOver(null);
       if (r.view && "scenario" in r) {
@@ -765,7 +771,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const answer: DeliveryInspection | null = r.deliveryInspection ?? null;
         setInspector((current) => {
           if (!current) return current;
-          if (answer && answer.sequence === current.sequence) return { ...current, inspection: answer };
+          if (answer && answer.sequence === current.sequence) return { ...current, inspection: answer, directives: r.deliveryDirectives ?? null };
           return { ...current, inspection: { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE", sequence: current.sequence,
             reason: r.error ?? "The match worker did not explain this ball." } };
         });
@@ -2230,6 +2236,16 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               act={act}
             />
           )}
+          {/* P1 item 3, stage 1: standing orders, for a T20 exhibition whose save has a directive journal. */}
+          {view.format === "T20" && directives && captainedTeam && view.phase !== "COMPLETE" && (
+            <StandingOrdersPanel
+              view={view}
+              directives={directives}
+              teamId={captainedTeam}
+              disabled={busy || fatal || Boolean(persistence?.readOnly)}
+              onSave={(teamId, sheet) => { send({ type: "SET_DIRECTIVES", teamId, sheet }); }}
+            />
+          )}
           {view.fieldPresentation && view.innings.length > 0 && (
             <LiveFieldPanel
               presentation={view.fieldPresentation}
@@ -2471,6 +2487,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               open={inspector !== null}
               inspection={inspector?.inspection ?? null}
               names={view.names}
+              directives={inspector?.directives ?? null}
               onClose={() => setInspector(null)}
               returnFocus={() => {
                 const sequence = inspector?.sequence;

@@ -17,6 +17,7 @@ import {
   NewGameWorldCopySchema,
   StagedRosterPackSchema,
   DelegationCategorySchema,
+  DirectiveSheetSchema,
   RedBallTacticalProfileSchema,
   SuperOverCommandSchema,
   TournamentFixtureSchema,
@@ -25,6 +26,8 @@ import {
   type StagedRosterPack,
   type SuperOverRoundSummary,
   type DelegationJournal,
+  type DirectiveAppliedEntry,
+  type DirectiveSheet,
   type T20Command,
   type ODICommand,
   type T20Scorecard,
@@ -216,6 +219,12 @@ export const RequestSchema = z.discriminatedUnion("type", [
   /** Asks a running ADVANCE_WITH_CAPTAINS to stop before its next ball. Handled at once, outside the request queue. */
   z.strictObject({ ...base, type: z.literal("STOP_ADVANCE"), targetRequestId: z.string().regex(/^ui-[0-9]+$/) }),
   z.strictObject({ ...base, type: z.literal("SET_DELEGATION"), teamId: z.string().min(1).max(128), expectedDelegationRevision: z.number().int().nonnegative(), categories: z.array(DelegationCategorySchema).max(10).refine(values => new Set(values).size === values.length), redBallProfile: RedBallTacticalProfileSchema.optional() }),
+  /**
+   * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): a side's standing orders, the whole sheet. Only for a T20
+   * match whose save has a directive journal (a standalone T20 exhibition started by this build). Appended to the
+   * journal at the current match revision; the orders are applied before each following ball.
+   */
+  z.strictObject({ ...base, type: z.literal("SET_DIRECTIVES"), teamId: z.string().min(1).max(128), sheet: DirectiveSheetSchema }),
   z.strictObject({ ...base, type: z.literal("VERIFY") }),
   z.strictObject({ ...base, type: z.literal("CHECK_SEEDED_WEATHER") }),
   z.strictObject({ ...base, type: z.literal("REBUILD_ANALYTICS") }),
@@ -521,7 +530,21 @@ export type Response = {
   /** Set on the reply to INSPECT_DELIVERY. Holds no seed, draw or draw address. */
   deliveryInspection?: DeliveryInspection;
   delegation?: DelegationJournal;
+  /** The open match's standing orders, when its save has a directive journal; null otherwise. */
+  directives?: DirectivesView | null;
+  /** Set on the reply to INSPECT_DELIVERY when the match has a directive journal: the orders behind the ball's plans. */
+  deliveryDirectives?: import("./directive-runtime.js").BallDirectives | null;
   diagnosticPreview?: import("./diagnostic-export.js").DiagnosticPreview;
   diagnosticBytes?: Uint8Array;
+};
+/** Page view of the directive journal: the captain it names, each side's orders in force and the latest applications. */
+export type DirectivesView = {
+  captain: string;
+  sheets: Record<string, DirectiveSheet>;
+  /** The most recent APPLIED entries, newest last (at most eight). */
+  recent: DirectiveAppliedEntry[];
+  entries: number;
+  /** Each side's bowling-capable players (not the keeper), and its fifth and strongest bowler by public skill. */
+  bowlers: Record<string, { ids: string[]; fifthId: string | null; strongestId: string | null }>;
 };
 export type AnalyticsProgress = { type: "ANALYTICS_PROGRESS"; version: typeof UI_VERSION; pins: typeof PINS; requestId: string; applied: number; total: number };

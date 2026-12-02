@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "perOver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "ball": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    }
+  },
+  "required": [
+    "perOver",
+    "ball"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:ShortBallQuota:1",
+  "title": "ShortBallQuota"
+}

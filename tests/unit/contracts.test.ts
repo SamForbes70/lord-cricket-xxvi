@@ -236,7 +236,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // roster off-screen outcome V4, the roster manifest V3 and the career gameplay model id. Rollout step 5 (ADR 038) adds
   // TournamentRunV2Schema.json and AnyTournamentRunSchema.json (LC_TOURNAMENT_RUN_V2), and slice 2 (ADR 039)
   // ExtraRulesRecordV2Schema.json and AnyExhibitionRulesRecordSchema.json (LC_EXTRA_RULES_RECORD_V2).
-  expect(files.length).toBe(433);
+  // P1 item 3, stage 1 (ADR 043) adds 20 for LC_DIRECTIVE_JOURNAL_V1: the journal, its captain, its two entry kinds and their union,
+  // the directive sheet and its parts (batter, bowler, target, see-off, tempo, spell, quota, levels and enums), and the source.
+  expect(files.length).toBe(453);
+  for (const name of ["DirectiveJournalSchema.json", "DirectiveSheetSchema.json", "DirectiveSourceSchema.json"]) expect(files).toContain(name);
   for (const name of ["TournamentRunV2Schema.json", "AnyTournamentRunSchema.json", "TournamentRunSchema.json"]) expect(files).toContain(name);
   for (const name of ["ExtraRulesRecordV2Schema.json", "AnyExhibitionRulesRecordSchema.json", "ExhibitionRulesRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["ScenarioChallengeV2Schema.json", "AnyScenarioChallengeSchema.json", "T20SuperOverRecordV2Schema.json", "AnySuperOverRecordSchema.json"]) expect(files).toContain(name);

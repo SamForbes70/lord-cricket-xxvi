@@ -1,6 +1,8 @@
 # Granular tactical directives: inventory, design and measurement (P1 item 3)
 
-**Status: design and research only.** Nothing here changes the game. The engines, the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs and `EXP_LUT`, the model registry, every default, the computer captains and every persisted format are unchanged. The new code is research code under `scripts/tactical-directives/` and one unit test. No gate is marked passed; the owner decides what is built.
+**Update, 2 December 2026: stage 1 is built** on branch `p1/directives-stage1` (draft pull request, not merged) under the owner's decisions C1, C5 and C6; see [section 9](#9-stage-1-as-built) and [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md). Sections 1 to 8 are the design and research as written; the status paragraph below describes that research pass.
+
+**Status (research pass): design and research only.** Nothing here changes the game. The engines, the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs and `EXP_LUT`, the model registry, every default, the computer captains and every persisted format are unchanged. The new code is research code under `scripts/tactical-directives/` and one unit test. No gate is marked passed; the owner decides what is built.
 
 **Authority.** Owner production directive, P1 item 3: granular tactical directives (per batter: aggression by phase, rotate strike, target a bowler; per bowler: line and length plan, short-ball use, yorker focus at the death; field: specific placements and presets per batter).
 
@@ -215,3 +217,109 @@ Code tested: `ee24d1a` (research code and test as committed; base `main` `c22b36
 | Full unit suite, browser suites | | NOT RUN locally, left to CI |
 | Measurement, `calibrated-t20-03` | `bash scripts/tactical-directives/td-run.sh <dir> calibrated-t20-03 5`, then `td-summary.ts` | 500 baseline and 6 x 1,000 directive matches; summary committed |
 | Measurement, `synthetic-alpha-01` | `bash scripts/tactical-directives/td-run.sh <dir> synthetic-alpha-01 5 "baseline line-off death-yorkers-all" "target-fifth line-leg death-yorkers-none"`, then `td-summary.ts` | 500 baseline and 5 x 1,000; see-off arm NOT RUN |
+
+## 9. Stage 1 as built
+
+Built on branch `p1/directives-stage1` (draft pull request, not merged), 2 December 2026, under the owner's decisions C1 (ship stage 1 with no model change), C5 (one short ball an over, enforced in the compiler only) and C6 (one-day directives wait). C2 is unanswered, so there is no line or death-yorker directive. Versions and contracts: [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md).
+
+### 9a. What was built, and where it differs from sections 3 and 6
+
+| Stage 1 item (section 3a) | As built | Difference from the design |
+| --- | --- | --- |
+| Tempo by phase, roles Anchor, Floater, Finisher | `tempo` per batter: a role (its preset levels) or custom levels per phase, each 0 to 4 or "own plan" | none |
+| Rotate / farm the strike | `strike` per batter: ROTATE, PROTECT or FARM. FARM on a batter: when the weaker partner (public batting skill) is on strike he rotates; the farming batter plays normally | per batter only, not per pair |
+| Target a bowler / see one off | side orders: their fifth bowler (public skill) or a named one, +1 or +2; their strongest or a named one, -1 or -2 | set from the tactics area at any time, not in a separate pre-match briefing |
+| Spell plan | effort per phase per bowler (presets: save for the death, flat out, conserve, or custom) | none |
+| Short-ball quota | per bowler: none, or one an over on a chosen ball (1 to 6); the schema accepts 2, which the compiler caps at 1 | the cap of one an over applies to every bowling plan the compiler compiles, including V7's (decision C5) |
+| Batting orders in the last over | every batting order steps aside when six legal balls or fewer are left | the design said so for targeting only; applied to all batting orders for one simple rule |
+| Line, death yorkers, field | not built | C2 open; stage 2 |
+
+How it works:
+
+- **Compiler** (`packages/ai/src/directives.ts`): pure, from the public context only (phase, score, who is at the crease and their public batting skills and team-sheet place, the bowler and their style, the opposition's public bowling skills, and the short balls already bowled this over, read from the recorded plan and deliveries). It changes a value only when an order applies, and records which order set which value.
+- **Live match** (`apps/web/src/match/directive-runtime.ts`, `advance-with-captains.ts`, `match.worker.ts`): before every ball the worker asks a "directive seat" for each side the player controls that has orders, as it asks the computer captain. The seat proposes the player's own `SET_BATTING_PLAN` or `SET_BOWLING_PLAN` (actor `USER:<team>`) when the compiled plan differs from the plan in force. The base for the player's side is the plan set by hand (the last plan command the compiler did not produce; the engine's reset plan for a new over). A plan delegated to the computer captain is left to it.
+- **Captain V7**: V6's choices, then V7's own orders through the same compiler (ADR 043). New standalone T20 exhibitions use it; every older match keeps V6.
+- **Journal and export**: `LC_DIRECTIVE_JOURNAL_V1` beside the save, written in the same transaction as each command it explains. An export is `LC_ARCHIVE_V8_DIRECTIVES` only once the player has set standing orders (the journal holds a `SHEET` entry); any other match exports exactly as before, byte for byte as `main` `790cded` (unit test against a fixture made by that revision), so older builds still read it. Importing an archive without a journal starts an empty journal naming captain V6: the computer side keeps V6 and the player may give orders ([ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md)).
+- **UI** (`apps/web/src/match/StandingOrdersPanel.tsx`): "Standing orders" in the tactics area: the orders in force, the last three applications, the opposition captain's latest, and an editor (native selects and buttons, opened from a summary; no animation). The **Why?** dialog adds a "Standing orders" section naming the order behind the ball's batting or bowling plan, or saying none changed it.
+- **Not covered**: career fixtures, tournaments, tours, auctions, scenarios, rain and review exhibitions (no journal, captain V6, no panel), one-day and red-ball matches.
+
+### 9b. Determinism and compatibility evidence
+
+- The 100-match corpus (`LCXXVI_CORPUS_DIR=<dir> npm run corpus:node`) on `main` `1689245` and on the branch: all 300 event, scorecard and chain files byte-identical; the summary and oracle files differ only in `elapsedMs` and so `recordsSha256` ([hash evidence](../verification-p1/tactical-directives/hash-evidence.json)). `npm run vectors:check`: 24 random-address and 8 state-hash vectors pass.
+- A match with orders replays from its recorded commands alone on a fresh session, with no journal (unit test). A match without a journal gets exactly V6's proposal, command for command (unit test).
+- Old match archives V1, V2, V5 and the frozen `alpha-2026-11-19` export still read, with no journal (unit test).
+
+### 9c. Measurement: V7 against V6, and every stage 1 directive against V7
+
+**Design.** As section 4, through the live opponent's own proposal path (`proposeOpponentT20Command`, the function the match worker's advance loop asks for every computer seat before every ball; `scripts/tactical-directives/td7-*.ts`). `calibrated-t20-03`, the 100 corpus seeds times five repeats, suggested elevens, no temperament flags. Each arm plays every seed twice (the arm's side on each team), 1,000 matches, paired with the baseline match of the same seed (500 matches): V7 against V6 is paired with V6 on both sides; every directive arm gives one side V7 with the arm's orders in place of V7's own, paired with V7 on both sides. Match points: win 1, tie or no result 0.5, loss 0. Runs and wickets per match for the arm's side.
+
+**Round 1** ([summary](tactical-directives/stage1-round1-calibrated-t20-03-summary.json)), captain V7 as first written: V7 was indistinguishable from V6, and **Finisher for batters 5 to 7 beat V7 at 95%**:
+
+| Arm | Arm side, % of decided (95%) | Match points, paired change (95%) | Runs scored (95%) | Runs conceded (95%) | Wickets lost | Wickets taken |
+| --- | --- | --- | --- | --- | --- | --- |
+| Captain V7 against V6 | 49.9 (46.8 to 53.1) | -0.001 (-0.007 to +0.006) | -0.04 (-0.33 to +0.25) | +0.00 (-0.01 to +0.01) | +0.00 | +0.00 |
+| Target their fifth bowler, +1 | 49.9 (46.7 to 53.1) | -0.001 (-0.016 to +0.014) | +0.75 (+0.25 to +1.25) | +0.01 (-0.55 to +0.57) | +0.17 | +0.05 |
+| See off their strongest bowler, -1 | 48.1 (45 to 51.3) | -0.018 (-0.035 to +0.000) | -1.56 (-2.44 to -0.68) | -1.45 (-2.12 to -0.78) | -0.24 | -0.05 |
+| Batters 1 to 3 Anchor (1, 2, 3) | 43.2 (40.1 to 46.3) | -0.065 (-0.086 to -0.044) | -5.41 (-6.79 to -4.02) | -1.21 (-2.19 to -0.22) | -0.81 | -0.24 |
+| Batters 5 to 7 Finisher (2, 3, 4) | 52.8 (49.6 to 55.9) | +0.026 (+0.011 to +0.042) | +0.96 (+0.20 to +1.72) | +0.36 (-0.18 to +0.90) | +0.17 | +0.04 |
+| Every batter rotates | 45.2 (42.1 to 48.4) | -0.045 (-0.062 to -0.028) | -6.44 (-7.38 to -5.50) | -1.25 (-1.97 to -0.52) | +0.21 | -0.14 |
+| Batters 1 to 4 farm the strike | 49.4 (46.3 to 52.6) | -0.005 (-0.018 to +0.007) | -0.05 (-0.56 to +0.46) | +0.10 (-0.35 to +0.55) | -0.02 | +0.01 |
+| Every bowler: conserve, normal, maximum | 48.8 (45.6 to 52) | -0.011 (-0.028 to +0.005) | -0.44 (-1.03 to +0.15) | +0.42 (-0.29 to +1.14) | +0.05 | -0.01 |
+| Every bowler: maximum throughout | 48.3 (45.1 to 51.4) | -0.017 (-0.035 to +0.002) | -0.54 (-1.25 to +0.17) | +0.77 (-0.01 to +1.55) | +0.11 | +0.04 |
+| Every bowler: one short ball an over, ball 4, all phases | 48.2 (45 to 51.3) | -0.018 (-0.028 to -0.007) | +0.34 (-0.10 to +0.79) | +0.84 (+0.33 to +1.36) | +0.04 | -0.05 |
+| No short balls | 49.8 (46.7 to 53) | -0.002 (-0.008 to +0.005) | -0.02 (-0.19 to +0.14) | -0.16 (-0.25 to -0.07) | +0.00 | -0.01 |
+
+That fails the design's own gate (no directive arm may beat V7 at 95%). V7 had not been released, so it was revised: batters 5 to 7 of the named eleven are now its Finishers (commit `ace1f5b`). Every arm was played again against the revised V7.
+
+**Round 2** ([summary](tactical-directives/stage1-calibrated-t20-03-summary.json)), the captain V7 this branch ships:
+
+| Arm | Arm side, % of decided (95%) | Match points, paired change (95%) | Runs scored (95%) | Runs conceded (95%) | Wickets lost | Wickets taken |
+| --- | --- | --- | --- | --- | --- | --- |
+| Captain V7 against V6 | 52.3 (49.2 to 55.5) | +0.022 (+0.006 to +0.039) | +0.92 (+0.15 to +1.69) | +0.29 (-0.26 to +0.84) | +0.17 | +0.03 |
+| Target their fifth bowler, +1 | 50.7 (47.5 to 53.8) | +0.006 (-0.009 to +0.022) | +0.52 (+0.00 to +1.04) | -0.09 (-0.66 to +0.47) | +0.18 | +0.03 |
+| See off their strongest bowler, -1 | 48.1 (45 to 51.3) | -0.018 (-0.037 to +0.001) | -1.45 (-2.30 to -0.61) | -0.79 (-1.44 to -0.14) | -0.25 | -0.05 |
+| Batters 1 to 3 Anchor (1, 2, 3) | 41.7 (38.7 to 44.9) | -0.081 (-0.102 to -0.059) | -6.41 (-7.71 to -5.11) | -1.58 (-2.52 to -0.65) | -0.90 | -0.27 |
+| Batters 5 to 7 Finisher (2, 3, 4) | 50 (46.8 to 53.2) | +0.000 (+0.000 to +0.000) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 | +0.00 |
+| Every batter rotates | 42.2 (39.1 to 45.4) | -0.074 (-0.095 to -0.054) | -7.56 (-8.62 to -6.50) | -1.32 (-2.10 to -0.53) | +0.07 | -0.19 |
+| Batters 1 to 4 farm the strike | 50.3 (47.1 to 53.4) | +0.003 (-0.010 to +0.015) | +0.50 (+0.07 to +0.93) | +0.13 (-0.37 to +0.62) | -0.02 | +0.06 |
+| Every bowler: conserve, normal, maximum | 48.8 (45.6 to 51.9) | -0.012 (-0.028 to +0.004) | +0.01 (-0.49 to +0.51) | +1.03 (+0.34 to +1.72) | +0.03 | -0.07 |
+| Every bowler: maximum throughout | 47.9 (44.8 to 51) | -0.021 (-0.039 to -0.002) | +0.17 (-0.55 to +0.89) | +0.72 (-0.05 to +1.49) | +0.07 | +0.08 |
+| Every bowler: one short ball an over, ball 4, all phases | 48.8 (45.7 to 52) | -0.011 (-0.025 to +0.002) | +0.11 (-0.44 to +0.66) | +0.64 (+0.08 to +1.20) | +0.04 | -0.03 |
+| No short balls | 50.1 (47 to 53.3) | +0.001 (-0.003 to +0.005) | -0.02 (-0.14 to +0.11) | -0.11 (-0.19 to -0.03) | -0.01 | -0.01 |
+
+**Reading it.**
+
+- **Captain V7 does not lose to V6; it wins slightly**: 52.3% of decided matches (49.2 to 55.5), +0.022 match points a match (+0.006 to +0.039), about one more win in 45 matches, for 0.9 more runs and 0.17 more wickets lost. Almost all of it is the Finisher role for batters 5 to 7; the first V7, without it, was indistinguishable from V6 (round 1: -0.001, -0.007 to +0.006).
+- **No stage 1 directive dominates V7.** No arm's match-point interval lies above zero. The best are targeting the fifth bowler (+0.006, -0.009 to +0.022: a fair trade, +0.52 runs for +0.18 wickets) and farming the strike (+0.003, -0.010 to +0.015). Finisher for batters 5 to 7 is now V7's own choice, so that arm changes nothing (exactly zero).
+- **Several are clearly worse than V7**, which is what a standing order should be able to be: Anchor for the top three (-0.081; 6.4 fewer runs for 0.9 fewer wickets), every batter rotating (-0.074; 7.6 fewer runs), bowling flat out (-0.021), and the rest are trades whose intervals reach zero (see off the strongest, save effort for the death, one short ball every over in every phase, no short balls).
+- **The short-ball quota** costs runs when used in every phase (+0.64 runs conceded) and saves a few when no short ball is bowled at all (-0.11), with no change in results either way: the model gives a short ball no reward in the powerplay and middle overs. This is one more reason for stage 2's predictability term.
+- **Effect sizes are small next to results**: the largest favourable change is +0.022 match points (V7 itself). As in section 4, these are synthetic measurements on `calibrated-t20-03`, not real-cricket claims; `synthetic-alpha-01` was not measured for stage 1 (NOT RUN), because new standalone exhibitions, the matches that get V7, are set up on `calibrated-t20-03` (rollout step 2).
+
+### 9d. Commands
+
+```bash
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b
+bash scripts/tactical-directives/td7-run.sh <raw-dir> calibrated-t20-03 5 "baseline-v6 baseline-v7 v7-vs-v6 target-fifth see-off-strongest tempo-anchor-top3"
+bash scripts/tactical-directives/td7-run.sh <raw-dir> calibrated-t20-03 5 "tempo-finisher-5to7 rotate-all farm-top4 spell-save-death spell-flat-out short-one-every-over short-none"
+node --import tsx scripts/tactical-directives/td7-summary.ts <raw-dir> calibrated-t20-03 docs/design/tactical-directives/stage1-calibrated-t20-03-summary.json
+```
+
+About 17 minutes an arm of 1,000 matches on one core of a shared Linux container; two lanes at most. Raw records are not committed (about 1.2 MB an arm).
+
+### 9e. Validation (Linux container, Node 22, headless Chromium, 2 December 2026)
+
+Code tested: commit `ace1f5b` plus the narrow-screen style, spec and document changes committed on top of it in the final commit of the pull request (no change to any file under `packages/` or to the worker after `ace1f5b`). Corpus run on the code of `8c73496`; `ace1f5b` changes only captain V7 and its context, which the corpus does not use.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b`; `npm run build` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Schemas | `npm run schemas:check` | PASS: 453 JSON schemas (20 new) |
+| Fixtures | `npm run fixtures:audit`; `npm run fixtures:engine` | PASS (exit 0) |
+| Vectors | `npm run vectors:check` | PASS: 24 random-address and 8 state-hash vectors |
+| Corpus | `LCXXVI_CORPUS_DIR=<dir> npm run corpus:node` on `main` `1689245` and on the branch | PASS: 300 of 302 files byte-identical; the other two differ only in `elapsedMs` and `recordsSha256` |
+| Unit tests, relevant files | `npx vitest run` on 31 files (the new `tactical-directives-stage1.test.ts`, the V4 to V6 captain and batting-policy tests, unified advance, delegation, delivery inspector, persistence and rollout archives, contracts, scoring fixtures and others) `--maxWorkers=2` | PASS: 314 tests. An earlier run under heavy machine load timed out one rollout step 2 test at its 5 s limit; it passed on its own (4.2 s) and in this run |
+| New browser spec | `npx playwright test --config playwright.ui.config.ts --project=chromium tests/ui/tactical-directives.spec.ts tests/ui/delivery-inspector.spec.ts` | PASS: 4 tests (both motion settings each); the new spec also passed 6 of 6 with `--repeat-each=3` earlier |
+| Real Chromium look | spec screenshots and a 390 px check | panel, inspector and phone width viewed ([screenshots](../verification-p1/tactical-directives/screenshots/)); at 390 px the page does not scroll sideways |
+| Full unit suite, Firefox, Windows | | NOT RUN locally; left to CI |

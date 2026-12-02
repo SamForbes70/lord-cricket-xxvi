@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bowler": {
+      "type": "string",
+      "enum": [
+        "STRONGEST_BOWLER",
+        "NAMED"
+      ]
+    },
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "drop": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2
+    }
+  },
+  "required": [
+    "bowler",
+    "drop"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:SeeOffDirective:1",
+  "title": "SeeOffDirective"
+}
