@@ -1,0 +1,157 @@
+{
+ "version": "LC_D1_ODI_DRIFT_V1",
+ "attribution": "Contains information from Cricsheet (https://cricsheet.org/), made available under the Open Data Commons Attribution License (ODC-By) 1.0, https://cricsheet.org/licensing/. Only derived aggregates are included.",
+ "note": "Train and validation splits only; report only, feeds no fit or choice (D1_STAGE4_ODI_CALIBRATION.md A8).",
+ "years": {
+  "2015": {
+   "matches": 47,
+   "metrics": {
+    "inn1.runs.mean": 260.6341,
+    "inn1.overs1to10.runRate": 4.5732,
+    "inn1.overs11to40.runRate": 4.9452,
+    "inn1.overs41to50.runRate": 7.8155,
+    "inn1.overs1to10.wicketsPer10Overs": 1.2683,
+    "all.fourPct": 7.5601,
+    "all.sixPct": 1.4685,
+    "inn1.overs1to10.fourPct": 9.5528,
+    "inn1.overs11to40.sixPct": 1.2115,
+    "inn1.overs41to50.sixPct": 4.2435
+   }
+  },
+  "2016": {
+   "matches": 78,
+   "metrics": {
+    "inn1.runs.mean": 273.3143,
+    "inn1.overs1to10.runRate": 5.0771,
+    "inn1.overs11to40.runRate": 5.2156,
+    "inn1.overs41to50.runRate": 7.6902,
+    "inn1.overs1to10.wicketsPer10Overs": 1.2571,
+    "all.fourPct": 7.8558,
+    "all.sixPct": 1.6778,
+    "inn1.overs1to10.fourPct": 10.3095,
+    "inn1.overs11to40.sixPct": 1.3745,
+    "inn1.overs41to50.sixPct": 3.8724
+   }
+  },
+  "2017": {
+   "matches": 97,
+   "metrics": {
+    "inn1.runs.mean": 271.4045,
+    "inn1.overs1to10.runRate": 4.9966,
+    "inn1.overs11to40.runRate": 5.1375,
+    "inn1.overs41to50.runRate": 7.9849,
+    "inn1.overs1to10.wicketsPer10Overs": 1.1798,
+    "all.fourPct": 8.2595,
+    "all.sixPct": 1.542,
+    "inn1.overs1to10.fourPct": 10.8801,
+    "inn1.overs11to40.sixPct": 1.0892,
+    "inn1.overs41to50.sixPct": 4.4956
+   }
+  },
+  "2018": {
+   "matches": 83,
+   "metrics": {
+    "inn1.runs.mean": 255.5125,
+    "inn1.overs1to10.runRate": 4.6888,
+    "inn1.overs11to40.runRate": 5.0325,
+    "inn1.overs41to50.runRate": 7.2416,
+    "inn1.overs1to10.wicketsPer10Overs": 1.4125,
+    "all.fourPct": 7.5209,
+    "all.sixPct": 1.6968,
+    "inn1.overs1to10.fourPct": 9.7083,
+    "inn1.overs11to40.sixPct": 1.3349,
+    "inn1.overs41to50.sixPct": 3.8358
+   }
+  },
+  "2019": {
+   "matches": 100,
+   "metrics": {
+    "inn1.runs.mean": 279.8085,
+    "inn1.overs1to10.runRate": 4.8681,
+    "inn1.overs11to40.runRate": 5.3817,
+    "inn1.overs41to50.runRate": 8.1963,
+    "inn1.overs1to10.wicketsPer10Overs": 1.1489,
+    "all.fourPct": 8.4924,
+    "all.sixPct": 1.7707,
+    "inn1.overs1to10.fourPct": 10.7979,
+    "inn1.overs11to40.sixPct": 1.2888,
+    "inn1.overs41to50.sixPct": 4.4782
+   }
+  },
+  "2020": {
+   "matches": 34,
+   "metrics": {
+    "inn1.runs.mean": 279.9375,
+    "inn1.overs1to10.runRate": 4.7813,
+    "inn1.overs11to40.runRate": 5.2406,
+    "inn1.overs41to50.runRate": 7.8805,
+    "inn1.overs1to10.wicketsPer10Overs": 1.4375,
+    "all.fourPct": 8.4528,
+    "all.sixPct": 1.6906,
+    "inn1.overs1to10.fourPct": 10.625,
+    "inn1.overs11to40.sixPct": 1.059,
+    "inn1.overs41to50.sixPct": 3.6164
+   }
+  },
+  "2021": {
+   "matches": 42,
+   "metrics": {
+    "inn1.runs.mean": 251.6667,
+    "inn1.overs1to10.runRate": 4.6923,
+    "inn1.overs11to40.runRate": 4.787,
+    "inn1.overs41to50.runRate": 8.0961,
+    "inn1.overs1to10.wicketsPer10Overs": 1.4359,
+    "all.fourPct": 7.5674,
+    "all.sixPct": 1.6183,
+    "inn1.overs1to10.fourPct": 10.0427,
+    "inn1.overs11to40.sixPct": 1.1867,
+    "inn1.overs41to50.sixPct": 4.2576
+   }
+  },
+  "2022": {
+   "matches": 68,
+   "metrics": {
+    "inn1.runs.mean": 246.9833,
+    "inn1.overs1to10.runRate": 4.375,
+    "inn1.overs11to40.runRate": 5.112,
+    "inn1.overs41to50.runRate": 7.4296,
+    "inn1.overs1to10.wicketsPer10Overs": 1.5,
+    "all.fourPct": 7.844,
+    "all.sixPct": 1.7865,
+    "inn1.overs1to10.fourPct": 9.0278,
+    "inn1.overs11to40.sixPct": 1.5417,
+    "inn1.overs41to50.sixPct": 4.0266
+   }
+  },
+  "2023": {
+   "matches": 112,
+   "metrics": {
+    "inn1.runs.mean": 275.0971,
+    "inn1.overs1to10.runRate": 5.2981,
+    "inn1.overs11to40.runRate": 5.5249,
+    "inn1.overs41to50.runRate": 8.0846,
+    "inn1.overs1to10.wicketsPer10Overs": 1.5146,
+    "all.fourPct": 8.7961,
+    "all.sixPct": 2.2717,
+    "inn1.overs1to10.fourPct": 12.0227,
+    "inn1.overs11to40.sixPct": 1.7845,
+    "inn1.overs41to50.sixPct": 5.4989
+   }
+  },
+  "2024": {
+   "matches": 41,
+   "metrics": {
+    "inn1.runs.mean": 246.1471,
+    "inn1.overs1to10.runRate": 4.9382,
+    "inn1.overs11to40.runRate": 5.0314,
+    "inn1.overs41to50.runRate": 7.2619,
+    "inn1.overs1to10.wicketsPer10Overs": 1.6471,
+    "all.fourPct": 7.9108,
+    "all.sixPct": 2.3149,
+    "inn1.overs1to10.fourPct": 10.6373,
+    "inn1.overs11to40.sixPct": 1.8891,
+    "inn1.overs41to50.sixPct": 4.5546
+   }
+  }
+ }
+}

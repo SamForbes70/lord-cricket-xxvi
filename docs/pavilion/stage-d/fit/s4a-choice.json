@@ -1,0 +1,33 @@
+{
+ "objective": "J_s4 (A4)",
+ "rule": "D1's rule: eligible when fit J_s4 is at most 1.5 x the smallest; chosen: smallest validation J_s4 (ties: smaller fit J_s4)",
+ "chosen": "s4a-1",
+ "smallestFitJ": 165.288,
+ "rows": [
+  {
+   "candidate": "s3c-3",
+   "fitJ": 235.819,
+   "validationJ": 314.21,
+   "eligible": true
+  },
+  {
+   "candidate": "s4a-1",
+   "fitJ": 165.288,
+   "validationJ": 253.72,
+   "eligible": true
+  },
+  {
+   "candidate": "s4a-2",
+   "fitJ": 169.161,
+   "validationJ": 258.882,
+   "eligible": true
+  },
+  {
+   "candidate": "s4a-3",
+   "fitJ": 172.151,
+   "validationJ": 262.809,
+   "eligible": true
+  }
+ ],
+ "fallback": false
+}

@@ -1,0 +1,45 @@
+{
+ "objective": "J_s4 (A4)",
+ "rule": "A6 band rule: eligible when fit J_s4 is at most 1.5 x the smallest and overs 1 to 10 wickets per 10 overs and overs 11 to 40 run rate are within 5% of train; chosen: smallest validation J_s4; fallback D1's rule",
+ "chosen": "s4b-3",
+ "smallestFitJ": 127.102,
+ "fallback": false,
+ "rows": [
+  {
+   "candidate": "s4a-1",
+   "fitJ": 165.288,
+   "validationJ": 253.72,
+   "earlyWickets": 1.8775,
+   "middleRunRate": 5.3084,
+   "inBand": false,
+   "eligible": false
+  },
+  {
+   "candidate": "s4b-1",
+   "fitJ": 141.103,
+   "validationJ": 236.306,
+   "earlyWickets": 1.28,
+   "middleRunRate": 5.1486,
+   "inBand": true,
+   "eligible": true
+  },
+  {
+   "candidate": "s4b-2",
+   "fitJ": 128.333,
+   "validationJ": 236.447,
+   "earlyWickets": 1.3025,
+   "middleRunRate": 5.3951,
+   "inBand": true,
+   "eligible": true
+  },
+  {
+   "candidate": "s4b-3",
+   "fitJ": 127.102,
+   "validationJ": 231.214,
+   "earlyWickets": 1.3025,
+   "middleRunRate": 5.2076,
+   "inBand": true,
+   "eligible": true
+  }
+ ]
+}
