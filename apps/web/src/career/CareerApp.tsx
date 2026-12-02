@@ -367,9 +367,15 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       return;
     }
     let alive = true;
-    void service.loadCareerMatchDigests().then(() => {
-      if (alive) setCareerArchivesVersion((v) => v + 1);
-    });
+    // A failed read is not an empty career: the service records LC_CAREER_ARCHIVE_LIST_UNAVAILABLE and the banner shows it.
+    void service.loadCareerMatchDigests().then(
+      () => {
+        if (alive) setCareerArchivesVersion((v) => v + 1);
+      },
+      () => {
+        if (alive) setCareerArchivesVersion((v) => v + 1);
+      },
+    );
     void service.syncAwardsLedger().then(() => {
       if (alive) setCareerArchivesVersion((v) => v + 1);
     });
@@ -690,7 +696,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   ]);
   const team = displayWorld.teams.find((candidate) => candidate.teamId === controlledTeam) ?? null;
   const tableRow = state?.projection.table.find((row) => row.teamId === controlledTeam) ?? null;
-  const activeError = uiError || service.getError();
+  const activeError = uiError || service.getError() || service.getArchiveListError();
 
   const checkpointInspectorSection = checkpointView && (
     <section

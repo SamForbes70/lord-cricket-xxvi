@@ -1,0 +1,666 @@
+{
+ "summaryVersion": "LC_LONG_CAREER_SOAK_ADDENDUM_SUMMARY_V1",
+ "note": "Addendum run after ADR 042; per-season summary of the soak output.",
+ "run": {
+  "seed": "stage16-soak-a",
+  "store": "indexeddb",
+  "revision": "e24a17bf8f1cac8f085ff550b4272377275eeb1f",
+  "node": "v22.23.4",
+  "platform": "linux-x64",
+  "seasonsCompleted": 15,
+  "invariantBreakCount": 0,
+  "aborted": "Process exit 134 during season 16: V8 heap out of memory at --max-old-space-size=4096 (FATAL ERROR: Ineffective mark-compacts near heap limit). Rows are the per-season partial output written after each season.",
+  "startedAt": "2026-12-02T12:20Z (approx.)",
+  "finishedAt": "2026-12-02T14:23Z (approx., process ended)",
+  "totalWallMs": null,
+  "seasonsRequested": 20,
+  "command": "MALLOC_ARENA_MAX=2 node --expose-gc --max-old-space-size=4096 node_modules/vite-node/vite-node.mjs scripts/soak-long-career.ts --seed=stage16-soak-a --seasons=20 --team=3 --store=indexeddb --fake-indexeddb=<fake-indexeddb 6.0.1>/build/esm/index.js --full-replay=1,10,20 --max-rss-mib=6500 --out=<scratch>/stage16-soak-a.json"
+ },
+ "seasons": [
+  {
+   "seasonNumber": 1,
+   "playMs": 123424,
+   "rolloverMs": 2112,
+   "exportMs": 6917,
+   "importMs": 6811,
+   "reloadMs": 370,
+   "exportBytes": 2846372,
+   "exportSha256": "47ffa681bdd4c91044294ca9f195dd483d41e854a78ab7395d53ac0d1ceb4c8a",
+   "exportError": null,
+   "archiveRawBytes": 14491790,
+   "archiveStoredBytes": 3262812,
+   "worldStateJsonBytes": 2121437,
+   "worldStateSha256AfterRollover": "1e092caed8b5b2491ee7ba7844c5cedc67aa3f62cfe1c0245e37e33156db2f53",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 56,
+    "archiveCountImported": 56,
+    "rosterPackCountSource": 2,
+    "rosterPackCountImported": 2,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 56,
+    "ready": 56,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 665.4,
+    "heapUsedMiB": 172.6,
+    "heapTotalMiB": 353,
+    "externalMiB": 21.3,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-05",
+    "controlledTeamRank": 6,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 2,
+   "playMs": 147107,
+   "rolloverMs": 3000,
+   "exportMs": 14308,
+   "importMs": 18967,
+   "reloadMs": 708,
+   "exportBytes": 5480058,
+   "exportSha256": "1ce2388f235f0ee03fabd9fff563bc8af9c22fd3db922355fa7dd32bf85160ed",
+   "exportError": null,
+   "archiveRawBytes": 29598318,
+   "archiveStoredBytes": 6634324,
+   "worldStateJsonBytes": 2621606,
+   "worldStateSha256AfterRollover": "e60b905c79635bb44e60442fef2c8bcfe19ae7597ecd2630b3bbd1470ccb7148",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 112,
+    "archiveCountImported": 112,
+    "rosterPackCountSource": 3,
+    "rosterPackCountImported": 3,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 995.7,
+    "heapUsedMiB": 237.3,
+    "heapTotalMiB": 512.1,
+    "externalMiB": 126.9,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 4,
+    "totalWins": 55,
+    "totalLosses": 55
+   }
+  },
+  {
+   "seasonNumber": 3,
+   "playMs": 167403,
+   "rolloverMs": 3683,
+   "exportMs": 23811,
+   "importMs": 27964,
+   "reloadMs": 494,
+   "exportBytes": 8105851,
+   "exportSha256": "9c7c8b4cb05ae863795afcb607d26a20241388ff4d81543fad890d8248f50c39",
+   "exportError": null,
+   "archiveRawBytes": 44791279,
+   "archiveStoredBytes": 9990324,
+   "worldStateJsonBytes": 3159670,
+   "worldStateSha256AfterRollover": "5b93f179eb0f2d4583a11ff0c4eec2a171394d817e76bf8915871822ab713815",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 168,
+    "archiveCountImported": 168,
+    "rosterPackCountSource": 4,
+    "rosterPackCountImported": 4,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 1458.7,
+    "heapUsedMiB": 300.2,
+    "heapTotalMiB": 650.6,
+    "externalMiB": 55.9,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 3,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 4,
+   "playMs": 188480,
+   "rolloverMs": 2292,
+   "exportMs": 39220,
+   "importMs": 41846,
+   "reloadMs": 607,
+   "exportBytes": 10756865,
+   "exportSha256": "5532513226cbeb8133d79a9d9ea6351abf6e3dad7bb21fd9a3b35b2210dbb0e5",
+   "exportError": null,
+   "archiveRawBytes": 60303689,
+   "archiveStoredBytes": 13385832,
+   "worldStateJsonBytes": 3678099,
+   "worldStateSha256AfterRollover": "2026a835557c27e4fc1726bb9c7bdfc1f680b2fd25d9f0219dbda12780222610",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 224,
+    "archiveCountImported": 224,
+    "rosterPackCountSource": 5,
+    "rosterPackCountImported": 5,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 1612.2,
+    "heapUsedMiB": 364.6,
+    "heapTotalMiB": 812.1,
+    "externalMiB": 74.1,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 5,
+    "totalWins": 55,
+    "totalLosses": 55
+   }
+  },
+  {
+   "seasonNumber": 5,
+   "playMs": 210085,
+   "rolloverMs": 3919,
+   "exportMs": 47733,
+   "importMs": 58779,
+   "reloadMs": 1115,
+   "exportBytes": 13337933,
+   "exportSha256": "a84914f19f14cca7e4269795094604458865e9e53c2fdba2a4b2235dedef8952",
+   "exportError": null,
+   "archiveRawBytes": 75468941,
+   "archiveStoredBytes": 16693736,
+   "worldStateJsonBytes": 4185460,
+   "worldStateSha256AfterRollover": "0bd41a9483f543280f9ea18b487e274b5b8b1e03c7cfefcdd26444b08da3a289",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 280,
+    "archiveCountImported": 280,
+    "rosterPackCountSource": 6,
+    "rosterPackCountImported": 6,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 1686.3,
+    "heapUsedMiB": 427.4,
+    "heapTotalMiB": 919.6,
+    "externalMiB": 91.2,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 5,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 6,
+   "playMs": 219464,
+   "rolloverMs": 4577,
+   "exportMs": 65784,
+   "importMs": 81848,
+   "reloadMs": 1349,
+   "exportBytes": 15929555,
+   "exportSha256": "cfdcc17ddd02a3497ed92f128a5ce8185dfd8dcb7a9d376dcac4022410e12386",
+   "exportError": null,
+   "archiveRawBytes": 90697294,
+   "archiveStoredBytes": 20011600,
+   "worldStateJsonBytes": 4705465,
+   "worldStateSha256AfterRollover": "922287f2e3b00b0a66edacedcc3bc084a91808f7e66813ac16ce5fbf5b341b05",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 336,
+    "archiveCountImported": 336,
+    "rosterPackCountSource": 7,
+    "rosterPackCountImported": 7,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 1953.2,
+    "heapUsedMiB": 490.7,
+    "heapTotalMiB": 1169.1,
+    "externalMiB": 108.5,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 8,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 7,
+   "playMs": 249426,
+   "rolloverMs": 4123,
+   "exportMs": 94309,
+   "importMs": 85659,
+   "reloadMs": 1442,
+   "exportBytes": 18502154,
+   "exportSha256": "a99f902d6a3ac65fe9401768524340a7afd51f3523547b1d27d385593e53ebda",
+   "exportError": null,
+   "archiveRawBytes": 105860514,
+   "archiveStoredBytes": 23306956,
+   "worldStateJsonBytes": 5216261,
+   "worldStateSha256AfterRollover": "405486215dc2b99fcd355001e9a6d283de48907121da7baedec30b29e2ea8b51",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 392,
+    "archiveCountImported": 392,
+    "rosterPackCountSource": 8,
+    "rosterPackCountImported": 8,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 2229.4,
+    "heapUsedMiB": 553.2,
+    "heapTotalMiB": 1472.6,
+    "externalMiB": 125.5,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 7,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 8,
+   "playMs": 272523,
+   "rolloverMs": 4501,
+   "exportMs": 95840,
+   "importMs": 100861,
+   "reloadMs": 1738,
+   "exportBytes": 21096913,
+   "exportSha256": "837b132d5eec0da172e5929b25ee1758dd0e2fa2073d7c2917279771c490ca00",
+   "exportError": null,
+   "archiveRawBytes": 121195763,
+   "archiveStoredBytes": 26629580,
+   "worldStateJsonBytes": 5745488,
+   "worldStateSha256AfterRollover": "be2818f1745f9f7b36ba6af8c92abd3570ff9bd3e76cd0e4c0194b084ab11df6",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 448,
+    "archiveCountImported": 448,
+    "rosterPackCountSource": 9,
+    "rosterPackCountImported": 9,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 2438.1,
+    "heapUsedMiB": 617.2,
+    "heapTotalMiB": 1691.3,
+    "externalMiB": 30.1,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 8,
+    "totalWins": 54,
+    "totalLosses": 54
+   }
+  },
+  {
+   "seasonNumber": 9,
+   "playMs": 213612,
+   "rolloverMs": 3585,
+   "exportMs": 75317,
+   "importMs": 86906,
+   "reloadMs": 1326,
+   "exportBytes": 23643410,
+   "exportSha256": "c33778c9f04f7f16411c38f313ec3b51054eac6ece1122a6f112fc7557069dac",
+   "exportError": null,
+   "archiveRawBytes": 136274782,
+   "archiveStoredBytes": 29889180,
+   "worldStateJsonBytes": 6272487,
+   "worldStateSha256AfterRollover": "c9daf420d25f58fed63b83432792b894b8c18250b9740c14fda291583c9e828c",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 504,
+    "archiveCountImported": 504,
+    "rosterPackCountSource": 10,
+    "rosterPackCountImported": 10,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 2892.4,
+    "heapUsedMiB": 680.8,
+    "heapTotalMiB": 1866.1,
+    "externalMiB": 41.9,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-01",
+    "controlledTeamRank": 8,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 10,
+   "playMs": 186425,
+   "rolloverMs": 3995,
+   "exportMs": 72568,
+   "importMs": 83613,
+   "reloadMs": 1584,
+   "exportBytes": 26158824,
+   "exportSha256": "f1a708a159d119877e81b8db0558d948bf9f170852dd78ea8e487dfb9a954c1b",
+   "exportError": null,
+   "archiveRawBytes": 151188476,
+   "archiveStoredBytes": 33102788,
+   "worldStateJsonBytes": 6814833,
+   "worldStateSha256AfterRollover": "0ed8e683a152fc452ee11bf2fe84f87fa22f79e3e9464990091a40bad0c26c0d",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 560,
+    "archiveCountImported": 560,
+    "rosterPackCountSource": 11,
+    "rosterPackCountImported": 11,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 57,
+    "ready": 57,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3073.6,
+    "heapUsedMiB": 743.1,
+    "heapTotalMiB": 1964,
+    "externalMiB": 31.4,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-05",
+    "controlledTeamRank": 8,
+    "totalWins": 55,
+    "totalLosses": 55
+   }
+  },
+  {
+   "seasonNumber": 11,
+   "playMs": 172157,
+   "rolloverMs": 3151,
+   "exportMs": 87844,
+   "importMs": 104692,
+   "reloadMs": 1379,
+   "exportBytes": 28720875,
+   "exportSha256": "18c0021a5ad0a80cc559f76355b720216360339b487d7cf66cd5b1ce21c80890",
+   "exportError": null,
+   "archiveRawBytes": 166442939,
+   "archiveStoredBytes": 36378616,
+   "worldStateJsonBytes": 7355998,
+   "worldStateSha256AfterRollover": "bf3d62b6faf166a12aff48335e78753a1c29a1f67cb80263d1c1247f5379871c",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 616,
+    "archiveCountImported": 616,
+    "rosterPackCountSource": 12,
+    "rosterPackCountImported": 12,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3316,
+    "heapUsedMiB": 806.4,
+    "heapTotalMiB": 2165.9,
+    "externalMiB": 34.1,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-02",
+    "controlledTeamRank": 8,
+    "totalWins": 54,
+    "totalLosses": 54
+   }
+  },
+  {
+   "seasonNumber": 12,
+   "playMs": 194219,
+   "rolloverMs": 3286,
+   "exportMs": 98620,
+   "importMs": 116964,
+   "reloadMs": 1697,
+   "exportBytes": 31346218,
+   "exportSha256": "c0979f0af88106491ee742ab6945ae7ad6bd3948c78854330aea97061b31226a",
+   "exportError": null,
+   "archiveRawBytes": 182124608,
+   "archiveStoredBytes": 39733900,
+   "worldStateJsonBytes": 7904930,
+   "worldStateSha256AfterRollover": "23f4a888db9efa76c27396f020710ad7a468d4c7817293d966a1c538a19ac3ee",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 672,
+    "archiveCountImported": 672,
+    "rosterPackCountSource": 13,
+    "rosterPackCountImported": 13,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3508.3,
+    "heapUsedMiB": 871.5,
+    "heapTotalMiB": 2122.6,
+    "externalMiB": 41.4,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-05",
+    "controlledTeamRank": 8,
+    "totalWins": 55,
+    "totalLosses": 55
+   }
+  },
+  {
+   "seasonNumber": 13,
+   "playMs": 184652,
+   "rolloverMs": 2807,
+   "exportMs": 108963,
+   "importMs": 128707,
+   "reloadMs": 1461,
+   "exportBytes": 33932667,
+   "exportSha256": "910b18de4e3f02a7806cd87afbc6030fb4904a074e35c5ce3783c487bf8abd54",
+   "exportError": null,
+   "archiveRawBytes": 197609832,
+   "archiveStoredBytes": 43041620,
+   "worldStateJsonBytes": 8466352,
+   "worldStateSha256AfterRollover": "0dd5489bb877eb1f88a8bbd87c9313497be093c7f0adc95d26ef169e997f0b38",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 728,
+    "archiveCountImported": 728,
+    "rosterPackCountSource": 14,
+    "rosterPackCountImported": 14,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3768.9,
+    "heapUsedMiB": 936,
+    "heapTotalMiB": 2327.3,
+    "externalMiB": 38.5,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-08",
+    "controlledTeamRank": 8,
+    "totalWins": 55,
+    "totalLosses": 55
+   }
+  },
+  {
+   "seasonNumber": 14,
+   "playMs": 189907,
+   "rolloverMs": 4117,
+   "exportMs": 109602,
+   "importMs": 140410,
+   "reloadMs": 1663,
+   "exportBytes": 36507809,
+   "exportSha256": "9c1f2a0b0fc5ec99e6a5e427ef639fac10eb33ee37a943b23b33d08cd2955923",
+   "exportError": null,
+   "archiveRawBytes": 213066874,
+   "archiveStoredBytes": 46331424,
+   "worldStateJsonBytes": 9038364,
+   "worldStateSha256AfterRollover": "13086dad40f50bf4c580653d983690e02fec5439a14e717886d574ae515631da",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 784,
+    "archiveCountImported": 784,
+    "rosterPackCountSource": 15,
+    "rosterPackCountImported": 15,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3784.4,
+    "heapUsedMiB": 1000,
+    "heapTotalMiB": 2461.3,
+    "externalMiB": 41.1,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-05",
+    "controlledTeamRank": 8,
+    "totalWins": 56,
+    "totalLosses": 56
+   }
+  },
+  {
+   "seasonNumber": 15,
+   "playMs": 207436,
+   "rolloverMs": 5162,
+   "exportMs": 125764,
+   "importMs": 154258,
+   "reloadMs": 2466,
+   "exportBytes": 39118546,
+   "exportSha256": "5846b192eb3911e0832a2d6d9691312c0abfd23138bfb9c38f32e1d48d0ed5b4",
+   "exportError": null,
+   "archiveRawBytes": 228737338,
+   "archiveStoredBytes": 49668352,
+   "worldStateJsonBytes": 9627783,
+   "worldStateSha256AfterRollover": "a7cf0f2c982c29e818d56f5604ebc7ed7078406c05a86ecad45cae010c52cc5c",
+   "roundTrip": {
+    "importedStateMatches": true,
+    "reloadedStateMatches": true,
+    "archiveCountSource": 840,
+    "archiveCountImported": 840,
+    "rosterPackCountSource": 16,
+    "rosterPackCountImported": 16,
+    "checkpointCorruptedGenerations": 0
+   },
+   "replay": {
+    "checked": 4,
+    "ready": 4,
+    "failures": []
+   },
+   "memory": {
+    "rssMiB": 3748.9,
+    "heapUsedMiB": 1065.4,
+    "heapTotalMiB": 2608.2,
+    "externalMiB": 43.3,
+    "arrayBuffersMiB": 1.1
+   },
+   "invariantBreaks": [],
+   "competition": {
+    "championTeamId": "team-03",
+    "controlledTeamRank": 8,
+    "totalWins": 54,
+    "totalLosses": 54
+   }
+  }
+ ]
+}

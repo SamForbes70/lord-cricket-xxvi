@@ -800,6 +800,23 @@ export function describeSeasonPersistenceError(error: unknown): SeasonPersistenc
       guidance: "Only unmodified .lcxxvi archives exported from a compatible Lord Cricket XXVI build can be imported.",
     };
   }
+  if (code === "LC_CAREER_ARCHIVE_LIST_UNAVAILABLE") {
+    const cause = raw.slice(code.length + 1).trim();
+    return {
+      code,
+      summary: "This career's match archives could not be read.",
+      guidance:
+        "Standings, scorecards and saving are not affected. Statistics and awards that need ball-by-ball detail may be incomplete, and Export .lcxxvi may fail until this is resolved." +
+        (cause ? ` Cause: ${cause}` : ""),
+    };
+  }
+  if (code === "LC_PERSISTENT_WORLD_MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED") {
+    return {
+      code,
+      summary: "This career's stored match archives are larger than the 128 MB limit.",
+      guidance: "A career file holding more than 128 MB of compressed match archives cannot be imported or exported by this build.",
+    };
+  }
   if (code.includes("MATCH_EVENT_ARCHIVE")) {
     return {
       code,
