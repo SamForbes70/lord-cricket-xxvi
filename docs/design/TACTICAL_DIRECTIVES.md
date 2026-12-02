@@ -239,7 +239,7 @@ How it works:
 - **Compiler** (`packages/ai/src/directives.ts`): pure, from the public context only (phase, score, who is at the crease and their public batting skills and team-sheet place, the bowler and their style, the opposition's public bowling skills, and the short balls already bowled this over, read from the recorded plan and deliveries). It changes a value only when an order applies, and records which order set which value.
 - **Live match** (`apps/web/src/match/directive-runtime.ts`, `advance-with-captains.ts`, `match.worker.ts`): before every ball the worker asks a "directive seat" for each side the player controls that has orders, as it asks the computer captain. The seat proposes the player's own `SET_BATTING_PLAN` or `SET_BOWLING_PLAN` (actor `USER:<team>`) when the compiled plan differs from the plan in force. The base for the player's side is the plan set by hand (the last plan command the compiler did not produce; the engine's reset plan for a new over). A plan delegated to the computer captain is left to it.
 - **Captain V7**: V6's choices, then V7's own orders through the same compiler (ADR 043). New standalone T20 exhibitions use it; every older match keeps V6.
-- **Journal and export**: `LC_DIRECTIVE_JOURNAL_V1` beside the save, written in the same transaction as each command it explains; `LC_ARCHIVE_V8_DIRECTIVES` in exports.
+- **Journal and export**: `LC_DIRECTIVE_JOURNAL_V1` beside the save, written in the same transaction as each command it explains. An export is `LC_ARCHIVE_V8_DIRECTIVES` only once the player has set standing orders (the journal holds a `SHEET` entry); any other match exports exactly as before, byte for byte as `main` `790cded` (unit test against a fixture made by that revision), so older builds still read it. Importing an archive without a journal starts an empty journal naming captain V6: the computer side keeps V6 and the player may give orders ([ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md)).
 - **UI** (`apps/web/src/match/StandingOrdersPanel.tsx`): "Standing orders" in the tactics area: the orders in force, the last three applications, the opposition captain's latest, and an editor (native selects and buttons, opened from a summary; no animation). The **Why?** dialog adds a "Standing orders" section naming the order behind the ball's batting or bowling plan, or saying none changed it.
 - **Not covered**: career fixtures, tournaments, tours, auctions, scenarios, rain and review exhibitions (no journal, captain V6, no panel), one-day and red-ball matches.
 
@@ -315,7 +315,7 @@ Code tested: commit `ace1f5b` plus the narrow-screen style, spec and document ch
 | Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b`; `npm run build` | PASS (exit 0) |
 | Typecheck | `npm run typecheck` | PASS (exit 0) |
 | Lint | `npm run lint` | PASS (exit 0) |
-| Schemas | `npm run schemas:check` | PASS: 452 JSON schemas (19 new) |
+| Schemas | `npm run schemas:check` | PASS: 453 JSON schemas (20 new) |
 | Fixtures | `npm run fixtures:audit`; `npm run fixtures:engine` | PASS (exit 0) |
 | Vectors | `npm run vectors:check` | PASS: 24 random-address and 8 state-hash vectors |
 | Corpus | `LCXXVI_CORPUS_DIR=<dir> npm run corpus:node` on `main` `1689245` and on the branch | PASS: 300 of 302 files byte-identical; the other two differ only in `elapsedMs` and `recordsSha256` |

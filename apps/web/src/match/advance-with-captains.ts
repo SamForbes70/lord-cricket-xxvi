@@ -102,7 +102,8 @@ export function seatKey(seat: CaptainSeat): string {
 
 /**
  * The one proposal `AI_STEP` makes for a seat; shared so both paths choose identically. A T20 computer side uses
- * captain V7 when the match's directive journal names it, and V6 otherwise (every older match).
+ * captain V7 when the match's directive journal names it, and V6 otherwise (every older match, and a match imported
+ * from an archive without a journal).
  */
 export function proposeCaptainCommand(session: Readonly<AnySession>, seat: CaptainSeat, flags: CaptainFlags, delegation: DelegationJournal, directives: DirectiveJournal | null = null): EngineCommand | null {
   const delegatedCategories = seat.delegated ? delegationForTeam(delegation, seat.teamId) : undefined;
@@ -116,7 +117,7 @@ export function proposeCaptainCommand(session: Readonly<AnySession>, seat: Capta
   const profile = flags.redBallProfile ?? redBallProfileForTeam(delegation, seat.teamId);
   return session.setup.format === "T20"
     ? proposeOpponentT20Command(session as T20Session, seat.teamId, delegatedCategories, !seat.delegated && flags.matchAware, !seat.delegated && flags.clubStyle,
-      directives ? { version: "V7" } : T20_OPPONENT_CAPTAIN_V6)
+      directives?.captain === "LC_T20_TACTICAL_CAPTAIN_V7" ? { version: "V7" } : T20_OPPONENT_CAPTAIN_V6)
     : session.setup.format === "ODI"
       ? proposeOpponentODICommand(session as ODISession, seat.teamId, delegatedCategories)
       : proposeOpponentRed5Command(session as Red5Session, seat.teamId, profile, delegatedCategories);

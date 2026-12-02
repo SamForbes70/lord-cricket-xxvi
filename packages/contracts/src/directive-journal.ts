@@ -14,11 +14,21 @@ import { z } from "zod";
  * - a SHEET entry records the orders a side set (the whole sheet, at the match revision it was set);
  * - an APPLIED entry records that a recorded command (by its command id) was produced by the compiler, and which
  *   directives set which plan value, so the delivery inspector can name the directive behind a ball's plan.
- * `captain` names the tactical captain the match's computer side uses. Its presence is how a match records that it
- * was started with captain V7; a match without a journal (every match from an older build) keeps captain V6.
+ * `captain` names the tactical captain the match's computer side uses: V7 for a standalone T20 exhibition started by
+ * this build, V6 for a match imported from an archive that carried no journal (it keeps the captain every pre-V8
+ * export plays with, and may still take standing orders). A match without a journal (every saved match from an older
+ * build) keeps captain V6 and takes no orders.
+ *
+ * Export rule (ADR 043): a journal travels in an export (LC_ARCHIVE_V8_DIRECTIVES) only when the player has set
+ * standing orders, that is when it holds a SHEET entry (directiveJournalNeedsExport). A match without one, whether its
+ * journal is empty or holds only the computer captain's applications, exports exactly as before this change, so older
+ * builds still read it.
  */
 export const DIRECTIVE_JOURNAL_VERSION = "LC_DIRECTIVE_JOURNAL_V1" as const;
 export const DIRECTIVE_JOURNAL_CAPTAIN = "LC_T20_TACTICAL_CAPTAIN_V7" as const;
+/** The captains a journal may name: V7 (new standalone exhibitions) or V6 (a match imported without a journal). */
+export const DirectiveJournalCaptainSchema = z.enum(["LC_T20_TACTICAL_CAPTAIN_V6", DIRECTIVE_JOURNAL_CAPTAIN]);
+export type DirectiveJournalCaptain = z.infer<typeof DirectiveJournalCaptainSchema>;
 /** The T20 playing condition the compiler enforces (owner decision C5): at most one short ball an over. */
 export const T20_SHORT_BALLS_PER_OVER_LIMIT = 1;
 
@@ -110,7 +120,7 @@ export const DirectiveAppliedEntrySchema = z.strictObject({
 export const DirectiveJournalEntrySchema = z.discriminatedUnion("kind", [DirectiveSheetEntrySchema, DirectiveAppliedEntrySchema]);
 export const DirectiveJournalSchema = z.strictObject({
   version: z.literal(DIRECTIVE_JOURNAL_VERSION),
-  captain: z.literal(DIRECTIVE_JOURNAL_CAPTAIN),
+  captain: DirectiveJournalCaptainSchema,
   entries: z.array(DirectiveJournalEntrySchema).max(20_000),
 });
 
@@ -133,8 +143,13 @@ export type DirectiveJournal = z.infer<typeof DirectiveJournalSchema>;
 
 export const EMPTY_DIRECTIVE_SHEET: DirectiveSheet = Object.freeze({ batters: {}, target: null, seeOff: null, bowlers: {} }) as DirectiveSheet;
 
-export function emptyDirectiveJournal(): DirectiveJournal {
-  return { version: DIRECTIVE_JOURNAL_VERSION, captain: DIRECTIVE_JOURNAL_CAPTAIN, entries: [] };
+export function emptyDirectiveJournal(captain: DirectiveJournalCaptain = DIRECTIVE_JOURNAL_CAPTAIN): DirectiveJournal {
+  return { version: DIRECTIVE_JOURNAL_VERSION, captain, entries: [] };
+}
+
+/** ADR 043: whether a journal must travel in an export: only once the player has set standing orders (a SHEET entry). */
+export function directiveJournalNeedsExport(journal: DirectiveJournal | null | undefined): boolean {
+  return Boolean(journal?.entries.some((entry) => entry.kind === "SHEET"));
 }
 
 /** True when a sheet holds no order at all. */

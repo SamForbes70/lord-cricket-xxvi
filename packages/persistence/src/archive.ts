@@ -1,4 +1,4 @@
-import { AnySuperOverRecordSchema, type AnySuperOverRecord, T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, RosterSeasonStateSchema, RosterSeasonPortableManifestSchema, type RosterSeasonState, StagedRosterPackSchema, type StagedRosterPack, canonicalJson, replayDelegationJournal, type DelegationJournal, replayDirectiveJournal, type DirectiveJournal, SeasonPortableManifestSchema, SeasonPortableManifestV2Schema, SeasonPortableManifestV3Schema, SeasonSaveSummarySchema, SeasonArchiveSchema, PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V2_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V3_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V3_SCHEMA_VERSION, PersistentWorldPortableManifestSchema, PersistentWorldPortableV2ManifestSchema, PersistentWorldPortableV3ManifestSchema, PersistentWorldSaveSummarySchema, type CompletedCareerMatchEventArchive, type PersistentWorldPortableManifest, type PersistentWorldPortableV2Manifest, type PersistentWorldPortableV3Manifest, type PersistentWorldSaveSummary, type PersistentWorldState, type PersistentWorldStateV2, type PersistentWorldStateV3, type SeasonPortableManifest, type SeasonPortableManifestV2, type SeasonPortableManifestV3, type SeasonSaveSummary, type SeasonArchive, type T20SeasonState, CareerAwardsLedgerSchema, type CareerAwardsLedger, type NewGameWorldCopy,
+import { AnySuperOverRecordSchema, type AnySuperOverRecord, T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, RosterSeasonStateSchema, RosterSeasonPortableManifestSchema, type RosterSeasonState, StagedRosterPackSchema, type StagedRosterPack, canonicalJson, replayDelegationJournal, type DelegationJournal, replayDirectiveJournal, directiveJournalNeedsExport, type DirectiveJournal, SeasonPortableManifestSchema, SeasonPortableManifestV2Schema, SeasonPortableManifestV3Schema, SeasonSaveSummarySchema, SeasonArchiveSchema, PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V2_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_PRESENTATION_SAVE_V3_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V2_SCHEMA_VERSION, PERSISTENT_WORLD_SAVE_V3_SCHEMA_VERSION, PersistentWorldPortableManifestSchema, PersistentWorldPortableV2ManifestSchema, PersistentWorldPortableV3ManifestSchema, PersistentWorldSaveSummarySchema, type CompletedCareerMatchEventArchive, type PersistentWorldPortableManifest, type PersistentWorldPortableV2Manifest, type PersistentWorldPortableV3Manifest, type PersistentWorldSaveSummary, type PersistentWorldState, type PersistentWorldStateV2, type PersistentWorldStateV3, type SeasonPortableManifest, type SeasonPortableManifestV2, type SeasonPortableManifestV3, type SeasonSaveSummary, type SeasonArchive, type T20SeasonState, CareerAwardsLedgerSchema, type CareerAwardsLedger, type NewGameWorldCopy,
   PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION,
   PersistentWorldPortableV4ManifestSchema,
   type PersistentWorldPortableV4Manifest,
@@ -460,7 +460,11 @@ export async function createPortableArchive(
     validateSuperOverForSession(superOver, sessionRecord);
     payloads.push({ name: "super-over.json", data: encoder.encode(canonicalJson(superOver)) });
   }
-  const directives = directivesRaw === null ? null : replayDirectiveJournal(directivesRaw);
+  // ADR 043: a journal travels only once the player has set standing orders (a SHEET entry). Without one (no orders,
+  // or only the computer captain's applications) the archive is exactly what it was before directives existed, so
+  // older builds still read it.
+  const journal = directivesRaw === null ? null : replayDirectiveJournal(directivesRaw);
+  const directives = directiveJournalNeedsExport(journal) ? journal : null;
   if (directives) {
     if (rosterPack) throw new Error("ARCHIVE_DIRECTIVES_ROSTER_UNSUPPORTED");
     validateDirectivesForSession(directives, sessionRecord);
@@ -686,6 +690,7 @@ export async function readPortableArchive(
     let raw: unknown;
     try { raw = JSON.parse(decoder.decode(files.get("directive-journal.json")!)); } catch { throw new Error("ARCHIVE_DIRECTIVES_JSON_INVALID"); }
     directiveJournal = replayDirectiveJournal(raw);
+    // This build writes V8 only for a journal with a SHEET entry; any valid journal is accepted on read all the same.
     validateDirectivesForSession(directiveJournal, gameRecord);
   }
   return { session, summary: manifest.summary, manifest, worldCopy, rosterPack, delegationJournal, superOverRecord, directiveJournal };

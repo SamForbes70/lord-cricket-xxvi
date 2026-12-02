@@ -8,7 +8,10 @@
     },
     "captain": {
       "type": "string",
-      "const": "LC_T20_TACTICAL_CAPTAIN_V7"
+      "enum": [
+        "LC_T20_TACTICAL_CAPTAIN_V6",
+        "LC_T20_TACTICAL_CAPTAIN_V7"
+      ]
     },
     "entries": {
       "maxItems": 20000,

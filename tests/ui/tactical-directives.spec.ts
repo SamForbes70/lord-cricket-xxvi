@@ -115,6 +115,26 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
     await expect(page.getByTestId("standing-orders").getByTestId("orders-applied").locator("li").first()).toBeVisible();
 
+    // ADR 043: with standing orders set, the export is LC_ARCHIVE_V8_DIRECTIVES and carries them; importing it (in a fresh
+    // browser context) gives back the match with its orders in force.
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export current" }).click();
+    const exported = (await (await download).path())!;
+    const manifest = await import("node:fs").then((fs) => fs.readFileSync(exported));
+    expect(Buffer.from(manifest).includes(Buffer.from("LC_ARCHIVE_V8_DIRECTIVES"))).toBe(true);
+    const context = await page.context().browser()!.newContext();
+    try {
+      const imported = await context.newPage();
+      await imported.goto("/#exhibition");
+      await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
+      await imported.getByLabel("Import saved game").setInputFiles(exported);
+      await expect(imported.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+      await expect(imported.getByRole("alert")).toHaveCount(0);
+      await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
+    } finally {
+      await context.close();
+    }
+
     expect(consoleErrors).toEqual([]);
   });
 }

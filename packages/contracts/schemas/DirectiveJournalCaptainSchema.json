@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "LC_T20_TACTICAL_CAPTAIN_V6",
+    "LC_T20_TACTICAL_CAPTAIN_V7"
+  ],
+  "$id": "urn:lcxxvi:DirectiveJournalCaptain:1",
+  "title": "DirectiveJournalCaptain"
+}

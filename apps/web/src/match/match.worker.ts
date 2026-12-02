@@ -1,6 +1,6 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { appendDirectiveEntry, canonicalJson, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import {
   inspectDelivery,
@@ -954,8 +954,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         loaded.rosterPack ?? null,
         delegation?.changes.length ? delegation : null,
         superOverRecord,
-        // P1 item 3: a match with a directive journal exports as LC_ARCHIVE_V8_DIRECTIVES.
-        loaded.directiveJournal ?? null,
+        // P1 item 3 (ADR 043): only a journal with the player's standing orders makes the export LC_ARCHIVE_V8_DIRECTIVES;
+        // any other match exports exactly as before (createPortableArchive applies the same rule).
+        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal! : null,
       );
       return decorate(controller.currentResponse(request.requestId), archive);
     } catch (e) {
@@ -993,6 +994,11 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         if (existing && canonicalJson(existing) !== canonicalJson(imported.superOverRecord))
           throw new Error("A different super-over record already exists for this game in this browser.");
       }
+      // P1 item 3 (ADR 043): a V8 archive brings its journal. Any other standalone T20 archive starts an empty journal
+      // naming captain V6: the computer side keeps the captain every pre-V8 export plays with (a new match exported
+      // before any order was set is indistinguishable from one), and the player may give standing orders from here on.
+      const importedJournal = imported.directiveJournal ??
+        (session.setup.format === "T20" && !imported.rosterPack ? emptyDirectiveJournal("LC_T20_TACTICAL_CAPTAIN_V6") : null);
       const target = `import-${randomHex(10)}`;
       if (!(await repository.acquireLease(target, ownerId, nowMs())))
         throw new Error("Imported save slot is locked.");
@@ -1007,7 +1013,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         command: null,
         historyCommands: durableHistoryFromSession(session),
         ...(imported.delegationJournal ? { delegationJournal: imported.delegationJournal } : {}),
-        ...(imported.directiveJournal ? { directiveJournal: imported.directiveJournal } : {}),
+        ...(importedJournal ? { directiveJournal: importedJournal } : {}),
         metadata: metadata(session, imported.worldCopy),
         worldCopy: imported.worldCopy,
         rosterPack: imported.rosterPack,
@@ -1019,7 +1025,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         await repository.releaseLease(activeSaveId, ownerId);
       activeSaveId = target;
       delegation = imported.delegationJournal ?? emptyDelegation();
-      directiveJournal = imported.directiveJournal ?? null;
+      directiveJournal = importedJournal;
       activeWorldCopy = imported.worldCopy;
       activeRosterPack = imported.rosterPack;
       readOnly = false;
