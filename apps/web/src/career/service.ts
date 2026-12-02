@@ -430,6 +430,25 @@ function isEconomyWorld(
   );
 }
 
+/** Stable code of {@link CareerArchiveListError} (docs/decisions/ADR-042-ARCHIVE-LIMIT-STORED-BYTES.md). */
+export const CAREER_ARCHIVE_LIST_UNAVAILABLE = "LC_CAREER_ARCHIVE_LIST_UNAVAILABLE" as const;
+
+/**
+ * The career's match archives could not be read as a whole. Thrown instead of returning an empty list, so the
+ * caller and the screens can tell "no matches" from "could not read the matches". The message starts with the
+ * stable code, then the repository's own error code (`causeCode`).
+ */
+export class CareerArchiveListError extends Error {
+  readonly code = CAREER_ARCHIVE_LIST_UNAVAILABLE;
+  readonly causeCode: string;
+  constructor(cause: unknown) {
+    const causeMessage = cause instanceof Error ? cause.message : String(cause ?? "UNKNOWN_ERROR");
+    super(`${CAREER_ARCHIVE_LIST_UNAVAILABLE}: ${causeMessage}`, { cause });
+    this.name = "CareerArchiveListError";
+    this.causeCode = causeMessage.split(":")[0]?.trim() || "UNKNOWN_ERROR";
+  }
+}
+
 export class CareerApplicationService {
   private readonly repository: CareerSeasonRepository;
   private readonly persistentRepository: CareerPersistentWorldRepository | null;
@@ -449,6 +468,8 @@ export class CareerApplicationService {
   private cachedDigests: ReadonlyMap<string, CareerMatchDigest> = new Map();
   private digestsInFlight: Promise<ReadonlyMap<string, CareerMatchDigest>> | null = null;
   private cachedArchives: readonly AnyCareerMatchEventArchive[] = [];
+  /** The last failure to read the career's archive list or digests, shown by the screens; "" when the last read worked. */
+  private archiveListError = "";
   private awardsLedger: CareerAwardsLedger | null = null;
   private awardsLedgerKey: string | null = null;
   /** Every stored lifecycle roster pack of the loaded world (world state V4 embeds only the last two). */
@@ -624,6 +645,11 @@ export class CareerApplicationService {
     return this.error;
   }
 
+  /** `LC_CAREER_ARCHIVE_LIST_UNAVAILABLE: <cause>` after a failed archive or digest read of the loaded career, else "". */
+  getArchiveListError(): string {
+    return this.archiveListError;
+  }
+
   isReadOnly(): boolean {
     return this.readOnly;
   }
@@ -669,6 +695,7 @@ export class CareerApplicationService {
     this.cachedDigests = new Map();
     this.cachedArchivesKey = null;
     this.cachedArchives = [];
+    this.archiveListError = "";
     this.awardsLedger = null;
     this.awardsLedgerKey = null;
   }
@@ -3833,10 +3860,14 @@ export class CareerApplicationService {
       if (this.currentArchiveCacheKey() === cacheKey) {
         this.cachedDigestsKey = cacheKey;
         this.cachedDigests = digests;
+        this.archiveListError = "";
       }
       return digests;
-    } catch {
-      return this.cachedDigestsKey === cacheKey ? this.cachedDigests : new Map();
+    } catch (error) {
+      // Not an empty map: the caller and the screens must see that the archives could not be read.
+      const typed = error instanceof CareerArchiveListError ? error : new CareerArchiveListError(error);
+      if (this.currentArchiveCacheKey() === cacheKey) this.archiveListError = typed.message;
+      throw typed;
     }
   }
 
@@ -3867,9 +3898,13 @@ export class CareerApplicationService {
       }
       this.cachedArchivesKey = cacheKey;
       this.cachedArchives = archives;
+      this.archiveListError = "";
       return archives;
-    } catch {
-      return this.cachedArchivesKey === cacheKey ? this.cachedArchives : [];
+    } catch (error) {
+      // Not an empty list: the caller and the screens must see that the archives could not be read.
+      const typed = new CareerArchiveListError(error);
+      if (this.currentArchiveCacheKey() === cacheKey) this.archiveListError = typed.message;
+      throw typed;
     }
   }
 

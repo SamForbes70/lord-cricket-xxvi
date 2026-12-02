@@ -1286,10 +1286,65 @@ export function assertArchiveModelMatchesWorld(archive: AnyCareerMatchEventArchi
   }
 }
 
+/**
+ * Stored-byte accounting for a world's match archives (docs/decisions/ADR-042-ARCHIVE-LIMIT-STORED-BYTES.md).
+ *
+ * `MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES` limits the bytes the archives take in storage, as
+ * docs/design/MATCH_ARCHIVE_STORAGE_V2.md intends, on every path: commit, load, export and import. A stored row
+ * counts the UTF-8 length of its payload (base64 of gzip for `CAREER_MATCH_EVENTS_GZIP_V1`, canonical JSON for
+ * the older uncompressed scope). An archive that is not yet stored (an export or an import file carries raw
+ * JSON) counts the payload this build would store for it: base64 of gzip of its canonical JSON, the same
+ * function `commit` uses. Each archive's raw size stays capped by `MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES`.
+ */
+export const PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED = "LC_PERSISTENT_WORLD_MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED" as const;
+
+/** UTF-8 length of a stored archive payload (base64 is ASCII, canonical JSON may not be). */
+export function storedArchivePayloadBytes(payload: string): number {
+  return new TextEncoder().encode(payload).byteLength;
+}
+
+/** Throws `LC_PERSISTENT_WORLD_MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED` when a stored total is over the ceiling. */
+export function assertPersistentWorldArchiveStoredTotal(storedBytes: number): void {
+  if (storedBytes > MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES) {
+    throw new Error(PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED);
+  }
+}
+
+/**
+ * The stored total of a world's archive rows, either scope, checked against the ceiling. `commit` (before it writes)
+ * and `loadMatchEventArchives` (before it decompresses anything) both use it, so they count the same bytes.
+ */
+export function assertStoredArchiveRowsWithinLimit(rows: Iterable<{ readonly payload: string }>): number {
+  let storedBytes = 0;
+  for (const row of rows) storedBytes += storedArchivePayloadBytes(row.payload);
+  assertPersistentWorldArchiveStoredTotal(storedBytes);
+  return storedBytes;
+}
+
+const STORED_ARCHIVE_PAYLOADS = new WeakMap<object, string>();
+
+/**
+ * The compressed payload this build stores for a validated archive (base64 of gzip of its canonical JSON). Cached
+ * per validated archive object, so an import that validates the file and then commits compresses each archive once.
+ */
+export async function storedCareerMatchEventArchivePayload(archive: AnyCareerMatchEventArchive): Promise<string> {
+  const cached = STORED_ARCHIVE_PAYLOADS.get(archive);
+  if (cached !== undefined) return cached;
+  const payload = await gzipToBase64(canonicalJson(archive));
+  STORED_ARCHIVE_PAYLOADS.set(archive, payload);
+  return payload;
+}
+
 export async function validatePersistentWorldMatchEventArchiveSet(
   archivesRaw: readonly unknown[],
   worldStateRaw: unknown,
-): Promise<{ archives: AnyCareerMatchEventArchive[]; totalBytes: number }> {
+): Promise<{
+  archives: AnyCareerMatchEventArchive[];
+  /** Raw canonical JSON bytes of the set (reported, not limited as a total). */
+  totalBytes: number;
+  /** Stored bytes of the set, as this build would store it; limited by MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES. */
+  storedBytes: number;
+}> {
   const worldState = await validateAnyPersistentWorldState(worldStateRaw);
   const completionByFixture = collectPersistentWorldCompletions(worldState);
   const parsedList = await Promise.all(
@@ -1307,6 +1362,7 @@ export async function validatePersistentWorldMatchEventArchiveSet(
   const seenFixtures = new Set<string>();
   const archives: AnyCareerMatchEventArchive[] = [];
   let totalBytes = 0;
+  let storedBytes = 0;
   for (const parsed of parsedList) {
     const completion = completionByFixture.get(parsed.fixtureId);
     assertPersistent(Boolean(completion), `MATCH_EVENT_ARCHIVE_UNKNOWN_FIXTURE:${parsed.fixtureId}`);
@@ -1317,10 +1373,8 @@ export async function validatePersistentWorldMatchEventArchiveSet(
     );
     seenFixtures.add(parsed.fixtureId);
     totalBytes += careerMatchEventArchiveByteLength(parsed);
-    assertPersistent(
-      totalBytes <= MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES,
-      "MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED",
-    );
+    storedBytes += storedArchivePayloadBytes(await storedCareerMatchEventArchivePayload(parsed));
+    assertPersistentWorldArchiveStoredTotal(storedBytes);
     archives.push(parsed);
   }
   archives.sort(
@@ -1329,7 +1383,7 @@ export async function validatePersistentWorldMatchEventArchiveSet(
       a.fixtureOrdinal - b.fixtureOrdinal ||
       a.fixtureId.localeCompare(b.fixtureId),
   );
-  return { archives, totalBytes };
+  return { archives, totalBytes, storedBytes };
 }
 
 function persistentSummaryFor(input: PersistentWorldDurableCommit): PersistentWorldSaveSummary {
@@ -1672,7 +1726,7 @@ export class IndexedDbPersistentWorldRepository {
         preparedArchives.push({
           fixtureId: archive.fixtureId,
           payload: archivePayload,
-          storedPayload: await gzipToBase64(archivePayload),
+          storedPayload: await storedCareerMatchEventArchivePayload(archive),
           sha256: await seasonSha256Text(archivePayload),
           bytes: careerMatchEventArchiveByteLength(archive),
         });
@@ -1902,13 +1956,10 @@ export class IndexedDbPersistentWorldRepository {
             sha256: item.sha256,
           });
         }
-        const enc = new TextEncoder();
-        let totalArchiveBytes = 0;
-        for (const row of mergedByFixture.values()) {
-          totalArchiveBytes += enc.encode(row.payload).byteLength;
-        }
-        if (totalArchiveBytes > MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES) {
-          return abortWith("LC_PERSISTENT_WORLD_MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED");
+        try {
+          assertStoredArchiveRowsWithinLimit(mergedByFixture.values());
+        } catch {
+          return abortWith(PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED);
         }
         // A fixture moving to the compressed scope must not keep a stale uncompressed row.
         for (const row of targetEvents) {
@@ -2298,12 +2349,10 @@ export class IndexedDbPersistentWorldRepository {
       : new Map<string, T20SeasonMatchCompletion>();
     const archives: AnyCareerMatchEventArchive[] = [];
     const damagedFixtureIds: string[] = [];
-    const enc = new TextEncoder();
-    let totalBytes = 0;
-    let validatedBytes = 0;
+    // The ceiling counts stored bytes, as commit does: every row of either scope, before anything is decompressed.
+    const totalBytes = assertStoredArchiveRowsWithinLimit(rows);
     const seenFixtures = new Set<string>();
     for (const row of rows) {
-      totalBytes += enc.encode(row.payload).byteLength;
       let text: string;
       try {
         text = await archiveRowText(row);
@@ -2327,14 +2376,8 @@ export class IndexedDbPersistentWorldRepository {
         }
         if (worldState) assertArchiveModelMatchesWorld(parsed, worldState);
         seenFixtures.add(parsed.fixtureId);
-        validatedBytes += careerMatchEventArchiveByteLength(parsed);
-        assertPersistent(
-          validatedBytes <= MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES,
-          "MATCH_EVENT_ARCHIVE_TOTAL_SIZE_EXCEEDED",
-        );
         archives.push(parsed);
-      } catch (err) {
-        if (err instanceof Error && err.message.includes("TOTAL_SIZE_EXCEEDED")) throw err;
+      } catch {
         damagedFixtureIds.push(row.key);
       }
     }
