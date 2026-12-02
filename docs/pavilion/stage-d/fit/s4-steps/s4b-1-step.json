@@ -1,0 +1,57 @@
+{
+ "stop": null,
+ "params": {
+  "candidate": "s4b-1",
+  "note": "s4a-1 moved by the stage 4b rule (A6, joint, train figures, fitting seeds)",
+  "missPad": {
+   "EARLY": 7700,
+   "MIDDLE": -22600,
+   "LATE": -27700
+  },
+  "edge": {
+   "EARLY": 0,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "aerial": {
+   "EARLY": -8400,
+   "MIDDLE": -2500,
+   "LATE": -5900
+  },
+  "catchPhase": {
+   "EARLY": -2400,
+   "MIDDLE": 0,
+   "LATE": -450
+  },
+  "topAggression": {
+   "EARLY": 2300,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "hitWicket": -16000,
+  "dismissalPhase": {
+   "EARLY": -12100,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "runsGround4": {
+   "EARLY": 4000,
+   "MIDDLE": -7000,
+   "LATE": 2600
+  },
+  "runsGround1": {
+   "EARLY": 3500,
+   "MIDDLE": -11700,
+   "LATE": 8800
+  },
+  "legality": {
+   "WIDE": 8700,
+   "NO_BALL": -8000
+  },
+  "missRuns": {
+   "MISS": -2000,
+   "PAD": 22000
+  }
+ },
+ "wrote": "docs/pavilion/stage-d/fit/s4b-1-params.json"
+}
