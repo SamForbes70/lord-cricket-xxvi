@@ -1,0 +1,116 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * P1 item 3, stage 1: standing orders (docs/design/TACTICAL_DIRECTIVES.md, apps/web/src/match/StandingOrdersPanel.tsx).
+ * The player sets orders from the tactics area, plays balls, sees the orders applied to their plans and named in the
+ * delivery inspector ("Why?"), and finds them again after a reload. Keyboard opens the editor and applies it; nothing
+ * animates with or without reduced motion; no console error.
+ */
+
+async function startToReady(page: Page) {
+  await page.goto("/#exhibition");
+  await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Confirm XIs and start" }).click();
+  await expect(page.locator("#decision")).toHaveAttribute("data-phase", "TOSS");
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await expect(page.locator("#decision")).toHaveAttribute("data-phase", "AWAITING_INNINGS", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Bat first" }).click();
+  for (let pick = 0; pick < 3; pick++) {
+    await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    await page.locator("#decision button[data-candidate]:not([disabled])").first().click();
+  }
+  await expect(page.locator("#decision")).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
+  await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
+}
+
+async function bowl(page: Page, balls: number) {
+  const decision = page.locator("#decision");
+  for (let ball = 0; ball < balls; ball += 1) {
+    await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    for (let n = 0; n < 20; n += 1) {
+      if (await decision.getByRole("button", { name: "Next delivery", exact: true }).isEnabled().catch(() => false)) break;
+      await decision.locator("button:not([disabled])").first().click();
+      await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    }
+    await decision.getByRole("button", { name: "Next delivery", exact: true }).click();
+  }
+  await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`P1 standing orders: set, applied before each ball, shown in the inspector (${reducedMotion} motion)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    });
+    page.on("pageerror", (error) => consoleErrors.push(String(error)));
+
+    await startToReady(page);
+    const panel = page.getByTestId("standing-orders");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId("active-orders-empty")).toBeVisible();
+
+    // Keyboard: open the editor from its summary.
+    const summary = panel.getByTestId("orders-editor").locator("summary");
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel.getByTestId("orders-editor")).toHaveAttribute("open", "");
+
+    // Every batter an Anchor (aggression 1 in the powerplay, where the plan by hand is 2), every bowler flat out
+    // (maximum effort, where the plan by hand is normal): whichever side this match's toss put the player on, an order
+    // changes the very next ball's plan.
+    const tempo = panel.getByTestId("tempo-select");
+    for (let n = 0; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
+    const spells = panel.locator('select[aria-label^="Spell plan for"]');
+    expect(await spells.count()).toBeGreaterThanOrEqual(5);
+    for (let n = 0; n < await spells.count(); n += 1) await spells.nth(n).selectOption("FLAT_OUT");
+    // See their strongest bowler off (-1): with Anchor's 1 that stays different from the hand plan of 2. (A target's +1
+    // against the fifth bowler would bring an Anchor back to 2, the plan already in force, and nothing would change.)
+    await panel.getByRole("combobox", { name: "See a bowler off" }).selectOption("STRONGEST");
+    // A short ball on ball 1 from the first bowler: one an over, the compiler's cap.
+    await panel.getByTestId("short-ball-select").first().selectOption("ONE");
+    await panel.locator('select[aria-label$="short ball"]').first().selectOption("1");
+    const apply = panel.getByTestId("orders-apply");
+    await expect(apply).toBeEnabled();
+    await apply.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel.getByTestId("active-orders").locator("li").first()).toContainText(/Anchor|See off|spell/, { timeout: 30_000 });
+    await expect(panel.getByTestId("active-orders")).toContainText("See off their strongest bowler: -1 aggression");
+    await expect(panel.getByTestId("active-orders")).toContainText("spell maximum, maximum, maximum");
+    await expect(panel.getByTestId("orders-apply")).toBeDisabled();
+
+    await bowl(page, 2);
+    const applied = panel.getByTestId("orders-applied");
+    await expect(applied.locator("li").first()).toContainText(/Tempo: Aggression 1 \(would have been 2\)|See a bowler off: Aggression 0|Spell plan: Effort maximum \(would have been normal\)/, { timeout: 30_000 });
+    // Nothing in the panel animates, with or without reduced motion.
+    expect(await panel.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await page.screenshot({ path: test.info().outputPath(`standing-orders-${reducedMotion}.png`), fullPage: false });
+    await panel.screenshot({ path: test.info().outputPath(`standing-orders-panel-${reducedMotion}.png`) });
+
+    // The inspector names the order behind the last ball's plan.
+    const why = page.getByTestId("why-button").first();
+    await why.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Why did that happen?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine", { timeout: 30_000 });
+    const orders = dialog.getByTestId("inspector-directives");
+    await expect(orders).toBeVisible();
+    await expect(orders).toContainText(/your standing order \((Tempo|Spell plan)\)/);
+    await expect(orders.locator("li[data-directive]").first()).toBeVisible();
+    expect(await dialog.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await orders.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`inspector-orders-${reducedMotion}.png`), fullPage: false });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // The orders are saved with the match: after a reload they are still in force and still applied.
+    await page.reload();
+    await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
+    await expect(page.getByTestId("standing-orders").getByTestId("orders-applied").locator("li").first()).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+  });
+}

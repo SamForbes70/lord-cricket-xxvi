@@ -13,6 +13,8 @@ import {
   basisPoints, categoryLabel, lengthLabel, modelLabel, percent, styleLabel, type VerifiedInspection,
 } from "./delivery-inspector-text.js";
 import "./delivery-inspector.css";
+import type { BallDirectives } from "./directive-runtime.js";
+import { DIRECTIVE_NAMES, directiveSourceText } from "./standing-orders-text.js";
 
 type Props = {
   /** The inspection to show; null while the worker works it out. */
@@ -26,6 +28,11 @@ type Props = {
    * moves focus off them, so the opener is found again rather than remembered.
    */
   returnFocus?: () => HTMLElement | null;
+  /**
+   * P1 item 3: the standing orders behind this ball's batting and bowling plans, from the match's directive journal.
+   * Undefined or null when the match has no journal (every match from an older build), and nothing is shown.
+   */
+  directives?: BallDirectives | null;
 };
 
 function nameOf(names: Props["names"], id: string): string {
@@ -162,7 +169,28 @@ function Factors({ inspection, names }: { inspection: VerifiedInspection; names:
   );
 }
 
-export function DeliveryInspector({ inspection, open, names, onClose, returnFocus }: Props) {
+function Directives({ directives, names }: { directives: BallDirectives; names: Props["names"] }) {
+  const who = (by: "USER" | "CAPTAIN") => (by === "USER" ? "Your standing order" : "The opposition captain's standing order");
+  const rows = [directives.batting, directives.bowling].filter((p): p is NonNullable<typeof p> => p !== null);
+  return (
+    <section aria-labelledby="delivery-inspector-orders" data-testid="inspector-directives">
+      <h3 id="delivery-inspector-orders">Standing orders</h3>
+      {rows.length === 0 ? (
+        <p className="delivery-inspector-note">No standing order changed this ball&apos;s plans: they stood as set by hand or by the captain&apos;s own judgement.</p>
+      ) : (
+        <ul>
+          {rows.flatMap((p) => p.sources.map((s, n) => (
+            <li key={`${p.plan}-${n}`} data-directive={s.directive}>
+              {p.plan === "BATTING" ? "Batting plan" : "Bowling plan"}, {who(p.by).toLowerCase()} ({DIRECTIVE_NAMES[s.directive]}): {directiveSourceText(s, (id) => nameOf(names, id))}
+            </li>
+          )))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export function DeliveryInspector({ inspection, open, names, onClose, returnFocus, directives }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<Element | null>(null);
@@ -217,6 +245,7 @@ export function DeliveryInspector({ inspection, open, names, onClose, returnFocu
             <p className="delivery-inspector-note">The inputs the engine read for this ball, as they stood just before it.</p>
             <Factors inspection={verified} names={names} />
           </section>
+          {directives && <Directives directives={directives} names={names} />}
           <p className="delivery-inspector-note" data-testid="inspector-check">
             Checked: rebuilt from the recorded match, this ball matches the engine&apos;s own record of it exactly. Looking at it changes nothing in the match.
           </p>

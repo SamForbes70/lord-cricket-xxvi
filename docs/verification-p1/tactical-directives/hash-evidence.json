@@ -1,0 +1,42 @@
+{
+  "version": "LC_HASH_EVIDENCE_P1_DIRECTIVES_V1",
+  "date": "2026-12-02",
+  "command": "LCXXVI_CORPUS_DIR=<dir> npm run corpus:node",
+  "main": "1689245 (git archive, built with npx tsc -b)",
+  "branch": "p1/directives-stage1 working tree on 1689245 (uncommitted at run time; final head in the pull request)",
+  "files": 302,
+  "byteIdentical": 300,
+  "differing": [
+    {
+      "file": "corpus-summary.json",
+      "equalWithoutElapsedMsAndRecordsSha256": true
+    },
+    {
+      "file": "node-corpus-oracle.json",
+      "equalWithoutElapsedMsAndRecordsSha256": true
+    }
+  ],
+  "eventsFilesAggregateSha256": {
+    "main": "8b1e11f47b99382bb976a77827cce856e689e935be4d4c13a6239ba45ee42a66",
+    "branch": "8b1e11f47b99382bb976a77827cce856e689e935be4d4c13a6239ba45ee42a66"
+  },
+  "summary": {
+    "main": {
+      "version": "LC_T20_100_MATCH_CORPUS_V1",
+      "inputCorpusSha256": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014",
+      "matchCount": 100,
+      "replayPassed": 100,
+      "resimulationPassed": 100,
+      "recordsSha256": "110931b48e054c2b9b87d9f5af0f7e6e3b2aac4257d4ee456eaf0935592190bd"
+    },
+    "branch": {
+      "version": "LC_T20_100_MATCH_CORPUS_V1",
+      "inputCorpusSha256": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014",
+      "matchCount": 100,
+      "replayPassed": 100,
+      "resimulationPassed": 100,
+      "recordsSha256": "f5dd477fa377b2114c4c7eaec5ef2f8e5fe340bbaef4bbbfa7142218d47dc9c4"
+    },
+    "note": "recordsSha256 differs because each record carries wall-clock elapsedMs; every match field other than elapsedMs is equal (differing[].equalWithoutElapsedMsAndRecordsSha256)."
+  }
+}

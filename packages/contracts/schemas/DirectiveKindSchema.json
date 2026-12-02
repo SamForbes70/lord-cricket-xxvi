@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "TEMPO",
+    "STRIKE",
+    "FARM",
+    "TARGET",
+    "SEE_OFF",
+    "SPELL",
+    "SHORT_BALL_QUOTA",
+    "SHORT_BALL_LIMIT"
+  ],
+  "$id": "urn:lcxxvi:DirectiveKind:1",
+  "title": "DirectiveKind"
+}

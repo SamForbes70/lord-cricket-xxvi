@@ -185,7 +185,9 @@ it("accounts for all exported schema definitions", () => {
   // 14 more for gameplay-model careers (world state V7, export V8, season state V3, archive V3, outcome V4 and others).
   // Rollout step 5 (ADR 038): TournamentRunV2Schema and AnyTournamentRunSchema (LC_TOURNAMENT_RUN_V2); slice 2
   // (ADR 039): ExtraRulesRecordV2Schema and AnyExhibitionRulesRecordSchema (LC_EXTRA_RULES_RECORD_V2).
-  expect(names).toHaveLength(429);
+  // P1 item 3, stage 1 (ADR 042): 19 more for LC_DIRECTIVE_JOURNAL_V1 and its directive sheet.
+  expect(names).toHaveLength(448);
+  expect(names).toContain("DirectiveJournalSchema");
   expect(names).toContain("TournamentRunV2Schema");
   expect(names).toContain("AnyTournamentRunSchema");
   expect(names).toContain("ExtraRulesRecordV2Schema");

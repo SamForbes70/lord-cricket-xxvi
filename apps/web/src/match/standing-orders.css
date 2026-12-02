@@ -1,0 +1,18 @@
+/* P1 item 3, stage 1: standing orders (StandingOrdersPanel.tsx). No animation or transition. */
+.standing-orders h3 { margin: var(--space-3, 0.75rem) 0 var(--space-1, 0.25rem); font-size: var(--type-md, 1rem); }
+.standing-orders-intro { color: var(--text-muted); margin: var(--space-1, 0.25rem) 0; }
+.standing-orders ul { margin: var(--space-1, 0.25rem) 0; padding-left: 1.25rem; }
+.standing-orders-editor { margin-top: var(--space-3, 0.75rem); }
+.standing-orders-editor > summary { cursor: pointer; font-weight: 600; }
+.standing-orders-editor fieldset { margin: var(--space-2, 0.5rem) 0; min-width: 0; }
+.standing-orders-table { width: 100%; }
+.standing-orders-table select { max-width: 100%; }
+.standing-orders-phases { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); margin-top: var(--space-1, 0.25rem); }
+.standing-orders-phases label { display: flex; flex-direction: column; font-size: var(--type-sm, 0.875rem); }
+.standing-orders-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-2, 0.5rem); margin-top: var(--space-2, 0.5rem); }
+.standing-orders-side label { display: flex; flex-direction: column; gap: var(--space-1, 0.25rem); }
+.standing-orders-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, 0.5rem); margin-top: var(--space-2, 0.5rem); }
+@media (max-width: 600px) {
+  .standing-orders-table thead { display: none; }
+  .standing-orders-table tr { display: grid; gap: var(--space-1, 0.25rem); padding: var(--space-1, 0.25rem) 0; }
+}

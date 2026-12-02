@@ -5,6 +5,7 @@ import {
   adviseODICaptain,
   adviseRed5Captain,
   adviseT20Captain,
+  compileT20CaptainV7,
   t20BowlerStyleOf,
   evaluateRed5DeclarationRollouts,
   evaluateRed5FollowOnRollouts,
@@ -22,6 +23,7 @@ import {
   type T20Session,
 } from "@lcxxvi/simulation";
 import type {
+  DirectiveSheet,
   DelegationCategoryValue,
   ODICommand,
   Red5Command,
@@ -30,6 +32,16 @@ import type {
 } from "@lcxxvi/contracts";
 
 import { strandingReasons } from "./bowler-plan.js";
+import { directiveProvenance, t20DirectiveContext } from "./directive-runtime.js";
+
+/**
+ * Which tactical captain a T20 computer side uses. V6 is every match's captain unless the match records V7: a match
+ * started by this build as a standalone T20 exhibition carries a directive journal naming LC_T20_TACTICAL_CAPTAIN_V7
+ * (docs/design/TACTICAL_DIRECTIVES.md, stage 1). `extraSheet` (measurement only) puts a directive arm's orders in place
+ * of V7's own.
+ */
+export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null }>;
+export const T20_OPPONENT_CAPTAIN_V6: T20OpponentCaptain = Object.freeze({ version: "V6" });
 
 export type DelegationCategory = DelegationCategoryValue;
 
@@ -60,8 +72,9 @@ export function proposeOpponentT20Command(
   categories?: readonly DelegationCategory[],
   matchAware = false,
   clubStyle = matchAware,
+  captain: T20OpponentCaptain = T20_OPPONENT_CAPTAIN_V6,
 ): T20Command | null {
-  const command = proposeT20Command(session, teamId, matchAware, clubStyle);
+  const command = proposeT20Command(session, teamId, matchAware, clubStyle, captain);
   if (!command || !categories) return command;
   const category: Partial<Record<T20Command["kind"], DelegationCategory>> = {
     CALL_TOSS: "TOSS",
@@ -76,7 +89,7 @@ export function proposeOpponentT20Command(
   return selected && categories.includes(selected) ? command : null;
 }
 
-function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchAware: boolean, clubStyle: boolean): T20Command | null {
+function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchAware: boolean, clubStyle: boolean, captain: T20OpponentCaptain): T20Command | null {
   if (!session.setup.teams.some(t => t.teamId === teamId)) throw new Error("LC_T20_AI_UNKNOWN_TEAM");
   const phase = session.core.phase;
   if (phase === "COMPLETE" || phase === "SETUP") return null;
@@ -194,6 +207,16 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       else if (rate < 5 && i.wickets >= 6) advice.aggression = 1;
     }
   }
+  // Captain V7: V6's plans (after the temperament rules above), then V7's standing orders through the directive compiler.
+  let v7: { batting: ReturnType<typeof compileT20CaptainV7>["batting"]; bowling: ReturnType<typeof compileT20CaptainV7>["bowling"] } | null = null;
+  if (captain.version === "V7" && phase === "READY") {
+    const ctx = t20DirectiveContext(session);
+    if (ctx) {
+      const compiled = compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
+      Object.assign(advice, compiled.advice);
+      v7 = { batting: compiled.batting, bowling: compiled.bowling };
+    }
+  }
   if (phase === "AWAITING_BATTER" && batting) return owned(fixtureAutopilotStep(session as T20Session));
   if (phase === "AWAITING_BOWLER" && bowling) {
     if (!advice.preferredBowlerId) return owned(fixtureAutopilotStep(session as T20Session));
@@ -204,7 +227,9 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
     const striker = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
     const plan = striker ? session.core.battingPlans[striker] : undefined;
     if (striker && ((plan?.aggression ?? 2) !== advice.aggression || (plan?.intent ?? "NORMAL") !== advice.battingIntent)) {
-      return { ...base, actorId: `AI:${teamId}`, kind: "SET_BATTING_PLAN", payload: { playerId: striker, aggression: advice.aggression, intent: advice.battingIntent } };
+      const command: T20Command = { ...base, actorId: `AI:${teamId}`, kind: "SET_BATTING_PLAN", payload: { playerId: striker, aggression: advice.aggression, intent: advice.battingIntent } };
+      if (v7?.batting.length) directiveProvenance.set(command, { teamId, by: "CAPTAIN", plan: "BATTING", sources: v7.batting });
+      return command;
     }
   }
   if (bowling && session.core.bowlingPlan) {
@@ -213,7 +238,9 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       // The plan's own fields only: after a change within the over the engine's copy also carries the event's
       // `type`, which the command schema refuses (a second change in one over used to fail).
       const payload = { bowlerId: current.bowlerId, line: current.line, length: advice.bowlingLength, variationId: current.variationId, effort: advice.bowlingEffort };
-      return { ...base, actorId: `AI:${teamId}`, kind: "SET_BOWLING_PLAN", payload };
+      const command: T20Command = { ...base, actorId: `AI:${teamId}`, kind: "SET_BOWLING_PLAN", payload };
+      if (v7?.bowling.length) directiveProvenance.set(command, { teamId, by: "CAPTAIN", plan: "BOWLING", sources: v7.bowling });
+      return command;
     }
   }
   // Human owns clock/ADVANCE, even when AI decisions are enabled. No automated ball execution.

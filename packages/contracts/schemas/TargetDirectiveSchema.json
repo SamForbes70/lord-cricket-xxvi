@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bowler": {
+      "type": "string",
+      "enum": [
+        "FIFTH_BOWLER",
+        "NAMED"
+      ]
+    },
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "boost": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2
+    }
+  },
+  "required": [
+    "bowler",
+    "boost"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TargetDirective:1",
+  "title": "TargetDirective"
+}

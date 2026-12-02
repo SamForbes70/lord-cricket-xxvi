@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "APPLIED"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "matchRevision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "by": {
+      "type": "string",
+      "enum": [
+        "USER",
+        "CAPTAIN"
+      ]
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "BATTING",
+        "BOWLING"
+      ]
+    },
+    "sources": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "directive": {
+            "type": "string",
+            "enum": [
+              "TEMPO",
+              "STRIKE",
+              "FARM",
+              "TARGET",
+              "SEE_OFF",
+              "SPELL",
+              "SHORT_BALL_QUOTA",
+              "SHORT_BALL_LIMIT"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "aggression",
+              "intent",
+              "length",
+              "effort"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              }
+            ]
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              }
+            ]
+          },
+          "subjectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "directive",
+          "field",
+          "value",
+          "base",
+          "subjectId",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "kind",
+    "seq",
+    "matchRevision",
+    "commandId",
+    "teamId",
+    "by",
+    "plan",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:DirectiveAppliedEntry:1",
+  "title": "DirectiveAppliedEntry"
+}

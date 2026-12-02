@@ -13,9 +13,10 @@
  *
  * Pure: no IndexedDB, no worker globals. The worker supplies the port; the unit tests supply an in-memory one.
  */
-import { delegationForTeam, redBallProfileForTeam, type DelegationJournal, type RedBallTacticalProfile } from "@lcxxvi/contracts";
+import { delegationForTeam, directiveSheetForTeam, isEmptyDirectiveSheet, redBallProfileForTeam, type DelegationJournal, type DirectiveJournal, type RedBallTacticalProfile } from "@lcxxvi/contracts";
 import type { ODISession, Red5Session, T20Session } from "@lcxxvi/simulation";
-import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command } from "./ai-opponent.js";
+import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command, T20_OPPONENT_CAPTAIN_V6 } from "./ai-opponent.js";
+import { proposeT20DirectiveCommand } from "./directive-runtime.js";
 import { ADVANCE_WITH_CAPTAINS_VERSION, type Request } from "./protocol.js";
 
 export { ADVANCE_WITH_CAPTAINS_VERSION };
@@ -25,8 +26,12 @@ export type EngineCommand = Extract<Request, { type: "COMMAND" }>["command"];
 /** A command as a proposal or an advance supplies it: the port gives it its id and expected revision. */
 export type UnplacedCommand = { [K in EngineCommand["kind"]]: Omit<Extract<EngineCommand, { kind: K }>, "commandId" | "expectedRevision"> }[EngineCommand["kind"]];
 
-/** A side the computer acts for: the tactical captain's own side, or a side with delegated choices. */
-export type CaptainSeat = { teamId: string; delegated: boolean };
+/**
+ * A side the computer acts for: the tactical captain's own side, or a side with delegated choices. A `directive` seat
+ * applies the player's own standing orders for a side (docs/design/TACTICAL_DIRECTIVES.md, stage 1): its commands are
+ * the player's (actor USER:<team>), compiled from the orders before each ball.
+ */
+export type CaptainSeat = { teamId: string; delegated: boolean; directive?: true };
 export type CaptainFlags = { matchAware?: boolean | undefined; clubStyle?: boolean | undefined; redBallProfile?: RedBallTacticalProfile | undefined };
 
 /** "DELIVERY": one ball. "OVER": to the end of the current over. Both stop earlier at a decision that is the player's. */
@@ -67,12 +72,19 @@ export type AdvanceReport = {
   captainRefusals: { seat: string; revision: number; error: string }[];
 };
 
-/** The seats in the order the page has always asked them: the tactical captain first, then delegated sides. */
-export function captainSeats(session: Readonly<AnySession>, aiTeamId: string | null, delegation: DelegationJournal): CaptainSeat[] {
+/**
+ * The seats in the order the page has always asked them: the tactical captain first, then delegated sides. With a
+ * directive journal, each side the player controls that has standing orders follows, as a directive seat. A match
+ * without a journal (every match from an older build) has exactly the seats it always had.
+ */
+export function captainSeats(session: Readonly<AnySession>, aiTeamId: string | null, delegation: DelegationJournal, directives: DirectiveJournal | null = null): CaptainSeat[] {
   const teams = session.setup.teams.map(team => team.teamId);
   return [
     ...(aiTeamId && teams.includes(aiTeamId) ? [{ teamId: aiTeamId, delegated: false }] : []),
     ...teams.filter(teamId => teamId !== aiTeamId && delegationForTeam(delegation, teamId).length > 0).map(teamId => ({ teamId, delegated: true })),
+    ...(directives && session.setup.format === "T20"
+      ? teams.filter(teamId => teamId !== aiTeamId && !isEmptyDirectiveSheet(directiveSheetForTeam(directives, teamId))).map(teamId => ({ teamId, delegated: false, directive: true as const }))
+      : []),
   ];
 }
 
@@ -85,15 +97,26 @@ export function unplace(command: EngineCommand): UnplacedCommand {
 }
 
 export function seatKey(seat: CaptainSeat): string {
-  return `${seat.delegated ? "delegated" : "opponent"}:${seat.teamId}`;
+  return `${seat.directive ? "directive" : seat.delegated ? "delegated" : "opponent"}:${seat.teamId}`;
 }
 
-/** The one proposal `AI_STEP` makes for a seat; shared so both paths choose identically. */
-export function proposeCaptainCommand(session: Readonly<AnySession>, seat: CaptainSeat, flags: CaptainFlags, delegation: DelegationJournal): EngineCommand | null {
+/**
+ * The one proposal `AI_STEP` makes for a seat; shared so both paths choose identically. A T20 computer side uses
+ * captain V7 when the match's directive journal names it, and V6 otherwise (every older match).
+ */
+export function proposeCaptainCommand(session: Readonly<AnySession>, seat: CaptainSeat, flags: CaptainFlags, delegation: DelegationJournal, directives: DirectiveJournal | null = null): EngineCommand | null {
   const delegatedCategories = seat.delegated ? delegationForTeam(delegation, seat.teamId) : undefined;
+  if (seat.directive) {
+    if (session.setup.format !== "T20" || !directives) return null;
+    // A plan delegated to the computer captain is the captain's: the orders leave it alone, so the two never alternate.
+    const delegatedHere = delegationForTeam(delegation, seat.teamId);
+    return proposeT20DirectiveCommand(session as T20Session, seat.teamId, directiveSheetForTeam(directives, seat.teamId), directives,
+      { batting: delegatedHere.includes("BATTING_PLAN"), bowling: delegatedHere.includes("BOWLING_PLAN") });
+  }
   const profile = flags.redBallProfile ?? redBallProfileForTeam(delegation, seat.teamId);
   return session.setup.format === "T20"
-    ? proposeOpponentT20Command(session as T20Session, seat.teamId, delegatedCategories, !seat.delegated && flags.matchAware, !seat.delegated && flags.clubStyle)
+    ? proposeOpponentT20Command(session as T20Session, seat.teamId, delegatedCategories, !seat.delegated && flags.matchAware, !seat.delegated && flags.clubStyle,
+      directives ? { version: "V7" } : T20_OPPONENT_CAPTAIN_V6)
     : session.setup.format === "ODI"
       ? proposeOpponentODICommand(session as ODISession, seat.teamId, delegatedCategories)
       : proposeOpponentRed5Command(session as Red5Session, seat.teamId, profile, delegatedCategories);
@@ -108,7 +131,7 @@ export interface AdvancePort {
    * Executes and durably commits one engine command, exactly as a single request would. `blocked` is true when the
    * engine could not bowl the next ball in the resulting state (the page's `advanceReason` while READY).
    */
-  commit(origin: "AI" | "HUMAN", command: UnplacedCommand): Promise<{ error: string | null; blocked: boolean; refused?: boolean }>;
+  commit(origin: "AI" | "HUMAN", command: UnplacedCommand, proposed?: EngineCommand): Promise<{ error: string | null; blocked: boolean; refused?: boolean }>;
   /** True once the player has asked this advance to stop. Checked only after the first ball. */
   stopRequested(): boolean;
 }
@@ -152,7 +175,8 @@ export async function advanceWithCaptains(
         const command = port.propose(session, seat);
         if (!command) continue;
         if (report.commands >= limit) return { stop: "LIMIT", session };
-        const result = await port.commit("AI", unplace(command));
+        // A directive seat's command is the player's own standing order (actor USER:<team>), so it is committed as theirs.
+        const result = await port.commit(seat.directive ? "HUMAN" : "AI", unplace(command), command);
         if (result.error && result.refused) {
           // Nothing was committed: skip it and ask the next seat (no command or revision is used up).
           report.captainRefusals.push({ seat: seatKey(seat), revision: session.revision, error: result.error });

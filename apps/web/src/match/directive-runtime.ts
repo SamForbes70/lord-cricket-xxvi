@@ -1,0 +1,194 @@
+/**
+ * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): applies standing orders in a live T20 match.
+ *
+ * The directive compiler (`@lcxxvi/ai`, directives.ts) is pure. This module gives it its public context from the match
+ * state, works out the plan a side would otherwise play, and proposes the ordinary command (SET_BATTING_PLAN or
+ * SET_BOWLING_PLAN) that brings the plan in line with the orders before the next ball. The match worker asks it before
+ * every ball, as it asks the computer captain (advance-with-captains.ts). Nothing here draws a random number or reads
+ * the seed; the commands it proposes are recorded and replayed like any other.
+ *
+ * The plan a side would otherwise play (the "base"):
+ * - the player's side: the plan last set by hand. For a batter, the last SET_BATTING_PLAN for that batter that the
+ *   compiler did not produce (journal APPLIED entries name the compiler's commands); level 2, NORMAL if none. For the
+ *   bowler, the last hand SET_BOWLING_PLAN of the current over; the engine's reset plan (good length, normal effort)
+ *   if none, as every new over starts from it.
+ * - a computer side: its captain's advice (ai-opponent.ts).
+ */
+import {
+  compileT20BattingDirectives,
+  compileT20BowlingDirectives,
+  t20BowlerStyleOf,
+  type BattingPlanValues,
+  type BowlingPlanValues,
+  type T20DirectiveContext,
+} from "@lcxxvi/ai";
+import {
+  appliedDirectivesByCommand,
+  isEmptyDirectiveSheet,
+  type DirectiveJournal,
+  type DirectiveSheet,
+  type DirectiveSource,
+  type T20Command,
+} from "@lcxxvi/contracts";
+import type { T20Session } from "@lcxxvi/simulation";
+
+/** Why a proposed command was sent: the directives that set its plan values. Kept beside the command, never sent to the engine. */
+export type DirectiveProvenance = Readonly<{ teamId: string; by: "USER" | "CAPTAIN"; plan: "BATTING" | "BOWLING"; sources: readonly DirectiveSource[] }>;
+/** Provenance of commands proposed in this worker, by the proposed command object. */
+export const directiveProvenance = new WeakMap<object, DirectiveProvenance>();
+
+type EventLike = { type: string; commandId: string; payload: unknown };
+
+/** Short balls (intended length SHORT) the current bowler has bowled in this over, from the recorded plan and deliveries. */
+export function shortBallsThisOver(session: Readonly<T20Session>): number {
+  const events = session.events as unknown as readonly EventLike[];
+  let start = -1;
+  for (let n = events.length - 1; n >= 0; n -= 1) {
+    if (events[n]!.type === "BOWLER_SELECTED") { start = n; break; }
+  }
+  if (start < 0) return 0;
+  let length = "GOOD";
+  let count = 0;
+  for (let n = start + 1; n < events.length; n += 1) {
+    const e = events[n]!;
+    if (e.type === "BOWLING_PLAN_CHANGED") length = String((e.payload as { length?: unknown }).length ?? length);
+    else if (e.type === "DELIVERY_RECORDED" && length === "SHORT") count += 1;
+  }
+  return count;
+}
+
+/** The public context of the ball about to be bowled, or null when no innings is under way. */
+export function t20DirectiveContext(session: Readonly<T20Session>): T20DirectiveContext | null {
+  const ledger = session.core.innings[session.core.activeInningsIndex];
+  if (!ledger) return null;
+  const i = ledger.innings;
+  const battingXi = session.setup.teams.find((t) => t.teamId === i.battingTeamId)?.xi ?? [];
+  const bowlingTeam = session.setup.teams.find((t) => t.teamId === i.bowlingTeamId);
+  if (!bowlingTeam) return null;
+  const skills = (id: string | null) => {
+    const s = id ? battingXi.find((p) => p.playerId === id)?.skills.T20 : undefined;
+    return s ? { timing: s.timing, power: s.power, defence: s.defence, rotation: s.rotation } : null;
+  };
+  const strikerId = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
+  const partnerId = i.strikerEnd === "NORTH" ? i.southBatterId : i.northBatterId;
+  return {
+    inningsLegalBalls: i.legalBalls,
+    inningsRuns: i.runs,
+    wicketsLost: i.wickets,
+    targetToWin: i.targetToWin,
+    strikerId,
+    partnerId,
+    strikerSkills: skills(strikerId),
+    partnerSkills: skills(partnerId),
+    bowlerId: i.bowlerId,
+    bowlerStyle: t20BowlerStyleOf(bowlingTeam.xi.find((p) => p.playerId === i.bowlerId)?.bowlingStyle),
+    oppositionBowlers: bowlingTeam.xi.map((p) => ({
+      playerId: p.playerId, bowlingStyle: p.bowlingStyle ?? null, control: p.skills.T20.control,
+      movement: p.skills.T20.movement, variation: p.skills.T20.variation, stamina: p.skills.T20.stamina,
+    })),
+    oppositionKeeperId: bowlingTeam.keeperId,
+    shortBallsThisOver: shortBallsThisOver(session),
+  };
+}
+
+/** The batter's plan as last set by hand (not by the compiler); level 2, NORMAL if never set. */
+export function handBattingBase(session: Readonly<T20Session>, applied: ReadonlySet<string>, playerId: string): BattingPlanValues {
+  const events = session.events as unknown as readonly EventLike[];
+  for (let n = events.length - 1; n >= 0; n -= 1) {
+    const e = events[n]!;
+    if (e.type !== "BATTING_PLAN_CHANGED" || applied.has(e.commandId)) continue;
+    const p = e.payload as { playerId?: string; aggression?: number; intent?: BattingPlanValues["intent"] };
+    if (p.playerId === playerId) return { aggression: (p.aggression ?? 2) as BattingPlanValues["aggression"], intent: p.intent ?? "NORMAL" };
+  }
+  return { aggression: 2, intent: "NORMAL" };
+}
+
+/** The bowler's plan as last set by hand in this over; the engine's reset plan (good length, normal effort) if none. */
+export function handBowlingBase(session: Readonly<T20Session>, applied: ReadonlySet<string>): BowlingPlanValues {
+  const events = session.events as unknown as readonly EventLike[];
+  for (let n = events.length - 1; n >= 0; n -= 1) {
+    const e = events[n]!;
+    if (e.type === "BOWLER_SELECTED") break;
+    if (e.type !== "BOWLING_PLAN_CHANGED" || applied.has(e.commandId)) continue;
+    const p = e.payload as { length?: BowlingPlanValues["length"]; effort?: BowlingPlanValues["effort"] };
+    return { length: p.length ?? "GOOD", effort: p.effort ?? "NORMAL" };
+  }
+  return { length: "GOOD", effort: "NORMAL" };
+}
+
+function withoutEventType<T extends object>(plan: T): T {
+  return Object.fromEntries(Object.entries(plan).filter(([key]) => key !== "type")) as T;
+}
+
+/**
+ * The command that applies the player's standing orders for `teamId` before the next ball, or null when the plans
+ * already match (or the side has no orders, or no ball is due). `skip` leaves a plan to a delegated computer captain.
+ * The command is the player's own (actor USER:<team>), exactly as the plan controls would send it.
+ */
+export function proposeT20DirectiveCommand(
+  session: Readonly<T20Session>,
+  teamId: string,
+  sheet: DirectiveSheet,
+  journal: DirectiveJournal,
+  skip: Readonly<{ batting: boolean; bowling: boolean }> = { batting: false, bowling: false },
+): T20Command | null {
+  if (session.setup.format !== "T20" || session.core.phase !== "READY" || isEmptyDirectiveSheet(sheet)) return null;
+  const ctx = t20DirectiveContext(session);
+  const i = session.core.innings[session.core.activeInningsIndex]?.innings;
+  if (!ctx || !i) return null;
+  const applied = new Set(appliedDirectivesByCommand(journal).keys());
+  const base = { commandId: `directive-${String(session.revision + 1).padStart(6, "0")}`, expectedRevision: session.revision };
+  if (i.battingTeamId === teamId && !skip.batting && ctx.strikerId) {
+    const out = compileT20BattingDirectives(ctx, sheet, handBattingBase(session, applied, ctx.strikerId));
+    const current = session.core.battingPlans[ctx.strikerId];
+    if ((current?.aggression ?? 2) !== out.aggression || (current?.intent ?? "NORMAL") !== out.intent) {
+      const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BATTING_PLAN", payload: { playerId: ctx.strikerId, aggression: out.aggression, intent: out.intent } };
+      if (out.sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BATTING", sources: out.sources });
+      return command;
+    }
+  }
+  const current = session.core.bowlingPlan;
+  if (i.bowlingTeamId === teamId && !skip.bowling && current) {
+    const out = compileT20BowlingDirectives(ctx, sheet, handBowlingBase(session, applied));
+    if (current.length !== out.length || current.effort !== out.effort) {
+      const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN", payload: { ...withoutEventType(current), length: out.length, effort: out.effort } };
+      if (out.sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BOWLING", sources: out.sources });
+      return command;
+    }
+  }
+  return null;
+}
+
+/**
+ * The directive explanation of one recorded ball: the APPLIED entries behind the striker's batting plan and the
+ * bowler's plan in force when it was bowled. Read only; for the delivery inspector.
+ */
+export type BallDirectives = { batting: DirectiveProvenance | null; bowling: DirectiveProvenance | null };
+export function directivesForDelivery(session: Readonly<T20Session>, journal: DirectiveJournal | null, sequence: number): BallDirectives | null {
+  if (!journal) return null;
+  const events = session.events as unknown as readonly (EventLike & { sequence: number })[];
+  const index = events.findIndex((e) => e.sequence === sequence);
+  const ball = events[index];
+  if (!ball || ball.type !== "DELIVERY_RECORDED") return null;
+  const delivery = (ball.payload as { event?: { strikerId?: string } }).event;
+  const strikerId = delivery?.strikerId ?? null;
+  const applied = appliedDirectivesByCommand(journal);
+  let batting: DirectiveProvenance | null = null;
+  let bowling: DirectiveProvenance | null = null;
+  let battingDone = strikerId === null, bowlingDone = false;
+  for (let n = index - 1; n >= 0 && !(battingDone && bowlingDone); n -= 1) {
+    const e = events[n]!;
+    if (!bowlingDone && e.type === "BOWLER_SELECTED") bowlingDone = true;
+    if (!bowlingDone && e.type === "BOWLING_PLAN_CHANGED") {
+      bowlingDone = true;
+      const entry = applied.get(e.commandId);
+      if (entry && entry.plan === "BOWLING") bowling = { teamId: entry.teamId, by: entry.by, plan: entry.plan, sources: entry.sources };
+    }
+    if (!battingDone && e.type === "BATTING_PLAN_CHANGED" && (e.payload as { playerId?: string }).playerId === strikerId) {
+      battingDone = true;
+      const entry = applied.get(e.commandId);
+      if (entry && entry.plan === "BATTING") batting = { teamId: entry.teamId, by: entry.by, plan: entry.plan, sources: entry.sources };
+    }
+  }
+  return { batting, bowling };
+}

@@ -3,6 +3,9 @@ import {
   appendDelegationChange,
   replayDelegationJournal,
   type DelegationJournal,
+  replayDirectiveJournal,
+  directiveJournalAtRevision,
+  type DirectiveJournal,
   StagedRosterPackSchema,
   ScenarioRecordLedgerSchema,
   type ScenarioRecordLedger,
@@ -105,6 +108,12 @@ export type DurableCommit = {
   command: DurableCommand | null;
   historyCommands?: readonly DurableCommand[];
   delegationJournal?: DelegationJournal;
+  /**
+   * LC_DIRECTIVE_JOURNAL_V1 (docs/design/TACTICAL_DIRECTIVES.md, stage 1), stored beside the save under its own key in
+   * the same transaction. It may only grow: the stored journal (as of the durable revision) must be a prefix of it. It
+   * is not part of the save schema, so an older build loads the save and ignores it.
+   */
+  directiveJournal?: DirectiveJournal | null;
   setActive?: boolean;
   worldCopy?: NewGameWorldCopy | null;
   rosterPack?: StagedRosterPack | null;
@@ -133,6 +142,8 @@ export type LoadResult = {
   worldCopy?: NewGameWorldCopy | null;
   rosterPack?: StagedRosterPack | null;
   delegationJournal?: DelegationJournal;
+  /** The match's directive journal as of the loaded revision, when it has one. */
+  directiveJournal?: DirectiveJournal;
 };
 
 type BaseSaveSchema = typeof SAVE_SCHEMA_VERSION | typeof PRESENTATION_SAVE_SCHEMA_VERSION | typeof ROSTER_SAVE_SCHEMA_VERSION;
@@ -218,6 +229,14 @@ function leaseKey(saveId: string) {
 }
 function delegationKey(saveId: string) {
   return `delegation:${saveId}`;
+}
+function directiveKey(saveId: string) {
+  return `directives:${saveId}`;
+}
+/** True when `prefix`'s entries are the first entries of `journal` (append-only). */
+function directiveJournalExtends(journal: DirectiveJournal, prefix: DirectiveJournal): boolean {
+  return journal.entries.length >= prefix.entries.length &&
+    canonicalJson(journal.entries.slice(0, prefix.entries.length)) === canonicalJson(prefix.entries);
 }
 function delegationCheckpointKey(saveId: string, generation: number) {
   return `delegation-checkpoint:${saveId}:${generation}`;
@@ -814,6 +833,38 @@ export class IndexedDbSaveRepository {
     }
   }
 
+  /**
+   * Stores a grown directive journal for a save that already has one (a side's new standing orders). The writer lease
+   * must be held; the journal may not run ahead of the save's revision and must extend the stored one.
+   */
+  async saveDirectiveJournal(saveId: string, ownerId: string, now: number, input: DirectiveJournal): Promise<DirectiveJournal> {
+    const journal = replayDirectiveJournal(input);
+    const db = await this.open();
+    const tx = db.transaction(["games", "settings"], "readwrite");
+    const settings = tx.objectStore("settings");
+    const game = await req(tx.objectStore("games").get(saveId)) as GameRecord | undefined;
+    const lease = await req(settings.get(leaseKey(saveId))) as LeaseRecord | undefined;
+    const stored = await req(settings.get(directiveKey(saveId))) as SettingRecord | undefined;
+    let problem: string | null = null;
+    if (!lease || lease.ownerId !== ownerId || lease.expiresAt <= now) problem = "SAVE_READ_ONLY: writer lease is not held";
+    else if (!game) problem = "SAVE_NOT_FOUND";
+    else if (!stored) problem = "DIRECTIVE_JOURNAL_NOT_ON_SAVE";
+    else if (journal.entries.some(entry => entry.matchRevision > game.revision)) problem = "DIRECTIVE_JOURNAL_AHEAD_OF_SAVE";
+    else {
+      try {
+        if (!directiveJournalExtends(journal, directiveJournalAtRevision(stored.value, game.revision))) problem = "DIRECTIVE_JOURNAL_NOT_APPEND_ONLY";
+      } catch { problem = "DIRECTIVE_JOURNAL_DAMAGED"; }
+    }
+    if (problem) {
+      tx.abort();
+      try { await txDone(tx); } catch { /* expected */ }
+      throw new Error(problem);
+    }
+    settings.put({ key: directiveKey(saveId), value: journal } satisfies SettingRecord);
+    await txDone(tx);
+    return journal;
+  }
+
   async historyCommands(
     saveId: string,
     maxRevision = Number.MAX_SAFE_INTEGER,
@@ -865,6 +916,8 @@ export class IndexedDbSaveRepository {
     const now = input.now;
     const delegation = input.delegationJournal ? replayDelegationJournal(input.delegationJournal) : null;
     if (delegation?.changes.some(change => change.matchRevision > input.revision)) throw new Error("DELEGATION_AHEAD_OF_SAVE");
+    const directives = input.directiveJournal ? replayDirectiveJournal(input.directiveJournal) : null;
+    if (directives?.entries.some(entry => entry.matchRevision > input.revision)) throw new Error("DIRECTIVE_JOURNAL_AHEAD_OF_SAVE");
     const existingJournal = input.expectedRevision !== null ? await this.loadDelegationJournal(input.saveId) : null;
     const expectedDelegation = existingJournal?.changes.length ? await delegationRecord(input.saveId, existingJournal) : null;
     const suppliedDelegation = delegation?.changes.length ? await delegationRecord(input.saveId, delegation) : null;
@@ -1017,6 +1070,22 @@ export class IndexedDbSaveRepository {
         throw new Error("SAVE_DUPLICATE_COMMAND_ALREADY_COMMITTED");
       }
     }
+    if (directives) {
+      const stored = existing ? await req(settings.get(directiveKey(input.saveId))) as SettingRecord | undefined : undefined;
+      let problem: string | null = null;
+      if (existing && !stored) problem = "DIRECTIVE_JOURNAL_NOT_ON_SAVE";
+      else if (stored) {
+        try {
+          if (!directiveJournalExtends(directives, directiveJournalAtRevision(stored.value, durableRevision))) problem = "DIRECTIVE_JOURNAL_NOT_APPEND_ONLY";
+        } catch { problem = "DIRECTIVE_JOURNAL_DAMAGED"; }
+      }
+      if (problem) {
+        tx.abort();
+        try { await txDone(tx); } catch { /* expected */ }
+        throw new Error(problem);
+      }
+      settings.put({ key: directiveKey(input.saveId), value: directives } satisfies SettingRecord);
+    }
     const activeDelegation = existing ? await req(settings.get(delegationKey(input.saveId))) as SettingRecord | undefined : undefined;
     if (canonicalJson(activeDelegation?.value ?? null) !== canonicalJson(expectedDelegation)) {
       tx.abort();
@@ -1167,6 +1236,7 @@ export class IndexedDbSaveRepository {
       command: null,
       historyCommands,
       ...(delegationJournal?.changes.length ? { delegationJournal } : {}),
+      ...(loaded.directiveJournal ? { directiveJournal: loaded.directiveJournal } : {}),
       worldCopy: loaded.worldCopy ?? null,
       rosterPack: loaded.rosterPack ?? null,
       setActive: false,
@@ -1206,6 +1276,7 @@ export class IndexedDbSaveRepository {
     )) as SnapshotRecord[];
     const delegationRows = await Promise.all([0, 1, 2].map(generation => req(tx.objectStore("settings").get(delegationCheckpointKey(saveId, generation))))) as (SettingRecord | undefined)[];
     const activeDelegation = await req(tx.objectStore("settings").get(delegationKey(saveId))) as SettingRecord | undefined;
+    const directiveRow = await req(tx.objectStore("settings").get(directiveKey(saveId))) as SettingRecord | undefined;
     const rosterRow = base === ROSTER_SAVE_SCHEMA_VERSION && game.rosterPackSha256
       ? await req(tx.objectStore("worldPacks").get(game.rosterPackSha256)) as { hash: string; payload: string } | undefined : undefined;
     const worldRow = base === PRESENTATION_SAVE_SCHEMA_VERSION && game.worldCopySha256
@@ -1247,6 +1318,12 @@ export class IndexedDbSaveRepository {
           delegationJournal = await readDelegationRecord(checkpoint.record, saveId);
           if (delegationJournal.changes.some(change => change.matchRevision > row.revision)) continue;
         } else if (checkpoint?.checkpointSerial === row.checkpointSerial) continue;
+        // The directive journal only explains the match: a damaged one is left out rather than failing the load, and a
+        // checkpoint older than the journal keeps only the entries up to its revision.
+        let directiveJournal: DirectiveJournal | null = null;
+        if (directiveRow) {
+          try { directiveJournal = directiveJournalAtRevision(directiveRow.value, row.revision); } catch { directiveJournal = null; }
+        }
         const recovered = row.checkpointSerial !== game.checkpointSerial || (game.schemaVersion === DELEGATION_SAVE_SCHEMA_VERSION &&
           (activeJournalDamaged || !delegationJournal || canonicalJson(activeJournal) !== canonicalJson(delegationJournal)));
         return {
@@ -1259,6 +1336,7 @@ export class IndexedDbSaveRepository {
           worldCopy,
           rosterPack,
           ...(delegationJournal ? { delegationJournal } : {}),
+          ...(directiveJournal ? { directiveJournal } : {}),
         };
       } catch {
         /* try older generation */
@@ -1296,6 +1374,7 @@ export class IndexedDbSaveRepository {
       tx.objectStore("settings").delete(settingKey("activeSaveId"));
     tx.objectStore("settings").delete(leaseKey(saveId));
     tx.objectStore("settings").delete(delegationKey(saveId));
+    tx.objectStore("settings").delete(directiveKey(saveId));
     for (const generation of [0, 1, 2]) tx.objectStore("settings").delete(delegationCheckpointKey(saveId, generation));
     await txDone(tx);
   }

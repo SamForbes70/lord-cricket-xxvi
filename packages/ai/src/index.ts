@@ -25,6 +25,7 @@ export interface CaptainPolicy {
 export * from "./bowling-plan.js";
 export * from "./batting-policy.js";
 export * from "./t20-captain.js";
+export * from "./directives.js";
 export * from "./odi-captain.js";
 export * from "./red5-captain.js";
 export * from "./red5-utility.js";
