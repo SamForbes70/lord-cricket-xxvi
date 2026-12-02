@@ -1,0 +1,11 @@
+{
+ "state": {
+  "A": -11200,
+  "B": -12100,
+  "midpoints": 5,
+  "stop": "WITHIN_TOLERANCE",
+  "next": null
+ },
+ "params": null,
+ "wrote": null
+}

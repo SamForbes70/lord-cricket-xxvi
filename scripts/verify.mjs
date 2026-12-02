@@ -52,7 +52,9 @@ for (const [name, args] of gates) {
     maxBuffer: 10_000_000,
     // The full season/persistence suite outgrew the original 90-second budget. Unit: 25 minutes (25 November 2026);
     // the suite took 600 to 756 s on hosted runners and two runs hit the old 900 s limit with no failing test.
-    timeout: name === "smoke" ? 660_000 : name === "unit" ? 1_500_000 : 90_000,
+    // 40 minutes from 2 December 2026: the suite took 1,481 s of its 1,500 s on main (run 46862469613) and 994 s on the
+    // next run (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md).
+    timeout: name === "smoke" ? 660_000 : name === "unit" ? 2_400_000 : 90_000,
   });
   const log =
     (result.stdout ?? "") +

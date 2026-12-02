@@ -1,0 +1,45 @@
+{
+ "state": {
+  "A": 0,
+  "B": -30000,
+  "midpoints": 0,
+  "stop": null,
+  "next": -15000
+ },
+ "params": {
+  "candidate": "s3a-1",
+  "note": "stage 3a bisection point (A5): c3 with dismissalPhase.EARLY -15000",
+  "missPad": {
+   "EARLY": 7700,
+   "MIDDLE": -22600,
+   "LATE": -27700
+  },
+  "edge": {
+   "EARLY": 0,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "aerial": {
+   "EARLY": -7900,
+   "MIDDLE": 3600,
+   "LATE": -100
+  },
+  "catchPhase": {
+   "EARLY": -2400,
+   "MIDDLE": -850,
+   "LATE": -450
+  },
+  "topAggression": {
+   "EARLY": 2300,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "hitWicket": -16000,
+  "dismissalPhase": {
+   "EARLY": -15000,
+   "MIDDLE": 0,
+   "LATE": 0
+  }
+ },
+ "wrote": "docs/pavilion/stage-d/fit/s3a-1-params.json"
+}

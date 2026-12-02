@@ -1,0 +1,45 @@
+{
+ "candidate": "s3b-1",
+ "note": "s3a-2 moved by the stage 3b rule (A6, train figures, fitting seeds)",
+ "missPad": {
+  "EARLY": 7700,
+  "MIDDLE": -22600,
+  "LATE": -27700
+ },
+ "edge": {
+  "EARLY": 0,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "aerial": {
+  "EARLY": -8800,
+  "MIDDLE": -2500,
+  "LATE": -4300
+ },
+ "catchPhase": {
+  "EARLY": -2400,
+  "MIDDLE": -850,
+  "LATE": -450
+ },
+ "topAggression": {
+  "EARLY": 2300,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "hitWicket": -16000,
+ "dismissalPhase": {
+  "EARLY": -7500,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "runsGround4": {
+  "EARLY": 2200,
+  "MIDDLE": -500,
+  "LATE": 300
+ },
+ "runsGround1": {
+  "EARLY": 600,
+  "MIDDLE": -2800,
+  "LATE": 1500
+ }
+}

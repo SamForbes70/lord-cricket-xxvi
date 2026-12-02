@@ -20,7 +20,9 @@
  *  - catchPhase: added to the catch chance of a covered aerial shot or edge (tied);
  *  - topAggression: the C7 top-aggression aerial catch term;
  *  - hitWicket: the HIT_WICKET intercept (one value, all phases);
- *  - dismissalPhase (stage 2 only): added to the bowled and lbw intercepts after a miss or pad (tied).
+ *  - dismissalPhase (stages 2 and 3a): added to the bowled and lbw intercepts after a miss or pad (tied);
+ *  - runsGround4, runsGround1 (stage 3b): added to the "4" and "1" run categories of a ground shot;
+ *  - legality (stage 3c): the one-day legality component, added to the WIDE and NO_BALL categories.
  *
  *   node --import tsx scripts/stage-d/d1-candidate.ts <params.json> <out-pack.json>
  */
@@ -42,6 +44,11 @@ export type CandidateParams = {
   hitWicket: number;
   /** Stage 2 (section 4c): added to the bowled and lbw intercepts after a miss or pad (tied), by phase. Absent: 0. */
   dismissalPhase?: PhaseValues;
+  /** Stage 3b: added to the "4" and "1" run categories of a ground shot, by phase. Absent: no term. */
+  runsGround4?: PhaseValues;
+  runsGround1?: PhaseValues;
+  /** Stage 3c: the one-day legality component, added to the WIDE and NO_BALL categories in every phase. Absent: no term. */
+  legality?: { WIDE: number; NO_BALL: number };
 };
 /** ODI rating means of the world pack (fictional-eight-01), by C2's rule; see the file comment. */
 export const ODI_CENTRES = { TIMING: 61, POWER: 60, DEFENCE: 59, ROTATION: 59, CONTROL: 61, MOVEMENT: 60, VARIATION: 59 } as const;
@@ -58,12 +65,14 @@ export function buildCandidate(params: CandidateParams): { modelId: string; cand
   const catchPhase: Record<string, { AERIAL: number; EDGE: number }> = {};
   const top: Record<string, number> = {};
   const dismissal: Record<string, { BOWLED: number; LBW: number }> = {};
+  const runsPhase: Record<string, { GROUND: { "4": number; "1": number } }> = {};
   for (const phase of ["EARLY", "MIDDLE", "LATE"] as const) {
     intercept[KEY[phase]] = { MISS: params.missPad[phase], PAD: params.missPad[phase], GROUND: 0, AERIAL: params.aerial[phase], EDGE: params.edge[phase], HIT_WICKET: params.hitWicket };
     catchPhase[KEY[phase]] = { AERIAL: params.catchPhase[phase], EDGE: params.catchPhase[phase] };
     top[KEY[phase]] = params.topAggression[phase];
     const d = params.dismissalPhase?.[phase] ?? 0;
     dismissal[KEY[phase]] = { BOWLED: d, LBW: d };
+    runsPhase[KEY[phase]] = { GROUND: { "4": params.runsGround4?.[phase] ?? 0, "1": params.runsGround1?.[phase] ?? 0 } };
   }
   const delivery = {
     ...base,
@@ -71,6 +80,8 @@ export function buildCandidate(params: CandidateParams): { modelId: string; cand
     catchOpportunityPhaseBp: catchPhase,
     catchOpportunityTopAggressionPhaseBp: top,
     ...(params.dismissalPhase ? { dismissalPhaseBp: dismissal } : {}),
+    ...(params.runsGround4 || params.runsGround1 ? { runsPhaseBp: runsPhase } : {}),
+    ...(params.legality ? { legalityBp: { WIDE: params.legality.WIDE, NO_BALL: params.legality.NO_BALL } } : {}),
   };
   return {
     modelId: "calibrated-odi-01",

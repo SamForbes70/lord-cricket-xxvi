@@ -1,0 +1,44 @@
+{
+ "objective": "J (D1, A4)",
+ "rule": "eligible: fit J at most 1.5 x the smallest; chosen: smallest validation J (ties: smaller fit J)",
+ "chosen": "s3b-4",
+ "smallestFitJ": 135.45,
+ "rows": [
+  {
+   "candidate": "s3a-2",
+   "fitJ": 404.143,
+   "validationJ": 320.225,
+   "eligible": false
+  },
+  {
+   "candidate": "s3b-1",
+   "fitJ": 208.187,
+   "validationJ": 240.826,
+   "eligible": false
+  },
+  {
+   "candidate": "s3b-2",
+   "fitJ": 212.662,
+   "validationJ": 334.571,
+   "eligible": false
+  },
+  {
+   "candidate": "s3b-3",
+   "fitJ": 135.45,
+   "validationJ": 267.941,
+   "eligible": true
+  },
+  {
+   "candidate": "s3b-4",
+   "fitJ": 136.05,
+   "validationJ": 254.473,
+   "eligible": true
+  },
+  {
+   "candidate": "s3b-5",
+   "fitJ": 225.833,
+   "validationJ": 380.06,
+   "eligible": false
+  }
+ ]
+}

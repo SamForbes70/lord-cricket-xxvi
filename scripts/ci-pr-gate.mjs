@@ -31,14 +31,29 @@ export function unitTestFiles(root = ".") {
   return found.sort();
 }
 
+/** Measured seconds of one unit file (a repository-relative path), or the default for a new or short file. */
+export function unitFileSeconds(file, weights) {
+  return weights.seconds?.[file] ?? weights.defaultSeconds;
+}
+
+/**
+ * Unit files, longest measured first (ties by name). vitest.config.ts runs the suite in this order on every machine:
+ * with no results cache, as on a fresh CI checkout, Vitest starts the largest files first, which put the 3.5-minute
+ * long-career soak (a short file) last and left one worker idle while it ran
+ * (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md).
+ */
+export function orderUnitFilesHeaviestFirst(files, weights) {
+  return [...files].sort((a, b) => unitFileSeconds(b, weights) - unitFileSeconds(a, weights) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /**
  * Splits the unit files into UNIT_SHARDS groups of similar run time: longest file first, each into the group with the
  * least time so far (ties by name, so the split is the same on every runner). Vitest's own --shard splits by file
  * name and put 522 s in one shard and 128 s in another on the first gate run.
  */
 export function partitionUnitFiles(files, weights, shards = UNIT_SHARDS) {
-  const seconds = file => weights.seconds?.[file] ?? weights.defaultSeconds;
-  const ordered = [...files].sort((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1));
+  const seconds = file => unitFileSeconds(file, weights);
+  const ordered = orderUnitFilesHeaviestFirst(files, weights);
   const groups = Array.from({ length: shards }, () => ({ seconds: 0, files: [] }));
   for (const file of ordered) {
     const lightest = groups.reduce((best, group) => (group.seconds < best.seconds ? group : best));

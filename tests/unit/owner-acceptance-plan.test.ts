@@ -34,7 +34,7 @@ describe("owner acceptance command plan", () => {
     const plan = JSON.parse(execFileSync(process.execPath, ["scripts/owner-acceptance.mjs", "--plan", "--owner-pc"], { encoding: "utf8" }));
     expect(plan.steps.map((s: { name: string }) => s.name)).toEqual(expect.arrayContaining(["installation", "unit", "match-ui", "career", "research-browser", "performance-observations"]));
     expect(plan.steps.find((s: { name: string }) => s.name === "match-ui").timeoutMs).toBe(8_400_000);
-    expect(plan.steps.find((s: { name: string }) => s.name === "unit").timeoutMs).toBe(1_800_000);
+    expect(plan.steps.find((s: { name: string }) => s.name === "unit").timeoutMs).toBe(2_700_000);
     // Connection diagnostics on every browser suite with its own Vite server, at that server's port.
     const diagnostics = Object.fromEntries(plan.steps.filter((s: { networkDiagnostics?: unknown }) => s.networkDiagnostics).map((s: { name: string; networkDiagnostics: { port: number } }) => [s.name, s.networkDiagnostics.port]));
     expect(diagnostics).toEqual({ "persistence-m4": 4190, "match-ui": 4180, career: 4173 });
