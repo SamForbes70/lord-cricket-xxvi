@@ -19,7 +19,8 @@
  *  - missPad: the MISS and PAD contact intercept (tied); edge: the EDGE intercept; aerial: the AERIAL intercept;
  *  - catchPhase: added to the catch chance of a covered aerial shot or edge (tied);
  *  - topAggression: the C7 top-aggression aerial catch term;
- *  - hitWicket: the HIT_WICKET intercept (one value, all phases).
+ *  - hitWicket: the HIT_WICKET intercept (one value, all phases);
+ *  - dismissalPhase (stage 2 only): added to the bowled and lbw intercepts after a miss or pad (tied).
  *
  *   node --import tsx scripts/stage-d/d1-candidate.ts <params.json> <out-pack.json>
  */
@@ -39,6 +40,8 @@ export type CandidateParams = {
   catchPhase: PhaseValues;
   topAggression: PhaseValues;
   hitWicket: number;
+  /** Stage 2 (section 4c): added to the bowled and lbw intercepts after a miss or pad (tied), by phase. Absent: 0. */
+  dismissalPhase?: PhaseValues;
 };
 /** ODI rating means of the world pack (fictional-eight-01), by C2's rule; see the file comment. */
 export const ODI_CENTRES = { TIMING: 61, POWER: 60, DEFENCE: 59, ROTATION: 59, CONTROL: 61, MOVEMENT: 60, VARIATION: 59 } as const;
@@ -54,16 +57,20 @@ export function buildCandidate(params: CandidateParams): { modelId: string; cand
   const intercept: Record<string, Record<string, number>> = {};
   const catchPhase: Record<string, { AERIAL: number; EDGE: number }> = {};
   const top: Record<string, number> = {};
+  const dismissal: Record<string, { BOWLED: number; LBW: number }> = {};
   for (const phase of ["EARLY", "MIDDLE", "LATE"] as const) {
     intercept[KEY[phase]] = { MISS: params.missPad[phase], PAD: params.missPad[phase], GROUND: 0, AERIAL: params.aerial[phase], EDGE: params.edge[phase], HIT_WICKET: params.hitWicket };
     catchPhase[KEY[phase]] = { AERIAL: params.catchPhase[phase], EDGE: params.catchPhase[phase] };
     top[KEY[phase]] = params.topAggression[phase];
+    const d = params.dismissalPhase?.[phase] ?? 0;
+    dismissal[KEY[phase]] = { BOWLED: d, LBW: d };
   }
   const delivery = {
     ...base,
     contact: { intercept, aggression: base.contact.aggression },
     catchOpportunityPhaseBp: catchPhase,
     catchOpportunityTopAggressionPhaseBp: top,
+    ...(params.dismissalPhase ? { dismissalPhaseBp: dismissal } : {}),
   };
   return {
     modelId: "calibrated-odi-01",

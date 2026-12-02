@@ -1,0 +1,30 @@
+{
+ "candidate": "c2",
+ "note": "c1 moved by the section 4a rule (train figures, fitting seeds)",
+ "missPad": {
+  "EARLY": 6800,
+  "MIDDLE": -14900,
+  "LATE": -26000
+ },
+ "edge": {
+  "EARLY": 0,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "aerial": {
+  "EARLY": -6600,
+  "MIDDLE": 3200,
+  "LATE": 700
+ },
+ "catchPhase": {
+  "EARLY": -2400,
+  "MIDDLE": 1050,
+  "LATE": 1150
+ },
+ "topAggression": {
+  "EARLY": 2300,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "hitWicket": -16000
+}

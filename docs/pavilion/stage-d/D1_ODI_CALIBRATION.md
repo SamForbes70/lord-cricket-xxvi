@@ -91,4 +91,15 @@ Match ids and dates per split: `d1-splits.json`.
 
 **Measurement after the choice:** the chosen candidate at 2,000 matches (repeats 0 to 19) with the captain, and 1,000 matches with the autopilot, against both real splits, through the same analysis as the baseline.
 
-FIT_PLACEHOLDER
+### 4b. Stage 1 result (summary; full table in section 5)
+
+Candidates c0 to c6 were run as stated (400 matches each, fitting seeds). The choice rule picked **c3** (fit J 1,096.9, validation J 981.5; smallest fit J 1,073.7 by c6). The largest remaining term, by far, is first-innings wickets in overs 1 to 10: about 3.4 per 10 overs against 1.30 real, with the catch-chance term at its lower bound (-2,400) from c2 onward. The cause is structural: to reach the real powerplay dot rate (65%) the rule raised the miss and pad intercept, and every extra miss or pad is a bowled or lbw chance. In the engine a miss includes a ball left alone (`attemptedStroke` is always true), so a new-ball leave carries the same bowled and lbw risk as a swing and a miss. Stage 1 has no lever on that risk.
+
+### 4c. Stage 2 fit statement (written after stage 1 and before any stage 2 candidate was run)
+
+- **One added lever, three values:** `dismissalPhase`, added by phase to the bowled and lbw intercepts after a miss or pad (tied; the existing `dismissalPhaseBp` slot that calibrated-t20-02 uses for T20 phases, here with one-day keys). Start: 0.
+- **Start:** c3, the stage 1 choice. History for the secant slopes: c0 to c6 with c3 moved to the end, then the stage 2 candidates.
+- **Rule** (`d1-fit.ts step --stage=2`): the miss and pad, and aerial steps are stage 1's. The catch-chance terms are frozen at c3's values. The new term moves wickets: add 10,000 x ln(real / game wickets per 10 overs) / 0.275, rounded to 100, within ±30,000 (0.275 is the real train bowled-plus-lbw share of wickets).
+- **Candidates:** c7 to c10 at most, same seeds, objective and sample size.
+- **Choice:** the stage 1 rule over all candidates c0 to c10.
+

@@ -6,7 +6,7 @@
  * parameter files. Nothing here touches the game.
  *
  *   node --import tsx scripts/stage-d/d1-fit.ts objective <real-train.json> <real-validation.json> <game-records.json>
- *   node --import tsx scripts/stage-d/d1-fit.ts step <real-train.json> <out-params.json> <params.json>:<game-records.json>...
+ *   node --import tsx scripts/stage-d/d1-fit.ts step [--stage=2] <real-train.json> <out-params.json> <params.json>:<game-records.json>...
  *   node --import tsx scripts/stage-d/d1-fit.ts choose <real-train.json> <real-validation.json> <params.json>:<game-records.json>...
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -42,6 +42,8 @@ export const DEFAULT_SLOPE = { missPad: 0.37, aerial: 0.8 } as const;
 /** The aerial and edge catch-chance base opportunity in bp (delivery V2's catchOpportunityBp, the aerial and edge mean). */
 const BASE_OPPORTUNITY_BP = 2400;
 const CAUGHT_SHARE = 0.63;
+/** The real train split's bowled plus lbw share of wickets (0.174 + 0.101). */
+const BOWLED_LBW_SHARE = 0.275;
 
 type Fitted = { params: CandidateParams; metrics: Metrics };
 
@@ -50,10 +52,11 @@ type Fitted = { params: CandidateParams; metrics: Metrics };
  * (miss and pad: dot %, aerial: six %, catch-chance term: wickets per 10 overs), with the secant slope of the last two
  * candidates that differ in that parameter when it has the right sign, otherwise the default slope.
  */
-export function nextParams(real: Metrics, history: readonly Fitted[], name: string): CandidateParams {
+export function nextParams(real: Metrics, history: readonly Fitted[], name: string, stage: 1 | 2 = 1): CandidateParams {
   const last = history.at(-1)!;
   const next: CandidateParams = JSON.parse(JSON.stringify(last.params));
   next.candidate = name;
+  next.note = `${last.params.candidate} moved by the section 4a rule (train figures, fitting seeds)`;
   const phaseId = (k: (typeof KEYS)[number]) => PHASES[KEYS.indexOf(k)]!;
   const secant = (k: (typeof KEYS)[number], param: "missPad" | "aerial", f: (m: Metrics) => number): number | null => {
     for (let i = history.length - 2; i >= 0; i -= 1) {
@@ -75,9 +78,17 @@ export function nextParams(real: Metrics, history: readonly Fitted[], name: stri
     const six = (m: Metrics) => Math.log(m[`inn1.${p}.sixPct`]!);
     const sSix = secant(k, "aerial", six) ?? DEFAULT_SLOPE.aerial;
     next.aerial[k] = clampRound(last.params.aerial[k] + (10000 * (six(real) - six(last.metrics))) / sSix, -30000, 30000, 100);
-    // Catch-chance term: wickets per 10 overs, through the caught share.
     const ratio = real[`inn1.${p}.wicketsPer10Overs`]! / last.metrics[`inn1.${p}.wicketsPer10Overs`]!;
-    next.catchPhase[k] = clampRound(last.params.catchPhase[k] + (BASE_OPPORTUNITY_BP * (ratio - 1)) / CAUGHT_SHARE, -2400, 6000, 50);
+    if (stage === 1) {
+      // Catch-chance term: wickets per 10 overs, through the caught share.
+      next.catchPhase[k] = clampRound(last.params.catchPhase[k] + (BASE_OPPORTUNITY_BP * (ratio - 1)) / CAUGHT_SHARE, -2400, 6000, 50);
+    } else {
+      // Stage 2 (section 4c): catch terms frozen; the bowled and lbw phase term takes wickets per 10 overs, through
+      // the real bowled-and-lbw share of wickets.
+      const now = last.params.dismissalPhase?.[k] ?? 0;
+      next.dismissalPhase = { ...(next.dismissalPhase ?? { EARLY: 0, MIDDLE: 0, LATE: 0 }) };
+      next.dismissalPhase[k] = clampRound(now + (10000 * Math.log(ratio)) / BOWLED_LBW_SHARE, -30000, 30000, 100);
+    }
   }
   return next;
 }
@@ -101,10 +112,11 @@ function main() {
     const fit = objective(computeMetrics(loadRecords(train!)), g), sel = objective(computeMetrics(loadRecords(validation!)), g);
     console.log(JSON.stringify({ fitJ: fit.J, validationJ: sel.J, fitTerms: fit.terms, validationTerms: sel.terms }, null, 1));
   } else if (command === "step") {
-    const [train, out, ...pairs] = rest;
+    const stage = rest[0] === "--stage=2" ? 2 : 1;
+    const [train, out, ...pairs] = stage === 2 ? rest.slice(1) : rest;
     const history = fitted(pairs);
-    const name = `c${history.length}`;
-    const next = nextParams(computeMetrics(loadRecords(train!)), history, name);
+    const name = process.env.D1_CANDIDATE_NAME ?? `c${history.length}`;
+    const next = nextParams(computeMetrics(loadRecords(train!)), history, name, stage);
     writeFileSync(out!, JSON.stringify(next, null, 1) + "\n");
     console.log(JSON.stringify(next));
   } else if (command === "choose") {
