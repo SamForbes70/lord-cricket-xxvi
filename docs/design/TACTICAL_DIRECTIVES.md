@@ -200,4 +200,18 @@ bash scripts/tactical-directives/td-run.sh <raw-dir> calibrated-t20-03 5
 node --import tsx scripts/tactical-directives/td-summary.ts <raw-dir> calibrated-t20-03 docs/design/tactical-directives/calibrated-t20-03-summary.json
 ```
 
-VALIDATION_TABLE
+### Validation (Linux container, Node 22, 2 December 2026)
+
+Code tested: `ee24d1a` (research code and test as committed; base `main` `c22b36e`). The measurements were run from the same research code before it was committed. No file under `packages/` or `apps/` changed (`git diff --stat c22b36e` lists only `scripts/tactical-directives/`, `tests/unit/tactical-directives-research.test.ts` and `docs/design/`), so the corpus run was not required.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| New tests | `npx vitest run tests/unit/tactical-directives-research.test.ts --maxWorkers=1` | PASS, 6 tests |
+| Vectors | `npm run vectors:check` | PASS: 24 random-address and 8 state-hash vectors |
+| Corpus | `npm run corpus:node` | NOT RUN: nothing under `packages/` changed |
+| Full unit suite, browser suites | | NOT RUN locally, left to CI |
+| Measurement, `calibrated-t20-03` | `bash scripts/tactical-directives/td-run.sh <dir> calibrated-t20-03 5`, then `td-summary.ts` | 500 baseline and 6 x 1,000 directive matches; summary committed |
+| Measurement, `synthetic-alpha-01` | `bash scripts/tactical-directives/td-run.sh <dir> synthetic-alpha-01 5 "baseline line-off death-yorkers-all" "target-fifth line-leg death-yorkers-none"`, then `td-summary.ts` | 500 baseline and 5 x 1,000; see-off arm NOT RUN |
