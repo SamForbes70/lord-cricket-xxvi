@@ -166,7 +166,8 @@ function main() {
     const [train, validation, ...pairs] = args;
     const real = computeMetrics(loadRecords(train!)), val = computeMetrics(loadRecords(validation!));
     const rows = fittedFrom(pairs).map((f) => ({ candidate: f.params.candidate, fitJ: objectiveS4(real, f.metrics).J, validationJ: objectiveS4(val, f.metrics).J, metrics: f.metrics }));
-    const result = band ? chooseBand(real, rows) : { ...choose(rows), fallback: false };
+    const result = band ? chooseBand(real, rows)
+      : { ...choose(rows.map(({ candidate, fitJ, validationJ }) => ({ candidate, fitJ, validationJ }))), fallback: false };
     console.log(JSON.stringify({ objective: "J_s4 (A4)",
       rule: band ? "A6 band rule: eligible when fit J_s4 is at most 1.5 x the smallest and overs 1 to 10 wickets per 10 overs and overs 11 to 40 run rate are within 5% of train; chosen: smallest validation J_s4; fallback D1's rule"
         : "D1's rule: eligible when fit J_s4 is at most 1.5 x the smallest; chosen: smallest validation J_s4 (ties: smaller fit J_s4)", ...result }, null, 1));
