@@ -64,7 +64,7 @@ export const GAMEPLAY_MODEL_ARCHIVE_VERSION = "LC_ARCHIVE_V6_GAMEPLAY_MODEL" as 
  */
 export const ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION = "LC_ARCHIVE_V7_ROSTER_GAMEPLAY_MODEL" as const;
 /**
- * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md; ADR 042): a standalone T20 match archive that also carries the
+ * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md; ADR 043): a standalone T20 match archive that also carries the
  * match's directive journal (LC_DIRECTIVE_JOURNAL_V1) in `directive-journal.json`. The layout is V6's for a gameplay
  * model match and V1's for a synthetic-alpha-01 one (V2's with `world-copy.json` when `saveSchema` is the presentation
  * save), with `delegation.json` and `super-over.json` each optional (listed when present). Never a roster pack. Its pins

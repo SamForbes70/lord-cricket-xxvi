@@ -1,6 +1,6 @@
 # Granular tactical directives: inventory, design and measurement (P1 item 3)
 
-**Update, 2 December 2026: stage 1 is built** on branch `p1/directives-stage1` (draft pull request, not merged) under the owner's decisions C1, C5 and C6; see [section 9](#9-stage-1-as-built) and [ADR 042](../decisions/ADR-042-TACTICAL-DIRECTIVES-STAGE1.md). Sections 1 to 8 are the design and research as written; the status paragraph below describes that research pass.
+**Update, 2 December 2026: stage 1 is built** on branch `p1/directives-stage1` (draft pull request, not merged) under the owner's decisions C1, C5 and C6; see [section 9](#9-stage-1-as-built) and [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md). Sections 1 to 8 are the design and research as written; the status paragraph below describes that research pass.
 
 **Status (research pass): design and research only.** Nothing here changes the game. The engines, the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs and `EXP_LUT`, the model registry, every default, the computer captains and every persisted format are unchanged. The new code is research code under `scripts/tactical-directives/` and one unit test. No gate is marked passed; the owner decides what is built.
 
@@ -220,7 +220,7 @@ Code tested: `ee24d1a` (research code and test as committed; base `main` `c22b36
 
 ## 9. Stage 1 as built
 
-Built on branch `p1/directives-stage1` (draft pull request, not merged), 2 December 2026, under the owner's decisions C1 (ship stage 1 with no model change), C5 (one short ball an over, enforced in the compiler only) and C6 (one-day directives wait). C2 is unanswered, so there is no line or death-yorker directive. Versions and contracts: [ADR 042](../decisions/ADR-042-TACTICAL-DIRECTIVES-STAGE1.md).
+Built on branch `p1/directives-stage1` (draft pull request, not merged), 2 December 2026, under the owner's decisions C1 (ship stage 1 with no model change), C5 (one short ball an over, enforced in the compiler only) and C6 (one-day directives wait). C2 is unanswered, so there is no line or death-yorker directive. Versions and contracts: [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md).
 
 ### 9a. What was built, and where it differs from sections 3 and 6
 
@@ -238,7 +238,7 @@ How it works:
 
 - **Compiler** (`packages/ai/src/directives.ts`): pure, from the public context only (phase, score, who is at the crease and their public batting skills and team-sheet place, the bowler and their style, the opposition's public bowling skills, and the short balls already bowled this over, read from the recorded plan and deliveries). It changes a value only when an order applies, and records which order set which value.
 - **Live match** (`apps/web/src/match/directive-runtime.ts`, `advance-with-captains.ts`, `match.worker.ts`): before every ball the worker asks a "directive seat" for each side the player controls that has orders, as it asks the computer captain. The seat proposes the player's own `SET_BATTING_PLAN` or `SET_BOWLING_PLAN` (actor `USER:<team>`) when the compiled plan differs from the plan in force. The base for the player's side is the plan set by hand (the last plan command the compiler did not produce; the engine's reset plan for a new over). A plan delegated to the computer captain is left to it.
-- **Captain V7**: V6's choices, then V7's own orders through the same compiler (ADR 042). New standalone T20 exhibitions use it; every older match keeps V6.
+- **Captain V7**: V6's choices, then V7's own orders through the same compiler (ADR 043). New standalone T20 exhibitions use it; every older match keeps V6.
 - **Journal and export**: `LC_DIRECTIVE_JOURNAL_V1` beside the save, written in the same transaction as each command it explains; `LC_ARCHIVE_V8_DIRECTIVES` in exports.
 - **UI** (`apps/web/src/match/StandingOrdersPanel.tsx`): "Standing orders" in the tactics area: the orders in force, the last three applications, the opposition captain's latest, and an editor (native selects and buttons, opened from a summary; no animation). The **Why?** dialog adds a "Standing orders" section naming the order behind the ball's batting or bowling plan, or saying none changed it.
 - **Not covered**: career fixtures, tournaments, tours, auctions, scenarios, rain and review exhibitions (no journal, captain V6, no panel), one-day and red-ball matches.

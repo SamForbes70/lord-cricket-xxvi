@@ -1,4 +1,4 @@
-# ADR 042: Tactical directives stage 1: compiled standing orders, captain V7, directive journal V1, match archive V8
+# ADR 043: Tactical directives stage 1: compiled standing orders, captain V7, directive journal V1, match archive V8
 
 ## Status
 
