@@ -41,6 +41,11 @@ export interface LongCareerSoakOptions {
   /** Season numbers whose replay check covers every fixture (the rest check a sample). */
   fullReplaySeasons?: readonly number[];
   onSeason?: (row: SoakSeasonRow) => void;
+  /**
+   * `fresh-import` (default): after every season, export, import into a fresh profile and reload there.
+   * `same-profile`: no export; reload on the same profile, as a player who never exports would.
+   */
+  profileMode?: "fresh-import" | "same-profile";
 }
 
 export interface SoakSeasonRow {
@@ -110,6 +115,8 @@ export interface SoakSeasonRow {
     distinctPlayersEver: number;
   };
   memory: { rssMiB: number; heapUsedMiB: number; heapTotalMiB: number; externalMiB: number; arrayBuffersMiB: number };
+  /** For `indexeddb`: rows and JSON bytes per object store of the profile the career is on, after the season. */
+  storage: Record<string, { rows: number; jsonBytes: number }> | null;
   invariantBreaks: string[];
   /** Soft targets the game aims for but does not guarantee; recorded, not counted as breaks. */
   softTargetMisses: string[];
@@ -373,6 +380,75 @@ async function rosterPackCount(session: Session): Promise<number> {
   return (await repo.loadLifecycleRosterPacks(saveId)).size;
 }
 
+/** Copies every database, store, index and row of the current global factory into a new one and makes it global. */
+async function copyIndexedDbProfile(options: LongCareerSoakOptions): Promise<void> {
+  if (!options.newIndexedDbFactory) throw new Error("SOAK_INDEXEDDB_FACTORY_REQUIRED");
+  const g = globalThis as unknown as { indexedDB: IDBFactory };
+  const from = g.indexedDB;
+  const to = options.newIndexedDbFactory() as IDBFactory;
+  const done = <T>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  for (const info of await from.databases()) {
+    const source = await done(from.open(info.name!));
+    const names = Array.from({ length: source.objectStoreNames.length }, (_, i) => source.objectStoreNames.item(i)!);
+    const read = source.transaction(names, "readonly");
+    const stores = await Promise.all(names.map(async (name) => {
+      const store = read.objectStore(name);
+      const indexes = Array.from({ length: store.indexNames.length }, (_, i) => store.index(store.indexNames.item(i)!));
+      return {
+        name,
+        keyPath: store.keyPath,
+        autoIncrement: store.autoIncrement,
+        indexes: indexes.map((ix) => ({ name: ix.name, keyPath: ix.keyPath, unique: ix.unique, multiEntry: ix.multiEntry })),
+        keys: await done(store.getAllKeys()),
+        values: await done(store.getAll()),
+      };
+    }));
+    source.close();
+    const request = to.open(info.name!, info.version);
+    request.onupgradeneeded = () => {
+      for (const st of stores) {
+        const created = request.result.createObjectStore(st.name, { keyPath: st.keyPath, autoIncrement: st.autoIncrement });
+        for (const ix of st.indexes) created.createIndex(ix.name, ix.keyPath, { unique: ix.unique, multiEntry: ix.multiEntry });
+      }
+    };
+    const target = await done(request);
+    const write = target.transaction(names, "readwrite");
+    for (const st of stores) {
+      const store = write.objectStore(st.name);
+      st.values.forEach((value, i) => (st.keyPath === null ? store.put(value, st.keys[i]) : store.put(value)));
+    }
+    await new Promise<void>((resolve, reject) => {
+      write.oncomplete = () => resolve();
+      write.onerror = () => reject(write.error);
+    });
+    target.close();
+  }
+  g.indexedDB = to;
+}
+
+/** Rows and JSON bytes per object store in every database of the current global IndexedDB factory. */
+async function indexedDbStorage(): Promise<Record<string, { rows: number; jsonBytes: number }>> {
+  const factory = (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB;
+  const out: Record<string, { rows: number; jsonBytes: number }> = {};
+  const done = <T>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  for (const info of await factory.databases()) {
+    const db = await done(factory.open(info.name!));
+    for (const name of Array.from({ length: db.objectStoreNames.length }, (_, i) => db.objectStoreNames.item(i)!)) {
+      const tx = db.transaction(name, "readonly");
+      const rows = (await done(tx.objectStore(name).getAll())) as unknown[];
+      out[`${info.name}/${name}`] = { rows: rows.length, jsonBytes: rows.reduce<number>((sum, row) => sum + JSON.stringify(row).length, 0) };
+    }
+    db.close();
+  }
+  return out;
+}
+
 function pickReplayFixtures(world: AnyPersistentWorldState, full: boolean): string[] {
   const record = world.completedSeasons.at(-1)!;
   const ids = record.completedMatches.map((m) => m.fixtureId);
@@ -444,11 +520,13 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
       let bytes: Uint8Array | null = null;
       let exportError: string | null = null;
       t = performance.now();
-      try {
-        bytes = await session.svc.exportCareer();
-      } catch (error) {
-        exportError = error instanceof Error ? error.message : String(error);
-        breaks.push(`EXPORT_FAILED:${exportError}`);
+      if ((options.profileMode ?? "fresh-import") === "fresh-import") {
+        try {
+          bytes = await session.svc.exportCareer();
+        } catch (error) {
+          exportError = error instanceof Error ? error.message : String(error);
+          breaks.push(`EXPORT_FAILED:${exportError}`);
+        }
       }
       const exportMs = performance.now() - t;
 
@@ -472,6 +550,12 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         // No export: keep the same profile, so the career goes on and the reload checks still run.
         expectedSaveId = session.svc.getSaveId()!;
         await session.svc.releaseWriter();
+        if (options.store === "indexeddb") {
+          // fake-indexeddb keeps every overwritten value in memory for the life of its factory (a test-double artefact,
+          // about 400 MB a season here). Copy the stored rows into a fresh factory, as copying a browser profile
+          // would, so the next season starts from exactly the same stored data without that garbage.
+          await copyIndexedDbProfile(options);
+        }
         reloadSource = session;
       }
 
@@ -545,6 +629,7 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         competition,
         lifecycle,
         memory: memorySnapshot(),
+        storage: options.store === "indexeddb" ? await indexedDbStorage() : null,
         invariantBreaks: breaks,
         softTargetMisses,
       };

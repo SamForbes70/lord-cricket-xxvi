@@ -30,6 +30,7 @@ const seasons = Number.parseInt(arg("seasons") ?? "20", 10);
 const store = (arg("store") ?? "memory") as SoakStore;
 const out = arg("out") ?? `test-results/soak/${seed}-${store}.json`;
 const teamIndex = Number.parseInt(arg("team") ?? "3", 10);
+const profileMode = arg("profile") === "same" ? "same-profile" : "fresh-import";
 const fullReplaySeasons = (arg("full-replay") ?? "").split(",").filter(Boolean).map(Number);
 
 let newIndexedDbFactory: (() => unknown) | undefined;
@@ -62,6 +63,7 @@ const result = await runLongCareerSoak({
   teamIndex,
   store,
   fullReplaySeasons,
+  profileMode,
   ...(newIndexedDbFactory ? { newIndexedDbFactory } : {}),
   onSeason: (row) => {
     partialRows.push(row);
@@ -83,6 +85,7 @@ const result = await runLongCareerSoak({
         arrayBuffersMiB: row.memory.arrayBuffersMiB,
         breaks: row.invariantBreaks,
         softMisses: row.softTargetMisses,
+        storageMB: row.storage ? Math.round(Object.values(row.storage).reduce((sum, v) => sum + v.jsonBytes, 0) / 1e5) / 10 : null,
       }),
     );
     // Guard for a shared machine: stop (recorded as aborted) before the process takes too much memory.
