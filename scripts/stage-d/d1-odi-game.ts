@@ -21,7 +21,9 @@
  * `applyODIFixtureResolution`, so scoring, rules, reducer and ledger are the engine's. `--model=research-identity`
  * runs that path with no components; it must reproduce `synthetic-alpha-01` exactly (checked by the unit test).
  *
- *   node --import tsx scripts/stage-d/d1-odi-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot] [--seeds=100]
+ * `--team-spread=<k>` (D1 stage 3, B3, exploratory): a fixed club strength offset in memory; see `withTeamSpread`.
+ *
+ *   node --import tsx scripts/stage-d/d1-odi-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot] [--seeds=100] [--team-spread=0]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { CALIBRATED_T20_03_MODEL_HASH, DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, MODEL_PACK_SHA256, ODI_FIELD_REGISTRY, suggestedEleven } from "@lcxxvi/data";
@@ -161,6 +163,32 @@ export function setupFor(c: { caseId: string; seed: string; teamIds: string[]; g
   return validateODIMatchSetup(request, bytes, manifest);
 }
 
+/**
+ * D1 stage 3, team spread (B3), exploratory only (D1_STAGE3_ODI_CALIBRATION.md A9): a fixed club strength offset added
+ * in memory to every ODI batting and bowling rating of each club's eleven, round(k x q) rating points, q the club's
+ * fixed normal quantile. The world file is not changed; the offset exists only inside this research harness, and only
+ * the research generator path reads it (a candidate model, not synthetic-alpha-01).
+ */
+export const CLUB_QUANTILES = [-1.5341, -0.8871, -0.4888, -0.1573, 0.1573, 0.4888, 0.8871, 1.5341] as const;
+/** team-01 to team-08 take quantiles 5, 2, 7, 4, 1, 8, 3, 6 (1-based), as registered. */
+export const CLUB_ORDER = [5, 2, 7, 4, 1, 8, 3, 6] as const;
+const SPREAD_SKILLS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation"] as const;
+export function clubOffset(teamId: string, k: number): number {
+  const index = Number(/^team-(\d+)$/.exec(teamId)?.[1] ?? NaN) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= CLUB_ORDER.length) throw new Error(`UNKNOWN_CLUB ${teamId}`);
+  return Math.round(k * CLUB_QUANTILES[CLUB_ORDER[index]! - 1]!);
+}
+export function withTeamSpread(setup: ReturnType<typeof setupFor>, k: number): ReturnType<typeof setupFor> {
+  if (k === 0) return setup;
+  const out = structuredClone(setup) as unknown as { teams: { teamId: string; xi: { skills: { ODI: Record<string, number> } }[] }[] };
+  for (const team of out.teams) {
+    const offset = clubOffset(team.teamId, k);
+    for (const player of team.xi) for (const skill of SPREAD_SKILLS)
+      player.skills.ODI[skill] = Math.max(10, Math.min(90, player.skills.ODI[skill]! + offset));
+  }
+  return out as unknown as ReturnType<typeof setupFor>;
+}
+
 /** Play one match to completion with the given driver and model. */
 export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice): ODISession {
   let s = createODISession(setup);
@@ -212,14 +240,16 @@ function main() {
   const repeats = Number(args[1] ?? 1), first = Number(args[2] ?? 0);
   const driver = (flag("driver") ?? "captain") as Driver;
   const seeds = Number(flag("seeds") ?? corpus.cases.length);
+  const spread = Number(flag("team-spread") ?? 0);
   if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !["captain", "autopilot"].includes(driver))
     throw new Error("usage: d1-odi-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot] [--seeds=100]");
   const model = modelChoice(flag("model") ?? "synthetic-alpha-01");
+  if (!Number.isFinite(spread) || (spread !== 0 && model.components === null)) throw new Error("--team-spread needs a research model");
   const started = Date.now();
   const records: OdiMatchRecord[] = [];
   for (let r = first; r < first + repeats; r += 1) {
     for (const c of corpus.cases.slice(0, seeds)) {
-      const s = playMatch(setupFor(c, r), driver, model);
+      const s = playMatch(withTeamSpread(setupFor(c, r), spread), driver, model);
       records.push(matchRecord(s, `${c.caseId}-r${r}`));
     }
     process.stderr.write(`repeat ${r} done, ${records.length} matches, ${((Date.now() - started) / 1000).toFixed(0)} s\n`);
@@ -230,6 +260,7 @@ function main() {
     driver: driver === "captain" ? "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides" : "odiFixtureAutopilotStep, both sides",
     corpus: "tests/fixtures/t20/seed_corpus.json on tests/fixtures/world/odi-valid-setup.json, suggested ODI elevens",
     repeats: [first, first + repeats - 1],
+    ...(spread !== 0 ? { teamSpread: { k: spread, note: "club strength offset in memory, D1_STAGE3_ODI_CALIBRATION.md A9" } } : {}),
     matches: records.length,
     records,
   }) + "\n");
