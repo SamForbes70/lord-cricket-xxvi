@@ -67,6 +67,8 @@ import { ART_WASH, groundArtBackground } from "./world/ground-art.js";
 import { PlayerPortrait } from "./world/PlayerPortrait.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
+import { MatchCanvas } from "./match/MatchCanvas.js";
+import { noteWorkerReply } from "./match/match-canvas-metrics.js";
 import { momentStingMode } from "./match/moment-sound.js";
 import { continuesFrom, momentBaseline, readMomentsPreference, settleMoment, writeMomentsPreference, type MomentBaseline, type MomentsPreference } from "./match/match-moments.js";
 import { batterStatusText } from "./match/dismissal-text.js";
@@ -778,6 +780,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     // A reply the page fails to process must not leave the match controls disabled with nothing said: the request has
     // been answered, so the page settles and says what went wrong (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md).
     w.onmessage = (e: MessageEvent<Response | AnalyticsProgress>) => {
+      // P1 item 1: when the reply arrived, for the match canvas's latency evidence (display only).
+      noteWorkerReply(performance.now(), e.timeStamp);
       try {
         onReply(e);
       } catch (thrown) {
@@ -2214,6 +2218,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               committedWindow={committedWindow}
               cancelSignal={cancelSignal}
               onApplyField={act}
+              ballView={<MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} />}
             />
           )}
           {briefingsPref === "shown" && view.tacticalAssistant && (
