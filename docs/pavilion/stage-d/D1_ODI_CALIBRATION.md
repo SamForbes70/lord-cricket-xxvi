@@ -4,7 +4,15 @@
 
 **Authority.** Owner directive, Priority 0 item 2 ("ODI first"): measure and close the gap between the game's one-day model and real men's ODI cricket.
 
-RESULTS_PLACEHOLDER
+Measured on branch `stage-d/odi-calibration-research`, based on `main` at `dba73c1`, 1 and 2 December 2026. Model `synthetic-alpha-01`; one-day captain `LC_ODI_TACTICAL_CAPTAIN_V2`.
+
+## Headline
+
+1. **The current one-day model is far from real men's ODIs.** With the tactical captain on both sides (2,000 matches), the first innings averages **163 runs against 266** real (-39%), the side is all out in **94%** of first innings against 32%, overs 41 to 50 go at **5.2 an over against 7.8**, dot balls are **60.6% against 50.3%**, and chases of 250 or more almost never succeed. Only **3 of 40** headline metrics are within ±5% of the train split (1 of 40 against the validation split). The fixture autopilot, which plays computer-run one-day tournament matches, is no better (149 runs, 2 of 40).
+2. **The candidate `calibrated-odi-01` (c3)** reuses the T20 calibrated components (skill V5 re-centred on ODI ratings, delivery V4, tactics V1) and fits nine one-day phase terms to the train split. With the captain on both sides (2,000 matches) it scores **235** first-innings runs (-12%), puts the overs 11 to 40 and 41 to 50 run rates and the dot rate within ±5%, and matches overall chase success: **6 of 41** within ±5% against the train split and **8 of 41** against the validation split. With the autopilot (1,000 matches) it is within ±5% on **12 of 41** (train) and **14 of 41** (validation), including both innings totals (266.7 and 225.0).
+3. **The biggest remaining gap is early wickets.** The candidate takes 3.4 wickets per 10 overs in overs 1 to 10 against 1.3 real. To reach the real powerplay dot rate it adds misses, and in this engine every miss, including a ball left alone, is a bowled or lbw chance. A pre-registered second fitting stage added a bowled and lbw term by phase; its proportional rule overshot in both directions and the choice rule kept c3 (section 5b). A bounded search on that one term is the obvious next step.
+4. **Some gaps are outside the delivery model and the candidate cannot close them:** extras (wides 2.7 against 7.3 an innings; the legality stage is synthetic-alpha-01's and no calibrated component touches it), the spread across teams (the fictional world's ratings and the suggested elevens are much more even than real full members), and dismissal kinds (too many bowled, too few caught).
+5. **Nothing is promoted.** Section 7 sets out what a runtime rollout would need, as a proposal for the owner.
 
 ## 1. Data, cohort and splits
 
@@ -103,3 +111,187 @@ Candidates c0 to c6 were run as stated (400 matches each, fitting seeds). The ch
 - **Candidates:** c7 to c10 at most, same seeds, objective and sample size.
 - **Choice:** the stage 1 rule over all candidates c0 to c10.
 
+
+## 5. Results
+
+### 5a. Every candidate (fitting seeds: corpus repeats 20 to 23, 400 matches, captain on both sides)
+
+Real train: first-innings runs 266.0, wickets 8.00, second-innings runs 233.6, wickets per 10 overs in overs 1 to 10 1.30, run rate in overs 11 to 40 and 41 to 50 5.14 and 7.80. Parameters in bp: miss and pad / aerial / catch-chance term / bowled and lbw term, each for overs 1 to 10, 11 to 40, 41 to 50. Full record: `fit/candidates.json`; packs `fit/c<n>-pack.json`; choice `fit/final-choice.json`.
+
+| Cand. | Miss and pad | Aerial | Catch term | Bowled, lbw term | 1st inns runs | 1st inns wkts | 2nd inns runs | Wkts / 10 overs, overs 1 to 10 | Run rate 11 to 40 / 41 to 50 | Fit J | Validation J | Eligible |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| c0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | none | 145.3 | 9.94 | 113.3 | 3.26 | 3.66 / 5.03 | 5,273 | 4,829 | no |
+| c1 | 11,600 / -14,200 / -28,000 | -10,300 / 6,100 / 2,700 | -2,300 / -1,900 / -1,650 | none | 248.1 | 7.81 | 193.9 | 4.20 | 5.12 / 8.94 | 2,563 | 2,606 | no |
+| c2 | 6,800 / -14,900 / -26,000 | -6,600 / 3,200 / 700 | -2,400 / 1,050 / 1,150 | none | 151.2 | 9.96 | 116.4 | 3.28 | 4.26 / 6.79 | 3,485 | 3,101 | no |
+| **c3** | **7,700 / -22,600 / -27,700** | **-7,900 / 3,600 / -100** | **-2,400 / -850 / -450** | none | 230.4 | 9.16 | 181.5 | 3.44 | 5.06 / 7.62 | 1,097 | **981** | **yes, chosen** |
+| c4 | 7,600 / -21,900 / -28,900 | -8,500 / 3,300 / -3,100 | -2,400 / -600 / -850 | none | 221.9 | 9.08 | 170.6 | 3.43 | 4.92 / 7.36 | 1,158 | 1,143 | yes |
+| c5 | 7,500 / -22,200 / -30,000 | -8,600 / 2,600 / -5,100 | -2,400 / -850 / -350 | none | 229.5 | 9.07 | 181.1 | 3.42 | 5.05 / 7.13 | 1,083 | 1,056 | yes |
+| c6 | 7,500 / -22,000 / -30,000 | -8,600 / -7,300 / -4,900 | -2,400 / -500 / -600 | none | 222.8 | 8.90 | 176.9 | 3.42 | 4.77 / 7.40 | 1,074 | 1,104 | yes |
+| c7 | 7,500 / -20,200 / -30,000 | -8,500 / 1,400 / -5,500 | c3's | -30,000 / 2,300 / -3,900 | 318.8 | 7.43 | 285.1 | 0.42 | 6.62 / 8.13 | **851** | 990 | yes |
+| c8 | 7,700 / -4,800 / -29,600 | -16,500 / -5,000 / -10,400 | c3's | 11,400 / 2,900 / -5,000 | 53.9 | 9.98 | 33.1 | 8.59 | 2.76 / 6.22 | 13,965 | 13,728 | no |
+| c9 | 7,600 / -14,300 / -30,000 | -8,900 / -500 / -6,900 | c3's | -30,000 / -16,300 / -6,700 | 324.4 | 6.71 | 300.0 | 0.42 | 6.57 / 8.52 | 1,054 | 1,273 | yes |
+| c10 | 7,600 / -10,700 / -29,900 | -9,000 / -1,500 / -7,900 | c3's | 11,200 / -6,500 / -7,300 | 81.5 | 9.87 | 45.7 | 8.31 | 3.24 / 6.57 | 11,941 | 11,777 | no |
+
+**c3 is chosen** by the pre-registered rule: eligible candidates have fit J at most 1.5 x 850.9 (c7); of c3, c4, c5, c6, c7 and c9, c3 has the smallest validation J (981.5, against 989.8 for c7). Its components SHA-256 is `a5df94e5743460d6d8088516e6146c2b97e351d57b04509d959b1121bd87ae17` (`fit/c3-pack.json`).
+
+### 5b. What the fit did, read plainly
+
+- **Stage 1** converged on the middle and death overs within three steps: from c3 on, the run rate and dot % in overs 11 to 40 and 41 to 50 sit within a few per cent of the train split. The diagonal rule for the catch term overshot once (c1 to c2: middle-overs wickets 0.72 to 2.53 per 10 overs), because a catch-chance change also changes how long batters last and so the whole innings.
+- **Overs 1 to 10 never converged on wickets.** The catch term sat at its lower bound from c2 on, and the remaining wickets came from misses: the bowled and lbw share of the candidate's wickets is 46%, against 27% real.
+- **Stage 2** showed that the new term can remove those wickets (c7: 0.42 per 10 overs at -30,000), but its proportional step in log space jumped between the two bounds (c7 -30,000, c8 +11,400, c9 -30,000, c10 +11,200), so no candidate landed near the real 1.30. [Inference] The answer lies between 0 and -30,000; a bisection or secant rule on that one term, with the others held at c3's values, would very likely bring overs 1 to 10 and the totals close. That is a new fit statement and is left for the owner (section 10).
+- The holdout was not read; the validation split was used only through validation J and the reported comparison.
+
+### 5c. Gap per metric, ±5% tolerance (measurement seeds: repeats 0 to 19)
+
+Captain on both sides: 2,000 matches each model. Autopilot: 1,000 matches each model (repeats 0 to 9). "**in**" marks a gap within ±5%. Real 95% intervals: match bootstrap of the train split, 200 replicates. All values: `d1-analysis.json`.
+
+| Metric | Real train (95%) | Real validation | synthetic, captain | c3, captain: vs train | c3, captain: vs validation | synthetic, autopilot | c3, autopilot: vs train |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| First-innings runs, mean | 266.0 (260.0 to 272.3) | 267.9 | 162.9 (-38.8%) | 235.1 (-11.6%) | -12.2% | 149.1 (-43.9%) | 266.7 (+0.3% **in**) |
+| Second-innings runs, mean | 233.6 (228.2 to 239.2) | 221.1 | 142.2 (-39.1%) | 187.5 (-19.7%) | -15.2% | 122.2 (-47.7%) | 225.0 (-3.7% **in**) |
+| First-innings runs, SD | 66.00 (61.80 to 70.60) | 78.85 | 49.95 (-24.3%) | 90.43 (+37.0%) | +14.7% | 50.89 (-22.9%) | 77.98 (+18.1%) |
+| First-innings runs, P10 | 178.8 (162.0 to 189.0) | 164.6 | 98.00 (-45.2%) | 111.0 (-37.9%) | -32.6% | 85.90 (-52.0%) | 160.0 (-10.5%) |
+| First-innings runs, P50 | 273.0 (268.0 to 279.0) | 273.0 | 161.0 (-41.0%) | 239.0 (-12.4%) | -12.4% | 146.0 (-46.5%) | 275.0 (+0.7% **in**) |
+| First-innings runs, P90 | 344.6 (337.0 to 355.0) | 365.2 | 231.0 (-33.0%) | 349.0 (+1.3% **in**) | -4.4% **in** | 220.0 (-36.2%) | 361.0 (+4.8% **in**) |
+| Run rate, overs 1 to 10 (1st inns) | 4.79 (4.70 to 4.90) | 5.21 | 4.72 (-1.5% **in**) | 4.08 (-14.8%) | -21.6% | 4.67 (-2.4% **in**) | 4.68 (-2.3% **in**) |
+| Run rate, overs 11 to 40 (1st) | 5.14 (5.05 to 5.23) | 5.40 | 4.12 (-19.9%) | 5.21 (+1.3% **in**) | -3.7% **in** | 4.16 (-19.0%) | 6.29 (+22.4%) |
+| Run rate, overs 41 to 50 (1st) | 7.80 (7.62 to 8.03) | 7.89 | 5.17 (-33.7%) | 7.57 (-2.9% **in**) | -4.1% **in** | 4.66 (-40.3%) | 5.78 (-25.9%) |
+| Run rate, overs 1 to 10 (2nd inns) | 5.19 (5.03 to 5.35) | 5.62 | 4.67 (-10.1%) | 3.92 (-24.4%) | -30.2% | 4.69 (-9.5%) | 4.72 (-8.9%) |
+| Run rate, overs 11 to 40 (2nd) | 5.37 (5.28 to 5.46) | 5.54 | 4.29 (-20.1%) | 5.53 (+3.0% **in**) | -0.1% **in** | 4.22 (-21.4%) | 6.29 (+17.1%) |
+| Run rate, overs 41 to 50 (2nd) | 6.91 (6.70 to 7.14) | 6.78 | 4.45 (-35.5%) | 5.86 (-15.1%) | -13.5% | 4.95 (-28.3%) | 5.49 (-20.6%) |
+| Wickets, first innings | 8.00 (7.83 to 8.16) | 8.57 | 9.89 (+23.5%) | 9.09 (+13.6%) | +6.1% | 9.87 (+23.2%) | 8.14 (+1.7% **in**) |
+| Wickets, second innings | 6.67 (6.35 to 6.93) | 6.82 | 6.70 (+0.6% **in**) | 7.06 (+5.9%) | +3.5% **in** | 7.53 (+13.0%) | 6.84 (+2.6% **in**) |
+| Share of 1st-inns wickets, overs 1 to 10 | 0.163 (0.151 to 0.173) | 0.181 | 0.240 (+47.7%) | 0.373 (+129.4%) | +106.8% | 0.246 (+51.2%) | 0.334 (+105.5%) |
+| Share, overs 11 to 40 | 0.468 (0.451 to 0.486) | 0.490 | 0.644 (+37.5%) | 0.374 (-20.0%) | -23.5% | 0.681 (+45.5%) | 0.469 (+0.2% **in**) |
+| Share, overs 41 to 50 | 0.369 (0.349 to 0.388) | 0.330 | 0.116 (-68.5%) | 0.252 (-31.7%) | -23.5% | 0.073 (-80.3%) | 0.196 (-46.8%) |
+| 1st wicket falls, over | 7.96 (7.21 to 8.69) | 6.58 | 4.34 (-45.4%) | 3.15 (-60.5%) | -52.2% | 4.19 (-47.4%) | 3.86 (-51.6%) |
+| 3rd wicket, over | 23.58 (22.61 to 24.60) | 21.43 | 12.48 (-47.1%) | 11.53 (-51.1%) | -46.2% | 12.27 (-48.0%) | 14.59 (-38.1%) |
+| 5th wicket, over | 35.67 (34.77 to 36.52) | 33.80 | 19.84 (-44.4%) | 21.36 (-40.1%) | -36.8% | 19.69 (-44.8%) | 25.13 (-29.5%) |
+| 7th wicket, over | 41.85 (41.08 to 42.77) | 39.84 | 28.10 (-32.9%) | 33.50 (-19.9%) | -15.9% | 26.06 (-37.7%) | 32.85 (-21.5%) |
+| Dot % | 50.27 (49.58 to 50.79) | 51.20 | 60.56 (+20.5%) | 50.24 (-0.1% **in**) | -1.9% **in** | 63.70 (+26.7%) | 48.50 (-3.5% **in**) |
+| Four % | 7.99 (7.82 to 8.15) | 8.59 | 5.61 (-29.8%) | 6.40 (-19.9%) | -25.5% | 5.93 (-25.7%) | 8.47 (+6.0%) |
+| Six % | 1.67 (1.58 to 1.76) | 2.28 | 1.59 (-4.4% **in**) | 1.86 (+11.8%) | -18.3% | 1.95 (+17.0%) | 2.14 (+28.5%) |
+| Boundary % | 9.66 (9.42 to 9.87) | 10.87 | 7.20 (-25.4%) | 8.27 (-14.4%) | -24.0% | 7.88 (-18.4%) | 10.61 (+9.9%) |
+| Extras per innings | 12.09 (11.68 to 12.43) | 11.88 | 5.03 (-58.4%) | 5.06 (-58.2%) | -57.4% | 4.71 (-61.1%) | 5.21 (-56.9%) |
+| Wides per innings | 7.33 (7.05 to 7.59) | 7.47 | 2.26 (-69.2%) | 2.66 (-63.6%) | -64.4% | 2.09 (-71.5%) | 2.78 (-62.1%) |
+| No-balls per innings | 0.57 (0.51 to 0.65) | 0.68 | 0.91 (+59.4%) | 1.10 (+92.5%) | +61.3% | 0.80 (+40.9%) | 1.13 (+98.0%) |
+| Byes per innings | 0.81 (0.74 to 0.92) | 0.86 | 1.09 (+33.9%) | 0.92 (+12.8%) | +6.4% | 1.14 (+40.4%) | 0.89 (+10.0%) |
+| Leg-byes per innings | 3.38 (3.21 to 3.56) | 2.86 | 0.77 (-77.1%) | 0.38 (-88.7%) | -86.7% | 0.67 (-80.0%) | 0.41 (-87.8%) |
+| All out, first innings | 0.325 (0.281 to 0.369) | 0.504 | 0.939 (+189.1%) | 0.618 (+90.3%) | +22.7% | 0.943 (+190.4%) | 0.444 (+36.7%) |
+| All out, second innings | 0.356 (0.311 to 0.398) | 0.418 | 0.380 (+6.6%) | 0.416 (+16.9%) | -0.4% **in** | 0.489 (+37.2%) | 0.317 (-11.1%) |
+| Chase success, all | 0.522 (0.476 to 0.574) | 0.520 | 0.616 (+18.1%) | 0.524 (+0.5% **in**) | +0.7% **in** | 0.510 (-2.1% **in**) | 0.514 (-1.5% **in**) |
+| Chase success, target under 200 | 0.947 (0.887 to 0.988) | 1.000 | 0.756 (-20.2%) | 0.850 (-10.3%) | -15.0% | 0.594 (-37.2%) | 0.920 (-2.8% **in**) |
+| Target 200 to 249 | 0.750 (0.655 to 0.839) | 0.771 | 0.238 (-68.2%) | 0.586 (-21.8%) | -23.9% | 0.123 (-83.6%) | 0.670 (-10.7%) |
+| Target 250 to 299 | 0.457 (0.375 to 0.535) | 0.485 | 0.053 (-88.3%) | 0.384 (-15.8%) | -20.7% | 0.032 (-92.9%) | 0.530 (+16.0%) |
+| Target 300 to 349 | 0.295 (0.217 to 0.374) | 0.320 | 0.000 (-100.0%) | 0.195 (-34.0%) | -39.1% | 0.000 (-100.0%) | 0.288 (-2.6% **in**) |
+| Target 350 and over | 0.119 (0.027 to 0.222) | 0.000 | n/a (n/a) | 0.129 (+8.7%) | n/a | n/a (n/a) | 0.086 (-27.5%) |
+| Team spread: 1st-inns runs scored (true SD) | 25.57 (20.47 to 32.99) | 20.10 | 0.00 (-100.0%) | 8.44 (-67.0%) | -58.0% | 0.00 (-100.0%) | 9.70 (-62.1%) |
+| Team spread: runs conceded (true SD) | 0.00 (0.00 to 17.75) | 21.13 | 1.56 (n/a) | 30.40 (n/a) | +43.9% | 5.47 (n/a) | 24.64 (n/a) |
+| Team spread: win share (true SD) | 0.161 (0.139 to 0.209) | 0.102 | 0.014 (-91.6%) | 0.087 (-46.1%) | -15.0% | 0.000 (-100.0%) | 0.099 (-38.5%) |
+
+| Within ±5% (of 40 or 41 measurable) | | | 3 | 6 | 8 | 2 | 12 |
+
+### 5d. First-innings ball mix by phase (captain on both sides)
+
+| | Dot %, overs 1-10 / 11-40 / 41-50 | Four % | Six % | Wickets per 10 overs |
+| --- | --- | --- | --- | --- |
+| Real train | 65.2 / 48.9 / 33.7 | 10.2 / 6.5 / 9.3 | 0.81 / 1.27 / 4.15 | 1.30 / 1.27 / 3.45 |
+| synthetic-alpha-01 | 61.8 / 62.1 / 65.7 | 7.0 / 5.0 / 6.1 | 2.12 / 1.42 / 4.98 | 2.38 / 2.51 / 5.32 |
+| calibrated-odi-01 (c3) | 65.0 / 47.3 / 39.0 | 7.8 / 5.6 / 8.4 | 0.75 / 1.67 / 5.36 | 3.40 / 1.20 / 3.71 |
+
+Dismissal kinds, both innings (real train; synthetic; c3): caught 63.4%, 78.8%, 46.9%; bowled 17.4%, 14.3%, 31.7%; lbw 10.1%, 3.8%, 14.1%; run out 6.6%, 2.0%, 6.3%; stumped 2.4%, 0.03%, 0.7%. Singles: 33.2%, 25.5%, 35.0% of legal balls.
+
+## 6. What lands within ±5%, what does not, and why
+
+**Within ±5% for c3 with the captain** (train; validation adds the two marked):
+- run rate in overs 11 to 40 (first and second innings) and overs 41 to 50 (first innings);
+- dot %;
+- P90 of first-innings totals;
+- overall chase success (52.4% against 52.2%);
+- validation only: second-innings wickets and second-innings all-out rate.
+
+**With the autopilot** c3 also lands both innings totals, the P50 of first-innings totals, both innings' wickets, the middle-overs share of wickets, and chase success under 200 and from 300 to 349. The autopilot holds aggression at 2 all innings, so its middle overs run too fast (6.3 an over) and its death overs too slow (5.8): the totals match for the wrong reason, and the captain's figures are the better test of the phase shape.
+
+**Not within ±5%, and why:**
+
+| Gap (c3, captain) | Why | What would close it |
+| --- | --- | --- |
+| Wickets in overs 1 to 10 (3.4 against 1.3 per 10 overs), so early fall of wickets, first-innings all-out rate (62% against 32%), first-innings total (-12%), second-innings total (-20%), the P10 and SD of totals | Misses carry the bowled and lbw risk; the engine has no "leave" (every ball is an attempted stroke), so the dots the powerplay needs cost wickets. The candidate's run rate in overs 1 to 10 is also low (4.1 against 4.8) because the misses replace scoring shots | A bounded fit of the bowled and lbw term for overs 1 to 10 (section 5b); in the longer run, a leave branch in a new generator version |
+| Second-innings run rate in overs 1 to 10 and 41 to 50 | The captain's chase policy: in a chase its aggression follows the required rate, which with early collapses is often either very low or very high | A one-day captain review together with the model, as C3 to C7 did for T20 |
+| Four % (-20%), boundary % (-14%), six % (+12%) | Only the six rate was fitted. Fours come mostly from ground shots, whose run values are the T20 pack's; ODI ground shots go to the boundary less often in the death overs and more in the powerplay than T20's | One-day run values (ground and aerial) by phase, a further fitted term |
+| Extras: wides 2.7 against 7.3, leg-byes 0.4 against 3.4, no-balls 1.1 against 0.6 per innings | The legality stage and the run values after a miss or pad are synthetic-alpha-01's; no calibrated component (T20 or one-day) touches them. Real ODI wides are called more strictly than T20 wides on the leg side | A one-day legality component (wides, no-balls) and miss or pad run values |
+| Spread across teams: true SD of first-innings runs 8.4 against 25.6; of win share 0.087 against 0.161 | The fictional world's eight clubs and their suggested elevens are much more even than real full members, who include Zimbabwe and Ireland alongside India and Australia. Under synthetic-alpha-01 the spread is nil (0.0 and 0.014); the T20 skill terms restore part of it | The owner's choice of target (C1 question 1 for T20): a fictional league may want less spread than real internationals |
+| Chase success by target band (200 to 349: -16% to -34%) | Follows from the low totals and early collapses; band sample sizes are also small (real train 42 to 150 chases per band, so intervals of about ±8 to ±15 points) | Follows the wicket fix |
+| Dismissal kinds (caught 47% against 63%) | Same cause as the early wickets: too many bowled and lbw | Follows the wicket fix |
+
+**Reading the ±5% band.** For several metrics the real sampling interval is wider than the band itself: chase bands, the six rate, team spread, P10 and P90. A game value outside ±5% can still lie inside the real interval, and the band should be read with the interval in section 5c. Real one-day scoring also rose from the train to the validation period (first-innings SD 66 to 79, six % 1.67 to 2.28, overs 1 to 10 run rate 4.79 to 5.21), so a model fitted to 2015 to 2022 is slightly behind current play.
+
+## 7. Proposal for the owner: what a runtime rollout would require
+
+This is a proposal only; nothing in it is built.
+
+1. **A finished model first.** c3 is not ready: overs 1 to 10 wickets and the totals miss. A further pre-registered fit (the bowled and lbw term by bisection, then one-day run values and a one-day legality component), the same skill-differentiation gates C1 to C3 ran for T20 (on one-day ratings), a tactical validation rerun with the one-day captain, and one read of the untouched ODI holdout (2025-01-01 onward, 126 matches) at the owner's instruction.
+2. **A new model version.** Pack modules in `packages/data` (`calibrated-odi-01` skill, delivery and tactics components, or shared T20 components where unchanged), with pinned SHA-256 values and a model hash over the components, registered in `MODEL_REGISTRY` with `gameplay: false` until approved. The generator's phase-keyed terms would read one-day phase keys (today they apply only when the phase starts with `T20_`), which is a change to `generator.ts` that must leave every existing model's draws byte for byte (the C2 to C7 pattern: new branches only behind a pack that carries the keys).
+3. **A versioned one-day set-up.** `odi-match.ts` hard-codes `synthetic-alpha-01` in its generator request and has no variation rating. A new `LC_ODI_SETUP_V2` (as `LC_T20_SETUP_V2` did for T20) naming the model and hash, with `validateODIMatchSetup` accepting V1 (unchanged, synthetic-alpha-01) and V2 (a registered gameplay model), and the engine reading the model from the set-up.
+4. **Which modes.** In the T20 rollout order: new standalone one-day exhibitions first (quick match, custom one-day, imported-roster one-day), then new one-day tournaments, tours and auctions (`LC_TOURNAMENT_RUN_V2` already names a model), then one-day rain exhibitions (`LC_EXTRA_RULES_RECORD_V2` already names a model). Careers are T20 only and are not affected.
+5. **Compatibility for saved one-day matches.** Every existing one-day save, export, tournament run and rain match stays V1 on `synthetic-alpha-01` for ever and replays byte for byte; a match never changes model. Exports of a calibrated one-day match need a new archive version (as `LC_ARCHIVE_V6_GAMEPLAY_MODEL` for T20) that an older build refuses. Fixtures written by `main` before the change (part-way one-day matches, tournaments and rain matches) must continue and re-export identically.
+6. **Tests.** Registry and pack-hash tests; generator tests that every existing model's vectors are unchanged (`generator:check`, `probability:check`, `vectors:check`); V1 and V2 set-up and rehydration tests; replay and determinism of a calibrated one-day match; save, export and import round trips for both versions; the frozen one-day fixtures (`fixtures:engine`, `npm run odi:rules`); projections (likely total, win chance) measured on the new model before its matches show them, as C8 did for T20; browser runs of a one-day exhibition on hosted CI.
+
+## 8. Reproduce
+
+On this branch, from the repository root, Node 22 and Python 3 (no packages needed):
+
+```bash
+python3 -I scripts/stage-d/d1-acquire.py --out /home/user/lcx-data/d1/odis_json.zip --manifest /home/user/lcx-data/d1/acquisition.json
+python3 -I scripts/stage-d/d1-real-extract.py --archive /home/user/lcx-data/d1/odis_json.zip --manifest /home/user/lcx-data/d1/acquisition.json \
+  --splits docs/pavilion/stage-d/d1-splits.json --out-dir /home/user/lcx-data/d1
+# baseline and candidate, 2,000 matches each (10,000: change 2000 to 10000)
+bash scripts/stage-d/d1-run-game.sh /home/user/lcx-data/d1/game/base-captain 2000 0
+bash scripts/stage-d/d1-run-game.sh /home/user/lcx-data/d1/game/c3-captain 2000 0 --model=docs/pavilion/stage-d/fit/c3-pack.json
+bash scripts/stage-d/d1-run-game.sh /home/user/lcx-data/d1/game/base-autopilot 1000 0 --driver=autopilot
+bash scripts/stage-d/d1-run-game.sh /home/user/lcx-data/d1/game/c3-autopilot 1000 0 --model=docs/pavilion/stage-d/fit/c3-pack.json --driver=autopilot
+# fitting: one candidate (n = 1 to 6 stage 1; add --stage=2 and the section 4c history for 7 to 10)
+node --import tsx scripts/stage-d/d1-fit.ts step /home/user/lcx-data/d1/real-train.json docs/pavilion/stage-d/fit/c<n>-params.json <params>:<records>...
+node --import tsx scripts/stage-d/d1-candidate.ts docs/pavilion/stage-d/fit/c<n>-params.json docs/pavilion/stage-d/fit/c<n>-pack.json
+bash scripts/stage-d/d1-run-game.sh /home/user/lcx-data/d1/fit/c<n> 400 20 --model=docs/pavilion/stage-d/fit/c<n>-pack.json
+node --import tsx scripts/stage-d/d1-fit.ts choose /home/user/lcx-data/d1/real-train.json /home/user/lcx-data/d1/real-validation.json <params>:<records>...
+# analysis
+node --import tsx scripts/stage-d/d1-analyse.ts --real-train /home/user/lcx-data/d1/real-train.json --real-validation /home/user/lcx-data/d1/real-validation.json \
+  --game synthetic-alpha-01/captain=<base-captain records> --game calibrated-odi-01-c3/captain=<c3-captain records> \
+  --game synthetic-alpha-01/autopilot=<base-autopilot records> --game calibrated-odi-01-c3/autopilot=<c3-autopilot records> --bootstrap=200 --out docs/pavilion/stage-d/d1-analysis.json
+```
+
+Every step is deterministic given the archive. Game record files and real record files stay outside the repository.
+
+**Files in this repository:**
+- `d1-splits.json`: match ids and dates per split, cohort rule, exclusion counts, archive and licence SHA-256;
+- `d1-analysis.json`: every metric for both real splits (with bootstrap intervals) and the four game runs, and the gap rows;
+- `fit/c<n>-params.json`, `fit/c<n>-pack.json`: every candidate's parameters and full components (research data, `registered: false`);
+- `fit/candidates.json`, `fit/stage1-choice.json`, `fit/final-choice.json`: objective terms and the choice.
+
+**Attribution.** Contains information from Cricsheet (https://cricsheet.org/), made available under the Open Data Commons Attribution License (ODC-By) 1.0, https://cricsheet.org/licensing/. Only derived aggregates and match identifiers are in this repository; no raw Cricsheet file is committed.
+
+## 9. Verification
+
+Linux container, Node 22, Python 3.13, `NODE_OPTIONS=--max-old-space-size=4096`. Code revision: commit `028eb79` plus this commit's test fix (one wrong expected value in `stage-d-odi-metrics.test.ts`, corrected to 1.5 extras per innings) and documents; no source file used by the commands below changed between the runs and the commit.
+
+| Command | Result |
+| --- | --- |
+| `npx tsc -b` (first, on `dba73c1`, and again on `028eb79`) | PASS (exit 0) |
+| `npm run typecheck` (includes `scripts/**` and `tests/**`) | PASS (exit 0) |
+| `npm run lint` | PASS (exit 0) |
+| `npx vitest run --maxWorkers=2 tests/unit/stage-d-odi-metrics.test.ts tests/unit/stage-d-odi-research-generator.test.ts tests/unit/odi-match.test.ts tests/unit/generator.test.ts tests/unit/stage-c-calibrated-model.test.ts` | First run FAIL (exit 1): my own test expected 2 extras per innings where the fabricated match has 1.5 (a test error, not a code error). After the fix: PASS (exit 0; 5 files, 60 tests) |
+| `python3 -m unittest discover -s tests -p test_d1_real_extract.py` | PASS (4 tests) |
+| `npx vitest run --maxWorkers=2` (whole unit suite, fresh worktree, two other agents loading the machine) | FAIL (exit 1): 172 of 175 files, 1,463 of 1,468 tests passed. The 5 failures: two timeouts and one follow-on error in `player-lifecycle-stage3.test.ts` and `rollout-careers-v7.test.ts`, and the two `windows-launcher.test.ts` tests that need a built web app |
+| `npx vitest run --maxWorkers=2 tests/unit/player-lifecycle-stage3.test.ts tests/unit/rollout-careers-v7.test.ts` | PASS (exit 0; 14 tests) on a quieter machine |
+| `npx vite build --config apps/web/vite.config.ts`, then `npx vitest run --maxWorkers=2 tests/unit/windows-launcher.test.ts` | PASS (both exit 0; 4 tests) |
+| Harness identity: `research-identity` against `synthetic-alpha-01`, 10 matches, and the unit test above | PASS: identical records and deliveries |
+| `git diff dba73c1 --name-only` outside `docs/pavilion/stage-d/`, `scripts/stage-d/`, `tests/unit/stage-d-*`, `tests/fixtures/stage-d/`, `tests/test_d1_real_extract.py` | none: no game, engine, generator, pack, registry, schema, fixture or persisted-format file changed |
+| `npm run verify:09:core`, schema, vector and fixture checks, browser suites | NOT RUN: no file they cover changed |
+
+## 10. Questions for the owner
+
+1. **Cohort.** Full-member men's ODIs from 5 July 2015, as for T20. Is that the reference, or should the one-day target follow the T20 decision to aim batting at the upper end of the real range?
+2. **Next fit.** May a stage 3 fit the overs 1 to 10 bowled and lbw term by bisection (c3 otherwise unchanged), followed by one-day run values and a one-day legality component for extras?
+3. **Team spread.** Should the one-day spread across the fictional clubs aim at real full-member spread, or stay narrower by design?
+4. **Holdout.** The 2025 to 2026 ODI holdout (126 matches) is untouched. It should be read once, for the final candidate, at your instruction.

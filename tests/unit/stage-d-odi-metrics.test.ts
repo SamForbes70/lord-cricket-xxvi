@@ -72,7 +72,7 @@ describe("Stage D D1 one-day metrics", () => {
     // Ball mix over both innings: 310 legal balls, 99 + 10 dots.
     expect(m["all.dotPct"]).toBeCloseTo((100 * 109) / 310, 10);
     expect(m["all.fourPct"]).toBeCloseTo((100 * 50) / 310, 10);
-    expect(m["all.extras.perInnings"]).toBe(2);
+    expect(m["all.extras.perInnings"]).toBe(1.5); // a wide, a no-ball and a bye over two innings
     expect(m["dismissal.bowled.share"]).toBeCloseTo(11 / 14, 10);
     expect(m["chase.success"]).toBe(0);
     expect(m["chase.350plus.matches"]).toBe(1);

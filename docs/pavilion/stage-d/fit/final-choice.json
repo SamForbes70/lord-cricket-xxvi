@@ -1,0 +1,423 @@
+{
+ "rule": "eligible: fit J at most 1.5 x the smallest; chosen: smallest validation J (ties: smaller fit J)",
+ "smallestFitJ": 850.893,
+ "candidates": [
+  {
+   "candidate": "c0",
+   "fitJ": 5273.315,
+   "validationJ": 4829.243,
+   "params": {
+    "candidate": "c0",
+    "note": "calibrated-t20-03's components on one-day phases with no one-day phase terms: the T20 phase intercepts and catch terms do not apply to ODI phases; the C7 top-aggression term is carried over by phase analogy (powerplay 2,300).",
+    "missPad": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "c1",
+   "fitJ": 2563.205,
+   "validationJ": 2606.031,
+   "params": {
+    "candidate": "c1",
+    "note": "c0 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 11600,
+     "MIDDLE": -14200,
+     "LATE": -28000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -10300,
+     "MIDDLE": 6100,
+     "LATE": 2700
+    },
+    "catchPhase": {
+     "EARLY": -2300,
+     "MIDDLE": -1900,
+     "LATE": -1650
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "c2",
+   "fitJ": 3484.733,
+   "validationJ": 3100.915,
+   "params": {
+    "candidate": "c2",
+    "note": "c1 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 6800,
+     "MIDDLE": -14900,
+     "LATE": -26000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -6600,
+     "MIDDLE": 3200,
+     "LATE": 700
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": 1050,
+     "LATE": 1150
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "c3",
+   "fitJ": 1096.926,
+   "validationJ": 981.452,
+   "params": {
+    "candidate": "c3",
+    "note": "c2 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7700,
+     "MIDDLE": -22600,
+     "LATE": -27700
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -7900,
+     "MIDDLE": 3600,
+     "LATE": -100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c4",
+   "fitJ": 1158.182,
+   "validationJ": 1143.336,
+   "params": {
+    "candidate": "c4",
+    "note": "c3 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -21900,
+     "LATE": -28900
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8500,
+     "MIDDLE": 3300,
+     "LATE": -3100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -600,
+     "LATE": -850
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c5",
+   "fitJ": 1083.032,
+   "validationJ": 1055.598,
+   "params": {
+    "candidate": "c5",
+    "note": "c4 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -22200,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8600,
+     "MIDDLE": 2600,
+     "LATE": -5100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -350
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c6",
+   "fitJ": 1073.69,
+   "validationJ": 1103.759,
+   "params": {
+    "candidate": "c6",
+    "note": "c5 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -22000,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8600,
+     "MIDDLE": -7300,
+     "LATE": -4900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -500,
+     "LATE": -600
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c7",
+   "fitJ": 850.893,
+   "validationJ": 989.77,
+   "params": {
+    "candidate": "c7",
+    "note": "c3 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -20200,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8500,
+     "MIDDLE": 1400,
+     "LATE": -5500
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": -30000,
+     "MIDDLE": 2300,
+     "LATE": -3900
+    }
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c8",
+   "fitJ": 13965.192,
+   "validationJ": 13728.021,
+   "params": {
+    "candidate": "c8",
+    "note": "c7 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7700,
+     "MIDDLE": -4800,
+     "LATE": -29600
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -16500,
+     "MIDDLE": -5000,
+     "LATE": -10400
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": 11400,
+     "MIDDLE": 2900,
+     "LATE": -5000
+    }
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "c9",
+   "fitJ": 1054.352,
+   "validationJ": 1273.169,
+   "params": {
+    "candidate": "c9",
+    "note": "c8 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -14300,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8900,
+     "MIDDLE": -500,
+     "LATE": -6900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": -30000,
+     "MIDDLE": -16300,
+     "LATE": -6700
+    }
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "c10",
+   "fitJ": 11941.178,
+   "validationJ": 11777.056,
+   "params": {
+    "candidate": "c10",
+    "note": "c9 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -10700,
+     "LATE": -29900
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -9000,
+     "MIDDLE": -1500,
+     "LATE": -7900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": 11200,
+     "MIDDLE": -6500,
+     "LATE": -7300
+    }
+   },
+   "eligible": false
+  }
+ ],
+ "chosen": "c3"
+}
