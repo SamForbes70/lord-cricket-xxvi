@@ -22,7 +22,8 @@
  *  - hitWicket: the HIT_WICKET intercept (one value, all phases);
  *  - dismissalPhase (stages 2 and 3a): added to the bowled and lbw intercepts after a miss or pad (tied);
  *  - runsGround4, runsGround1 (stage 3b): added to the "4" and "1" run categories of a ground shot;
- *  - legality (stage 3c): the one-day legality component, added to the WIDE and NO_BALL categories.
+ *  - legality (stage 3c): the one-day legality component, added to the WIDE and NO_BALL categories;
+ *  - missRuns (stage 4a): added to the "1" and "4" run categories after a MISS (byes) or a PAD (leg-byes).
  *
  *   node --import tsx scripts/stage-d/d1-candidate.ts <params.json> <out-pack.json>
  */
@@ -49,6 +50,8 @@ export type CandidateParams = {
   runsGround1?: PhaseValues;
   /** Stage 3c: the one-day legality component, added to the WIDE and NO_BALL categories in every phase. Absent: no term. */
   legality?: { WIDE: number; NO_BALL: number };
+  /** Stage 4a: added to the "1" and "4" run categories after a MISS (byes) or PAD (leg-byes), all phases. Absent: no term. */
+  missRuns?: { MISS: number; PAD: number };
 };
 /** ODI rating means of the world pack (fictional-eight-01), by C2's rule; see the file comment. */
 export const ODI_CENTRES = { TIMING: 61, POWER: 60, DEFENCE: 59, ROTATION: 59, CONTROL: 61, MOVEMENT: 60, VARIATION: 59 } as const;
@@ -82,6 +85,7 @@ export function buildCandidate(params: CandidateParams): { modelId: string; cand
     ...(params.dismissalPhase ? { dismissalPhaseBp: dismissal } : {}),
     ...(params.runsGround4 || params.runsGround1 ? { runsPhaseBp: runsPhase } : {}),
     ...(params.legality ? { legalityBp: { WIDE: params.legality.WIDE, NO_BALL: params.legality.NO_BALL } } : {}),
+    ...(params.missRuns ? { missRunsBp: { MISS: params.missRuns.MISS, PAD: params.missRuns.PAD } } : {}),
   };
   return {
     modelId: "calibrated-odi-01",
