@@ -51,7 +51,8 @@ IndexedDB saves need no version either: `commit` has always enforced the stored 
 ## Consequences
 
 - A career exports and imports until its stored archives reach 128 MB, about 38 seasons by the design's measurement, instead of 8.
-- Export and import compress every archive once more than before (measured in the soak addendum).
+- Export and import compress every archive once more than before, about 47 ms per raw MB measured in a loaded container; not visible above the load in the soak re-run.
+- Export still holds every archive in memory at once. The soak re-run's Node process (with fake-indexeddb) ran out of a 4 GiB heap in season 16; streaming export and import is a possible follow-up, not part of this decision.
 - An older build refuses a long export made by this build (owner-accepted, A1).
 - A failed archive read shows `LC_CAREER_ARCHIVE_LIST_UNAVAILABLE` on the career screens instead of empty statistics.
 
@@ -59,4 +60,4 @@ IndexedDB saves need no version either: `commit` has always enforced the stored 
 
 - `tests/unit/archive-limit-stored-bytes.test.ts`: the ceiling at exactly 128,000,000 and one byte over; stored rows of both scopes at the boundary, counting UTF-8 bytes; 130 synthetic archives of 1,000,000 raw bytes each (130 MB raw) that store in under 128 MB pass, while counting them raw fails; a real career's archives report a stored size equal to the payloads `commit` stores, which decompress back to the canonical JSON; a failed archive-list read throws `CareerArchiveListError` from both the list and the digests, is reported by the service and cleared by the next good read; the V5 and V6 career exports in `tests/fixtures/rollout-careers` still read.
 - `tests/unit/archive-limit-stored-bytes-export.test.ts`: with the ceiling lowered for that file to a short career's stored size (below its raw size), the career exports, imports into a fresh profile with an identical world state and exports again; one stored byte lower, export, the V8 reader and import all refuse with the size code.
-- The long-career soak, re-run on this branch: [LONG_CAREER_SOAK_ADDENDUM_2026-12-02.md](../verification-stage16/LONG_CAREER_SOAK_ADDENDUM_2026-12-02.md).
+- The long-career soak, re-run on this branch (revision `e24a17b`): export and import identical every season from 1 to 15, where seasons 9 to 15 were refused before; the process then ran out of memory in season 16 ([addendum](../verification-stage16/LONG_CAREER_SOAK_ADDENDUM_2026-12-02.md)).
