@@ -37,7 +37,7 @@ Done: the release is published (19 November); #44, #46 and #47 are closed as sup
 
 **Creative production (Directive 05):** [creative production report](pavilion/creative/CREATIVE_PRODUCTION_REPORT.md), an AI self-score of 58 of 100 against a target of 85, not acceptance; human testing outstanding.
 
-**Biggest risk:** nobody has played this build on the owner's PC. Every measurement is from hosted CI and Linux containers; the Stage 16 playtest, memory budget, screen-reader walkthrough and long-career soak were not run. A short playtest of the release is the most useful next step.
+**Biggest risk:** nobody has played this build on the owner's PC. Every measurement is from hosted CI and Linux containers; the Stage 16 playtest, memory budget and screen-reader walkthrough were not run. An agent ran the long-career soak in a Linux container on 2 December 2026: it failed, because from season 9 a career cannot be exported ([report](verification-stage16/LONG_CAREER_SOAK.md)). A short playtest of the release is the most useful next step.
 
 ### Stabilisation history (16 November 2026, kept as written)
 

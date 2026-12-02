@@ -14,6 +14,7 @@
     "tests/unit/field-presentation-stage6.test.ts": 8,
     "tests/unit/fixture-policy-v2.test.ts": 8,
     "tests/unit/historical-stats-stage9.test.ts": 74,
+    "tests/unit/long-career-soak.test.ts": 206,
     "tests/unit/m7b-opponent.test.ts": 3,
     "tests/unit/managed-binding.test.ts": 5,
     "tests/unit/odi-match.test.ts": 3,
