@@ -30,21 +30,41 @@ async function reachReady(page: Page) {
   await expect(page.locator("#decision")).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
 }
 
-/** Finishes overs until the audio caption reports a boundary, picking batters and bowlers as asked. */
+/**
+ * Bowls ball by ball ("Next delivery"), picking batters and bowlers as asked, until the audio caption reports a boundary.
+ *
+ * An exhibition draws a fresh random seed for every match (match.worker.ts `privateSeed`), so the toss, the batting side
+ * and every ball differ from run to run. The caption shows one cue per reply: after a multi-ball "Finish over" it is the
+ * over's highest-priority cue, and a wicket (92), a milestone (82 or 88) or an innings change (75) outranks a four (80)
+ * (packages/projections/src/audio-cues.ts). Finishing overs could therefore pass a boundary without ever showing it, and
+ * a seed with many wickets used up the old 40-step budget before any over's top cue was a four or a six. One ball per
+ * reply shows that ball's own cue, so the first boundary that is not also a wicket, milestone or last ball of an over
+ * is seen, and the loop runs to the end of the match if it has to.
+ */
 async function playToBoundaryCaption(page: Page) {
   const caption = page.getByTestId("audio-caption-banner");
-  for (let guard = 0; guard < 40; guard++) {
+  const decision = page.locator("#decision");
+  for (let guard = 0; guard < 500; guard++) {
     if (/FOUR!|SIX!/.test((await caption.textContent()) ?? "")) return;
-    const phase = await page.locator("#decision").getAttribute("data-phase");
+    const phase = await decision.getAttribute("data-phase");
     if (phase === "COMPLETE") break;
     if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") {
-      await page.locator("#decision button[data-candidate]:not([disabled])").first().click();
+      await decision.locator("button[data-candidate]:not([disabled])").first().click();
     } else {
-      await page.getByRole("button", { name: "Finish over", exact: true }).click();
+      await page.getByRole("button", { name: "Next delivery", exact: true }).click();
     }
     await settle(page);
   }
   await expect(caption).toContainText(/FOUR!|SIX!/);
+}
+
+/** The moment shown for the boundary ball, and the sting recorded for that same moment. */
+async function expectMomentSting(page: Page, status: RegExp) {
+  const moment = page.getByTestId("match-moment");
+  await expect(moment).toBeVisible();
+  const kind = await moment.getAttribute("data-kind");
+  expect(kind).toMatch(/^[A-Z_]+$/);
+  await expect(page.getByTestId("match-audio-panel")).toHaveAttribute("data-moment-sting", new RegExp(`^${kind}:full:${status.source}$`));
 }
 
 test("a boundary gets its boundary cue and a match moment plays its sting once sound is on", async ({ page }) => {
@@ -62,10 +82,9 @@ test("a boundary gets its boundary cue and a match moment plays its sting once s
   await page.getByRole("button", { name: "Sound: Muted" }).click();
   await reachReady(page);
   await playToBoundaryCaption(page);
-  // A four or six over shows a moment, and its sting went through the audio manager at the effects volume. A
+  // The boundary ball shows a moment, and its sting went through the audio manager at the effects volume. A
   // runner with no audio device reports UNAVAILABLE rather than PLAYED; it is never queued or replayed.
-  await expect(page.getByTestId("match-moment")).toBeVisible();
-  await expect(panel).toHaveAttribute("data-moment-sting", /^[A-Z_]+:full:(PLAYED|UNAVAILABLE)$/);
+  await expectMomentSting(page, /(PLAYED|UNAVAILABLE)/);
   expect(errors).toEqual([]);
 });
 
@@ -74,6 +93,5 @@ test("muted, the boundary caption still shows and the moment's sting is silent",
   await startExhibition(page);
   await reachReady(page);
   await playToBoundaryCaption(page);
-  await expect(page.getByTestId("match-moment")).toBeVisible();
-  await expect(page.getByTestId("match-audio-panel")).toHaveAttribute("data-moment-sting", /^[A-Z_]+:full:MUTED_OR_ZERO_VOLUME$/);
+  await expectMomentSting(page, /MUTED_OR_ZERO_VOLUME/);
 });
