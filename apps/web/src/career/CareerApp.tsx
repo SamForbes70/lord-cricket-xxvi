@@ -38,6 +38,8 @@ import {
 } from "../match/audio-manager.js";
 import { WorldEditor } from "../world/WorldEditor.js";
 import { ArchivedPostMatchAnalysisPanel } from "./ArchivedPostMatchAnalysisPanel.js";
+import { DeliveryInspector } from "../match/DeliveryInspector.js";
+import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation";
 import { archivedPostMatchAnalysis } from "./archived-post-match-analysis.js";
 import type { NewGameWorldCopy } from "../world/new-game-world.js";
 import { offlineUpdateCoordinator } from "../offline-update.js";
@@ -285,6 +287,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     focus?: "ANALYSIS";
   } | null>(null);
   const [replayInningsTab, setReplayInningsTab] = useState(0);
+  /** P1 item 2: the delivery inspector over the verified archive replay (worked out here, read only). */
+  const [replayInspector, setReplayInspector] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
   const [replayTriggerId, setReplayTriggerId] = useState<string | null>(null);
   const replayPanelRef = useRef<HTMLElement>(null);
   const analysisPanelRef = useRef<HTMLElement>(null);
@@ -947,6 +951,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                       <th>Bowler</th>
                       <th>Runs</th>
                       <th>Wicket</th>
+                      <th><span className="sr-only">Explain</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -960,11 +965,40 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                         <td>{service.playerName(d.bowlerId)}</td>
                         <td>{d.totalRuns}</td>
                         <td>{d.wicketKind ?? <NoValue />}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="secondary why-button"
+                            data-testid="replay-why-button"
+                            data-sequence={d.sequence}
+                            aria-label={`Why? Explain ball ${d.over}.${d.ballInOver} of innings ${d.inningsIndex + 1}`}
+                            onClick={() => {
+                              setReplayInspector({ sequence: d.sequence, inspection: null });
+                              // Let the dialog open first; the replay is worked out from the verified archive session.
+                              setTimeout(() => {
+                                const inspection = inspectDelivery(replay.session, d.sequence);
+                                setReplayInspector((current) => current?.sequence === d.sequence ? { ...current, inspection } : current);
+                              }, 0);
+                            }}
+                          >
+                            Why?
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              <DeliveryInspector
+                open={replayInspector !== null}
+                inspection={replayInspector?.inspection ?? null}
+                names={(id) => service.playerName(id)}
+                onClose={() => setReplayInspector(null)}
+                returnFocus={() => {
+                  const sequence = replayInspector?.sequence;
+                  return sequence === undefined ? null : document.querySelector<HTMLElement>(`[data-testid="replay-why-button"][data-sequence="${sequence}"]`);
+                }}
+              />
             </div>
           );
         })()}

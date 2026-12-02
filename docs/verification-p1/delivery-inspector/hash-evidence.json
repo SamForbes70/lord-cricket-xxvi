@@ -1,0 +1,43 @@
+{
+  "command": "LCXXVI_CORPUS_DIR=<dir> npm run corpus:node",
+  "baseRevision": "1a98c4b",
+  "branchRevision": "587d2d3",
+  "inputCorpusSha256": {
+    "main": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014",
+    "branch": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014"
+  },
+  "perMatchHashesEqual": true,
+  "matchCount": 100,
+  "totalAttempts": { "main": 22051, "branch": 22051 },
+  "replayPassed": { "main": 100, "branch": 100 },
+  "resimulationPassed": { "main": 100, "branch": 100 },
+  "artefactFilesCompared": 300,
+  "artefactFilesDiffering": 0,
+  "combinedArtefactSha256": {
+    "main": "2943a6f7e314c612cb18da0ff475d558290e0eeb601346967e5d9ac7bad656c1",
+    "branch": "2943a6f7e314c612cb18da0ff475d558290e0eeb601346967e5d9ac7bad656c1"
+  },
+  "recordsSha256WithoutElapsedMs": {
+    "main": "520fd0b2b1a762c1a76d1616f720f1f28538b1a33cf550ba16777b481d58fb41",
+    "branch": "520fd0b2b1a762c1a76d1616f720f1f28538b1a33cf550ba16777b481d58fb41"
+  },
+  "recordsSha256AsPrinted": {
+    "main": "9a8f8dcaf8b12871e70ae1de2b5eec17208f655bc21496676973ab3cd4940976",
+    "branch": "0f78a1ead6e920211ddd36826b8c9ad1a73e8dcc0362c3135c383a91a84fd64e",
+    "note": "differs only because each record carries elapsedMs, the wall-clock time of the run; with elapsedMs removed every record is identical"
+  },
+  "firstMatch": {
+    "caseId": "T20-R001",
+    "eventsSha256": "9ca365b9d6ac8a20d3d449acf4410c594bdaafd63811b74c46e515f3cfa8adff",
+    "scorecardSha256": "8bfbfbc9e97cd034eaaa30ab3b435a3a5141eaf22cfa0e18961444029b8e48b6",
+    "finalEventHash": "94ea51c8f58c621a7f0a7d38dae4a571b1edf8fa5738b23c48e585f8d82f1826",
+    "finalStateHash": "b876aef867511a62959369ee9a72318270ef6f3ffa8f91186e54c6ca8ee391ba"
+  },
+  "vectorsCheck": "npm run vectors:check at 587d2d3: PASS: 24 random-address and 8 state-hash vectors independently verified (exit 0)",
+  "engineFilesChanged": [],
+  "packageFilesChanged": [
+    "packages/simulation/src/delivery-inspector.ts (new, read-only projection)",
+    "packages/simulation/src/index.ts (one export line added)",
+    "packages/projections/src/index.ts (SECTOR_NAMES added to an existing export list)"
+  ]
+}

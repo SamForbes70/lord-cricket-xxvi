@@ -1,0 +1,227 @@
+/**
+ * P1 item 2: the "Why did that happen?" delivery inspector (docs/design/DELIVERY_INSPECTOR.md). A modal dialog that shows,
+ * for one recorded ball, the inputs the engine used, the chances of each whole-ball outcome before the ball, each random
+ * step the engine drew with its chances, and what was drawn. Presentation only: the numbers are the DeliveryInspection the
+ * match worker (or, for a career replay, the verified archive replay) worked out from the recorded events. No animation:
+ * it reads the same with reduced motion. Keyboard: it opens with focus on its heading, Escape or Close shuts it, and focus
+ * returns to the button that opened it.
+ */
+import { useEffect, useRef } from "react";
+import type { DeliveryInspection } from "@lcxxvi/simulation";
+import {
+  AGGRESSION_LABELS, EFFORT_LABELS, INTENT_LABELS, LINE_LABELS, NOT_MODELLED, OUTCOME_LABELS, PHASE_LABELS, STAGE_LABELS,
+  basisPoints, categoryLabel, lengthLabel, modelLabel, percent, styleLabel, type VerifiedInspection,
+} from "./delivery-inspector-text.js";
+import "./delivery-inspector.css";
+
+type Props = {
+  /** The inspection to show; null while the worker works it out. */
+  inspection: DeliveryInspection | null;
+  /** Shown while `inspection` is null. */
+  open: boolean;
+  names: Readonly<Record<string, string>> | ((id: string) => string);
+  onClose: () => void;
+  /**
+   * The element to return focus to on close. The page's "Why?" buttons are disabled while the worker answers, which
+   * moves focus off them, so the opener is found again rather than remembered.
+   */
+  returnFocus?: () => HTMLElement | null;
+};
+
+function nameOf(names: Props["names"], id: string): string {
+  return typeof names === "function" ? names(id) : names[id] ?? id;
+}
+
+function Chances({ inspection }: { inspection: VerifiedInspection }) {
+  if (!inspection.outcomes) {
+    return <p className="delivery-inspector-note" data-testid="inspector-outcomes-unavailable">Whole-ball chances unavailable: {inspection.outcomesUnavailableReason}</p>;
+  }
+  return (
+    <table className="data-table delivery-inspector-chances" data-testid="inspector-outcomes">
+      <caption className="sr-only">Chance of each result before the ball</caption>
+      <thead>
+        <tr><th scope="col">Result</th><th scope="col" className="num">Chance</th><th scope="col"><span className="sr-only">Bar</span></th></tr>
+      </thead>
+      <tbody>
+        {inspection.outcomes.map((o) => {
+          const realised = o.id === inspection.realisedOutcome;
+          return (
+            <tr key={o.id} data-outcome={o.id} data-realised={realised || undefined} className={realised ? "is-realised" : undefined}>
+              <th scope="row">{OUTCOME_LABELS[o.id]}{realised && <span className="delivery-inspector-badge"> This ball</span>}</th>
+              <td className="num">{percent(o.probability)}</td>
+              <td className="delivery-inspector-bar-cell" aria-hidden="true">
+                <span className="delivery-inspector-bar" style={{ width: `${Math.max(o.probability > 0 ? 1 : 0, o.probability * 100)}%` }} />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Steps({ inspection }: { inspection: VerifiedInspection }) {
+  return (
+    <ol className="delivery-inspector-steps" data-testid="inspector-stages">
+      {inspection.stages.map((stage, index) => {
+        const chosen = stage.categories.find((c) => c.id === stage.selectedId);
+        return (
+          <li key={`${stage.key}-${index}`} data-stage={stage.key}>
+            <details>
+              <summary>
+                <span className="delivery-inspector-step-label">{STAGE_LABELS[stage.key]}:</span>{" "}
+                <strong>{categoryLabel(stage, stage.selectedId, inspection.stages)}</strong>{" "}
+                <span className="delivery-inspector-step-chance">({percent(chosen?.probability ?? 0)} chance)</span>
+              </summary>
+              <table className="data-table">
+                <caption className="sr-only">{STAGE_LABELS[stage.key]}: the chance of each possibility</caption>
+                <thead><tr><th scope="col">Possibility</th><th scope="col" className="num">Chance</th></tr></thead>
+                <tbody>
+                  {stage.categories.map((c) => (
+                    <tr key={c.id} className={c.id === stage.selectedId ? "is-realised" : undefined}>
+                      <th scope="row">
+                        {categoryLabel(stage, c.id, inspection.stages)}
+                        {c.id === stage.selectedId && <span className="delivery-inspector-badge"> Drawn</span>}
+                        {!c.allowed && <span className="delivery-inspector-muted"> (not possible on this ball)</span>}
+                      </th>
+                      <td className="num">{percent(c.probability)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Factors({ inspection, names }: { inspection: VerifiedInspection; names: Props["names"] }) {
+  const f = inspection.factors;
+  const s = f.situation;
+  const overs = `${Math.floor(s.legalBalls / 6)}.${s.legalBalls % 6}`;
+  const row = (term: string, value: string) => (
+    <div key={term}><dt>{term}</dt><dd>{value}</dd></div>
+  );
+  return (
+    <div className="delivery-inspector-factors" data-testid="inspector-factors">
+      <section aria-label="Match situation">
+        <h4>Match situation</h4>
+        <dl>
+          {row("Phase", PHASE_LABELS[f.phase] ?? f.phase)}
+          {row("Score before the ball", `${s.runs} for ${s.wickets} after ${overs} overs (innings ${s.inningsIndex + 1})`)}
+          {row("Target", s.targetToWin === null ? "None, batting first" : `${s.targetToWin} (${s.targetToWin - s.runs} needed)`)}
+          {row("Free hit", s.freeHit ? "Yes: no bowled, lbw, hit wicket, stumping or catch on this ball" : "No")}
+        </dl>
+      </section>
+      <section aria-label="Batter">
+        <h4>Batter: {nameOf(names, f.batter.playerId)}</h4>
+        <dl>
+          {row("Defence", String(f.batter.defence))}
+          {row("Timing", String(f.batter.timing))}
+          {row("Power", String(f.batter.power))}
+          {row("Rotation", String(f.batter.rotation))}
+          {row(f.batter.matchupUsed === "vsPace" ? "Against pace (used for this ball)" : "Against spin (used for this ball)",
+            String(f.batter.matchupUsed === "vsPace" ? f.batter.vsPace : f.batter.vsSpin))}
+          {row("Batting plan", `${AGGRESSION_LABELS[f.batter.aggression] ?? f.batter.aggression}, ${(INTENT_LABELS[f.batter.intent] ?? f.batter.intent).toLowerCase()}`)}
+        </dl>
+      </section>
+      <section aria-label="Bowler">
+        <h4>Bowler: {nameOf(names, f.bowler.playerId)}</h4>
+        <dl>
+          {row("Style", styleLabel(f.bowler.style))}
+          {row("Control", String(f.bowler.control))}
+          {row("Movement", String(f.bowler.movement))}
+          {f.bowler.variation !== null && row("Variation", String(f.bowler.variation))}
+          {row("Fatigue", basisPoints(f.bowler.fatigueBp))}
+          {row("Bowling plan", `${lengthLabel(f.bowler.intendedLength)}, ${(LINE_LABELS[f.bowler.line] ?? f.bowler.line).toLowerCase()}, ${(EFFORT_LABELS[f.bowler.effort] ?? f.bowler.effort).toLowerCase()} effort`)}
+        </dl>
+      </section>
+      <section aria-label="Pitch and field">
+        <h4>Pitch and field</h4>
+        <dl>
+          {row("Pitch seam", basisPoints(f.conditions.seamBp))}
+          {row("Pitch turn", basisPoints(f.conditions.turnBp))}
+          {row("Movement after pitch and fatigue", `${f.conditions.effectiveMovementBp > 0 ? "+" : ""}${basisPoints(f.conditions.effectiveMovementBp)}`)}
+          {row("Field", `${f.field.ring} in the ring, ${f.field.deep} on the boundary, ${f.field.slips} ${f.field.slips === 1 ? "slip" : "slips"}`)}
+          {row("Wicketkeeper", `${nameOf(names, f.field.keeperId)}, keeping ${f.field.keeping}`)}
+        </dl>
+      </section>
+      <section aria-label="Model">
+        <h4>Model</h4>
+        <dl>
+          {row("Match engine", modelLabel(f.modelId))}
+          {row("Calibrated parts in use", [f.components.skill && "skills", f.components.delivery && "delivery outcomes", f.components.tactics && "tactics"].filter(Boolean).join(", ") || "None")}
+        </dl>
+        <ul className="delivery-inspector-not-modelled">
+          {NOT_MODELLED.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function DeliveryInspector({ inspection, open, names, onClose, returnFocus }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<Element | null>(null);
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (open && !d.open) {
+      opener.current = document.activeElement;
+      d.showModal();
+      heading.current?.focus();
+    } else if (!open && d.open) d.close();
+  }, [open]);
+  function closed() {
+    onClose();
+    const remembered = opener.current;
+    opener.current = null;
+    setTimeout(() => {
+      const back = returnFocus?.() ?? remembered;
+      if (back instanceof HTMLElement) back.focus();
+    }, 0);
+  }
+  const verified = inspection?.status === "VERIFIED" ? inspection : null;
+  return (
+    <dialog ref={dialog} className="delivery-inspector" aria-labelledby="delivery-inspector-title" data-testid="delivery-inspector" onClose={closed}>
+      <div className="delivery-inspector-head">
+        <h2 id="delivery-inspector-title" ref={heading} tabIndex={-1}>Why did that happen?</h2>
+        <button type="button" className="secondary" onClick={() => dialog.current?.close()}>Close</button>
+      </div>
+      {!inspection && <p role="status">Working out this ball from the recorded match.</p>}
+      {inspection?.status === "UNAVAILABLE" && (
+        <p role="status" className="delivery-inspector-note" data-testid="inspector-unavailable">{inspection.reason}</p>
+      )}
+      {verified && (
+        <div className="delivery-inspector-body">
+          <p className="delivery-inspector-ball" data-testid="inspector-ball">
+            Innings {verified.factors.situation.inningsIndex + 1}, over {verified.over}, ball {verified.ball}:{" "}
+            {nameOf(names, verified.factors.batter.playerId)} facing {nameOf(names, verified.factors.bowler.playerId)}.{" "}
+            <strong>Result: {OUTCOME_LABELS[verified.realisedOutcome]}.</strong>
+          </p>
+          <section aria-labelledby="delivery-inspector-chances">
+            <h3 id="delivery-inspector-chances">Chances before the ball</h3>
+            <p className="delivery-inspector-note">Every way this ball could have ended, from the same inputs. Runs include byes and leg byes.</p>
+            <Chances inspection={verified} />
+          </section>
+          <section aria-labelledby="delivery-inspector-steps">
+            <h3 id="delivery-inspector-steps">How the engine drew it</h3>
+            <p className="delivery-inspector-note">The engine settles a ball in steps, one random draw each. These are the steps this ball took, in order, with the chances the engine used. Open a step to see every possibility.</p>
+            <Steps inspection={verified} />
+          </section>
+          <section aria-labelledby="delivery-inspector-factors">
+            <h3 id="delivery-inspector-factors">What shaped the chances</h3>
+            <p className="delivery-inspector-note">The inputs the engine read for this ball, as they stood just before it.</p>
+            <Factors inspection={verified} names={names} />
+          </section>
+          <p className="delivery-inspector-note" data-testid="inspector-check">
+            Checked: rebuilt from the recorded match, this ball matches the engine&apos;s own record of it exactly. Looking at it changes nothing in the match.
+          </p>
+        </div>
+      )}
+    </dialog>
+  );
+}

@@ -35,7 +35,7 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
 } from "@lcxxvi/contracts";
-import { GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 
 export const UI_VERSION = "LC_T20_UI_V2" as const;
 // Shared build identity. No seed, setup object, random service or private diagnostics cross this boundary.
@@ -219,6 +219,12 @@ export const RequestSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...base, type: z.literal("VERIFY") }),
   z.strictObject({ ...base, type: z.literal("CHECK_SEEDED_WEATHER") }),
   z.strictObject({ ...base, type: z.literal("REBUILD_ANALYTICS") }),
+  /**
+   * P1 item 2 (docs/design/DELIVERY_INSPECTOR.md): explain one recorded delivery of the open T20 or one-day match. Read
+   * only: the worker replays the recorded events before the ball and answers with a DeliveryInspection. It commits
+   * nothing, changes no state, revision or save, and is never sent by a computer captain. Not persisted.
+   */
+  z.strictObject({ ...base, type: z.literal("INSPECT_DELIVERY"), inspectorVersion: z.literal(DELIVERY_INSPECTOR_VERSION), sequence: z.number().int().positive() }),
   z.strictObject({ ...base, type: z.literal("CANCEL_ANALYTICS"), targetRequestId: z.string().regex(/^ui-[0-9]+$/) }),
   z.strictObject({ ...base, type: z.literal("PREVIEW_DIAGNOSTIC"), includeSeed: z.boolean().optional() }),
   z.strictObject({ ...base, type: z.literal("EXPORT_DIAGNOSTIC"), sha256: z.string().regex(/^[a-f0-9]{64}$/) }),
@@ -512,6 +518,8 @@ export type Response = {
   /** Set on the reply to ADVANCE_WITH_CAPTAINS: what the advance did and why it stopped. */
   advance?: import("./advance-with-captains.js").AdvanceReport;
   analyticsRebuild?: { state: "COMPLETE" | "CANCELLED"; applied: number; total: number };
+  /** Set on the reply to INSPECT_DELIVERY. Holds no seed, draw or draw address. */
+  deliveryInspection?: DeliveryInspection;
   delegation?: DelegationJournal;
   diagnosticPreview?: import("./diagnostic-export.js").DiagnosticPreview;
   diagnosticBytes?: Uint8Array;
