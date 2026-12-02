@@ -81,7 +81,7 @@ test("P1 2D match canvas appears, animates a delivery, never blocks input and ho
   });
   const text = page.getByTestId("match-canvas-text");
   await expect(text).toContainText(/^Ball \d+\.\d/);
-  await expect(text).not.toContainText(/[–—]/);
+  await expect(text).not.toContainText(/[\u2013\u2014]/);
   expect(await surface.getAttribute("aria-label")).toContain(await text.textContent());
 
   // 3. It never blocks input: the next ball can be asked for while the last one is still playing.

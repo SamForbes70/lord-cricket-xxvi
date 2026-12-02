@@ -244,7 +244,7 @@ describe("2D match canvas: text equivalent", () => {
       const text = canvasTextEquivalent(cue({ shotSector: sector, batRuns: 4, boundary: "FOUR" }));
       expect(text).toContain(`towards ${SECTOR_NAMES[sector]}.`);
       expect(text).toContain("Four runs.");
-      expect(text).not.toMatch(/[–—]/);
+      expect(text).not.toMatch(/[\u2013\u2014]/);
     }
     expect(canvasTextEquivalent(cue({}))).toBe("Ball 0.1: Bo Bowler to Ada Batter. Played along the ground towards cover. No run.");
     expect(canvasTextEquivalent(cue(kinds5()))).toContain("Wicket: Ada Batter bowled.");

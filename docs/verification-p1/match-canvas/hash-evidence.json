@@ -1,0 +1,43 @@
+{
+  "command": "LCXXVI_CORPUS_DIR=<dir> npm run corpus:node",
+  "baseRevision": "3b49b0b",
+  "branchRevision": "df5a6c1 (source identical to the working tree measured)",
+  "inputCorpusSha256": {
+    "main": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014",
+    "branch": "14fd1f01736fdfeed5686c927ea4570ac08591fe36552edf2a66ba0243f20014"
+  },
+  "perMatchHashesEqual": true,
+  "matchCount": 100,
+  "replayPassed": {
+    "main": 100,
+    "branch": 100
+  },
+  "resimulationPassed": {
+    "main": 100,
+    "branch": 100
+  },
+  "artefactFilesCompared": 300,
+  "artefactFilesDiffering": 0,
+  "combinedArtefactSha256": {
+    "main": "7397e80aac6e7a2da09526a4c4eb7cec03e05d2108eecf2e4c02464c31ae191a",
+    "branch": "7397e80aac6e7a2da09526a4c4eb7cec03e05d2108eecf2e4c02464c31ae191a"
+  },
+  "recordsSha256WithoutElapsedMs": {
+    "main": "7dbd3ee57d5caadf192cd4369bbcaa90908980cbbede9210e9d7a69cc166cc76",
+    "branch": "7dbd3ee57d5caadf192cd4369bbcaa90908980cbbede9210e9d7a69cc166cc76"
+  },
+  "recordsSha256AsPrinted": {
+    "main": "208d788020dc09ecdfa6b59e6c807b7fb824d069e01aeadc7151bdb74d5c3754",
+    "branch": "8a1a06b41279a4f7793cbaabf5808af47cb1ad9bc61dee657d49541caa9ce512",
+    "note": "differs only because each record carries elapsedMs, the wall-clock time of the run; with elapsedMs removed every record is identical"
+  },
+  "firstMatch": {
+    "caseId": "T20-R001",
+    "eventsSha256": "9ca365b9d6ac8a20d3d449acf4410c594bdaafd63811b74c46e515f3cfa8adff",
+    "scorecardSha256": "8bfbfbc9e97cd034eaaa30ab3b435a3a5141eaf22cfa0e18961444029b8e48b6",
+    "finalEventHash": "94ea51c8f58c621a7f0a7d38dae4a571b1edf8fa5738b23c48e585f8d82f1826",
+    "finalStateHash": "b876aef867511a62959369ee9a72318270ef6f3ffa8f91186e54c6ca8ee391ba"
+  },
+  "vectorsCheck": "npm run vectors:check: PASS: 24 random-address and 8 state-hash vectors independently verified (exit 0)",
+  "protectedPackagesTouched": []
+}
