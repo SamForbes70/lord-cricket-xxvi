@@ -7,6 +7,8 @@ import { runPendingReset } from "./reset-game-data.js";
 import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
+import { DeliveryInspector } from "./match/DeliveryInspector.js";
+import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
@@ -373,6 +375,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [diagnosticSeed, setDiagnosticSeed] = useState(false);
   const [diagnosticPreview, setDiagnosticPreview] = useState<import("./match/diagnostic-export.js").DiagnosticPreview | null>(null);
   const [persistence, setPersistence] = useState<PersistenceView | null>(null);
+  /** P1 item 2: the delivery inspector's open ball and the worker's answer (null while it works). */
+  const [inspector, setInspector] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
+  const inspectRequest = useRef<string | null>(null);
   const [scale, setScale] = useState(() => {
       const saved = localStorage.getItem("lcxxvi-match-scale");
       return saved && ["100", "115", "125", "150"].includes(saved) ? saved : "100";
@@ -475,8 +480,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       ...(highlightPacing === "FAST" ? { fastForwardThreshold: 1 } : {}),
     });
   }, [view?.matchId, view?.audioCues, view?.revision, highlightPacing]);
-  function send(body: Body) {
-    if (inflight.current || fatal) return;
+  function send(body: Body): string | null {
+    if (inflight.current || fatal) return null;
     if (body.type !== "PREVIEW_DIAGNOSTIC" && body.type !== "EXPORT_DIAGNOSTIC") setDiagnosticPreview(null);
     if (["BOOT", "LOAD_SAVE", "IMPORT_SAVE"].includes(body.type)) {
       audioBootSyncRef.current = true;
@@ -508,6 +513,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       requestId,
       expectedRevision: currentRevision.current,
     });
+    return requestId;
   }
   useEffect(() => {
     const ownerKey = "lcxxvi-writer-owner";
@@ -757,6 +763,16 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         }
       }
       if (r.diagnosticPreview) setDiagnosticPreview(r.diagnosticPreview);
+      if (inspectRequest.current === r.requestId) {
+        inspectRequest.current = null;
+        const answer: DeliveryInspection | null = r.deliveryInspection ?? null;
+        setInspector((current) => {
+          if (!current) return current;
+          if (answer && answer.sequence === current.sequence) return { ...current, inspection: answer };
+          return { ...current, inspection: { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE", sequence: current.sequence,
+            reason: r.error ?? "The match worker did not explain this ball." } };
+        });
+      }
       if (r.diagnosticBytes) {
         const bytes = new Uint8Array(r.diagnosticBytes);
         const url = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
@@ -2430,6 +2446,23 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               windowSize={COMMENTARY_WINDOW}
               showAll={showAllCommentary}
               onToggleShowAll={() => setShowAllCommentary((v) => !v)}
+              inspectDisabled={busy || fatal}
+              onInspect={(sequence) => {
+                const requestId = send({ type: "INSPECT_DELIVERY", inspectorVersion: DELIVERY_INSPECTOR_VERSION, sequence });
+                if (!requestId) return;
+                inspectRequest.current = requestId;
+                setInspector({ sequence, inspection: null });
+              }}
+            />
+            <DeliveryInspector
+              open={inspector !== null}
+              inspection={inspector?.inspection ?? null}
+              names={view.names}
+              onClose={() => setInspector(null)}
+              returnFocus={() => {
+                const sequence = inspector?.sequence;
+                return sequence === undefined ? null : document.querySelector<HTMLElement>(`[data-testid="why-button"][data-sequence="${sequence}"]`);
+              }}
             />
           </div>
         </>

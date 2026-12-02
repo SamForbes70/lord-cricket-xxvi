@@ -1,0 +1,68 @@
+/* P1 item 2: the "Why did that happen?" delivery inspector (DeliveryInspector.tsx). No animation or transition. */
+.delivery-inspector {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: var(--space-4, 1rem);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface-raised, var(--surface-1));
+  color: var(--text-default);
+  box-shadow: var(--shadow-2);
+}
+.delivery-inspector::backdrop { background: rgb(0 0 0 / 0.55); }
+.delivery-inspector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+}
+.delivery-inspector-head h2 { margin: 0; font-size: var(--type-xl, 1.25rem); }
+.delivery-inspector h3 { margin: var(--space-4, 1rem) 0 var(--space-1, 0.25rem); font-size: var(--type-lg, 1.125rem); }
+.delivery-inspector h4 { margin: var(--space-2, 0.5rem) 0 var(--space-1, 0.25rem); font-size: var(--type-md, 1rem); }
+.delivery-inspector-note { color: var(--text-muted); margin: var(--space-1, 0.25rem) 0; }
+.delivery-inspector-muted { color: var(--text-muted); }
+.delivery-inspector-ball { font-size: var(--type-md, 1rem); }
+.delivery-inspector table { width: 100%; }
+.delivery-inspector tr.is-realised th,
+.delivery-inspector tr.is-realised td { font-weight: 700; color: var(--text-strong); }
+.delivery-inspector-badge {
+  font-size: var(--type-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--accent-strong, var(--accent));
+}
+.delivery-inspector-bar-cell { width: 40%; }
+.delivery-inspector-bar {
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--chart-series-1, var(--accent));
+}
+.delivery-inspector tr.is-realised .delivery-inspector-bar { background: var(--accent-strong, var(--accent)); }
+.delivery-inspector-steps { padding-left: 1.5rem; margin: var(--space-2, 0.5rem) 0; }
+.delivery-inspector-steps li { margin: var(--space-1, 0.25rem) 0; }
+.delivery-inspector-steps summary { cursor: pointer; }
+.delivery-inspector-steps summary:focus-visible,
+.delivery-inspector-head h2:focus-visible {
+  outline: var(--focus-ring-width, 3px) solid var(--focus-ring-colour, currentColor);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+.delivery-inspector-head h2:focus:not(:focus-visible) { outline: none; }
+.delivery-inspector-step-chance { color: var(--text-muted); }
+.delivery-inspector-factors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-2, 0.5rem) var(--space-4, 1rem);
+}
+.delivery-inspector-factors dl { margin: 0; }
+.delivery-inspector-factors dl > div { display: flex; justify-content: space-between; gap: var(--space-2, 0.5rem); }
+.delivery-inspector-factors dt { color: var(--text-muted); }
+.delivery-inspector-factors dd { margin: 0; text-align: right; overflow-wrap: break-word; }
+.delivery-inspector-not-modelled { margin: var(--space-2, 0.5rem) 0 0; padding-left: 1.25rem; color: var(--text-muted); font-size: var(--type-sm, 0.875rem); }
+/* "Why?" buttons in the commentary feed and the career replay table. */
+.why-button {
+  margin-left: var(--space-2, 0.5rem);
+  padding: 0 var(--space-2, 0.5rem);
+  min-height: 1.75rem;
+  font-size: var(--type-sm, 0.875rem);
+}

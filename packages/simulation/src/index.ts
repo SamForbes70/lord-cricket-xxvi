@@ -49,3 +49,4 @@ export * from "./t20-super-over.js";
 export * from "./rain-targets.js";
 export * from "./rain-match.js";
 export * from "./umpire-reviews.js";
+export * from "./delivery-inspector.js";

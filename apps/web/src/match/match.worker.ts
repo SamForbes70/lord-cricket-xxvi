@@ -3,6 +3,8 @@ import manifest from "../../../../packages/data/worlds/fictional-eight-01.manife
 import { canonicalJson, type DelegationJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import {
+  inspectDelivery,
+  DELIVERY_INSPECTOR_VERSION,
   nextSafeBoundaryWeatherInterruption,
   type T20Session,
   type ODISession,
@@ -1218,6 +1220,15 @@ async function handleInner(raw: unknown): Promise<Response> {
       if (!response.view?.scorecard || !response.view.analytics || canonicalJson(accumulator.snapshot(response.view.scorecard)) !== canonicalJson(response.view.analytics)) throw new Error("Analytics rebuild does not match the incremental result.");
       return { ...response, analyticsRebuild: { state: "COMPLETE", applied: accumulator.appliedSequence, total: session.events.length } };
     } finally { if (activeAnalyticsRebuild === task) activeAnalyticsRebuild = null; }
+  }
+  if (request.type === "INSPECT_DELIVERY") {
+    // P1 item 2: read only. Explains a recorded ball of the open match; commits nothing and touches no save.
+    const session = controller.snapshot();
+    if (!session) return decorate(controller.currentResponse(request.requestId, "There is no active match."));
+    const deliveryInspection = session.setup.format === "RED_BALL"
+      ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
+      : inspectDelivery(session as T20Session | ODISession, request.sequence);
+    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();
