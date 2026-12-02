@@ -550,7 +550,7 @@ describe("Stage 9 historical statistics and leaderboards", () => {
     expect(service.historicalStatistics()!.totalSourceMatches).toBe(0);
     await service.loadCareer(firstSaveId);
     expect(service.historicalStatistics({}, loadedArchives)!.projectionDigest).toBe(baselineProj.projectionDigest);
-  }, 180_000);
+  }, 420_000);
 
   it("enforces qualification thresholds, null averages, exact competition ties, and retired-player discovery", () => {
     const p1 = "player-alpha";

@@ -13,6 +13,10 @@
  * Fidelity, checked by tests/unit/stage-d-odi-research-generator.test.ts:
  *  - with no components (`NO_COMPONENTS`) it reproduces synthetic-alpha-01 exactly (the real generator's resolution);
  *  - with calibrated-t20-03's components it reproduces the real generator called with modelId calibrated-t20-03.
+ * D1 stage 3 adds two optional research keys to the delivery component, `runsPhaseBp` (run values by phase) and
+ * `legalityBp` (a one-day legality component); absent, they add no term (docs/pavilion/stage-d/D1_STAGE3_ODI_CALIBRATION.md).
+ * D1 stage 4 adds `missRunsBp` (the leg-bye and bye run term after a pad or miss); absent, it adds no term
+ * (docs/pavilion/stage-d/D1_STAGE4_ODI_CALIBRATION.md).
  * The one generalisation: every phase-keyed term (contact intercepts, catch-chance and bowled or lbw terms by phase,
  * the top-aggression catch term) is looked up by the request's own phase. The registered T20 packs carry only T20_*
  * keys, so for them this is exactly the real generator's `phase.startsWith("T20_")` rule; a one-day research pack
@@ -60,6 +64,13 @@ export type ResearchDeliveryComponent = Readonly<{
   catchOpportunityPhaseBp?: Readonly<Record<string, Readonly<{ AERIAL: number; EDGE: number }>>>;
   dismissalPhaseBp?: Readonly<Record<string, Readonly<{ BOWLED: number; LBW: number }>>>;
   catchOpportunityTopAggressionPhaseBp?: Readonly<Record<string, number>>;
+  /** D1 stage 3b: added (bp, feature 10,000) to a run category of a covered shot, by phase and contact. Absent: no term. */
+  runsPhaseBp?: Readonly<Record<string, Readonly<Partial<Record<"GROUND" | "AERIAL" | "EDGE", Readonly<Partial<ByRun>>>>>>>;
+  /** D1 stage 3c: a one-day legality component, added (bp, feature 10,000) to the WIDE and NO_BALL categories. Absent: no term. */
+  legalityBp?: Readonly<{ WIDE: number; NO_BALL: number }>;
+  /** D1 stage 4a: added (bp, feature 10,000) to the "1" and "4" categories of the run draw after a MISS (byes) or a PAD
+   * (leg-byes), tied. The draw keeps its three categories in the same order. Absent: no term. */
+  missRunsBp?: Readonly<{ MISS: number; PAD: number }>;
 }>;
 export type ResearchTacticsComponent = Readonly<{
   length: Readonly<{
@@ -300,6 +311,8 @@ export function generateResearchDelivery(input: ResearchRequest, components: Res
         terms.push({ coefficientBp: tactics.effort.runs[id], featureBp: effortBp(req) });
       }
       terms.push(...skillTerms("runs", id));
+      const phaseRuns = dpack?.runsPhaseBp?.[req.phase]?.[contact]?.[id];
+      if (phaseRuns) terms.push({ coefficientBp: phaseRuns, featureBp: 10000 });
       const runs = Number(id);
       const remaining = req.context.targetToWin === null ? null : req.context.targetToWin - req.context.runs;
       return cat(id, weights[idx]!, 0, terms, remaining === null || runs <= remaining || runs >= 4);
@@ -332,9 +345,27 @@ export function generateResearchDelivery(input: ResearchRequest, components: Res
     return selected.id;
   }
 
+  function researchLegalityCategories(): ProbabilityCategory[] {
+    const base = legalityCategories({ controlRating: req.bowling.controlRating,
+      fatigueBp: req.bowling.fatigueBp, line: req.bowling.line, effort: req.bowling.effort });
+    const extra = dpack?.legalityBp;
+    if (!extra) return base;
+    return base.map((row) => {
+      const bp = row.id === "WIDE" ? extra.WIDE : row.id === "NO_BALL" ? extra.NO_BALL : 0;
+      return bp ? { ...row, terms: [...row.terms, { coefficientBp: bp, featureBp: 10000 }] } : row;
+    });
+  }
+
+  function missRunCategories(contact: "MISS" | "PAD"): ProbabilityCategory[] {
+    const allowed = contact === "MISS" || req.batting.attemptedStroke;
+    const bp = dpack?.missRunsBp?.[contact] ?? 0;
+    const terms: Term[] = bp ? [{ coefficientBp: bp, featureBp: 10000 }] : [];
+    return [cat("0", DELIVERY_STAGE_PACK.runs.NONE[0]), cat("1", DELIVERY_STAGE_PACK.runs.NONE[1], 0, terms, allowed),
+      cat("4", DELIVERY_STAGE_PACK.runs.NONE[4], 0, terms, allowed)];
+  }
+
   const length = sample("EXECUTED_LENGTH", executedLengthCategories()) as DeliveryResolution["executedLength"];
-  const legality = sample("LEGALITY", legalityCategories({ controlRating: req.bowling.controlRating,
-    fatigueBp: req.bowling.fatigueBp, line: req.bowling.line, effort: req.bowling.effort })) as DeliveryResolution["legality"];
+  const legality = sample("LEGALITY", researchLegalityCategories()) as DeliveryResolution["legality"];
   const c = req.context;
   const extras = { wides: 0, noBalls: 0, byes: 0, legByes: 0, penalties: 0 };
   const base: DeliveryResolution = { stage: "DELIVERY", legality, batRuns: 0, extras, completedRuns: 0, attemptedRuns: 0,
@@ -400,8 +431,7 @@ export function generateResearchDelivery(input: ResearchRequest, components: Res
   const missed = contact === "MISS" || contact === "PAD";
   const categories = wide
     ? [cat("1", DELIVERY_STAGE_PACK.runs.WIDE[0]), cat("2", DELIVERY_STAGE_PACK.runs.WIDE[1]), cat("5", DELIVERY_STAGE_PACK.runs.WIDE[2])]
-    : missed ? [cat("0", DELIVERY_STAGE_PACK.runs.NONE[0]), cat("1", DELIVERY_STAGE_PACK.runs.NONE[1], 0, [], contact === "MISS" || req.batting.attemptedStroke),
-      cat("4", DELIVERY_STAGE_PACK.runs.NONE[4], 0, [], contact === "MISS" || req.batting.attemptedStroke)]
+    : missed ? missRunCategories(contact as "MISS" | "PAD")
       : runningCategories(contact as "GROUND" | "AERIAL" | "EDGE", fielder.coverageBp,
         dpack ? fieldCover(base.shotSector!, contact as "GROUND" | "AERIAL" | "EDGE", fielder) : null, length!);
   const chaseRemaining = c.targetToWin === null ? null : c.targetToWin - c.runs - (legality === "WIDE" || legality === "NO_BALL" ? 1 : 0);

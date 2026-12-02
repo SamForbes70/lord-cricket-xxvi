@@ -80,7 +80,7 @@ import { batterStatusText } from "./match/dismissal-text.js";
 import { playerOfTheMatch, resultFacts, topPerformances, turningPointLines } from "./match/result-card.js";
 import { advanceEffectText, bowlerCardLabel } from "./match/broadcast-labels.js";
 import { GuidedCoach } from "./match/GuidedCoach.js";
-import { CrowdAmbience } from "./ui-sound.js";
+import { ambienceProfile, readAmbienceEnabled, soundFactsBySequence, writeAmbienceEnabled } from "./match/match-sound-design.js";
 import { GUIDED_MATCH_KEY, QUICK_MATCH_KEY, TitleScreen } from "./TitleScreen.js";
 import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
@@ -462,15 +462,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     saveStoredAudioPreferences(audioPrefs);
     audioManagerRef.current?.setPreferences(audioPrefs);
   }, [audioPrefs]);
-  // A soft crowd murmur under a live match when sound is on (owner order, step 4). Stops at the result.
-  const ambience = useRef<CrowdAmbience | null>(null);
-  const matchLive = !!view && view.phase !== "COMPLETE";
-  useEffect(() => {
-    ambience.current ??= new CrowdAmbience();
-    if (matchLive) ambience.current.start(audioPrefs);
-    else ambience.current.stop();
-  }, [matchLive, audioPrefs]);
-  useEffect(() => () => ambience.current?.stop(), []);
+  // P1 item 4: the crowd bed under a live match is played by the audio manager (same mixer as the cues, so it ducks
+  // under them, and only after the first click or key press). Its level follows the phase of play; see the effect after
+  // the moment batching state below.
+  const [ambienceOn, setAmbienceOn] = useState<boolean>(() => readAmbienceEnabled());
+  useEffect(() => writeAmbienceEnabled(ambienceOn), [ambienceOn]);
   useEffect(() => {
     const manager = audioManagerRef.current;
     if (!manager || !view?.matchId || !view.audioCues) return;
@@ -482,6 +478,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     void manager.processCueQueue({
       matchId: view.matchId,
       cues: view.audioCues,
+      soundFacts: soundFactsBySequence(view.fieldPresentation?.recentHighlights),
       ...(highlightPacing === "FAST" ? { fastForwardThreshold: 1 } : {}),
     });
   }, [view?.matchId, view?.audioCues, view?.revision, highlightPacing]);
@@ -1001,6 +998,22 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     else if ((view.fieldPresentation?.latestHighlight?.sequence ?? 0) > base.lastSequence) setShownMoment(null);
   }, [view, momentBatching, momentsPref, highlightMotion]);
   useEffect(() => { if (momentsPref === "off" || momentBatching) setShownMoment(null); }, [momentsPref, momentBatching]);
+  // P1 item 4: the crowd bed's level for this phase of play. Reduced motion keeps it steady (no lifts); a batched
+  // advance (Finish innings, Finish match) halves it, as the broadcast goes quiet.
+  const bedInnings = view?.innings[view.activeIndex]?.innings;
+  const bedLive = !!view && view.phase !== "COMPLETE" && !!view.matchId;
+  const bedCalm = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const bedProfile = ambienceProfile({
+    format: view?.format ?? "T20",
+    live: bedLive,
+    legalBalls: bedInnings?.legalBalls ?? 0,
+    allocatedBalls: bedInnings?.allocatedBalls ?? null,
+    runs: bedInnings?.runs ?? 0,
+    targetToWin: bedInnings?.targetToWin ?? null,
+  }, { calm: bedCalm, quiet: momentBatching });
+  useEffect(() => {
+    audioManagerRef.current?.setAmbience(bedProfile, ambienceOn);
+  }, [bedProfile.phase, bedProfile.multiplier, ambienceOn]);
   // One durable AI action per worker request. Poll again only when the engine revision advances;
   // a no-op never spins. The user remains responsible for advancing the match clock.
   // Apply a captain's-panel click held during the computer side's step, before that side is asked to act again.
@@ -2559,6 +2572,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         onChangePreferences={setAudioPrefs}
         onUnlockAudio={() => audioManagerRef.current?.unlockFromUserGesture()}
         onUiInteract={(caption) => void audioManagerRef.current?.playUiFeedback(caption)}
+        ambienceEnabled={ambienceOn}
+        onChangeAmbience={setAmbienceOn}
       />
       <section className="panel" aria-label="Match diagnostic export">
         <h2>Match diagnostic</h2>

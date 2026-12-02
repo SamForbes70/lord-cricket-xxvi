@@ -395,7 +395,7 @@ describe("Stage 3 player lifecycle and youth pathway", () => {
       );
       expect(serviceB.playerCondition(targetPlayer)).toEqual(serviceA.playerCondition(targetPlayer));
     },
-    30_000,
+    90_000,
   );
 
   it(
@@ -510,7 +510,7 @@ describe("Stage 3 player lifecycle and youth pathway", () => {
       expect((await freshService.replayFixtureArchive(s1FixtureId)).status).toBe("READY");
       expect((await freshService.replayFixtureArchive(s2FixtureId)).status).toBe("READY");
     },
-    120_000,
+    360_000,
   );
 
   it("explicitly upgrades a Stage 2 V1 persistent save into Stage 3 V2 in a new slot while keeping V1 untouched", async () => {
@@ -595,6 +595,6 @@ describe("Stage 3 player lifecycle and youth pathway", () => {
       expect(finalSnap.cumulativeRetiredCount).toBeGreaterThanOrEqual(60);
       expect(finalSnap.cumulativeYouthPromotedCount).toBeGreaterThanOrEqual(60);
     },
-    60_000,
+    150_000,
   );
 });

@@ -1,0 +1,711 @@
+{
+  "base": "http://127.0.0.1:4205",
+  "browser": "chromium",
+  "startedAt": "2026-12-02T10:04:53.019Z",
+  "balls": [
+    {
+      "ball": 1,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "0.1 · 1",
+      "peak": 0.1592
+    },
+    {
+      "ball": 2,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "0.2 · 0",
+      "peak": 0.1438
+    },
+    {
+      "ball": 3,
+      "sound": "BOUNDARY_FOUR:MIDDLED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "FOUR! 0.3 · 4",
+      "peak": 0.1976
+    },
+    {
+      "ball": 4,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "0.4 · 0",
+      "peak": 0.13
+    },
+    {
+      "ball": 5,
+      "sound": "BAT_BALL_SINGLE:MIDDLED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "0.5 · 2",
+      "peak": 0.1991
+    },
+    {
+      "ball": 6,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Over complete: Ov 1: 8/0",
+      "peak": 0.1655
+    },
+    {
+      "ball": 7,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "1.1 · 1",
+      "peak": 0.176
+    },
+    {
+      "ball": 8,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "1.2 · 0",
+      "peak": 0.1325
+    },
+    {
+      "ball": 9,
+      "sound": "BOUNDARY_FOUR:LOFTED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "FOUR! 1.3 · 4",
+      "peak": 0.2899
+    },
+    {
+      "ball": 10,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "1.4 · 0",
+      "peak": 0.135
+    },
+    {
+      "ball": 11,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "1.5 · 1",
+      "peak": 0.1582
+    },
+    {
+      "ball": 12,
+      "sound": "BOUNDARY_FOUR:MIDDLED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Over complete: Ov 2: 18/0",
+      "peak": 0.1537
+    },
+    {
+      "ball": 13,
+      "sound": "BOUNDARY_FOUR:MIDDLED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "FOUR! 2.1 · 4",
+      "peak": 0.2003
+    },
+    {
+      "ball": 14,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "2.2 · 0",
+      "peak": 0.0635
+    },
+    {
+      "ball": 15,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "2.3 · 1",
+      "peak": 0.1629
+    },
+    {
+      "ball": 16,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "2.4 · 0",
+      "peak": 0.1203
+    },
+    {
+      "ball": 17,
+      "sound": "BAT_BALL_DOT:LOFTED+DROP:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "2.5 · 0",
+      "peak": 0.2819
+    },
+    {
+      "ball": 18,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Over complete: Ov 3: 23/0",
+      "peak": 0.1634
+    },
+    {
+      "ball": 19,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "3.1 · 0",
+      "peak": 0.06
+    },
+    {
+      "ball": 20,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "3.2 · 0",
+      "peak": 0.1349
+    },
+    {
+      "ball": 21,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "3.3 · 0",
+      "peak": 0.1288
+    },
+    {
+      "ball": 22,
+      "sound": "BAT_BALL_DOT:EDGE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "3.4 · 0",
+      "peak": 0.0936
+    },
+    {
+      "ball": 23,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "3.5 · 0",
+      "peak": 0.1315
+    },
+    {
+      "ball": 24,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Over complete: Ov 4: 23/0 (M)",
+      "peak": 0.1722
+    },
+    {
+      "ball": 25,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "4.1 · 0",
+      "peak": 0.139
+    },
+    {
+      "ball": 26,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "4.2 · 0",
+      "peak": 0.1338
+    },
+    {
+      "ball": 27,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "4.3 · 0",
+      "peak": 0.134
+    },
+    {
+      "ball": 28,
+      "sound": "WICKET_FALL:STUMPS:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Wicket! 4.4 · W",
+      "peak": 0.1869
+    },
+    {
+      "ball": 29,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "4.5 · 0",
+      "peak": 0.0591
+    },
+    {
+      "ball": 30,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "Over complete: Ov 5: 23/1 (M)",
+      "peak": 0.2913
+    },
+    {
+      "ball": 31,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "5.1 · 1",
+      "peak": 0.1604
+    },
+    {
+      "ball": 32,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "5.2 · 1",
+      "peak": 0.1635
+    },
+    {
+      "ball": 33,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "5.3 · 0",
+      "peak": 0.1368
+    },
+    {
+      "ball": 34,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "5.4 · 1",
+      "peak": 0.1619
+    },
+    {
+      "ball": 35,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:POWERPLAY",
+      "caption": "5.5 · 0",
+      "peak": 0.1487
+    },
+    {
+      "ball": 36,
+      "sound": "BOUNDARY_FOUR:MIDDLED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 6: 30/1",
+      "peak": 0.1482
+    },
+    {
+      "ball": 37,
+      "sound": "BAT_BALL_SINGLE:MIDDLED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "6.1 · 2",
+      "peak": 0.2021
+    },
+    {
+      "ball": 38,
+      "sound": "BAT_BALL_DOT:EDGE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "6.2 · 0",
+      "peak": 0.0811
+    },
+    {
+      "ball": 39,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "6.3 · 1",
+      "peak": 0.1671
+    },
+    {
+      "ball": 40,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "6.4 · 1nb (FH)",
+      "peak": 0.128
+    },
+    {
+      "ball": 41,
+      "sound": "BOUNDARY_FOUR:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "FOUR! 6.4 · 4",
+      "peak": 0.302
+    },
+    {
+      "ball": 42,
+      "sound": "WICKET_FALL:STUMPS:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Wicket! 6.5 · W",
+      "peak": 0.1763
+    },
+    {
+      "ball": 43,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 7: 38/2",
+      "peak": 0.1628
+    },
+    {
+      "ball": 44,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "7.1 · 0",
+      "peak": 0.1411
+    },
+    {
+      "ball": 45,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "7.2 · 0",
+      "peak": 0.0627
+    },
+    {
+      "ball": 46,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "7.3 · 1",
+      "peak": 0.2938
+    },
+    {
+      "ball": 47,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "7.4 · 1",
+      "peak": 0.1636
+    },
+    {
+      "ball": 48,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "7.5 · 0",
+      "peak": 0.1378
+    },
+    {
+      "ball": 49,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 8: 41/2",
+      "peak": 0.2353
+    },
+    {
+      "ball": 50,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "8.1 · 0",
+      "peak": 0.0621
+    },
+    {
+      "ball": 51,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "8.2 · 1",
+      "peak": 0.1604
+    },
+    {
+      "ball": 52,
+      "sound": "BOUNDARY_SIX:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "SIX! 8.3 · 6",
+      "peak": 0.294
+    },
+    {
+      "ball": 53,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "8.4 · 1",
+      "peak": 0.1713
+    },
+    {
+      "ball": 54,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "8.5 · 0",
+      "peak": 0.1336
+    },
+    {
+      "ball": 55,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 9: 51/2",
+      "peak": 0.3023
+    },
+    {
+      "ball": 56,
+      "sound": "BAT_BALL_DOT:EDGE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "9.1 · 0",
+      "peak": 0.085
+    },
+    {
+      "ball": 57,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "9.2 · 0",
+      "peak": 0.1391
+    },
+    {
+      "ball": 58,
+      "sound": "WICKET_FALL:STUMPS:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Wicket! 9.3 · W",
+      "peak": 0.1685
+    },
+    {
+      "ball": 59,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "9.4 · 0",
+      "peak": 0.1383
+    },
+    {
+      "ball": 60,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "9.5 · 2",
+      "peak": 0.2928
+    },
+    {
+      "ball": 61,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 10: 54/3",
+      "peak": 0.1653
+    },
+    {
+      "ball": 62,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "10.1 · 0",
+      "peak": 0.2958
+    },
+    {
+      "ball": 63,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "10.2 · 0",
+      "peak": 0.1441
+    },
+    {
+      "ball": 64,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "10.3 · 0",
+      "peak": 0.1351
+    },
+    {
+      "ball": 65,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "10.4 · 0",
+      "peak": 0.2938
+    },
+    {
+      "ball": 66,
+      "sound": "BAT_BALL_DOT:EDGE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "10.5 · 0",
+      "peak": 0.0774
+    },
+    {
+      "ball": 67,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 11: 54/3 (M)",
+      "peak": 0.1654
+    },
+    {
+      "ball": 68,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "11.1 · 0",
+      "peak": 0.3
+    },
+    {
+      "ball": 69,
+      "sound": "WICKET_FALL:CATCH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Wicket! 11.2 · W",
+      "peak": 0.1039
+    },
+    {
+      "ball": 70,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "11.3 · 2",
+      "peak": 0.2154
+    },
+    {
+      "ball": 71,
+      "sound": "BAT_BALL_SINGLE:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "11.4 · 1",
+      "peak": 0.2876
+    },
+    {
+      "ball": 72,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "11.5 · 0",
+      "peak": 0.0564
+    },
+    {
+      "ball": 73,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 12: 57/4",
+      "peak": 0.2903
+    },
+    {
+      "ball": 74,
+      "sound": "BOUNDARY_FOUR:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "FOUR! 12.1 · 4",
+      "peak": 0.2903
+    },
+    {
+      "ball": 75,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "12.2 · 1",
+      "peak": 0.1622
+    },
+    {
+      "ball": 76,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "12.3 · 0",
+      "peak": 0.1259
+    },
+    {
+      "ball": 77,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "12.4 · 1",
+      "peak": 0.1643
+    },
+    {
+      "ball": 78,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "12.5 · 0",
+      "peak": 0.0566
+    },
+    {
+      "ball": 79,
+      "sound": "BAT_BALL_DOT:EDGE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 13: 63/4",
+      "peak": 0.1649
+    },
+    {
+      "ball": 80,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "13.1 · 1",
+      "peak": 0.1629
+    },
+    {
+      "ball": 81,
+      "sound": "BAT_BALL_SINGLE:MIDDLED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "13.2 · 2",
+      "peak": 0.1975
+    },
+    {
+      "ball": 82,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "13.3 · 1",
+      "peak": 0.1629
+    },
+    {
+      "ball": 83,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "13.4 · 0",
+      "peak": 0.0563
+    },
+    {
+      "ball": 84,
+      "sound": "BAT_BALL_DOT:DEFENCE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "13.5 · 0",
+      "peak": 0.1246
+    },
+    {
+      "ball": 85,
+      "sound": "WICKET_FALL:PAD_APPEAL:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "Over complete: Ov 14: 67/5",
+      "peak": 0.1501
+    },
+    {
+      "ball": 86,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "14.1 · 1",
+      "peak": 0.1698
+    },
+    {
+      "ball": 87,
+      "sound": "BAT_BALL_SINGLE:PUSH:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "14.2 · 1",
+      "peak": 0.1716
+    },
+    {
+      "ball": 88,
+      "sound": "BAT_BALL_DOT:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "14.3 · 1nb (FH)",
+      "peak": 0.2965
+    },
+    {
+      "ball": 89,
+      "sound": "BAT_BALL_DOT:NONE:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "14.3 · 1b",
+      "peak": 0.0656
+    },
+    {
+      "ball": 90,
+      "sound": "BOUNDARY_FOUR:LOFTED:PLAYED",
+      "ambience": "PLAYING:MIDDLE",
+      "caption": "FOUR! 14.4 · 4",
+      "peak": 0.2952
+    }
+  ],
+  "ambience": [
+    {
+      "ball": 1,
+      "value": "PLAYING:POWERPLAY"
+    },
+    {
+      "ball": 36,
+      "value": "PLAYING:MIDDLE"
+    }
+  ],
+  "soundCounts": {
+    "BAT_BALL_SINGLE:PUSH": 19,
+    "BAT_BALL_DOT:DEFENCE": 26,
+    "BOUNDARY_FOUR:MIDDLED": 4,
+    "BAT_BALL_SINGLE:MIDDLED": 3,
+    "BOUNDARY_FOUR:LOFTED": 4,
+    "BAT_BALL_DOT:NONE": 10,
+    "BAT_BALL_DOT:LOFTED+DROP": 1,
+    "BAT_BALL_DOT:EDGE": 5,
+    "WICKET_FALL:STUMPS": 3,
+    "BAT_BALL_DOT:LOFTED": 6,
+    "BAT_BALL_SINGLE:LOFTED": 6,
+    "BOUNDARY_SIX:LOFTED": 1,
+    "WICKET_FALL:CATCH": 1,
+    "WICKET_FALL:PAD_APPEAL": 1
+  },
+  "statusCounts": {
+    "PLAYED": 90
+  },
+  "peaks": {
+    "BAT_BALL_SINGLE:PUSH": 0.176,
+    "BAT_BALL_DOT:DEFENCE": 0.1722,
+    "BOUNDARY_FOUR:MIDDLED": 0.2003,
+    "BAT_BALL_SINGLE:MIDDLED": 0.2021,
+    "BOUNDARY_FOUR:LOFTED": 0.302,
+    "BAT_BALL_DOT:NONE": 0.1634,
+    "BAT_BALL_DOT:LOFTED+DROP": 0.2819,
+    "BAT_BALL_DOT:EDGE": 0.1649,
+    "WICKET_FALL:STUMPS": 0.1869,
+    "BAT_BALL_DOT:LOFTED": 0.3,
+    "BAT_BALL_SINGLE:LOFTED": 0.3023,
+    "BOUNDARY_SIX:LOFTED": 0.294,
+    "WICKET_FALL:CATCH": 0.1039,
+    "WICKET_FALL:PAD_APPEAL": 0.1501
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "beforeSound": {
+    "ambience": "OFF:OFF",
+    "pill": "Muted (silent captions)"
+  },
+  "maxPeak": 0.3023,
+  "tap": {
+    "max": 0.29518651962280273,
+    "samples": 5713,
+    "contexts": 1
+  },
+  "mixerOpen": {
+    "ambienceText": "Crowd ambience: Playing (middle overs)",
+    "pill": "Audio active"
+  },
+  "bedSwitchedOff": {
+    "ambience": "OFF:MIDDLE",
+    "text": "Crowd ambience: Off (switched off)"
+  },
+  "muted": {
+    "ambience": "MUTED_OR_ZERO_VOLUME:MIDDLE",
+    "text": "Crowd ambience: Silent (muted or crowd volume at zero)",
+    "pill": "Muted (silent captions)"
+  },
+  "narrow": {
+    "overflowX": 0
+  },
+  "finishedAt": "2026-12-02T10:06:37.166Z"
+}

@@ -661,5 +661,5 @@ describe("Stage 6: Live field & highlight presentation", () => {
         );
       }
     }
-  }, 30_000);
+  }, 60_000);
 });

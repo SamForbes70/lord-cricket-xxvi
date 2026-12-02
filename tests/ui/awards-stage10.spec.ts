@@ -70,7 +70,14 @@ test("Stage 10 career season awards, roll of honour, player honours, replay awar
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.goto("/#career");
-  await page.getByRole("button", { name: /Aster Harbour/i }).click();
+  // In Firefox this new context's storage can wait while Playwright deletes the previous test's site data (that test
+  // stores a whole exhibition match, about 12 MB of IndexedDB). The career screen says "Waiting for this browser's
+  // saved game storage to open" meanwhile, and on hosted Windows that took 9.9 seconds, the whole of the click's 10
+  // second action timeout (docs/pavilion/FIREFOX_CAREER_BOOT_STALL.md). It is page load, not the click, so wait for
+  // the club buttons with the load allowance this spec uses elsewhere.
+  const club = page.getByRole("button", { name: /Aster Harbour/i });
+  await expect(club).toBeVisible({ timeout: 30_000 });
+  await club.click();
   await expect(page.getByRole("navigation", { name: "Career navigation" })).toBeVisible({
     timeout: 30_000,
   });

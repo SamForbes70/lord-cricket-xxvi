@@ -19,6 +19,21 @@ import {
 } from "@lcxxvi/projections";
 import type { MomentKind } from "./match-moments.js";
 import { MOMENT_STING_LEAD_SEC, momentStingTones, type MomentStingMode } from "./moment-sound.js";
+import {
+  ambienceGain,
+  ballCueBeforeBell,
+  ballThenBell,
+  layerGain,
+  matchCrowdBed,
+  narrationDuckSec,
+  planPeakGain,
+  soundPlanFor,
+  type AmbiencePhase,
+  type AmbienceProfile,
+  type DeliverySoundFacts,
+  type DuckPlan,
+  type SoundPlan,
+} from "./match-sound-design.js";
 
 export const AUDIO_PREFERENCES_STORAGE_KEY = "lcxxvi-audio-preferences";
 
@@ -41,6 +56,27 @@ export type MomentStingRecord = {
   readonly status: MomentStingStatus;
 };
 
+/** P1 item 4: the last cue's chosen sound. `peakGain` is the safe upper bound on its summed linear peak (at most 0.6). */
+export type LastSoundRecord = {
+  readonly cueKind: AudioCueKind;
+  readonly variant: string;
+  readonly status: AudioPlaybackDecisionStatus;
+  readonly peakGain: number;
+  /** True when the over bell rang after this ball's sound (the last ball of an over, on a single step). */
+  readonly withOverBell: boolean;
+};
+
+/** P1 item 4: what the crowd bed is doing. Same vocabulary as the cues, plus OFF (no live match, or switched off). */
+export type AmbienceStatus = "OFF" | "PLAYING" | "MUTED_OR_ZERO_VOLUME" | "AWAITING_GESTURE" | "BACKGROUND_TAB_SUPPRESSED" | "UNAVAILABLE";
+
+export type AmbienceRecord = {
+  readonly status: AmbienceStatus;
+  readonly phase: AmbiencePhase;
+  /** The bed's linear gain at its undocked level (0 when not playing), to four places. */
+  readonly level: number;
+  readonly enabled: boolean;
+};
+
 export type AudioManagerSnapshot = {
   readonly playbackArmed: boolean;
   readonly degradedReason: string | null;
@@ -52,11 +88,15 @@ export type AudioManagerSnapshot = {
   readonly lastStatus: AudioPlaybackDecisionStatus | null;
   readonly recentDecisions: readonly AudioDecisionRecord[];
   readonly lastMomentSting: MomentStingRecord | null;
+  readonly lastSound: LastSoundRecord | null;
+  readonly ambience: AmbienceRecord;
 };
 
 export interface AudioParamPort {
   setValueAtTime(value: number, startTime: number): void;
   exponentialRampToValueAtTime?(value: number, endTime: number): void;
+  setTargetAtTime?(value: number, startTime: number, timeConstant: number): void;
+  cancelScheduledValues?(startTime: number): void;
 }
 
 export interface AudioGainPort {
@@ -67,6 +107,17 @@ export interface AudioGainPort {
 export interface AudioFilterPort {
   type: BiquadFilterType;
   frequency: AudioParamPort;
+  Q?: AudioParamPort;
+  connect(destination: unknown): void;
+}
+
+/** A dynamics compressor used as the master limiter. Optional: without one the mix still stays under full scale. */
+export interface AudioCompressorPort {
+  threshold: AudioParamPort;
+  knee: AudioParamPort;
+  ratio: AudioParamPort;
+  attack: AudioParamPort;
+  release: AudioParamPort;
   connect(destination: unknown): void;
 }
 
@@ -80,8 +131,9 @@ export interface AudioOscillatorPort {
 
 export interface AudioBufferSourcePort {
   buffer: unknown;
+  loop?: boolean;
   connect(destination: unknown): void;
-  start(when?: number): void;
+  start(when?: number, offset?: number): void;
   stop(when?: number): void;
 }
 
@@ -102,6 +154,7 @@ export interface AudioContextPort {
     sampleRate: number,
   ) => { getChannelData(channel: number): Float32Array };
   createBufferSource?: () => AudioBufferSourcePort;
+  createDynamicsCompressor?: () => AudioCompressorPort;
   decodeAudioData?: (data: ArrayBuffer) => Promise<unknown>;
 }
 
@@ -207,121 +260,108 @@ function channelVolumeFor(preferences: AudioPreferences, channel: AudioChannel):
   }
 }
 
-function renderProceduralSynthCue(
-  ctx: AudioContextPort,
-  cueKind: AudioCueKind,
-  gainScalar: number,
-): void {
+/** Seconds of deterministic white noise shared by every noise layer (each starts at its own offset). */
+const NOISE_SECONDS = 2;
+
+/** The master chain: everything (cues, stings, crowd bed) sums into `input`, then a limiter, then the speakers. */
+type MixerChain = { readonly ctx: AudioContextPort; readonly input: AudioGainPort; noise: unknown | null };
+
+function buildMixer(ctx: AudioContextPort): MixerChain {
+  const input = ctx.createGain();
+  input.gain.setValueAtTime(1, ctx.currentTime);
+  const compressor = ctx.createDynamicsCompressor?.();
+  if (compressor) {
+    // A gentle limiter: transparent below -3 dBFS, so overlapping tails from quick clicks cannot clip.
+    compressor.threshold.setValueAtTime(-3, ctx.currentTime);
+    compressor.knee.setValueAtTime(2, ctx.currentTime);
+    compressor.ratio.setValueAtTime(20, ctx.currentTime);
+    compressor.attack.setValueAtTime(0.002, ctx.currentTime);
+    compressor.release.setValueAtTime(0.15, ctx.currentTime);
+    input.connect(compressor);
+    compressor.connect(ctx.destination);
+  } else {
+    input.connect(ctx.destination);
+  }
+  return { ctx, input, noise: null };
+}
+
+function noiseBuffer(mixer: MixerChain): unknown | null {
+  const { ctx } = mixer;
+  if (mixer.noise) return mixer.noise;
+  if (!ctx.createBuffer) return null;
+  const rate = ctx.sampleRate || 22050;
+  const buffer = ctx.createBuffer(1, Math.floor(rate * NOISE_SECONDS), rate);
+  const data = buffer.getChannelData(0);
+  // Deterministic pseudo-noise (LCG) so synthesis never calls Math.random.
+  let seed = 0x9e3779b9;
+  for (let i = 0; i < data.length; i += 1) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    data[i] = (seed / 0xffffffff) * 2 - 1;
+  }
+  mixer.noise = buffer;
+  return buffer;
+}
+
+/** Attack and decay on a gain: a short rise and an exponential fall, so no layer clicks on or off. */
+function envelope(gain: AudioGainPort, start: number, peak: number, attackSec: number, decaySec: number): void {
+  const p = Math.max(0.0002, peak);
+  if (gain.gain.exponentialRampToValueAtTime) {
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(p, start + Math.max(0.001, attackSec));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(0.001, attackSec) + decaySec);
+  } else {
+    gain.gain.setValueAtTime(p, start);
+  }
+}
+
+/** Renders a sound plan at the player's volumes. Layers on a silent bus are skipped. */
+function renderSoundPlan(mixer: MixerChain, plan: SoundPlan, preferences: AudioPreferences): void {
+  const { ctx } = mixer;
   const now = ctx.currentTime;
-  const master = ctx.createGain();
-  master.gain.setValueAtTime(Math.max(0.001, Math.min(0.65, gainScalar * 0.4)), now);
-  master.connect(ctx.destination);
-
-  const playTone = (
-    type: OscillatorType,
-    startHz: number,
-    endHz: number,
-    delaySec: number,
-    durationSec: number,
-    level: number,
-  ) => {
-    const osc = ctx.createOscillator();
+  plan.layers.forEach((layer, index) => {
+    const gainValue = layerGain(preferences, layer);
+    if (gainValue <= 0) return;
+    const start = now + Math.max(0, layer.delaySec);
+    const end = start + layer.attackSec + layer.decaySec;
     const env = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(startHz, now + delaySec);
-    osc.frequency.exponentialRampToValueAtTime?.(Math.max(40, endHz), now + delaySec + durationSec);
-    env.gain.setValueAtTime(Math.max(0.001, level), now + delaySec);
-    env.gain.exponentialRampToValueAtTime?.(0.0001, now + delaySec + durationSec);
-    osc.connect(env);
-    env.connect(master);
-    osc.start(now + delaySec);
-    osc.stop(now + delaySec + durationSec + 0.01);
-  };
-
-  const playCrowdNoise = (
-    delaySec: number,
-    durationSec: number,
-    cutoffHz: number,
-    level: number,
-  ) => {
-    if (!ctx.createBuffer || !ctx.createBufferSource) return;
-    const sampleCount = Math.max(256, Math.floor((ctx.sampleRate || 22050) * durationSec));
-    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate || 22050);
-    const data = buffer.getChannelData(0);
-    // Deterministic pseudo-noise (LCG) so synthesis never calls Math.random.
-    let seed = 0x9e3779b9;
-    for (let i = 0; i < sampleCount; i += 1) {
-      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-      const white = (seed / 0xffffffff) * 2 - 1;
-      const progress = i / sampleCount;
-      const envelope = Math.sin(Math.PI * progress);
-      data[i] = white * envelope;
+    envelope(env, start, gainValue, layer.attackSec, layer.decaySec);
+    env.connect(mixer.input);
+    if (layer.source === "tone") {
+      const osc = ctx.createOscillator();
+      osc.type = layer.wave;
+      osc.frequency.setValueAtTime(layer.startHz, start);
+      if (layer.endHz !== layer.startHz) osc.frequency.exponentialRampToValueAtTime?.(Math.max(40, layer.endHz), end);
+      osc.connect(env);
+      osc.start(start);
+      osc.stop(end + 0.02);
+      return;
     }
+    const buffer = noiseBuffer(mixer);
+    if (!buffer || !ctx.createBufferSource) return;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(Math.max(0.001, level), now + delaySec);
-    env.gain.exponentialRampToValueAtTime?.(0.0001, now + delaySec + durationSec);
     if (ctx.createBiquadFilter) {
       const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(cutoffHz, now + delaySec);
+      filter.type = layer.filter;
+      filter.frequency.setValueAtTime(layer.startHz, start);
+      if (layer.endHz !== layer.startHz) filter.frequency.exponentialRampToValueAtTime?.(layer.endHz, end);
+      filter.Q?.setValueAtTime(layer.q, start);
       src.connect(filter);
       filter.connect(env);
     } else {
       src.connect(env);
     }
-    env.connect(master);
-    src.start(now + delaySec);
-    src.stop(now + delaySec + durationSec + 0.01);
-  };
+    // Each layer reads the shared noise from its own fixed offset, so layers are not copies of each other.
+    const offset = ((index * 0.173) % (NOISE_SECONDS - 0.5 > 0 ? NOISE_SECONDS - 0.5 : 1));
+    src.start(start, offset);
+    src.stop(end + 0.02);
+  });
+}
 
-  switch (cueKind) {
-    case "BAT_BALL_DOT":
-      playTone("triangle", 210, 120, 0, 0.065, 0.55);
-      break;
-    case "BAT_BALL_SINGLE":
-      playTone("triangle", 340, 165, 0, 0.095, 0.7);
-      break;
-    case "BOUNDARY_FOUR":
-      playTone("triangle", 440, 190, 0, 0.11, 0.8);
-      playCrowdNoise(0.05, 0.65, 1100, 0.55);
-      break;
-    case "BOUNDARY_SIX":
-      playTone("sawtooth", 520, 210, 0, 0.14, 0.8);
-      playCrowdNoise(0.04, 0.9, 1300, 0.75);
-      break;
-    case "WICKET_FALL":
-      playTone("square", 610, 240, 0, 0.12, 0.75);
-      playTone("triangle", 390, 160, 0.05, 0.14, 0.65);
-      playCrowdNoise(0.08, 0.7, 900, 0.5);
-      break;
-    case "MILESTONE_CHIME":
-      playTone("sine", 523, 523, 0, 0.18, 0.5);
-      playTone("sine", 659, 659, 0.1, 0.2, 0.5);
-      playTone("sine", 784, 784, 0.2, 0.28, 0.55);
-      playCrowdNoise(0.06, 0.55, 1150, 0.4);
-      break;
-    case "OVER_BELL":
-      playTone("sine", 660, 660, 0, 0.14, 0.45);
-      playTone("sine", 880, 880, 0.08, 0.16, 0.4);
-      break;
-    case "INNINGS_CHANGE":
-      playTone("sine", 392, 392, 0, 0.2, 0.5);
-      playTone("sine", 494, 494, 0.12, 0.22, 0.5);
-      playTone("sine", 587, 587, 0.24, 0.28, 0.55);
-      break;
-    case "MATCH_COMPLETE":
-      playTone("sine", 523, 523, 0, 0.16, 0.55);
-      playTone("sine", 659, 659, 0.1, 0.16, 0.55);
-      playTone("sine", 784, 784, 0.2, 0.2, 0.6);
-      playTone("sine", 1046, 1046, 0.32, 0.38, 0.65);
-      playCrowdNoise(0.15, 0.9, 1250, 0.65);
-      break;
-    case "UI_CLICK":
-      playTone("sine", 740, 420, 0, 0.035, 0.35);
-      break;
-  }
+/** Moves the crowd bed's gain toward `target` with an approach time `tau` (seconds), from `at`. */
+function glide(param: AudioParamPort, target: number, at: number, tau: number): void {
+  if (param.setTargetAtTime) param.setTargetAtTime(Math.max(0.0001, target), at, Math.max(0.005, tau));
+  else param.setValueAtTime(Math.max(0.0001, target), at);
 }
 
 export class CricketAudioManager {
@@ -354,6 +394,13 @@ export class CricketAudioManager {
   private lastStatus: AudioPlaybackDecisionStatus | null = null;
   private readonly recentDecisions: AudioDecisionRecord[] = [];
   private lastMomentSting: MomentStingRecord | null = null;
+  private lastSound: LastSoundRecord | null = null;
+  private mixer: MixerChain | null = null;
+  private readonly soundFacts = new Map<number, DeliverySoundFacts>();
+  private ambienceProfile: AmbienceProfile = { phase: "OFF", multiplier: 0 };
+  private ambienceEnabled = true;
+  private ambienceRecord: AmbienceRecord = { status: "OFF", phase: "OFF", level: 0, enabled: true };
+  private bed: { source: AudioBufferSourcePort; gain: AudioGainPort; level: number } | null = null;
   private uiClickSeq = 0;
   private queuedAwaitingGesture: AudioCue | null = null;
   private readonly listeners = new Set<() => void>();
@@ -417,6 +464,8 @@ export class CricketAudioManager {
       lastStatus: this.lastStatus,
       recentDecisions: [...this.recentDecisions],
       lastMomentSting: this.lastMomentSting,
+      lastSound: this.lastSound,
+      ambience: this.ambienceRecord,
     };
   }
 
@@ -429,7 +478,117 @@ export class CricketAudioManager {
     if (this.preferences.muted) {
       this.speechSynthesis?.cancel();
     }
+    this.applyAmbience();
     this.notify();
+  }
+
+  /** The master chain for the current context, built once per context. */
+  private ensureMixer(): MixerChain | null {
+    const ctx = this.audioContext;
+    if (!ctx) return null;
+    if (!this.mixer || this.mixer.ctx !== ctx) this.mixer = buildMixer(ctx);
+    return this.mixer;
+  }
+
+  /**
+   * P1 item 4: the crowd bed under a live match. `profile` comes from `ambienceProfile` (phase of play, reduced motion,
+   * batched advance); `enabled` is the player's crowd bed switch. The bed follows the crowd volume and mute, waits for
+   * the first click or key press like every cue, stops in a background tab and fades out when the match ends.
+   */
+  setAmbience(profile: AmbienceProfile, enabled: boolean): AmbienceRecord {
+    this.ambienceProfile = profile;
+    this.ambienceEnabled = enabled;
+    this.applyAmbience();
+    this.notify();
+    return this.ambienceRecord;
+  }
+
+  private stopBed(fadeSec = 0.4): void {
+    const bed = this.bed;
+    this.bed = null;
+    if (!bed || !this.audioContext) return;
+    const at = this.audioContext.currentTime;
+    try {
+      bed.gain.gain.cancelScheduledValues?.(at);
+      glide(bed.gain.gain, 0.0001, at, fadeSec / 3);
+      bed.source.stop(at + fadeSec * 2);
+    } catch {
+      // Already stopped.
+    }
+  }
+
+  private applyAmbience(): void {
+    const profile = this.ambienceProfile;
+    const level = ambienceGain(this.preferences, profile, this.ambienceEnabled);
+    const record = (status: AmbienceStatus, playing = 0): void => {
+      this.ambienceRecord = {
+        status,
+        phase: profile.phase,
+        level: Math.round(playing * 10_000) / 10_000,
+        enabled: this.ambienceEnabled,
+      };
+    };
+    if (!this.ambienceEnabled || profile.multiplier <= 0) {
+      this.stopBed(profile.multiplier <= 0 ? 1.2 : 0.4);
+      return record("OFF");
+    }
+    if (level <= 0) {
+      this.stopBed();
+      return record("MUTED_OR_ZERO_VOLUME");
+    }
+    if (this.getVisibilityState() === "hidden") return record("BACKGROUND_TAB_SUPPRESSED");
+    if (!this.playbackArmed) return record("AWAITING_GESTURE");
+    const mixer = this.ensureMixer();
+    const ctx = this.audioContext;
+    if (!mixer || !ctx) return record("UNAVAILABLE");
+    if (this.bed) {
+      this.bed.level = level;
+      this.bed.gain.gain.cancelScheduledValues?.(ctx.currentTime);
+      glide(this.bed.gain.gain, level, ctx.currentTime, 0.6);
+      return record("PLAYING", level);
+    }
+    if (!ctx.createBuffer || !ctx.createBufferSource) return record("UNAVAILABLE");
+    try {
+      const rate = ctx.sampleRate || 22050;
+      const samples = matchCrowdBed(rate);
+      const buffer = ctx.createBuffer(1, samples.length, rate);
+      buffer.getChannelData(0).set(samples);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      glide(gain.gain, level, ctx.currentTime, 0.8);
+      if (ctx.createBiquadFilter) {
+        // Take the top off the bed so it sits under the cues and never hisses.
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2400, ctx.currentTime);
+        filter.Q?.setValueAtTime(0, ctx.currentTime);
+        source.connect(filter);
+        filter.connect(gain);
+      } else {
+        source.connect(gain);
+      }
+      gain.connect(mixer.input);
+      source.start(ctx.currentTime);
+      this.bed = { source, gain, level };
+      return record("PLAYING", level);
+    } catch {
+      this.bed = null;
+      return record("UNAVAILABLE");
+    }
+  }
+
+  /** Dips the crowd bed under a cue or narration, then brings it back. */
+  private duckBed(plan: DuckPlan): void {
+    const bed = this.bed;
+    const ctx = this.audioContext;
+    if (!bed || !ctx) return;
+    const at = ctx.currentTime;
+    bed.gain.gain.cancelScheduledValues?.(at);
+    glide(bed.gain.gain, bed.level * plan.depth, at, plan.attackSec / 3);
+    glide(bed.gain.gain, bed.level, at + plan.attackSec + plan.holdSec, plan.releaseSec / 3);
   }
 
   handleVisibilityChange(): void {
@@ -446,6 +605,8 @@ export class CricketAudioManager {
           // Ignore background suspend failures.
         }
       }
+      this.applyAmbience();
+      this.notify();
     } else if (
       this.playbackArmed &&
       this.audioContext &&
@@ -460,6 +621,11 @@ export class CricketAudioManager {
       } catch {
         // Ignore foreground resume failures.
       }
+      this.applyAmbience();
+      this.notify();
+    } else {
+      this.applyAmbience();
+      this.notify();
     }
   }
 
@@ -493,6 +659,7 @@ export class CricketAudioManager {
     if (!this.audioContext && !this.degradedReason) {
       this.degradedReason = "Web Audio API unavailable in this browser; captions remain active.";
     }
+    this.applyAmbience();
     const pending = this.queuedAwaitingGesture;
     this.queuedAwaitingGesture = null;
     if (pending) {
@@ -530,7 +697,17 @@ export class CricketAudioManager {
     readonly cues: readonly AudioCue[];
     readonly cueQueuedAtMsById?: Readonly<Record<string, number>>;
     readonly fastForwardThreshold?: number;
+    /** P1 item 4: the recorded facts of recent balls by event sequence (from the field presentation), for their sound. */
+    readonly soundFacts?: ReadonlyMap<number, DeliverySoundFacts>;
   }): Promise<AudioDecisionRecord | null> {
+    if (input.soundFacts) {
+      for (const [sequence, facts] of input.soundFacts) this.soundFacts.set(sequence, facts);
+      if (this.soundFacts.size > 96) {
+        const keep = [...this.soundFacts.entries()].slice(-48);
+        this.soundFacts.clear();
+        for (const [k, v] of keep) this.soundFacts.set(k, v);
+      }
+    }
     if (this.activeMatchId !== input.matchId) {
       this.seedCommittedHistory(input.matchId, input.cues);
       return null;
@@ -594,7 +771,10 @@ export class CricketAudioManager {
       for (const id of recent) this.playedCueIds.add(id);
     }
 
-    return this.dispatchSingleCue(selection.playCue);
+    // The last ball of an over, on a single step: the ball's own sound first, then the bell.
+    const batchIds = new Set([selection.playCue.cueId, ...selection.expiredCueIds]);
+    const companion = ballCueBeforeBell(selection.playCue, input.cues.filter((cue) => batchIds.has(cue.cueId)));
+    return this.dispatchSingleCue(selection.playCue, companion);
   }
 
   async playUiFeedback(caption = "Setting updated"): Promise<AudioDecisionRecord | null> {
@@ -642,7 +822,7 @@ export class CricketAudioManager {
       const start = ctx.currentTime + MOMENT_STING_LEAD_SEC;
       const master = ctx.createGain();
       master.gain.setValueAtTime(Math.max(0.001, Math.min(0.65, (this.preferences.effectsVolume / 100) * 0.4)), ctx.currentTime);
-      master.connect(ctx.destination);
+      master.connect(this.ensureMixer()?.input ?? ctx.destination);
       for (const t of momentStingTones(kind, mode)) {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
@@ -663,8 +843,18 @@ export class CricketAudioManager {
     }
   }
 
-  private async dispatchSingleCue(cue: AudioCue): Promise<AudioDecisionRecord> {
+  private async dispatchSingleCue(cue: AudioCue, companion: AudioCue | null = null): Promise<AudioDecisionRecord> {
+    const plan = soundPlanFor(cue.cueKind, this.soundFacts.get(cue.sequence) ?? null);
+    const ballPlan = companion ? ballThenBell(soundPlanFor(companion.cueKind, this.soundFacts.get(companion.sequence) ?? null), plan) : null;
     const finalize = (status: AudioPlaybackDecisionStatus): AudioDecisionRecord => {
+      const shown = ballPlan ?? plan;
+      this.lastSound = {
+        cueKind: shown.cueKind,
+        variant: shown.variant,
+        status,
+        peakGain: status === "PLAYED" ? Math.round(planPeakGain(this.preferences, shown) * 10_000) / 10_000 : 0,
+        withOverBell: ballPlan !== null,
+      };
       const record: AudioDecisionRecord = {
         cueId: cue.cueId,
         sequence: cue.sequence,
@@ -728,7 +918,11 @@ export class CricketAudioManager {
           return finalize("DECODE_FAILED_FALLBACK");
         }
       }
-      renderProceduralSynthCue(this.audioContext, cue.cueKind, volumePercent / 100);
+      const mixer = this.ensureMixer();
+      // On the last ball of an over the ball's own sound plays first and the bell after it, as one plan.
+      if (mixer) renderSoundPlan(mixer, ballPlan ?? plan, this.preferences);
+      const duck = ballPlan?.duck ?? plan.duck;
+      if (duck) this.duckBed(duck);
       this.playedCount += 1;
       if (
         this.preferences.narrationEnabled &&
@@ -737,6 +931,8 @@ export class CricketAudioManager {
         this.speechSynthesis
       ) {
         this.speechSynthesis.speak(cue.narrationText, this.preferences.commentaryVolume / 100);
+        // Keep the crowd under the spoken line.
+        this.duckBed({ depth: 0.5, attackSec: 0.15, holdSec: narrationDuckSec(cue.narrationText), releaseSec: 0.8 });
       }
       return finalize("PLAYED");
     } catch {
@@ -748,6 +944,7 @@ export class CricketAudioManager {
 
   dispose(): void {
     this.speechSynthesis?.cancel();
+    this.stopBed(0.1);
     if (this.audioContext && typeof this.audioContext.close === "function") {
       try {
         const result = this.audioContext.close();
@@ -759,6 +956,7 @@ export class CricketAudioManager {
       }
     }
     this.audioContext = null;
+    this.mixer = null;
     this.listeners.clear();
   }
 }

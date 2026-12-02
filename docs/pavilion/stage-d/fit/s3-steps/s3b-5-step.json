@@ -1,0 +1,49 @@
+{
+ "stop": null,
+ "params": {
+  "candidate": "s3b-5",
+  "note": "s3b-4 moved by the stage 3b rule (A6, train figures, fitting seeds)",
+  "missPad": {
+   "EARLY": 7700,
+   "MIDDLE": -22600,
+   "LATE": -27700
+  },
+  "edge": {
+   "EARLY": 0,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "aerial": {
+   "EARLY": -8300,
+   "MIDDLE": -2600,
+   "LATE": -6000
+  },
+  "catchPhase": {
+   "EARLY": -2400,
+   "MIDDLE": -850,
+   "LATE": -450
+  },
+  "topAggression": {
+   "EARLY": 2300,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "hitWicket": -16000,
+  "dismissalPhase": {
+   "EARLY": -7500,
+   "MIDDLE": 0,
+   "LATE": 0
+  },
+  "runsGround4": {
+   "EARLY": 4600,
+   "MIDDLE": -6700,
+   "LATE": 10900
+  },
+  "runsGround1": {
+   "EARLY": 5400,
+   "MIDDLE": -12000,
+   "LATE": 9300
+  }
+ },
+ "wrote": "docs/pavilion/stage-d/fit/s3b-5-params.json"
+}
