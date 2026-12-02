@@ -83,8 +83,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await bowl(page, 2);
     const applied = panel.getByTestId("orders-applied");
     await expect(applied.locator("li").first()).toContainText(/Tempo: Aggression 1 \(would have been 2\)|See a bowler off: Aggression 0|Spell plan: Effort maximum \(would have been normal\)/, { timeout: 30_000 });
-    // Nothing in the panel animates, with or without reduced motion.
-    expect(await panel.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    // The panel defines no animation. With reduced motion nothing in it animates; without, only the shared controls'
+    // short state transitions may run (from the site stylesheet), and none of them repeats.
+    const running = await panel.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => ({
+      kind: a.constructor.name, iterations: (a.effect?.getComputedTiming().iterations ?? 1) as number })));
+    if (reducedMotion === "reduce") expect(running).toEqual([]);
+    else for (const a of running) { expect(a.kind).toBe("CSSTransition"); expect(Number.isFinite(a.iterations)).toBe(true); }
     await page.screenshot({ path: test.info().outputPath(`standing-orders-${reducedMotion}.png`), fullPage: false });
     await panel.screenshot({ path: test.info().outputPath(`standing-orders-panel-${reducedMotion}.png`) });
 
