@@ -139,11 +139,11 @@ export function odiRequest(s: ODISession): { request: unknown; variationRating: 
 }
 
 /** The ADVANCE command's effect (odi-match.ts runAdvance), with each delivery from the research generator. */
-function researchAdvance(s: ODISession, scope: "DELIVERY" | "OVER", components: ResearchComponents): ODISession {
+function researchAdvance(s: ODISession, scope: "DELIVERY" | "OVER", components: ResearchComponents, spread = 0): ODISession {
   const currentOver = Math.floor(s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls / 6);
   let steps = 0;
   while (s.core.phase === "READY" && steps < 60) {
-    const generated = generateResearchDelivery(odiRequest(s), components);
+    const generated = generateResearchDelivery(withTeamSpread(odiRequest(s), s, spread), components);
     s = applyODIFixtureResolution(s, generated.resolution);
     steps += 1;
     const l = s.core.innings[s.core.activeInningsIndex]!;
@@ -164,39 +164,50 @@ export function setupFor(c: { caseId: string; seed: string; teamIds: string[]; g
 }
 
 /**
- * D1 stage 3, team spread (B3), exploratory only (D1_STAGE3_ODI_CALIBRATION.md A9): a fixed club strength offset added
- * in memory to every ODI batting and bowling rating of each club's eleven, round(k x q) rating points, q the club's
- * fixed normal quantile. The world file is not changed; the offset exists only inside this research harness, and only
- * the research generator path reads it (a candidate model, not synthetic-alpha-01).
+ * D1 stage 3, team spread (B3), exploratory only (D1_STAGE3_ODI_CALIBRATION.md A9): a fixed club strength offset,
+ * round(k x q) rating points, q the club's fixed normal quantile, added to the ODI batting and bowling ratings that the
+ * research generator reads. The world file and the set-up are not changed; only the research generator path reads the
+ * offset (a candidate model, not synthetic-alpha-01).
  */
 export const CLUB_QUANTILES = [-1.5341, -0.8871, -0.4888, -0.1573, 0.1573, 0.4888, 0.8871, 1.5341] as const;
 /** team-01 to team-08 take quantiles 5, 2, 7, 4, 1, 8, 3, 6 (1-based), as registered. */
 export const CLUB_ORDER = [5, 2, 7, 4, 1, 8, 3, 6] as const;
-const SPREAD_SKILLS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation"] as const;
 export function clubOffset(teamId: string, k: number): number {
   const index = Number(/^team-(\d+)$/.exec(teamId)?.[1] ?? NaN) - 1;
   if (!Number.isInteger(index) || index < 0 || index >= CLUB_ORDER.length) throw new Error(`UNKNOWN_CLUB ${teamId}`);
   return Math.round(k * CLUB_QUANTILES[CLUB_ORDER[index]! - 1]!);
 }
-export function withTeamSpread(setup: ReturnType<typeof setupFor>, k: number): ReturnType<typeof setupFor> {
-  if (k === 0) return setup;
-  const out = structuredClone(setup) as unknown as { teams: { teamId: string; xi: { skills: { ODI: Record<string, number> } }[] }[] };
-  for (const team of out.teams) {
-    const offset = clubOffset(team.teamId, k);
-    for (const player of team.xi) for (const skill of SPREAD_SKILLS)
-      player.skills.ODI[skill] = Math.max(10, Math.min(90, player.skills.ODI[skill]! + offset));
-  }
-  return out as unknown as ReturnType<typeof setupFor>;
+/**
+ * The engine accepts only set-ups it verified itself, so the offset is applied to the generator request of each
+ * research delivery: the batting club's offset to the striker's batting ratings, the bowling club's offset to the
+ * bowler's control, movement and variation, each clamped to 10 to 90. The captain reads the unchanged set-up.
+ */
+export function withTeamSpread(input: { request: unknown; variationRating: number }, s: ODISession, k: number): { request: unknown; variationRating: number } {
+  if (k === 0) return input;
+  const l = s.core.innings[s.core.activeInningsIndex]!.innings;
+  const bat = clubOffset(l.battingTeamId, k), bowl = clubOffset(l.bowlingTeamId, k);
+  const c = (v: number, d: number) => Math.max(10, Math.min(90, v + d));
+  const r = input.request as { batting: Record<string, unknown>; bowling: Record<string, unknown> };
+  const b = r.batting as Record<string, number>, w = r.bowling as Record<string, number>;
+  return {
+    request: {
+      ...r,
+      batting: { ...r.batting, defenceRating: c(b.defenceRating!, bat), timingRating: c(b.timingRating!, bat), powerRating: c(b.powerRating!, bat),
+        rotationRating: c(b.rotationRating!, bat), vsPaceRating: c(b.vsPaceRating!, bat), vsSpinRating: c(b.vsSpinRating!, bat) },
+      bowling: { ...r.bowling, controlRating: c(w.controlRating!, bowl), movementRating: c(w.movementRating!, bowl) },
+    },
+    variationRating: c(input.variationRating, bowl),
+  };
 }
 
 /** Play one match to completion with the given driver and model. */
-export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice): ODISession {
+export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice, spread = 0): ODISession {
   let s = createODISession(setup);
   for (let n = 0; s.core.phase !== "COMPLETE"; n += 1) {
     if (n > 8000) throw new Error("NO_PROGRESS");
     const command: ODICommand = driver === "captain" ? tacticalODIStep(s) : odiFixtureAutopilotStep(s);
     if (model.components !== null && command.kind === "ADVANCE")
-      s = researchAdvance(s, (command.payload as { scope: "DELIVERY" | "OVER" }).scope, model.components);
+      s = researchAdvance(s, (command.payload as { scope: "DELIVERY" | "OVER" }).scope, model.components, spread);
     else s = executeODICommand(s, command).session;
   }
   return s;
@@ -249,7 +260,7 @@ function main() {
   const records: OdiMatchRecord[] = [];
   for (let r = first; r < first + repeats; r += 1) {
     for (const c of corpus.cases.slice(0, seeds)) {
-      const s = playMatch(withTeamSpread(setupFor(c, r), spread), driver, model);
+      const s = playMatch(setupFor(c, r), driver, model, spread);
       records.push(matchRecord(s, `${c.caseId}-r${r}`));
     }
     process.stderr.write(`repeat ${r} done, ${records.length} matches, ${((Date.now() - started) / 1000).toFixed(0)} s\n`);

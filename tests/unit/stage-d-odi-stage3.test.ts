@@ -105,20 +105,30 @@ describe("Stage D D1 stage 3 fitting rules", () => {
 });
 
 describe("Stage D D1 stage 3 team-spread experiment (B3)", () => {
-  it("adds a fixed, clamped club offset in memory without touching the validated set-up", () => {
+  it("adds a fixed, clamped club offset to the generator request only, and a whole match plays with it", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((t) => clubOffset(`team-0${t}`, 8))).toEqual([1, -7, 7, -1, -12, 12, -4, 4]);
-    const setup = setupFor(CASE, 0);
-    const before = JSON.stringify(setup);
-    const spread = withTeamSpread(setup, 8) as unknown as { teams: { teamId: string; xi: { skills: { ODI: Record<string, number> } }[] }[] };
-    expect(JSON.stringify(setup)).toBe(before);
-    const orig = setup as unknown as typeof spread;
-    for (const [t, team] of spread.teams.entries()) {
-      const offset = clubOffset(team.teamId, 8);
-      const a = team.xi[0]!.skills.ODI, b = orig.teams[t]!.xi[0]!.skills.ODI;
-      expect(a.timing).toBe(Math.max(10, Math.min(90, b.timing! + offset)));
-      expect(a.keeping).toBe(b.keeping);
+    let s = createODISession(setupFor(CASE, 0));
+    for (let n = 0; n < 200 && s.core.phase !== "COMPLETE"; n += 1) {
+      const command = tacticalODIStep(s);
+      if (command.kind === "ADVANCE") break;
+      s = executeODICommand(s, command).session;
     }
-    expect(withTeamSpread(setup, 0)).toBe(setup);
+    const input = odiRequest(s);
+    const before = JSON.stringify(input);
+    const out = withTeamSpread(input, s, 8);
+    expect(JSON.stringify(input)).toBe(before);
+    const l = s.core.innings[s.core.activeInningsIndex]!.innings;
+    const bat = clubOffset(l.battingTeamId, 8), bowl = clubOffset(l.bowlingTeamId, 8);
+    const a = (input.request as { batting: Record<string, number>; bowling: Record<string, number> });
+    const b = (out.request as typeof a);
+    expect(b.batting.timingRating).toBe(Math.max(10, Math.min(90, a.batting.timingRating! + bat)));
+    expect(b.bowling.controlRating).toBe(Math.max(10, Math.min(90, a.bowling.controlRating! + bowl)));
+    expect(b.batting.aggression).toBe(a.batting.aggression);
+    expect(out.variationRating).toBe(Math.max(10, Math.min(90, input.variationRating + bowl)));
+    expect(withTeamSpread(input, s, 0)).toBe(input);
+    const played = playMatch(setupFor(CASE, 3), "captain", pack(c3), 8);
+    expect(played.core.phase).toBe("COMPLETE");
+    expect(matchRecord(played, "x")).not.toEqual(matchRecord(playMatch(setupFor(CASE, 3), "captain", pack(c3)), "x"));
     expect(modelChoice("synthetic-alpha-01").components).toBeNull();
-  });
+  }, 60_000);
 });
