@@ -1,0 +1,36 @@
+/* P1 item 1: the 2D match canvas (MatchCanvas.tsx), at the top of the field panel. Display only: no pointer input. */
+.match-canvas {
+  margin: var(--space-2, 0.5rem) 0 var(--space-3, 0.75rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  align-items: center;
+}
+.match-canvas-title {
+  grid-column: 1 / -1;
+  font: 700 var(--type-sm, 0.875rem)/1.2 var(--font-display, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.match-canvas-surface {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-sunken, #0b211a);
+  pointer-events: none;
+}
+.match-canvas-text {
+  margin: 0;
+  font-size: var(--type-md, 1rem);
+  color: var(--text-default);
+  overflow-wrap: anywhere;
+}
+/* A wide field panel: the canvas and its text side by side. */
+@container (min-width: 600px) {
+  .match-canvas { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  .match-canvas-surface { margin-inline: 0; }
+}

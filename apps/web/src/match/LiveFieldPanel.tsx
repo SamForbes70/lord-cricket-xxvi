@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   type DeliveryHighlightCue,
   type FieldSlot,
@@ -97,6 +97,7 @@ export function LiveFieldPanel({
   committedWindow,
   cancelSignal,
   onApplyField,
+  ballView,
 }: {
   presentation: LiveFieldPresentation;
   committedFieldSlots: readonly FieldSlot[];
@@ -114,6 +115,8 @@ export function LiveFieldPanel({
   committedWindow: CommittedSequenceWindow | null;
   cancelSignal: number;
   onApplyField: (action: Action) => void;
+  /** P1 item 1: the animated 2D ball view (MatchCanvas), shown above the field diagram. */
+  ballView?: ReactNode;
 }) {
   const systemReducedMotion = usePrefersReducedMotion();
   const effectiveReducedMotion =
@@ -405,6 +408,8 @@ export function LiveFieldPanel({
           {presentation.orientationNote}
         </p>
       </div>
+
+      {ballView}
 
       <div className="live-field-layout">
         <div className="live-field-diagram-wrap">
