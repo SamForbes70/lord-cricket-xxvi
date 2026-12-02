@@ -22,6 +22,10 @@ test("the opposition watch reports their bowling or batting from this match, in 
     else if (await decision.getByRole("button", { name: "Finish over", exact: true }).isEnabled().catch(() => false)) { await decision.getByRole("button", { name: "Finish over", exact: true }).click(); overs += 1; }
     else await page.waitForTimeout(200);
   }
+  // The loop ends straight after its last "Finish over" click, while that over is still being bowled. Let it land
+  // before reading the board: a read in flight saw the view from before the over, so a wicket in that over made the
+  // headline (read first) and the watch (asserted after the over had landed) disagree by one.
+  await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   await expect(watch).toBeVisible();
   const heading = (await watch.getByRole("heading", { level: 2 }).textContent())!;
   expect(heading).toMatch(/^Opposition: their (bowling|batting)$/);
@@ -37,6 +41,7 @@ test("the opposition watch reports their bowling or batting from this match, in 
       await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
     }
     await expect(decision).toHaveAttribute("data-phase", "READY");
+    await expect(decision).toHaveAttribute("aria-busy", "false");
     const inHand = Number(/(\d+) wickets? in hand/.exec((await page.getByTestId("situation-headline").textContent())!)![1]);
     await expect(watch).toContainText(inHand - 1 === 0 ? "No batters left to come" : `${inHand - 1} batter${inHand - 1 === 1 ? "" : "s"} still to come`);
   }
