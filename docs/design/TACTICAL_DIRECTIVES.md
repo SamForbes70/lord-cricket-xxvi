@@ -1,6 +1,8 @@
 # Granular tactical directives: inventory, design and measurement (P1 item 3)
 
-**Status: design and research only.** Nothing here changes the game. The engines, the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs and `EXP_LUT`, the model registry, every default, the computer captains and every persisted format are unchanged. The new code is research code under `scripts/tactical-directives/` and one unit test. No gate is marked passed; the owner decides what is built.
+**Update, 2 December 2026: stage 1 is built** on branch `p1/directives-stage1` (draft pull request, not merged) under the owner's decisions C1, C5 and C6; see [section 9](#9-stage-1-as-built) and [ADR 042](../decisions/ADR-042-TACTICAL-DIRECTIVES-STAGE1.md). Sections 1 to 8 are the design and research as written; the status paragraph below describes that research pass.
+
+**Status (research pass): design and research only.** Nothing here changes the game. The engines, the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs and `EXP_LUT`, the model registry, every default, the computer captains and every persisted format are unchanged. The new code is research code under `scripts/tactical-directives/` and one unit test. No gate is marked passed; the owner decides what is built.
 
 **Authority.** Owner production directive, P1 item 3: granular tactical directives (per batter: aggression by phase, rotate strike, target a bowler; per bowler: line and length plan, short-ball use, yorker focus at the death; field: specific placements and presets per batter).
 

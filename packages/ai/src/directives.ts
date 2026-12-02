@@ -59,6 +59,8 @@ export type T20DirectiveContext = Readonly<{
   wicketsLost: number;
   targetToWin: number | null;
   strikerId: string | null;
+  /** The striker's place in the batting side's named eleven (0 opens), public team-sheet order; null if unknown. */
+  strikerOrder: number | null;
   partnerId: string | null;
   strikerSkills: BatterSkills | null;
   partnerSkills: BatterSkills | null;
@@ -227,6 +229,8 @@ export function mergeDirectiveSheets(base: DirectiveSheet, override: DirectiveSh
   };
 }
 
+/** V7: batters at these places in the named eleven (5 to 7) are its Finishers (2, 3, 4 by phase). */
+export const V7_FINISHER_ORDER = [4, 5, 6] as const;
 /** V7: a batter whose public timing and power add up to this or more is a power hitter (a Finisher at the death). */
 export const V7_POWER_HITTER_AT_LEAST = 150;
 /** V7 targets the fifth bowler in a chase when the required rate is at least this. */
@@ -236,8 +240,10 @@ export const V7_TARGET_REQUIRED_RATE = 9;
  * LC_T20_TACTICAL_CAPTAIN_V7's own standing orders for the ball about to be bowled, from public facts only. Captain
  * V6's choices stay the base; V7 adds, through the same directive set and compiler a player uses:
  *
- * - tempo: a power hitter (public timing plus power at least V7_POWER_HITTER_AT_LEAST) on strike while setting a total
- *   with three or more wickets in hand plays aggression 4 in overs 16 to 20 (a custom tempo, null in the other phases);
+ * - tempo: batters 5 to 7 of the named eleven are Finishers (aggression 2, 3, 4 by phase). Added after the first
+ *   1,000-match round, in which that order beat V7's first rules at 95% (docs/design/TACTICAL_DIRECTIVES.md, 9c). Any
+ *   other power hitter (public timing plus power at least V7_POWER_HITTER_AT_LEAST) on strike while setting a total with
+ *   three or more wickets in hand plays aggression 4 in overs 16 to 20 (a custom tempo, null in the other phases);
  * - target: in a chase needing V7_TARGET_REQUIRED_RATE an over or more, every batter attacks the opposition's fifth
  *   bowler at +1 (measured as a fair trade, section 4 of the design);
  * - short-ball quota: in overs 16 to 20 a pace bowler bowls one short ball an over, on ball 4 (V5's death plan already
@@ -250,7 +256,9 @@ export function chooseT20CaptainV7Sheet(view: Readonly<T20TacticalPublicView>, c
   const bowlers: Record<string, BowlerDirective> = {};
   const inHand = 10 - view.wicketsLost;
   const striker = ctx.strikerSkills;
-  if (view.targetToWin === null && inHand >= 3 && ctx.strikerId !== null && striker && striker.timing + striker.power >= V7_POWER_HITTER_AT_LEAST && battingSkill(striker) >= TAIL_BELOW) {
+  if (ctx.strikerId !== null && ctx.strikerOrder !== null && (V7_FINISHER_ORDER as readonly number[]).includes(ctx.strikerOrder)) {
+    batters[ctx.strikerId] = { tempo: { role: "FINISHER", levels: [2, 3, 4] } };
+  } else if (view.targetToWin === null && inHand >= 3 && ctx.strikerId !== null && striker && striker.timing + striker.power >= V7_POWER_HITTER_AT_LEAST && battingSkill(striker) >= TAIL_BELOW) {
     batters[ctx.strikerId] = { tempo: { role: "CUSTOM", levels: [null, null, 4] } };
   }
   const ballsLeft = Math.max(1, 120 - view.inningsLegalBalls);

@@ -40,7 +40,7 @@ const bowler = (playerId: string, skill: number, style: string | null = "FAST") 
 const XI = [bowler("o1", 80), bowler("o2", 70), bowler("o3", 60), bowler("o4", 50), bowler("o5", 40), bowler("o6", 30), bowler("ok", 10, null)];
 const ctx = (over: Partial<T20DirectiveContext> = {}): T20DirectiveContext => ({
   inningsLegalBalls: 40, inningsRuns: 60, wicketsLost: 2, targetToWin: null,
-  strikerId: "s", partnerId: "p", strikerSkills: skills(260), partnerSkills: skills(240),
+  strikerId: "s", strikerOrder: 0, partnerId: "p", strikerSkills: skills(260), partnerSkills: skills(240),
   bowlerId: "o2", bowlerStyle: "PACE", oppositionBowlers: XI, oppositionKeeperId: "ok", shortBallsThisOver: 0, ...over,
 });
 const BASE_BAT = { aggression: 2, intent: "NORMAL" } as const;
@@ -198,6 +198,10 @@ describe("LC_T20_TACTICAL_CAPTAIN_V7", () => {
     const rebowled = adviseT20CaptainV7(view({ inningsLegalBalls: 99 }), ctx({ inningsLegalBalls: 99, shortBallsThisOver: 1 }));
     expect(adviseT20Captain(view({ inningsLegalBalls: 99 })).bowlingLength).toBe("SHORT");
     expect(rebowled.advice.bowlingLength).toBe("GOOD");
+    // Batters 5 to 7 of the named eleven are Finishers (2, 3, 4) in every phase.
+    expect(chooseT20CaptainV7Sheet(view(), ctx({ strikerOrder: 5 })).batters.s).toEqual({ tempo: { role: "FINISHER", levels: [2, 3, 4] } });
+    expect(adviseT20CaptainV7(view(), ctx({ strikerOrder: 5 })).advice.aggression).toBe(3);
+    expect(chooseT20CaptainV7Sheet(view(), ctx({ strikerOrder: 3 })).batters.s).toBeUndefined();
     // A power hitter on strike at the death, setting a total with wickets in hand, plays 4.
     expect(chooseT20CaptainV7Sheet(death, ctx({ inningsLegalBalls: 96, strikerSkills: { timing: 80, power: 80, defence: 60, rotation: 60 } })).batters.s).toEqual({ tempo: { role: "CUSTOM", levels: [null, null, 4] } });
   });

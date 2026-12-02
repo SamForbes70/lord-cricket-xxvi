@@ -62,7 +62,8 @@ export function t20DirectiveContext(session: Readonly<T20Session>): T20Directive
   const ledger = session.core.innings[session.core.activeInningsIndex];
   if (!ledger) return null;
   const i = ledger.innings;
-  const battingXi = session.setup.teams.find((t) => t.teamId === i.battingTeamId)?.xi ?? [];
+  const battingTeam = session.setup.teams.find((t) => t.teamId === i.battingTeamId);
+  const battingXi = battingTeam?.xi ?? [];
   const bowlingTeam = session.setup.teams.find((t) => t.teamId === i.bowlingTeamId);
   if (!bowlingTeam) return null;
   const skills = (id: string | null) => {
@@ -77,6 +78,7 @@ export function t20DirectiveContext(session: Readonly<T20Session>): T20Directive
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,
     strikerId,
+    strikerOrder: strikerId && battingTeam ? battingTeam.playerIds.indexOf(strikerId) : null,
     partnerId,
     strikerSkills: skills(strikerId),
     partnerSkills: skills(partnerId),
