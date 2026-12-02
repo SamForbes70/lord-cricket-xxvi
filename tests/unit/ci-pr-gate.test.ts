@@ -1,7 +1,7 @@
 /** The fast pull request gate fails closed and the full suite still runs on main (docs/VERIFICATION_GUIDE.md). */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { combinePrGate, GATE_JOBS, partitionUnitFiles, UNIT_SHARDS, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
+import { combinePrGate, GATE_JOBS, orderUnitFilesHeaviestFirst, partitionUnitFiles, UNIT_SHARDS, unitFileSeconds, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
 const passed = Object.fromEntries(GATE_JOBS.map(job => [job, { result: "success" }]));
@@ -29,6 +29,17 @@ describe("PR gate", () => {
     expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(Math.max(...Object.values(weights.seconds as Record<string, number>)));
     expect(partitionUnitFiles([...files].reverse(), weights)).toEqual(groups);
     for (const file of Object.keys(weights.seconds)) expect(files, `${file} in ci-unit-weights.json no longer exists`).toContain(file);
+  });
+  it("starts the whole unit suite longest file first, and loses no file", () => {
+    const weights = JSON.parse(read("scripts/ci-unit-weights.json"));
+    const files = unitTestFiles();
+    const ordered = orderUnitFilesHeaviestFirst(files, weights);
+    expect([...ordered].sort()).toEqual(files);
+    const seconds = ordered.map(file => unitFileSeconds(file, weights));
+    expect(seconds).toEqual([...seconds].sort((a, b) => b - a));
+    expect(orderUnitFilesHeaviestFirst([...files].reverse(), weights)).toEqual(ordered);
+    // vitest.config.ts runs every unit file in this order, wherever the suite runs.
+    expect(read("vitest.config.ts")).toContain("sequence: { sequencer: HeaviestFirstSequencer }");
   });
   it("counts this suite's own files", () => {
     expect(unitTestFiles()).toContain("tests/unit/ci-pr-gate.test.ts");

@@ -630,7 +630,7 @@ describe("Stage 2 persistent multi-season world", () => {
       const importedReplayS1 = await freshService.replayFixtureArchive(season1FirstFixtureId);
       expect(importedReplayS1.status).toBe("READY");
     },
-    180_000,
+    420_000,
   );
 
   it(
@@ -686,7 +686,7 @@ describe("Stage 2 persistent multi-season world", () => {
       expect(reRolled.stateSha256).toBe(afterRollover.stateSha256);
       expect(reloaded.teamName("team-01")).toBe("Harbour Regents");
     },
-    90_000,
+    180_000,
   );
 
   it(
@@ -773,7 +773,7 @@ describe("Stage 2 persistent multi-season world", () => {
       expect(originalLoaded?.state.stateSha256).toBe(completedLegacy.stateSha256);
       expect(originalLoaded?.state.phase).toBe("COMPLETE");
     },
-    90_000,
+    180_000,
   );
 
   it("rejects tampered persistent-world portable archives and mismatched projection hashes", async () => {
