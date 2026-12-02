@@ -415,15 +415,24 @@ async function copyIndexedDbProfile(options: LongCareerSoakOptions): Promise<voi
       }
     };
     const target = await done(request);
+    // fake-indexeddb keeps the open request, so drop the closure that holds the rows and the old factory.
+    request.onupgradeneeded = null;
+    request.onsuccess = null;
+    request.onerror = null;
     const write = target.transaction(names, "readwrite");
     for (const st of stores) {
       const store = write.objectStore(st.name);
       st.values.forEach((value, i) => (st.keyPath === null ? store.put(value, st.keys[i]) : store.put(value)));
+      st.values = [];
+      st.keys = [];
     }
     await new Promise<void>((resolve, reject) => {
       write.oncomplete = () => resolve();
       write.onerror = () => reject(write.error);
     });
+    // fake-indexeddb keeps every transaction of a database, so its handlers must not reach the old factory either.
+    write.oncomplete = null;
+    write.onerror = null;
     target.close();
   }
   g.indexedDB = to;
@@ -532,7 +541,7 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
 
       let importMs = 0;
       let importedStateMatches: boolean | null = null;
-      let reloadSource: Session;
+      let reloadSource: Session | null;
       let expectedSaveId: string;
       if (bytes) {
         // Import into a fresh profile, as on another machine.
@@ -561,6 +570,8 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
 
       // Close the tab and open the game again on the same profile: a new service boots and loads the active career.
       const reloaded = openSession(options, `gen${seasonNumber}-reload`, reloadSource);
+      // Nothing of the closed tab may stay reachable, so the memory figures below are the reloaded game's.
+      reloadSource = null;
       t = performance.now();
       await reloaded.svc.boot();
       const reloadMs = performance.now() - t;
@@ -597,6 +608,9 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
 
       // The next season is played on the round-tripped copy; the original is dropped.
       session = reloaded;
+      const exportBytes = bytes?.byteLength ?? 0;
+      const exportSha256 = bytes ? sha256Hex(bytes) : "";
+      bytes = null;
       const row: SoakSeasonRow = {
         seasonNumber,
         calendarYear,
@@ -609,8 +623,8 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         replayMs: Math.round(replayMs),
         checkMs: Math.round(checkMs),
         commits,
-        exportBytes: bytes?.byteLength ?? 0,
-        exportSha256: bytes ? sha256Hex(bytes) : "",
+        exportBytes,
+        exportSha256,
         exportError,
         archiveRawBytes,
         worldStateJsonBytes: Buffer.byteLength(sourceCanonical),
