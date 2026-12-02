@@ -17,7 +17,12 @@ import {
   type Player,
 } from "@lcxxvi/contracts";
 import { isBowlingCapable } from "@lcxxvi/data";
-import { IndexedDbPersistentWorldRepository, validateAnyPersistentWorldState, type AnyPersistentWorldState } from "@lcxxvi/persistence";
+import {
+  careerMatchEventArchiveByteLength,
+  IndexedDbPersistentWorldRepository,
+  validateAnyPersistentWorldState,
+  type AnyPersistentWorldState,
+} from "@lcxxvi/persistence";
 import { CareerApplicationService, careerWorld } from "../apps/web/src/career/service.js";
 import { InMemoryPersistentWorldRepo, InMemorySeasonRepo } from "../tests/helpers/career-memory-repos.js";
 
@@ -53,12 +58,17 @@ export interface SoakSeasonRow {
   commits: number;
   exportBytes: number;
   exportSha256: string;
+  /** The export's error message when it failed; the season then reloads on the same profile instead of importing. */
+  exportError: string | null;
+  /** Canonical JSON bytes of every archive the career's archive list returned (0 when the list came back empty). */
+  archiveRawBytes: number;
   /** Canonical JSON bytes of the world state after rollover (finished seasons in full). */
   worldStateJsonBytes: number;
   finalSeasonStateSha256: string;
   worldStateSha256AfterRollover: string;
   roundTrip: {
-    importedStateMatches: boolean;
+    /** null when there was no export to import. */
+    importedStateMatches: boolean | null;
     reloadedStateMatches: boolean;
     archiveCountSource: number;
     archiveCountImported: number;
@@ -425,40 +435,62 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
       if (source.worldStateVersion !== result.worldStateVersion) breaks.push(`WORLD_STATE_VERSION_CHANGED:${source.worldStateVersion}`);
       const sourceCanonical = canonicalJson(source);
       const sourcePacks = await rosterPackCount(session);
-      const sourceArchives = (await session.svc.loadCareerEventArchives()).length;
-      if (sourceArchives !== seasonNumber * 56) breaks.push(`ARCHIVE_COUNT:${sourceArchives}`);
+      // What the statistics and awards screens read: every archive of the career, or an empty list on a load error.
+      const sourceArchiveList = await session.svc.loadCareerEventArchives();
+      const sourceArchives = sourceArchiveList.length;
+      const archiveRawBytes = sourceArchiveList.reduce((sum, a) => sum + careerMatchEventArchiveByteLength(a), 0);
+      if (sourceArchives !== seasonNumber * 56) breaks.push(`ARCHIVE_LIST_COUNT:${sourceArchives}/${seasonNumber * 56}`);
 
+      let bytes: Uint8Array | null = null;
+      let exportError: string | null = null;
       t = performance.now();
-      const bytes = await session.svc.exportCareer();
+      try {
+        bytes = await session.svc.exportCareer();
+      } catch (error) {
+        exportError = error instanceof Error ? error.message : String(error);
+        breaks.push(`EXPORT_FAILED:${exportError}`);
+      }
       const exportMs = performance.now() - t;
 
-      // Import into a fresh profile, as on another machine.
-      const imported = openSession(options, `gen${seasonNumber}`);
-      t = performance.now();
-      await imported.svc.importCareer(bytes);
-      const importMs = performance.now() - t;
-      const importedState = persistent(imported.svc);
-      const importedStateMatches = importedState.stateSha256 === source.stateSha256 && canonicalJson(importedState) === sourceCanonical;
-      if (!importedStateMatches) breaks.push("IMPORT_STATE_MISMATCH");
-      const importedSaveId = imported.svc.getSaveId()!;
+      let importMs = 0;
+      let importedStateMatches: boolean | null = null;
+      let reloadSource: Session;
+      let expectedSaveId: string;
+      if (bytes) {
+        // Import into a fresh profile, as on another machine.
+        const imported = openSession(options, `gen${seasonNumber}`);
+        t = performance.now();
+        await imported.svc.importCareer(bytes);
+        importMs = performance.now() - t;
+        const importedState = persistent(imported.svc);
+        importedStateMatches = importedState.stateSha256 === source.stateSha256 && canonicalJson(importedState) === sourceCanonical;
+        if (!importedStateMatches) breaks.push("IMPORT_STATE_MISMATCH");
+        expectedSaveId = imported.svc.getSaveId()!;
+        await imported.svc.releaseWriter();
+        reloadSource = imported;
+      } else {
+        // No export: keep the same profile, so the career goes on and the reload checks still run.
+        expectedSaveId = session.svc.getSaveId()!;
+        await session.svc.releaseWriter();
+        reloadSource = session;
+      }
 
       // Close the tab and open the game again on the same profile: a new service boots and loads the active career.
-      await imported.svc.releaseWriter();
-      const reloaded = openSession(options, `gen${seasonNumber}-reload`, imported);
+      const reloaded = openSession(options, `gen${seasonNumber}-reload`, reloadSource);
       t = performance.now();
       await reloaded.svc.boot();
       const reloadMs = performance.now() - t;
-      if (reloaded.svc.getSaveId() !== importedSaveId) breaks.push("RELOAD_ACTIVE_SAVE_MISMATCH");
+      if (reloaded.svc.getSaveId() !== expectedSaveId) breaks.push("RELOAD_ACTIVE_SAVE_MISMATCH");
       const reloadedState = persistent(reloaded.svc);
       const revalidated = await validateAnyPersistentWorldState(JSON.parse(canonicalJson(reloadedState)));
       const reloadedStateMatches = reloadedState.stateSha256 === source.stateSha256 && canonicalJson(revalidated) === sourceCanonical;
       if (!reloadedStateMatches) breaks.push("RELOAD_STATE_MISMATCH");
-      const checkpoints = await reloaded.svc.inspectCareerCheckpoints(importedSaveId);
+      const checkpoints = await reloaded.svc.inspectCareerCheckpoints(expectedSaveId);
       if (checkpoints.corruptedGenerations.length > 0) breaks.push(`CHECKPOINT_CORRUPTED:${checkpoints.corruptedGenerations.length}`);
       const importedArchives = (await reloaded.svc.loadCareerEventArchives()).length;
-      if (importedArchives !== sourceArchives) breaks.push(`IMPORT_ARCHIVE_COUNT:${importedArchives}/${sourceArchives}`);
+      if (importedArchives !== sourceArchives) breaks.push(`ROUND_TRIP_ARCHIVE_COUNT:${importedArchives}/${sourceArchives}`);
       const importedPacks = await rosterPackCount(reloaded);
-      if (importedPacks !== sourcePacks) breaks.push(`IMPORT_ROSTER_PACK_COUNT:${importedPacks}/${sourcePacks}`);
+      if (importedPacks !== sourcePacks) breaks.push(`ROUND_TRIP_ROSTER_PACK_COUNT:${importedPacks}/${sourcePacks}`);
       if (reloaded.svc.isReadOnly()) breaks.push("RELOAD_READ_ONLY");
 
       t = performance.now();
@@ -493,8 +525,10 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         replayMs: Math.round(replayMs),
         checkMs: Math.round(checkMs),
         commits,
-        exportBytes: bytes.byteLength,
-        exportSha256: sha256Hex(bytes),
+        exportBytes: bytes?.byteLength ?? 0,
+        exportSha256: bytes ? sha256Hex(bytes) : "",
+        exportError,
+        archiveRawBytes,
         worldStateJsonBytes: Buffer.byteLength(sourceCanonical),
         finalSeasonStateSha256,
         worldStateSha256AfterRollover: source.stateSha256,
