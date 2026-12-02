@@ -1,0 +1,10 @@
+{
+ "candidate": "c0",
+ "note": "calibrated-t20-03's components on one-day phases with no one-day phase terms: the T20 phase intercepts and catch terms do not apply to ODI phases; the C7 top-aggression term is carried over by phase analogy (powerplay 2,300).",
+ "missPad": { "EARLY": 0, "MIDDLE": 0, "LATE": 0 },
+ "edge": { "EARLY": 0, "MIDDLE": 0, "LATE": 0 },
+ "aerial": { "EARLY": 0, "MIDDLE": 0, "LATE": 0 },
+ "catchPhase": { "EARLY": 0, "MIDDLE": 0, "LATE": 0 },
+ "topAggression": { "EARLY": 2300, "MIDDLE": 0, "LATE": 0 },
+ "hitWicket": -16000
+}

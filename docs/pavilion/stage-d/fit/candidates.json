@@ -1,0 +1,1919 @@
+{
+ "version": "LC_D1_ODI_CANDIDATES_V1",
+ "seeds": "corpus repeats 20 to 23 (400 matches), captain LC_ODI_TACTICAL_CAPTAIN_V2 both sides",
+ "attribution": "Real targets contain information from Cricsheet (https://cricsheet.org/), ODC-By 1.0 (https://cricsheet.org/licensing/).",
+ "candidates": [
+  {
+   "candidate": "c0",
+   "componentsSha256": "1f18e1296ac78ab7b33ba160230b45d1915be1c3f4b9ee4888ef333d65486016",
+   "params": {
+    "candidate": "c0",
+    "note": "calibrated-t20-03's components on one-day phases with no one-day phase terms: the T20 phase intercepts and catch terms do not apply to ODI phases; the C7 top-aggression term is carried over by phase analogy (powerplay 2,300).",
+    "missPad": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 5273.315,
+   "validationJ": 4829.243,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 5.4959,
+     "fit": 49.873,
+     "validationReal": 5.2088,
+     "validation": 8.246
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.2629,
+     "fit": 600.23,
+     "validationReal": 1.5474,
+     "validation": 459.831
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 54.9583,
+     "fit": 104.717,
+     "validationReal": 65.8273,
+     "validation": 118.135
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 9.9332,
+     "fit": 0.417,
+     "validationReal": 11.6788,
+     "validation": 19.045
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 1.8364,
+     "fit": 26.41,
+     "validationReal": 1.4477,
+     "validation": 3.777
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 3.6563,
+     "fit": 219.642,
+     "validationReal": 5.4034,
+     "validation": 305.24
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 2.5528,
+     "fit": 256.221,
+     "validationReal": 1.4592,
+     "validation": 186.857
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 61.8128,
+     "fit": 165.483,
+     "validationReal": 48.2511,
+     "validation": 183.92
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 4.0642,
+     "fit": 37.528,
+     "validationReal": 7.1607,
+     "validation": 59.925
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 0.7799,
+     "fit": 6.082,
+     "validationReal": 1.8103,
+     "validation": 26.542
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 5.0269,
+     "fit": 766.337,
+     "validationReal": 7.8894,
+     "validation": 819.409
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 6.0364,
+     "fit": 1044.732,
+     "validationReal": 3.6892,
+     "validation": 860.835
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 58.9188,
+     "fit": 634.779,
+     "validationReal": 36.7016,
+     "validation": 493.601
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 5.5507,
+     "fit": 89.909,
+     "validationReal": 9.1039,
+     "validation": 78.906
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 3.3536,
+     "fit": 15.914,
+     "validationReal": 5.2749,
+     "validation": 92.284
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 145.3275,
+     "fit": 582.054,
+     "validationReal": 267.9124,
+     "validation": 601.082
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.9375,
+     "fit": 93.464,
+     "validationReal": 8.5693,
+     "validation": 46.796
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 113.26,
+     "fit": 579.522,
+     "validationReal": 221.0574,
+     "validation": 464.811
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.965,
+    "inn2.allOut.rate": 0.4675,
+    "chase.success": 0.5325,
+    "all.dotPct": 59.1538,
+    "all.boundaryPct": 6.4278
+   }
+  },
+  {
+   "candidate": "c1",
+   "componentsSha256": "133e86613d17bc713cd63f7c57c8cdcb156d0c2e588d2cdde1026778997fa05c",
+   "params": {
+    "candidate": "c1",
+    "note": "c0 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 11600,
+     "MIDDLE": -14200,
+     "LATE": -28000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -10300,
+     "MIDDLE": 6100,
+     "LATE": 2700
+    },
+    "catchPhase": {
+     "EARLY": -2300,
+     "MIDDLE": -1900,
+     "LATE": -1650
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 2563.205,
+   "validationJ": 2606.031,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 3.2502,
+     "fit": 236.995,
+     "validationReal": 5.2088,
+     "validation": 383.58
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 4.2019,
+     "fit": 1313.116,
+     "validationReal": 1.5474,
+     "validation": 1100.979
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 71.7329,
+     "fit": 42.791,
+     "validationReal": 65.8273,
+     "validation": 34.876
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 6.0153,
+     "fit": 109.002,
+     "validationReal": 11.6788,
+     "validation": 200.476
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.5127,
+     "fit": 2.188,
+     "validationReal": 1.4477,
+     "validation": 21.853
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 5.1173,
+     "fit": 0.044,
+     "validationReal": 5.4034,
+     "validation": 8.182
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 0.7195,
+     "fit": 47.735,
+     "validationReal": 1.4592,
+     "validation": 85.496
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 49.5293,
+     "fit": 0.337,
+     "validationReal": 48.2511,
+     "validation": 1.634
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 5.3623,
+     "fit": 8.299,
+     "validationReal": 7.1607,
+     "validation": 20.213
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.9961,
+     "fit": 13.069,
+     "validationReal": 1.8103,
+     "validation": 0.864
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 8.944,
+     "fit": 131.98,
+     "validationReal": 7.8894,
+     "validation": 111.212
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 1.9847,
+     "fit": 335.757,
+     "validationReal": 3.6892,
+     "validation": 453.945
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 31.9432,
+     "fit": 3.171,
+     "validationReal": 36.7016,
+     "validation": 22.643
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 9.6871,
+     "fit": 0.738,
+     "validationReal": 9.1039,
+     "validation": 2.126
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 7.2574,
+     "fit": 241.184,
+     "validationReal": 5.2749,
+     "validation": 98.264
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 248.0875,
+     "fit": 12.772,
+     "validationReal": 267.9124,
+     "validation": 15.721
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 7.8075,
+     "fit": 0.965,
+     "validationReal": 8.5693,
+     "validation": 14.51
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 193.92,
+     "fit": 63.064,
+     "validationReal": 221.0574,
+     "validation": 29.457
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.3175,
+    "inn2.allOut.rate": 0.3725,
+    "chase.success": 0.5238,
+    "all.dotPct": 51.5525,
+    "all.boundaryPct": 8.743
+   }
+  },
+  {
+   "candidate": "c2",
+   "componentsSha256": "c3fb171b697a6342e3f3d9395cd205df2c073fc634e743e269f15dfb9d18d59d",
+   "params": {
+    "candidate": "c2",
+    "note": "c1 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 6800,
+     "MIDDLE": -14900,
+     "LATE": -26000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -6600,
+     "MIDDLE": 3200,
+     "LATE": 700
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": 1050,
+     "LATE": 1150
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 3484.733,
+   "validationJ": 3100.915,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.332,
+     "fit": 20.949,
+     "validationReal": 5.2088,
+     "validation": 76.871
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.28,
+     "fit": 610.726,
+     "validationReal": 1.5474,
+     "validation": 469.023
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 63.6583,
+     "fit": 2.35,
+     "validationReal": 65.8273,
+     "validation": 4.704
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 8.1667,
+     "fit": 25.623,
+     "validationReal": 11.6788,
+     "validation": 77.096
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 1.0208,
+     "fit": 1.126,
+     "validationReal": 1.4477,
+     "validation": 4.555
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 4.2616,
+     "fit": 76.857,
+     "validationReal": 5.4034,
+     "validation": 130.362
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 2.5282,
+     "fit": 246.5,
+     "validationReal": 1.4592,
+     "validation": 178.569
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 56.0191,
+     "fit": 49.989,
+     "validationReal": 48.2511,
+     "validation": 60.342
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 4.3899,
+     "fit": 28.215,
+     "validationReal": 7.1607,
+     "validation": 47.982
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.1933,
+     "fit": 0.159,
+     "validationReal": 1.8103,
+     "validation": 9.516
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 6.7941,
+     "fit": 100.22,
+     "validationReal": 7.8894,
+     "validation": 119.979
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 5.9093,
+     "fit": 944.566,
+     "validationReal": 3.6892,
+     "validation": 770.144
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 47.0621,
+     "fit": 177.907,
+     "validationReal": 36.7016,
+     "validation": 107.34
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 7.8623,
+     "fit": 13.713,
+     "validationReal": 9.1039,
+     "validation": 9.634
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.8965,
+     "fit": 13.878,
+     "validationReal": 5.2749,
+     "validation": 3.579
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 151.2025,
+     "fit": 526.739,
+     "validationReal": 267.9124,
+     "validation": 544.848
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.96,
+     "fit": 95.652,
+     "validationReal": 8.5693,
+     "validation": 48.348
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 116.4125,
+     "fit": 549.563,
+     "validationReal": 221.0574,
+     "validation": 438.022
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.975,
+    "inn2.allOut.rate": 0.4175,
+    "chase.success": 0.5763,
+    "all.dotPct": 57.4306,
+    "all.boundaryPct": 6.4916
+   }
+  },
+  {
+   "candidate": "c3",
+   "componentsSha256": "a5df94e5743460d6d8088516e6146c2b97e351d57b04509d959b1121bd87ae17",
+   "params": {
+    "candidate": "c3",
+    "note": "c2 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7700,
+     "MIDDLE": -22600,
+     "LATE": -27700
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -7900,
+     "MIDDLE": 3600,
+     "LATE": -100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 1096.926,
+   "validationJ": 981.452,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.0934,
+     "fit": 48.481,
+     "validationReal": 5.2088,
+     "validation": 124.398
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.4426,
+     "fit": 715.344,
+     "validationReal": 1.5474,
+     "validation": 561.215
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 65.3861,
+     "fit": 0.038,
+     "validationReal": 65.8273,
+     "validation": 0.195
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 7.717,
+     "fit": 38.268,
+     "validationReal": 11.6788,
+     "validation": 98.101
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.8667,
+     "fit": 0.084,
+     "validationReal": 1.4477,
+     "validation": 8.439
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 5.059,
+     "fit": 0.629,
+     "validationReal": 5.4034,
+     "validation": 11.861
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.1956,
+     "fit": 0.918,
+     "validationReal": 1.4592,
+     "validation": 10.861
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 48.2602,
+     "fit": 0.474,
+     "validationReal": 48.2511,
+     "validation": 0
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 5.3944,
+     "fit": 7.843,
+     "validationReal": 7.1607,
+     "validation": 19.498
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.5459,
+     "fit": 1.86,
+     "validationReal": 1.8103,
+     "validation": 1.747
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 7.6155,
+     "fit": 3.229,
+     "validationReal": 7.8894,
+     "validation": 7.505
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.8412,
+     "fit": 23.837,
+     "validationReal": 3.6892,
+     "validation": 3.61
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 39.1841,
+     "fit": 29.813,
+     "validationReal": 36.7016,
+     "validation": 6.163
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 8.8416,
+     "fit": 1.575,
+     "validationReal": 9.1039,
+     "validation": 0.43
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 5.2856,
+     "fit": 32.162,
+     "validationReal": 5.2749,
+     "validation": 0.003
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 230.425,
+     "fit": 50.499,
+     "validationReal": 267.9124,
+     "validation": 56.212
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.155,
+     "fit": 33.122,
+     "validationReal": 8.5693,
+     "validation": 8.575
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 181.485,
+     "fit": 108.749,
+     "validationReal": 221.0574,
+     "validation": 62.639
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.6475,
+    "inn2.allOut.rate": 0.3975,
+    "chase.success": 0.5275,
+    "all.dotPct": 50.7415,
+    "all.boundaryPct": 8.0993
+   }
+  },
+  {
+   "candidate": "c4",
+   "componentsSha256": "0feeb70ba6652bf439d3191f0a1d06f9cb896ac353ee0f4455935f989506ee33",
+   "params": {
+    "candidate": "c4",
+    "note": "c3 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -21900,
+     "LATE": -28900
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8500,
+     "MIDDLE": 3300,
+     "LATE": -3100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -600,
+     "LATE": -850
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 1158.182,
+   "validationJ": 1143.336,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.0852,
+     "fit": 49.637,
+     "validationReal": 5.2088,
+     "validation": 126.245
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.4301,
+     "fit": 707.01,
+     "validationReal": 1.5474,
+     "validation": 553.836
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 65.2819,
+     "fit": 0.008,
+     "validationReal": 65.8273,
+     "validation": 0.297
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 7.7295,
+     "fit": 37.882,
+     "validationReal": 11.6788,
+     "validation": 97.483
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.8167,
+     "fit": 0.002,
+     "validationReal": 1.4477,
+     "validation": 9.954
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 4.9162,
+     "fit": 4.933,
+     "validationReal": 5.4034,
+     "validation": 23.735
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.3685,
+     "fit": 1.45,
+     "validationReal": 1.4592,
+     "validation": 1.284
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 49.5224,
+     "fit": 0.329,
+     "validationReal": 48.2511,
+     "validation": 1.616
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 5.227,
+     "fit": 10.363,
+     "validationReal": 7.1607,
+     "validation": 23.37
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.4543,
+     "fit": 0.821,
+     "validationReal": 1.8103,
+     "validation": 3.167
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 7.3566,
+     "fit": 19.232,
+     "validationReal": 7.8894,
+     "validation": 28.387
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.0663,
+     "fit": 23.081,
+     "validationReal": 3.6892,
+     "validation": 60.63
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 39.392,
+     "fit": 32.127,
+     "validationReal": 36.7016,
+     "validation": 7.238
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 8.8684,
+     "fit": 1.411,
+     "validationReal": 9.1039,
+     "validation": 0.347
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.5667,
+     "fit": 4.311,
+     "validationReal": 5.2749,
+     "validation": 12.538
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 221.86,
+     "fit": 77.78,
+     "validationReal": 267.9124,
+     "validation": 84.833
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.0775,
+     "fit": 28.812,
+     "validationReal": 8.5693,
+     "validation": 6.456
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 170.58,
+     "fit": 158.994,
+     "validationReal": 221.0574,
+     "validation": 101.919
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.5975,
+    "inn2.allOut.rate": 0.4125,
+    "chase.success": 0.53,
+    "all.dotPct": 51.5577,
+    "all.boundaryPct": 7.8307
+   }
+  },
+  {
+   "candidate": "c5",
+   "componentsSha256": "b6b3052d4eb9291da493df4990a362b40fdca45363458db5cf7769c4e9dd51e3",
+   "params": {
+    "candidate": "c5",
+    "note": "c4 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -22200,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8600,
+     "MIDDLE": 2600,
+     "LATE": -5100
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -350
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 1083.032,
+   "validationJ": 1055.598,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.1024,
+     "fit": 47.236,
+     "validationReal": 5.2088,
+     "validation": 122.398
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.4151,
+     "fit": 697.074,
+     "validationReal": 1.5474,
+     "validation": 545.046
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 65.1527,
+     "fit": 0.001,
+     "validationReal": 65.8273,
+     "validation": 0.455
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 7.7795,
+     "fit": 36.359,
+     "validationReal": 11.6788,
+     "validation": 95.03
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.8042,
+     "fit": 0,
+     "validationReal": 1.4477,
+     "validation": 10.352
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 5.053,
+     "fit": 0.727,
+     "validationReal": 5.4034,
+     "validation": 12.273
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.1691,
+     "fit": 1.662,
+     "validationReal": 1.4592,
+     "validation": 13.152
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 47.9365,
+     "fit": 1.025,
+     "validationReal": 48.2511,
+     "validation": 0.099
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 5.4645,
+     "fit": 6.893,
+     "validationReal": 7.1607,
+     "validation": 17.982
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.4416,
+     "fit": 0.709,
+     "validationReal": 1.8103,
+     "validation": 3.398
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 7.1254,
+     "fit": 44.862,
+     "validationReal": 7.8894,
+     "validation": 58.377
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.7035,
+     "fit": 9.991,
+     "validationReal": 3.6892,
+     "validation": 0.032
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 40.2771,
+     "fit": 42.944,
+     "validationReal": 36.7016,
+     "validation": 12.784
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 8.8245,
+     "fit": 1.684,
+     "validationReal": 9.1039,
+     "validation": 0.488
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.0973,
+     "fit": 0.073,
+     "validationReal": 5.2749,
+     "validation": 34.665
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 229.5175,
+     "fit": 53.112,
+     "validationReal": 267.9124,
+     "validation": 58.967
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.0675,
+     "fit": 28.278,
+     "validationReal": 8.5693,
+     "validation": 6.204
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 181.09,
+     "fit": 110.403,
+     "validationReal": 221.0574,
+     "validation": 63.896
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.62,
+    "inn2.allOut.rate": 0.4075,
+    "chase.success": 0.5313,
+    "all.dotPct": 50.4915,
+    "all.boundaryPct": 8.0155
+   }
+  },
+  {
+   "candidate": "c6",
+   "componentsSha256": "e07e83618b069aa84353734fdb37351bc1a6b26d10278c286bbf6e2754d87887",
+   "params": {
+    "candidate": "c6",
+    "note": "c5 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -22000,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8600,
+     "MIDDLE": -7300,
+     "LATE": -4900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -500,
+     "LATE": -600
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000
+   },
+   "matches": 400,
+   "fitJ": 1073.69,
+   "validationJ": 1103.759,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.1024,
+     "fit": 47.236,
+     "validationReal": 5.2088,
+     "validation": 122.398
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 3.4151,
+     "fit": 697.074,
+     "validationReal": 1.5474,
+     "validation": 545.046
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 65.1527,
+     "fit": 0.001,
+     "validationReal": 65.8273,
+     "validation": 0.455
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 7.7795,
+     "fit": 36.359,
+     "validationReal": 11.6788,
+     "validation": 95.03
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.8042,
+     "fit": 0,
+     "validationReal": 1.4477,
+     "validation": 10.352
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 4.7668,
+     "fit": 13.804,
+     "validationReal": 5.4034,
+     "validation": 40.528
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.1731,
+     "fit": 1.534,
+     "validationReal": 1.4592,
+     "validation": 12.787
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 48.4346,
+     "fit": 0.264,
+     "validationReal": 48.2511,
+     "validation": 0.034
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 5.6876,
+     "fit": 4.274,
+     "validationReal": 7.1607,
+     "validation": 13.562
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 0.5811,
+     "fit": 11.971,
+     "validationReal": 1.8103,
+     "validation": 37.77
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 7.4024,
+     "fit": 15.428,
+     "validationReal": 7.8894,
+     "validation": 23.72
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.4179,
+     "fit": 0.167,
+     "validationReal": 3.6892,
+     "validation": 11.499
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 38.3992,
+     "fit": 21.858,
+     "validationReal": 36.7016,
+     "validation": 2.882
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 9.2108,
+     "fit": 0.11,
+     "validationReal": 9.1039,
+     "validation": 0.071
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.2658,
+     "fit": 0.327,
+     "validationReal": 5.2749,
+     "validation": 25.453
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 222.805,
+     "fit": 74.482,
+     "validationReal": 267.9124,
+     "validation": 81.387
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 8.8975,
+     "fit": 19.96,
+     "validationReal": 8.5693,
+     "validation": 2.692
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 176.8725,
+     "fit": 128.84,
+     "validationReal": 221.0574,
+     "validation": 78.092
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.575,
+    "inn2.allOut.rate": 0.4,
+    "chase.success": 0.5263,
+    "all.dotPct": 50.4718,
+    "all.boundaryPct": 7.5855
+   }
+  },
+  {
+   "candidate": "c7",
+   "componentsSha256": "b1aad76cb97437e5f1ceb4b0d4ef3710f492e64ce9bbfc653f57a208b1298ab4",
+   "params": {
+    "candidate": "c7",
+    "note": "c3 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7500,
+     "MIDDLE": -20200,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8500,
+     "MIDDLE": 1400,
+     "LATE": -5500
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": -30000,
+     "MIDDLE": 2300,
+     "LATE": -3900
+    }
+   },
+   "matches": 400,
+   "fitJ": 850.893,
+   "validationJ": 989.77,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.565,
+     "fit": 5.049,
+     "validationReal": 5.2088,
+     "validation": 41.443
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 0.4175,
+     "fit": 122.509,
+     "validationReal": 1.5474,
+     "validation": 199.496
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 62.0375,
+     "fit": 9.947,
+     "validationReal": 65.8273,
+     "validation": 14.362
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 9.1917,
+     "fit": 6.247,
+     "validationReal": 11.6788,
+     "validation": 38.662
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.8625,
+     "fit": 0.073,
+     "validationReal": 1.4477,
+     "validation": 8.561
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 6.6209,
+     "fit": 219.802,
+     "validationReal": 5.4034,
+     "validation": 148.228
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.2501,
+     "fit": 0.077,
+     "validationReal": 1.4592,
+     "validation": 6.834
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 35.1254,
+     "fit": 191.087,
+     "validationReal": 48.2511,
+     "validation": 172.284
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 8.4714,
+     "fit": 23.931,
+     "validationReal": 7.1607,
+     "validation": 10.737
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 2.121,
+     "fit": 17.972,
+     "validationReal": 1.8103,
+     "validation": 2.414
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 8.1338,
+     "fit": 11.468,
+     "validationReal": 7.8894,
+     "validation": 5.973
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.5545,
+     "fit": 1.687,
+     "validationReal": 3.6892,
+     "validation": 2.834
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 32.5561,
+     "fit": 1.364,
+     "validationReal": 36.7016,
+     "validation": 17.185
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 10.4151,
+     "fit": 7.176,
+     "validationReal": 9.1039,
+     "validation": 10.744
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.6541,
+     "fit": 6.318,
+     "validationReal": 5.2749,
+     "validation": 9.633
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 318.845,
+     "fit": 111.888,
+     "validationReal": 267.9124,
+     "validation": 103.765
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 7.43,
+     "fit": 8.236,
+     "validationReal": 8.5693,
+     "validation": 32.453
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 285.12,
+     "fit": 106.064,
+     "validationReal": 221.0574,
+     "validation": 164.161
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.2225,
+    "inn2.allOut.rate": 0.34,
+    "chase.success": 0.4975,
+    "all.dotPct": 40.5053,
+    "all.boundaryPct": 11.468
+   }
+  },
+  {
+   "candidate": "c8",
+   "componentsSha256": "e1f0afc93d8623f88fae672f49b3998e38a7f4a4e891cfb57d6a6f831d9a66a1",
+   "params": {
+    "candidate": "c8",
+    "note": "c7 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7700,
+     "MIDDLE": -4800,
+     "LATE": -29600
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -16500,
+     "MIDDLE": -5000,
+     "LATE": -10400
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": 11400,
+     "MIDDLE": 2900,
+     "LATE": -5000
+    }
+   },
+   "matches": 400,
+   "fitJ": 13965.192,
+   "validationJ": 13728.021,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 3.0807,
+     "fit": 292.057,
+     "validationReal": 5.2088,
+     "validation": 452.848
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 8.5931,
+     "fit": 8304.119,
+     "validationReal": 1.5474,
+     "validation": 7756.502
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 71.8892,
+     "fit": 44.86,
+     "validationReal": 65.8273,
+     "validation": 36.747
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 5.6133,
+     "fit": 130.996,
+     "validationReal": 11.6788,
+     "validation": 229.943
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.2398,
+     "fit": 8.088,
+     "validationReal": 1.4477,
+     "validation": 36.474
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 2.7632,
+     "fit": 564.084,
+     "validationReal": 5.4034,
+     "validation": 697.027
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 2.1574,
+     "fit": 122.44,
+     "validationReal": 1.4592,
+     "validation": 76.176
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 70.7872,
+     "fit": 476.916,
+     "validationReal": 48.2511,
+     "validation": 507.877
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 2.8259,
+     "fit": 85.041,
+     "validationReal": 7.1607,
+     "validation": 117.438
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 0.3824,
+     "fit": 19.833,
+     "validationReal": 1.8103,
+     "validation": 50.968
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 6.2203,
+     "fit": 248.032,
+     "validationReal": 7.8894,
+     "validation": 278.608
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.6123,
+     "fit": 4.085,
+     "validationReal": 3.6892,
+     "validation": 0.924
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 44.6402,
+     "fit": 119.166,
+     "validationReal": 36.7016,
+     "validation": 63.022
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 7.9295,
+     "fit": 12.497,
+     "validationReal": 9.1039,
+     "validation": 8.62
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 3.0837,
+     "fit": 28.5,
+     "validationReal": 5.2749,
+     "validation": 120.03
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 53.8525,
+     "fit": 1799.523,
+     "validationReal": 267.9124,
+     "validation": 1832.866
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.975,
+     "fit": 97.125,
+     "validationReal": 8.5693,
+     "validation": 49.397
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 33.1375,
+     "fit": 1607.831,
+     "validationReal": 221.0574,
+     "validation": 1412.555
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.985,
+    "inn2.allOut.rate": 0.5025,
+    "chase.success": 0.4988,
+    "all.dotPct": 70.6461,
+    "all.boundaryPct": 4.4039
+   }
+  },
+  {
+   "candidate": "c9",
+   "componentsSha256": "b448dd79a9589f8ab965225da8f7b66ff90edf7c1e0957c298a5ee01ba1c5c3a",
+   "params": {
+    "candidate": "c9",
+    "note": "c8 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -14300,
+     "LATE": -30000
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -8900,
+     "MIDDLE": -500,
+     "LATE": -6900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": -30000,
+     "MIDDLE": -16300,
+     "LATE": -6700
+    }
+   },
+   "matches": 400,
+   "fitJ": 1054.352,
+   "validationJ": 1273.169,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 4.5285,
+     "fit": 6.823,
+     "validationReal": 5.2088,
+     "validation": 46.275
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 0.42,
+     "fit": 121.818,
+     "validationReal": 1.5474,
+     "validation": 198.615
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 62.25,
+     "fit": 8.652,
+     "validationReal": 65.8273,
+     "validation": 12.797
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 9.125,
+     "fit": 7.108,
+     "validationReal": 11.6788,
+     "validation": 40.763
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.825,
+     "fit": 0.007,
+     "validationReal": 1.4477,
+     "validation": 9.694
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 6.5717,
+     "fit": 205.456,
+     "validationReal": 5.4034,
+     "validation": 136.49
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 0.9717,
+     "fit": 14.114,
+     "validationReal": 1.4592,
+     "validation": 37.14
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 35.2986,
+     "fit": 186.327,
+     "validationReal": 48.2511,
+     "validation": 167.766
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 8.8847,
+     "fit": 35.109,
+     "validationReal": 7.1607,
+     "validation": 18.577
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 1.7944,
+     "fit": 6.795,
+     "validationReal": 1.8103,
+     "validation": 0.006
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 8.5188,
+     "fit": 52.371,
+     "validationReal": 7.8894,
+     "validation": 39.618
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.5118,
+     "fit": 0.585,
+     "validationReal": 3.6892,
+     "validation": 4.917
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 29.8198,
+     "fit": 15.242,
+     "validationReal": 36.7016,
+     "validation": 47.36
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 11.6584,
+     "fit": 33.492,
+     "validationReal": 9.1039,
+     "validation": 40.785
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 4.653,
+     "fit": 6.289,
+     "validationReal": 5.2749,
+     "validation": 9.669
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 324.365,
+     "fit": 136.462,
+     "validationReal": 267.9124,
+     "validation": 127.476
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 6.7125,
+     "fit": 41.697,
+     "validationReal": 8.5693,
+     "validation": 86.197
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 299.96,
+     "fit": 176.006,
+     "validationReal": 221.0574,
+     "validation": 249.025
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.12,
+    "inn2.allOut.rate": 0.2625,
+    "chase.success": 0.53,
+    "all.dotPct": 40.0985,
+    "all.boundaryPct": 11.8312
+   }
+  },
+  {
+   "candidate": "c10",
+   "componentsSha256": "42ba5ac05761529dfb6268aacdfff66fea0d451ff76fc191d04e494f21a2c86d",
+   "params": {
+    "candidate": "c10",
+    "note": "c9 moved by the section 4a rule (train figures, fitting seeds)",
+    "missPad": {
+     "EARLY": 7600,
+     "MIDDLE": -10700,
+     "LATE": -29900
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -9000,
+     "MIDDLE": -1500,
+     "LATE": -7900
+    },
+    "catchPhase": {
+     "EARLY": -2400,
+     "MIDDLE": -850,
+     "LATE": -450
+    },
+    "topAggression": {
+     "EARLY": 2300,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "hitWicket": -16000,
+    "dismissalPhase": {
+     "EARLY": 11200,
+     "MIDDLE": -6500,
+     "LATE": -7300
+    }
+   },
+   "matches": 400,
+   "fitJ": 11941.178,
+   "validationJ": 11777.056,
+   "terms": {
+    "inn1.overs1to10.runRate": {
+     "real": 4.7897,
+     "game": 3.2564,
+     "fit": 235.108,
+     "validationReal": 5.2088,
+     "validation": 381.178
+    },
+    "inn1.overs1to10.wicketsPer10Overs": {
+     "real": 1.303,
+     "game": 8.3066,
+     "fit": 7664.271,
+     "validationReal": 1.5474,
+     "validation": 7138.541
+    },
+    "inn1.overs1to10.dotPct": {
+     "real": 65.1914,
+     "game": 71.057,
+     "fit": 34.405,
+     "validationReal": 65.8273,
+     "validation": 27.351
+    },
+    "inn1.overs1to10.fourPct": {
+     "real": 10.1914,
+     "game": 5.7648,
+     "fit": 122.467,
+     "validationReal": 11.6788,
+     "validation": 218.596
+    },
+    "inn1.overs1to10.sixPct": {
+     "real": 0.8086,
+     "game": 0.5325,
+     "fit": 1.906,
+     "validationReal": 1.4477,
+     "validation": 20.94
+    },
+    "inn1.overs11to40.runRate": {
+     "real": 5.1383,
+     "game": 3.2405,
+     "fit": 360.167,
+     "validationReal": 5.4034,
+     "validation": 467.809
+    },
+    "inn1.overs11to40.wicketsPer10Overs": {
+     "real": 1.2722,
+     "game": 1.2384,
+     "fit": 0.179,
+     "validationReal": 1.4592,
+     "validation": 7.619
+    },
+    "inn1.overs11to40.dotPct": {
+     "real": 48.9488,
+     "game": 66.1363,
+     "fit": 295.411,
+     "validationReal": 48.2511,
+     "validation": 319.881
+    },
+    "inn1.overs11to40.fourPct": {
+     "real": 6.5146,
+     "game": 3.3643,
+     "fit": 62.027,
+     "validationReal": 7.1607,
+     "validation": 90.077
+    },
+    "inn1.overs11to40.sixPct": {
+     "real": 1.2731,
+     "game": 0.54,
+     "fit": 13.438,
+     "validationReal": 1.8103,
+     "validation": 40.342
+    },
+    "inn1.overs41to50.runRate": {
+     "real": 7.7952,
+     "game": 6.5725,
+     "fit": 149.479,
+     "validationReal": 7.8894,
+     "validation": 173.415
+    },
+    "inn1.overs41to50.wicketsPer10Overs": {
+     "real": 3.4506,
+     "game": 3.0588,
+     "fit": 23.988,
+     "validationReal": 3.6892,
+     "validation": 62.095
+    },
+    "inn1.overs41to50.dotPct": {
+     "real": 33.7239,
+     "game": 42.8758,
+     "fit": 83.757,
+     "validationReal": 36.7016,
+     "validation": 38.121
+    },
+    "inn1.overs41to50.fourPct": {
+     "real": 9.3436,
+     "game": 8.8889,
+     "fit": 1.292,
+     "validationReal": 9.1039,
+     "validation": 0.289
+    },
+    "inn1.overs41to50.sixPct": {
+     "real": 4.1514,
+     "game": 3.0065,
+     "fit": 32.768,
+     "validationReal": 5.2749,
+     "validation": 128.633
+    },
+    "inn1.runs.mean": {
+     "real": 265.9564,
+     "game": 81.4725,
+     "fit": 1361.373,
+     "validationReal": 267.9124,
+     "validation": 1390.394
+    },
+    "inn1.wickets.mean": {
+     "real": 8.004,
+     "game": 9.87,
+     "fit": 87.053,
+     "validationReal": 8.5693,
+     "validation": 42.293
+    },
+    "inn2.runs.mean": {
+     "real": 233.6263,
+     "game": 45.7375,
+     "fit": 1412.089,
+     "validationReal": 221.0574,
+     "validation": 1229.482
+    }
+   },
+   "extra": {
+    "inn1.allOut.rate": 0.9375,
+    "inn2.allOut.rate": 0.4725,
+    "chase.success": 0.5263,
+    "all.dotPct": 67.3834,
+    "all.boundaryPct": 4.951
+   }
+  }
+ ]
+}
