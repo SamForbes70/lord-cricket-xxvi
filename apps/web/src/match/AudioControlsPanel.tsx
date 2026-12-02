@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AudioPreferences, AudioProvenanceManifest } from "@lcxxvi/contracts";
 import { ORIGINAL_AUDIO_PROVENANCE_MANIFEST } from "@lcxxvi/projections";
-import type { AudioManagerSnapshot } from "./audio-manager.js";
+import type { AmbienceRecord, AudioManagerSnapshot } from "./audio-manager.js";
 
 export type AudioControlsPanelProps = {
   readonly preferences: AudioPreferences;
@@ -10,7 +10,37 @@ export type AudioControlsPanelProps = {
   readonly onUnlockAudio: () => void;
   readonly onUiInteract?: (caption: string) => void;
   readonly manifest?: AudioProvenanceManifest;
+  /** P1 item 4: the player's crowd bed switch (per browser, never in a save). */
+  readonly ambienceEnabled?: boolean;
+  readonly onChangeAmbience?: (on: boolean) => void;
 };
+
+const PHASE_WORDS: Record<AmbienceRecord["phase"], string> = {
+  OFF: "no live match",
+  POWERPLAY: "powerplay",
+  MIDDLE: "middle overs",
+  DEATH: "death overs",
+  TIGHT_CHASE: "close chase",
+  SESSION: "steady session",
+};
+
+/** Plain words for the crowd bed's state, shown in the mixer. */
+export function ambienceLabel(record: AmbienceRecord): string {
+  switch (record.status) {
+    case "PLAYING":
+      return `Playing (${PHASE_WORDS[record.phase]})`;
+    case "OFF":
+      return record.enabled ? "Off (no live match)" : "Off (switched off)";
+    case "MUTED_OR_ZERO_VOLUME":
+      return "Silent (muted or crowd volume at zero)";
+    case "AWAITING_GESTURE":
+      return "Waiting for a click or key press";
+    case "BACKGROUND_TAB_SUPPRESSED":
+      return "Paused in background tab";
+    case "UNAVAILABLE":
+      return "Unavailable in this browser";
+  }
+}
 
 function statusLabel(
   preferences: AudioPreferences,
@@ -31,6 +61,8 @@ export function AudioControlsPanel({
   onUnlockAudio,
   onUiInteract,
   manifest = ORIGINAL_AUDIO_PROVENANCE_MANIFEST,
+  ambienceEnabled = true,
+  onChangeAmbience,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
 
@@ -53,6 +85,13 @@ export function AudioControlsPanel({
           ? `${snapshot.lastMomentSting.kind}:${snapshot.lastMomentSting.mode}:${snapshot.lastMomentSting.status}`
           : undefined
       }
+      data-last-sound={
+        snapshot.lastSound
+          ? `${snapshot.lastSound.cueKind}:${snapshot.lastSound.variant}:${snapshot.lastSound.status}`
+          : undefined
+      }
+      data-last-sound-bell={snapshot.lastSound?.withOverBell ? "true" : undefined}
+      data-ambience={`${snapshot.ambience.status}:${snapshot.ambience.phase}`}
     >
       <div className="audio-bar-top">
         <div className="audio-bar-actions">
@@ -209,7 +248,25 @@ export function AudioControlsPanel({
               />{" "}
               Show audio captions
             </label>
+            {onChangeAmbience && (
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  aria-label="Crowd ambience"
+                  checked={ambienceEnabled}
+                  onChange={(e) => {
+                    onUnlockAudio();
+                    onChangeAmbience(e.target.checked);
+                    onUiInteract?.(e.target.checked ? "Crowd ambience on" : "Crowd ambience off");
+                  }}
+                />{" "}
+                Crowd ambience under live play (follows crowd volume)
+              </label>
+            )}
           </div>
+          <p className="meta" data-testid="audio-ambience-status">
+            Crowd ambience: {ambienceLabel(snapshot.ambience)}
+          </p>
           <details className="audio-provenance-details" data-testid="audio-provenance-details">
             <summary>
               Audio provenance manifest ({manifest.manifestVersion} · {manifest.assets.length} original cues)
