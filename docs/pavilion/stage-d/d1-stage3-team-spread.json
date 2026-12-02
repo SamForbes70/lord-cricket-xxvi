@@ -1,0 +1,2542 @@
+{
+ "version": "LC_D1_ODI_ANALYSIS_V1",
+ "attribution": "Contains information from Cricsheet (https://cricsheet.org/), made available under the Open Data Commons Attribution License (ODC-By) 1.0, https://cricsheet.org/licensing/. Only derived aggregates are included; no raw Cricsheet file.",
+ "archiveSha256": "9a508b6fbc1f777d8bebee531273496a17323a2079392cb38cade7342313a70e",
+ "tolerance": "relative gap game / real - 1 within +/-5%",
+ "headlineMetrics": [
+  "inn1.runs.mean",
+  "inn2.runs.mean",
+  "inn1.runs.sd",
+  "inn1.runs.p10",
+  "inn1.runs.p50",
+  "inn1.runs.p90",
+  "inn1.overs1to10.runRate",
+  "inn1.overs11to40.runRate",
+  "inn1.overs41to50.runRate",
+  "inn2.overs1to10.runRate",
+  "inn2.overs11to40.runRate",
+  "inn2.overs41to50.runRate",
+  "inn1.wickets.mean",
+  "inn2.wickets.mean",
+  "inn1.wicketShare.overs1to10",
+  "inn1.wicketShare.overs11to40",
+  "inn1.wicketShare.overs41to50",
+  "inn1.fow1.over",
+  "inn1.fow3.over",
+  "inn1.fow5.over",
+  "inn1.fow7.over",
+  "all.dotPct",
+  "all.fourPct",
+  "all.sixPct",
+  "all.boundaryPct",
+  "all.extras.perInnings",
+  "all.wides.perInnings",
+  "all.noBalls.perInnings",
+  "all.byes.perInnings",
+  "all.legByes.perInnings",
+  "inn1.allOut.rate",
+  "inn2.allOut.rate",
+  "chase.success",
+  "chase.under200.success",
+  "chase.200to249.success",
+  "chase.250to299.success",
+  "chase.300to349.success",
+  "chase.350plus.success",
+  "teams.inn1RunsScored.trueSd",
+  "teams.inn1RunsConceded.trueSd",
+  "teams.winShare.trueSd"
+ ],
+ "real": {
+  "train": {
+   "matches": 549,
+   "metrics": {
+    "inn1.innings": 505,
+    "inn1.runs.mean": 265.9564,
+    "inn1.runs.sd": 66.0008,
+    "inn1.runs.p10": 178.8,
+    "inn1.runs.p50": 273,
+    "inn1.runs.p90": 344.6,
+    "inn1.wickets.mean": 8.004,
+    "inn1.allOut.rate": 0.3248,
+    "inn1.overs.mean": 48.0109,
+    "inn1.overs1to10.runRate": 4.7897,
+    "inn1.overs1to10.wicketsPer10Overs": 1.303,
+    "inn1.overs1to10.dotPct": 65.1914,
+    "inn1.overs1to10.fourPct": 10.1914,
+    "inn1.overs1to10.sixPct": 0.8086,
+    "inn1.overs11to40.runRate": 5.1383,
+    "inn1.overs11to40.wicketsPer10Overs": 1.2722,
+    "inn1.overs11to40.dotPct": 48.9488,
+    "inn1.overs11to40.fourPct": 6.5146,
+    "inn1.overs11to40.sixPct": 1.2731,
+    "inn1.overs41to50.runRate": 7.7952,
+    "inn1.overs41to50.wicketsPer10Overs": 3.4506,
+    "inn1.overs41to50.dotPct": 33.7239,
+    "inn1.overs41to50.fourPct": 9.3436,
+    "inn1.overs41to50.sixPct": 4.1514,
+    "inn1.wicketShare.overs1to10": 0.1628,
+    "inn1.wicketShare.overs11to40": 0.4681,
+    "inn1.wicketShare.overs41to50": 0.3691,
+    "inn1.fow1.share": 1,
+    "inn1.fow1.over": 7.9594,
+    "inn1.fow2.share": 0.998,
+    "inn1.fow2.over": 15.8604,
+    "inn1.fow3.share": 0.9941,
+    "inn1.fow3.over": 23.5757,
+    "inn1.fow4.share": 0.9861,
+    "inn1.fow4.over": 30.659,
+    "inn1.fow5.share": 0.9525,
+    "inn1.fow5.over": 35.6653,
+    "inn1.fow6.share": 0.8851,
+    "inn1.fow6.over": 39.368,
+    "inn1.fow7.share": 0.7525,
+    "inn1.fow7.over": 41.8548,
+    "inn1.fow8.share": 0.6277,
+    "inn1.fow8.over": 43.5536,
+    "inn1.fow9.share": 0.4832,
+    "inn1.fow9.over": 44.3764,
+    "inn1.fow10.share": 0.3248,
+    "inn1.fow10.over": 43.8709,
+    "inn2.innings": 463,
+    "inn2.runs.mean": 233.6263,
+    "inn2.runs.sd": 63.093,
+    "inn2.runs.p10": 148,
+    "inn2.runs.p50": 239,
+    "inn2.runs.p90": 309.8,
+    "inn2.wickets.mean": 6.6652,
+    "inn2.allOut.rate": 0.3564,
+    "inn2.overs.mean": 42.4194,
+    "inn2.overs1to10.runRate": 5.1878,
+    "inn2.overs1to10.wicketsPer10Overs": 1.385,
+    "inn2.overs1to10.dotPct": 62.7822,
+    "inn2.overs1to10.fourPct": 11.0087,
+    "inn2.overs1to10.sixPct": 1.228,
+    "inn2.overs11to40.runRate": 5.3714,
+    "inn2.overs11to40.wicketsPer10Overs": 1.3592,
+    "inn2.overs11to40.dotPct": 48.7953,
+    "inn2.overs11to40.fourPct": 7.1418,
+    "inn2.overs11to40.sixPct": 1.512,
+    "inn2.overs41to50.runRate": 6.9091,
+    "inn2.overs41to50.wicketsPer10Overs": 3.125,
+    "inn2.overs41to50.dotPct": 40.1688,
+    "inn2.overs41to50.fourPct": 8.7655,
+    "inn2.overs41to50.sixPct": 3.1643,
+    "inn2.wicketShare.overs1to10": 0.2077,
+    "inn2.wicketShare.overs11to40": 0.5603,
+    "inn2.wicketShare.overs41to50": 0.232,
+    "inn2.fow1.share": 0.9784,
+    "inn2.fow1.over": 6.8793,
+    "inn2.fow2.share": 0.9438,
+    "inn2.fow2.over": 14.3391,
+    "inn2.fow3.share": 0.8704,
+    "inn2.fow3.over": 20.433,
+    "inn2.fow4.share": 0.7819,
+    "inn2.fow4.over": 26.2449,
+    "inn2.fow5.share": 0.6847,
+    "inn2.fow5.over": 31.1362,
+    "inn2.fow6.share": 0.6004,
+    "inn2.fow6.over": 34.7566,
+    "inn2.fow7.share": 0.5356,
+    "inn2.fow7.over": 37.9207,
+    "inn2.fow8.share": 0.4816,
+    "inn2.fow8.over": 40.1801,
+    "inn2.fow9.share": 0.432,
+    "inn2.fow9.over": 42.0308,
+    "inn2.fow10.share": 0.3564,
+    "inn2.fow10.over": 42.9354,
+    "all.innings": 968,
+    "all.dotPct": 50.2738,
+    "all.fourPct": 7.9897,
+    "all.sixPct": 1.6665,
+    "all.boundaryPct": 9.6562,
+    "all.onePct": 33.2219,
+    "all.twoThreePct": 5.7946,
+    "all.wicketPct": 2.707,
+    "all.runsPerOver": 5.5252,
+    "all.extras.perInnings": 12.0878,
+    "all.wides.perInnings": 7.3285,
+    "all.noBalls.perInnings": 0.5692,
+    "all.byes.perInnings": 0.812,
+    "all.legByes.perInnings": 3.3781,
+    "dismissal.caught.share": 0.6338,
+    "dismissal.bowled.share": 0.1737,
+    "dismissal.lbw.share": 0.1012,
+    "dismissal.runOut.share": 0.0657,
+    "dismissal.stumped.share": 0.0244,
+    "dismissal.other.share": 0.0013,
+    "chase.matches": 463,
+    "chase.success": 0.5216,
+    "chase.under200.matches": 75,
+    "chase.under200.share": 0.162,
+    "chase.under200.success": 0.9467,
+    "chase.200to249.matches": 86,
+    "chase.200to249.share": 0.1857,
+    "chase.200to249.success": 0.75,
+    "chase.250to299.matches": 150,
+    "chase.250to299.share": 0.324,
+    "chase.250to299.success": 0.4567,
+    "chase.300to349.matches": 110,
+    "chase.300to349.share": 0.2376,
+    "chase.300to349.success": 0.2955,
+    "chase.350plus.matches": 42,
+    "chase.350plus.share": 0.0907,
+    "chase.350plus.success": 0.119,
+    "teams.count": 11,
+    "teams.inn1RunsScored.trueSd": 25.5746,
+    "teams.inn1RunsConceded.trueSd": 0,
+    "teams.winShare.trueSd": 0.161,
+    "teams.winShare.range": 0.4564
+   },
+   "bootstrap": null
+  },
+  "validation": {
+   "matches": 153,
+   "metrics": {
+    "inn1.innings": 137,
+    "inn1.runs.mean": 267.9124,
+    "inn1.runs.sd": 78.8478,
+    "inn1.runs.p10": 164.6,
+    "inn1.runs.p50": 273,
+    "inn1.runs.p90": 365.2,
+    "inn1.wickets.mean": 8.5693,
+    "inn1.allOut.rate": 0.5036,
+    "inn1.overs.mean": 46.4197,
+    "inn1.overs1to10.runRate": 5.2088,
+    "inn1.overs1to10.wicketsPer10Overs": 1.5474,
+    "inn1.overs1to10.dotPct": 65.8273,
+    "inn1.overs1to10.fourPct": 11.6788,
+    "inn1.overs1to10.sixPct": 1.4477,
+    "inn1.overs11to40.runRate": 5.4034,
+    "inn1.overs11to40.wicketsPer10Overs": 1.4592,
+    "inn1.overs11to40.dotPct": 48.2511,
+    "inn1.overs11to40.fourPct": 7.1607,
+    "inn1.overs11to40.sixPct": 1.8103,
+    "inn1.overs41to50.runRate": 7.8894,
+    "inn1.overs41to50.wicketsPer10Overs": 3.6892,
+    "inn1.overs41to50.dotPct": 36.7016,
+    "inn1.overs41to50.fourPct": 9.1039,
+    "inn1.overs41to50.sixPct": 5.2749,
+    "inn1.wicketShare.overs1to10": 0.1806,
+    "inn1.wicketShare.overs11to40": 0.4898,
+    "inn1.wicketShare.overs41to50": 0.3296,
+    "inn1.fow1.share": 1,
+    "inn1.fow1.over": 6.5839,
+    "inn1.fow2.share": 1,
+    "inn1.fow2.over": 13.6813,
+    "inn1.fow3.share": 0.9927,
+    "inn1.fow3.over": 21.4252,
+    "inn1.fow4.share": 0.9927,
+    "inn1.fow4.over": 28.0184,
+    "inn1.fow5.share": 0.9635,
+    "inn1.fow5.over": 33.7992,
+    "inn1.fow6.share": 0.8978,
+    "inn1.fow6.over": 37.4756,
+    "inn1.fow7.share": 0.8321,
+    "inn1.fow7.over": 39.8363,
+    "inn1.fow8.share": 0.7372,
+    "inn1.fow8.over": 41.5462,
+    "inn1.fow9.share": 0.6496,
+    "inn1.fow9.over": 42.8427,
+    "inn1.fow10.share": 0.5036,
+    "inn1.fow10.over": 42.8889,
+    "inn2.innings": 122,
+    "inn2.runs.mean": 221.0574,
+    "inn2.runs.sd": 68.9689,
+    "inn2.runs.p10": 128.1,
+    "inn2.runs.p50": 226,
+    "inn2.runs.p90": 305.9,
+    "inn2.wickets.mean": 6.8197,
+    "inn2.allOut.rate": 0.418,
+    "inn2.overs.mean": 39.0014,
+    "inn2.overs1to10.runRate": 5.6183,
+    "inn2.overs1to10.wicketsPer10Overs": 1.6653,
+    "inn2.overs1to10.dotPct": 63.424,
+    "inn2.overs1to10.fourPct": 12.2286,
+    "inn2.overs1to10.sixPct": 1.8549,
+    "inn2.overs11to40.runRate": 5.5415,
+    "inn2.overs11to40.wicketsPer10Overs": 1.5443,
+    "inn2.overs11to40.dotPct": 49.4868,
+    "inn2.overs11to40.fourPct": 7.599,
+    "inn2.overs11to40.sixPct": 2.1165,
+    "inn2.overs41to50.runRate": 6.7786,
+    "inn2.overs41to50.wicketsPer10Overs": 3.5523,
+    "inn2.overs41to50.dotPct": 44.6878,
+    "inn2.overs41to50.fourPct": 7.5426,
+    "inn2.overs41to50.sixPct": 4.4607,
+    "inn2.wicketShare.overs1to10": 0.2428,
+    "inn2.wicketShare.overs11to40": 0.5817,
+    "inn2.wicketShare.overs41to50": 0.1755,
+    "inn2.fow1.share": 0.9672,
+    "inn2.fow1.over": 6.572,
+    "inn2.fow2.share": 0.9344,
+    "inn2.fow2.over": 11.5746,
+    "inn2.fow3.share": 0.8443,
+    "inn2.fow3.over": 16.8786,
+    "inn2.fow4.share": 0.7705,
+    "inn2.fow4.over": 22.016,
+    "inn2.fow5.share": 0.7049,
+    "inn2.fow5.over": 26.9554,
+    "inn2.fow6.share": 0.623,
+    "inn2.fow6.over": 30.3947,
+    "inn2.fow7.share": 0.5656,
+    "inn2.fow7.over": 33.9589,
+    "inn2.fow8.share": 0.5164,
+    "inn2.fow8.over": 36.164,
+    "inn2.fow9.share": 0.4754,
+    "inn2.fow9.over": 39.1379,
+    "inn2.fow10.share": 0.418,
+    "inn2.fow10.over": 41.1013,
+    "all.innings": 259,
+    "all.dotPct": 51.1993,
+    "all.fourPct": 8.5914,
+    "all.sixPct": 2.2817,
+    "all.boundaryPct": 10.8731,
+    "all.onePct": 31.8892,
+    "all.twoThreePct": 5.0175,
+    "all.wicketPct": 3.0072,
+    "all.runsPerOver": 5.7272,
+    "all.extras.perInnings": 11.8803,
+    "all.wides.perInnings": 7.4749,
+    "all.noBalls.perInnings": 0.6795,
+    "all.byes.perInnings": 0.861,
+    "all.legByes.perInnings": 2.8649,
+    "dismissal.caught.share": 0.6271,
+    "dismissal.bowled.share": 0.1989,
+    "dismissal.lbw.share": 0.1142,
+    "dismissal.runOut.share": 0.0434,
+    "dismissal.stumped.share": 0.016,
+    "dismissal.other.share": 0.0005,
+    "chase.matches": 122,
+    "chase.success": 0.5205,
+    "chase.under200.matches": 21,
+    "chase.under200.share": 0.1721,
+    "chase.under200.success": 1,
+    "chase.200to249.matches": 24,
+    "chase.200to249.share": 0.1967,
+    "chase.200to249.success": 0.7708,
+    "chase.250to299.matches": 33,
+    "chase.250to299.share": 0.2705,
+    "chase.250to299.success": 0.4848,
+    "chase.300to349.matches": 25,
+    "chase.300to349.share": 0.2049,
+    "chase.300to349.success": 0.32,
+    "chase.350plus.matches": 19,
+    "chase.350plus.share": 0.1557,
+    "chase.350plus.success": 0,
+    "teams.count": 8,
+    "teams.inn1RunsScored.trueSd": 20.1007,
+    "teams.inn1RunsConceded.trueSd": 21.1333,
+    "teams.winShare.trueSd": 0.1021,
+    "teams.winShare.range": 0.3788
+   },
+   "bootstrap": null
+  }
+ },
+ "games": {
+  "calibrated-odi-01-s3/captain": {
+   "model": "calibrated-odi-01",
+   "driver": "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides",
+   "matches": 2000,
+   "repeats": [
+    0,
+    19
+   ],
+   "metrics": {
+    "inn1.innings": 2000,
+    "inn1.runs.mean": 269.0845,
+    "inn1.runs.sd": 71.3633,
+    "inn1.runs.p10": 171,
+    "inn1.runs.p50": 274,
+    "inn1.runs.p90": 358,
+    "inn1.wickets.mean": 8.0435,
+    "inn1.allOut.rate": 0.35,
+    "inn1.overs.mean": 48.1532,
+    "inn1.overs1to10.runRate": 4.7443,
+    "inn1.overs1to10.wicketsPer10Overs": 1.836,
+    "inn1.overs1to10.dotPct": 60.4267,
+    "inn1.overs1to10.fourPct": 9.7867,
+    "inn1.overs1to10.sixPct": 0.7583,
+    "inn1.overs11to40.runRate": 5.3389,
+    "inn1.overs11to40.wicketsPer10Overs": 1.0832,
+    "inn1.overs11to40.dotPct": 53.0255,
+    "inn1.overs11to40.fourPct": 6.8929,
+    "inn1.overs11to40.sixPct": 1.414,
+    "inn1.overs41to50.runRate": 7.4834,
+    "inn1.overs41to50.wicketsPer10Overs": 3.5625,
+    "inn1.overs41to50.dotPct": 30.5697,
+    "inn1.overs41to50.fourPct": 7.7799,
+    "inn1.overs41to50.sixPct": 4.1459,
+    "inn1.wicketShare.overs1to10": 0.2283,
+    "inn1.wicketShare.overs11to40": 0.4011,
+    "inn1.wicketShare.overs41to50": 0.3706,
+    "inn1.fow1.share": 1,
+    "inn1.fow1.over": 5.9669,
+    "inn1.fow2.share": 0.9975,
+    "inn1.fow2.over": 13.017,
+    "inn1.fow3.share": 0.993,
+    "inn1.fow3.over": 20.1379,
+    "inn1.fow4.share": 0.976,
+    "inn1.fow4.over": 26.4425,
+    "inn1.fow5.share": 0.9485,
+    "inn1.fow5.over": 31.7947,
+    "inn1.fow6.share": 0.894,
+    "inn1.fow6.over": 37.0607,
+    "inn1.fow7.share": 0.776,
+    "inn1.fow7.over": 40.373,
+    "inn1.fow8.share": 0.629,
+    "inn1.fow8.over": 42.3459,
+    "inn1.fow9.share": 0.4795,
+    "inn1.fow9.over": 43.7824,
+    "inn1.fow10.share": 0.35,
+    "inn1.fow10.over": 44.7236,
+    "inn2.innings": 2000,
+    "inn2.runs.mean": 237.1725,
+    "inn2.runs.sd": 69.1365,
+    "inn2.runs.p10": 143,
+    "inn2.runs.p50": 242,
+    "inn2.runs.p90": 324,
+    "inn2.wickets.mean": 6.3655,
+    "inn2.allOut.rate": 0.3225,
+    "inn2.overs.mean": 42.7625,
+    "inn2.overs1to10.runRate": 4.6268,
+    "inn2.overs1to10.wicketsPer10Overs": 1.8366,
+    "inn2.overs1to10.dotPct": 60.272,
+    "inn2.overs1to10.fourPct": 9.1886,
+    "inn2.overs1to10.sixPct": 0.7309,
+    "inn2.overs11to40.runRate": 5.7274,
+    "inn2.overs11to40.wicketsPer10Overs": 1.1738,
+    "inn2.overs11to40.dotPct": 50.6251,
+    "inn2.overs11to40.fourPct": 7.6334,
+    "inn2.overs11to40.sixPct": 1.6611,
+    "inn2.overs41to50.runRate": 6.4071,
+    "inn2.overs41to50.wicketsPer10Overs": 2.5986,
+    "inn2.overs41to50.dotPct": 34.6762,
+    "inn2.overs41to50.fourPct": 6.1194,
+    "inn2.overs41to50.sixPct": 2.6973,
+    "inn2.wicketShare.overs1to10": 0.2885,
+    "inn2.wicketShare.overs11to40": 0.5157,
+    "inn2.wicketShare.overs41to50": 0.1957,
+    "inn2.fow1.share": 0.975,
+    "inn2.fow1.over": 5.7501,
+    "inn2.fow2.share": 0.918,
+    "inn2.fow2.over": 11.5038,
+    "inn2.fow3.share": 0.8435,
+    "inn2.fow3.over": 17.4509,
+    "inn2.fow4.share": 0.7595,
+    "inn2.fow4.over": 22.9021,
+    "inn2.fow5.share": 0.6695,
+    "inn2.fow5.over": 27.7445,
+    "inn2.fow6.share": 0.576,
+    "inn2.fow6.over": 32.2241,
+    "inn2.fow7.share": 0.493,
+    "inn2.fow7.over": 35.4819,
+    "inn2.fow8.share": 0.434,
+    "inn2.fow8.over": 37.7058,
+    "inn2.fow9.share": 0.3745,
+    "inn2.fow9.over": 39.35,
+    "inn2.fow10.share": 0.3225,
+    "inn2.fow10.over": 40.6607,
+    "all.innings": 4000,
+    "all.dotPct": 50.8637,
+    "all.fourPct": 7.7323,
+    "all.sixPct": 1.6619,
+    "all.boundaryPct": 9.3942,
+    "all.onePct": 30.822,
+    "all.twoThreePct": 8.6418,
+    "all.wicketPct": 2.6415,
+    "all.runsPerOver": 5.5684,
+    "all.extras.perInnings": 9.2188,
+    "all.wides.perInnings": 7.2995,
+    "all.noBalls.perInnings": 0.5455,
+    "all.byes.perInnings": 0.9725,
+    "all.legByes.perInnings": 0.4013,
+    "dismissal.caught.share": 0.5658,
+    "dismissal.bowled.share": 0.2221,
+    "dismissal.lbw.share": 0.0958,
+    "dismissal.runOut.share": 0.0976,
+    "dismissal.stumped.share": 0.015,
+    "dismissal.other.share": 0.0037,
+    "chase.matches": 2000,
+    "chase.success": 0.5375,
+    "chase.under200.matches": 323,
+    "chase.under200.share": 0.1615,
+    "chase.under200.success": 0.9288,
+    "chase.200to249.matches": 385,
+    "chase.200to249.share": 0.1925,
+    "chase.200to249.success": 0.7442,
+    "chase.250to299.matches": 562,
+    "chase.250to299.share": 0.281,
+    "chase.250to299.success": 0.5169,
+    "chase.300to349.matches": 469,
+    "chase.300to349.share": 0.2345,
+    "chase.300to349.success": 0.3316,
+    "chase.350plus.matches": 261,
+    "chase.350plus.share": 0.1305,
+    "chase.350plus.success": 0.1628,
+    "teams.count": 8,
+    "teams.inn1RunsScored.trueSd": 10.6098,
+    "teams.inn1RunsConceded.trueSd": 29.9588,
+    "teams.winShare.trueSd": 0.111,
+    "teams.winShare.range": 0.319
+   },
+   "gaps": {
+    "train": {
+     "within": 21,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 265.95643564356436,
+       "game": 269.0845,
+       "gapPct": 1.18,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 233.62634989200865,
+       "game": 237.1725,
+       "gapPct": 1.52,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 66.00076721511988,
+       "game": 71.36325186402522,
+       "gapPct": 8.12,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 178.8,
+       "game": 171,
+       "gapPct": -4.36,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 274,
+       "gapPct": 0.37,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 344.6,
+       "game": 358,
+       "gapPct": 3.89,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 4.7897029702970295,
+       "game": 4.7443,
+       "gapPct": -0.95,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.138294295640479,
+       "game": 5.338906514914975,
+       "gapPct": 3.9,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.795166326176618,
+       "game": 7.483433419975501,
+       "gapPct": -4,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.187799344592891,
+       "game": 4.62680422680756,
+       "gapPct": -10.81,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.371424828037996,
+       "game": 5.727438501144165,
+       "gapPct": 6.63,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.909143813195606,
+       "game": 6.407104869825159,
+       "gapPct": -7.27,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.003960396039604,
+       "game": 8.0435,
+       "gapPct": 0.49,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.665226781857451,
+       "game": 6.3655,
+       "gapPct": -4.5,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.16279069767441862,
+       "game": 0.2282588425436688,
+       "gapPct": 40.22,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.46808510638297873,
+       "game": 0.40113134829365327,
+       "gapPct": -14.3,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.36912419594260265,
+       "game": 0.37060980916267794,
+       "gapPct": 0.4,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 7.9594059405940625,
+       "game": 5.96691666666667,
+       "gapPct": -25.03,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 23.57569721115536,
+       "game": 20.13788183954343,
+       "gapPct": -14.58,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 35.665280665280655,
+       "game": 31.794675803900887,
+       "gapPct": -10.85,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 41.854824561403525,
+       "game": 40.37295962199312,
+       "gapPct": -3.54,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 50.273817571416636,
+       "game": 50.863665903139264,
+       "gapPct": 1.17,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 7.989700509657671,
+       "game": 7.732341939286281,
+       "gapPct": -3.22,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.sixPct",
+       "real": 1.6664514609933387,
+       "game": 1.661886600139873,
+       "gapPct": -0.27,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 9.65615197065101,
+       "game": 9.394228539426154,
+       "gapPct": -2.71,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 12.087809917355372,
+       "game": 9.21875,
+       "gapPct": -23.74,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.328512396694215,
+       "game": 7.2995,
+       "gapPct": -0.4,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.5692148760330579,
+       "game": 0.5455,
+       "gapPct": -4.17,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.8119834710743802,
+       "game": 0.9725,
+       "gapPct": 19.77,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 3.378099173553719,
+       "game": 0.40125,
+       "gapPct": -88.12,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.32475247524752476,
+       "game": 0.35,
+       "gapPct": 7.77,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.3563714902807775,
+       "game": 0.3225,
+       "gapPct": -9.5,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.success",
+       "real": 0.521598272138229,
+       "game": 0.5375,
+       "gapPct": 3.05,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 0.9466666666666667,
+       "game": 0.9287925696594427,
+       "gapPct": -1.89,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.75,
+       "game": 0.7441558441558441,
+       "gapPct": -0.78,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.45666666666666667,
+       "game": 0.5169039145907474,
+       "gapPct": 13.19,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.29545454545454547,
+       "game": 0.3315565031982942,
+       "gapPct": 12.22,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0.11904761904761904,
+       "game": 0.16283524904214558,
+       "gapPct": 36.78,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 25.574622824280837,
+       "game": 10.609791103605888,
+       "gapPct": -58.51,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 0,
+       "game": 29.95878865158786,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.16098831906820968,
+       "game": 0.11100530224268026,
+       "gapPct": -31.05,
+       "withinTolerance": false
+      }
+     ]
+    },
+    "validation": {
+     "within": 12,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 267.9124087591241,
+       "game": 269.0845,
+       "gapPct": 0.44,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 221.05737704918033,
+       "game": 237.1725,
+       "gapPct": 7.29,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 78.84781268671152,
+       "game": 71.36325186402522,
+       "gapPct": -9.49,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 164.6,
+       "game": 171,
+       "gapPct": 3.89,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 274,
+       "gapPct": 0.37,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 365.20000000000005,
+       "game": 358,
+       "gapPct": -1.97,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 5.2087591240875915,
+       "game": 4.7443,
+       "gapPct": -8.92,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.403375206192107,
+       "game": 5.338906514914975,
+       "gapPct": -1.19,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.889418493803623,
+       "game": 7.483433419975501,
+       "gapPct": -5.15,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.6183017312448476,
+       "game": 4.62680422680756,
+       "gapPct": -17.65,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.541504918904547,
+       "game": 5.727438501144165,
+       "gapPct": 3.36,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.778588807785888,
+       "game": 6.407104869825159,
+       "gapPct": -5.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.569343065693431,
+       "game": 8.0435,
+       "gapPct": -6.14,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.819672131147541,
+       "game": 6.3655,
+       "gapPct": -6.66,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.18057921635434412,
+       "game": 0.2282588425436688,
+       "gapPct": 26.4,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.489778534923339,
+       "game": 0.40113134829365327,
+       "gapPct": -18.1,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.32964224872231684,
+       "game": 0.37060980916267794,
+       "gapPct": 12.43,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 6.5839416058394145,
+       "game": 5.96691666666667,
+       "gapPct": -9.37,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 21.42524509803922,
+       "game": 20.13788183954343,
+       "gapPct": -6.01,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 33.799242424242436,
+       "game": 31.794675803900887,
+       "gapPct": -5.93,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 39.836257309941544,
+       "game": 40.37295962199312,
+       "gapPct": 1.35,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 51.19929241747369,
+       "game": 50.863665903139264,
+       "gapPct": -0.66,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 8.59143105567715,
+       "game": 7.732341939286281,
+       "gapPct": -10,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.sixPct",
+       "real": 2.2816538242436963,
+       "game": 1.661886600139873,
+       "gapPct": -27.16,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 10.873084879920846,
+       "game": 9.394228539426154,
+       "gapPct": -13.6,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 11.88030888030888,
+       "game": 9.21875,
+       "gapPct": -22.4,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.474903474903475,
+       "game": 7.2995,
+       "gapPct": -2.35,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.6795366795366795,
+       "game": 0.5455,
+       "gapPct": -19.72,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.861003861003861,
+       "game": 0.9725,
+       "gapPct": 12.95,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 2.864864864864865,
+       "game": 0.40125,
+       "gapPct": -85.99,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.5036496350364964,
+       "game": 0.35,
+       "gapPct": -30.51,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.4180327868852459,
+       "game": 0.3225,
+       "gapPct": -22.85,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.success",
+       "real": 0.5204918032786885,
+       "game": 0.5375,
+       "gapPct": 3.27,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 1,
+       "game": 0.9287925696594427,
+       "gapPct": -7.12,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.7708333333333334,
+       "game": 0.7441558441558441,
+       "gapPct": -3.46,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.48484848484848486,
+       "game": 0.5169039145907474,
+       "gapPct": 6.61,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.32,
+       "game": 0.3315565031982942,
+       "gapPct": 3.61,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0,
+       "game": 0.16283524904214558,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 20.100694141722116,
+       "game": 10.609791103605888,
+       "gapPct": -47.22,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 21.133262084003,
+       "game": 29.95878865158786,
+       "gapPct": 41.76,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.10210965030872617,
+       "game": 0.11100530224268026,
+       "gapPct": 8.71,
+       "withinTolerance": false
+      }
+     ]
+    }
+   }
+  },
+  "calibrated-odi-01-s3-spread4/captain": {
+   "model": "calibrated-odi-01",
+   "driver": "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides",
+   "matches": 1000,
+   "repeats": [
+    0,
+    9
+   ],
+   "metrics": {
+    "inn1.innings": 1000,
+    "inn1.runs.mean": 272.426,
+    "inn1.runs.sd": 86.4391,
+    "inn1.runs.p10": 162,
+    "inn1.runs.p50": 271.5,
+    "inn1.runs.p90": 381.1,
+    "inn1.wickets.mean": 8.076,
+    "inn1.allOut.rate": 0.36,
+    "inn1.overs.mean": 48.0943,
+    "inn1.overs1to10.runRate": 4.7797,
+    "inn1.overs1to10.wicketsPer10Overs": 1.833,
+    "inn1.overs1to10.dotPct": 60.505,
+    "inn1.overs1to10.fourPct": 10.075,
+    "inn1.overs1to10.sixPct": 0.74,
+    "inn1.overs11to40.runRate": 5.4457,
+    "inn1.overs11to40.wicketsPer10Overs": 1.0884,
+    "inn1.overs11to40.dotPct": 52.5977,
+    "inn1.overs11to40.fourPct": 7.3638,
+    "inn1.overs11to40.sixPct": 1.4118,
+    "inn1.overs41to50.runRate": 7.5069,
+    "inn1.overs41to50.wicketsPer10Overs": 3.6046,
+    "inn1.overs41to50.dotPct": 30.5602,
+    "inn1.overs41to50.fourPct": 7.8535,
+    "inn1.overs41to50.sixPct": 4.2057,
+    "inn1.wicketShare.overs1to10": 0.227,
+    "inn1.wicketShare.overs11to40": 0.4011,
+    "inn1.wicketShare.overs41to50": 0.372,
+    "inn1.fow1.share": 1,
+    "inn1.fow1.over": 5.9772,
+    "inn1.fow2.share": 0.998,
+    "inn1.fow2.over": 13.0516,
+    "inn1.fow3.share": 0.995,
+    "inn1.fow3.over": 20.3276,
+    "inn1.fow4.share": 0.984,
+    "inn1.fow4.over": 26.9507,
+    "inn1.fow5.share": 0.946,
+    "inn1.fow5.over": 31.7419,
+    "inn1.fow6.share": 0.902,
+    "inn1.fow6.over": 37.0187,
+    "inn1.fow7.share": 0.793,
+    "inn1.fow7.over": 40.562,
+    "inn1.fow8.share": 0.624,
+    "inn1.fow8.over": 42.1808,
+    "inn1.fow9.share": 0.474,
+    "inn1.fow9.over": 43.391,
+    "inn1.fow10.share": 0.36,
+    "inn1.fow10.over": 44.7065,
+    "inn2.innings": 1000,
+    "inn2.runs.mean": 221.478,
+    "inn2.runs.sd": 69.7476,
+    "inn2.runs.p10": 127,
+    "inn2.runs.p50": 224,
+    "inn2.runs.p90": 314,
+    "inn2.wickets.mean": 6.376,
+    "inn2.allOut.rate": 0.372,
+    "inn2.overs.mean": 39.7983,
+    "inn2.overs1to10.runRate": 4.649,
+    "inn2.overs1to10.wicketsPer10Overs": 1.8613,
+    "inn2.overs1to10.dotPct": 60.1181,
+    "inn2.overs1to10.fourPct": 9.3831,
+    "inn2.overs1to10.sixPct": 0.6975,
+    "inn2.overs11to40.runRate": 5.7999,
+    "inn2.overs11to40.wicketsPer10Overs": 1.3205,
+    "inn2.overs11to40.dotPct": 50.4309,
+    "inn2.overs11to40.fourPct": 7.7466,
+    "inn2.overs11to40.sixPct": 1.7642,
+    "inn2.overs41to50.runRate": 6.3922,
+    "inn2.overs41to50.wicketsPer10Overs": 2.9231,
+    "inn2.overs41to50.dotPct": 35.2717,
+    "inn2.overs41to50.fourPct": 5.7184,
+    "inn2.overs41to50.sixPct": 2.8983,
+    "inn2.wicketShare.overs1to10": 0.2916,
+    "inn2.wicketShare.overs11to40": 0.5423,
+    "inn2.wicketShare.overs41to50": 0.1661,
+    "inn2.fow1.share": 0.976,
+    "inn2.fow1.over": 5.6346,
+    "inn2.fow2.share": 0.896,
+    "inn2.fow2.over": 10.9074,
+    "inn2.fow3.share": 0.811,
+    "inn2.fow3.over": 16.0878,
+    "inn2.fow4.share": 0.721,
+    "inn2.fow4.over": 21.1419,
+    "inn2.fow5.share": 0.645,
+    "inn2.fow5.over": 25.8953,
+    "inn2.fow6.share": 0.562,
+    "inn2.fow6.over": 30.0824,
+    "inn2.fow7.share": 0.51,
+    "inn2.fow7.over": 33.3752,
+    "inn2.fow8.share": 0.464,
+    "inn2.fow8.over": 35.8301,
+    "inn2.fow9.share": 0.419,
+    "inn2.fow9.over": 37.4757,
+    "inn2.fow10.share": 0.372,
+    "inn2.fow10.over": 38.7612,
+    "all.innings": 2000,
+    "all.dotPct": 50.9026,
+    "all.fourPct": 7.9944,
+    "all.sixPct": 1.6854,
+    "all.boundaryPct": 9.6798,
+    "all.onePct": 30.4951,
+    "all.twoThreePct": 8.6268,
+    "all.wicketPct": 2.7405,
+    "all.runsPerOver": 5.6194,
+    "all.extras.perInnings": 9.0045,
+    "all.wides.perInnings": 7.0595,
+    "all.noBalls.perInnings": 0.5235,
+    "all.byes.perInnings": 1.0025,
+    "all.legByes.perInnings": 0.419,
+    "dismissal.caught.share": 0.5651,
+    "dismissal.bowled.share": 0.218,
+    "dismissal.lbw.share": 0.0971,
+    "dismissal.runOut.share": 0.0965,
+    "dismissal.stumped.share": 0.0196,
+    "dismissal.other.share": 0.0037,
+    "chase.matches": 1000,
+    "chase.success": 0.511,
+    "chase.under200.matches": 202,
+    "chase.under200.share": 0.202,
+    "chase.under200.success": 0.9505,
+    "chase.200to249.matches": 183,
+    "chase.200to249.share": 0.183,
+    "chase.200to249.success": 0.8197,
+    "chase.250to299.matches": 233,
+    "chase.250to299.share": 0.233,
+    "chase.250to299.success": 0.4721,
+    "chase.300to349.matches": 191,
+    "chase.300to349.share": 0.191,
+    "chase.300to349.success": 0.2539,
+    "chase.350plus.matches": 191,
+    "chase.350plus.share": 0.191,
+    "chase.350plus.success": 0.055,
+    "teams.count": 8,
+    "teams.inn1RunsScored.trueSd": 34.8987,
+    "teams.inn1RunsConceded.trueSd": 53.0795,
+    "teams.winShare.trueSd": 0.2481,
+    "teams.winShare.range": 0.691
+   },
+   "gaps": {
+    "train": {
+     "within": 17,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 265.95643564356436,
+       "game": 272.426,
+       "gapPct": 2.43,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 233.62634989200865,
+       "game": 221.478,
+       "gapPct": -5.2,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 66.00076721511988,
+       "game": 86.43907818942914,
+       "gapPct": 30.97,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 178.8,
+       "game": 162,
+       "gapPct": -9.4,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 271.5,
+       "gapPct": -0.55,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 344.6,
+       "game": 381.1,
+       "gapPct": 10.59,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 4.7897029702970295,
+       "game": 4.7797,
+       "gapPct": -0.21,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.138294295640479,
+       "game": 5.445741839014802,
+       "gapPct": 5.98,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.795166326176618,
+       "game": 7.50686958782473,
+       "gapPct": -3.7,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.187799344592891,
+       "game": 4.64895623007993,
+       "gapPct": -10.39,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.371424828037996,
+       "game": 5.799943993992083,
+       "gapPct": 7.98,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.909143813195606,
+       "game": 6.392234438975019,
+       "gapPct": -7.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.003960396039604,
+       "game": 8.076,
+       "gapPct": 0.9,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.665226781857451,
+       "game": 6.376,
+       "gapPct": -4.34,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.16279069767441862,
+       "game": 0.22696879643387816,
+       "gapPct": 39.42,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.46808510638297873,
+       "game": 0.40106488360574544,
+       "gapPct": -14.32,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.36912419594260265,
+       "game": 0.37196631996037643,
+       "gapPct": 0.77,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 7.9594059405940625,
+       "game": 5.9771666666666725,
+       "gapPct": -24.9,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 23.57569721115536,
+       "game": 20.327638190954776,
+       "gapPct": -13.78,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 35.665280665280655,
+       "game": 31.741895701198043,
+       "gapPct": -11,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 41.854824561403525,
+       "game": 40.56200084068936,
+       "gapPct": -3.09,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 50.273817571416636,
+       "game": 50.90261606960004,
+       "gapPct": 1.25,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 7.989700509657671,
+       "game": 7.99440984837567,
+       "gapPct": 0.06,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.sixPct",
+       "real": 1.6664514609933387,
+       "game": 1.6853889971859617,
+       "gapPct": 1.14,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 9.65615197065101,
+       "game": 9.679798845561631,
+       "gapPct": 0.24,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 12.087809917355372,
+       "game": 9.0045,
+       "gapPct": -25.51,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.328512396694215,
+       "game": 7.0595,
+       "gapPct": -3.67,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.5692148760330579,
+       "game": 0.5235,
+       "gapPct": -8.03,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.8119834710743802,
+       "game": 1.0025,
+       "gapPct": 23.46,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 3.378099173553719,
+       "game": 0.419,
+       "gapPct": -87.6,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.32475247524752476,
+       "game": 0.36,
+       "gapPct": 10.85,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.3563714902807775,
+       "game": 0.372,
+       "gapPct": 4.39,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.success",
+       "real": 0.521598272138229,
+       "game": 0.511,
+       "gapPct": -2.03,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 0.9466666666666667,
+       "game": 0.9504950495049505,
+       "gapPct": 0.4,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.75,
+       "game": 0.819672131147541,
+       "gapPct": 9.29,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.45666666666666667,
+       "game": 0.4721030042918455,
+       "gapPct": 3.38,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.29545454545454547,
+       "game": 0.25392670157068065,
+       "gapPct": -14.06,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0.11904761904761904,
+       "game": 0.0549738219895288,
+       "gapPct": -53.82,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 25.574622824280837,
+       "game": 34.8986841027765,
+       "gapPct": 36.46,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 0,
+       "game": 53.07945540937052,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.16098831906820968,
+       "game": 0.2480565475303416,
+       "gapPct": 54.08,
+       "withinTolerance": false
+      }
+     ]
+    },
+    "validation": {
+     "within": 13,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 267.9124087591241,
+       "game": 272.426,
+       "gapPct": 1.68,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 221.05737704918033,
+       "game": 221.478,
+       "gapPct": 0.19,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 78.84781268671152,
+       "game": 86.43907818942914,
+       "gapPct": 9.63,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 164.6,
+       "game": 162,
+       "gapPct": -1.58,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 271.5,
+       "gapPct": -0.55,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 365.20000000000005,
+       "game": 381.1,
+       "gapPct": 4.35,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 5.2087591240875915,
+       "game": 4.7797,
+       "gapPct": -8.24,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.403375206192107,
+       "game": 5.445741839014802,
+       "gapPct": 0.78,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.889418493803623,
+       "game": 7.50686958782473,
+       "gapPct": -4.85,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.6183017312448476,
+       "game": 4.64895623007993,
+       "gapPct": -17.25,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.541504918904547,
+       "game": 5.799943993992083,
+       "gapPct": 4.66,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.778588807785888,
+       "game": 6.392234438975019,
+       "gapPct": -5.7,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.569343065693431,
+       "game": 8.076,
+       "gapPct": -5.76,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.819672131147541,
+       "game": 6.376,
+       "gapPct": -6.51,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.18057921635434412,
+       "game": 0.22696879643387816,
+       "gapPct": 25.69,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.489778534923339,
+       "game": 0.40106488360574544,
+       "gapPct": -18.11,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.32964224872231684,
+       "game": 0.37196631996037643,
+       "gapPct": 12.84,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 6.5839416058394145,
+       "game": 5.9771666666666725,
+       "gapPct": -9.22,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 21.42524509803922,
+       "game": 20.327638190954776,
+       "gapPct": -5.12,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 33.799242424242436,
+       "game": 31.741895701198043,
+       "gapPct": -6.09,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 39.836257309941544,
+       "game": 40.56200084068936,
+       "gapPct": 1.82,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 51.19929241747369,
+       "game": 50.90261606960004,
+       "gapPct": -0.58,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 8.59143105567715,
+       "game": 7.99440984837567,
+       "gapPct": -6.95,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.sixPct",
+       "real": 2.2816538242436963,
+       "game": 1.6853889971859617,
+       "gapPct": -26.13,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 10.873084879920846,
+       "game": 9.679798845561631,
+       "gapPct": -10.97,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 11.88030888030888,
+       "game": 9.0045,
+       "gapPct": -24.21,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.474903474903475,
+       "game": 7.0595,
+       "gapPct": -5.56,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.6795366795366795,
+       "game": 0.5235,
+       "gapPct": -22.96,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.861003861003861,
+       "game": 1.0025,
+       "gapPct": 16.43,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 2.864864864864865,
+       "game": 0.419,
+       "gapPct": -85.37,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.5036496350364964,
+       "game": 0.36,
+       "gapPct": -28.52,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.4180327868852459,
+       "game": 0.372,
+       "gapPct": -11.01,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.success",
+       "real": 0.5204918032786885,
+       "game": 0.511,
+       "gapPct": -1.82,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 1,
+       "game": 0.9504950495049505,
+       "gapPct": -4.95,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.7708333333333334,
+       "game": 0.819672131147541,
+       "gapPct": 6.34,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.48484848484848486,
+       "game": 0.4721030042918455,
+       "gapPct": -2.63,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.32,
+       "game": 0.25392670157068065,
+       "gapPct": -20.65,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0,
+       "game": 0.0549738219895288,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 20.100694141722116,
+       "game": 34.8986841027765,
+       "gapPct": 73.62,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 21.133262084003,
+       "game": 53.07945540937052,
+       "gapPct": 151.17,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.10210965030872617,
+       "game": 0.2480565475303416,
+       "gapPct": 142.93,
+       "withinTolerance": false
+      }
+     ]
+    }
+   }
+  },
+  "calibrated-odi-01-s3-spread8/captain": {
+   "model": "calibrated-odi-01",
+   "driver": "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides",
+   "matches": 1000,
+   "repeats": [
+    0,
+    9
+   ],
+   "metrics": {
+    "inn1.innings": 1000,
+    "inn1.runs.mean": 280.381,
+    "inn1.runs.sd": 114.4962,
+    "inn1.runs.p10": 135,
+    "inn1.runs.p50": 273,
+    "inn1.runs.p90": 439,
+    "inn1.wickets.mean": 8.044,
+    "inn1.allOut.rate": 0.348,
+    "inn1.overs.mean": 47.9973,
+    "inn1.overs1to10.runRate": 4.9227,
+    "inn1.overs1to10.wicketsPer10Overs": 1.812,
+    "inn1.overs1to10.dotPct": 60,
+    "inn1.overs1to10.fourPct": 10.6817,
+    "inn1.overs1to10.sixPct": 0.75,
+    "inn1.overs11to40.runRate": 5.6309,
+    "inn1.overs11to40.wicketsPer10Overs": 1.0982,
+    "inn1.overs11to40.dotPct": 52.0619,
+    "inn1.overs11to40.fourPct": 8.1883,
+    "inn1.overs11to40.sixPct": 1.444,
+    "inn1.overs41to50.runRate": 7.7084,
+    "inn1.overs41to50.wicketsPer10Overs": 3.5863,
+    "inn1.overs41to50.dotPct": 30.4938,
+    "inn1.overs41to50.fourPct": 8.6938,
+    "inn1.overs41to50.sixPct": 4.3721,
+    "inn1.wicketShare.overs1to10": 0.2253,
+    "inn1.wicketShare.overs11to40": 0.4058,
+    "inn1.wicketShare.overs41to50": 0.369,
+    "inn1.fow1.share": 1,
+    "inn1.fow1.over": 6.13,
+    "inn1.fow2.share": 0.998,
+    "inn1.fow2.over": 13.1401,
+    "inn1.fow3.share": 0.992,
+    "inn1.fow3.over": 20.4913,
+    "inn1.fow4.share": 0.978,
+    "inn1.fow4.over": 26.8139,
+    "inn1.fow5.share": 0.941,
+    "inn1.fow5.over": 31.6282,
+    "inn1.fow6.share": 0.893,
+    "inn1.fow6.over": 36.8205,
+    "inn1.fow7.share": 0.774,
+    "inn1.fow7.over": 40.1329,
+    "inn1.fow8.share": 0.633,
+    "inn1.fow8.over": 42.0621,
+    "inn1.fow9.share": 0.487,
+    "inn1.fow9.over": 43.345,
+    "inn1.fow10.share": 0.348,
+    "inn1.fow10.over": 44.2452,
+    "inn2.innings": 1000,
+    "inn2.runs.mean": 197.679,
+    "inn2.runs.sd": 75.0089,
+    "inn2.runs.p10": 98,
+    "inn2.runs.p50": 198,
+    "inn2.runs.p90": 297.1,
+    "inn2.wickets.mean": 6.311,
+    "inn2.allOut.rate": 0.43,
+    "inn2.overs.mean": 35.6383,
+    "inn2.overs1to10.runRate": 4.653,
+    "inn2.overs1to10.wicketsPer10Overs": 1.9951,
+    "inn2.overs1to10.dotPct": 60.0994,
+    "inn2.overs1to10.fourPct": 9.3751,
+    "inn2.overs1to10.sixPct": 0.7159,
+    "inn2.overs11to40.runRate": 5.8452,
+    "inn2.overs11to40.wicketsPer10Overs": 1.5165,
+    "inn2.overs11to40.dotPct": 50.3354,
+    "inn2.overs11to40.fourPct": 7.8705,
+    "inn2.overs11to40.sixPct": 1.8127,
+    "inn2.overs41to50.runRate": 6.3353,
+    "inn2.overs41to50.wicketsPer10Overs": 3.2072,
+    "inn2.overs41to50.dotPct": 36.9646,
+    "inn2.overs41to50.fourPct": 5.6732,
+    "inn2.overs41to50.sixPct": 3.0498,
+    "inn2.wicketShare.overs1to10": 0.315,
+    "inn2.wicketShare.overs11to40": 0.5559,
+    "inn2.wicketShare.overs41to50": 0.1291,
+    "inn2.fow1.share": 0.956,
+    "inn2.fow1.over": 5.3285,
+    "inn2.fow2.share": 0.865,
+    "inn2.fow2.over": 10.2813,
+    "inn2.fow3.share": 0.756,
+    "inn2.fow3.over": 14.6032,
+    "inn2.fow4.share": 0.679,
+    "inn2.fow4.over": 19.322,
+    "inn2.fow5.share": 0.6,
+    "inn2.fow5.over": 23.3378,
+    "inn2.fow6.share": 0.549,
+    "inn2.fow6.over": 26.857,
+    "inn2.fow7.share": 0.52,
+    "inn2.fow7.over": 30.2894,
+    "inn2.fow8.share": 0.489,
+    "inn2.fow8.over": 32.5644,
+    "inn2.fow9.share": 0.467,
+    "inn2.fow9.over": 34.757,
+    "inn2.fow10.share": 0.43,
+    "inn2.fow10.over": 36.126,
+    "all.innings": 2000,
+    "all.dotPct": 50.8981,
+    "all.fourPct": 8.5135,
+    "all.sixPct": 1.7148,
+    "all.boundaryPct": 10.2283,
+    "all.onePct": 30.033,
+    "all.twoThreePct": 8.5295,
+    "all.wicketPct": 2.8606,
+    "all.runsPerOver": 5.716,
+    "all.extras.perInnings": 8.6155,
+    "all.wides.perInnings": 6.707,
+    "all.noBalls.perInnings": 0.503,
+    "all.byes.perInnings": 1.0055,
+    "all.legByes.perInnings": 0.4,
+    "dismissal.caught.share": 0.5575,
+    "dismissal.bowled.share": 0.2238,
+    "dismissal.lbw.share": 0.0936,
+    "dismissal.runOut.share": 0.0954,
+    "dismissal.stumped.share": 0.0263,
+    "dismissal.other.share": 0.0035,
+    "chase.matches": 1000,
+    "chase.success": 0.494,
+    "chase.under200.matches": 268,
+    "chase.under200.share": 0.268,
+    "chase.under200.success": 0.959,
+    "chase.200to249.matches": 154,
+    "chase.200to249.share": 0.154,
+    "chase.200to249.success": 0.789,
+    "chase.250to299.matches": 161,
+    "chase.250to299.share": 0.161,
+    "chase.250to299.success": 0.4845,
+    "chase.300to349.matches": 146,
+    "chase.300to349.share": 0.146,
+    "chase.300to349.success": 0.2089,
+    "chase.350plus.matches": 271,
+    "chase.350plus.share": 0.271,
+    "chase.350plus.success": 0.0258,
+    "teams.count": 8,
+    "teams.inn1RunsScored.trueSd": 59.4027,
+    "teams.inn1RunsConceded.trueSd": 85.5644,
+    "teams.winShare.trueSd": 0.3047,
+    "teams.winShare.range": 0.8479
+   },
+   "gaps": {
+    "train": {
+     "within": 9,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 265.95643564356436,
+       "game": 280.381,
+       "gapPct": 5.42,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 233.62634989200865,
+       "game": 197.679,
+       "gapPct": -15.39,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 66.00076721511988,
+       "game": 114.49619739632492,
+       "gapPct": 73.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 178.8,
+       "game": 135,
+       "gapPct": -24.5,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 273,
+       "gapPct": 0,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 344.6,
+       "game": 439,
+       "gapPct": 27.39,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 4.7897029702970295,
+       "game": 4.9227,
+       "gapPct": 2.78,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.138294295640479,
+       "game": 5.630938495356871,
+       "gapPct": 9.59,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.795166326176618,
+       "game": 7.708434026099565,
+       "gapPct": -1.11,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.187799344592891,
+       "game": 4.652995684608436,
+       "gapPct": -10.31,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.371424828037996,
+       "game": 5.8451983832503585,
+       "gapPct": 8.82,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.909143813195606,
+       "game": 6.335279071292713,
+       "gapPct": -8.31,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.003960396039604,
+       "game": 8.044,
+       "gapPct": 0.5,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.665226781857451,
+       "game": 6.311,
+       "gapPct": -5.31,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.16279069767441862,
+       "game": 0.22526106414719047,
+       "gapPct": 38.37,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.46808510638297873,
+       "game": 0.40576827449030334,
+       "gapPct": -13.31,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.36912419594260265,
+       "game": 0.3689706613625062,
+       "gapPct": -0.04,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 7.9594059405940625,
+       "game": 6.1300000000000034,
+       "gapPct": -22.98,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 23.57569721115536,
+       "game": 20.49126344086022,
+       "gapPct": -13.08,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 35.665280665280655,
+       "game": 31.628232376904005,
+       "gapPct": -11.32,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 41.854824561403525,
+       "game": 40.132859603789825,
+       "gapPct": -4.11,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 50.273817571416636,
+       "game": 50.89814154248387,
+       "gapPct": 1.24,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 7.989700509657671,
+       "game": 8.513512974926964,
+       "gapPct": 6.56,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.sixPct",
+       "real": 1.6664514609933387,
+       "game": 1.7147787825768113,
+       "gapPct": 2.9,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 9.65615197065101,
+       "game": 10.228291757503776,
+       "gapPct": 5.93,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 12.087809917355372,
+       "game": 8.6155,
+       "gapPct": -28.73,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.328512396694215,
+       "game": 6.707,
+       "gapPct": -8.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.5692148760330579,
+       "game": 0.503,
+       "gapPct": -11.63,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.8119834710743802,
+       "game": 1.0055,
+       "gapPct": 23.83,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 3.378099173553719,
+       "game": 0.4,
+       "gapPct": -88.16,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.32475247524752476,
+       "game": 0.348,
+       "gapPct": 7.16,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.3563714902807775,
+       "game": 0.43,
+       "gapPct": 20.66,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.success",
+       "real": 0.521598272138229,
+       "game": 0.494,
+       "gapPct": -5.29,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 0.9466666666666667,
+       "game": 0.9589552238805971,
+       "gapPct": 1.3,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.75,
+       "game": 0.788961038961039,
+       "gapPct": 5.19,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.45666666666666667,
+       "game": 0.484472049689441,
+       "gapPct": 6.09,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.29545454545454547,
+       "game": 0.2089041095890411,
+       "gapPct": -29.29,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0.11904761904761904,
+       "game": 0.025830258302583026,
+       "gapPct": -78.3,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 25.574622824280837,
+       "game": 59.402707091508816,
+       "gapPct": 132.27,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 0,
+       "game": 85.56437265068227,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.16098831906820968,
+       "game": 0.3046935357480283,
+       "gapPct": 89.26,
+       "withinTolerance": false
+      }
+     ]
+    },
+    "validation": {
+     "within": 12,
+     "of": 41,
+     "rows": [
+      {
+       "id": "inn1.runs.mean",
+       "real": 267.9124087591241,
+       "game": 280.381,
+       "gapPct": 4.65,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.runs.mean",
+       "real": 221.05737704918033,
+       "game": 197.679,
+       "gapPct": -10.58,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.sd",
+       "real": 78.84781268671152,
+       "game": 114.49619739632492,
+       "gapPct": 45.21,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p10",
+       "real": 164.6,
+       "game": 135,
+       "gapPct": -17.98,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.runs.p50",
+       "real": 273,
+       "game": 273,
+       "gapPct": 0,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.runs.p90",
+       "real": 365.20000000000005,
+       "game": 439,
+       "gapPct": 20.21,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs1to10.runRate",
+       "real": 5.2087591240875915,
+       "game": 4.9227,
+       "gapPct": -5.49,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.overs11to40.runRate",
+       "real": 5.403375206192107,
+       "game": 5.630938495356871,
+       "gapPct": 4.21,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.overs41to50.runRate",
+       "real": 7.889418493803623,
+       "game": 7.708434026099565,
+       "gapPct": -2.29,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn2.overs1to10.runRate",
+       "real": 5.6183017312448476,
+       "game": 4.652995684608436,
+       "gapPct": -17.18,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs11to40.runRate",
+       "real": 5.541504918904547,
+       "game": 5.8451983832503585,
+       "gapPct": 5.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.overs41to50.runRate",
+       "real": 6.778588807785888,
+       "game": 6.335279071292713,
+       "gapPct": -6.54,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wickets.mean",
+       "real": 8.569343065693431,
+       "game": 8.044,
+       "gapPct": -6.13,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.wickets.mean",
+       "real": 6.819672131147541,
+       "game": 6.311,
+       "gapPct": -7.46,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs1to10",
+       "real": 0.18057921635434412,
+       "game": 0.22526106414719047,
+       "gapPct": 24.74,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs11to40",
+       "real": 0.489778534923339,
+       "game": 0.40576827449030334,
+       "gapPct": -17.15,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.wicketShare.overs41to50",
+       "real": 0.32964224872231684,
+       "game": 0.3689706613625062,
+       "gapPct": 11.93,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow1.over",
+       "real": 6.5839416058394145,
+       "game": 6.1300000000000034,
+       "gapPct": -6.89,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow3.over",
+       "real": 21.42524509803922,
+       "game": 20.49126344086022,
+       "gapPct": -4.36,
+       "withinTolerance": true
+      },
+      {
+       "id": "inn1.fow5.over",
+       "real": 33.799242424242436,
+       "game": 31.628232376904005,
+       "gapPct": -6.42,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.fow7.over",
+       "real": 39.836257309941544,
+       "game": 40.132859603789825,
+       "gapPct": 0.74,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.dotPct",
+       "real": 51.19929241747369,
+       "game": 50.89814154248387,
+       "gapPct": -0.59,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.fourPct",
+       "real": 8.59143105567715,
+       "game": 8.513512974926964,
+       "gapPct": -0.91,
+       "withinTolerance": true
+      },
+      {
+       "id": "all.sixPct",
+       "real": 2.2816538242436963,
+       "game": 1.7147787825768113,
+       "gapPct": -24.84,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.boundaryPct",
+       "real": 10.873084879920846,
+       "game": 10.228291757503776,
+       "gapPct": -5.93,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.extras.perInnings",
+       "real": 11.88030888030888,
+       "game": 8.6155,
+       "gapPct": -27.48,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.wides.perInnings",
+       "real": 7.474903474903475,
+       "game": 6.707,
+       "gapPct": -10.27,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.noBalls.perInnings",
+       "real": 0.6795366795366795,
+       "game": 0.503,
+       "gapPct": -25.98,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.byes.perInnings",
+       "real": 0.861003861003861,
+       "game": 1.0055,
+       "gapPct": 16.78,
+       "withinTolerance": false
+      },
+      {
+       "id": "all.legByes.perInnings",
+       "real": 2.864864864864865,
+       "game": 0.4,
+       "gapPct": -86.04,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn1.allOut.rate",
+       "real": 0.5036496350364964,
+       "game": 0.348,
+       "gapPct": -30.9,
+       "withinTolerance": false
+      },
+      {
+       "id": "inn2.allOut.rate",
+       "real": 0.4180327868852459,
+       "game": 0.43,
+       "gapPct": 2.86,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.success",
+       "real": 0.5204918032786885,
+       "game": 0.494,
+       "gapPct": -5.09,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.under200.success",
+       "real": 1,
+       "game": 0.9589552238805971,
+       "gapPct": -4.1,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.200to249.success",
+       "real": 0.7708333333333334,
+       "game": 0.788961038961039,
+       "gapPct": 2.35,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.250to299.success",
+       "real": 0.48484848484848486,
+       "game": 0.484472049689441,
+       "gapPct": -0.08,
+       "withinTolerance": true
+      },
+      {
+       "id": "chase.300to349.success",
+       "real": 0.32,
+       "game": 0.2089041095890411,
+       "gapPct": -34.72,
+       "withinTolerance": false
+      },
+      {
+       "id": "chase.350plus.success",
+       "real": 0,
+       "game": 0.025830258302583026,
+       "gapPct": null,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsScored.trueSd",
+       "real": 20.100694141722116,
+       "game": 59.402707091508816,
+       "gapPct": 195.53,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.inn1RunsConceded.trueSd",
+       "real": 21.133262084003,
+       "game": 85.56437265068227,
+       "gapPct": 304.88,
+       "withinTolerance": false
+      },
+      {
+       "id": "teams.winShare.trueSd",
+       "real": 0.10210965030872617,
+       "game": 0.3046935357480283,
+       "gapPct": 198.4,
+       "withinTolerance": false
+      }
+     ]
+    }
+   }
+  }
+ }
+}

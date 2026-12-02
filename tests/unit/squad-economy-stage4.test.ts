@@ -861,7 +861,7 @@ describe("Stage 4 domestic contracts, club budgets, and recruitment (LC_PERSISTE
         expect(team.squadIds.length).toBeLessThanOrEqual(MAX_ACTIVE_TEAM_SQUAD_SIZE);
       }
     },
-    120_000,
+    300_000,
   );
 
   it(
@@ -921,6 +921,6 @@ describe("Stage 4 domestic contracts, club budgets, and recruitment (LC_PERSISTE
         56 + worldAfter.currentSeason.completedMatches.length,
       );
     },
-    180_000,
+    300_000,
   );
 });

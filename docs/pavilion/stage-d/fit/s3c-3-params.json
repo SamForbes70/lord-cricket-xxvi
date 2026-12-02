@@ -1,0 +1,49 @@
+{
+ "candidate": "s3c-3",
+ "note": "s3c-2 moved by the stage 3c rule (A7, train figures, fitting seeds)",
+ "missPad": {
+  "EARLY": 7700,
+  "MIDDLE": -22600,
+  "LATE": -27700
+ },
+ "edge": {
+  "EARLY": 0,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "aerial": {
+  "EARLY": -8400,
+  "MIDDLE": -1900,
+  "LATE": -5900
+ },
+ "catchPhase": {
+  "EARLY": -2400,
+  "MIDDLE": -850,
+  "LATE": -450
+ },
+ "topAggression": {
+  "EARLY": 2300,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "hitWicket": -16000,
+ "dismissalPhase": {
+  "EARLY": -7500,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "runsGround4": {
+  "EARLY": 4000,
+  "MIDDLE": -6500,
+  "LATE": 2600
+ },
+ "runsGround1": {
+  "EARLY": 3500,
+  "MIDDLE": -11200,
+  "LATE": 8800
+ },
+ "legality": {
+  "WIDE": 8700,
+  "NO_BALL": -8000
+ }
+}
