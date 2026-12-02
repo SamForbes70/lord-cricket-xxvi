@@ -526,6 +526,10 @@ async function restoreSave(saveId: string): Promise<void> {
         session.revision,
       ),
       ...(loaded.delegationJournal ? { delegationJournal: loaded.delegationJournal } : {}),
+      // The directive journal travels with the match into the recovered slot, as of the recovered checkpoint's
+      // revision (repository.load truncates it). Without it the slot had no journal row while this worker still held
+      // one, so the next command's save was refused (DIRECTIVE_JOURNAL_NOT_ON_SAVE) and the match could not go on.
+      ...(loaded.directiveJournal ? { directiveJournal: loaded.directiveJournal } : {}),
       metadata: metadata(session, activeWorldCopy),
       worldCopy: persistedWorldCopy(),
       rosterPack: activeRosterPack,
