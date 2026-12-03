@@ -16,10 +16,12 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   const preview = panel.getByRole("region", { name: "Diagnostic preview" });
   await expect(preview).toContainText(`Format: ${format}`);
   // Rollout step 2: a T20 exhibition is played on calibrated-t20-03 and its diagnostic is V2, which names that model
-  // instead of V1's SYNTHETIC_ALPHA status. One-day and red-ball are unchanged.
-  const t20 = format === "T20";
-  await expect(preview).toContainText(t20 ? "LC_MATCH_DIAGNOSTIC_V2" : "LC_MATCH_DIAGNOSTIC_V1");
-  await expect(preview).toContainText(t20 ? "Match engine: calibrated 2026 (calibrated-t20-03)" : "SYNTHETIC_ALPHA");
+  // instead of V1's SYNTHETIC_ALPHA status. ADR 045: a new one-day exhibition with the world's clubs is played on
+  // calibrated-odi-01, so its diagnostic is V2 too. Red-ball is unchanged.
+  const calibrated = { T20: { model: "calibrated-t20-03", label: "calibrated 2026", hash: "520d635a602fff7ba01eb43469d2dc6d14ef9e455bfde312277ba179bca56ca6" },
+    ODI: { model: "calibrated-odi-01", label: "calibrated one-day 2026", hash: "f2f9ac1088af1db786e7c641b3f2965ef83f5c8241a2126da04fa27f5d1157b8" } }[format];
+  await expect(preview).toContainText(calibrated ? "LC_MATCH_DIAGNOSTIC_V2" : "LC_MATCH_DIAGNOSTIC_V1");
+  await expect(preview).toContainText(calibrated ? `Match engine: ${calibrated.label} (${calibrated.model})` : "SYNTHETIC_ALPHA");
   const sha = await preview.locator("code").last().innerText();
   const [download] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: "Download diagnostic" }).click()]);
   expect(download.suggestedFilename()).toBe("lord-cricket-diagnostic.json");
@@ -27,10 +29,10 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const bytes = Buffer.concat(chunks), data = JSON.parse(bytes.toString("utf8"));
   expect(createHash("sha256").update(bytes).digest("hex")).toBe(sha);
-  if (t20) {
-    expect(data).toMatchObject({ version: "LC_MATCH_DIAGNOSTIC_V2", format, model: "calibrated-t20-03" });
+  if (calibrated) {
+    expect(data).toMatchObject({ version: "LC_MATCH_DIAGNOSTIC_V2", format, model: calibrated.model });
     expect(data).not.toHaveProperty("modelStatus");
-    expect(data.manifest.modelHash).toBe("520d635a602fff7ba01eb43469d2dc6d14ef9e455bfde312277ba179bca56ca6");
+    expect(data.manifest.modelHash).toBe(calibrated.hash);
   } else expect(data).toMatchObject({ version: "LC_MATCH_DIAGNOSTIC_V1", format, modelStatus: "SYNTHETIC_ALPHA" });
   expect(data.seed).toBeTruthy(); expect(data.events.length).toBeGreaterThan(0);
   const savedEvents = await page.evaluate(async () => {
