@@ -39,6 +39,7 @@ export function chooseK(rows: { k: number; summary: Summary | null }[]): { k: nu
 
 export function chooseS(rows: { s: number; summary: Summary | null }[]): { s: number; rule: string } {
   const valid = rows.filter((r): r is { s: number; summary: Summary } => r.summary !== null);
+  if (valid.length === 0) return { s: 2000, rule: "NOT RUN: no line-off arm yet (2,000 shown as a placeholder)" };
   const contains = (r: { summary: Summary }) => mp(r.summary).ci95[0] <= 0 && mp(r.summary).ci95[1] >= 0;
   const eligible = valid.filter((r) => contains(r) && r.summary.pairedChange.wicketsTaken.mean > 0 && r.summary.pairedChange.runsAgainst.mean > 0);
   const best = (xs: typeof valid) => [...xs].sort((a, b) => Math.abs(mp(a.summary).mean) - Math.abs(mp(b.summary).mean) || a.s - b.s)[0]!;
