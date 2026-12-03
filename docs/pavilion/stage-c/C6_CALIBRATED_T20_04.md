@@ -1,6 +1,8 @@
 # Stage C: candidate `calibrated-t20-04` (research only)
 
-**Status: pre-registration.** This section (sections 1 to 7) was written and committed before any measurement run. Results are added below it in later commits; nothing in sections 1 to 7 is changed after the first run, except to correct a typing error, which would be recorded as such.
+**Status: research complete; the candidate fails the pre-registered acceptance tests (section 10).** Sections 1 to 7 are the pre-registration, committed as `6da523d` before any measurement run and unchanged since. Sections 8 to 12 are the results.
+
+**Pre-registration (as committed).** This section (sections 1 to 7) was written and committed before any measurement run. Results are added below it in later commits; nothing in sections 1 to 7 is changed after the first run, except to correct a typing error, which would be recorded as such.
 
 **What this is.** Research towards a new T20 model, `calibrated-t20-04`, under the owner's decisions C2, C3 and C4 (`docs/decisions/OWNER_DECISIONS_2026-12-02.md` section C; C2 decided in `OWNER_DECISIONS_2026-12-03.md` section 2, pull request #235). Nothing is registered and nothing runs in the game. No engine, generator, model registry, probability pack, field registry, default, captain, set-up or persisted format changes. The new code is research code under `scripts/stage-c/t2004/` and one unit test. The name of this page follows the brief; it is a different record from `C6_REFIT.md`.
 
@@ -116,3 +118,165 @@ Fixed before any run. Every step uses the candidate with all earlier choices in 
 ## 7. Release plan outline (completed in section 11 after the results)
 
 New versions, new matches only, the holdout once at release, and the tests that must pass; written out in full once the candidate is chosen.
+
+## 8. What was run
+
+All runs used the research code at `e782667` (harness) and `97c0358` (summaries; a guard for a missing step 2 file was added in `3403b52`, with no effect on any number). Captain V6 both sides, suggested elevens, the frozen corpus with `-c1r<r>` seeds. Raw per-match and per-ball files are in `/home/user/lcx-data/t2004/raw/` and are not committed (about 70 MB); the summaries are `c6-t2004/dominance-summary.json` and `c6-t2004/realism.json`.
+
+| Run | Matches | Note |
+| --- | ---: | --- |
+| `calibrated-t20-03` baseline, research path, repeats 0 to 9, with balls | 1,000 | the realism reference |
+| T1 only (field contract 02, no new term), repeats 0 to 9, with balls | 1,000 | the field measurement |
+| Step 1: k = 600, 1,000, 1,400: baseline (repeats 0 to 4) and `death-yorkers-all` | 3 x (500 + 1,000) | |
+| Step 2: `line-off` at k = 1,400, s = 0, 1,000, 2,000, 3,000 | 4 x 1,000 | |
+| Step 3: candidate baseline, repeats 0 to 9, with balls; `line-leg`; `death-yorkers-none` | 1,000 + 2 x 1,000 | |
+
+The container restarted once during step 1 (after the two step 1 baselines at k = 600 and 1,000 had finished). The unfinished runs were started again from the start with the same commands; every run is deterministic, so a restarted run gives the file an uninterrupted one would. Step 3's arms ran in parallel with step 2 because none of them depends on s: the captain bowls the stumps line on every ball, so s changes no baseline, `line-leg` or `death-yorkers-none` match (the files name s = 2,000; the matches are identical for any s). The final `line-off` arm paired with the 1,000-match candidate baseline gives exactly the numbers it gives against the step 1 baseline, as it should.
+
+## 9. Results
+
+### 9a. Field orientation (T1), `calibrated-t20-03` against T1 only, same 1,000 matches' seeds, both innings
+
+| Figure | `calibrated-t20-03` (contract 01) | T1 only (contract 02, fields set for each batter) |
+| --- | ---: | ---: |
+| Catches (not edges) by a fielder within one sector of the shot, ADR 013, batter on strike | **27.1%** (right-handers 25.6%, left-handers 29.1%) | **100.0%** (both hands) |
+| Catches by a fielder on the opposite side (three or more sectors away) | **42.6%** | 0.0% |
+| Caught per 100 legal balls | 4.04 | 4.09 |
+| Catches per 100 aerial shots; chances; drops | 11.96; 14.57; 2.61 | 12.32; 14.97; 2.65 |
+| Catches per 100 edges | 18.9 | 18.5 |
+| Ground shots stopped by a fielder | 85.5% | 86.1% |
+| Runs per ground shot; per aerial shot | 1.249; 2.152 | 1.185; 2.064 |
+| Boundary share of ground shots; of aerial shots | 14.0%; 28.9% | 13.4%; 27.3% |
+| Fours, sixes per 100 legal balls | 11.30, 4.71 | 10.74, 4.48 |
+| Runs an over; wickets per 100 legal balls | 7.94; 5.83 | 7.58; 5.88 |
+| First-innings runs (paired change, 95% match bootstrap) | 160.2 | 153.7 (**-6.6**, -7.2 to -5.9) |
+
+Reading. Under contract 01, 43% of catches were taken by a fielder standing on the other side of the wicket from where the ball went; under contract 02 every catch is taken by a fielder where the ball went (test A8). With the fielders where the ball goes, they save runs: ground shots stop more often and fewer go for four, so a first innings scores 6.6 runs fewer. Catches rise slightly (+1.2%). **The calibrated run-value and coverage terms of `-03` were fitted with the field the wrong way round, so the fix alone moves the run rates** (section 9c); `-04` needs those terms refitted with the correct geometry before release (section 11).
+
+### 9b. Selection (section 4)
+
+**Step 1, k (predictability).** `death-yorkers-all`, paired change in match points (95%), against each k's baseline:
+
+| k | Directive side, % of decided | Match points | Runs conceded | Wickets taken |
+| ---: | --- | --- | --- | --- |
+| `-03`, no term (`TACTICAL_DIRECTIVES.md` 4a) | 51.7 (48.5 to 54.8) | +0.016 (+0.005 to +0.027) | -0.73 (-0.92 to -0.55) | -0.01 |
+| 600 | 51.0 (47.8 to 54.2) | +0.009 (-0.001 to +0.020) | -0.38 (-0.57 to -0.19) | -0.02 |
+| 1,000 | 50.6 (47.5 to 53.8) | +0.006 (-0.004 to +0.016) | -0.25 (-0.44 to -0.06) | -0.03 |
+| 1,400 (the cap) | 50.5 (47.4 to 53.7) | +0.005 (-0.005 to +0.015) | -0.21 (-0.40 to -0.01) | -0.03 (-0.06 to -0.01) |
+
+No k in the grid brings the mean to 0 or below, so by the rule **k = 1,400, recorded as a failure**. The term roughly halves the yorker advantage in runs (0.73 to 0.21 runs an innings) and takes the match-point interval off zero's upper side (it now contains 0), but the mean stays positive. Pace death overs under all yorkers: 8.07 runs an over against the captain's 8.23; executed yorkers 72.4% against 30.1%.
+
+**Step 2, s (off-stump channel), at k = 1,400.** `line-off`:
+
+| s | % of decided | Match points | Runs conceded | Wickets taken | Eligible |
+| ---: | --- | --- | --- | --- | --- |
+| `-03`, no term (4a) | 48.7 (45.6 to 51.9) | -0.012 (-0.028 to +0.004) | +1.27 | -0.21 | |
+| 0 (diagnostic: T1 and T2 only) | 48.7 (45.5 to 51.9) | -0.013 (-0.029 to +0.004) | +3.18 (+2.38 to +3.99) | -0.22 | not eligible by design |
+| 1,000 | 47.9 (44.7 to 51.0) | -0.021 (-0.039 to -0.002) | +3.29 (+2.41 to +4.17) | -0.22 (-0.29 to -0.14) | no |
+| 2,000 | 47.3 (44.1 to 50.4) | -0.026 (-0.045 to -0.007) | +2.59 | -0.18 | no |
+| 3,000 | 46.9 (43.8 to 50.1) | -0.029 (-0.048 to -0.010) | +2.29 | -0.13 | no |
+
+No s is eligible (wickets taken fall at every s, and no interval contains 0), so by the fallback rule **s = 1,000 (smallest absolute mean), recorded as a failure**. Mechanism at s = 2,000: caught per match 4.73 against 4.57 (the edges carry), but bowled 0.60 against 0.89 (the stumps line's +4,000 bowled term is lost) and lbw 0.38 against 0.42. The edge term buys back about two fifths of the lost wickets at s = 3,000, and the run-cost term pays for it. [Inference] With the field corrected, the off-stump line also costs more runs than before (3.2 against 1.3 an innings at s = 0): off-side shots now meet the off-side ring, but the leg-side boundary riders that used to "field" them no longer stop the ones that beat the ring. [Inference] Inside the grid the channel cannot outweigh the bowled term on the stumps line.
+
+### 9c. Realism, train and validation (A1 to A3)
+
+First innings, 1,000 matches each, the same seeds. "In" means within ±5%. Real: full-member men's T20 internationals, calibration split, train to 2023-08-31, validation 2023-09-01 to 2025-08-24. Full table in `c6-t2004/realism.json`.
+
+| | `calibrated-t20-03` | T1 only | Candidate `c1` |
+| --- | ---: | ---: | ---: |
+| Metrics within ±5%, train (of 32) | 9 | 6 | 6 |
+| Metrics within ±5%, validation (of 32) | 6 | 6 | 6 |
+| Adjusted ratios inside range, train (of 8) | 8 | 6 | 6 |
+| Adjusted ratios inside range, validation (of 8) | 5 | 7 | 7 |
+
+Metrics within ±5% under `-03` that leave the band under the candidate (gap game / real - 1; paired change in the game value, 95% match bootstrap, 200 replicates):
+
+| Metric | Split | `-03` | Candidate | Paired change (95%) |
+| --- | --- | ---: | ---: | --- |
+| Powerplay four % | train | -0.9% | +6.0% | +0.99 points (+0.60 to +1.38) |
+| Powerplay lbw per 100 | train | +4.7% | +9.9% | +0.019 (-0.011 to +0.047): noise at this sample |
+| Middle dot % | train and validation | +3.2%, +0.3% | +11.2%, +8.0% | +2.18 points (+1.84 to +2.50) |
+| Death wickets per 100 | train | +4.3% | +7.3% | +0.27 (-0.02 to +0.54) |
+| Death six % | validation | +0.0% | -5.3% | -0.45 points (-0.72 to -0.16) |
+| First-innings runs | validation | -3.5% | -7.4% | -6.4 runs (-7.6 to -5.0) |
+
+Gained under the candidate: powerplay dot % (train and validation: -9.5% to -3.2%, -8.2% to -1.8%), powerplay four % and death dot % (validation). Ratios that leave their range: bowler runs and bowler non-dot (train); batter runs leaves and batter boundary and batter dismissal enter (validation).
+
+Almost all of the change is T1 (T1 alone and the candidate differ by less than 0.1 run an innings: the captain's own plans meet the predictability term only on a few death balls, and it never bowls off or leg stump). So **A1 and A2 fail because of the field fix, not the new terms**: the field now saves runs in the middle and death overs (middle 7.79 to 7.38 an over, death 9.21 to 8.76; first innings 160.2 to 153.8).
+
+## 10. Acceptance tests
+
+Tested revision: research code `e782667` and `97c0358`; summaries regenerated at `3403b52`.
+
+| Test | Result | Numbers |
+| --- | --- | --- |
+| A1 Realism, train | **FAIL** | 4 of the 9 metrics within ±5% under `-03` leave the band (table 9c) |
+| A2 Realism, validation | **FAIL** | 3 of 6 leave (middle dot %, death six %, first-innings runs) |
+| A3 Adjusted ratios | **FAIL** (train), PASS (validation) | train 6 against 8; validation 7 against 5 |
+| A4 Death yorkers | **FAIL** | +0.005 match points (-0.005 to +0.015); mean above 0 at the 1,400 cap. Not significant: the interval contains 0, where `-03`'s (+0.005 to +0.027) did not |
+| A5 No yorkers | PASS | -0.001 (-0.009 to +0.007) |
+| A6 Off stump | **FAIL** | -0.021 (-0.039 to -0.002): stumps still beats it; wickets taken -0.22, runs conceded +3.29 |
+| A7 Leg stump | PASS (not dominant), still dominated | -0.030 (-0.050 to -0.011); no lbw, bowled 0.59 against 0.89, wides 1.65 against 1.33 |
+| A8 Field geometry | PASS | 100.0% of 6,862 catches within one sector (27.1% under `-03`) |
+| A9 Bounds | PASS | largest terms: predictability 7,000 bp (5 x 1,400); off edge 1,000; all others at most 1,000 (unit test) |
+| A10 Draws | PASS | `-03` reproduced ball for ball in the real engine; candidate draws all registered, each at most once, in the generator's fixed order (unit test) |
+
+**"No directive dominates" in the sense of section 4c of `TACTICAL_DIRECTIVES.md` (no arm's interval wholly above 0) now holds for all four arms**, which it did not under `-03` (all yorkers +0.005 to +0.027). But the pre-registered tests were stricter, and the candidate fails A1, A2, A3 (train), A4 and A6. **`calibrated-t20-04-c1` is not a release candidate.**
+
+## 11. Release plan for `calibrated-t20-04`
+
+Nothing is registered and nothing runs in the game. Before the release work below, a second research round is needed (owner decisions in section 12): the refit of the run-value and coverage terms under contract 02, and stronger or different predictability and line terms. Then:
+
+**Versions (all new; every existing version kept and still replayable).**
+
+| Thing | New version | Why |
+| --- | --- | --- |
+| Model | `calibrated-t20-04` with its own hash in `MODEL_REGISTRY`: skill V5 shared; a new delivery pack (`LC_CALIBRATED_T20_DELIVERY_V5`, the refitted coverage and run terms); a new tactics pack (`LC_CALIBRATED_T20_TACTICS_V2`: V1's terms plus predictability and line channel) | result-generating change |
+| Generator request | `LC_CONDITIONAL_DELIVERY_V2` (V1 kept): an optional `bowling.repeatedLengthBalls` (0 to 5), read only by `-04` | the generator is stateless and the request schema is strict with a literal version; no new or reordered draw |
+| Field contract | `LC_FIELD_CONTRACT_02` (ADR 013 sectors, reflected for the other hand, field set for the batter on strike; long-off and deep midwicket added for a five-man death field). `LC_FIELD_CONTRACT_01` frozen | ADR 041; the engine reads sectors from the registry, so the set-up must pin which one |
+| Set-up | `LC_T20_SETUP_V3` naming `-04`, the field contract and the generator request version (V1, V2 kept) | so a saved match always replays with its own pins |
+| Match engine and event chain | unchanged (`LC_T20_MATCH_V1`, `LC_T20_EVENT_CHAIN_V1`) if no slower ball: commands, events and payloads keep their schemas; the engine branches on the set-up's pins. **With** a slower ball: `BowlingPlanSchema.variationId` widens, which needs `LC_T20_MATCH_V2` and `LC_T20_EVENT_CHAIN_V2` (V1 kept), and the one-day and red-ball schemas that share it need the same care | the command schema is shared and strict |
+| Super over, rain, review engines | the same pins wherever `-04` is used there (`t20-super-over.ts`, `rain-match.ts` read `FIELD_REGISTRY` too) | they choose fielders the same way |
+| Captain | `LC_T20_TACTICAL_CAPTAIN_V8` on `-04` (V7 plus the line and death-yorker directives, C2), V7 unchanged | C2 |
+| Delivery inspector | its mirror of the generator gains `-04`'s terms; a ball it cannot reproduce stays "unavailable" | explainability |
+| Contract schema tests | pinned schema counts in `tests/unit/contracts.test.ts` and `scoring-fixtures.test.ts` move with the new schemas | |
+
+**New matches only.** Only matches created after the release use `-04`; every saved match, career, tournament, archive and export keeps its pinned model, field contract and set-up and replays from its recorded commands. No silent migration.
+
+**Holdout once.** The holdout (30 August 2025 onward) is read once, at release, for the final candidate only, after the owner's approval, with the result recorded whatever it is (rule of 1 December; decision B4).
+
+**Tests before release.** A1 to A10 of this page on the final candidate (calibration split only); the C7 tactical validation (11 experiments; aggression 4 every ball must still lose); the directive arms of `TACTICAL_DIRECTIVES.md` against captain V8 (no arm's interval wholly above 0); `npm run vectors:check`; `npm run corpus:node` byte-identical for every existing model; replay of old archives; the full unit suite and the browser suites (`verify.yml` on the branch, as a model change requires).
+
+## 12. Owner decisions needed
+
+1. **Refit under the corrected field.** The field fix alone costs 6.6 first-innings runs and moves middle dots and death runs out of their bands, because `-03`'s coverage and run terms were fitted with the field the wrong way round. Recommended: a pre-registered refit of those terms (the C6 objective, train for fitting, validation for selection) as part of `-04`, before any other term is judged on realism.
+2. **Predictability.** At the 0.7-logit cap, a within-over term on yorkers and short balls halves the yorker advantage but leaves the mean at +0.005 match points (not significant). Options: (a) count the bowler's spell, not only the over; (b) let the term also act on the run values after a premeditated yorker; (c) accept "not significantly dominant" as the test. Recommended: (a) and (b) in the next round, each still within 0.7 logit.
+3. **Off-stump line.** An edge term of up to 3,000 bp does not make up for the stumps line's +4,000 bp bowled term. Options: (a) a larger edge term (up to the cap) with a smaller run cost; (b) give the off-stump line part of the bowled and lbw chance it loses (inside edges, the ball that comes back); (c) reduce the stumps bonus in `-04`. Recommended: (b), bounded at 0.7 logit, measured with (a).
+4. **Leg stump.** Remains clearly worse without a leg-side field. Recommended: keep the leg-line directive off until per-batter field directives exist on contract 02.
+5. **Slower ball.** Not needed for these goals (the captain's slower balls are lengths at conserve effort); if wanted, it brings `LC_T20_MATCH_V2` and `LC_T20_EVENT_CHAIN_V2`. Recommended: not in `-04`.
+
+## 13. Validation
+
+Revision `3403b52` (research code and summaries; the document commit adds only this page's text). Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| New tests | `npx vitest run tests/unit/stage-c-t2004-research.test.ts tests/unit/tactical-directives-research.test.ts tests/unit/stage-d-odi-research-generator.test.ts --maxWorkers=1` | PASS: 3 files, 14 tests (5 new) |
+| Vectors | `npm run vectors:check` | PASS: 24 random-address and 8 state-hash vectors |
+| Scope | `git diff --name-only 8b292c1` | PASS: only `docs/pavilion/stage-c/`, `scripts/stage-c/t2004/` and `tests/unit/stage-c-t2004-research.test.ts` |
+| Corpus | `npm run corpus:node` | NOT RUN: nothing under `packages/` or `apps/` changed |
+| Full unit suite, browser suites | | NOT RUN locally; left to CI |
+| Holdout | | NOT READ, by design |
+
+Reproduce (about 13 minutes per 1,000 matches on one core; two lanes at most):
+
+```bash
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b
+bash scripts/stage-c/t2004/t2004-run.sh <jobs.txt> <exits.log>   # one t2004-measure.ts argument line per job, as section 8
+node --import tsx scripts/stage-c/t2004/t2004-summary.ts <raw-dir> docs/pavilion/stage-c/c6-t2004/dominance-summary.json
+python3 -I scripts/stage-c/t2004/t2004-realism.py --real <calibration table> --reference calibrated-t20-03=<raw>/ref03-balls.json \
+  --game field-02-only=<raw>/f02-balls.json candidate-c1=<raw>/cand-balls.json --bootstrap 200 --out docs/pavilion/stage-c/c6-t2004/realism.json
+```
