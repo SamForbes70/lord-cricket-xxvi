@@ -81,6 +81,22 @@ These come from section 12 of `docs/pavilion/stage-c/C6_CALIBRATED_T20_04.md` (p
 
 The holdout rule is unchanged: `-04`'s holdout is read once, at its release.
 
+## Third answer, 3 December
+
+The owner answered the three questions from round 2 of the `calibrated-t20-04` research (pull request #241, `docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND2.md`, "Decisions for the owner"). The owner's words were "1 yes, 2a, 3 yes".
+
+### 8. Joint refit: yes
+
+Round 3 refits the `-03` coverage and run-value terms together with the skill pack's timing and power terms on fours and sixes, with the batter ratios (batter runs and boundary) as targets in the fitting rule, as C6 did for `-02`. The plan is written and pushed before any fit, train is used for fitting and validation for selection, and the holdout is not read.
+
+### 9. Off-stump line: option (a)
+
+The off-stump line's four run cost goes back to half the edge term or more, at edge term 3,000 and bowled term 2,000 (lbw half the bowled term). The A6 test is unchanged, so "runs up" is still required; in round 2 that cell was level and took more wickets but conceded 0.28 fewer runs, so it may still fail A6, and that is reported if it does. The off-line directive is neither loosened (option b) nor left out of `-04` (option c).
+
+### 10. Death yorkers: the narrow A4 pass is enough
+
+Round 2's A4 pass (-0.001 match points, interval -0.011 to +0.009, predictability cost k = 1,400 over the spell) is accepted. Round 3 keeps k = 1,400 and does not apply the term to run values after a premeditated yorker (round 1 option 2(b)). A4 is still measured in round 3 and every miss is listed.
+
 ## Still with the owner
 
 These are unchanged and cannot be done by an agent:
