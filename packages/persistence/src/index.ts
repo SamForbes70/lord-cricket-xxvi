@@ -213,10 +213,15 @@ export async function sha256Bytes(
   const digest = await crypto.subtle.digest("SHA-256", copy);
   return bytesHex(new Uint8Array(digest));
 }
-/** Rollout step 5 (ADR 038): two stored runs have the same version and, for V2, the same model and hash. */
+/**
+ * Rollout step 5 (ADR 038): two stored runs have the same version and, for V2, the same model and hash. ADR 046: for V3,
+ * also the same one-day autopilot.
+ */
 export function sameTournamentRunModel(a: AnyTournamentRun, b: AnyTournamentRun): boolean {
   if (a.schemaId !== b.schemaId) return false;
-  return a.schemaId === "LC_TOURNAMENT_RUN_V1" || (b.schemaId === "LC_TOURNAMENT_RUN_V2" && a.modelId === b.modelId && a.modelHash === b.modelHash);
+  if (a.schemaId === "LC_TOURNAMENT_RUN_V1") return true;
+  if (a.schemaId === "LC_TOURNAMENT_RUN_V2") return b.schemaId === "LC_TOURNAMENT_RUN_V2" && a.modelId === b.modelId && a.modelHash === b.modelHash;
+  return b.schemaId === "LC_TOURNAMENT_RUN_V3" && a.modelId === b.modelId && a.modelHash === b.modelHash && a.odiAutopilotPolicyId === b.odiAutopilotPolicyId;
 }
 export async function sha256Text(text: string): Promise<string> {
   return sha256Bytes(new TextEncoder().encode(text));
@@ -1399,9 +1404,11 @@ export class IndexedDbSaveRepository {
 /**
  * Roster set-ups a match save may hold with its roster pack. `LC_T20_ROSTER_SETUP_V3` (rollout step 3, ADR 037) is a
  * gameplay-model career fixture: the save layout does not pin a model, the session records its own (as for the
- * frozen-world LC_T20_SETUP_V2 matches of rollout step 2), and it is rebuilt on that model.
+ * frozen-world LC_T20_SETUP_V2 matches of rollout step 2), and it is rebuilt on that model. `LC_ODI_ROSTER_SETUP_V3`
+ * (ADR 046) is the player's fixture of a one-day tour or auctioned tournament on the one-day gameplay model, saved the
+ * same way.
  */
-const ROSTER_SAVE_SETUP_VERSIONS: readonly string[] = ["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_ODI_ROSTER_SETUP_V2", "LC_RED5_ROSTER_SETUP_V2"];
+const ROSTER_SAVE_SETUP_VERSIONS: readonly string[] = ["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_ODI_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V3", "LC_RED5_ROSTER_SETUP_V2"];
 
 export * from "./archive.js";
 export * from "./season.js";

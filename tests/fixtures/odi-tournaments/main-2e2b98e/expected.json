@@ -1,0 +1,237 @@
+{
+  "curated-odi": {
+    "storedRowSha256": "f72018884dbc97e45a8aad77cf2364df7d113074dae4a2d166acb50d02e78586",
+    "storedResults": 1,
+    "played": {
+      "fixtureId": "larchwood-westmere-series:m2",
+      "archiveSha256": "730a7c278b88476667355cbcf680b0a2f7ee83d39362508f3e6953b259e7fd23",
+      "archiveBytes": 407484,
+      "midRevision": 71,
+      "midLastEventHash": "0b8572eac58476405ac6dceb8c973003b33f86a1e7e85102c458e1fb948180ee",
+      "midPhase": "READY",
+      "midInnings": 1,
+      "finishedLastEventHash": "259c7b3b4ba42b4568dc70263a4312c2823ef67fc64821482676b34d1aee5b58",
+      "model": "synthetic-alpha-01",
+      "result": {
+        "fixtureId": "larchwood-westmere-series:m2",
+        "homeTeamId": "team-04",
+        "awayTeamId": "team-07",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 150,
+        "homeWickets": 10,
+        "homeLegalBalls": 204,
+        "awayRuns": 151,
+        "awayWickets": 3,
+        "awayLegalBalls": 175,
+        "resultText": "Larchwood won by 7 wickets. Westmere Isles 150/10 (34.0); Larchwood 151/3 (29.1).",
+        "lastEventHash": "259c7b3b4ba42b4568dc70263a4312c2823ef67fc64821482676b34d1aee5b58"
+      }
+    },
+    "finalResults": [
+      {
+        "fixtureId": "larchwood-westmere-series:m1",
+        "homeTeamId": "team-07",
+        "awayTeamId": "team-04",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 110,
+        "homeWickets": 10,
+        "homeLegalBalls": 154,
+        "awayRuns": 89,
+        "awayWickets": 10,
+        "awayLegalBalls": 133,
+        "resultText": "Larchwood won by 21 runs. Larchwood 110/10 (25.4); Westmere Isles 89/10 (22.1).",
+        "lastEventHash": "a4c6fa12ceab667f4fce7a340a8452566f4c459241470f8a005e5a4b1df08780"
+      },
+      {
+        "fixtureId": "larchwood-westmere-series:m2",
+        "homeTeamId": "team-04",
+        "awayTeamId": "team-07",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 150,
+        "homeWickets": 10,
+        "homeLegalBalls": 204,
+        "awayRuns": 151,
+        "awayWickets": 3,
+        "awayLegalBalls": 175,
+        "resultText": "Larchwood won by 7 wickets. Westmere Isles 150/10 (34.0); Larchwood 151/3 (29.1).",
+        "lastEventHash": "259c7b3b4ba42b4568dc70263a4312c2823ef67fc64821482676b34d1aee5b58"
+      },
+      {
+        "fixtureId": "larchwood-westmere-series:m3",
+        "homeTeamId": "team-07",
+        "awayTeamId": "team-04",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 111,
+        "homeWickets": 2,
+        "homeLegalBalls": 97,
+        "awayRuns": 108,
+        "awayWickets": 10,
+        "awayLegalBalls": 175,
+        "resultText": "Larchwood won by 8 wickets. Larchwood 111/2 (16.1); Westmere Isles 108/10 (29.1).",
+        "lastEventHash": "85d7d00157e03f98f06f44b2631f31c9368e7dc0b734672c694d1327603d5f6f"
+      }
+    ],
+    "outcome": {
+      "status": "CHAMPION",
+      "teamId": "team-07",
+      "how": "Series 3-0"
+    },
+    "finalRowSha256": "628a064f9c2e9a4fb36b98fc342cc6657434d9353d5800f6409dcb06f37bd8b6"
+  },
+  "tour-odi": {
+    "storedRowSha256": "bb6152660b32a89e2f2b7222795987fe787449ca8925fee54fa6694f5d5fd10b",
+    "storedResults": 1,
+    "played": {
+      "fixtureId": "user-tour-oditour:m2",
+      "archiveSha256": "6333825deb499dc74878da69580677c334e1bb091173752d88df01e31ae28b3b",
+      "archiveBytes": 492943,
+      "midRevision": 71,
+      "midLastEventHash": "55b637ab49dfdf805f0373659bf365b47b3e1343d6553c4d96b4b7b4dd6608f6",
+      "midPhase": "AWAITING_BOWLER",
+      "midInnings": 1,
+      "finishedLastEventHash": "816429191625d9e239ce8ec48e5aa220f4b345ec048e9a1c05d7d43e3c1bdd06",
+      "model": "synthetic-alpha-01",
+      "result": {
+        "fixtureId": "user-tour-oditour:m2",
+        "homeTeamId": "xi-oditour",
+        "awayTeamId": "team-06",
+        "resultKind": "WIN",
+        "winnerTeamId": "xi-oditour",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 204,
+        "homeWickets": 10,
+        "homeLegalBalls": 249,
+        "awayRuns": 69,
+        "awayWickets": 10,
+        "awayLegalBalls": 84,
+        "resultText": "One-Day Wanderers won by 135 runs. One-Day Wanderers 204/10 (41.3); Silver Fen 69/10 (14.0).",
+        "lastEventHash": "816429191625d9e239ce8ec48e5aa220f4b345ec048e9a1c05d7d43e3c1bdd06"
+      }
+    },
+    "finalResults": [
+      {
+        "fixtureId": "user-tour-oditour:m1",
+        "homeTeamId": "team-06",
+        "awayTeamId": "xi-oditour",
+        "resultKind": "WIN",
+        "winnerTeamId": "xi-oditour",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 158,
+        "homeWickets": 10,
+        "homeLegalBalls": 260,
+        "awayRuns": 162,
+        "awayWickets": 10,
+        "awayLegalBalls": 203,
+        "resultText": "One-Day Wanderers won by 4 runs. Silver Fen 158/10 (43.2); One-Day Wanderers 162/10 (33.5).",
+        "lastEventHash": "6fd2aeb032d9865967c2992920f1b0894d1ff17e5ca617216f3dd76d59afb6b0"
+      },
+      {
+        "fixtureId": "user-tour-oditour:m2",
+        "homeTeamId": "xi-oditour",
+        "awayTeamId": "team-06",
+        "resultKind": "WIN",
+        "winnerTeamId": "xi-oditour",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 204,
+        "homeWickets": 10,
+        "homeLegalBalls": 249,
+        "awayRuns": 69,
+        "awayWickets": 10,
+        "awayLegalBalls": 84,
+        "resultText": "One-Day Wanderers won by 135 runs. One-Day Wanderers 204/10 (41.3); Silver Fen 69/10 (14.0).",
+        "lastEventHash": "816429191625d9e239ce8ec48e5aa220f4b345ec048e9a1c05d7d43e3c1bdd06"
+      }
+    ],
+    "outcome": {
+      "status": "CHAMPION",
+      "teamId": "xi-oditour",
+      "how": "Series 2-0"
+    },
+    "finalRowSha256": "c47d0196b7e40e5229e0972bd9711373ad49b65849bbaf9c37823faf73c9ffe7"
+  },
+  "auction-odi": {
+    "storedRowSha256": "255a712120e7ddb6a723e8e2fd48e49f9074a510165481075edde5d5f72a3749",
+    "storedResults": 1,
+    "played": null,
+    "finalResults": [
+      {
+        "fixtureId": "user-oditour-auction:m1",
+        "homeTeamId": "team-05",
+        "awayTeamId": "team-07",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-05",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 100,
+        "homeWickets": 9,
+        "homeLegalBalls": 144,
+        "awayRuns": 99,
+        "awayWickets": 10,
+        "awayLegalBalls": 167,
+        "resultText": "Ember Plains won by 1 wicket. Ember Plains 100/9 (24.0); Larchwood 99/10 (27.5).",
+        "lastEventHash": "f71212ce1aa237ed7ceb6e2d008e928bcfa458382847a074a44859a82a7d0b02"
+      },
+      {
+        "fixtureId": "user-oditour-auction:m2",
+        "homeTeamId": "team-07",
+        "awayTeamId": "team-01",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 156,
+        "homeWickets": 10,
+        "homeLegalBalls": 199,
+        "awayRuns": 144,
+        "awayWickets": 10,
+        "awayLegalBalls": 180,
+        "resultText": "Larchwood won by 12 runs. Larchwood 156/10 (33.1); Aster Harbour 144/10 (30.0).",
+        "lastEventHash": "0cb3635f2955ce1d8f6bf5197c93c95a11260348e5f4d45b6db25ce3a24fbf27"
+      },
+      {
+        "fixtureId": "user-oditour-auction:m3",
+        "homeTeamId": "team-01",
+        "awayTeamId": "team-05",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-05",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 174,
+        "homeWickets": 10,
+        "homeLegalBalls": 246,
+        "awayRuns": 175,
+        "awayWickets": 8,
+        "awayLegalBalls": 249,
+        "resultText": "Ember Plains won by 2 wickets. Aster Harbour 174/10 (41.0); Ember Plains 175/8 (41.3).",
+        "lastEventHash": "db2c70436e7f4634ad42a593a5e1318a5aa57736b0c743476d04c3b8fa775b9f"
+      },
+      {
+        "fixtureId": "user-oditour-auction:m4",
+        "homeTeamId": "team-05",
+        "awayTeamId": "team-07",
+        "resultKind": "WIN",
+        "winnerTeamId": "team-07",
+        "superOverWinnerTeamId": null,
+        "homeRuns": 137,
+        "homeWickets": 10,
+        "homeLegalBalls": 163,
+        "awayRuns": 138,
+        "awayWickets": 7,
+        "awayLegalBalls": 162,
+        "resultText": "Larchwood won by 3 wickets. Ember Plains 137/10 (27.1); Larchwood 138/7 (27.0).",
+        "lastEventHash": "bfdbb1119c29fcc88dd4db125e68e996f1276b45b36103d397f50c2ce8cad9fc"
+      }
+    ],
+    "outcome": {
+      "status": "CHAMPION",
+      "teamId": "team-07",
+      "how": "Won the final"
+    },
+    "finalRowSha256": "e0955d49480b8a0b1dc1c230ad3c1403e5af3925aab20f7ed5df919a58d34090"
+  }
+}

@@ -4,8 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Rollout step 5, slice 1 (docs/decisions/ADR-038-GAMEPLAY-MODEL-TOURNAMENTS.md). A tournament stored by main before the
 // change (tests/fixtures/rollout-tournaments, written at c3371dc) carries on in a real browser on synthetic-alpha-01
-// and reaches main's results, champion and stored bytes; a new T20 tournament records calibrated-t20-03, a new one-day
-// one does not.
+// and reaches main's results, champion and stored bytes; a new T20 tournament records calibrated-t20-03, and a new
+// one-day one records the one-day model instead (ADR 046, LC_TOURNAMENT_RUN_V3; tests/ui/rollout-odi-tournaments.spec.ts).
 const DIR = "tests/fixtures/rollout-tournaments";
 // JSON: line endings do not matter to the parser (Windows checkouts may hold CRLF).
 const rows = JSON.parse(readFileSync(`${DIR}/stored-rows.json`, "utf8")) as { saveId: string; scope: string; key: string; payload: string; sha256: string }[];
@@ -78,7 +78,7 @@ test("Rollout 5 a tournament stored before the change carries on unchanged on sy
   expect(pageErrors).toEqual([]);
 });
 
-test("Rollout 5 a new T20 tournament records calibrated-t20-03 and a new one-day series does not", async ({ page }) => {
+test("Rollout 5 a new T20 tournament records calibrated-t20-03 and a new one-day series records the one-day model", async ({ page }) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -95,9 +95,9 @@ test("Rollout 5 a new T20 tournament records calibrated-t20-03 and a new one-day
 
   await run.getByRole("button", { name: "All tournaments" }).click();
   await page.getByRole("button", { name: "Start Larchwood v Westmere one-day series" }).click();
-  await expect(page.getByTestId("tournament-engine")).toContainText("synthetic alpha (synthetic-alpha-01)");
+  // ADR 046: a new one-day run is LC_TOURNAMENT_RUN_V3 on calibrated-odi-01, never on the T20 model.
+  await expect(page.getByTestId("tournament-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
   const odi = (await storedRuns(page)).map((r) => JSON.parse(r.payload)).find((r) => r.competitionId === "larchwood-westmere-series");
-  expect(odi.schemaId).toBe("LC_TOURNAMENT_RUN_V1");
-  expect(odi).not.toHaveProperty("modelId");
+  expect(odi).toMatchObject({ schemaId: "LC_TOURNAMENT_RUN_V3", modelId: "calibrated-odi-01", odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2" });
   expect(pageErrors).toEqual([]);
 });

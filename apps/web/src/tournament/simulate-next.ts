@@ -1,14 +1,15 @@
 import { viewTournament } from "@lcxxvi/projections";
 import { CompetitionSchema, TournamentResultSchema, UserTourSchema, type StagedRosterPack, type TournamentResult, type WorldPack } from "@lcxxvi/contracts";
 import { registeredModel } from "@lcxxvi/simulation";
-import { playTournamentFixture, type TournamentModel } from "./runner.js";
+import { playTournamentFixture, tournamentModelFitsFormat, type TournamentModel, type TournamentOdiAutopilot } from "./runner.js";
 import { generatedRunRoster, playGeneratedFixture, tourCompetition, type GeneratedSquad } from "./generated-roster.js";
 
 /**
  * What the Tournaments screen sends the tournament worker for one fixture. For a tour (owner decision A1a), `tour`
  * holds its choices and `competition` is ignored: the series is derived from it. For an auctioned run (owner decision
  * B2b), `squads` are the auction's squads (already checked by the page). `model` is the run's gameplay model (rollout
- * step 4, ADR 038): absent or null for a synthetic-alpha-01 run (V1).
+ * step 4, ADR 038): absent or null for a synthetic-alpha-01 run (V1). `odiAutopilot` is a one-day run's autopilot
+ * (ADR 046): the one-day autopilot V2 for a V3 run, absent otherwise. Neither is persisted here.
  */
 export type TournamentWorkerRequest = {
   id: number;
@@ -19,16 +20,22 @@ export type TournamentWorkerRequest = {
   runSeed: string;
   results: TournamentResult[];
   model?: TournamentModel;
+  odiAutopilot?: TournamentOdiAutopilot;
 };
 export type TournamentWorkerResponse = { id: number; result: TournamentResult | null; error: string | null };
 
-/** A run's model as sent by the page: a registered gameplay model other than synthetic-alpha-01, for T20 only. */
+/**
+ * A run's model as sent by the page: a registered model other than synthetic-alpha-01 that may play the format (a T20
+ * gameplay model for T20, ADR 038; the one-day gameplay model for ODI, ADR 046).
+ */
 export function checkedTournamentModel(raw: unknown, format: "T20" | "ODI"): TournamentModel {
   if (raw === undefined || raw === null) return null;
   const { modelId, modelHash } = raw as { modelId?: unknown; modelHash?: unknown };
   const entry = registeredModel(modelId, modelHash);
-  if (!entry || !entry.gameplay || entry.modelId === "synthetic-alpha-01" || format !== "T20") throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
-  return { modelId: entry.modelId, modelHash: entry.modelHash };
+  if (!entry || entry.modelId === "synthetic-alpha-01") throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
+  const model = { modelId: entry.modelId, modelHash: entry.modelHash };
+  if (!tournamentModelFitsFormat(model, format)) throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
+  return model;
 }
 
 /**
@@ -63,6 +70,7 @@ export function simulateNextTournamentFixture(
       runSeed: request.runSeed,
       teamName: (id) => squads.find((s) => s.teamId === id)?.name ?? teamNames[id] ?? id,
       model,
+      odiAutopilot: request.odiAutopilot ?? null,
     });
   }
   const parsed = CompetitionSchema.safeParse(request.competition);
@@ -84,6 +92,7 @@ export function simulateNextTournamentFixture(
       runSeed: request.runSeed,
       teamName: (id) => teamNames[id] ?? id,
       model,
+      odiAutopilot: request.odiAutopilot ?? null,
     });
   }
   return playTournamentFixture({
@@ -95,5 +104,6 @@ export function simulateNextTournamentFixture(
     worldManifest,
     teamName: (id) => teamNames[id] ?? id,
     model,
+    odiAutopilot: request.odiAutopilot ?? null,
   });
 }

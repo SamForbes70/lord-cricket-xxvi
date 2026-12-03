@@ -205,6 +205,8 @@ V1 (`odiFixtureAutopilotStep`) is not edited, and no caller of it changes. Evide
 
 ## Part C: what wiring remains
 
+**Status (3 December 2026, branch `stage-d/odi-tournament-rollout`, not merged).** Items 1 to 5 are done for the `calibrated-odi-01` tournament step ([ADR 046](../../decisions/ADR-046-GAMEPLAY-MODEL-ONE-DAY-TOURNAMENTS.md)): `LC_TOURNAMENT_RUN_V3` names the model and V2, new one-day tournaments, tours and auctions write it, and their computer-run fixtures use V2 for both sides. Item 6 holds: the tactical captain's fallback, exhibitions, scenarios, rain matches and every existing run and save keep V1. The fixtures for item 5 were written by main at `2e2b98e` in `tests/fixtures/odi-tournaments/`.
+
 V2 exists as a tested policy module (`packages/simulation/src/odi-autopilot-v2.ts`: `LC_ODI_FIXTURE_CAPTAIN_V2`, `ODI_FIXTURE_CAPTAIN_V2_PARAMS`, `odiFixtureAutopilotStepV2`), exported from `@lcxxvi/simulation` and used by no game path. To put it into play for new one-day computer-run matches, with the `calibrated-odi-01` release:
 
 1. **Run record.** A new one-day tournament run records its model and its autopilot. `LC_TOURNAMENT_RUN_V2` cannot: its `modelId` accepts T20 gameplay models only. Add a new version (for example `LC_TOURNAMENT_RUN_V3`: V1's fields plus `modelId`, `modelHash` and `odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2"`), add it to `AnyTournamentRunSchema`, keep V1 and V2 accepted and written back byte for byte, extend `sameTournamentRunModel` (`packages/persistence/src/index.ts`), regenerate the JSON Schemas and update the pinned schema counts, and record it in an ADR (the next free number; 044 if still free).

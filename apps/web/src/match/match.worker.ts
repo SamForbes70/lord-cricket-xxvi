@@ -214,6 +214,8 @@ const ROSTER_ARCHIVE_POLICY = { engine: "LC_T20_MATCH_ROSTER_V2", eventChain: AR
 const ROSTER_GAMEPLAY_ARCHIVE_POLICIES = GAMEPLAY_ARCHIVE_PINS.map((pins) => ({ ...ROSTER_ARCHIVE_POLICY, engine: "LC_T20_MATCH_ROSTER_V3", model: pins.model, modelHash: pins.modelHash }));
 const ROSTER_RED5_ARCHIVE_POLICY = { engine: "LC_RED5_MATCH_ROSTER_V2", eventChain: RED5_ARCHIVE_PINS.eventChain, random: RED5_ARCHIVE_PINS.random, model: RED5_ARCHIVE_PINS.model, modelHash: RED5_ARCHIVE_PINS.modelHash, rules: RED5_ARCHIVE_PINS.rules, rulesHash: RED5_ARCHIVE_PINS.rulesHash };
 const ROSTER_ODI_ARCHIVE_POLICY = { engine: "LC_ODI_MATCH_ROSTER_V2", eventChain: ODI_ARCHIVE_PINS.eventChain, random: ODI_ARCHIVE_PINS.random, model: ODI_ARCHIVE_PINS.model, modelHash: ODI_ARCHIVE_PINS.modelHash, rules: ODI_ARCHIVE_PINS.rules, rulesHash: ODI_ARCHIVE_PINS.rulesHash };
+/** ADR 046: a one-day tour's or auction's roster match on the one-day gameplay model (set-up V3) imports with its model's pins. */
+const ROSTER_ODI_GAMEPLAY_ARCHIVE_POLICIES = ODI_GAMEPLAY_ARCHIVE_PINS.map((pins) => ({ ...ROSTER_ODI_ARCHIVE_POLICY, engine: "LC_ODI_MATCH_ROSTER_V3", model: pins.model, modelHash: pins.modelHash }));
 
 function durableHistoryFromSession(session: AnySession) {
   return session.commands.map((command) => {
@@ -979,6 +981,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ROSTER_ARCHIVE_POLICY,
         ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_ODI_ARCHIVE_POLICY,
+        ...ROSTER_ODI_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_RED5_ARCHIVE_POLICY,
         ODI_ARCHIVE_PINS,
         ...ODI_GAMEPLAY_ARCHIVE_PINS,
@@ -1064,6 +1067,7 @@ async function startTournamentMatch(request: Extract<Request, { type: "TOURNAMEN
   const roster = request.rosterPack ?? null;
   const sameRoster = () => canonicalJson(activeRosterPack) === canonicalJson(roster);
   // Rollout step 5 (ADR 038): a run on a gameplay model plays its fixture on it; a saved match on another model is refused.
+  // ADR 046: the same for a one-day run on the one-day gameplay model (a V3 run).
   let model: TournamentModel;
   try {
     model = checkedTournamentModel(request.model, request.format);
@@ -1098,7 +1102,7 @@ async function startTournamentMatch(request: Extract<Request, { type: "TOURNAMEN
   const fixed = () => seed;
   const ids = () => identity;
   const candidate: MatchController =
-    request.format === "ODI" ? createODIMatchController(worldBytes, manifest, fixed, ids) : createMatchController(worldBytes, manifest, fixed, ids, model ? { tournamentModel: model } : {});
+    request.format === "ODI" ? createODIMatchController(worldBytes, manifest, fixed, ids, model ? { tournamentModel: model } : {}) : createMatchController(worldBytes, manifest, fixed, ids, model ? { tournamentModel: model } : {});
   let selections: Extract<Request, { type: "START" }>["selections"];
   if (request.selections) {
     selections = request.selections;

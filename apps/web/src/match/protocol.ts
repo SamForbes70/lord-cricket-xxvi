@@ -22,6 +22,7 @@ import {
   SuperOverCommandSchema,
   TournamentFixtureSchema,
   CareerGameplayModelIdSchema,
+  CALIBRATED_ODI_01_MODEL_ID,
   type NewGameWorldCopy,
   type StagedRosterPack,
   type SuperOverRoundSummary,
@@ -312,10 +313,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
     rosterPack: StagedRosterPackSchema.optional(),
     selections: z.tuple([T20TeamSelectionSchema, T20TeamSelectionSchema]).optional(),
     /**
-     * Rollout step 5 (ADR 038): the gameplay model the stored run records (a V2 run, T20 only). Absent for a
-     * synthetic-alpha-01 run. The worker checks it against the registry and starts the match on it.
+     * Rollout step 5 (ADR 038): the gameplay model the stored run records (a V2 run's T20 model, or, from ADR 046, a V3
+     * run's one-day model). Absent for a synthetic-alpha-01 run. The worker checks it against the registry and the
+     * format, and starts the match on it.
      */
-    model: z.strictObject({ modelId: CareerGameplayModelIdSchema, modelHash: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
+    model: z.strictObject({ modelId: z.union([CareerGameplayModelIdSchema, z.literal(CALIBRATED_ODI_01_MODEL_ID)]), modelHash: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
   }),
   /** Stage 12: starts a curated scenario challenge from its checkpoint. Replaces a non-career active match. */
   z.strictObject({ ...base, type: z.literal("SCENARIO_START"), scenarioId: z.string().min(1).max(128) }),

@@ -71,7 +71,17 @@ export function createODIMatchController(
     gameId: "human-exhibition",
     matchId: "human-odi",
   }),
+  /**
+   * One-day tournament rollout (ADR 046): the one-day gameplay model of the tournament run whose fixture this controller
+   * starts. Only the tournament paths (the simulator and TOURNAMENT_START) pass it. Its START is then an
+   * LC_ODI_SETUP_V2 match between the world's clubs, or an LC_ODI_ROSTER_SETUP_V3 match on a tour's or auction's
+   * generated roster, on that model. A START that names its own `model` or an edited world is refused. Without it
+   * nothing changes.
+   */
+  options: { tournamentModel?: { modelId: string; modelHash: string } | null } = {},
 ) {
+  const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
+  if (options.tournamentModel && !isOneDayGameplayModel(tournamentGameplay)) throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
   const { world } = verifyFrozenWorldBytes(worldBytes, manifest);
   const catalog: Catalog = {
     teams: world.teams.map((t) => {
@@ -467,13 +477,18 @@ export function createODIMatchController(
           if (request.model && request.model !== GAMEPLAY_ODI_MODEL_ID) throw new Error("A one-day match cannot use the T20 match engine.");
           if (request.model && request.rosterPack) throw new Error("An imported-roster one-day match uses the synthetic match engine only.");
           if (request.rosterPack && request.worldCopy) throw new Error("Choose either a roster or an edited world.");
-          const gameplay = request.model ? MODEL_REGISTRY[request.model] : null;
+          // ADR 046: a fixture of a one-day run on the one-day model names its model through its run only.
+          if (tournamentGameplay && (request.model || request.worldCopy))
+            throw new Error("A tournament fixture names its model through its run only.");
+          const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
           if (gameplay && (!isOneDayGameplayModel(gameplay) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
           rosterPack = request.rosterPack ?? null;
           setWorldCopy(request.worldCopy ?? null);
           if (rosterPack) {
-            const draft = createRosterODISession(rosterPack, { ...privateIdentity(), seed: privateSeed(), format: "ODI", selection: { groundId: request.groundId, teams: request.selections } });
+            // ADR 046: a generated-roster fixture of a one-day run on the one-day model is an LC_ODI_ROSTER_SETUP_V3 match.
+            const rosterModel = tournamentGameplay ? { modelId: tournamentGameplay.modelId, modelHash: tournamentGameplay.modelHash } : null;
+            const draft = createRosterODISession(rosterPack, { ...privateIdentity(), seed: privateSeed(), format: "ODI", selection: { groundId: request.groundId, teams: request.selections } }, rosterModel);
             const cmd: ODICommand = { kind: "CONFIRM_TEAMS", payload: {}, actorId: "SYSTEM", commandId: id, expectedRevision: 0 };
             session = executeRosterODICommand(draft, cmd).session as unknown as ODISession;
             displayWorld = rosterPack.world;
