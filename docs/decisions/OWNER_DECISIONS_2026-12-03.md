@@ -97,6 +97,18 @@ The off-stump line's four run cost goes back to half the edge term or more, at e
 
 Round 2's A4 pass (-0.001 match points, interval -0.011 to +0.009, predictability cost k = 1,400 over the spell) is accepted. Round 3 keeps k = 1,400 and does not apply the term to run values after a premeditated yorker (round 1 option 2(b)). A4 is still measured in round 3 and every miss is listed.
 
+## Fourth answer, 3 December
+
+The owner answered the two questions from round 3 of the `calibrated-t20-04` research (pull request #245, `docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND3.md`, section 13). The owner's words were "1a, keep 1,500".
+
+### 11. Realism: option (a), one more pre-registered refit
+
+Round 4 runs a further pre-registered joint refit that also fits rotation on a dot (`runs["0"].ROTATION`, as C6 did for `-02`) against the batter non-dot ratio, alongside round 3's terms, and may use more fitting steps than round 3's six. The plan is written and pushed before any fit; train is used for fitting and validation for selection; the holdout is not read. The choice rule is not loosened (option c is not taken). If round 4 also fails A1 to A3, option (b), accepting the field fix's realism cost, comes back to the owner as a question; it is not assumed.
+
+### 12. Off line: keep run cost 1,500
+
+The off-stump line stays at edge term 3,000, bowled term 2,000 (lbw 1,000) and four run cost 1,500 (s/2), the values that passed A6 in round 3. No finer grid of run costs is measured. A6 is still measured in round 4 and every miss is listed.
+
 ## Still with the owner
 
 These are unchanged and cannot be done by an agent:
