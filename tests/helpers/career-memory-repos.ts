@@ -13,6 +13,9 @@ import {
   type StagedRosterPack,
 } from "@lcxxvi/contracts";
 import {
+  compareMatchEventArchiveExportOrder,
+  gunzipBase64ToText,
+  isPreparedCareerMatchEventArchives,
   PERSISTENT_WORLD_RECORD_TYPE,
   seasonSha256Text,
   validateAnyCareerMatchEventArchive,
@@ -21,6 +24,7 @@ import {
   validateStoredWorldCopy,
   validateT20SeasonState,
   type AnyCareerMatchEventArchive,
+  type AnyPersistentWorldState,
   type PersistentWorldDurableCommit,
   type PersistentWorldLoadResult,
   type SeasonDurableCommit,
@@ -276,6 +280,18 @@ export class InMemoryPersistentWorldRepo implements CareerPersistentWorldReposit
       const parsed = await validateAnyCareerMatchEventArchive(raw);
       archives.set(parsed.fixtureId, parsed);
     }
+    if (input.preparedMatchEventArchives) {
+      // Mirrors IndexedDbPersistentWorldRepository: only a set prepared against this state; rows are the stored payloads.
+      const prepared = input.preparedMatchEventArchives;
+      if (!isPreparedCareerMatchEventArchives(prepared) || prepared.stateSha256 !== state.stateSha256 || input.matchEventArchives?.length) {
+        throw new Error("LC_PERSISTENT_WORLD_PREPARED_MATCH_EVENT_ARCHIVES_STATE_MISMATCH");
+      }
+      for (const item of prepared.archives) {
+        const text = await gunzipBase64ToText(item.storedPayload, 1_000_000);
+        if ((await seasonSha256Text(text)) !== item.sha256) throw new Error("PREPARED_ARCHIVE_ROW_HASH_MISMATCH");
+        archives.set(item.fixtureId, await validateAnyCareerMatchEventArchive(JSON.parse(text)));
+      }
+    }
     const commands = new Map(existing?.commands ?? []);
     if (input.command) commands.set(input.command.commandId, input.command.requestCanonical);
     const generations = [...(existing?.generations ?? [])].filter((g) => g.generation !== generation);
@@ -315,6 +331,26 @@ export class InMemoryPersistentWorldRepo implements CareerPersistentWorldReposit
       worldCopy: slot.worldCopy,
     };
   }
+  /** Prepared imports are accepted only when the test opts in, so the in-memory import path stays covered too. */
+  acceptsPreparedMatchEventArchives = false;
+
+  /** Mirrors IndexedDbPersistentWorldRepository.openMatchEventArchiveStream: the archives in export order. */
+  streamExports = false;
+  get openMatchEventArchiveStream():
+    | ((saveId: string, worldState: AnyPersistentWorldState) => Promise<AsyncIterable<AnyCareerMatchEventArchive>>)
+    | undefined {
+    if (!this.streamExports) return undefined;
+    return async (saveId: string) => {
+      const archives = [...(this.slots.get(saveId)?.archives.values() ?? [])].sort(compareMatchEventArchiveExportOrder);
+      this.streamedExportCount += 1;
+      return (async function* () {
+        yield* archives;
+      })();
+    };
+  }
+  /** How many exports streamed their archives (for tests). */
+  streamedExportCount = 0;
+
   async loadMatchEventArchives(saveId: string) {
     const archives = [...(this.slots.get(saveId)?.archives.values() ?? [])].sort((a, b) =>
       a.fixtureId.localeCompare(b.fixtureId),

@@ -33,7 +33,8 @@ import { SEASON_SAVE_SCHEMA_VERSION, SEASON_PRESENTATION_SAVE_SCHEMA_VERSION, RO
   gunzipBytes,
   gzipBytes,
 } from "./season.js";
-import { validatePersistentWorldMatchEventArchiveSet, validatePersistentWorldState, validatePersistentWorldStateV2, validatePersistentWorldStateV3, validatePersistentWorldStateV4, validatePersistentWorldStateV5, validatePersistentWorldStateV6, validatePersistentWorldStateV7, type AnyPersistentWorldState } from "./persistent-world.js";
+import { createGzipCollector, createIncrementalSha256, gunzipChunks, ndjsonLines } from "./streaming.js";
+import { compareMatchEventArchiveExportOrder, createPersistentWorldMatchEventArchiveValidator, createPreparedCareerMatchEventArchiveCollector, type PreparedCareerMatchEventArchives, validatePersistentWorldMatchEventArchiveSet, validatePersistentWorldState, validatePersistentWorldStateV2, validatePersistentWorldStateV3, validatePersistentWorldStateV4, validatePersistentWorldStateV5, validatePersistentWorldStateV6, validatePersistentWorldStateV7, type AnyPersistentWorldState } from "./persistent-world.js";
 
 export const ARCHIVE_EXTENSION = ".lcxxvi";
 export const ARCHIVE_VERSION = "LC_ARCHIVE_V1" as const;
@@ -114,8 +115,12 @@ const CRC_TABLE = (() => {
   return table;
 })();
 function crc32(data: Uint8Array): number {
+  return crc32Parts([data]);
+}
+/** CRC-32 of the parts joined, without joining them. */
+function crc32Parts(parts: readonly Uint8Array[]): number {
   let c = 0xffffffff;
-  for (const x of data) c = CRC_TABLE[(c ^ x) & 0xff]! ^ (c >>> 8);
+  for (const data of parts) for (const x of data) c = CRC_TABLE[(c ^ x) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 function safePath(name: string): boolean {
@@ -129,13 +134,19 @@ function safePath(name: string): boolean {
 }
 
 type Entry = { name: string; data: Uint8Array };
+/** An entry whose data is held as parts (a streamed payload), written exactly as one joined `data` would be. */
+type PartsEntry = { name: string; parts: readonly Uint8Array[] };
 function makeZip(entries: readonly Entry[]): Uint8Array {
+  return makeZipFromParts(entries.map((e) => ({ name: e.name, parts: [e.data] })));
+}
+function makeZipFromParts(entries: readonly PartsEntry[]): Uint8Array {
   const locals: Uint8Array[] = [],
     centrals: Uint8Array[] = [];
   let offset = 0;
-  for (const e of entries) {
+  for (const entry of entries) {
+    const e = { name: entry.name, data: { length: entry.parts.reduce((n, p) => n + p.length, 0) } };
     const name = encoder.encode(e.name),
-      crc = crc32(e.data);
+      crc = crc32Parts(entry.parts);
     const local = Uint8Array.from([
       ...u32(0x04034b50),
       ...u16(20),
@@ -150,7 +161,7 @@ function makeZip(entries: readonly Entry[]): Uint8Array {
       ...u16(0),
       ...name,
     ]);
-    locals.push(local, e.data);
+    locals.push(local, ...entry.parts);
     const central = Uint8Array.from([
       ...u32(0x02014b50),
       ...u16(20),
@@ -1875,6 +1886,119 @@ async function gzipPersistentWorldArchive(manifest: unknown, payloads: readonly 
   return archive;
 }
 
+/** The gzip export versions (V4 to V8) and the world state version each carries. */
+const STREAMED_EXPORT_WORLD_VERSION = {
+  [PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION]: "V3",
+  [PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION]: "V4",
+  [PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION]: "V5",
+  [PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION]: "V6",
+  [PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION]: "V7",
+} as const;
+
+export type PersistentWorldGzipArchiveVersion = keyof typeof STREAMED_EXPORT_WORLD_VERSION;
+
+export function isPersistentWorldGzipArchiveVersion(version: unknown): version is PersistentWorldGzipArchiveVersion {
+  return typeof version === "string" && Object.prototype.hasOwnProperty.call(STREAMED_EXPORT_WORLD_VERSION, version);
+}
+
+export type StreamedExportOptions = {
+  /** Stops the export between archives; the export then rejects with the signal's reason and writes nothing. */
+  signal?: AbortSignal;
+};
+
+/**
+ * Streaming export (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md): the same bytes as
+ * `createPersistentWorldPortableArchiveV4` to `V8` for the same inputs, but the match archives come one at a time from
+ * `matchEventArchives` (in export order: season, fixture ordinal, fixture id) and each is validated, hashed, appended to
+ * a gzip stream and released before the next is read. Only the compressed match-event payload and the finished file
+ * are held, never every archive or the whole NDJSON text. The checks are those of the in-memory writer, one archive at a
+ * time, including the stored-byte ceiling of ADR 042. An archive out of order is refused
+ * (`PERSISTENT_WORLD_ARCHIVE_MATCH_EVENT_ORDER_INVALID`): the in-memory writer sorts, so a different order would change
+ * the file.
+ */
+export async function createPersistentWorldPortableArchiveStreamed(
+  archiveVersion: PersistentWorldGzipArchiveVersion,
+  stateRaw: unknown,
+  summaryRaw: unknown,
+  exportedAt: string,
+  worldCopyRaw: unknown | null,
+  matchEventArchives: AsyncIterable<unknown> | Iterable<unknown> | null,
+  seasonRosterPacksRaw: readonly unknown[] | null,
+  options: StreamedExportOptions = {},
+): Promise<Uint8Array> {
+  if (!isPersistentWorldGzipArchiveVersion(archiveVersion)) throw new Error("PERSISTENT_WORLD_ARCHIVE_VERSION_UNSUPPORTED");
+  options.signal?.throwIfAborted();
+  const worldVersion = STREAMED_EXPORT_WORLD_VERSION[archiveVersion];
+  const contents = await buildPersistentWorldV3Contents(stateRaw, summaryRaw, exportedAt, worldCopyRaw, null, seasonRosterPacksRaw, worldVersion);
+  const packHashes = worldVersion === "V3" ? null : new Set(contents.sortedRosterPacks.map(([sha256]) => sha256));
+  const matchEvents = matchEventArchives
+    ? await encodeMatchEventStream(matchEventArchives, contents.state, packHashes, options.signal)
+    : null;
+  const eventArchiveCount = matchEvents?.count ?? 0;
+  const fileMeta = await payloadFileMeta(contents.payloads);
+  if (matchEvents && eventArchiveCount > 0) {
+    fileMeta["match-events.ndjson"] = { bytes: matchEvents.byteLength, sha256: matchEvents.sha256 };
+  }
+  const manifestCore = persistentWorldV3ManifestCore({ ...contents, eventArchiveCount }, exportedAt, fileMeta);
+  const manifestBody = { archiveVersion, compression: "gzip" as const, ...manifestCore };
+  const manifest =
+    archiveVersion === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+      ? PersistentWorldPortableV8ManifestSchema.parse(manifestBody)
+      : archiveVersion === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
+        ? PersistentWorldPortableV7ManifestSchema.parse(manifestBody)
+        : archiveVersion === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION
+          ? PersistentWorldPortableV6ManifestSchema.parse(manifestBody)
+          : archiveVersion === PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION
+            ? PersistentWorldPortableV5ManifestSchema.parse(manifestBody)
+            : PersistentWorldPortableV4ManifestSchema.parse(manifestBody);
+  options.signal?.throwIfAborted();
+  const entries: PartsEntry[] = [{ name: "manifest.json", parts: [encoder.encode(canonicalJson(manifest))] }];
+  for (const payload of contents.payloads) {
+    entries.push({ name: `${payload.name}.gz`, parts: [await gzipBytes(payload.data)] });
+  }
+  if (matchEvents && eventArchiveCount > 0) entries.push({ name: "match-events.ndjson.gz", parts: matchEvents.gzipParts });
+  const archive = makeZipFromParts(entries);
+  if (archive.length > MAX_PERSISTENT_ARCHIVE_BYTES) throw new Error("ARCHIVE_SIZE_INVALID");
+  return archive;
+}
+
+/** Validates, hashes and gzips the match archives one at a time, as the in-memory writer's `match-events.ndjson`. */
+async function encodeMatchEventStream(
+  source: AsyncIterable<unknown> | Iterable<unknown>,
+  state: AnyPersistentWorldState,
+  packHashes: ReadonlySet<string> | null,
+  signal: AbortSignal | undefined,
+): Promise<{ count: number; byteLength: number; sha256: string; gzipParts: Uint8Array[] }> {
+  const validator = createPersistentWorldMatchEventArchiveValidator(state);
+  const hash = createIncrementalSha256();
+  const gzip = createGzipCollector();
+  const newline = encoder.encode("\n");
+  let byteLength = 0;
+  let previous: AnyCareerMatchEventArchive | null = null;
+  try {
+    for await (const raw of source) {
+      signal?.throwIfAborted();
+      const { archive, canonicalBytes } = await validator.add(raw);
+      if (previous && compareMatchEventArchiveExportOrder(previous, archive) >= 0) {
+        throw new Error("PERSISTENT_WORLD_ARCHIVE_MATCH_EVENT_ORDER_INVALID");
+      }
+      if (packHashes) assertLifecycleArchivePacksPresent([archive], packHashes);
+      previous = archive;
+      hash.update(canonicalBytes);
+      hash.update(newline);
+      byteLength += canonicalBytes.byteLength + newline.byteLength;
+      await gzip.write(canonicalBytes);
+      await gzip.write(newline);
+    }
+    signal?.throwIfAborted();
+    const { parts } = await gzip.close();
+    return { count: validator.count, byteLength, sha256: hash.hex(), gzipParts: parts };
+  } catch (error) {
+    await gzip.abort(error);
+    throw error;
+  }
+}
+
 /** Every lifecycle match archive must name a roster pack that the export or import carries. */
 function assertLifecycleArchivePacksPresent(
   archives: readonly AnyCareerMatchEventArchive[],
@@ -1995,6 +2119,125 @@ async function gunzipPersistentWorldArchive(bytes: Uint8Array): Promise<Map<stri
   return files;
 }
 
+/**
+ * The match-event payload of an import, decompressed once to measure and hash it and kept compressed, so the reader can
+ * stream it line by line later instead of holding the whole text (ADR 044).
+ */
+type StreamedNdjsonPayload = {
+  /** The gzip bytes of `match-events.ndjson.gz`. */
+  compressed: Uint8Array;
+  /** Decompressed length, sha256 and non-empty line count, as the in-memory reader would see them. */
+  byteLength: number;
+  sha256: string;
+  lineCount: number;
+};
+
+async function scanGzipNdjson(compressed: Uint8Array, maxBytes: number): Promise<StreamedNdjsonPayload> {
+  const hash = createIncrementalSha256();
+  let byteLength = 0;
+  let lineCount = 0;
+  let lineHasBytes = false;
+  for await (const chunk of gunzipChunks(compressed, maxBytes)) {
+    hash.update(chunk);
+    byteLength += chunk.byteLength;
+    for (const b of chunk) {
+      if (b === 0x0a) {
+        if (lineHasBytes) lineCount += 1;
+        lineHasBytes = false;
+      } else {
+        lineHasBytes = true;
+      }
+    }
+  }
+  if (lineHasBytes) lineCount += 1;
+  return { compressed, byteLength, sha256: hash.hex(), lineCount };
+}
+
+/**
+ * `gunzipPersistentWorldArchive` with the match-event payload left compressed and only scanned (length, hash, lines),
+ * under the same shared expansion budget and in the same entry order, so the same files are refused with the same codes.
+ */
+async function gunzipPersistentWorldArchiveStreamed(
+  bytes: Uint8Array,
+): Promise<{ files: Map<string, Uint8Array>; matchEvents: StreamedNdjsonPayload | null }> {
+  const stored = parseZip(bytes, MAX_PERSISTENT_ARCHIVE_BYTES, MAX_PERSISTENT_ARCHIVE_BYTES);
+  const files = new Map<string, Uint8Array>();
+  let matchEvents: StreamedNdjsonPayload | null = null;
+  let budget = MAX_PERSISTENT_V4_EXPANDED_BYTES;
+  for (const [name, data] of stored) {
+    if (name === "manifest.json") {
+      files.set(name, data);
+      continue;
+    }
+    if (!name.endsWith(".gz")) throw new Error("PERSISTENT_WORLD_ARCHIVE_FILE_NOT_ALLOWED");
+    const streamed = name === "match-events.ndjson.gz";
+    let expandedBytes: number;
+    try {
+      if (streamed) {
+        matchEvents = await scanGzipNdjson(data, budget);
+        expandedBytes = matchEvents.byteLength;
+      } else {
+        const expanded = await gunzipBytes(data, budget);
+        files.set(name.slice(0, -".gz".length), expanded);
+        expandedBytes = expanded.byteLength;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === "COMPRESSED_PAYLOAD_TOO_LARGE") throw new Error("ARCHIVE_EXPANDED_SIZE_INVALID");
+      throw new Error("PERSISTENT_WORLD_ARCHIVE_COMPRESSION_INVALID");
+    }
+    budget -= expandedBytes;
+  }
+  return { files, matchEvents };
+}
+
+/** The lines of a streamed NDJSON payload, decoded one at a time (strict UTF-8, as the in-memory reader decodes). */
+async function* streamedNdjsonTextLines(payload: StreamedNdjsonPayload): AsyncGenerator<string> {
+  for await (const line of ndjsonLines(gunzipChunks(payload.compressed, payload.byteLength))) {
+    yield decoder.decode(line);
+  }
+}
+
+export type PersistentWorldPreparedReadResult = {
+  state: AnyPersistentWorldState;
+  summary: PersistentWorldSaveSummary;
+  manifest:
+    | PersistentWorldPortableV4Manifest
+    | PersistentWorldPortableV5Manifest
+    | PersistentWorldPortableV6Manifest
+    | PersistentWorldPortableV7Manifest
+    | PersistentWorldPortableV8Manifest;
+  worldCopy: NewGameWorldCopy | null;
+  seasonRosterPacks: StagedRosterPack[];
+  /** The archives in stored form only, validated against `state`; null when the export has none. */
+  preparedMatchEventArchives: PreparedCareerMatchEventArchives | null;
+  matchEventArchiveCount: number;
+};
+
+/**
+ * Streaming import of a V4 to V8 world export (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md). Every check of
+ * `readPersistentWorldPortableArchiveV4` to `V8` runs on the same data, but `match-events.ndjson` is never held whole: it
+ * is decompressed chunk by chunk, each archive is validated against the world state as it arrives, and only its stored
+ * (compressed) payload is kept, ready for `commit({ preparedMatchEventArchives })`. Memory is then bounded by the stored
+ * bytes the ceiling allows instead of every parsed archive.
+ */
+export async function readPersistentWorldPortableArchivePrepared(
+  bytes: Uint8Array,
+  archiveVersion: PersistentWorldGzipArchiveVersion,
+): Promise<PersistentWorldPreparedReadResult> {
+  if (!isPersistentWorldGzipArchiveVersion(archiveVersion)) throw new Error("PERSISTENT_WORLD_ARCHIVE_VERSION_UNSUPPORTED");
+  const { files, matchEvents } = await gunzipPersistentWorldArchiveStreamed(bytes);
+  const read = await readPersistentWorldV3Files(files, archiveVersion, matchEvents);
+  return {
+    state: read.state,
+    summary: read.summary,
+    manifest: read.manifest as PersistentWorldPreparedReadResult["manifest"],
+    worldCopy: read.worldCopy,
+    seasonRosterPacks: read.seasonRosterPacks,
+    preparedMatchEventArchives: read.preparedMatchEventArchives ?? null,
+    matchEventArchiveCount: read.manifest.matchEventArchiveCount,
+  };
+}
+
 async function readPersistentWorldV3Files(
   files: Map<string, Uint8Array>,
   archiveVersion:
@@ -2004,11 +2247,15 @@ async function readPersistentWorldV3Files(
     | typeof PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION
     | typeof PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
     | typeof PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
+  /** Set by the streaming reader: the match events stay compressed and are prepared, not returned (ADR 044). */
+  streamedMatchEvents: StreamedNdjsonPayload | null = null,
 ): Promise<
   Omit<PersistentWorldV3ReadResult, "state"> & {
     state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7;
+    preparedMatchEventArchives?: PreparedCareerMatchEventArchives;
   }
 > {
+  const hasFile = (name: string) => files.has(name) || (name === "match-events.ndjson" && streamedMatchEvents !== null);
   const isV5 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION;
   const isV6 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION;
   const isV7 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION;
@@ -2036,7 +2283,7 @@ async function readPersistentWorldV3Files(
     "economy.json",
     "active-events.ndjson",
   ]) {
-    if (!files.has(required)) throw new Error(`PERSISTENT_WORLD_ARCHIVE_MISSING_${required}`);
+    if (!hasFile(required)) throw new Error(`PERSISTENT_WORLD_ARCHIVE_MISSING_${required}`);
   }
 
   let manifestRaw: unknown;
@@ -2072,21 +2319,30 @@ async function readPersistentWorldV3Files(
   if (expectsWorldCopy !== files.has("world-copy.json")) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_WORLD_COPY_FILE_MISMATCH");
   }
-  if ((manifest.matchEventArchiveCount > 0) !== files.has("match-events.ndjson")) {
+  if ((manifest.matchEventArchiveCount > 0) !== hasFile("match-events.ndjson")) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_MATCH_EVENTS_FILE_MISMATCH");
   }
   if ((manifest.rosterPackHashes.length > 0) !== files.has("lifecycle-roster-packs.ndjson")) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_ROSTER_PACKS_FILE_MISMATCH");
   }
-  const actualPayloadNames = [...files.keys()].filter((name) => name !== "manifest.json").sort();
+  const actualPayloadNames = [...files.keys(), ...(streamedMatchEvents ? ["match-events.ndjson"] : [])]
+    .filter((name) => name !== "manifest.json")
+    .sort();
   const declaredNames = Object.keys(manifest.files).sort();
   if (canonicalJson(actualPayloadNames) !== canonicalJson(declaredNames)) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_FILE_SET_MISMATCH");
   }
   for (const name of declaredNames) {
+    const meta = manifest.files[name]!;
+    if (name === "match-events.ndjson" && streamedMatchEvents) {
+      // Measured and hashed while it was decompressed, chunk by chunk.
+      if (streamedMatchEvents.byteLength !== meta.bytes || streamedMatchEvents.sha256 !== meta.sha256) {
+        throw new Error(`PERSISTENT_WORLD_ARCHIVE_HASH_MISMATCH_${name}`);
+      }
+      continue;
+    }
     const data = files.get(name);
     if (!data) throw new Error(`PERSISTENT_WORLD_ARCHIVE_MISSING_${name}`);
-    const meta = manifest.files[name]!;
     if (data.length !== meta.bytes || (await sha256Bytes(data)) !== meta.sha256) {
       throw new Error(`PERSISTENT_WORLD_ARCHIVE_HASH_MISMATCH_${name}`);
     }
@@ -2232,7 +2488,30 @@ async function readPersistentWorldV3Files(
   }
 
   let matchEventArchives: AnyCareerMatchEventArchive[] = [];
-  if (manifest.matchEventArchiveCount > 0) {
+  let preparedMatchEventArchives: PreparedCareerMatchEventArchives | undefined;
+  if (manifest.matchEventArchiveCount > 0 && streamedMatchEvents) {
+    // Streaming (ADR 044). First pass: decode and parse every line, as the in-memory reader does before it validates
+    // anything, so a broken line is reported with the same code and precedence; nothing is kept.
+    let jsonInvalid = false;
+    for await (const line of streamedNdjsonTextLines(streamedMatchEvents)) {
+      if (jsonInvalid) continue;
+      try {
+        JSON.parse(line);
+      } catch {
+        jsonInvalid = true;
+      }
+    }
+    if (streamedMatchEvents.lineCount !== manifest.matchEventArchiveCount) {
+      throw new Error("PERSISTENT_WORLD_ARCHIVE_MATCH_EVENT_COUNT_MISMATCH");
+    }
+    if (jsonInvalid) throw new Error("PERSISTENT_WORLD_ARCHIVE_MATCH_EVENT_JSON_INVALID");
+    // Second pass: validate each archive against the world state and keep only its stored form.
+    const collector = createPreparedCareerMatchEventArchiveCollector(state);
+    for await (const line of streamedNdjsonTextLines(streamedMatchEvents)) {
+      await collector.add(JSON.parse(line));
+    }
+    preparedMatchEventArchives = collector.finish();
+  } else if (manifest.matchEventArchiveCount > 0) {
     const matchEventsText = decoder.decode(files.get("match-events.ndjson")!);
     const lines = matchEventsText.length ? matchEventsText.split("\n").filter(Boolean) : [];
     if (lines.length !== manifest.matchEventArchiveCount) {
@@ -2255,6 +2534,11 @@ async function readPersistentWorldV3Files(
       if (pack) packHashes.add(await sha256Bytes(encoder.encode(canonicalJson(pack))));
     }
     assertLifecycleArchivePacksPresent(matchEventArchives, packHashes);
+    for (const item of preparedMatchEventArchives?.archives ?? []) {
+      if (item.rosterPackSha256 !== null && !packHashes.has(item.rosterPackSha256)) {
+        throw new Error("PERSISTENT_WORLD_ARCHIVE_ROSTER_PACK_MISSING");
+      }
+    }
   }
 
   let awardsLedger: CareerAwardsLedger | null = null;
@@ -2263,7 +2547,16 @@ async function readPersistentWorldV3Files(
     try { ledgerRaw = JSON.parse(decoder.decode(files.get("awards-ledger.json")!)); } catch { throw new Error("PERSISTENT_WORLD_ARCHIVE_AWARDS_LEDGER_JSON_INVALID"); }
     awardsLedger = CareerAwardsLedgerSchema.parse(ledgerRaw);
   }
-  return { state, summary, manifest, worldCopy, matchEventArchives, seasonRosterPacks, awardsLedger };
+  return {
+    state,
+    summary,
+    manifest,
+    worldCopy,
+    matchEventArchives,
+    seasonRosterPacks,
+    awardsLedger,
+    ...(preparedMatchEventArchives ? { preparedMatchEventArchives } : {}),
+  };
 }
 
 export async function readAnyPersistentWorldPortableArchive(bytes: Uint8Array): Promise<{
