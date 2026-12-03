@@ -145,3 +145,14 @@ export function odiFixtureAutopilotStepWith(s: ODISession, params: OdiAutopilotV
   }
   return v1;
 }
+
+/**
+ * `LC_ODI_FIXTURE_CAPTAIN_V2`: the registered choice, candidate ap2-k6 (docs/pavilion/stage-d/fit/ap2-choice.json,
+ * D1_ODI_AUTOPILOT_V2.md A6). Frozen: a different tempo or bowler choice is a new policy version.
+ */
+export const ODI_FIXTURE_CAPTAIN_V2_PARAMS: OdiAutopilotV2Params = Object.freeze({ powerplayAggression: 1, middleAggression: 2, bowling: "BEST" });
+
+/** One `LC_ODI_FIXTURE_CAPTAIN_V2` command. For new matches set up for V2 only; every V1 match keeps V1. */
+export function odiFixtureAutopilotStepV2(s: ODISession): ODICommand {
+  return odiFixtureAutopilotStepWith(s, ODI_FIXTURE_CAPTAIN_V2_PARAMS);
+}

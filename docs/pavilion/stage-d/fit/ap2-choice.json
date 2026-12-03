@@ -1,0 +1,108 @@
+{
+ "version": "LC_D1_AUTOPILOT_V2_CHOICE_V1",
+ "rule": "D1_ODI_AUTOPILOT_V2.md A6: smallest train J_ap on the fitting sample (repeats 20 to 23, 400 matches, s4b-3); ties to bowling V1, then the lower candidate",
+ "candidates": [
+  {
+   "candidate": "ap2-k1",
+   "Jtrain": 46.807,
+   "Jvalidation": 50.516,
+   "withinTrain": 14,
+   "withinValidation": 17,
+   "params": {
+    "powerplayAggression": 2,
+    "middleAggression": 2,
+    "bowling": "V1"
+   }
+  },
+  {
+   "candidate": "ap2-k2",
+   "Jtrain": 27.198,
+   "Jvalidation": 64.291,
+   "withinTrain": 12,
+   "withinValidation": 13,
+   "params": {
+    "powerplayAggression": 1,
+    "middleAggression": 2,
+    "bowling": "V1"
+   }
+  },
+  {
+   "candidate": "ap2-k3",
+   "Jtrain": 114.611,
+   "Jvalidation": 227.123,
+   "withinTrain": 12,
+   "withinValidation": 9,
+   "params": {
+    "powerplayAggression": 2,
+    "middleAggression": 1,
+    "bowling": "V1"
+   }
+  },
+  {
+   "candidate": "ap2-k4",
+   "Jtrain": 132.026,
+   "Jvalidation": 248.539,
+   "withinTrain": 13,
+   "withinValidation": 11,
+   "params": {
+    "powerplayAggression": 1,
+    "middleAggression": 1,
+    "bowling": "V1"
+   }
+  },
+  {
+   "candidate": "ap2-k5",
+   "Jtrain": 9.383,
+   "Jvalidation": 50.73,
+   "withinTrain": 26,
+   "withinValidation": 18,
+   "params": {
+    "powerplayAggression": 2,
+    "middleAggression": 2,
+    "bowling": "BEST"
+   }
+  },
+  {
+   "candidate": "ap2-k6",
+   "Jtrain": 8.574,
+   "Jvalidation": 77.149,
+   "withinTrain": 19,
+   "withinValidation": 14,
+   "params": {
+    "powerplayAggression": 1,
+    "middleAggression": 2,
+    "bowling": "BEST"
+   }
+  },
+  {
+   "candidate": "ap2-k7",
+   "Jtrain": 88.24,
+   "Jvalidation": 203.16,
+   "withinTrain": 15,
+   "withinValidation": 12,
+   "params": {
+    "powerplayAggression": 2,
+    "middleAggression": 1,
+    "bowling": "BEST"
+   }
+  },
+  {
+   "candidate": "ap2-k8",
+   "Jtrain": 127.583,
+   "Jvalidation": 253.511,
+   "withinTrain": 12,
+   "withinValidation": 11,
+   "params": {
+    "powerplayAggression": 1,
+    "middleAggression": 1,
+    "bowling": "BEST"
+   }
+  }
+ ],
+ "chosen": "ap2-k6",
+ "params": {
+  "powerplayAggression": 1,
+  "middleAggression": 2,
+  "bowling": "BEST"
+ }
+}

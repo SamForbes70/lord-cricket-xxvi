@@ -109,3 +109,13 @@ describe("one-day fixture autopilot V2 (D1_ODI_AUTOPILOT_V2.md)", () => {
     expect(picks).toBeGreaterThan(50);
   });
 });
+
+describe("LC_ODI_FIXTURE_CAPTAIN_V2 (the registered choice)", () => {
+  it("is candidate ap2-k6 of the committed choice file", async () => {
+    const { ODI_FIXTURE_CAPTAIN_V2_PARAMS } = await import("@lcxxvi/simulation");
+    const choice = JSON.parse(readFileSync("docs/pavilion/stage-d/fit/ap2-choice.json", "utf8"));
+    expect(choice.chosen).toBe("ap2-k6");
+    expect(ODI_FIXTURE_CAPTAIN_V2_PARAMS).toEqual(choice.params);
+    expect(Object.isFrozen(ODI_FIXTURE_CAPTAIN_V2_PARAMS)).toBe(true);
+  });
+});

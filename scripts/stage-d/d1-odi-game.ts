@@ -12,7 +12,8 @@
  * Driver (`--driver=`): `captain` (default) puts the one-day tactical captain, LC_ODI_TACTICAL_CAPTAIN_V2
  * (apps/batch tacticalODIStep, the same advice as the exhibition AI opponent), on both sides; `autopilot` uses the
  * fixture autopilot V1 (odiFixtureAutopilotStep), which plays every computer-run one-day tournament match;
- * `autopilot-v2:<candidate>` a candidate of the V2 family (D1_ODI_AUTOPILOT_V2.md).
+ * `autopilot-v2` the chosen V2 (odiFixtureAutopilotStepV2); `autopilot-v2:<candidate>` a candidate of the V2 family
+ * (D1_ODI_AUTOPILOT_V2.md).
  *
  * Model (`--model=`): `synthetic-alpha-01` (default) runs the engine exactly as the game does (executeODICommand, the
  * real generator). Any other value is a research candidate: `--model=calibrated-t20-03` applies that registered
@@ -34,7 +35,7 @@ import {
   type ODISession,
 } from "@lcxxvi/simulation";
 import { EXP_LUT_VERSION, PROBABILITY_MODEL_ID, PROBABILITY_VERSION, RANDOM_VERSION, type ODICommand, type WorldPack } from "@lcxxvi/contracts";
-import { odiFixtureAutopilotStepWith } from "@lcxxvi/simulation";
+import { odiFixtureAutopilotStepV2, odiFixtureAutopilotStepWith } from "@lcxxvi/simulation";
 import { tacticalODIStep } from "../../apps/batch/src/tactical-match.js";
 import { AUTOPILOT_V2_CANDIDATES } from "./d1-autopilot-v2.js";
 import { addBall, emptyInnings, type OdiMatchRecord } from "./odi-metrics.js";
@@ -60,12 +61,13 @@ const byId = new Map(world.players.map((p) => [p.playerId, p]));
  * `captain`, `autopilot` (V1), or `autopilot-v2:<candidate>` (a V2-family candidate of D1_ODI_AUTOPILOT_V2.md A4,
  * scripts/stage-d/d1-autopilot-v2.ts).
  */
-export type Driver = "captain" | "autopilot" | `autopilot-v2:${string}`;
+export type Driver = "captain" | "autopilot" | "autopilot-v2" | `autopilot-v2:${string}`;
 
 /** The command function of a driver. */
 export function driverStep(driver: Driver): (s: ODISession) => ODICommand {
   if (driver === "captain") return tacticalODIStep;
   if (driver === "autopilot") return odiFixtureAutopilotStep;
+  if (driver === "autopilot-v2") return odiFixtureAutopilotStepV2;
   const params = AUTOPILOT_V2_CANDIDATES[driver.slice("autopilot-v2:".length)];
   if (!driver.startsWith("autopilot-v2:") || !params) throw new Error(`UNKNOWN_DRIVER ${driver}`);
   return (s) => odiFixtureAutopilotStepWith(s, params);
@@ -74,6 +76,7 @@ export function driverStep(driver: Driver): (s: ODISession) => ODICommand {
 export function driverLabel(driver: Driver): string {
   if (driver === "captain") return "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides";
   if (driver === "autopilot") return "odiFixtureAutopilotStep, both sides";
+  if (driver === "autopilot-v2") return "LC_ODI_FIXTURE_CAPTAIN_V2 (odiFixtureAutopilotStepV2), both sides";
   return `LC_ODI_FIXTURE_CAPTAIN_V2 family candidate ${driver.slice("autopilot-v2:".length)} (odiFixtureAutopilotStepWith), both sides`;
 }
 /** A model choice: null runs the real engine and generator; components run the research generator through the engine. */
