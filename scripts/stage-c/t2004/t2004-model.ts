@@ -68,7 +68,16 @@ export const LEG_TERMS = Object.freeze({ contact: { PAD: 1000, AERIAL: 500 }, ru
  */
 export const REFIT_PARAMS = ["RING.0", "DEEP.0", "AGG.0", "DEEP.4", "AGG.4", "DEEP.6", "RING.4"] as const;
 export type RefitParam = (typeof REFIT_PARAMS)[number];
-export type RefitValues = Readonly<Partial<Record<RefitParam, number>>>;
+/**
+ * Round 3 (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND3.md): the skill component's timing and power terms on a four
+ * and a six, one value `TP` written to all four places (`runs["4"]` and `runs["6"]`, `TIMING` and `POWER`), as C6 fitted
+ * them for `-02`. Absent: `-03`'s skill V5 value (1,200).
+ */
+export const SKILL_REFIT_PARAMS = ["TP"] as const;
+export type SkillRefitParam = (typeof SKILL_REFIT_PARAMS)[number];
+/** Every value a refit may name: round 2's delivery values, then round 3's skill value. */
+export const ALL_REFIT_PARAMS = [...REFIT_PARAMS, ...SKILL_REFIT_PARAMS] as const;
+export type RefitValues = Readonly<Partial<Record<RefitParam | SkillRefitParam, number>>>;
 
 export type Candidate = Readonly<{
   id: string;
@@ -89,6 +98,11 @@ export type Candidate = Readonly<{
   offRunDivisor?: number;
   /** Round 2. Refitted values of the delivery component's coverage and run-value terms (absent: `-03`'s values). */
   refit?: RefitValues;
+  /**
+   * Round 3. The off-stump run cost on a four in bp, set directly (it then replaces s / offRunDivisor). Absent: s /
+   * offRunDivisor, as rounds 1 and 2.
+   */
+  offRunBp?: number;
 }>;
 
 /** `calibrated-t20-03` as registered, through the research path. */
@@ -100,11 +114,13 @@ export function candidate(spec: Partial<Candidate> & { id?: string }): Candidate
     ...(spec.predictabilityCap !== undefined ? { predictabilityCap: spec.predictabilityCap } : {}),
     ...(spec.offB !== undefined ? { offB: spec.offB } : {}),
     ...(spec.offRunDivisor !== undefined ? { offRunDivisor: spec.offRunDivisor } : {}),
-    ...(spec.refit !== undefined ? { refit: Object.fromEntries(REFIT_PARAMS.filter((p) => spec.refit![p] !== undefined).map((p) => [p, spec.refit![p]!])) } : {}),
+    ...(spec.refit !== undefined ? { refit: Object.fromEntries(ALL_REFIT_PARAMS.filter((p) => spec.refit![p] !== undefined).map((p) => [p, spec.refit![p]!])) } : {}),
+    ...(spec.offRunBp !== undefined ? { offRunBp: spec.offRunBp } : {}),
   };
   const suffix = (round2.predictabilityScope === "spell" ? `-spell${round2.predictabilityCap ?? 5}` : "")
     + (round2.offB ? `-b${round2.offB}` : "") + (round2.offRunDivisor !== undefined ? `-d${round2.offRunDivisor}` : "")
-    + (round2.refit ? `-r[${REFIT_PARAMS.filter((p) => round2.refit![p] !== undefined).map((p) => `${p}=${round2.refit![p]}`).join(",")}]` : "");
+    + (round2.refit ? `-r[${ALL_REFIT_PARAMS.filter((p) => round2.refit![p] !== undefined).map((p) => `${p}=${round2.refit![p]}`).join(",")}]` : "")
+    + (round2.offRunBp !== undefined ? `-rc${round2.offRunBp}` : "");
   const c: Candidate = {
     field: spec.field ?? "02", predictabilityK: spec.predictabilityK ?? 0, offS: spec.offS ?? 0, legTerms: spec.legTerms ?? false,
     id: spec.id ?? `t2004-f${spec.field ?? "02"}-k${spec.predictabilityK ?? 0}-s${spec.offS ?? 0}${spec.legTerms ? "-leg" : ""}${suffix}`,
@@ -116,6 +132,8 @@ export function candidate(spec: Partial<Candidate> & { id?: string }): Candidate
 
 const capOf = (c: Candidate) => c.predictabilityCap ?? 5;
 const divisorOf = (c: Candidate) => c.offRunDivisor ?? 2;
+/** The off-stump run cost on a four: round 3's direct value, else s / divisor (rounds 1 and 2). */
+const offRunOf = (c: Candidate) => c.offRunBp ?? c.offS / divisorOf(c);
 
 /** Every new term at its largest feature value, in bp (T2's feature N is at most the cap: 5 in round 1). */
 export function termSizes(c: Candidate): Record<string, number> {
@@ -124,7 +142,7 @@ export function termSizes(c: Candidate): Record<string, number> {
     [`predictability.contact (N = ${capOf(c)})`]: capOf(c) * c.predictabilityK,
     "line.OFF.contact.EDGE": c.offS,
     "line.OFF.contact.PAD": c.offS > 0 ? -1000 : 0,
-    "line.OFF.runs.4": Math.round(c.offS / divisorOf(c)),
+    "line.OFF.runs.4": Math.round(offRunOf(c)),
     ...(c.offB !== undefined ? { "line.OFF.dismissal.BOWLED": b, "line.OFF.dismissal.LBW": b / 2 } : {}),
     "line.LEG.contact.PAD": c.legTerms ? LEG_TERMS.contact.PAD : 0,
     "line.LEG.contact.AERIAL": c.legTerms ? LEG_TERMS.contact.AERIAL : 0,
@@ -139,10 +157,11 @@ export function assertBounded(c: Candidate): void {
   const b = c.offB ?? 0, cap = capOf(c), d = divisorOf(c);
   if (!Number.isInteger(c.predictabilityK) || c.predictabilityK < 0 || !Number.isInteger(c.offS) || c.offS < 0 || !Number.isInteger(d) || d < 1
     || c.offS % d !== 0 || !Number.isInteger(b) || b < 0 || b % 2 !== 0 || !Number.isInteger(cap) || cap < 1
-    || (c.predictabilityScope === undefined && c.predictabilityCap !== undefined && cap !== 5))
+    || (c.predictabilityScope === undefined && c.predictabilityCap !== undefined && cap !== 5)
+    || (c.offRunBp !== undefined && (!Number.isInteger(c.offRunBp) || c.offRunBp < 0 || c.offS === 0)))
     throw new Error("BAD_CANDIDATE");
   for (const [p, v] of Object.entries(c.refit ?? {})) {
-    if (!(REFIT_PARAMS as readonly string[]).includes(p) || !Number.isInteger(v)) throw new Error(`BAD_REFIT ${p}`);
+    if (!(ALL_REFIT_PARAMS as readonly string[]).includes(p) || !Number.isInteger(v)) throw new Error(`BAD_REFIT ${p}`);
   }
 }
 
@@ -169,6 +188,7 @@ export function repeatedSpellBalls(intended: string, over: number, history: read
 const BASE = registeredComponents("calibrated-t20-03", CALIBRATED_T20_03_MODEL_HASH);
 const cache = new Map<string, ResearchComponents>();
 const deliveryCache = new Map<string, ResearchComponents["delivery"]>();
+const skillCache = new Map<number, ResearchComponents["skill"]>();
 
 /** Where each refit parameter lives in the delivery component. */
 const REFIT_PATH: Readonly<Record<RefitParam, readonly [string, string, string?]>> = Object.freeze({
@@ -186,7 +206,7 @@ export function baseRefitValue(p: RefitParam): number {
 
 /** The delivery component for a candidate: `-03`'s, or a JSON copy with the refitted values (the registered pack is frozen and never changed). */
 export function deliveryFor(c: Candidate): ResearchComponents["delivery"] {
-  if (!c.refit || Object.keys(c.refit).length === 0) return BASE.delivery;
+  if (!c.refit || REFIT_PARAMS.every((p) => c.refit![p] === undefined)) return BASE.delivery;
   const key = JSON.stringify(REFIT_PARAMS.map((p) => c.refit![p] ?? null));
   const hit = deliveryCache.get(key);
   if (hit) return hit;
@@ -202,6 +222,27 @@ export function deliveryFor(c: Candidate): ResearchComponents["delivery"] {
   return out;
 }
 
+/** Round 3: `-03`'s skill value of `TP` (timing and power on a four and a six; the four places hold one value). */
+export function baseSkillRefitValue(): number {
+  const runs = (BASE.skill as unknown as { runs: Record<string, Record<string, number>> }).runs;
+  const values = new Set(["4", "6"].flatMap((r) => [runs[r]!.TIMING!, runs[r]!.POWER!]));
+  if (values.size !== 1) throw new Error("TP_NOT_ONE_VALUE");
+  return [...values][0]!;
+}
+
+/** The skill component for a candidate: `-03`'s, or a JSON copy with `TP` written to its four places (round 3). */
+export function skillFor(c: Candidate): ResearchComponents["skill"] {
+  const tp = c.refit?.TP;
+  if (tp === undefined) return BASE.skill;
+  const hit = skillCache.get(tp);
+  if (hit) return hit;
+  const s = JSON.parse(JSON.stringify(BASE.skill)) as { runs: Record<string, Record<string, number>> };
+  for (const r of ["4", "6"]) { s.runs[r]!.TIMING = tp; s.runs[r]!.POWER = tp; }
+  const out = s as unknown as ResearchComponents["skill"];
+  skillCache.set(tp, out);
+  return out;
+}
+
 /**
  * The components for one ball: `calibrated-t20-03`'s (with the refitted delivery values, if any), with T2 and T3 folded
  * into a copy of the tactics component. `n` is T2's raw count; the candidate's cap applies here.
@@ -211,11 +252,11 @@ export function componentsFor(c: Candidate, line: Line, intended: string, n: num
   const key = `${c.id}|${line}|${intended}|${Math.min(n, capOf(c))}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const delivery = deliveryFor(c);
+  const delivery = deliveryFor(c), skill = skillFor(c);
   const contactAdd: Record<string, number> = {}, runsAdd: Record<string, number> = {}, dismissalAdd: Record<string, number> = {};
   const add = (into: Record<string, number>, id: string, bp: number) => { if (bp !== 0) into[id] = (into[id] ?? 0) + bp; };
   if (line === "OFF" && c.offS > 0) {
-    add(contactAdd, "EDGE", c.offS); add(contactAdd, "PAD", -1000); add(runsAdd, "4", c.offS / divisorOf(c));
+    add(contactAdd, "EDGE", c.offS); add(contactAdd, "PAD", -1000); add(runsAdd, "4", offRunOf(c));
   }
   if (line === "OFF" && (c.offB ?? 0) > 0) { add(dismissalAdd, "BOWLED", c.offB!); add(dismissalAdd, "LBW", c.offB! / 2); }
   if (line === "LEG" && c.legTerms) {
@@ -223,7 +264,7 @@ export function componentsFor(c: Candidate, line: Line, intended: string, n: num
   }
   const predict = c.predictabilityK * Math.min(n, capOf(c));
   if (Object.keys(contactAdd).length === 0 && Object.keys(runsAdd).length === 0 && Object.keys(dismissalAdd).length === 0 && predict === 0) {
-    const out = delivery === BASE.delivery ? BASE : { skill: BASE.skill, delivery, tactics: BASE.tactics };
+    const out = delivery === BASE.delivery && skill === BASE.skill ? BASE : { skill, delivery, tactics: BASE.tactics };
     cache.set(key, out);
     return out;
   }
@@ -240,7 +281,7 @@ export function componentsFor(c: Candidate, line: Line, intended: string, n: num
       contact.GROUND = contact.GROUND! + predict; contact.AERIAL = contact.AERIAL! + predict;
     }
   }
-  const out: ResearchComponents = { skill: BASE.skill, delivery, tactics: tactics as unknown as ResearchTacticsComponent };
+  const out: ResearchComponents = { skill, delivery, tactics: tactics as unknown as ResearchTacticsComponent };
   cache.set(key, out);
   return out;
 }

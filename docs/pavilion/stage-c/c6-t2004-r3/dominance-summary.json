@@ -1,0 +1,3436 @@
+{
+  "version": "LC_STAGE_C_T20_04_R3_DOMINANCE_V1",
+  "researchOnly": true,
+  "captain": "LC_T20_TACTICAL_CAPTAIN_V6",
+  "design": "corpus seeds x repeats 0 to 4; each directive arm plays every seed twice (directive on each side), paired with the baseline match of the same seed",
+  "step1": {
+    "rule": "round 3 section 5 step 1: off-stump run cost on a four at s = 3,000, b = 2,000, k = 1,400",
+    "chosen": {
+      "r": 1500,
+      "rule": "eligible: interval contains 0, wickets taken up, runs conceded up; smallest |match points|"
+    },
+    "rows": [
+      {
+        "r": 1500,
+        "summary": {
+          "arm": "line-off",
+          "area": "Bowling: line",
+          "description": "Every ball on the off-stump line (the engine holds stumps unless told otherwise); the captain's length and effort",
+          "matches": 1000,
+          "directiveWins": 471,
+          "directiveLosses": 479,
+          "tiesOrNoResult": 50,
+          "directiveWinPercentOfDecided": 49.6,
+          "directiveWinPercent95": [
+            46.4,
+            52.8
+          ],
+          "pairedChange": {
+            "matchPoints": {
+              "mean": -0.004,
+              "ci95": [
+                -0.023,
+                0.015
+              ]
+            },
+            "runsFor": {
+              "mean": -0.08,
+              "ci95": [
+                -0.86,
+                0.7
+              ]
+            },
+            "runsAgainst": {
+              "mean": 0.95,
+              "ci95": [
+                -0.07,
+                1.97
+              ]
+            },
+            "wicketsLost": {
+              "mean": 0.06,
+              "ci95": [
+                0,
+                0.12
+              ]
+            },
+            "wicketsTaken": {
+              "mean": 0.01,
+              "ci95": [
+                -0.07,
+                0.09
+              ]
+            },
+            "runMargin": {
+              "mean": -1.03,
+              "ci95": [
+                -2.16,
+                0.09
+              ]
+            }
+          },
+          "mechanism": {
+            "battingVsFifthBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.27,
+                  "ci95": [
+                    8.11,
+                    8.45
+                  ]
+                },
+                "baseline": {
+                  "value": 8.29,
+                  "ci95": [
+                    8.13,
+                    8.47
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 4.75,
+                  "ci95": [
+                    4.44,
+                    5.07
+                  ]
+                },
+                "baseline": {
+                  "value": 4.69,
+                  "ci95": [
+                    4.39,
+                    5
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 17.45,
+                  "ci95": [
+                    17.13,
+                    17.73
+                  ]
+                },
+                "baseline": {
+                  "value": 17.46,
+                  "ci95": [
+                    17.15,
+                    17.75
+                  ]
+                }
+              }
+            },
+            "battingVsStrongestBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.24,
+                  "ci95": [
+                    7.07,
+                    7.42
+                  ]
+                },
+                "baseline": {
+                  "value": 7.24,
+                  "ci95": [
+                    7.06,
+                    7.42
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 6.75,
+                  "ci95": [
+                    6.42,
+                    7.12
+                  ]
+                },
+                "baseline": {
+                  "value": 6.64,
+                  "ci95": [
+                    6.32,
+                    6.99
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 22.22,
+                  "ci95": [
+                    22,
+                    22.44
+                  ]
+                },
+                "baseline": {
+                  "value": 22.23,
+                  "ci95": [
+                    22.01,
+                    22.44
+                  ]
+                }
+              }
+            },
+            "battingVsOthers": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.57,
+                  "ci95": [
+                    7.46,
+                    7.69
+                  ]
+                },
+                "baseline": {
+                  "value": 7.55,
+                  "ci95": [
+                    7.44,
+                    7.66
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 5.84,
+                  "ci95": [
+                    5.66,
+                    6.03
+                  ]
+                },
+                "baseline": {
+                  "value": 5.79,
+                  "ci95": [
+                    5.61,
+                    5.97
+                  ]
+                }
+              }
+            },
+            "bowlingOvers1To15": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.6,
+                  "ci95": [
+                    7.49,
+                    7.71
+                  ]
+                },
+                "baseline": {
+                  "value": 7.49,
+                  "ci95": [
+                    7.38,
+                    7.59
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 5.12,
+                  "ci95": [
+                    4.95,
+                    5.3
+                  ]
+                },
+                "baseline": {
+                  "value": 5.06,
+                  "ci95": [
+                    4.89,
+                    5.23
+                  ]
+                }
+              }
+            },
+            "bowlingDeathPace": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.26,
+                  "ci95": [
+                    8.05,
+                    8.5
+                  ]
+                },
+                "baseline": {
+                  "value": 8.3,
+                  "ci95": [
+                    8.08,
+                    8.54
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 7.78,
+                  "ci95": [
+                    7.33,
+                    8.26
+                  ]
+                },
+                "baseline": {
+                  "value": 7.68,
+                  "ci95": [
+                    7.22,
+                    8.13
+                  ]
+                }
+              },
+              "yorkerPercentOfExecuted": {
+                "arm": {
+                  "value": 30.38,
+                  "ci95": [
+                    29.76,
+                    30.99
+                  ]
+                },
+                "baseline": {
+                  "value": 30.11,
+                  "ci95": [
+                    29.45,
+                    30.71
+                  ]
+                }
+              },
+              "fullTossPercentOfExecuted": {
+                "arm": {
+                  "value": 2.46,
+                  "ci95": [
+                    2.19,
+                    2.72
+                  ]
+                },
+                "baseline": {
+                  "value": 2.53,
+                  "ci95": [
+                    2.25,
+                    2.8
+                  ]
+                }
+              }
+            },
+            "bowlingDeathAll": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8,
+                  "ci95": [
+                    7.83,
+                    8.18
+                  ]
+                },
+                "baseline": {
+                  "value": 8.03,
+                  "ci95": [
+                    7.86,
+                    8.22
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 8.44,
+                  "ci95": [
+                    8.08,
+                    8.78
+                  ]
+                },
+                "baseline": {
+                  "value": 8.46,
+                  "ci95": [
+                    8.08,
+                    8.8
+                  ]
+                }
+              }
+            },
+            "perMatchTaken": {
+              "bowled": {
+                "arm": {
+                  "value": 0.72,
+                  "ci95": [
+                    0.67,
+                    0.77
+                  ]
+                },
+                "baseline": {
+                  "value": 0.88,
+                  "ci95": [
+                    0.82,
+                    0.95
+                  ]
+                }
+              },
+              "lbw": {
+                "arm": {
+                  "value": 0.42,
+                  "ci95": [
+                    0.38,
+                    0.46
+                  ]
+                },
+                "baseline": {
+                  "value": 0.42,
+                  "ci95": [
+                    0.38,
+                    0.46
+                  ]
+                }
+              },
+              "caught": {
+                "arm": {
+                  "value": 4.78,
+                  "ci95": [
+                    4.64,
+                    4.92
+                  ]
+                },
+                "baseline": {
+                  "value": 4.56,
+                  "ci95": [
+                    4.42,
+                    4.71
+                  ]
+                }
+              },
+              "wides": {
+                "arm": {
+                  "value": 1.32,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                },
+                "baseline": {
+                  "value": 1.33,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                }
+              },
+              "noBalls": {
+                "arm": {
+                  "value": 0.52,
+                  "ci95": [
+                    0.48,
+                    0.56
+                  ]
+                },
+                "baseline": {
+                  "value": 0.52,
+                  "ci95": [
+                    0.48,
+                    0.56
+                  ]
+                }
+              }
+            }
+          },
+          "file": "step1-line-off-rc1500.json against step1-baseline.json",
+          "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+          "candidate": {
+            "field": "02",
+            "predictabilityK": 1400,
+            "offS": 3000,
+            "legTerms": true,
+            "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+            "predictabilityScope": "spell",
+            "predictabilityCap": 5,
+            "offB": 2000,
+            "refit": {},
+            "offRunBp": 1500
+          }
+        }
+      },
+      {
+        "r": 3000,
+        "summary": {
+          "arm": "line-off",
+          "area": "Bowling: line",
+          "description": "Every ball on the off-stump line (the engine holds stumps unless told otherwise); the captain's length and effort",
+          "matches": 1000,
+          "directiveWins": 430,
+          "directiveLosses": 519,
+          "tiesOrNoResult": 51,
+          "directiveWinPercentOfDecided": 45.3,
+          "directiveWinPercent95": [
+            42.2,
+            48.5
+          ],
+          "pairedChange": {
+            "matchPoints": {
+              "mean": -0.044,
+              "ci95": [
+                -0.064,
+                -0.025
+              ]
+            },
+            "runsFor": {
+              "mean": 0.52,
+              "ci95": [
+                -0.32,
+                1.36
+              ]
+            },
+            "runsAgainst": {
+              "mean": 4.14,
+              "ci95": [
+                3.09,
+                5.19
+              ]
+            },
+            "wicketsLost": {
+              "mean": 0.17,
+              "ci95": [
+                0.11,
+                0.24
+              ]
+            },
+            "wicketsTaken": {
+              "mean": -0.08,
+              "ci95": [
+                -0.15,
+                0
+              ]
+            },
+            "runMargin": {
+              "mean": -3.62,
+              "ci95": [
+                -4.76,
+                -2.48
+              ]
+            }
+          },
+          "mechanism": {
+            "battingVsFifthBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.31,
+                  "ci95": [
+                    8.15,
+                    8.49
+                  ]
+                },
+                "baseline": {
+                  "value": 8.29,
+                  "ci95": [
+                    8.13,
+                    8.47
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 4.87,
+                  "ci95": [
+                    4.56,
+                    5.18
+                  ]
+                },
+                "baseline": {
+                  "value": 4.69,
+                  "ci95": [
+                    4.39,
+                    5
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 17.4,
+                  "ci95": [
+                    17.07,
+                    17.69
+                  ]
+                },
+                "baseline": {
+                  "value": 17.46,
+                  "ci95": [
+                    17.15,
+                    17.75
+                  ]
+                }
+              }
+            },
+            "battingVsStrongestBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.29,
+                  "ci95": [
+                    7.13,
+                    7.48
+                  ]
+                },
+                "baseline": {
+                  "value": 7.24,
+                  "ci95": [
+                    7.06,
+                    7.42
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 6.85,
+                  "ci95": [
+                    6.53,
+                    7.22
+                  ]
+                },
+                "baseline": {
+                  "value": 6.64,
+                  "ci95": [
+                    6.32,
+                    6.99
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 22.19,
+                  "ci95": [
+                    21.96,
+                    22.41
+                  ]
+                },
+                "baseline": {
+                  "value": 22.23,
+                  "ci95": [
+                    22.01,
+                    22.44
+                  ]
+                }
+              }
+            },
+            "battingVsOthers": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.61,
+                  "ci95": [
+                    7.51,
+                    7.73
+                  ]
+                },
+                "baseline": {
+                  "value": 7.55,
+                  "ci95": [
+                    7.44,
+                    7.66
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 5.96,
+                  "ci95": [
+                    5.77,
+                    6.15
+                  ]
+                },
+                "baseline": {
+                  "value": 5.79,
+                  "ci95": [
+                    5.61,
+                    5.97
+                  ]
+                }
+              }
+            },
+            "bowlingOvers1To15": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.82,
+                  "ci95": [
+                    7.7,
+                    7.93
+                  ]
+                },
+                "baseline": {
+                  "value": 7.49,
+                  "ci95": [
+                    7.38,
+                    7.59
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 5.05,
+                  "ci95": [
+                    4.89,
+                    5.23
+                  ]
+                },
+                "baseline": {
+                  "value": 5.06,
+                  "ci95": [
+                    4.89,
+                    5.23
+                  ]
+                }
+              }
+            },
+            "bowlingDeathPace": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.35,
+                  "ci95": [
+                    8.13,
+                    8.61
+                  ]
+                },
+                "baseline": {
+                  "value": 8.3,
+                  "ci95": [
+                    8.08,
+                    8.54
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 7.71,
+                  "ci95": [
+                    7.29,
+                    8.2
+                  ]
+                },
+                "baseline": {
+                  "value": 7.68,
+                  "ci95": [
+                    7.22,
+                    8.13
+                  ]
+                }
+              },
+              "yorkerPercentOfExecuted": {
+                "arm": {
+                  "value": 30.18,
+                  "ci95": [
+                    29.56,
+                    30.78
+                  ]
+                },
+                "baseline": {
+                  "value": 30.11,
+                  "ci95": [
+                    29.45,
+                    30.71
+                  ]
+                }
+              },
+              "fullTossPercentOfExecuted": {
+                "arm": {
+                  "value": 2.51,
+                  "ci95": [
+                    2.23,
+                    2.79
+                  ]
+                },
+                "baseline": {
+                  "value": 2.53,
+                  "ci95": [
+                    2.25,
+                    2.8
+                  ]
+                }
+              }
+            },
+            "bowlingDeathAll": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.08,
+                  "ci95": [
+                    7.91,
+                    8.28
+                  ]
+                },
+                "baseline": {
+                  "value": 8.03,
+                  "ci95": [
+                    7.86,
+                    8.22
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 8.41,
+                  "ci95": [
+                    8.07,
+                    8.78
+                  ]
+                },
+                "baseline": {
+                  "value": 8.46,
+                  "ci95": [
+                    8.08,
+                    8.8
+                  ]
+                }
+              }
+            },
+            "perMatchTaken": {
+              "bowled": {
+                "arm": {
+                  "value": 0.72,
+                  "ci95": [
+                    0.67,
+                    0.77
+                  ]
+                },
+                "baseline": {
+                  "value": 0.88,
+                  "ci95": [
+                    0.82,
+                    0.95
+                  ]
+                }
+              },
+              "lbw": {
+                "arm": {
+                  "value": 0.41,
+                  "ci95": [
+                    0.37,
+                    0.45
+                  ]
+                },
+                "baseline": {
+                  "value": 0.42,
+                  "ci95": [
+                    0.38,
+                    0.46
+                  ]
+                }
+              },
+              "caught": {
+                "arm": {
+                  "value": 4.73,
+                  "ci95": [
+                    4.58,
+                    4.88
+                  ]
+                },
+                "baseline": {
+                  "value": 4.56,
+                  "ci95": [
+                    4.42,
+                    4.71
+                  ]
+                }
+              },
+              "wides": {
+                "arm": {
+                  "value": 1.32,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                },
+                "baseline": {
+                  "value": 1.33,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                }
+              },
+              "noBalls": {
+                "arm": {
+                  "value": 0.51,
+                  "ci95": [
+                    0.47,
+                    0.56
+                  ]
+                },
+                "baseline": {
+                  "value": 0.52,
+                  "ci95": [
+                    0.48,
+                    0.56
+                  ]
+                }
+              }
+            }
+          },
+          "file": "step1-line-off-rc3000.json against step1-baseline.json",
+          "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc3000",
+          "candidate": {
+            "field": "02",
+            "predictabilityK": 1400,
+            "offS": 3000,
+            "legTerms": true,
+            "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc3000",
+            "predictabilityScope": "spell",
+            "predictabilityCap": 5,
+            "offB": 2000,
+            "refit": {},
+            "offRunBp": 3000
+          }
+        }
+      },
+      {
+        "r": 4500,
+        "summary": {
+          "arm": "line-off",
+          "area": "Bowling: line",
+          "description": "Every ball on the off-stump line (the engine holds stumps unless told otherwise); the captain's length and effort",
+          "matches": 1000,
+          "directiveWins": 396,
+          "directiveLosses": 554,
+          "tiesOrNoResult": 50,
+          "directiveWinPercentOfDecided": 41.7,
+          "directiveWinPercent95": [
+            38.6,
+            44.8
+          ],
+          "pairedChange": {
+            "matchPoints": {
+              "mean": -0.079,
+              "ci95": [
+                -0.1,
+                -0.058
+              ]
+            },
+            "runsFor": {
+              "mean": 1.59,
+              "ci95": [
+                0.69,
+                2.49
+              ]
+            },
+            "runsAgainst": {
+              "mean": 7.56,
+              "ci95": [
+                6.44,
+                8.68
+              ]
+            },
+            "wicketsLost": {
+              "mean": 0.28,
+              "ci95": [
+                0.21,
+                0.36
+              ]
+            },
+            "wicketsTaken": {
+              "mean": -0.18,
+              "ci95": [
+                -0.26,
+                -0.09
+              ]
+            },
+            "runMargin": {
+              "mean": -5.97,
+              "ci95": [
+                -7.23,
+                -4.71
+              ]
+            }
+          },
+          "mechanism": {
+            "battingVsFifthBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.36,
+                  "ci95": [
+                    8.19,
+                    8.54
+                  ]
+                },
+                "baseline": {
+                  "value": 8.29,
+                  "ci95": [
+                    8.13,
+                    8.47
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 4.95,
+                  "ci95": [
+                    4.61,
+                    5.27
+                  ]
+                },
+                "baseline": {
+                  "value": 4.69,
+                  "ci95": [
+                    4.39,
+                    5
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 17.36,
+                  "ci95": [
+                    17.02,
+                    17.64
+                  ]
+                },
+                "baseline": {
+                  "value": 17.46,
+                  "ci95": [
+                    17.15,
+                    17.75
+                  ]
+                }
+              }
+            },
+            "battingVsStrongestBowler": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.35,
+                  "ci95": [
+                    7.19,
+                    7.54
+                  ]
+                },
+                "baseline": {
+                  "value": 7.24,
+                  "ci95": [
+                    7.06,
+                    7.42
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 6.94,
+                  "ci95": [
+                    6.62,
+                    7.3
+                  ]
+                },
+                "baseline": {
+                  "value": 6.64,
+                  "ci95": [
+                    6.32,
+                    6.99
+                  ]
+                }
+              },
+              "ballsPerMatch": {
+                "arm": {
+                  "value": 22.2,
+                  "ci95": [
+                    21.96,
+                    22.41
+                  ]
+                },
+                "baseline": {
+                  "value": 22.23,
+                  "ci95": [
+                    22.01,
+                    22.44
+                  ]
+                }
+              }
+            },
+            "battingVsOthers": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 7.66,
+                  "ci95": [
+                    7.55,
+                    7.78
+                  ]
+                },
+                "baseline": {
+                  "value": 7.55,
+                  "ci95": [
+                    7.44,
+                    7.66
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 6.05,
+                  "ci95": [
+                    5.86,
+                    6.25
+                  ]
+                },
+                "baseline": {
+                  "value": 5.79,
+                  "ci95": [
+                    5.61,
+                    5.97
+                  ]
+                }
+              }
+            },
+            "bowlingOvers1To15": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.07,
+                  "ci95": [
+                    7.94,
+                    8.17
+                  ]
+                },
+                "baseline": {
+                  "value": 7.49,
+                  "ci95": [
+                    7.38,
+                    7.59
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 4.99,
+                  "ci95": [
+                    4.83,
+                    5.17
+                  ]
+                },
+                "baseline": {
+                  "value": 5.06,
+                  "ci95": [
+                    4.89,
+                    5.23
+                  ]
+                }
+              }
+            },
+            "bowlingDeathPace": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.43,
+                  "ci95": [
+                    8.2,
+                    8.69
+                  ]
+                },
+                "baseline": {
+                  "value": 8.3,
+                  "ci95": [
+                    8.08,
+                    8.54
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 7.67,
+                  "ci95": [
+                    7.22,
+                    8.15
+                  ]
+                },
+                "baseline": {
+                  "value": 7.68,
+                  "ci95": [
+                    7.22,
+                    8.13
+                  ]
+                }
+              },
+              "yorkerPercentOfExecuted": {
+                "arm": {
+                  "value": 30.28,
+                  "ci95": [
+                    29.63,
+                    30.91
+                  ]
+                },
+                "baseline": {
+                  "value": 30.11,
+                  "ci95": [
+                    29.45,
+                    30.71
+                  ]
+                }
+              },
+              "fullTossPercentOfExecuted": {
+                "arm": {
+                  "value": 2.53,
+                  "ci95": [
+                    2.25,
+                    2.78
+                  ]
+                },
+                "baseline": {
+                  "value": 2.53,
+                  "ci95": [
+                    2.25,
+                    2.8
+                  ]
+                }
+              }
+            },
+            "bowlingDeathAll": {
+              "runsPerOver": {
+                "arm": {
+                  "value": 8.17,
+                  "ci95": [
+                    7.98,
+                    8.37
+                  ]
+                },
+                "baseline": {
+                  "value": 8.03,
+                  "ci95": [
+                    7.86,
+                    8.22
+                  ]
+                }
+              },
+              "wicketsPer100Balls": {
+                "arm": {
+                  "value": 8.32,
+                  "ci95": [
+                    7.97,
+                    8.7
+                  ]
+                },
+                "baseline": {
+                  "value": 8.46,
+                  "ci95": [
+                    8.08,
+                    8.8
+                  ]
+                }
+              }
+            },
+            "perMatchTaken": {
+              "bowled": {
+                "arm": {
+                  "value": 0.71,
+                  "ci95": [
+                    0.66,
+                    0.76
+                  ]
+                },
+                "baseline": {
+                  "value": 0.88,
+                  "ci95": [
+                    0.82,
+                    0.95
+                  ]
+                }
+              },
+              "lbw": {
+                "arm": {
+                  "value": 0.41,
+                  "ci95": [
+                    0.37,
+                    0.45
+                  ]
+                },
+                "baseline": {
+                  "value": 0.42,
+                  "ci95": [
+                    0.38,
+                    0.46
+                  ]
+                }
+              },
+              "caught": {
+                "arm": {
+                  "value": 4.66,
+                  "ci95": [
+                    4.51,
+                    4.82
+                  ]
+                },
+                "baseline": {
+                  "value": 4.56,
+                  "ci95": [
+                    4.42,
+                    4.71
+                  ]
+                }
+              },
+              "wides": {
+                "arm": {
+                  "value": 1.32,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                },
+                "baseline": {
+                  "value": 1.33,
+                  "ci95": [
+                    1.25,
+                    1.4
+                  ]
+                }
+              },
+              "noBalls": {
+                "arm": {
+                  "value": 0.51,
+                  "ci95": [
+                    0.47,
+                    0.56
+                  ]
+                },
+                "baseline": {
+                  "value": 0.52,
+                  "ci95": [
+                    0.48,
+                    0.56
+                  ]
+                }
+              }
+            }
+          },
+          "file": "step1-line-off-rc4500.json against step1-baseline.json",
+          "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc4500",
+          "candidate": {
+            "field": "02",
+            "predictabilityK": 1400,
+            "offS": 3000,
+            "legTerms": true,
+            "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc4500",
+            "predictabilityScope": "spell",
+            "predictabilityCap": 5,
+            "offB": 2000,
+            "refit": {},
+            "offRunBp": 4500
+          }
+        }
+      }
+    ],
+    "deathYorkersAllAgainstStep1Baseline": {
+      "arm": "death-yorkers-all",
+      "area": "Bowling: death length",
+      "description": "Overs 16 to 20, pace: a yorker every ball at the captain's effort (the captain bowls two or three an over)",
+      "matches": 1000,
+      "directiveWins": 474,
+      "directiveLosses": 476,
+      "tiesOrNoResult": 50,
+      "directiveWinPercentOfDecided": 49.9,
+      "directiveWinPercent95": [
+        46.7,
+        53.1
+      ],
+      "pairedChange": {
+        "matchPoints": {
+          "mean": -0.001,
+          "ci95": [
+            -0.011,
+            0.009
+          ]
+        },
+        "runsFor": {
+          "mean": -0.26,
+          "ci95": [
+            -0.54,
+            0.01
+          ]
+        },
+        "runsAgainst": {
+          "mean": -0.14,
+          "ci95": [
+            -0.33,
+            0.05
+          ]
+        },
+        "wicketsLost": {
+          "mean": 0.02,
+          "ci95": [
+            -0.01,
+            0.05
+          ]
+        },
+        "wicketsTaken": {
+          "mean": -0.04,
+          "ci95": [
+            -0.07,
+            -0.01
+          ]
+        },
+        "runMargin": {
+          "mean": -0.13,
+          "ci95": [
+            -0.42,
+            0.17
+          ]
+        }
+      },
+      "mechanism": {
+        "battingVsFifthBowler": {
+          "runsPerOver": {
+            "arm": {
+              "value": 8.27,
+              "ci95": [
+                8.1,
+                8.44
+              ]
+            },
+            "baseline": {
+              "value": 8.29,
+              "ci95": [
+                8.13,
+                8.47
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 4.68,
+              "ci95": [
+                4.37,
+                5
+              ]
+            },
+            "baseline": {
+              "value": 4.69,
+              "ci95": [
+                4.39,
+                5
+              ]
+            }
+          },
+          "ballsPerMatch": {
+            "arm": {
+              "value": 17.46,
+              "ci95": [
+                17.15,
+                17.76
+              ]
+            },
+            "baseline": {
+              "value": 17.46,
+              "ci95": [
+                17.15,
+                17.75
+              ]
+            }
+          }
+        },
+        "battingVsStrongestBowler": {
+          "runsPerOver": {
+            "arm": {
+              "value": 7.22,
+              "ci95": [
+                7.05,
+                7.4
+              ]
+            },
+            "baseline": {
+              "value": 7.24,
+              "ci95": [
+                7.06,
+                7.42
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 6.69,
+              "ci95": [
+                6.36,
+                7.04
+              ]
+            },
+            "baseline": {
+              "value": 6.64,
+              "ci95": [
+                6.32,
+                6.99
+              ]
+            }
+          },
+          "ballsPerMatch": {
+            "arm": {
+              "value": 22.22,
+              "ci95": [
+                21.99,
+                22.43
+              ]
+            },
+            "baseline": {
+              "value": 22.23,
+              "ci95": [
+                22.01,
+                22.44
+              ]
+            }
+          }
+        },
+        "battingVsOthers": {
+          "runsPerOver": {
+            "arm": {
+              "value": 7.54,
+              "ci95": [
+                7.43,
+                7.66
+              ]
+            },
+            "baseline": {
+              "value": 7.55,
+              "ci95": [
+                7.44,
+                7.66
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 5.81,
+              "ci95": [
+                5.63,
+                6
+              ]
+            },
+            "baseline": {
+              "value": 5.79,
+              "ci95": [
+                5.61,
+                5.97
+              ]
+            }
+          }
+        },
+        "bowlingOvers1To15": {
+          "runsPerOver": {
+            "arm": {
+              "value": 7.49,
+              "ci95": [
+                7.38,
+                7.59
+              ]
+            },
+            "baseline": {
+              "value": 7.49,
+              "ci95": [
+                7.38,
+                7.59
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 5.06,
+              "ci95": [
+                4.89,
+                5.23
+              ]
+            },
+            "baseline": {
+              "value": 5.06,
+              "ci95": [
+                4.89,
+                5.23
+              ]
+            }
+          }
+        },
+        "bowlingDeathPace": {
+          "runsPerOver": {
+            "arm": {
+              "value": 8.14,
+              "ci95": [
+                7.93,
+                8.38
+              ]
+            },
+            "baseline": {
+              "value": 8.3,
+              "ci95": [
+                8.08,
+                8.54
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 7.35,
+              "ci95": [
+                6.86,
+                7.8
+              ]
+            },
+            "baseline": {
+              "value": 7.68,
+              "ci95": [
+                7.22,
+                8.13
+              ]
+            }
+          },
+          "yorkerPercentOfExecuted": {
+            "arm": {
+              "value": 72.39,
+              "ci95": [
+                71.68,
+                73.13
+              ]
+            },
+            "baseline": {
+              "value": 30.11,
+              "ci95": [
+                29.45,
+                30.71
+              ]
+            }
+          },
+          "fullTossPercentOfExecuted": {
+            "arm": {
+              "value": 4.6,
+              "ci95": [
+                4.24,
+                4.97
+              ]
+            },
+            "baseline": {
+              "value": 2.53,
+              "ci95": [
+                2.25,
+                2.8
+              ]
+            }
+          }
+        },
+        "bowlingDeathAll": {
+          "runsPerOver": {
+            "arm": {
+              "value": 7.98,
+              "ci95": [
+                7.81,
+                8.16
+              ]
+            },
+            "baseline": {
+              "value": 8.03,
+              "ci95": [
+                7.86,
+                8.22
+              ]
+            }
+          },
+          "wicketsPer100Balls": {
+            "arm": {
+              "value": 8.27,
+              "ci95": [
+                7.89,
+                8.62
+              ]
+            },
+            "baseline": {
+              "value": 8.46,
+              "ci95": [
+                8.08,
+                8.8
+              ]
+            }
+          }
+        },
+        "perMatchTaken": {
+          "bowled": {
+            "arm": {
+              "value": 0.88,
+              "ci95": [
+                0.82,
+                0.94
+              ]
+            },
+            "baseline": {
+              "value": 0.88,
+              "ci95": [
+                0.82,
+                0.95
+              ]
+            }
+          },
+          "lbw": {
+            "arm": {
+              "value": 0.42,
+              "ci95": [
+                0.38,
+                0.46
+              ]
+            },
+            "baseline": {
+              "value": 0.42,
+              "ci95": [
+                0.38,
+                0.46
+              ]
+            }
+          },
+          "caught": {
+            "arm": {
+              "value": 4.52,
+              "ci95": [
+                4.38,
+                4.67
+              ]
+            },
+            "baseline": {
+              "value": 4.56,
+              "ci95": [
+                4.42,
+                4.71
+              ]
+            }
+          },
+          "wides": {
+            "arm": {
+              "value": 1.33,
+              "ci95": [
+                1.25,
+                1.4
+              ]
+            },
+            "baseline": {
+              "value": 1.33,
+              "ci95": [
+                1.25,
+                1.4
+              ]
+            }
+          },
+          "noBalls": {
+            "arm": {
+              "value": 0.52,
+              "ci95": [
+                0.48,
+                0.56
+              ]
+            },
+            "baseline": {
+              "value": 0.52,
+              "ci95": [
+                0.48,
+                0.56
+              ]
+            }
+          }
+        }
+      },
+      "file": "step1-death-yorkers-all.json against step1-baseline.json",
+      "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+      "candidate": {
+        "field": "02",
+        "predictabilityK": 1400,
+        "offS": 3000,
+        "legTerms": true,
+        "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+        "predictabilityScope": "spell",
+        "predictabilityCap": 5,
+        "offB": 2000,
+        "refit": {},
+        "offRunBp": 1500
+      }
+    }
+  },
+  "final": {
+    "candidate": {
+      "field": "02",
+      "predictabilityScope": "spell",
+      "predictabilityCap": 5,
+      "predictabilityK": 1400,
+      "offS": 3000,
+      "offB": 2000,
+      "offRunBp": 1500,
+      "legTerms": true
+    },
+    "arms": {
+      "line-off": {
+        "arm": "line-off",
+        "area": "Bowling: line",
+        "description": "Every ball on the off-stump line (the engine holds stumps unless told otherwise); the captain's length and effort",
+        "matches": 1000,
+        "directiveWins": 471,
+        "directiveLosses": 479,
+        "tiesOrNoResult": 50,
+        "directiveWinPercentOfDecided": 49.6,
+        "directiveWinPercent95": [
+          46.4,
+          52.8
+        ],
+        "pairedChange": {
+          "matchPoints": {
+            "mean": -0.004,
+            "ci95": [
+              -0.023,
+              0.015
+            ]
+          },
+          "runsFor": {
+            "mean": -0.08,
+            "ci95": [
+              -0.86,
+              0.7
+            ]
+          },
+          "runsAgainst": {
+            "mean": 0.95,
+            "ci95": [
+              -0.07,
+              1.97
+            ]
+          },
+          "wicketsLost": {
+            "mean": 0.06,
+            "ci95": [
+              0,
+              0.12
+            ]
+          },
+          "wicketsTaken": {
+            "mean": 0.01,
+            "ci95": [
+              -0.07,
+              0.09
+            ]
+          },
+          "runMargin": {
+            "mean": -1.03,
+            "ci95": [
+              -2.16,
+              0.09
+            ]
+          }
+        },
+        "mechanism": {
+          "battingVsFifthBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.27,
+                "ci95": [
+                  8.11,
+                  8.45
+                ]
+              },
+              "baseline": {
+                "value": 8.29,
+                "ci95": [
+                  8.13,
+                  8.47
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 4.75,
+                "ci95": [
+                  4.44,
+                  5.07
+                ]
+              },
+              "baseline": {
+                "value": 4.69,
+                "ci95": [
+                  4.39,
+                  5
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 17.45,
+                "ci95": [
+                  17.13,
+                  17.73
+                ]
+              },
+              "baseline": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.75
+                ]
+              }
+            }
+          },
+          "battingVsStrongestBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.24,
+                "ci95": [
+                  7.07,
+                  7.42
+                ]
+              },
+              "baseline": {
+                "value": 7.24,
+                "ci95": [
+                  7.06,
+                  7.42
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 6.75,
+                "ci95": [
+                  6.42,
+                  7.12
+                ]
+              },
+              "baseline": {
+                "value": 6.64,
+                "ci95": [
+                  6.32,
+                  6.99
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 22.22,
+                "ci95": [
+                  22,
+                  22.44
+                ]
+              },
+              "baseline": {
+                "value": 22.23,
+                "ci95": [
+                  22.01,
+                  22.44
+                ]
+              }
+            }
+          },
+          "battingVsOthers": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.57,
+                "ci95": [
+                  7.46,
+                  7.69
+                ]
+              },
+              "baseline": {
+                "value": 7.55,
+                "ci95": [
+                  7.44,
+                  7.66
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.84,
+                "ci95": [
+                  5.66,
+                  6.03
+                ]
+              },
+              "baseline": {
+                "value": 5.79,
+                "ci95": [
+                  5.61,
+                  5.97
+                ]
+              }
+            }
+          },
+          "bowlingOvers1To15": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.6,
+                "ci95": [
+                  7.49,
+                  7.71
+                ]
+              },
+              "baseline": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.12,
+                "ci95": [
+                  4.95,
+                  5.3
+                ]
+              },
+              "baseline": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              }
+            }
+          },
+          "bowlingDeathPace": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.26,
+                "ci95": [
+                  8.05,
+                  8.5
+                ]
+              },
+              "baseline": {
+                "value": 8.3,
+                "ci95": [
+                  8.08,
+                  8.54
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 7.78,
+                "ci95": [
+                  7.33,
+                  8.26
+                ]
+              },
+              "baseline": {
+                "value": 7.68,
+                "ci95": [
+                  7.22,
+                  8.13
+                ]
+              }
+            },
+            "yorkerPercentOfExecuted": {
+              "arm": {
+                "value": 30.38,
+                "ci95": [
+                  29.76,
+                  30.99
+                ]
+              },
+              "baseline": {
+                "value": 30.11,
+                "ci95": [
+                  29.45,
+                  30.71
+                ]
+              }
+            },
+            "fullTossPercentOfExecuted": {
+              "arm": {
+                "value": 2.46,
+                "ci95": [
+                  2.19,
+                  2.72
+                ]
+              },
+              "baseline": {
+                "value": 2.53,
+                "ci95": [
+                  2.25,
+                  2.8
+                ]
+              }
+            }
+          },
+          "bowlingDeathAll": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8,
+                "ci95": [
+                  7.83,
+                  8.18
+                ]
+              },
+              "baseline": {
+                "value": 8.03,
+                "ci95": [
+                  7.86,
+                  8.22
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 8.44,
+                "ci95": [
+                  8.08,
+                  8.78
+                ]
+              },
+              "baseline": {
+                "value": 8.46,
+                "ci95": [
+                  8.08,
+                  8.8
+                ]
+              }
+            }
+          },
+          "perMatchTaken": {
+            "bowled": {
+              "arm": {
+                "value": 0.72,
+                "ci95": [
+                  0.67,
+                  0.77
+                ]
+              },
+              "baseline": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.95
+                ]
+              }
+            },
+            "lbw": {
+              "arm": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              },
+              "baseline": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              }
+            },
+            "caught": {
+              "arm": {
+                "value": 4.78,
+                "ci95": [
+                  4.64,
+                  4.92
+                ]
+              },
+              "baseline": {
+                "value": 4.56,
+                "ci95": [
+                  4.42,
+                  4.71
+                ]
+              }
+            },
+            "wides": {
+              "arm": {
+                "value": 1.32,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              },
+              "baseline": {
+                "value": 1.33,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              }
+            },
+            "noBalls": {
+              "arm": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              },
+              "baseline": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              }
+            }
+          }
+        },
+        "file": "step1-line-off-rc1500.json against cand-baseline.json",
+        "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+        "candidate": {
+          "field": "02",
+          "predictabilityK": 1400,
+          "offS": 3000,
+          "legTerms": true,
+          "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+          "predictabilityScope": "spell",
+          "predictabilityCap": 5,
+          "offB": 2000,
+          "refit": {},
+          "offRunBp": 1500
+        }
+      },
+      "line-leg": {
+        "arm": "line-leg",
+        "area": "Bowling: line",
+        "description": "Every ball on the leg-stump line; the captain's length and effort",
+        "matches": 1000,
+        "directiveWins": 446,
+        "directiveLosses": 505,
+        "tiesOrNoResult": 49,
+        "directiveWinPercentOfDecided": 46.9,
+        "directiveWinPercent95": [
+          43.7,
+          50.1
+        ],
+        "pairedChange": {
+          "matchPoints": {
+            "mean": -0.029,
+            "ci95": [
+              -0.049,
+              -0.01
+            ]
+          },
+          "runsFor": {
+            "mean": 1.04,
+            "ci95": [
+              0.24,
+              1.84
+            ]
+          },
+          "runsAgainst": {
+            "mean": 2.78,
+            "ci95": [
+              1.81,
+              3.76
+            ]
+          },
+          "wicketsLost": {
+            "mean": 0.12,
+            "ci95": [
+              0.06,
+              0.19
+            ]
+          },
+          "wicketsTaken": {
+            "mean": -0.41,
+            "ci95": [
+              -0.5,
+              -0.33
+            ]
+          },
+          "runMargin": {
+            "mean": -1.74,
+            "ci95": [
+              -2.79,
+              -0.7
+            ]
+          }
+        },
+        "mechanism": {
+          "battingVsFifthBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.26,
+                "ci95": [
+                  8.11,
+                  8.43
+                ]
+              },
+              "baseline": {
+                "value": 8.29,
+                "ci95": [
+                  8.13,
+                  8.47
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 4.78,
+                "ci95": [
+                  4.47,
+                  5.1
+                ]
+              },
+              "baseline": {
+                "value": 4.69,
+                "ci95": [
+                  4.39,
+                  5
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 17.53,
+                "ci95": [
+                  17.22,
+                  17.79
+                ]
+              },
+              "baseline": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.75
+                ]
+              }
+            }
+          },
+          "battingVsStrongestBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.26,
+                "ci95": [
+                  7.09,
+                  7.45
+                ]
+              },
+              "baseline": {
+                "value": 7.24,
+                "ci95": [
+                  7.06,
+                  7.42
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 6.89,
+                "ci95": [
+                  6.56,
+                  7.24
+                ]
+              },
+              "baseline": {
+                "value": 6.64,
+                "ci95": [
+                  6.32,
+                  6.99
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 22.3,
+                "ci95": [
+                  22.07,
+                  22.52
+                ]
+              },
+              "baseline": {
+                "value": 22.23,
+                "ci95": [
+                  22.01,
+                  22.44
+                ]
+              }
+            }
+          },
+          "battingVsOthers": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.59,
+                "ci95": [
+                  7.48,
+                  7.7
+                ]
+              },
+              "baseline": {
+                "value": 7.55,
+                "ci95": [
+                  7.44,
+                  7.66
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.83,
+                "ci95": [
+                  5.64,
+                  6.02
+                ]
+              },
+              "baseline": {
+                "value": 5.79,
+                "ci95": [
+                  5.61,
+                  5.97
+                ]
+              }
+            }
+          },
+          "bowlingOvers1To15": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.52,
+                "ci95": [
+                  7.41,
+                  7.62
+                ]
+              },
+              "baseline": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 4.43,
+                "ci95": [
+                  4.27,
+                  4.6
+                ]
+              },
+              "baseline": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              }
+            }
+          },
+          "bowlingDeathPace": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.53,
+                "ci95": [
+                  8.3,
+                  8.75
+                ]
+              },
+              "baseline": {
+                "value": 8.3,
+                "ci95": [
+                  8.08,
+                  8.54
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 8.12,
+                "ci95": [
+                  7.65,
+                  8.58
+                ]
+              },
+              "baseline": {
+                "value": 7.68,
+                "ci95": [
+                  7.22,
+                  8.13
+                ]
+              }
+            },
+            "yorkerPercentOfExecuted": {
+              "arm": {
+                "value": 29.22,
+                "ci95": [
+                  28.59,
+                  29.83
+                ]
+              },
+              "baseline": {
+                "value": 30.11,
+                "ci95": [
+                  29.45,
+                  30.71
+                ]
+              }
+            },
+            "fullTossPercentOfExecuted": {
+              "arm": {
+                "value": 2.42,
+                "ci95": [
+                  2.17,
+                  2.68
+                ]
+              },
+              "baseline": {
+                "value": 2.53,
+                "ci95": [
+                  2.25,
+                  2.8
+                ]
+              }
+            }
+          },
+          "bowlingDeathAll": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.23,
+                "ci95": [
+                  8.07,
+                  8.41
+                ]
+              },
+              "baseline": {
+                "value": 8.03,
+                "ci95": [
+                  7.86,
+                  8.22
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 8.71,
+                "ci95": [
+                  8.33,
+                  9.07
+                ]
+              },
+              "baseline": {
+                "value": 8.46,
+                "ci95": [
+                  8.08,
+                  8.8
+                ]
+              }
+            }
+          },
+          "perMatchTaken": {
+            "bowled": {
+              "arm": {
+                "value": 0.59,
+                "ci95": [
+                  0.54,
+                  0.64
+                ]
+              },
+              "baseline": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.95
+                ]
+              }
+            },
+            "lbw": {
+              "arm": {
+                "value": 0,
+                "ci95": [
+                  0,
+                  0
+                ]
+              },
+              "baseline": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              }
+            },
+            "caught": {
+              "arm": {
+                "value": 4.83,
+                "ci95": [
+                  4.68,
+                  4.98
+                ]
+              },
+              "baseline": {
+                "value": 4.56,
+                "ci95": [
+                  4.42,
+                  4.71
+                ]
+              }
+            },
+            "wides": {
+              "arm": {
+                "value": 1.64,
+                "ci95": [
+                  1.57,
+                  1.73
+                ]
+              },
+              "baseline": {
+                "value": 1.33,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              }
+            },
+            "noBalls": {
+              "arm": {
+                "value": 0.53,
+                "ci95": [
+                  0.48,
+                  0.57
+                ]
+              },
+              "baseline": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              }
+            }
+          }
+        },
+        "file": "cand-line-leg.json against cand-baseline.json",
+        "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+        "candidate": {
+          "field": "02",
+          "predictabilityK": 1400,
+          "offS": 3000,
+          "legTerms": true,
+          "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+          "predictabilityScope": "spell",
+          "predictabilityCap": 5,
+          "offB": 2000,
+          "refit": {},
+          "offRunBp": 1500
+        }
+      },
+      "death-yorkers-all": {
+        "arm": "death-yorkers-all",
+        "area": "Bowling: death length",
+        "description": "Overs 16 to 20, pace: a yorker every ball at the captain's effort (the captain bowls two or three an over)",
+        "matches": 1000,
+        "directiveWins": 474,
+        "directiveLosses": 476,
+        "tiesOrNoResult": 50,
+        "directiveWinPercentOfDecided": 49.9,
+        "directiveWinPercent95": [
+          46.7,
+          53.1
+        ],
+        "pairedChange": {
+          "matchPoints": {
+            "mean": -0.001,
+            "ci95": [
+              -0.011,
+              0.009
+            ]
+          },
+          "runsFor": {
+            "mean": -0.26,
+            "ci95": [
+              -0.54,
+              0.01
+            ]
+          },
+          "runsAgainst": {
+            "mean": -0.14,
+            "ci95": [
+              -0.33,
+              0.05
+            ]
+          },
+          "wicketsLost": {
+            "mean": 0.02,
+            "ci95": [
+              -0.01,
+              0.05
+            ]
+          },
+          "wicketsTaken": {
+            "mean": -0.04,
+            "ci95": [
+              -0.07,
+              -0.01
+            ]
+          },
+          "runMargin": {
+            "mean": -0.13,
+            "ci95": [
+              -0.42,
+              0.17
+            ]
+          }
+        },
+        "mechanism": {
+          "battingVsFifthBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.27,
+                "ci95": [
+                  8.1,
+                  8.44
+                ]
+              },
+              "baseline": {
+                "value": 8.29,
+                "ci95": [
+                  8.13,
+                  8.47
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 4.68,
+                "ci95": [
+                  4.37,
+                  5
+                ]
+              },
+              "baseline": {
+                "value": 4.69,
+                "ci95": [
+                  4.39,
+                  5
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.76
+                ]
+              },
+              "baseline": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.75
+                ]
+              }
+            }
+          },
+          "battingVsStrongestBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.22,
+                "ci95": [
+                  7.05,
+                  7.4
+                ]
+              },
+              "baseline": {
+                "value": 7.24,
+                "ci95": [
+                  7.06,
+                  7.42
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 6.69,
+                "ci95": [
+                  6.36,
+                  7.04
+                ]
+              },
+              "baseline": {
+                "value": 6.64,
+                "ci95": [
+                  6.32,
+                  6.99
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 22.22,
+                "ci95": [
+                  21.99,
+                  22.43
+                ]
+              },
+              "baseline": {
+                "value": 22.23,
+                "ci95": [
+                  22.01,
+                  22.44
+                ]
+              }
+            }
+          },
+          "battingVsOthers": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.54,
+                "ci95": [
+                  7.43,
+                  7.66
+                ]
+              },
+              "baseline": {
+                "value": 7.55,
+                "ci95": [
+                  7.44,
+                  7.66
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.81,
+                "ci95": [
+                  5.63,
+                  6
+                ]
+              },
+              "baseline": {
+                "value": 5.79,
+                "ci95": [
+                  5.61,
+                  5.97
+                ]
+              }
+            }
+          },
+          "bowlingOvers1To15": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              },
+              "baseline": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              },
+              "baseline": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              }
+            }
+          },
+          "bowlingDeathPace": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.14,
+                "ci95": [
+                  7.93,
+                  8.38
+                ]
+              },
+              "baseline": {
+                "value": 8.3,
+                "ci95": [
+                  8.08,
+                  8.54
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 7.35,
+                "ci95": [
+                  6.86,
+                  7.8
+                ]
+              },
+              "baseline": {
+                "value": 7.68,
+                "ci95": [
+                  7.22,
+                  8.13
+                ]
+              }
+            },
+            "yorkerPercentOfExecuted": {
+              "arm": {
+                "value": 72.39,
+                "ci95": [
+                  71.68,
+                  73.13
+                ]
+              },
+              "baseline": {
+                "value": 30.11,
+                "ci95": [
+                  29.45,
+                  30.71
+                ]
+              }
+            },
+            "fullTossPercentOfExecuted": {
+              "arm": {
+                "value": 4.6,
+                "ci95": [
+                  4.24,
+                  4.97
+                ]
+              },
+              "baseline": {
+                "value": 2.53,
+                "ci95": [
+                  2.25,
+                  2.8
+                ]
+              }
+            }
+          },
+          "bowlingDeathAll": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.98,
+                "ci95": [
+                  7.81,
+                  8.16
+                ]
+              },
+              "baseline": {
+                "value": 8.03,
+                "ci95": [
+                  7.86,
+                  8.22
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 8.27,
+                "ci95": [
+                  7.89,
+                  8.62
+                ]
+              },
+              "baseline": {
+                "value": 8.46,
+                "ci95": [
+                  8.08,
+                  8.8
+                ]
+              }
+            }
+          },
+          "perMatchTaken": {
+            "bowled": {
+              "arm": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.94
+                ]
+              },
+              "baseline": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.95
+                ]
+              }
+            },
+            "lbw": {
+              "arm": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              },
+              "baseline": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              }
+            },
+            "caught": {
+              "arm": {
+                "value": 4.52,
+                "ci95": [
+                  4.38,
+                  4.67
+                ]
+              },
+              "baseline": {
+                "value": 4.56,
+                "ci95": [
+                  4.42,
+                  4.71
+                ]
+              }
+            },
+            "wides": {
+              "arm": {
+                "value": 1.33,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              },
+              "baseline": {
+                "value": 1.33,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              }
+            },
+            "noBalls": {
+              "arm": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              },
+              "baseline": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              }
+            }
+          }
+        },
+        "file": "step1-death-yorkers-all.json against cand-baseline.json",
+        "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+        "candidate": {
+          "field": "02",
+          "predictabilityK": 1400,
+          "offS": 3000,
+          "legTerms": true,
+          "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+          "predictabilityScope": "spell",
+          "predictabilityCap": 5,
+          "offB": 2000,
+          "refit": {},
+          "offRunBp": 1500
+        }
+      },
+      "death-yorkers-none": {
+        "arm": "death-yorkers-none",
+        "area": "Bowling: death length",
+        "description": "Overs 16 to 20, pace: the captain's yorkers bowled at a good length instead, the rest of its plan unchanged",
+        "matches": 1000,
+        "directiveWins": 473,
+        "directiveLosses": 475,
+        "tiesOrNoResult": 52,
+        "directiveWinPercentOfDecided": 49.9,
+        "directiveWinPercent95": [
+          46.7,
+          53.1
+        ],
+        "pairedChange": {
+          "matchPoints": {
+            "mean": -0.001,
+            "ci95": [
+              -0.01,
+              0.008
+            ]
+          },
+          "runsFor": {
+            "mean": 0.1,
+            "ci95": [
+              -0.23,
+              0.43
+            ]
+          },
+          "runsAgainst": {
+            "mean": 0,
+            "ci95": [
+              -0.21,
+              0.21
+            ]
+          },
+          "wicketsLost": {
+            "mean": 0.04,
+            "ci95": [
+              0.01,
+              0.06
+            ]
+          },
+          "wicketsTaken": {
+            "mean": 0.01,
+            "ci95": [
+              -0.01,
+              0.03
+            ]
+          },
+          "runMargin": {
+            "mean": 0.1,
+            "ci95": [
+              -0.27,
+              0.47
+            ]
+          }
+        },
+        "mechanism": {
+          "battingVsFifthBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.29,
+                "ci95": [
+                  8.13,
+                  8.47
+                ]
+              },
+              "baseline": {
+                "value": 8.29,
+                "ci95": [
+                  8.13,
+                  8.47
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 4.7,
+                "ci95": [
+                  4.4,
+                  5.02
+                ]
+              },
+              "baseline": {
+                "value": 4.69,
+                "ci95": [
+                  4.39,
+                  5
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.75
+                ]
+              },
+              "baseline": {
+                "value": 17.46,
+                "ci95": [
+                  17.15,
+                  17.75
+                ]
+              }
+            }
+          },
+          "battingVsStrongestBowler": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.24,
+                "ci95": [
+                  7.06,
+                  7.41
+                ]
+              },
+              "baseline": {
+                "value": 7.24,
+                "ci95": [
+                  7.06,
+                  7.42
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 6.72,
+                "ci95": [
+                  6.39,
+                  7.06
+                ]
+              },
+              "baseline": {
+                "value": 6.64,
+                "ci95": [
+                  6.32,
+                  6.99
+                ]
+              }
+            },
+            "ballsPerMatch": {
+              "arm": {
+                "value": 22.23,
+                "ci95": [
+                  22.01,
+                  22.43
+                ]
+              },
+              "baseline": {
+                "value": 22.23,
+                "ci95": [
+                  22.01,
+                  22.44
+                ]
+              }
+            }
+          },
+          "battingVsOthers": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.56,
+                "ci95": [
+                  7.44,
+                  7.67
+                ]
+              },
+              "baseline": {
+                "value": 7.55,
+                "ci95": [
+                  7.44,
+                  7.66
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.81,
+                "ci95": [
+                  5.63,
+                  5.99
+                ]
+              },
+              "baseline": {
+                "value": 5.79,
+                "ci95": [
+                  5.61,
+                  5.97
+                ]
+              }
+            }
+          },
+          "bowlingOvers1To15": {
+            "runsPerOver": {
+              "arm": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              },
+              "baseline": {
+                "value": 7.49,
+                "ci95": [
+                  7.38,
+                  7.59
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              },
+              "baseline": {
+                "value": 5.06,
+                "ci95": [
+                  4.89,
+                  5.23
+                ]
+              }
+            }
+          },
+          "bowlingDeathPace": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.33,
+                "ci95": [
+                  8.1,
+                  8.59
+                ]
+              },
+              "baseline": {
+                "value": 8.3,
+                "ci95": [
+                  8.08,
+                  8.54
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 7.82,
+                "ci95": [
+                  7.37,
+                  8.31
+                ]
+              },
+              "baseline": {
+                "value": 7.68,
+                "ci95": [
+                  7.22,
+                  8.13
+                ]
+              }
+            },
+            "yorkerPercentOfExecuted": {
+              "arm": {
+                "value": 1.71,
+                "ci95": [
+                  1.5,
+                  1.93
+                ]
+              },
+              "baseline": {
+                "value": 30.11,
+                "ci95": [
+                  29.45,
+                  30.71
+                ]
+              }
+            },
+            "fullTossPercentOfExecuted": {
+              "arm": {
+                "value": 0.65,
+                "ci95": [
+                  0.52,
+                  0.78
+                ]
+              },
+              "baseline": {
+                "value": 2.53,
+                "ci95": [
+                  2.25,
+                  2.8
+                ]
+              }
+            }
+          },
+          "bowlingDeathAll": {
+            "runsPerOver": {
+              "arm": {
+                "value": 8.06,
+                "ci95": [
+                  7.88,
+                  8.25
+                ]
+              },
+              "baseline": {
+                "value": 8.03,
+                "ci95": [
+                  7.86,
+                  8.22
+                ]
+              }
+            },
+            "wicketsPer100Balls": {
+              "arm": {
+                "value": 8.53,
+                "ci95": [
+                  8.15,
+                  8.87
+                ]
+              },
+              "baseline": {
+                "value": 8.46,
+                "ci95": [
+                  8.08,
+                  8.8
+                ]
+              }
+            }
+          },
+          "perMatchTaken": {
+            "bowled": {
+              "arm": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.94
+                ]
+              },
+              "baseline": {
+                "value": 0.88,
+                "ci95": [
+                  0.82,
+                  0.95
+                ]
+              }
+            },
+            "lbw": {
+              "arm": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              },
+              "baseline": {
+                "value": 0.42,
+                "ci95": [
+                  0.38,
+                  0.46
+                ]
+              }
+            },
+            "caught": {
+              "arm": {
+                "value": 4.57,
+                "ci95": [
+                  4.44,
+                  4.72
+                ]
+              },
+              "baseline": {
+                "value": 4.56,
+                "ci95": [
+                  4.42,
+                  4.71
+                ]
+              }
+            },
+            "wides": {
+              "arm": {
+                "value": 1.32,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              },
+              "baseline": {
+                "value": 1.33,
+                "ci95": [
+                  1.25,
+                  1.4
+                ]
+              }
+            },
+            "noBalls": {
+              "arm": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              },
+              "baseline": {
+                "value": 0.52,
+                "ci95": [
+                  0.48,
+                  0.56
+                ]
+              }
+            }
+          }
+        },
+        "file": "cand-death-yorkers-none.json against cand-baseline.json",
+        "model": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+        "candidate": {
+          "field": "02",
+          "predictabilityK": 1400,
+          "offS": 3000,
+          "legTerms": true,
+          "id": "t2004-f02-k1400-s3000-leg-spell5-b2000-r[]-rc1500",
+          "predictabilityScope": "spell",
+          "predictabilityCap": 5,
+          "offB": 2000,
+          "refit": {},
+          "offRunBp": 1500
+        }
+      }
+    },
+    "acceptance": {
+      "A4": "PASS",
+      "A5": "PASS",
+      "A6": "PASS",
+      "A7": "PASS"
+    }
+  }
+}
