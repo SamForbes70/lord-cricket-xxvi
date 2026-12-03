@@ -1,0 +1,26 @@
+{
+  "version": "LC_CALIBRATED_ODI_01_VECTORS_V1",
+  "note": "Three LC_ODI_SETUP_V2 matches on calibrated-odi-01 (ADR 045), the one-day tactical captain on both sides, suggested ODI elevens; each row is the event count, final event hash and canonical scorecard SHA-256. Written once by the release commit; tests/unit/calibrated-odi-01.test.ts replays them.",
+  "model": "calibrated-odi-01",
+  "modelHash": "f2f9ac1088af1db786e7c641b3f2965ef83f5c8241a2126da04fa27f5d1157b8",
+  "matches": [
+    {
+      "seed": "odi-v2-vector-0001",
+      "events": 768,
+      "lastEventHash": "05ec97af8667e2b62922b5faa17bcb864f6b5ae3da4a514730feac85626f0cfc",
+      "scorecard": "3ee8a73cabaf6aad33f73f5cb2a114d1773212c9c3a4507eebb7cd9a0e031c44"
+    },
+    {
+      "seed": "odi-v2-vector-0002",
+      "events": 743,
+      "lastEventHash": "486ea39fcea4045e09d703325dfec5e1a91dd6fbca208f1258da45abb3446749",
+      "scorecard": "8c0ab304c8af70c7be6eb66ef4c21acdb867da88e56b738a57f3d5d83cb275b5"
+    },
+    {
+      "seed": "odi-v2-vector-0003",
+      "events": 1004,
+      "lastEventHash": "83f26603a2c5d2bb5c9c0c53f684158ae918237a55f1e5fd518694a583d945d1",
+      "scorecard": "54bd73792c87c852866cb617a1d26b9a359d6566a0c3163fe90ab1a5e57cabd8"
+    }
+  ]
+}

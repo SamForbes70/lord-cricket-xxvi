@@ -4,7 +4,7 @@ import {
   CALIBRATED_T20_MODEL_ID,
   canonicalJson,
   AnyT20MatchSetupRequestSchema,
-  ODIMatchSetupRequestSchema,
+  AnyODIMatchSetupRequestSchema,
   Red5MatchSetupRequestSchema,
   type Player,
   type Ground,
@@ -24,7 +24,7 @@ import {
   validateDefaultWorld,
 } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
-import { MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
+import { isOneDayGameplayModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
 const VERIFIED_SETUP_INSTANCES = new WeakSet<object>();
 const VERIFIED_ODI_SETUP_INSTANCES = new WeakSet<object>();
@@ -357,7 +357,13 @@ export function isVerifiedFrozenODISetup(
   );
 }
 
-/** Pass 10 immutable pre-toss ODI bootstrap. Rain/DLS remains disabled. */
+/**
+ * Pass 10 immutable pre-toss ODI bootstrap. Rain/DLS remains disabled.
+ * ADR 045: an `LC_ODI_SETUP_V2` request names the registered one-day gameplay model (calibrated-odi-01) in
+ * `setup.modelId` and `modelHash`, and the frozen set-up records it in `versions.model` and `versions.modelHash`. The
+ * frozen set-up keeps `setupVersion: "LC_ODI_SETUP_V1"` and `modelStatus: "SYNTHETIC_ALPHA"` (they describe the frozen
+ * world file, as for T20), so every V1 set-up, and its setup hash, is exactly as before.
+ */
 export function validateODIMatchSetup(
   input: unknown,
   worldBytes: Readonly<Uint8Array>,
@@ -366,12 +372,19 @@ export function validateODIMatchSetup(
   modelInput: unknown = SYNTHETIC_ALPHA_PACK,
   stageInput: unknown = DELIVERY_STAGE_PACK,
 ): FrozenODISetup {
-  const request = ODIMatchSetupRequestSchema.parse(input);
+  const request = AnyODIMatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
   assert(request.setup.format === "ODI", "only ODI setup is supported");
   assert(request.setup.worldPackId === world.packId, "wrong world ID");
   assert(request.setup.randomId === manifest.randomId, "unsupported random ID");
-  assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
+  // V2 (ADR 045): the request names the one-day gameplay model. V1 keeps the world manifest's model, as before.
+  let gameplay: RegisteredModel | null = null;
+  if (request.setupVersion === "LC_ODI_SETUP_V2") {
+    gameplay = registeredModel(request.setup.modelId, request.modelHash);
+    assert(isOneDayGameplayModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
+  } else {
+    assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
+  }
   assert(
     request.setup.rulesId === "LC_ODI_01" &&
       world.rulesIds.includes(request.setup.rulesId),
@@ -404,8 +417,8 @@ export function validateODIMatchSetup(
   const ruleHash = sha256Hex(canonicalStateBytes(ruleInput));
   assert(request.rulesHash === ruleHash, "ODI rules hash mismatch");
   assert(
-    request.modelHash === MODEL_PACK_SHA256 &&
-      request.modelHash === manifest.modelHash,
+    gameplay !== null ||
+      (request.modelHash === MODEL_PACK_SHA256 && request.modelHash === manifest.modelHash),
     "probability model hash mismatch",
   );
   assert(
@@ -485,8 +498,8 @@ export function validateODIMatchSetup(
     random: manifest.randomId,
     rules: request.setup.rulesId,
     rulesHash: ruleHash,
-    model: manifest.modelId,
-    modelHash: MODEL_PACK_SHA256,
+    model: gameplay ? gameplay.modelId : manifest.modelId,
+    modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenODISetup = deepFreeze({

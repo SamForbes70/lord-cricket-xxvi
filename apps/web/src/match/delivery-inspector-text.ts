@@ -98,6 +98,7 @@ export const basisPoints = (bp: number) => `${(bp / 100).toFixed(1)}%`;
 export function modelLabel(modelId: string): string {
   if (modelId === "synthetic-alpha-01") return "Synthetic alpha model (synthetic-alpha-01)";
   if (modelId.startsWith("calibrated-t20-")) return `Calibrated T20 model (${modelId})`;
+  if (modelId.startsWith("calibrated-odi-")) return `Calibrated one-day model (${modelId})`;
   return modelId;
 }
 

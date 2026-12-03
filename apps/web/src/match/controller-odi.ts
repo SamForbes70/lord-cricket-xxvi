@@ -26,6 +26,10 @@ import {
   sha256Hex,
   validateODIField,
   rehydrateODISession,
+  GAMEPLAY_ODI_MODEL_ID,
+  MODEL_REGISTRY,
+  isOneDayGameplayModel,
+  registeredModel,
 } from "@lcxxvi/simulation";
 import {
   ODI_FIELD_REGISTRY,
@@ -458,9 +462,14 @@ export function createODIMatchController(
             throw new Error("ODI controller received a non-ODI start.");
           if (session) throw new Error("A match is already in progress.");
           if (request.careerFixture) throw new Error("Career fixtures require T20.");
-          // Rollout step 2: only T20 has a gameplay model other than synthetic-alpha-01.
-          if (request.model) throw new Error("One-day matches use the synthetic match engine only.");
+          // ADR 045: a standalone one-day exhibition with the world's clubs (original or edited world) may name the
+          // one-day gameplay model (calibrated-odi-01); an imported-roster one-day match stays on synthetic-alpha-01.
+          if (request.model && request.model !== GAMEPLAY_ODI_MODEL_ID) throw new Error("A one-day match cannot use the T20 match engine.");
+          if (request.model && request.rosterPack) throw new Error("An imported-roster one-day match uses the synthetic match engine only.");
           if (request.rosterPack && request.worldCopy) throw new Error("Choose either a roster or an edited world.");
+          const gameplay = request.model ? MODEL_REGISTRY[request.model] : null;
+          if (gameplay && (!isOneDayGameplayModel(gameplay) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
+            throw new Error("Worker build identity mismatch.");
           rosterPack = request.rosterPack ?? null;
           setWorldCopy(request.worldCopy ?? null);
           if (rosterPack) {
@@ -470,16 +479,17 @@ export function createODIMatchController(
             displayWorld = rosterPack.world;
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
+          // V1 names synthetic-alpha-01, as before. V2 (ADR 045) names the one-day gameplay model.
           const setup = validateODIMatchSetup(
             {
-              setupVersion: "LC_ODI_SETUP_V1",
+              setupVersion: gameplay ? "LC_ODI_SETUP_V2" : "LC_ODI_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...privateIdentity(),
                 format: "ODI",
                 worldPackId: FROZEN_WORLD_PINS.worldPackId,
                 rulesId: "LC_ODI_01",
-                modelId: "synthetic-alpha-01",
+                modelId: gameplay ? gameplay.modelId : "synthetic-alpha-01",
                 randomId: "SHA256_COUNTER_V1",
                 seed: privateSeed(),
                 teamIds: request.selections.map((t) => t.teamId),
@@ -494,7 +504,7 @@ export function createODIMatchController(
               worldFileSha256: FROZEN_WORLD_PINS.worldFileSha256,
               worldCanonicalSha256: ODI_PINS.worldHash,
               rulesHash: ODI_PINS.rulesHash,
-              modelHash: MODEL_PACK_SHA256,
+              modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
             },
@@ -502,7 +512,9 @@ export function createODIMatchController(
             manifest,
           );
           const draft = createODISession(setup);
-          for (const [key, value] of Object.entries(ODI_PINS))
+          // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
+          const expected = gameplay ? { ...ODI_PINS, modelHash: gameplay.modelHash } : ODI_PINS;
+          for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
                 key as keyof typeof draft.executionManifest

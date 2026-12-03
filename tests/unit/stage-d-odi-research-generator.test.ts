@@ -57,6 +57,7 @@ describe("Stage D D1 research generator and one-day harness", () => {
     expect(built.components.skill!.runs).toEqual(CALIBRATED_T20_PACK.runs);
     expect(built.components.skill!.centres.POWER).toBe(60);
     expect(JSON.stringify([CALIBRATED_T20_PACK, CALIBRATED_T20_03_DELIVERY_PACK, CALIBRATED_T20_TACTICS_PACK, MODEL_REGISTRY])).toBe(before);
-    expect(Object.keys(MODEL_REGISTRY)).not.toContain("calibrated-odi-01");
+    // ADR 045 registered calibrated-odi-01 from the research candidate s4b-3; building a research candidate never adds a model.
+    expect(Object.keys(MODEL_REGISTRY)).toEqual(["synthetic-alpha-01", "calibrated-t20-01", "calibrated-t20-02", "calibrated-t20-03", "calibrated-odi-01"]);
   });
 });

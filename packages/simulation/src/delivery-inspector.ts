@@ -22,7 +22,6 @@ import {
   EXP_LUT_VERSION,
   ODI_EVENT_CHAIN_VERSION,
   PROBABILITY_MASS,
-  PROBABILITY_MODEL_ID,
   PROBABILITY_VERSION,
   RANDOM_VERSION,
   T20_EVENT_CHAIN_VERSION,
@@ -38,7 +37,6 @@ import {
   DELIVERY_STAGE_PACK_SHA256,
   EXP_LUT_SHA256,
   FIELD_REGISTRY,
-  MODEL_PACK_SHA256,
   ODI_FIELD_REGISTRY,
   type CalibratedLengthId,
   type CalibratedRunId,
@@ -59,13 +57,18 @@ import {
   executedLengthCategories,
   expectedGeneratorPhase,
   generateDelivery,
+  missRunTerms,
+  oneDayLegalityTerms,
+  oneDayRunsPhaseTerms,
+  phaseEntry,
+  phaseKeyOf,
   sectorCategories,
   type DrawKey,
 } from "./generator.js";
 import { createProbabilityService, legalityCategories, roundDivTiesAway } from "./probability.js";
 import { registeredModel, type RegisteredModel } from "./model-registry.js";
 import { replayT20EventsFromInitial, type T20Session } from "./t20-match.js";
-import { replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
+import { odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
 
 export const DELIVERY_INSPECTOR_VERSION = "LC_DELIVERY_INSPECTOR_V1" as const;
 
@@ -186,9 +189,10 @@ function initialSession(s: AnySession, format: Format): AnySession {
 function requestFor(s: AnySession, format: Format): { req: GenerateDeliveryRequest; model: RegisteredModel } {
   const l = s.core.innings[s.core.activeInningsIndex];
   if (!l) throw new Error("INSPECTOR_NO_INNINGS");
+  // ADR 045: a one-day match generates with its set-up's own model (synthetic-alpha-01 for every V1 set-up).
   const model = format === "T20"
     ? registeredModel(s.setup.versions.model, s.setup.versions.modelHash)
-    : registeredModel(PROBABILITY_MODEL_ID, MODEL_PACK_SHA256);
+    : odiSetupModel((s as ODISession).setup);
   if (!model) throw new Error("INSPECTOR_UNREGISTERED_MODEL");
   const players = s.setup.teams.flatMap((t) => t.xi as readonly Player[]);
   const player = (id: string) => {
@@ -333,8 +337,8 @@ function missDismissalCategories(req: GenerateDeliveryRequest, contact: "MISS" |
     ...cancel,
     ...(tacticsPack && executed in tacticsPack.length.dismissal
       ? [{ coefficientBp: tacticsPack.length.dismissal[executed as CalibratedLengthId][isMiss ? "BOWLED" : "LBW"], featureBp: 10000 }] : []),
-    ...(deliveryPack?.dismissalPhaseBp && req.phase.startsWith("T20_")
-      ? [{ coefficientBp: deliveryPack.dismissalPhaseBp[req.phase as "T20_EARLY" | "T20_MIDDLE" | "T20_LATE"][isMiss ? "BOWLED" : "LBW"], featureBp: 10000 }] : []),
+    ...(deliveryPack?.dismissalPhaseBp && phaseKeyOf(req) !== null
+      ? [{ coefficientBp: phaseEntry(deliveryPack.dismissalPhaseBp, phaseKeyOf(req)!)[isMiss ? "BOWLED" : "LBW"], featureBp: 10000 }] : []),
   ], allowed), cat("NONE", 1)];
 }
 function runningCategories(req: GenerateDeliveryRequest, contact: "GROUND" | "AERIAL" | "EDGE", coverageBp: number, cover: FieldCover | null, executed: string): ProbabilityCategory[] {
@@ -366,6 +370,7 @@ function runningCategories(req: GenerateDeliveryRequest, contact: "GROUND" | "AE
       terms.push({ coefficientBp: tactics.effort.runs[id as CalibratedRunId], featureBp: effortBp(req) });
     }
     terms.push(...skillTerms(req, "runs", id));
+    terms.push(...oneDayRunsPhaseTerms(req, contact, id));
     const runs = Number(id);
     const remaining = req.context.targetToWin === null ? null : req.context.targetToWin - req.context.runs;
     return cat(id, weights[idx]!, 0, terms, remaining === null || runs <= remaining || runs >= 4);
@@ -384,10 +389,11 @@ function runOutCategories(req: GenerateDeliveryRequest, fielder: ChosenFielder, 
 }
 function catchChanceWeight(req: GenerateDeliveryRequest, contact: "AERIAL" | "EDGE", fielder: ChosenFielder): number {
   const dpack = packs(req).deliveryPack;
-  const phaseBp = dpack?.catchOpportunityPhaseBp && req.phase.startsWith("T20_")
-    ? dpack.catchOpportunityPhaseBp[req.phase as "T20_EARLY" | "T20_MIDDLE" | "T20_LATE"][contact] : 0;
-  const topBp = dpack?.catchOpportunityTopAggressionPhaseBp && contact === "AERIAL" && req.phase.startsWith("T20_")
-    ? dpack.catchOpportunityTopAggressionPhaseBp[req.phase as "T20_EARLY" | "T20_MIDDLE" | "T20_LATE"] * Math.max(0, req.batting.aggression - 3) : 0;
+  const key = phaseKeyOf(req);
+  const phaseBp = dpack?.catchOpportunityPhaseBp && key !== null
+    ? phaseEntry(dpack.catchOpportunityPhaseBp, key)[contact] : 0;
+  const topBp = dpack?.catchOpportunityTopAggressionPhaseBp && contact === "AERIAL" && key !== null
+    ? phaseEntry(dpack.catchOpportunityTopAggressionPhaseBp, key) * Math.max(0, req.batting.aggression - 3) : 0;
   const opportunityBp = dpack ? clamp(dpack.catchOpportunityBp[contact] + dpack.catchOpportunityAggressionBp[contact] * (req.batting.aggression - 2) + phaseBp + topBp, 0, 10000)
     : DELIVERY_STAGE_PACK.catchOpportunityBp[contact];
   return rounded(opportunityBp, contact === "EDGE" ? calibratedEdgeCoverBp(req, fielder) : fielder.coverageBp);
@@ -432,8 +438,8 @@ function walkDelivery(req: GenerateDeliveryRequest, visit: Visit, leaf: (outcome
   const noExtras = () => ({ wides: 0, noBalls: 0, byes: 0, legByes: 0, penalties: 0 });
   const wicket = { kind: "BOWLED", playerId: c.strikerId, fielderId: null, wicketEnd: c.strikerEnd } as unknown as Leaf["dismissal"];
   branch("EXECUTED_LENGTH", executedLengthCategories(req), 1, (length, p1) => {
-    branch("LEGALITY", legalityCategories({ controlRating: req.bowling.controlRating, fatigueBp: req.bowling.fatigueBp,
-      line: req.bowling.line, effort: req.bowling.effort }), p1, (legality, p2) => {
+    branch("LEGALITY", oneDayLegalityTerms(req, legalityCategories({ controlRating: req.bowling.controlRating, fatigueBp: req.bowling.fatigueBp,
+      line: req.bowling.line, effort: req.bowling.effort })), p1, (legality, p2) => {
       const lg = legality as Leaf["legality"];
       if ((lg === "WIDE" || lg === "NO_BALL") && c.targetToWin !== null && c.runs + 1 >= c.targetToWin)
         return end({ legality: lg, dismissal: null, boundary: "NONE", batRuns: 0, extras: noExtras() }, p2);
@@ -479,8 +485,8 @@ function walkDelivery(req: GenerateDeliveryRequest, visit: Visit, leaf: (outcome
     const wide = contact === "WIDE", missed = contact === "MISS" || contact === "PAD";
     const categories = wide
       ? [cat("1", DELIVERY_STAGE_PACK.runs.WIDE[0]), cat("2", DELIVERY_STAGE_PACK.runs.WIDE[1]), cat("5", DELIVERY_STAGE_PACK.runs.WIDE[2])]
-      : missed ? [cat("0", DELIVERY_STAGE_PACK.runs.NONE[0]), cat("1", DELIVERY_STAGE_PACK.runs.NONE[1], 0, [], contact === "MISS" || req.batting.attemptedStroke),
-        cat("4", DELIVERY_STAGE_PACK.runs.NONE[4], 0, [], contact === "MISS" || req.batting.attemptedStroke)]
+      : missed ? [cat("0", DELIVERY_STAGE_PACK.runs.NONE[0]), cat("1", DELIVERY_STAGE_PACK.runs.NONE[1], 0, missRunTerms(req, contact as "MISS" | "PAD"), contact === "MISS" || req.batting.attemptedStroke),
+        cat("4", DELIVERY_STAGE_PACK.runs.NONE[4], 0, missRunTerms(req, contact as "MISS" | "PAD"), contact === "MISS" || req.batting.attemptedStroke)]
       : runningCategories(req, contact as "GROUND" | "AERIAL" | "EDGE", fielder.coverageBp,
         packs(req).deliveryPack ? calibratedFieldCover(req, sector!, contact as "GROUND" | "AERIAL" | "EDGE", fielder) : null, length);
     const chaseRemaining = c.targetToWin === null ? null : c.targetToWin - c.runs - (lg === "WIDE" || lg === "NO_BALL" ? 1 : 0);

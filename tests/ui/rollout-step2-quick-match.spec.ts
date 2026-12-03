@@ -81,7 +81,10 @@ test("a match exported before this change resumes on synthetic-alpha-01 and stay
   await page.goto("/#exhibition");
   // The set-up screen says which engine a new match would use.
   await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated 2026 (calibrated-t20-03).", { timeout: 30_000 });
+  // ADR 045: a new one-day exhibition uses the calibrated one-day model; red ball stays on synthetic alpha.
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
+  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated one-day 2026 (calibrated-odi-01).");
+  await page.getByLabel("Format", { exact: true }).selectOption("RED_BALL");
   await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: synthetic alpha (synthetic-alpha-01).");
   await expect(page.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import saved game").setInputFiles(resolve(root, "tests/fixtures/rollout-step2/t20-v1.lcxxvi"));

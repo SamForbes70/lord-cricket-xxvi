@@ -74,6 +74,22 @@ export const ODIMatchSetupRequestSchema = z.strictObject({
   selectedTeams: z.tuple([T20TeamSelectionSchema, T20TeamSelectionSchema]),
 });
 export type ODIMatchSetupRequest = z.infer<typeof ODIMatchSetupRequestSchema>;
+/**
+ * Calibrated one-day model release (owner decisions of 1 and 3 December 2026; ADR 045): a one-day set-up request that
+ * names the registered one-day gameplay model (`calibrated-odi-01`) in `setup.modelId` and `modelHash`. The shape is
+ * V1's; the version identifier says the model is chosen by the request, not fixed by the world manifest. V1 requests
+ * keep meaning synthetic-alpha-01 for ever, and every V1 save, archive and fixture is unchanged.
+ */
+export const ODI_SETUP_V2_VERSION = "LC_ODI_SETUP_V2" as const;
+export const ODIMatchSetupRequestV2Schema = ODIMatchSetupRequestSchema.extend({
+  setupVersion: z.literal(ODI_SETUP_V2_VERSION),
+});
+export const AnyODIMatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
+  ODIMatchSetupRequestSchema,
+  ODIMatchSetupRequestV2Schema,
+]);
+export type ODIMatchSetupRequestV2 = z.infer<typeof ODIMatchSetupRequestV2Schema>;
+export type AnyODIMatchSetupRequest = z.infer<typeof AnyODIMatchSetupRequestSchema>;
 
 
 /** Pass 11 / M5B red-ball setup boundary. */

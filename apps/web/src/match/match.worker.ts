@@ -33,6 +33,8 @@ import {
   GAMEPLAY_ARCHIVE_PINS,
   t20ArchivePinsFor,
   ODI_ARCHIVE_PINS,
+  ODI_GAMEPLAY_ARCHIVE_PINS,
+  odiArchivePinsFor,
   RED5_ARCHIVE_PINS,
   CareerFixtureLaunchSchema,
   careerLaunchGameplayModel,
@@ -941,8 +943,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       if (!loaded) throw new Error("Save not found.");
       const fmt = sessionFormat(loaded.session);
       const delegation = loaded.delegationJournal;
-      // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model).
-      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? ODI_ARCHIVE_PINS : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions);
+      // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model);
+      // so do a standalone one-day match's (ADR 045: archive V9 for the one-day gameplay model).
+      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? odiArchivePinsFor((loaded.session as ODISession).setup.versions) : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions);
       // Stage 14: a tied exhibition's super overs travel with it (archive V5).
       const superOverRecord = loaded.rosterPack ? null : await repository.loadSuperOverRecord(String((loaded.session as AnySession).setup.gameId));
       const archive = await createPortableArchive(
@@ -978,6 +981,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ROSTER_ODI_ARCHIVE_POLICY,
         ROSTER_RED5_ARCHIVE_POLICY,
         ODI_ARCHIVE_PINS,
+        ...ODI_GAMEPLAY_ARCHIVE_PINS,
   RED5_ARCHIVE_PINS,
       ]);
       const validationController = makeController(

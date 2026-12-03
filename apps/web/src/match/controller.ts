@@ -37,6 +37,7 @@ import {
   conditionDeltaFromCompletedT20Session,
   registeredModel,
   MODEL_REGISTRY,
+  GAMEPLAY_T20_MODEL_ID,
 } from "@lcxxvi/simulation";
 import {
   FIELD_REGISTRY,
@@ -609,6 +610,9 @@ export function createMatchController(
           // imported-roster T20 exhibition may name it too, and is then an LC_T20_ROSTER_SETUP_V3 match on that model.
           if (request.model && request.careerFixture)
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
+          // ADR 045: the one-day model is the one-day controller's; a T20 start never names it.
+          if (request.model && request.model !== GAMEPLAY_T20_MODEL_ID)
+            throw new Error("A T20 match cannot use the one-day match engine.");
           if (tournamentGameplay && (request.careerFixture || request.model || request.worldCopy))
             throw new Error("A tournament fixture names its model through its run only.");
           const careerModel = careerLaunchGameplayModel(request.careerFixture);

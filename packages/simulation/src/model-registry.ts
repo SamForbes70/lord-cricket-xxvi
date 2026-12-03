@@ -1,7 +1,11 @@
 import {
-  CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID, type ProbabilityModelId,
+  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
+  type ProbabilityModelId,
 } from "@lcxxvi/contracts";
 import {
+  CALIBRATED_ODI_01_DELIVERY_PACK, CALIBRATED_ODI_01_DELIVERY_PACK_SHA256, CALIBRATED_ODI_01_MODEL_HASH,
+  CALIBRATED_ODI_01_RESEARCH_COMPONENTS_SHA256, CALIBRATED_ODI_01_SKILL_PACK, CALIBRATED_ODI_01_SKILL_PACK_SHA256,
+  type CalibratedContactId, type CalibratedRunId,
   CALIBRATED_T20_02_DELIVERY_PACK, CALIBRATED_T20_02_DELIVERY_PACK_SHA256, CALIBRATED_T20_02_MODEL_HASH,
   CALIBRATED_T20_02_PACK, CALIBRATED_T20_02_PACK_SHA256,
   CALIBRATED_T20_03_DELIVERY_PACK, CALIBRATED_T20_03_DELIVERY_PACK_SHA256, CALIBRATED_T20_03_MODEL_HASH,
@@ -30,14 +34,42 @@ import { canonicalStateBytes, sha256Hex } from "./determinism.js";
  * and tactics V1 shared unchanged, with delivery V4 (delivery V2 plus the top-level slog's catch risk by phase). Gameplay
  * true: it met the three goals of that record, and it is the model for new T20 games (GAMEPLAY_T20_MODEL_ID below).
  */
-/** The delivery-outcome pack shape: V2's fields, plus V3's optional phase terms (calibrated-t20-02 only). */
-export type CalibratedDeliveryPack = typeof CALIBRATED_T20_DELIVERY_PACK & Partial<Pick<typeof CALIBRATED_T20_02_DELIVERY_PACK,
-  "catchOpportunityPhaseBp" | "dismissalPhaseBp">> & Partial<Pick<typeof CALIBRATED_T20_03_DELIVERY_PACK, "catchOpportunityTopAggressionPhaseBp">>;
+/** A generator phase that carries phase-keyed terms: the T20 phases, and the one-day phases for a one-day model. */
+export type CalibratedPhaseKey = "T20_EARLY" | "T20_MIDDLE" | "T20_LATE" | "ODI_EARLY" | "ODI_MIDDLE" | "ODI_LATE";
+type ByPhase<T> = Readonly<Partial<Record<CalibratedPhaseKey, T>>>;
+/**
+ * The delivery-outcome pack shape: V2's fields with its contact intercepts keyed by phase, plus V3's and V4's optional
+ * phase terms (calibrated-t20-02 and -03), and the three one-day terms of calibrated-odi-01 (`runsPhaseBp`,
+ * `legalityBp`, `missRunsBp`), which only a model registered with format ODI carries and the generator reads.
+ */
+export type CalibratedDeliveryPack = Omit<typeof CALIBRATED_T20_DELIVERY_PACK, "manifest" | "contact"> & {
+  readonly manifest: Readonly<{ modelId: string; packVersion: string }>;
+  readonly contact: Readonly<{ intercept: ByPhase<Readonly<Record<CalibratedContactId, number>>>; aggression: Readonly<Record<CalibratedContactId, number>> }>;
+  readonly catchOpportunityPhaseBp?: ByPhase<Readonly<{ AERIAL: number; EDGE: number }>>;
+  readonly dismissalPhaseBp?: ByPhase<Readonly<{ BOWLED: number; LBW: number }>>;
+  readonly catchOpportunityTopAggressionPhaseBp?: ByPhase<number>;
+  readonly runsPhaseBp?: ByPhase<Readonly<Partial<Record<"GROUND" | "AERIAL" | "EDGE", Readonly<Partial<Record<CalibratedRunId, number>>>>>>>;
+  readonly legalityBp?: Readonly<{ WIDE: number; NO_BALL: number }>;
+  readonly missRunsBp?: Readonly<{ MISS: number; PAD: number }>;
+};
+/** The skill component shape (calibrated-t20-01's skill V5, calibrated-t20-02's V6, calibrated-odi-01's one-day V1). */
+export type CalibratedSkillPack = Omit<typeof CALIBRATED_T20_PACK, "manifest"> & { readonly manifest: Readonly<{ modelId: string; packVersion: string }> };
 export type RegisteredModel = Readonly<{
   modelId: ProbabilityModelId;
   modelHash: string;
+  /**
+   * The format the model is for: null for synthetic-alpha-01 (every format), T20 for the calibrated T20 models, ODI for
+   * calibrated-odi-01. The generator reads one-day phase keys and the one-day terms only for a model with format ODI.
+   */
+  format: "T20" | "ODI" | null;
+  /**
+   * Approved for new T20 games (the historic flag; owner decision of 29 November 2026). Every T20 gameplay check reads
+   * it, so a one-day model always has it false and can never be chosen for a T20 match.
+   */
   gameplay: boolean;
-  skillPack: typeof CALIBRATED_T20_PACK | null;
+  /** Approved for new one-day games (owner decisions of 1 and 3 December 2026; ADR 045). Only calibrated-odi-01. */
+  oneDayGameplay: boolean;
+  skillPack: CalibratedSkillPack | null;
   deliveryPack: CalibratedDeliveryPack | null;
   tacticsPack: typeof CALIBRATED_T20_TACTICS_PACK | null;
 }>;
@@ -85,14 +117,40 @@ if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_T20_03_DELIVE
   tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256 })) !== CALIBRATED_T20_03_MODEL_HASH)
   throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-03 model hash does not cover its pinned components");
 
+// Stage D (ADR 045): calibrated-odi-01's chain (one-day skill V1, one-day delivery V1 built on it, the shared tactics V1),
+// and the link to the research record: the three components without their manifests are the research candidate s4b-3.
+if (sha256Hex(canonicalStateBytes(CALIBRATED_ODI_01_SKILL_PACK)) !== CALIBRATED_ODI_01_SKILL_PACK_SHA256 ||
+    CALIBRATED_ODI_01_SKILL_PACK.manifest.modelId !== CALIBRATED_ODI_01_MODEL_ID ||
+    CALIBRATED_ODI_01_SKILL_PACK.manifest.base.probabilityPackSha256 !== MODEL_PACK_SHA256 ||
+    CALIBRATED_ODI_01_SKILL_PACK.manifest.base.stagePackSha256 !== DELIVERY_STAGE_PACK_SHA256)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-odi-01 skill pack bytes or base do not match the pinned hash");
+if (sha256Hex(canonicalStateBytes(CALIBRATED_ODI_01_DELIVERY_PACK)) !== CALIBRATED_ODI_01_DELIVERY_PACK_SHA256 ||
+    CALIBRATED_ODI_01_DELIVERY_PACK.manifest.modelId !== CALIBRATED_ODI_01_MODEL_ID ||
+    CALIBRATED_ODI_01_DELIVERY_PACK.manifest.base.probabilityPackSha256 !== MODEL_PACK_SHA256 ||
+    CALIBRATED_ODI_01_DELIVERY_PACK.manifest.base.stagePackSha256 !== DELIVERY_STAGE_PACK_SHA256 ||
+    CALIBRATED_ODI_01_DELIVERY_PACK.manifest.base.skillPackSha256 !== CALIBRATED_ODI_01_SKILL_PACK_SHA256)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-odi-01 delivery pack is not the pinned pack built on the pinned packs");
+if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_ODI_01_DELIVERY_PACK_SHA256, skillPackSha256: CALIBRATED_ODI_01_SKILL_PACK_SHA256,
+  tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256 })) !== CALIBRATED_ODI_01_MODEL_HASH)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-odi-01 model hash does not cover its pinned components");
+{
+  const values = (pack: object) => Object.fromEntries(Object.entries(pack).filter(([key]) => key !== "manifest"));
+  if (sha256Hex(canonicalStateBytes({ skill: values(CALIBRATED_ODI_01_SKILL_PACK), delivery: values(CALIBRATED_ODI_01_DELIVERY_PACK),
+    tactics: values(CALIBRATED_T20_TACTICS_PACK) })) !== CALIBRATED_ODI_01_RESEARCH_COMPONENTS_SHA256)
+    throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-odi-01 components are not the research candidate s4b-3");
+}
+
 export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel>> = Object.freeze({
-  [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, gameplay: true, skillPack: null, deliveryPack: null, tacticsPack: null }),
-  [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, gameplay: true,
+  [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, format: null, gameplay: true, oneDayGameplay: false,
+    skillPack: null, deliveryPack: null, tacticsPack: null }),
+  [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
     skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
-  [CALIBRATED_T20_02_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_02_MODEL_ID, modelHash: CALIBRATED_T20_02_MODEL_HASH, gameplay: false,
+  [CALIBRATED_T20_02_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_02_MODEL_ID, modelHash: CALIBRATED_T20_02_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
     skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
-  [CALIBRATED_T20_03_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_03_MODEL_ID, modelHash: CALIBRATED_T20_03_MODEL_HASH, gameplay: true,
+  [CALIBRATED_T20_03_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_03_MODEL_ID, modelHash: CALIBRATED_T20_03_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
     skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
+  [CALIBRATED_ODI_01_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_ODI_01_MODEL_ID, modelHash: CALIBRATED_ODI_01_MODEL_HASH, format: "ODI", gameplay: false, oneDayGameplay: true,
+    skillPack: CALIBRATED_ODI_01_SKILL_PACK, deliveryPack: CALIBRATED_ODI_01_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
 });
 
 /**
@@ -107,6 +165,17 @@ export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel
  */
 export const GAMEPLAY_T20_MODEL_ID = CALIBRATED_T20_03_MODEL_ID;
 export const GAMEPLAY_T20_MODEL_HASH = CALIBRATED_T20_03_MODEL_HASH;
+
+/**
+ * The model that new one-day games use (owner decisions of 1 and 3 December 2026; ADR 045). A new one-day set-up request
+ * is `LC_ODI_SETUP_V2` and names this id and hash; V1 requests keep synthetic-alpha-01.
+ */
+export const GAMEPLAY_ODI_MODEL_ID = CALIBRATED_ODI_01_MODEL_ID;
+export const GAMEPLAY_ODI_MODEL_HASH = CALIBRATED_ODI_01_MODEL_HASH;
+/** True for a registered model approved for new one-day games (calibrated-odi-01). */
+export function isOneDayGameplayModel(model: RegisteredModel | null): model is RegisteredModel {
+  return model !== null && model.format === "ODI" && model.oneDayGameplay && model.modelId !== PROBABILITY_MODEL_ID;
+}
 
 /** The registered model for an id and hash pair, or null when the pair is not registered. */
 export function registeredModel(modelId: unknown, modelHash: unknown): RegisteredModel | null {
