@@ -1,0 +1,24 @@
+{
+ "id": "c2",
+ "refit": {
+  "RING.0": 19300,
+  "DEEP.0": -16000,
+  "AGG.0": -6700,
+  "DEEP.4": -36500,
+  "AGG.4": 7500,
+  "DEEP.6": -16900,
+  "RING.4": -5700,
+  "TP": 2000
+ },
+ "from": "c1",
+ "notes": {
+  "RING.0": "39.792 against 42.387; slope 0.000800 (default (secant against c0 was -0.000418)); step 3200",
+  "DEEP.0": "29.766 against 27.472; slope 0.000500 (default (secant against c0 was 0.000031)); step -4000",
+  "AGG.0": "20.582 against 18.848; slope 0.001410 (secant against c0); step -1200",
+  "DEEP.4": "8.881 against 8.249; slope 0.000241 (secant against c0); step -2600",
+  "AGG.4": "8.017 against 11.128; slope 0.001400 (default (secant against c0 was 0.000348)); step 2000",
+  "DEEP.6": "within 1% (4.372 against 4.395): unchanged",
+  "RING.4": "16.184 against 14.514; slope 0.000600 (default (secant against c0 was -0.001254)); step -2800",
+  "TP": "batter runs 1.4274, boundary 1.9710; error 0.05682; slope 0.00003977 (secant against c0); step -1400"
+ }
+}
