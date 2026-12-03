@@ -1,0 +1,341 @@
+{
+ "version": "LC_STAGE_C_C6_OBJECTIVE_V1",
+ "researchOnly": true,
+ "label": "c4",
+ "gameFiles": [
+  "/home/user/lcx-data/t2004r2/fit/c4-r20-balls.json",
+  "/home/user/lcx-data/t2004r2/fit/c4-r24-balls.json"
+ ],
+ "model": [
+  "t2004-f02-k0-s0-r[RING.0=20400,DEEP.0=-24000,AGG.0=-7200,DEEP.4=-33400,AGG.4=8400,DEEP.6=-18400,RING.4=-5700]"
+ ],
+ "captain": [
+  "LC_T20_TACTICAL_CAPTAIN_V6"
+ ],
+ "repeats": [
+  [
+   20,
+   4
+  ],
+  [
+   24,
+   4
+  ]
+ ],
+ "attribution": "Contains information from Cricsheet (https://cricsheet.org/), ODC-By 1.0 (https://cricsheet.org/licensing/). Derived aggregates only. Calibration split only; the holdout is not read.",
+ "game": {
+  "powerplay": {
+   "legalBalls": 28800,
+   "runsPerOver": 7.554375,
+   "wicketsPer100": 5.25,
+   "dotPercent": 42.11805555555556,
+   "fourPercent": 14.53125,
+   "sixPercent": 4.322916666666667,
+   "caughtPer100": 3.204861111111111,
+   "bowledPer100": 1.0763888888888888,
+   "lbwPer100": 0.3819444444444444,
+   "runOutPer100": 0.3159722222222222,
+   "stumpedPer100": 0.2569444444444444
+  },
+  "middle": {
+   "legalBalls": 43092,
+   "runsPerOver": 7.4522417153996106,
+   "wicketsPer100": 4.5135988118444255,
+   "dotPercent": 28.318481388656828,
+   "fourPercent": 8.054859370648844,
+   "sixPercent": 4.360438132367957,
+   "caughtPer100": 2.787060243200594,
+   "bowledPer100": 0.805253875429314,
+   "lbwPer100": 0.4826882019864476,
+   "runOutPer100": 0.37361923326835605,
+   "stumpedPer100": 0.0464123271140815
+  },
+  "death": {
+   "legalBalls": 22702,
+   "runsPerOver": 9.865562505506123,
+   "wicketsPer100": 9.664346753589992,
+   "dotPercent": 17.35970399083781,
+   "fourPercent": 11.68179015064752,
+   "sixPercent": 8.025724605761607,
+   "caughtPer100": 8.267994009338384,
+   "bowledPer100": 0.42287023169764776,
+   "lbwPer100": 0.06607347370275747,
+   "runOutPer100": 0.8281208704078936,
+   "stumpedPer100": 0.07047837194960796
+  },
+  "firstInningsRuns": 158.88875,
+  "firstInningsWickets": 7.06375,
+  "innings": 800
+ },
+ "ratios": {
+  "runs.batter": 1.257847073979042,
+  "runs.bowler": 0.7999950172188479,
+  "boundary.batter": 1.4834328194802182,
+  "boundary.bowler": 0.6708640337018386,
+  "nonDot.batter": 1.1651953942042266,
+  "nonDot.bowler": 0.8727724890426605,
+  "dismissal.batter": 0.7916790555200794,
+  "dismissal.bowler": 1.1842648601788868
+ },
+ "real": {
+  "fit": {
+   "powerplay": {
+    "legalBalls": 29936,
+    "runsPerOver": 7.675374131480492,
+    "wicketsPer100": 4.235702832709781,
+    "dotPercent": 42.38709246392303,
+    "fourPercent": 14.51429716729022,
+    "sixPercent": 3.614377338321753,
+    "caughtPer100": 2.765900587920898,
+    "bowledPer100": 0.8551576696953501,
+    "lbwPer100": 0.3741314804917157,
+    "runOutPer100": 0.1803848209513629,
+    "stumpedPer100": 0.056787814003206843
+   },
+   "middle": {
+    "legalBalls": 44114,
+    "runsPerOver": 7.659609194360067,
+    "wicketsPer100": 4.506505871152015,
+    "dotPercent": 27.472004352359797,
+    "fourPercent": 8.249081924105726,
+    "sixPercent": 4.395430022215169,
+    "caughtPer100": 2.892505780477853,
+    "bowledPer100": 0.7117921748197851,
+    "lbwPer100": 0.37629777394931313,
+    "runOutPer100": 0.31282586027111575,
+    "stumpedPer100": 0.20855057351407716
+   },
+   "death": {
+    "legalBalls": 23446,
+    "runsPerOver": 9.749552162415764,
+    "wicketsPer100": 8.922630725923398,
+    "dotPercent": 18.847564616565727,
+    "fourPercent": 11.127697688305041,
+    "sixPercent": 7.4042480593704685,
+    "caughtPer100": 5.600102362876397,
+    "bowledPer100": 1.735903778896187,
+    "lbwPer100": 0.3454747078392903,
+    "runOutPer100": 1.070545082316813,
+    "stumpedPer100": 0.14074895504563678
+   },
+   "firstInningsRuns": 158.93293413173652,
+   "firstInningsWickets": 6.404790419161676,
+   "innings": 835
+  },
+  "selection": {
+   "powerplay": {
+    "legalBalls": 5930,
+    "runsPerOver": 8.300843170320405,
+    "wicketsPer100": 4.78920741989882,
+    "dotPercent": 41.78752107925801,
+    "fourPercent": 15.210792580101181,
+    "sixPercent": 5.311973018549747,
+    "caughtPer100": 3.524451939291737,
+    "bowledPer100": 0.7419898819561551,
+    "lbwPer100": 0.37099494097807756,
+    "runOutPer100": 0.10118043844856661,
+    "stumpedPer100": 0.03372681281618887
+   },
+   "middle": {
+    "legalBalls": 8638,
+    "runsPerOver": 8.272053716137995,
+    "wicketsPer100": 5.116925214169947,
+    "dotPercent": 28.270432970595046,
+    "fourPercent": 8.636258393146562,
+    "sixPercent": 6.564019448946516,
+    "caughtPer100": 3.5887937022458902,
+    "bowledPer100": 0.8335262792313035,
+    "lbwPer100": 0.3473026163463765,
+    "runOutPer100": 0.17365130817318825,
+    "stumpedPer100": 0.17365130817318825
+   },
+   "death": {
+    "legalBalls": 4541,
+    "runsPerOver": 9.837040299493504,
+    "wicketsPer100": 9.138956177053512,
+    "dotPercent": 23.563091829993393,
+    "fourPercent": 11.275049548557586,
+    "sixPercent": 8.478308742567716,
+    "caughtPer100": 6.099977978418851,
+    "bowledPer100": 1.475445937018278,
+    "lbwPer100": 0.3083021360933715,
+    "runOutPer100": 1.0570358951772738,
+    "stumpedPer100": 0.17617264919621228
+   },
+   "firstInningsRuns": 166.0120481927711,
+   "firstInningsWickets": 6.873493975903615,
+   "innings": 166
+  }
+ },
+ "periods": {
+  "fit": {
+   "J": 303.09699505196164,
+   "terms": {
+    "ratio.runs.batter": 32.49525233969733,
+    "ratio.runs.bowler": 0.0,
+    "ratio.boundary.batter": 83.37356277699588,
+    "ratio.boundary.bowler": 0.0,
+    "ratio.nonDot.batter": 3.8310350846808072,
+    "ratio.nonDot.bowler": 0.39678447679052964,
+    "ratio.dismissal.batter": 0.0,
+    "ratio.dismissal.bowler": 0.0,
+    "powerplay.runsPerOver": 0.234252637104533,
+    "powerplay.wicketsPer100": 16.460779897167402,
+    "powerplay.dotPercent": 0.03216927025063524,
+    "powerplay.fourPercent": 0.00028739853688578996,
+    "powerplay.sixPercent": 0.5020279798114617,
+    "powerplay.caughtPer100": 3.082981454710811,
+    "powerplay.bowledPer100": 0.7830920375337532,
+    "powerplay.lbwPer100": 0.000976678491626218,
+    "middle.runsPerOver": 0.6880203412866472,
+    "middle.wicketsPer100": 0.0008049569226567957,
+    "middle.dotPercent": 0.3184548324347581,
+    "middle.fourPercent": 0.037722400271311386,
+    "middle.sixPercent": 0.0012244323550794586,
+    "middle.caughtPer100": 0.17790018130703605,
+    "middle.bowledPer100": 0.13976143169320362,
+    "middle.lbwPer100": 0.18110277084679494,
+    "death.runsPerOver": 0.21533439526308473,
+    "death.wicketsPer100": 8.802282651160201,
+    "death.dotPercent": 0.9838796629295393,
+    "death.fourPercent": 0.30701845682475226,
+    "death.sixPercent": 0.38623309771425635,
+    "death.caughtPer100": 113.88233339618644,
+    "death.bowledPer100": 27.58491353710046,
+    "death.lbwPer100": 1.2490407941922823,
+    "firstInningsRuns": 0.0001220148435819332,
+    "firstInningsWickets": 6.947643666857904
+   },
+   "ratioRanges": {
+    "runs.batter": [
+     1.3358048697508484,
+     1.4097477706620962
+    ],
+    "runs.bowler": [
+     0.7629678438670676,
+     0.8011653434417653
+    ],
+    "boundary.batter": [
+     1.6047384092726378,
+     1.7806476104640891
+    ],
+    "boundary.bowler": [
+     0.6061066273031681,
+     0.6749210921518775
+    ],
+    "nonDot.batter": [
+     1.2117127487332104,
+     1.2568786714749933
+    ],
+    "nonDot.bowler": [
+     0.8360322838297454,
+     0.8618461267786297
+    ],
+    "dismissal.batter": [
+     0.6252032128383659,
+     1.0
+    ],
+    "dismissal.bowler": [
+     1.0,
+     1.4654884940772652
+    ]
+   },
+   "ratioInside": {
+    "runs.batter": false,
+    "runs.bowler": true,
+    "boundary.batter": false,
+    "boundary.bowler": true,
+    "nonDot.batter": false,
+    "nonDot.bowler": false,
+    "dismissal.batter": true,
+    "dismissal.bowler": true
+   },
+   "ratioPasses": 4
+  },
+  "selection": {
+   "J": 235.5633511901276,
+   "terms": {
+    "ratio.runs.batter": 25.704349883016793,
+    "ratio.runs.bowler": 0.18749640816520333,
+    "ratio.boundary.batter": 38.53738374443966,
+    "ratio.boundary.bowler": 0.0,
+    "ratio.nonDot.batter": 0.43654493767171,
+    "ratio.nonDot.bowler": 1.5845807647730732,
+    "ratio.dismissal.batter": 0.0,
+    "ratio.dismissal.bowler": 0.0,
+    "powerplay.runsPerOver": 8.915435668823891,
+    "powerplay.wicketsPer100": 3.3972768300208394,
+    "powerplay.dotPercent": 0.04855690667612956,
+    "powerplay.fourPercent": 0.46177811817056996,
+    "powerplay.sixPercent": 0.9782324672002665,
+    "powerplay.caughtPer100": 1.6342127593148512,
+    "powerplay.bowledPer100": 1.7891631334015758,
+    "powerplay.lbwPer100": 0.0019182660185596786,
+    "middle.runsPerOver": 10.75346746487476,
+    "middle.wicketsPer100": 5.82404396388891,
+    "middle.dotPercent": 0.0010260668792176867,
+    "middle.fourPercent": 0.3380248233613027,
+    "middle.sixPercent": 4.855770618774094,
+    "middle.caughtPer100": 10.284424629643766,
+    "middle.bowledPer100": 0.012789261067883985,
+    "middle.lbwPer100": 0.2932681087856803,
+    "death.runsPerOver": 0.013016259773220582,
+    "death.wicketsPer100": 4.416564126613367,
+    "death.dotPercent": 17.10312030354816,
+    "death.fourPercent": 0.1654379173884824,
+    "death.sixPercent": 0.20483240088853116,
+    "death.caughtPer100": 75.2046961651854,
+    "death.bowledPer100": 17.72664984689955,
+    "death.lbwPer100": 0.9387955981367371,
+    "firstInningsRuns": 3.1713360714460035,
+    "firstInningsWickets": 0.5791576752794282
+   },
+   "ratioRanges": {
+    "runs.batter": [
+     1.3920820484469325,
+     1.5368260859501885
+    ],
+    "runs.bowler": [
+     0.7073653344412093,
+     0.7930968363266353
+    ],
+    "boundary.batter": [
+     1.6795331128515716,
+     1.977578179494779
+    ],
+    "boundary.bowler": [
+     0.5846458170666619,
+     0.721948913607982
+    ],
+    "nonDot.batter": [
+     1.1806948283700744,
+     1.2533354697202548
+    ],
+    "nonDot.bowler": [
+     0.8015146066114993,
+     0.8510738348490942
+    ],
+    "dismissal.batter": [
+     0.7885941167789414,
+     1.0
+    ],
+    "dismissal.bowler": [
+     1.0,
+     1.901637928913588
+    ]
+   },
+   "ratioInside": {
+    "runs.batter": false,
+    "runs.bowler": false,
+    "boundary.batter": false,
+    "boundary.bowler": true,
+    "nonDot.batter": false,
+    "nonDot.bowler": false,
+    "dismissal.batter": true,
+    "dismissal.bowler": true
+   },
+   "ratioPasses": 3
+  }
+ },
+ "eligibleSixHeld": false
+}
