@@ -47,6 +47,40 @@ The rule for this work is:
 - the export file format stays byte-identical unless the change needs a new version;
 - any new version must keep the old one readable.
 
+## Second answer, 3 December
+
+Later on 3 December the owner answered two more questions. The answer is quoted exactly:
+
+> 1 yes, 2, yes to all 5.
+
+### 6. Release `calibrated-odi-01` although its holdout failed
+
+**Decided: yes.** Pull request #239 releases `calibrated-odi-01` (the research candidate `s4b-3`) for new one-day exhibitions. Its single holdout read, made after the model was frozen, failed the ±5% band:
+
+| Arm | Train | Validation | Holdout |
+| --- | --- | --- | --- |
+| Tactical captain | 25 of 41 | 20 of 41 | 17 of 41 |
+| One-day autopilot V2 | 24 of 41 | 18 of 41 | 15 of 41 |
+
+Sections 3 above and 2 of the 1 December record did not say what happens when the holdout itself fails. The owner decided to release with these conditions:
+
+- the holdout result is published as a fail, in the pull request and in `docs/pavilion/stage-d/`;
+- every miss on train, validation and holdout is listed;
+- no acceptance criterion is marked passed;
+- the holdout has now been read for this model, so any recalibrated one-day model needs its own new holdout read at its release.
+
+### 7. The five `calibrated-t20-04` follow-ups: yes to all
+
+These come from section 12 of `docs/pavilion/stage-c/C6_CALIBRATED_T20_04.md` (pull request #237). The owner accepted each as it was put to them:
+
+1. **Refit under the corrected field.** Refit the `-03` coverage and run-value terms under field contract 02, with a written plan made before fitting (train for fitting, validation for selection), before any other term is judged on realism.
+2. **Predictability over the spell.** The predictability cost counts the bowler's whole spell, not only the over, still within the 0.7-logit cap.
+3. **Off-stump line.** The off-stump line gets part of the bowled and lbw chance (inside edges, the ball that comes back), bounded at 0.7 logit, together with a larger edge term.
+4. **Leg stump stays off.** The leg-line directive stays off until per-batter field directives exist on contract 02.
+5. **No slower ball in `-04`.** Slower balls are left out, so `LC_T20_MATCH_V2` and `LC_T20_EVENT_CHAIN_V2` are not needed.
+
+The holdout rule is unchanged: `-04`'s holdout is read once, at its release.
+
 ## Still with the owner
 
 These are unchanged and cannot be done by an agent:
