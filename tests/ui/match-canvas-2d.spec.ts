@@ -35,8 +35,16 @@ async function nextDelivery(page: Page): Promise<string> {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   }
   await decision.getByRole("button", { name: "Next delivery", exact: true }).click();
-  await expect(surface).not.toHaveAttribute("data-anim-sequence", before, { timeout: 30_000 });
-  return (await surface.getAttribute("data-anim-sequence")) ?? "";
+  // Wait for a new, non-empty sequence. Before the first animation the attribute can be absent, and
+  // `not.toHaveAttribute(name, "")` is then true at once, which returned "" before the play had started.
+  let sequence = "";
+  await expect
+    .poll(async () => {
+      sequence = (await surface.getAttribute("data-anim-sequence")) ?? "";
+      return sequence !== "" && sequence !== before;
+    }, { timeout: 30_000 })
+    .toBe(true);
+  return sequence;
 }
 
 test("P1 2D match canvas appears, animates a delivery, never blocks input and honours reduced motion", async ({ page }) => {
