@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { canonicalJson, TOURNAMENT_RUN_SCHEMA_ID, TOURNAMENT_RUN_V2_SCHEMA_ID, tournamentRunGameplayModel, type AnyTournamentRun, type Competition, type TournamentFixture, type TournamentResult, type TournamentStage, type UserCompetition, type UserTour, UserTourSchema, TOURNAMENT_AUCTION_SCHEMA_ID, type TournamentAuctionRecord, type WorldPack, type StagedRosterPack } from "@lcxxvi/contracts";
+import { canonicalJson, ODI_TOURNAMENT_AUTOPILOT_POLICY_ID, TOURNAMENT_RUN_V2_SCHEMA_ID, TOURNAMENT_RUN_V3_SCHEMA_ID, tournamentRunGameplayModel, tournamentRunOdiAutopilot, type AnyTournamentRun, type Competition, type TournamentFixture, type TournamentResult, type TournamentStage, type UserCompetition, type UserTour, UserTourSchema, TOURNAMENT_AUCTION_SCHEMA_ID, type TournamentAuctionRecord, type WorldPack, type StagedRosterPack } from "@lcxxvi/contracts";
 import { TOURNAMENT_PACK, competitionById } from "@lcxxvi/data";
 import { viewTournament } from "@lcxxvi/projections";
 import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
-import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { isKnockoutStage, sessionOnTournamentModel, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
 import type { TournamentWorkerRequest, TournamentWorkerResponse } from "./simulate-next.js";
 import { matchEngineLabel } from "../match/model-label.js";
@@ -51,13 +51,14 @@ export type TournamentLaunch = {
   fixture: TournamentFixture;
   playerTeamId: string;
   roster?: { pack: StagedRosterPack; selections: ReturnType<typeof generatedSelections> };
-  /** Rollout step 5 (ADR 038): the run's gameplay model (a V2 run); absent for a synthetic-alpha-01 run. */
+  /** Rollout step 5 (ADR 038): the run's gameplay model (a V2 or, ADR 046, V3 run); absent for a synthetic-alpha-01 run. */
   model?: { modelId: string; modelHash: string };
 };
 
 /**
- * A new run (rollout step 5, ADR 038): a T20 run is V2 on the gameplay model, so every one of its matches, played or
- * simulated, is on it; a one-day run is V1 on synthetic-alpha-01 (there is no calibrated one-day model).
+ * A new run (rollout step 5, ADR 038): a T20 run is V2 on the T20 gameplay model, so every one of its matches, played or
+ * simulated, is on it. A one-day run (ADR 046) is V3 on the one-day gameplay model, and its computer-run matches use the
+ * one-day autopilot V2. A run already stored keeps its version, model and autopilot.
  */
 async function newRun(competition: Competition): Promise<AnyTournamentRun> {
   const base = {
@@ -69,7 +70,7 @@ async function newRun(competition: Competition): Promise<AnyTournamentRun> {
   };
   return competition.format === "T20"
     ? { schemaId: TOURNAMENT_RUN_V2_SCHEMA_ID, ...base, modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH }
-    : { schemaId: TOURNAMENT_RUN_SCHEMA_ID, ...base };
+    : { schemaId: TOURNAMENT_RUN_V3_SCHEMA_ID, ...base, modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH, odiAutopilotPolicyId: ODI_TOURNAMENT_AUTOPILOT_POLICY_ID };
 }
 
 /** The player's team in a run: a per-browser preference, not part of the stored run. */
@@ -95,7 +96,8 @@ function simulateInWorker(worker: Worker, run: AnyTournamentRun, competition: Co
     };
     worker.addEventListener("message", onMessage);
     const model = tournamentRunGameplayModel(run);
-    const request: TournamentWorkerRequest = { id, competition, ...(tour ? { tour } : {}), ...(squads ? { squads } : {}), runId: run.runId, runSeed: run.seed, results: run.results, ...(model ? { model } : {}) };
+    const odiAutopilot = tournamentRunOdiAutopilot(run);
+    const request: TournamentWorkerRequest = { id, competition, ...(tour ? { tour } : {}), ...(squads ? { squads } : {}), runId: run.runId, runSeed: run.seed, results: run.results, ...(model ? { model } : {}), ...(odiAutopilot ? { odiAutopilot } : {}) };
     worker.postMessage(request);
   });
 }
@@ -535,8 +537,9 @@ export function TournamentsApp() {
             career.
           </p>
           <p data-testid="tournament-engines">
-            A new T20 tournament, tour or auction plays every match on {matchEngineLabel(GAMEPLAY_T20_MODEL_ID)}; a one-day
-            tournament uses {matchEngineLabel("synthetic-alpha-01")}. A tournament already started keeps its engine.
+            A new T20 tournament, tour or auction plays every match on {matchEngineLabel(GAMEPLAY_T20_MODEL_ID)}; a new one-day
+            one plays every match on {matchEngineLabel(GAMEPLAY_ODI_MODEL_ID)}, its computer-run matches with the one-day
+            autopilot. A tournament already started keeps its engine.
           </p>
           <ol className="career-stories" aria-label="Tournaments">
             {[...TOURNAMENT_PACK.competitions, ...userCompetitions, ...tours.map(tourCompetition)].map((c) => {

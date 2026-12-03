@@ -1,8 +1,9 @@
 /**
  * Rollout step 5 (docs/decisions/ADR-038-GAMEPLAY-MODEL-TOURNAMENTS.md): a new T20 tournament, tour or auctioned
  * tournament records the gameplay model in its run (LC_TOURNAMENT_RUN_V2) and plays every match on it, simulated or
- * played by the player; a one-day run stays V1 on synthetic-alpha-01. tests/unit/rollout-tournaments-compat.test.ts
- * shows that existing runs are unchanged.
+ * played by the player. A one-day run never takes a T20 model (from ADR 046 it is LC_TOURNAMENT_RUN_V3 on the one-day
+ * model: tests/unit/rollout-odi-tournaments.test.ts). tests/unit/rollout-tournaments-compat.test.ts shows that existing
+ * runs are unchanged.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -125,7 +126,7 @@ describe("rollout step 5: the tournament run records its model", () => {
     const teams = boot.catalog!.teams;
     const refused = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "START", format: "T20", selections: [teams[0]!.suggested, teams[1]!.suggested], groundId: "ground-01", model: GAMEPLAY_T20_MODEL_ID });
     expect(refused.error).toBe("A tournament fixture names its model through its run only.");
-    // A one-day run with a model is refused by the simulator.
+    // A one-day run with a T20 model is refused by the simulator.
     const odiNext = viewTournament(FIXTURE_USER_ODI, []).next!;
     expect(() => simulateNextTournamentFixture(world, worldBytes, worldManifest, { competition: FIXTURE_USER_ODI, runId: "r", runSeed: "s", results: [], model: MODEL })).toThrow("TOURNAMENT_MODEL_UNSUPPORTED");
     expect(() => playTournamentFixture({ competition: FIXTURE_USER_ODI, fixture: odiNext, runId: "r", runSeed: "s", worldBytes, worldManifest, teamName: (id) => id, model: MODEL })).toThrow("TOURNAMENT_MODEL_UNSUPPORTED");

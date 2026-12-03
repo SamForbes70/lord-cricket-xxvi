@@ -188,7 +188,10 @@ it("accounts for all exported schema definitions", () => {
   // P1 item 3, stage 1 (ADR 043): 20 more for LC_DIRECTIVE_JOURNAL_V1, its captain and its directive sheet.
   // calibrated-odi-01 (ADR 045): ODIMatchSetupRequestV2Schema and AnyODIMatchSetupRequestSchema (LC_ODI_SETUP_V2),
   // and ODISuperOverRecordV2Schema (LC_ODI_SUPER_OVER_RECORD_V2).
-  expect(names).toHaveLength(452);
+  // One-day tournaments (ADR 046): TournamentRunV3Schema (LC_TOURNAMENT_RUN_V3) and RosterODIExecutionManifestV3Schema.
+  expect(names).toHaveLength(454);
+  expect(names).toContain("TournamentRunV3Schema");
+  expect(names).toContain("RosterODIExecutionManifestV3Schema");
   expect(names).toContain("DirectiveJournalSchema");
   expect(names).toContain("TournamentRunV2Schema");
   expect(names).toContain("AnyTournamentRunSchema");

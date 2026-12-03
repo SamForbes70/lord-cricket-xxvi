@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
+import { CALIBRATED_ODI_01_MODEL_ID } from "./probability.js";
 import { CareerGameplayModelIdSchema } from "./roster-import.js";
 
 /**
@@ -113,7 +114,7 @@ export const TournamentRunSchema = z.strictObject({
  * it, and every one of its matches, played by the player or simulated, is played on that model. V2 has V1's fields plus
  * `modelId` and `modelHash` (a registered gameplay model other than synthetic-alpha-01, checked against the registry by
  * the application). A V1 run carries no model and means synthetic-alpha-01, for ever; a run never changes version or
- * model. One-day runs stay V1 (there is no calibrated one-day model).
+ * model. One-day runs are V1 (synthetic-alpha-01) or, from ADR 046, V3.
  */
 export const TOURNAMENT_RUN_V2_SCHEMA_ID = "LC_TOURNAMENT_RUN_V2" as const;
 export const TournamentRunV2Schema = z.strictObject({
@@ -126,13 +127,39 @@ export const TournamentRunV2Schema = z.strictObject({
   modelId: CareerGameplayModelIdSchema,
   modelHash: HashSchema,
 });
+/**
+ * One-day tournament rollout (docs/decisions/ADR-046-GAMEPLAY-MODEL-ONE-DAY-TOURNAMENTS.md): a one-day run started on
+ * the one-day gameplay model records it and the autopilot that plays its computer-run matches. V3 has V1's fields plus
+ * `modelId` (calibrated-odi-01 only), `modelHash` and `odiAutopilotPolicyId` (`LC_ODI_FIXTURE_CAPTAIN_V2`). V2 cannot
+ * carry it: its `modelId` names T20 gameplay models only and it has no autopilot. V1 and V2 keep their meaning and are
+ * still read and written back unchanged; a run never changes version, model or autopilot.
+ */
+export const TOURNAMENT_RUN_V3_SCHEMA_ID = "LC_TOURNAMENT_RUN_V3" as const;
+/** The one-day autopilot a V3 run's computer-run matches use (packages/simulation/src/odi-autopilot-v2.ts). */
+export const ODI_TOURNAMENT_AUTOPILOT_POLICY_ID = "LC_ODI_FIXTURE_CAPTAIN_V2" as const;
+export const TournamentRunV3Schema = z.strictObject({
+  schemaId: z.literal(TOURNAMENT_RUN_V3_SCHEMA_ID),
+  runId: IDSchema,
+  competitionId: IDSchema,
+  competitionSha256: HashSchema,
+  seed: z.string().min(1).max(128),
+  results: z.array(TournamentResultSchema).max(64),
+  modelId: z.literal(CALIBRATED_ODI_01_MODEL_ID),
+  modelHash: HashSchema,
+  odiAutopilotPolicyId: z.literal(ODI_TOURNAMENT_AUTOPILOT_POLICY_ID),
+});
 /** Every stored run version. Code that reads stored runs uses this; `TournamentRunSchema` stays V1 only. */
-export const AnyTournamentRunSchema = z.discriminatedUnion("schemaId", [TournamentRunSchema, TournamentRunV2Schema]);
-/** The gameplay model a run records (V2), or null for a V1 run (synthetic-alpha-01). */
-export function tournamentRunGameplayModel(run: { schemaId: string }): { modelId: z.infer<typeof CareerGameplayModelIdSchema>; modelHash: string } | null {
-  if (run.schemaId !== TOURNAMENT_RUN_V2_SCHEMA_ID) return null;
-  const { modelId, modelHash } = run as z.infer<typeof TournamentRunV2Schema>;
+export const AnyTournamentRunSchema = z.discriminatedUnion("schemaId", [TournamentRunSchema, TournamentRunV2Schema, TournamentRunV3Schema]);
+export type TournamentRunGameplayModelId = z.infer<typeof CareerGameplayModelIdSchema> | typeof CALIBRATED_ODI_01_MODEL_ID;
+/** The gameplay model a run records (V2 or V3), or null for a V1 run (synthetic-alpha-01). */
+export function tournamentRunGameplayModel(run: { schemaId: string }): { modelId: TournamentRunGameplayModelId; modelHash: string } | null {
+  if (run.schemaId !== TOURNAMENT_RUN_V2_SCHEMA_ID && run.schemaId !== TOURNAMENT_RUN_V3_SCHEMA_ID) return null;
+  const { modelId, modelHash } = run as unknown as { modelId: TournamentRunGameplayModelId; modelHash: string };
   return { modelId, modelHash };
+}
+/** The one-day autopilot a run records (V3), or null (V1 and V2: the fixture autopilot V1, as before). */
+export function tournamentRunOdiAutopilot(run: { schemaId: string }): typeof ODI_TOURNAMENT_AUTOPILOT_POLICY_ID | null {
+  return run.schemaId === TOURNAMENT_RUN_V3_SCHEMA_ID ? (run as z.infer<typeof TournamentRunV3Schema>).odiAutopilotPolicyId : null;
 }
 
 /**
@@ -218,5 +245,6 @@ export type TournamentFixture = z.infer<typeof TournamentFixtureSchema>;
 export type TournamentResult = z.infer<typeof TournamentResultSchema>;
 export type TournamentRun = z.infer<typeof TournamentRunSchema>;
 export type TournamentRunV2 = z.infer<typeof TournamentRunV2Schema>;
+export type TournamentRunV3 = z.infer<typeof TournamentRunV3Schema>;
 /** A stored run of either version. */
 export type AnyTournamentRun = z.infer<typeof AnyTournamentRunSchema>;

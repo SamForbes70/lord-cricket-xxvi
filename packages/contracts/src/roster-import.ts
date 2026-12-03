@@ -54,6 +54,15 @@ export const CareerGameplayModelIdSchema = z.enum([CALIBRATED_T20_MODEL_ID, CALI
 export const RosterODIExecutionManifestSchema = ODIMatchExecutionManifestSchema.extend({
   engine: z.literal("LC_ODI_MATCH_ROSTER_V2"),
 });
+/**
+ * One-day tournament rollout (docs/decisions/ADR-046-GAMEPLAY-MODEL-ONE-DAY-TOURNAMENTS.md): a roster one-day match on
+ * the one-day gameplay model (calibrated-odi-01), the match of a new one-day tour or auctioned tournament. The V2
+ * manifest's fields; `modelHash` is that model's hash. Its set-up is `LC_ODI_ROSTER_SETUP_V3`, which names the model.
+ * V2 (synthetic-alpha-01) is unchanged.
+ */
+export const RosterODIExecutionManifestV3Schema = ODIMatchExecutionManifestSchema.extend({
+  engine: z.literal("LC_ODI_MATCH_ROSTER_V3"),
+});
 
 export const RosterRed5ExecutionManifestSchema = Red5MatchExecutionManifestSchema.extend({
   engine: z.literal("LC_RED5_MATCH_ROSTER_V2"),
