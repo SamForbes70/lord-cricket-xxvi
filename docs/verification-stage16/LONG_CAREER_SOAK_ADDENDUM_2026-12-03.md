@@ -58,7 +58,7 @@ Exit code 0, `{"status":"PASS","seasonsCompleted":20,"invariantBreakCount":0,"ab
 | 16 | 41.69 | 2015 / 301 | 3926 / 645 | 1509 / 549 | 3942 / 801 | `3b39fd8bed6f31818feb80d5967b46a4fefdb2f10ff3d1e19d12bef259c50a41` (identical) |
 | 20 | 52.07 | 2501 / 296 | 4882 / 657 | 1875 / 588 | 4912 / 858 | `84bf1632e4efa709e6b633384a0f44228b7ca43ab5bfd89b79bfb975a0818b7a` (identical) |
 
-Every export has the same SHA-256 on both builds. On `main` the import's heap grows about 115 MiB and its RSS about 230 MiB per season of career, and at season 20 its RSS is 4.9 GB; on the branch the import stays between 201 and 301 MiB of heap and 404 and 657 MiB RSS from season 1 to 20. The branch export's heap still grows slowly (214 to 588 MiB): it holds the stored rows (66 MB at season 20, bounded by the ceiling), the world state, and the finished file, and here fake-indexeddb also keeps the imported profile on the JavaScript heap.
+Every export has the same SHA-256 on both builds. Both builds ran on the same Linux machine: the guarantee is byte identity on one platform, because Node's zlib compresses differently on Windows, with `main`'s writer as with this one (ADR 044). On `main` the import's heap grows about 115 MiB and its RSS about 230 MiB per season of career, and at season 20 its RSS is 4.9 GB; on the branch the import stays between 201 and 301 MiB of heap and 404 and 657 MiB RSS from season 1 to 20. The branch export's heap still grows slowly (214 to 588 MiB): it holds the stored rows (66 MB at season 20, bounded by the ceiling), the world state, and the finished file, and here fake-indexeddb also keeps the imported profile on the JavaScript heap.
 
 ## Per season, in the soak
 

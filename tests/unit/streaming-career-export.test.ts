@@ -39,6 +39,7 @@ import {
   createPersistentWorldPortableArchiveV7,
   createPersistentWorldPortableArchiveV8,
   gunzipBase64ToText,
+  gunzipBytes,
   gzipBytes,
   peekPortableArchiveVersion,
   PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED,
@@ -403,6 +404,22 @@ function rewriteManifestHash(bytes: Uint8Array, before: string, after: string): 
   return rewriteZipEntryText(bytes, "manifest.json", before, after);
 }
 
+/** Every stored entry of a zip, in file order. */
+function zipEntries(bytes: Uint8Array): Array<{ name: string; data: Uint8Array }> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const entries: Array<{ name: string; data: Uint8Array }> = [];
+  let offset = 0;
+  while (offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b50) {
+    const size = view.getUint32(offset + 22, true);
+    const nameLength = view.getUint16(offset + 26, true);
+    const extraLength = view.getUint16(offset + 28, true);
+    const start = offset + 30 + nameLength + extraLength;
+    entries.push({ name: new TextDecoder().decode(bytes.slice(offset + 30, offset + 30 + nameLength)), data: bytes.slice(start, start + size) });
+    offset = start + size;
+  }
+  return entries;
+}
+
 /** One stored entry's data. */
 function zipEntryData(bytes: Uint8Array, name: string): Uint8Array {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -466,7 +483,7 @@ describe("old career exports (rollout fixtures) on the streaming paths", () => {
   };
 
   it.each(["career-v5-season-start", "career-v5-mid-season", "career-v6-season-start", "career-v6-mid-season"])(
-    "%s: read the same by both readers, imported the same by both paths, and rewritten byte for byte",
+    "%s: read the same by both readers, imported the same by both paths, rewritten as main's writer writes it and with the fixture's content",
     async (name) => {
       const bytes = new Uint8Array(readFileSync(`${DIR}/${name}.lcxxvi`));
       const version = peekPortableArchiveVersion(bytes)! as PersistentWorldGzipArchiveVersion;
@@ -478,11 +495,31 @@ describe("old career exports (rollout fixtures) on the streaming paths", () => {
       expect(prepared.matchEventArchiveCount).toBe(main.matchEventArchives.length);
       expect((prepared.preparedMatchEventArchives?.archives ?? []).map((a) => a.fixtureId)).toEqual(main.matchEventArchives.map((a) => a.fixtureId));
 
-      // The fixture file was written by main's writer; the streaming writer reproduces it exactly from what it holds.
+      // On this platform the streaming writer gives exactly main's writer's bytes for what the file holds.
       const packs = main.seasonRosterPacks.length ? main.seasonRosterPacks : null;
       const rewritten = await createPersistentWorldPortableArchiveStreamed(version, main.state, main.summary, main.manifest.exportedAt, main.worldCopy, yieldAll(main.matchEventArchives), packs);
       expect(sha(rewritten)).toBe(sha(await pair.write(main.state, main.summary, main.manifest.exportedAt, main.worldCopy, main.matchEventArchives.length ? main.matchEventArchives : null, packs)));
-      expect(sha(rewritten)).toBe(sha(bytes));
+
+      // The fixture was written on Linux. Node's bundled zlib does not give the same deflate bytes on every platform
+      // (hosted Windows CI compresses these payloads differently, with main's writer as with this one), so the file
+      // itself is compared entry by entry: the same entries in the same order, the same manifest, and every payload
+      // decompressing to the same bytes. Where this platform's gzip reproduces the fixture's compressed bytes, the whole
+      // file must be identical too.
+      const fixtureEntries = zipEntries(bytes);
+      const rewrittenEntries = zipEntries(rewritten);
+      expect(rewrittenEntries.map((e) => e.name)).toEqual(fixtureEntries.map((e) => e.name));
+      let sameCompressor = true;
+      for (const [i, entry] of fixtureEntries.entries()) {
+        const other = rewrittenEntries[i]!.data;
+        if (!entry.name.endsWith(".gz")) {
+          expect(sha(other), entry.name).toBe(sha(entry.data));
+          continue;
+        }
+        const plain = await gunzipBytes(entry.data, 1 << 30);
+        expect(sha(await gunzipBytes(other, 1 << 30)), entry.name).toBe(sha(plain));
+        if (sha(await gzipBytes(plain)) !== sha(entry.data)) sameCompressor = false;
+      }
+      if (sameCompressor) expect(sha(rewritten)).toBe(sha(bytes));
 
       const results = [];
       for (const prepare of [false, true]) {
