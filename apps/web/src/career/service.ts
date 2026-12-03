@@ -156,11 +156,13 @@ import {
   createPersistentWorldPortableArchiveV6,
   createPersistentWorldPortableArchiveV7,
   createPersistentWorldPortableArchiveV8,
+  createPersistentWorldPortableArchiveStreamed,
   createSeasonPortableArchive,
   createT20SeasonArchive,
   describeSeasonPersistenceError,
   IndexedDbPersistentWorldRepository,
   IndexedDbSeasonRepository,
+  isPersistentWorldGzipArchiveVersion,
   peekPortableArchiveVersion,
   PERSISTENT_WORLD_RECORD_TYPE,
   readPersistentWorldPortableArchive,
@@ -171,6 +173,7 @@ import {
   readPersistentWorldPortableArchiveV6,
   readPersistentWorldPortableArchiveV7,
   readPersistentWorldPortableArchiveV8,
+  readPersistentWorldPortableArchivePrepared,
   readSeasonPortableArchive,
   sealPersistentCareerProjection,
   sealPersistentWorldStateV2,
@@ -181,7 +184,9 @@ import {
   type AnyCareerMatchEventArchive,
   type AnyPersistentWorldState,
   type PersistentWorldDurableCommit,
+  type PersistentWorldGzipArchiveVersion,
   type PersistentWorldLoadResult,
+  type PreparedCareerMatchEventArchives,
   type SeasonDurableCommit,
   type SeasonLoadResult,
   type SeasonPersistenceErrorDescription,
@@ -218,6 +223,24 @@ import {
   worldBytes,
 } from "./world-state.js";
 export * from "./world-state.js";
+
+/** The gzip export a world state version streams to (ADR 044); null for world states V1 and V2. */
+function streamedExportVersionFor(worldStateVersion: string): PersistentWorldGzipArchiveVersion | null {
+  switch (worldStateVersion) {
+    case PERSISTENT_WORLD_STATE_V7_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION;
+    case PERSISTENT_WORLD_STATE_V6_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION;
+    case PERSISTENT_WORLD_STATE_V5_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION;
+    case PERSISTENT_WORLD_STATE_V4_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION;
+    case PERSISTENT_WORLD_STATE_V3_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION;
+    default:
+      return null;
+  }
+}
 
 function immutableWorldCopy(raw: NewGameWorldCopy): NewGameWorldCopy {
   const copy = validateNewGameWorldCopy(raw, world);
@@ -354,6 +377,15 @@ export type CareerPersistentWorldRepository = {
     damagedFixtureIds: string[];
     totalBytes: number;
   }>;
+  /**
+   * The archives one at a time in export order, for a streaming export (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md):
+   * the same archives as `loadMatchEventArchives(saveId, worldState)`, without holding them all.
+   */
+  readonly openMatchEventArchiveStream?:
+    | ((saveId: string, worldState: AnyPersistentWorldState) => Promise<AsyncIterable<AnyCareerMatchEventArchive>>)
+    | undefined;
+  /** True when `commit` takes `preparedMatchEventArchives`, so an import can stream its archives (ADR 044). */
+  readonly acceptsPreparedMatchEventArchives?: boolean;
   /** One fixture's archive by key (docs/design/MATCH_ARCHIVE_STORAGE_V2.md). */
   loadMatchEventArchive?(
     saveId: string,
@@ -3069,13 +3101,37 @@ export class CareerApplicationService {
     this.setStatus("Saved");
   }
 
-  async exportCareer(): Promise<Uint8Array> {
+  /**
+   * The current career as a `.lcxxvi` file. `signal` stops a streaming export between archives (ADR 044); the export then
+   * rejects with the signal's reason and nothing is written or changed.
+   */
+  async exportCareer(signal?: AbortSignal): Promise<Uint8Array> {
     if (!this.state || !this.saveId) throw new Error("No career is loaded.");
     const saveId = this.saveId;
 
     if (this.persistentState && this.persistentRepository) {
       const loaded = await this.persistentRepository.load(saveId);
       if (!loaded) throw new Error("Career save not found.");
+      const streamedVersion = streamedExportVersionFor(loaded.state.worldStateVersion);
+      if (streamedVersion && this.persistentRepository.openMatchEventArchiveStream) {
+        // World states V3 to V7 export as V4 to V8. The archives stream one at a time into the file
+        // (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md): the same bytes as the in-memory writers below, without
+        // holding every archive of a long career at once.
+        const archiveStream = await this.persistentRepository.openMatchEventArchiveStream(saveId, loaded.state);
+        const rosterPacks = this.persistentRepository.loadLifecycleRosterPacks
+          ? [...(await this.persistentRepository.loadLifecycleRosterPacks(saveId)).values()]
+          : [];
+        return createPersistentWorldPortableArchiveStreamed(
+          streamedVersion,
+          loaded.state,
+          loaded.summary,
+          nowIso(),
+          loaded.worldCopy ?? null,
+          archiveStream,
+          rosterPacks.length > 0 ? rosterPacks : null,
+          signal ? { signal } : {},
+        );
+      }
       const eventArchives = this.persistentRepository.loadMatchEventArchives
         ? (await this.persistentRepository.loadMatchEventArchives(saveId, loaded.state)).archives
         : [];
@@ -3206,6 +3262,14 @@ export class CareerApplicationService {
       if (!this.persistentRepository) {
         throw new Error("Persistent world storage is unavailable.");
       }
+      if (isPersistentWorldGzipArchiveVersion(version) && this.persistentRepository.acceptsPreparedMatchEventArchives) {
+        // V4 to V8: the archives are streamed out of the file, validated one at a time and kept only in stored form
+        // (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md); the same checks as the in-memory readers below.
+        const prepared = await readPersistentWorldPortableArchivePrepared(bytes, version);
+        return this.commitImportedWorld(prepared, prepared.preparedMatchEventArchives
+          ? { preparedMatchEventArchives: prepared.preparedMatchEventArchives }
+          : {});
+      }
       const imported =
         version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
           ? await readPersistentWorldPortableArchiveV8(bytes)
@@ -3222,46 +3286,10 @@ export class CareerApplicationService {
           : version === PERSISTENT_WORLD_PORTABLE_V2_ARCHIVE_VERSION
             ? await readPersistentWorldPortableArchiveV2(bytes)
             : await readPersistentWorldPortableArchive(bytes);
-      const copy = imported.worldCopy ? immutableWorldCopy(imported.worldCopy) : null;
-      await this.releaseCurrentLease();
-      const saveId = `import-${crypto.randomUUID().replaceAll("-", "")}`;
-      if (!(await this.persistentRepository.acquireLease(saveId, this.ownerId, Date.now()))) {
-        throw new Error("Imported career slot is locked.");
-      }
-      const title = `${imported.summary.title} (Imported)`;
-      this.setStatus("Saving");
-      await this.persistentRepository.commit({
-        saveId,
-        kind: "IMPORTED",
-        title,
-        expectedRevision: null,
-        state: imported.state,
-        command: null,
-        ownerId: this.ownerId,
-        now: Date.now(),
-        updatedAt: nowIso(),
-        setActive: true,
-        worldCopy: copy,
-        ...(imported.matchEventArchives.length > 0
-          ? { matchEventArchives: imported.matchEventArchives }
-          : {}),
-        ...("seasonRosterPacks" in imported && imported.seasonRosterPacks.length > 0
-          ? { seasonRosterPacks: imported.seasonRosterPacks }
-          : {}),
-      });
-      if (imported.awardsLedger && this.persistentRepository.saveAwardsLedger) {
-        await this.persistentRepository.saveAwardsLedger(saveId, imported.awardsLedger);
-      }
-      this.persistentState = imported.state;
-      this.state = imported.state.currentSeason;
-      this.saveTitle = title;
-      this.worldCopy = copy;
-      this.saveId = saveId;
-      this.readOnly = false;
-      this.recovered = false;
-      this.resetArchiveAndAwardsCaches();
-      this.setStatus("Saved");
-      return imported.state.currentSeason;
+      return this.commitImportedWorld(
+        { ...imported, seasonRosterPacks: "seasonRosterPacks" in imported ? imported.seasonRosterPacks : [] },
+        imported.matchEventArchives.length > 0 ? { matchEventArchives: imported.matchEventArchives } : {},
+      );
     }
 
     const imported = await readSeasonPortableArchive(bytes);
@@ -3302,6 +3330,59 @@ export class CareerApplicationService {
     this.resetArchiveAndAwardsCaches();
     this.setStatus("Saved");
     return imported.state;
+  }
+
+  /** Commits a read world export as a new imported career and makes it the loaded one. */
+  private async commitImportedWorld(
+    imported: {
+      state: AnyPersistentWorldState;
+      summary: { title: string };
+      worldCopy: NewGameWorldCopy | null;
+      seasonRosterPacks: readonly StagedRosterPack[];
+      awardsLedger?: CareerAwardsLedger | null;
+    },
+    archives:
+      | { matchEventArchives: readonly AnyCareerMatchEventArchive[] }
+      | { preparedMatchEventArchives: PreparedCareerMatchEventArchives }
+      | Record<string, never>,
+  ): Promise<ActivePersistentSeasonState> {
+    const repository = this.persistentRepository!;
+    const copy = imported.worldCopy ? immutableWorldCopy(imported.worldCopy) : null;
+    await this.releaseCurrentLease();
+    const saveId = `import-${crypto.randomUUID().replaceAll("-", "")}`;
+    if (!(await repository.acquireLease(saveId, this.ownerId, Date.now()))) {
+      throw new Error("Imported career slot is locked.");
+    }
+    const title = `${imported.summary.title} (Imported)`;
+    this.setStatus("Saving");
+    await repository.commit({
+      saveId,
+      kind: "IMPORTED",
+      title,
+      expectedRevision: null,
+      state: imported.state,
+      command: null,
+      ownerId: this.ownerId,
+      now: Date.now(),
+      updatedAt: nowIso(),
+      setActive: true,
+      worldCopy: copy,
+      ...archives,
+      ...(imported.seasonRosterPacks.length > 0 ? { seasonRosterPacks: imported.seasonRosterPacks } : {}),
+    });
+    if (imported.awardsLedger && repository.saveAwardsLedger) {
+      await repository.saveAwardsLedger(saveId, imported.awardsLedger);
+    }
+    this.persistentState = imported.state;
+    this.state = imported.state.currentSeason;
+    this.saveTitle = title;
+    this.worldCopy = copy;
+    this.saveId = saveId;
+    this.readOnly = false;
+    this.recovered = false;
+    this.resetArchiveAndAwardsCaches();
+    this.setStatus("Saved");
+    return imported.state.currentSeason;
   }
 
   findCompletionByFixtureId(fixtureId: string): T20SeasonMatchCompletion | null {

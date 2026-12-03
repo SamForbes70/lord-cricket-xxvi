@@ -10,6 +10,8 @@
  * The CLI is scripts/soak-long-career.ts; a two-season run is in tests/unit/long-career-soak.test.ts.
  */
 import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   canonicalJson,
   PERSISTENT_WORLD_STATE_V7_VERSION,
@@ -44,6 +46,8 @@ export interface LongCareerSoakOptions {
   /** Season numbers whose replay check covers every fixture (the rest check a sample). */
   fullReplaySeasons?: readonly number[];
   onSeason?: (row: SoakSeasonRow) => void;
+  /** When set, each season's export file is written here as `season-NN.lcxxvi` (for measuring export and import apart). */
+  keepExportsDir?: string;
   /**
    * `fresh-import` (default): after every season, export, import into a fresh profile and reload there.
    * `same-profile`: no export; reload on the same profile, as a player who never exports would.
@@ -120,6 +124,13 @@ export interface SoakSeasonRow {
     distinctPlayersEver: number;
   };
   memory: { rssMiB: number; heapUsedMiB: number; heapTotalMiB: number; externalMiB: number; arrayBuffersMiB: number };
+  /**
+   * Memory while the export and the import ran: the baseline after a forced collection just before the step, and the
+   * highest heap used and RSS sampled every 20 ms during it (a long synchronous stretch can hide a short peak, so the
+   * peaks are lower bounds). null when the step did not run.
+   */
+  exportMemory: StepMemory | null;
+  importMemory: StepMemory | null;
   /** For `indexeddb`: rows and JSON bytes per object store of the profile the career is on, after the season. */
   storage: Record<string, { rows: number; jsonBytes: number }> | null;
   invariantBreaks: string[];
@@ -155,6 +166,55 @@ function ageOn(birthDate: string, onDate: string): number {
   const [by, bm, bd] = birthDate.split("-").map(Number) as [number, number, number];
   const [y, m, d] = onDate.split("-").map(Number) as [number, number, number];
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}
+
+export interface StepMemory {
+  baselineHeapUsedMiB: number;
+  baselineRssMiB: number;
+  peakHeapUsedMiB: number;
+  peakRssMiB: number;
+  peakExternalMiB: number;
+  samples: number;
+}
+
+/**
+ * Runs one step and samples memory every 20 ms while it runs. The baseline is taken after a forced collection when
+ * `--expose-gc` is on. Peaks are lower bounds: a synchronous stretch longer than the interval is sampled only at its ends.
+ */
+export async function measureStep<T>(step: () => Promise<T>): Promise<{ value: T; memory: StepMemory }> {
+  const gc = (globalThis as { gc?: () => void }).gc;
+  if (gc) gc();
+  const round = (n: number) => Math.round((n / MiB) * 10) / 10;
+  const base = process.memoryUsage();
+  let peakHeap = base.heapUsed;
+  let peakRss = base.rss;
+  let peakExternal = base.external;
+  let samples = 0;
+  const sample = () => {
+    const usage = process.memoryUsage();
+    samples += 1;
+    if (usage.heapUsed > peakHeap) peakHeap = usage.heapUsed;
+    if (usage.rss > peakRss) peakRss = usage.rss;
+    if (usage.external > peakExternal) peakExternal = usage.external;
+  };
+  const timer = setInterval(sample, 20);
+  try {
+    const value = await step();
+    sample();
+    return {
+      value,
+      memory: {
+        baselineHeapUsedMiB: round(base.heapUsed),
+        baselineRssMiB: round(base.rss),
+        peakHeapUsedMiB: round(peakHeap),
+        peakRssMiB: round(peakRss),
+        peakExternalMiB: round(peakExternal),
+        samples,
+      },
+    };
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 function memorySnapshot() {
@@ -540,29 +600,41 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         archiveStoredBytes += storedArchivePayloadBytes(await storedCareerMatchEventArchivePayload(archive));
       }
       if (sourceArchives !== seasonNumber * 56) breaks.push(`ARCHIVE_LIST_COUNT:${sourceArchives}/${seasonNumber * 56}`);
+      // Let go of the parsed archive list (the soak's own copy and the service's statistics cache) before the export,
+      // so the export and import figures below measure those steps and not the list the statistics screens hold.
+      sourceArchiveList = [];
+      (session.svc as unknown as { resetArchiveAndAwardsCaches(): void }).resetArchiveAndAwardsCaches();
 
       let bytes: Uint8Array | null = null;
       let exportError: string | null = null;
+      let exportMemory: StepMemory | null = null;
       t = performance.now();
       if ((options.profileMode ?? "fresh-import") === "fresh-import") {
         try {
-          bytes = await session.svc.exportCareer();
+          const measured = await measureStep(() => session.svc.exportCareer());
+          bytes = measured.value;
+          exportMemory = measured.memory;
         } catch (error) {
           exportError = error instanceof Error ? error.message : String(error);
           breaks.push(`EXPORT_FAILED:${exportError}`);
         }
       }
       const exportMs = performance.now() - t;
+      if (bytes && options.keepExportsDir) {
+        writeFileSync(join(options.keepExportsDir, `season-${String(seasonNumber).padStart(2, "0")}.lcxxvi`), bytes);
+      }
 
       let importMs = 0;
+      let importMemory: StepMemory | null = null;
       let importedStateMatches: boolean | null = null;
       let reloadSource: Session | null;
       let expectedSaveId: string;
       if (bytes) {
         // Import into a fresh profile, as on another machine.
         const imported = openSession(options, `gen${seasonNumber}`);
+        const importBytes = bytes;
         t = performance.now();
-        await imported.svc.importCareer(bytes);
+        importMemory = (await measureStep(() => imported.svc.importCareer(importBytes))).memory;
         importMs = performance.now() - t;
         const importedState = persistent(imported.svc);
         importedStateMatches = importedState.stateSha256 === source.stateSha256 && canonicalJson(importedState) === sourceCanonical;
@@ -664,6 +736,8 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
         competition,
         lifecycle,
         memory: memorySnapshot(),
+        exportMemory,
+        importMemory,
         storage: options.store === "indexeddb" ? await indexedDbStorage() : null,
         invariantBreaks: breaks,
         softTargetMisses,

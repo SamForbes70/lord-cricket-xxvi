@@ -86,7 +86,7 @@ import {
   type StagedRosterPack,
   type T20SeasonMatchCompletion,
 } from "@lcxxvi/contracts";
-import { DB_NAME, DB_VERSION } from "./index.js";
+import { DB_NAME, DB_VERSION, sha256Bytes } from "./index.js";
 import {
   CAREER_AWARDS_LEDGER_SCOPE,
   CAREER_MATCH_EVENTS_SCOPE,
@@ -230,6 +230,9 @@ type SourceSeasonGameRecord = {
 type CommandRecord = SeasonDurableCommand & { saveId: string };
 type LeaseRecord = { key: string; saveId: string; ownerId: string; expiresAt: number };
 type SettingRecord = { key: string; value: unknown };
+/** A stored archive row (either archive scope), as `streamStoredMatchEventArchiveRows` reads it. */
+export type StoredMatchEventArchiveRow = ProjectionRecord;
+
 type ProjectionRecord = {
   saveId: string;
   scope: string;
@@ -252,6 +255,12 @@ export type PersistentWorldDurableCommit = {
   setActive?: boolean;
   worldCopy?: NewGameWorldCopy | null;
   matchEventArchives?: readonly AnyCareerMatchEventArchive[];
+  /**
+   * An import's archives already validated against this state and held only in stored form
+   * (`readPersistentWorldPortableArchivePrepared`, docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md). Not with
+   * `matchEventArchives`.
+   */
+  preparedMatchEventArchives?: PreparedCareerMatchEventArchives;
   seasonRosterPacks?: readonly StagedRosterPack[];
   testAbortAfterWrites?: boolean;
   copySource?: {
@@ -1335,6 +1344,15 @@ export async function storedCareerMatchEventArchivePayload(archive: AnyCareerMat
   return payload;
 }
 
+/** `storedCareerMatchEventArchivePayload` when the caller already has the archive's canonical JSON. */
+async function storedPayloadForCanonical(archive: AnyCareerMatchEventArchive, canonical: string): Promise<string> {
+  const cached = STORED_ARCHIVE_PAYLOADS.get(archive);
+  if (cached !== undefined) return cached;
+  const payload = await gzipToBase64(canonical);
+  STORED_ARCHIVE_PAYLOADS.set(archive, payload);
+  return payload;
+}
+
 export async function validatePersistentWorldMatchEventArchiveSet(
   archivesRaw: readonly unknown[],
   worldStateRaw: unknown,
@@ -1384,6 +1402,215 @@ export async function validatePersistentWorldMatchEventArchiveSet(
       a.fixtureId.localeCompare(b.fixtureId),
   );
   return { archives, totalBytes, storedBytes };
+}
+
+/**
+ * Export order of a world's match archives: season, fixture ordinal, fixture id (the order
+ * `validatePersistentWorldMatchEventArchiveSet` and `loadMatchEventArchives` sort into).
+ */
+export function compareMatchEventArchiveExportOrder(
+  a: { readonly seasonId: string; readonly fixtureOrdinal: number; readonly fixtureId: string },
+  b: { readonly seasonId: string; readonly fixtureOrdinal: number; readonly fixtureId: string },
+): number {
+  return a.seasonId.localeCompare(b.seasonId) || a.fixtureOrdinal - b.fixtureOrdinal || a.fixtureId.localeCompare(b.fixtureId);
+}
+
+/**
+ * One archive of a world's set, checked as `validatePersistentWorldMatchEventArchiveSet` checks each member, with its
+ * canonical line and the payload this build stores for it.
+ */
+export type CheckedPersistentWorldMatchEventArchive = {
+  archive: AnyCareerMatchEventArchive;
+  /** UTF-8 of the archive's canonical JSON (one NDJSON line without its newline). */
+  canonicalBytes: Uint8Array;
+  /** The compressed payload commit stores (base64 of gzip of the canonical JSON). */
+  storedPayload: string;
+};
+
+export type PersistentWorldMatchEventArchiveValidator = {
+  /** Checks one archive; throws the same codes the set validator throws. */
+  add(raw: unknown): Promise<CheckedPersistentWorldMatchEventArchive>;
+  readonly count: number;
+  /** Raw canonical JSON bytes so far (reported, not limited as a total). */
+  readonly totalBytes: number;
+  /** Stored bytes so far; limited by MAX_PERSISTENT_WORLD_EVENT_ARCHIVES_TOTAL_BYTES after every archive. */
+  readonly storedBytes: number;
+};
+
+/**
+ * The checks of `validatePersistentWorldMatchEventArchiveSet`, one archive at a time
+ * (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md), so export and import never hold the whole set: the archive's own
+ * validation against its fixture's completion, an unknown fixture, the world's model, a duplicate fixture, and the
+ * stored-byte ceiling of ADR 042 on the running total. `worldState` must already be validated. The set validator also
+ * sorts; a streaming caller keeps the order itself.
+ */
+export function createPersistentWorldMatchEventArchiveValidator(
+  worldState: AnyPersistentWorldState,
+): PersistentWorldMatchEventArchiveValidator {
+  const completionByFixture = collectPersistentWorldCompletions(worldState);
+  const seenFixtures = new Set<string>();
+  const utf8 = new TextEncoder();
+  let count = 0;
+  let totalBytes = 0;
+  let storedBytes = 0;
+  return {
+    async add(raw) {
+      const candidateFixtureId =
+        typeof raw === "object" && raw !== null && typeof (raw as { fixtureId?: unknown }).fixtureId === "string"
+          ? (raw as { fixtureId: string }).fixtureId
+          : undefined;
+      const parsed = await validateAnyCareerMatchEventArchive(
+        raw,
+        candidateFixtureId ? completionByFixture.get(candidateFixtureId) : undefined,
+      );
+      assertPersistent(Boolean(completionByFixture.get(parsed.fixtureId)), `MATCH_EVENT_ARCHIVE_UNKNOWN_FIXTURE:${parsed.fixtureId}`);
+      assertArchiveModelMatchesWorld(parsed, worldState);
+      assertPersistent(!seenFixtures.has(parsed.fixtureId), `MATCH_EVENT_ARCHIVE_DUPLICATE_FIXTURE:${parsed.fixtureId}`);
+      seenFixtures.add(parsed.fixtureId);
+      const canonical = canonicalJson(parsed);
+      const canonicalBytes = utf8.encode(canonical);
+      totalBytes +=
+        parsed.archiveVersion === "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V1" ? parsed.byteLength : canonicalBytes.byteLength;
+      const storedPayload = await storedPayloadForCanonical(parsed, canonical);
+      storedBytes += storedArchivePayloadBytes(storedPayload);
+      assertPersistentWorldArchiveStoredTotal(storedBytes);
+      count += 1;
+      return { archive: parsed, canonicalBytes, storedPayload };
+    },
+    get count() {
+      return count;
+    },
+    get totalBytes() {
+      return totalBytes;
+    },
+    get storedBytes() {
+      return storedBytes;
+    },
+  };
+}
+
+/** One imported archive reduced to what commit writes: its stored payload, row hash and sort key. */
+export type PreparedCareerMatchEventArchive = {
+  readonly fixtureId: string;
+  readonly seasonId: string;
+  readonly fixtureOrdinal: number;
+  /** base64 of gzip of the canonical JSON, the CAREER_MATCH_EVENTS_GZIP_V1 payload. */
+  readonly storedPayload: string;
+  /** SHA-256 of the canonical JSON, the row's sha256. */
+  readonly sha256: string;
+  /** The lifecycle roster pack the archive names, if any. */
+  readonly rosterPackSha256: string | null;
+};
+
+const PREPARED_ARCHIVE_SETS = new WeakSet<object>();
+
+/**
+ * An import's match archives, validated against one world state and kept only in their stored (compressed) form, so an
+ * import holds at most the stored bytes the ceiling allows instead of every parsed archive
+ * (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md). Only this package creates one; commit refuses any other object and
+ * any state other than the one it was validated against.
+ */
+export type PreparedCareerMatchEventArchives = {
+  readonly stateSha256: string;
+  readonly archives: readonly PreparedCareerMatchEventArchive[];
+  readonly totalBytes: number;
+  readonly storedBytes: number;
+};
+
+export function isPreparedCareerMatchEventArchives(value: unknown): value is PreparedCareerMatchEventArchives {
+  return typeof value === "object" && value !== null && PREPARED_ARCHIVE_SETS.has(value);
+}
+
+export type PreparedCareerMatchEventArchiveCollector = {
+  /** Validates one raw archive (as the set validator would) and keeps only its stored form. */
+  add(raw: unknown): Promise<PreparedCareerMatchEventArchive>;
+  /** The prepared set, in export order. */
+  finish(): PreparedCareerMatchEventArchives;
+};
+
+export function createPreparedCareerMatchEventArchiveCollector(
+  worldState: AnyPersistentWorldState,
+): PreparedCareerMatchEventArchiveCollector {
+  const validator = createPersistentWorldMatchEventArchiveValidator(worldState);
+  const prepared: PreparedCareerMatchEventArchive[] = [];
+  return {
+    async add(raw) {
+      const checked = await validator.add(raw);
+      const { archive } = checked;
+      const item: PreparedCareerMatchEventArchive = Object.freeze({
+        fixtureId: archive.fixtureId,
+        seasonId: archive.seasonId,
+        fixtureOrdinal: archive.fixtureOrdinal,
+        storedPayload: checked.storedPayload,
+        sha256: await sha256Bytes(checked.canonicalBytes),
+        rosterPackSha256: "rosterPackSha256" in archive ? archive.rosterPackSha256 : null,
+      });
+      prepared.push(item);
+      return item;
+    },
+    finish() {
+      const set: PreparedCareerMatchEventArchives = Object.freeze({
+        stateSha256: worldState.stateSha256,
+        archives: Object.freeze([...prepared].sort(compareMatchEventArchiveExportOrder)),
+        totalBytes: validator.totalBytes,
+        storedBytes: validator.storedBytes,
+      });
+      PREPARED_ARCHIVE_SETS.add(set);
+      return set;
+    },
+  };
+}
+
+/**
+ * A world's stored archive rows as validated archives, one at a time and in export order, with damaged rows skipped,
+ * exactly as `loadMatchEventArchives(saveId, worldState)` would return them but without holding every parsed archive
+ * (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md). The caller reads the rows (stored payloads, bounded by the
+ * ceiling) first; each is released once its archive has been handed on.
+ *
+ * Every archive the load accepts is bound to its fixture's completion (season, ordinal and fixture id equal), so the
+ * export order is known from the completions before anything is decompressed. Rows with the same key keep their read
+ * order, so the first good one wins a duplicate, as in the load.
+ */
+export async function* streamStoredMatchEventArchiveRows(
+  rows: readonly StoredMatchEventArchiveRow[],
+  worldState: AnyPersistentWorldState,
+  onDamaged?: (fixtureId: string) => void,
+): AsyncGenerator<AnyCareerMatchEventArchive> {
+  const completionByFixture = collectPersistentWorldCompletions(worldState);
+  const pending: Array<StoredMatchEventArchiveRow | undefined> = [...rows];
+  // Drop the generator's own reference to the caller's list, so each row can be collected once it is handed on.
+  rows = [];
+  const order: Array<{ index: number; seasonId: string; fixtureOrdinal: number; fixtureId: string }> = [];
+  for (let index = 0; index < pending.length; index += 1) {
+    const row = pending[index]!;
+    const completion = completionByFixture.get(row.key);
+    if (!completion) {
+      // The load reports such a row as damaged (UNKNOWN_FIXTURE) and leaves it out.
+      onDamaged?.(row.key);
+      pending[index] = undefined;
+      continue;
+    }
+    order.push({ index, seasonId: completion.seasonId, fixtureOrdinal: completion.fixtureOrdinal, fixtureId: row.key });
+  }
+  order.sort((a, b) => compareMatchEventArchiveExportOrder(a, b) || a.index - b.index);
+  const seenFixtures = new Set<string>();
+  for (const { index } of order) {
+    const row = pending[index]!;
+    pending[index] = undefined;
+    let parsed: AnyCareerMatchEventArchive;
+    try {
+      const text = await archiveRowText(row);
+      if ((await seasonSha256Text(text)) !== row.sha256) throw new Error("ROW_HASH_MISMATCH");
+      parsed = await validateAnyCareerMatchEventArchive(JSON.parse(text), completionByFixture.get(row.key));
+      if (seenFixtures.has(parsed.fixtureId)) throw new Error(`DUPLICATE_FIXTURE:${parsed.fixtureId}`);
+      assertArchiveModelMatchesWorld(parsed, worldState);
+    } catch {
+      onDamaged?.(row.key);
+      continue;
+    }
+    seenFixtures.add(parsed.fixtureId);
+    yield parsed;
+  }
 }
 
 function persistentSummaryFor(input: PersistentWorldDurableCommit): PersistentWorldSaveSummary {
@@ -1497,6 +1724,8 @@ function seasonRecordRowsFor(tx: IDBTransaction, saveId: string, schemaVersion: 
 }
 
 export class IndexedDbPersistentWorldRepository {
+  /** `commit` takes `preparedMatchEventArchives` (ADR 044). */
+  readonly acceptsPreparedMatchEventArchives = true;
   private dbPromise: Promise<IDBDatabase> | null = null;
   /** saveId + seasonId to the sha256 of the completed-season row this instance last committed. */
   private readonly writtenCompletedRecords = new Map<string, string>();
@@ -1710,13 +1939,27 @@ export class IndexedDbPersistentWorldRepository {
 
     const preparedArchives: Array<{
       fixtureId: string;
-      payload: string;
       /** Compressed form written to CAREER_MATCH_EVENTS_GZIP_V1; prepared before the transaction opens. */
       storedPayload: string;
       sha256: string;
-      bytes: number;
     }> = [];
-    if (input.matchEventArchives?.length) {
+    if (input.preparedMatchEventArchives) {
+      // An import validated these against this exact state and kept only their stored form (ADR 044).
+      const prepared = input.preparedMatchEventArchives;
+      assertPersistent(!input.matchEventArchives?.length, "MATCH_EVENT_ARCHIVES_SUPPLIED_TWICE");
+      assertPersistent(
+        isPreparedCareerMatchEventArchives(prepared) && prepared.stateSha256 === state.stateSha256,
+        "PREPARED_MATCH_EVENT_ARCHIVES_STATE_MISMATCH",
+      );
+      const completionByFixture = collectPersistentWorldCompletions(state);
+      const seenFixtures = new Set<string>();
+      for (const item of prepared.archives) {
+        assertPersistent(completionByFixture.has(item.fixtureId), `MATCH_EVENT_ARCHIVE_UNKNOWN_FIXTURE:${item.fixtureId}`);
+        assertPersistent(!seenFixtures.has(item.fixtureId), `MATCH_EVENT_ARCHIVE_DUPLICATE_FIXTURE:${item.fixtureId}`);
+        seenFixtures.add(item.fixtureId);
+        preparedArchives.push({ fixtureId: item.fixtureId, storedPayload: item.storedPayload, sha256: item.sha256 });
+      }
+    } else if (input.matchEventArchives?.length) {
       const validatedSet = await validatePersistentWorldMatchEventArchiveSet(
         input.matchEventArchives,
         state,
@@ -1725,10 +1968,8 @@ export class IndexedDbPersistentWorldRepository {
         const archivePayload = canonicalJson(archive);
         preparedArchives.push({
           fixtureId: archive.fixtureId,
-          payload: archivePayload,
           storedPayload: await storedCareerMatchEventArchivePayload(archive),
           sha256: await seasonSha256Text(archivePayload),
-          bytes: careerMatchEventArchiveByteLength(archive),
         });
       }
     }
@@ -2327,6 +2568,26 @@ export class IndexedDbPersistentWorldRepository {
     const tx = db.transaction("projections", "readwrite");
     for (const row of rows) tx.objectStore("projections").put(row);
     await txDone(tx);
+  }
+
+  /**
+   * The world's archives one at a time in export order, for a streaming export (ADR 044): the same archives, order and
+   * damaged-row handling as `loadMatchEventArchives(saveId, worldState)`, holding the stored rows (bounded by the
+   * ceiling, which is checked here before anything is decompressed) and one parsed archive at a time.
+   */
+  async openMatchEventArchiveStream(
+    saveId: string,
+    worldState: AnyPersistentWorldState,
+  ): Promise<AsyncIterable<AnyCareerMatchEventArchive>> {
+    const db = await this.open();
+    const tx = db.transaction("projections", "readonly");
+    const rows = [
+      ...(await projectionRowsForScope(tx.objectStore("projections"), saveId, CAREER_MATCH_EVENTS_SCOPE)),
+      ...(await projectionRowsForScope(tx.objectStore("projections"), saveId, CAREER_MATCH_EVENTS_GZIP_SCOPE)),
+    ];
+    await txDone(tx);
+    assertStoredArchiveRowsWithinLimit(rows);
+    return streamStoredMatchEventArchiveRows(rows, worldState);
   }
 
   async loadMatchEventArchives(

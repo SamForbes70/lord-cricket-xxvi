@@ -5,6 +5,10 @@
  *     --seed=soak-a --seasons=20 --store=indexeddb \
  *     --fake-indexeddb=/abs/path/to/node_modules/fake-indexeddb/build/esm/index.js --out=test-results/soak/soak-a.json
  *
+ * Optional: `--keep-exports=<dir>` writes each season's export file there; `--max-rss-mib=<n>` stops the run once RSS
+ * after a season is above n MiB. Each season's row records the export's and the import's memory (`exportMemory`,
+ * `importMemory`: baseline after a forced collection and peaks sampled every 20 ms).
+ *
  * It runs under vite-node (installed with vitest) rather than tsx because the career service imports the world file
  * with Vite's `?raw` suffix.
  *
@@ -32,6 +36,8 @@ const out = arg("out") ?? `test-results/soak/${seed}-${store}.json`;
 const teamIndex = Number.parseInt(arg("team") ?? "3", 10);
 const profileMode = arg("profile") === "same" ? "same-profile" : "fresh-import";
 const fullReplaySeasons = (arg("full-replay") ?? "").split(",").filter(Boolean).map(Number);
+// Optional: keep every season's export file (for measuring export and import apart from the soak).
+const keepExportsDir = arg("keep-exports");
 
 let newIndexedDbFactory: (() => unknown) | undefined;
 if (store === "indexeddb") {
@@ -55,6 +61,7 @@ try {
 const maxRssMiB = Number.parseInt(arg("max-rss-mib") ?? "0", 10);
 const partialRows: unknown[] = [];
 await mkdir(dirname(out), { recursive: true });
+if (keepExportsDir) await mkdir(keepExportsDir, { recursive: true });
 const startedAt = new Date().toISOString();
 const started = performance.now();
 const result = await runLongCareerSoak({
@@ -64,6 +71,7 @@ const result = await runLongCareerSoak({
   store,
   fullReplaySeasons,
   profileMode,
+  ...(keepExportsDir ? { keepExportsDir } : {}),
   ...(newIndexedDbFactory ? { newIndexedDbFactory } : {}),
   onSeason: (row) => {
     partialRows.push(row);
@@ -83,6 +91,8 @@ const result = await runLongCareerSoak({
         heapTotalMiB: row.memory.heapTotalMiB,
         externalMiB: row.memory.externalMiB,
         arrayBuffersMiB: row.memory.arrayBuffersMiB,
+        exportMemory: row.exportMemory,
+        importMemory: row.importMemory,
         breaks: row.invariantBreaks,
         softMisses: row.softTargetMisses,
         storageMB: row.storage ? Math.round(Object.values(row.storage).reduce((sum, v) => sum + v.jsonBytes, 0) / 1e5) / 10 : null,
