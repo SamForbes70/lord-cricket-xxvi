@@ -1,0 +1,44 @@
+[
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_COMPETITIONS_V1",
+    "key": "user-oditour-auction",
+    "payload": "{\"competition\":{\"competitionId\":\"user-oditour-auction\",\"format\":\"ODI\",\"groundIds\":[\"ground-01\",\"ground-07\"],\"points\":{\"loss\":0,\"tie\":1,\"win\":2},\"sourceType\":\"USER_AUTHORED\",\"structure\":{\"finalTopTwo\":true,\"kind\":\"ROUND_ROBIN\",\"legs\":1},\"summary\":\"A one-day round robin for 3 teams, then a final between the top two.\",\"teamIds\":[\"team-01\",\"team-05\",\"team-07\"],\"title\":\"One-Day Auction Cup\",\"worldPackId\":\"fictional-eight-01\"},\"schemaId\":\"LC_USER_COMPETITION_V1\"}",
+    "sha256": "09d83638e07a0c70b089a809f84e73205c1d8496d4f97c313cfc7d90d8510f4e"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "USER_TOURS_V1",
+    "key": "user-tour-oditour",
+    "payload": "{\"schemaId\":\"LC_USER_TOUR_V1\",\"tour\":{\"format\":\"ODI\",\"groundIds\":[\"ground-06\",\"ground-02\"],\"hostTeamId\":\"team-06\",\"matches\":3,\"title\":\"One-Day Tour\",\"tourId\":\"user-tour-oditour\",\"touringName\":\"One-Day Wanderers\"}}",
+    "sha256": "f095e7f5ba8b26afff2e3954f3ee79f518dfe8eaa83747df9f7acd69eb853859"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_AUCTIONS_V1",
+    "key": "run-oditour-auction",
+    "payload": "{\"competitionId\":\"user-oditour-auction\",\"decisions\":[{\"kind\":\"BID\",\"max\":8},{\"kind\":\"PASS\"},{\"kind\":\"BID\",\"max\":6},{\"kind\":\"AUTO\"}],\"playerTeamId\":\"team-05\",\"runId\":\"run-oditour-auction\",\"schemaId\":\"LC_TOURNAMENT_AUCTION_V1\",\"seed\":\"auction-oditour\",\"squadsSha256\":\"be0d44bdb439e577e48fb858d674e46d46b4c1044e4f6503a67266a58c7fc3ef\"}",
+    "sha256": "7770ae829a00b75770c5ec1660d99d6f950573b0c2f2f48ea2cd510cd6ff414a"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-oditour-curated",
+    "payload": "{\"competitionId\":\"larchwood-westmere-series\",\"competitionSha256\":\"960be2328664ae9c21225499c7330f422ae18011261159126eb163da6da357a5\",\"results\":[{\"awayLegalBalls\":133,\"awayRuns\":89,\"awayTeamId\":\"team-04\",\"awayWickets\":10,\"fixtureId\":\"larchwood-westmere-series:m1\",\"homeLegalBalls\":154,\"homeRuns\":110,\"homeTeamId\":\"team-07\",\"homeWickets\":10,\"lastEventHash\":\"a4c6fa12ceab667f4fce7a340a8452566f4c459241470f8a005e5a4b1df08780\",\"resultKind\":\"WIN\",\"resultText\":\"Larchwood won by 21 runs. Larchwood 110/10 (25.4); Westmere Isles 89/10 (22.1).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-07\"}],\"runId\":\"run-oditour-curated\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-oditour-curated\"}",
+    "sha256": "f72018884dbc97e45a8aad77cf2364df7d113074dae4a2d166acb50d02e78586"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-oditour-tour",
+    "payload": "{\"competitionId\":\"user-tour-oditour\",\"competitionSha256\":\"48c5b5ef447a60ab734627284e1ec7f4947f87101389cc6d9681eb25d03abc88\",\"results\":[{\"awayLegalBalls\":203,\"awayRuns\":162,\"awayTeamId\":\"xi-oditour\",\"awayWickets\":10,\"fixtureId\":\"user-tour-oditour:m1\",\"homeLegalBalls\":260,\"homeRuns\":158,\"homeTeamId\":\"team-06\",\"homeWickets\":10,\"lastEventHash\":\"6fd2aeb032d9865967c2992920f1b0894d1ff17e5ca617216f3dd76d59afb6b0\",\"resultKind\":\"WIN\",\"resultText\":\"One-Day Wanderers won by 4 runs. Silver Fen 158/10 (43.2); One-Day Wanderers 162/10 (33.5).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"xi-oditour\"}],\"runId\":\"run-oditour-tour\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-oditour-tour\"}",
+    "sha256": "bb6152660b32a89e2f2b7222795987fe787449ca8925fee54fa6694f5d5fd10b"
+  },
+  {
+    "saveId": "lcxxvi-tournaments",
+    "scope": "TOURNAMENT_RUNS_V1",
+    "key": "run-oditour-auction",
+    "payload": "{\"competitionId\":\"user-oditour-auction\",\"competitionSha256\":\"387b794f36e1ad8eb9e0c0807ee340136c09c02c371b38b7daca3deb11ba226e\",\"results\":[{\"awayLegalBalls\":167,\"awayRuns\":99,\"awayTeamId\":\"team-07\",\"awayWickets\":10,\"fixtureId\":\"user-oditour-auction:m1\",\"homeLegalBalls\":144,\"homeRuns\":100,\"homeTeamId\":\"team-05\",\"homeWickets\":9,\"lastEventHash\":\"f71212ce1aa237ed7ceb6e2d008e928bcfa458382847a074a44859a82a7d0b02\",\"resultKind\":\"WIN\",\"resultText\":\"Ember Plains won by 1 wicket. Ember Plains 100/9 (24.0); Larchwood 99/10 (27.5).\",\"superOverWinnerTeamId\":null,\"winnerTeamId\":\"team-05\"}],\"runId\":\"run-oditour-auction\",\"schemaId\":\"LC_TOURNAMENT_RUN_V1\",\"seed\":\"tour-oditour-auction\"}",
+    "sha256": "255a712120e7ddb6a723e8e2fd48e49f9074a510165481075edde5d5f72a3749"
+  }
+]
