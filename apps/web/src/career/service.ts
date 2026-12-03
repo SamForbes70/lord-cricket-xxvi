@@ -381,10 +381,9 @@ export type CareerPersistentWorldRepository = {
    * The archives one at a time in export order, for a streaming export (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md):
    * the same archives as `loadMatchEventArchives(saveId, worldState)`, without holding them all.
    */
-  openMatchEventArchiveStream?(
-    saveId: string,
-    worldState: AnyPersistentWorldState,
-  ): Promise<AsyncIterable<AnyCareerMatchEventArchive>>;
+  readonly openMatchEventArchiveStream?:
+    | ((saveId: string, worldState: AnyPersistentWorldState) => Promise<AsyncIterable<AnyCareerMatchEventArchive>>)
+    | undefined;
   /** True when `commit` takes `preparedMatchEventArchives`, so an import can stream its archives (ADR 044). */
   readonly acceptsPreparedMatchEventArchives?: boolean;
   /** One fixture's archive by key (docs/design/MATCH_ARCHIVE_STORAGE_V2.md). */

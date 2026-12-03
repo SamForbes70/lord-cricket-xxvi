@@ -114,6 +114,19 @@ describe("the gzip stream", () => {
     expect(hash.hex()).toBe(await sha256Bytes(joined));
   }, 120_000);
 
+  it("the incremental SHA-256 equals WebCrypto's at every padding boundary and for large input", async () => {
+    const data = new Uint8Array(300_000);
+    for (let i = 0; i < data.length; i += 1) data[i] = (i * 2654435761) >>> 24;
+    for (const length of [0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 129, 1000, 300_000]) {
+      const piece = data.subarray(0, length);
+      for (const step of [1, 13, 64, 1000, 300_000]) {
+        const hash = createIncrementalSha256();
+        for (let offset = 0; offset < piece.length; offset += step) hash.update(piece.subarray(offset, offset + step));
+        expect(hash.hex(), `length ${length} step ${step}`).toBe(await sha256Bytes(piece));
+      }
+    }
+  });
+
   it("an abandoned stream rejects nothing unhandled and keeps nothing", async () => {
     const gzip = createGzipCollector();
     await gzip.write(new TextEncoder().encode("partial line"));
@@ -217,7 +230,8 @@ describe("a career exported by the streaming writer", () => {
     const otherSha = (ndjsonSha[0] === "0" ? "1" : "0") + ndjsonSha.slice(1);
     const gz = zipEntryData(good, "match-events.ndjson.gz");
     const corruptGz = Uint8Array.from(gz);
-    corruptGz[Math.floor(gz.length / 2)] ^= 0xff;
+    const middle = Math.floor(gz.length / 2);
+    corruptGz[middle] = corruptGz[middle]! ^ 0xff;
     const variants: Array<[string, Uint8Array]> = [
       ["manifest count", rewriteZipEntryText(good, "manifest.json", `"matchEventArchiveCount":${archives.length}`, `"matchEventArchiveCount":${archives.length + 1}`)],
       ["match-event hash", rewriteZipEntryText(good, "manifest.json", ndjsonSha, otherSha)],
