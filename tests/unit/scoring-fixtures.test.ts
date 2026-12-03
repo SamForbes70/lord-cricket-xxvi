@@ -186,7 +186,9 @@ it("accounts for all exported schema definitions", () => {
   // Rollout step 5 (ADR 038): TournamentRunV2Schema and AnyTournamentRunSchema (LC_TOURNAMENT_RUN_V2); slice 2
   // (ADR 039): ExtraRulesRecordV2Schema and AnyExhibitionRulesRecordSchema (LC_EXTRA_RULES_RECORD_V2).
   // P1 item 3, stage 1 (ADR 043): 20 more for LC_DIRECTIVE_JOURNAL_V1, its captain and its directive sheet.
-  expect(names).toHaveLength(449);
+  // calibrated-odi-01 (ADR 045): ODIMatchSetupRequestV2Schema and AnyODIMatchSetupRequestSchema (LC_ODI_SETUP_V2),
+  // and ODISuperOverRecordV2Schema (LC_ODI_SUPER_OVER_RECORD_V2).
+  expect(names).toHaveLength(452);
   expect(names).toContain("DirectiveJournalSchema");
   expect(names).toContain("TournamentRunV2Schema");
   expect(names).toContain("AnyTournamentRunSchema");
