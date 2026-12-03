@@ -21,7 +21,7 @@ On 29 November 2026 the owner instructed: "switch on the calibrated model for ne
 - The frozen scoring kernel, engines, generator, random stream and probability tables. The only edits to `t20-match.ts` and `world-setup.ts` are the request-version handling above.
 - Every V1 request, save, archive and corpus fixture. The frozen 100-case corpus replays unchanged.
 - The pack manifests of `calibrated-t20-01` (skill V5, delivery V2, tactics V1). They still say `RESEARCH_ONLY` and `gameplayIntegrationPermitted: false`. They are hash-pinned, and the measured evidence is recorded against those hashes, so editing them would change the model hash and orphan the evidence. The registry's `gameplay` flag carries the approval instead.
-- ODI and red-ball matches. There is no calibrated model for them; they stay on synthetic-alpha-01.
+- ODI and red-ball matches. There is no calibrated model for them; they stay on synthetic-alpha-01. (Superseded for one-day matches on 3 December 2026: new one-day exhibitions and new one-day tournaments, tours and auctions use `calibrated-odi-01`; see ADR 045 and ADR 046. Red-ball matches are unchanged.)
 - The persisted literals `modelStatus: "SYNTHETIC_ALPHA"` and the world manifest's `modelId`. They describe the frozen world file, not the match model.
 
 ## Compatibility

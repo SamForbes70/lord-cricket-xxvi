@@ -2699,9 +2699,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             check. A new one-day exhibition with the world's clubs uses
             calibrated one-day 2026 (calibrated-odi-01), calibrated against real
             men's ODI ball by ball records but not passing every calibration
-            check. Older careers, tournaments, rain matches and imported-roster
-            matches, older one-day matches, one-day tournaments, one-day rain and
-            imported-roster matches, and red-ball matches use synthetic alpha
+            check, and so does every match of a new one-day tournament, tour or
+            auction. Older careers, tournaments, rain matches and imported-roster
+            matches, older one-day matches and one-day tournaments, one-day rain
+            and imported-roster matches, and red-ball matches use synthetic alpha
             (synthetic-alpha-01), not empirically calibrated. A match keeps the
             engine it started with, and each save, export and diagnostic names it.
           </p>
