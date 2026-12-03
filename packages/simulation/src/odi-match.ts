@@ -61,6 +61,7 @@ import {
   expectedGeneratorPhase,
   generatorRuleHash,
 } from "./generator.js";
+import { isOneDayGameplayModel, registeredModel, type RegisteredModel } from "./model-registry.js";
 import { EXP_LUT_VERSION, PROBABILITY_MODEL_ID } from "@lcxxvi/contracts";
 
 const hasher = createStateHasher();
@@ -272,7 +273,7 @@ function makeManifest(setup: FrozenODISetup) {
   );
   assert(
     setup.versions.worldHash === FROZEN_WORLD_PINS.worldCanonicalSha256 &&
-      setup.versions.modelHash === MODEL_PACK_SHA256 &&
+      odiSetupModel(setup) !== null &&
       setup.stagePackHash === DELIVERY_STAGE_PACK_SHA256 &&
       setup.versions.rulesHash === generatorRuleHash("LC_ODI_01") &&
       setup.versions.random === RANDOM_VERSION &&
@@ -293,6 +294,16 @@ function makeManifest(setup: FrozenODISetup) {
     scoringVersion: SCORING_ENGINE_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
   });
+}
+/**
+ * The model a one-day set-up records: synthetic-alpha-01 (every V1 set-up, exactly as before), or the registered one-day
+ * gameplay model of an `LC_ODI_SETUP_V2` request (ADR 045). Null for anything else.
+ */
+export function odiSetupModel(setup: Pick<FrozenODISetup, "versions">): RegisteredModel | null {
+  const model = registeredModel(setup.versions.model, setup.versions.modelHash);
+  if (model === null) return null;
+  if (model.modelId === PROBABILITY_MODEL_ID) return model.modelHash === MODEL_PACK_SHA256 ? model : null;
+  return isOneDayGameplayModel(model) ? model : null;
 }
 export function createODISession(setup: FrozenODISetup): ODISession {
   const executionManifest = makeManifest(setup),
@@ -571,6 +582,9 @@ function emit(
   s.lastEventHash = eventHash;
 }
 function generate(s: ODISession) {
+  // ADR 045: the set-up's own model (synthetic-alpha-01 for every V1 set-up, exactly as before).
+  const model = odiSetupModel(s.setup);
+  assert(model !== null, "UNSUPPORTED_PINNED_SETUP");
   const l = ledger(s),
     context = contextFromLedger(l),
     bat = player(s, context.strikerId),
@@ -591,8 +605,8 @@ function generate(s: ODISession) {
     stagePackHash: DELIVERY_STAGE_PACK_SHA256,
     randomVersion: RANDOM_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
-    modelId: PROBABILITY_MODEL_ID,
-    modelHash: MODEL_PACK_SHA256,
+    modelId: model.modelId,
+    modelHash: model.modelHash,
     lutVersion: EXP_LUT_VERSION,
     lutHash: EXP_LUT_SHA256,
     rulesHash: s.setup.versions.rulesHash,
@@ -611,6 +625,8 @@ function generate(s: ODISession) {
       intendedLength: s.core.bowlingPlan!.length,
       effort: s.core.bowlingPlan!.effort,
       variationId: "stock" as const,
+      // A model with a skill pack (calibrated-odi-01) reads the bowler's ODI variation rating; synthetic-alpha-01 none.
+      ...(model.skillPack ? { variationRating: bowSkills.variation } : {}),
     },
     batting: {
       defenceRating: skills.defence,
@@ -1210,7 +1226,9 @@ export function rehydrateODISession(
   );
   const setup = validateODIMatchSetup(
     {
-      setupVersion: "LC_ODI_SETUP_V1",
+      // A save records the model its match used. V1 means synthetic-alpha-01, as before; the one-day gameplay model
+      // (calibrated-odi-01, ADR 045) is rebuilt from a V2 request.
+      setupVersion: candidateSetup.versions.model === PROBABILITY_MODEL_ID ? "LC_ODI_SETUP_V1" : "LC_ODI_SETUP_V2",
       setup: {
         schemaVersion: "1.0.0",
         gameId: candidateSetup.gameId,

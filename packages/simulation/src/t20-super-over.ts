@@ -8,6 +8,7 @@ import {
   AnySuperOverRecordSchema,
   T20_SUPER_OVER_RECORD_SCHEMA_ID,
   T20_SUPER_OVER_RECORD_V2_SCHEMA_ID,
+  ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID,
   T20_SUPER_OVER_RULES_ID,
   ODI_SUPER_OVER_RECORD_SCHEMA_ID,
   ODI_SUPER_OVER_RULES_ID,
@@ -23,7 +24,7 @@ import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectIn
 import { createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
 import { validateT20Field, type T20Session } from "./t20-match.js";
-import { registeredModel, type RegisteredModel } from "./model-registry.js";
+import { isOneDayGameplayModel, registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateODIField, type ODISession } from "./odi-match.js";
 
 /**
@@ -84,11 +85,12 @@ function profileOf(session: SuperOverSession) {
 /**
  * Rollout step 2: the model every super-over ball is generated with is the tied match's own (`setup.versions`), so a
  * match never changes model. For a synthetic-alpha-01 match that is exactly the request the engine always built.
- * One-day matches have no other model.
+ * ADR 045: a tied one-day match on the one-day gameplay model (calibrated-odi-01) plays its super overs on it.
  */
 function superOverModel(session: SuperOverSession): RegisteredModel {
   const model = registeredModel(session.setup.versions.model, session.setup.versions.modelHash);
-  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && model.gameplay)), "UNSUPPORTED_MODEL");
+  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && model.gameplay) ||
+    (session.setup.format === "ODI" && isOneDayGameplayModel(model))), "UNSUPPORTED_MODEL");
   return model;
 }
 
@@ -498,8 +500,9 @@ export function superOverRecord(state: T20SuperOverState, commands: readonly Sup
     stateSha256: superOverStateSha256(state),
   };
   // Rollout step 2: V2 only for a gameplay-model match; every other record is built exactly as before.
+  // ADR 045: the one-day V2 record for a one-day match on the one-day gameplay model.
   if (state.gameplayModel)
-    return AnySuperOverRecordSchema.parse({ schemaId: T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
+    return AnySuperOverRecordSchema.parse({ schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID : T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
       modelId: state.gameplayModel.modelId, modelHash: state.gameplayModel.modelHash, ...base });
   return AnySuperOverRecordSchema.parse({
     schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_SCHEMA_ID : T20_SUPER_OVER_RECORD_SCHEMA_ID,
@@ -515,7 +518,7 @@ export function verifySuperOverRecord(session: SuperOverSession, raw: unknown): 
   assert(record.gameId === session.setup.gameId && record.baseLastEventHash === session.lastEventHash, "RECORD_MATCH_MISMATCH");
   // Rollout step 2: a V2 record names its match's own model; a V1 record belongs to a synthetic-alpha-01 match.
   const model = superOverModel(session);
-  assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID
+  assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID || record.schemaId === ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID
     ? record.modelId === model.modelId && record.modelHash === model.modelHash
     : model.modelId === PROBABILITY_MODEL_ID, "RECORD_MODEL_MISMATCH");
   const state = replaySuperOver(session, record.commands);

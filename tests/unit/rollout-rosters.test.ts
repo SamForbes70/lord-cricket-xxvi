@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence";
-import { executeT20Command, fixtureAutopilotStep, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateRosterT20Session, type T20Session } from "@lcxxvi/simulation";
+import { executeT20Command, fixtureAutopilotStep, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateRosterT20Session, type T20Session } from "@lcxxvi/simulation";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
 import { createRed5MatchController } from "../../apps/web/src/match/controller-red5.js";
@@ -70,8 +70,9 @@ describe("rollout step 5, slice 3: imported-roster T20 exhibitions on the gamepl
       const boot = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "BOOT" });
       const teams = boot.catalog!.teams;
       const r = ctl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format, selections: [teams[0]!.suggested, teams[1]!.suggested],
-        groundId: boot.catalog!.grounds[0]!.id, rosterPack: fixtureRosterPack(), model: GAMEPLAY_T20_MODEL_ID });
-      expect(r.error).toMatch(/use the synthetic match engine only/);
+        // ADR 045: the one-day controller takes the one-day model, but not with an imported roster.
+        groundId: boot.catalog!.grounds[0]!.id, rosterPack: fixtureRosterPack(), model: format === "ODI" ? GAMEPLAY_ODI_MODEL_ID : GAMEPLAY_T20_MODEL_ID });
+      expect(r.error).toMatch(format === "ODI" ? /imported-roster one-day match uses the synthetic match engine only/ : /use the synthetic match engine only/);
     }
   });
 });

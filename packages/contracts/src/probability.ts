@@ -26,7 +26,14 @@ export const CALIBRATED_T20_02_MODEL_ID = "calibrated-t20-02" as const;
  * accept the id; every persisted schema keeps its literal.
  */
 export const CALIBRATED_T20_03_MODEL_ID = "calibrated-t20-03" as const;
-export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID] as const;
+/**
+ * Stage D, owner decisions of 1 and 3 December 2026: calibrated-odi-01, the calibrated one-day model (the D1 stage 4
+ * candidate s4b-3, docs/pavilion/stage-d/D1_STAGE4_ODI_CALIBRATION.md). It is a one-day model only: the model registry
+ * records its format, and the generator reads its one-day terms only for it. New one-day matches name it through an
+ * `LC_ODI_SETUP_V2` request; every V1 one-day set-up, save and export keeps synthetic-alpha-01.
+ */
+export const CALIBRATED_ODI_01_MODEL_ID = "calibrated-odi-01" as const;
+export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID] as const;
 export type ProbabilityModelId = (typeof PROBABILITY_MODEL_IDS)[number];
 export const PROBABILITY_SCALE = 10000 as const;
 export const PROBABILITY_MASS = 4294967296 as const;

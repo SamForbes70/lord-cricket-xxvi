@@ -159,7 +159,8 @@ describe("rollout step 2: new standalone T20 exhibitions use calibrated-t20-03",
       const teams = b.catalog!.teams;
       const r = ctl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format,
         selections: [teams[0]!.suggested, teams[1]!.suggested], groundId: b.catalog!.grounds[0]!.id, model: GAMEPLAY_T20_MODEL_ID });
-      expect(r.error).toMatch(/use the synthetic match engine only/);
+      // ADR 045: the one-day controller now takes the one-day model, and refuses the T20 one by name.
+      expect(r.error).toMatch(format === "ODI" ? /cannot use the T20 match engine/ : /use the synthetic match engine only/);
       expect(ctl.snapshot()).toBeNull();
     }
     // Only the gameplay model's id is a valid request; calibrated-t20-01 and research models are refused by the schema.

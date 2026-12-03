@@ -1,0 +1,75 @@
+{
+  "version": "LC_ODI_MAIN_FIXTURES_V1",
+  "note": "Written by main at bbf6b0e (before calibrated-odi-01). The part-way save is carried on with the fixture autopilot V1 to its end; each export must load and re-export to the same bytes on later builds.",
+  "partway": {
+    "revision": 56,
+    "lastEventHash": "b13d12b6d0d5a78ac0d781bce49e534044ad65dc77a068663cb8fd251789f2ca",
+    "finishedLastEventHash": "90bddedcda0d6a910862f06ec1db3bc65b1efb93edbec09325adbf77ec555668",
+    "finishedScorecardSha256": "d3ea76bd15b91fe0b409b997d1599c76b7301f2dd94b37287acf70799d33be47",
+    "finishedEventCount": 524
+  },
+  "tie": {
+    "lastEventHash": "4ee35b05ed38516d160bfea9be6a99c1e43469df6d0fe888281575ba8cd547cd",
+    "superOverRecord": {
+      "schemaId": "LC_ODI_SUPER_OVER_RECORD_V1",
+      "rulesId": "LC_ODI_SUPER_OVER_01",
+      "gameId": "game-odi-main-tie",
+      "baseLastEventHash": "4ee35b05ed38516d160bfea9be6a99c1e43469df6d0fe888281575ba8cd547cd",
+      "commands": [
+        {
+          "kind": "SET_SUPER_OVER_BATTERS",
+          "teamId": "team-02",
+          "playerIds": [
+            "p021",
+            "p023",
+            "p024"
+          ]
+        },
+        {
+          "kind": "SET_SUPER_OVER_BOWLER",
+          "teamId": "team-01",
+          "playerId": "p007"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "SET_SUPER_OVER_BATTERS",
+          "teamId": "team-01",
+          "playerIds": [
+            "p001",
+            "p003",
+            "p004"
+          ]
+        },
+        {
+          "kind": "SET_SUPER_OVER_BOWLER",
+          "teamId": "team-02",
+          "playerId": "p023"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        },
+        {
+          "kind": "BOWL_SUPER_OVER_BALL"
+        }
+      ],
+      "stateSha256": "627763ecfaf95a67683ae0add6ab8e45714aca2414f9c6c476946479b80fccbd"
+    }
+  }
+}

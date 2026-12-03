@@ -26,8 +26,9 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const csv = Buffer.concat(chunks).toString("utf8");
-  // Rollout step 2: a T20 exhibition records calibrated-t20-03, and the scorecard names it; other formats are unchanged.
-  const modelText = format === "T20" ? "calibrated 2026 (calibrated-t20-03)" : "synthetic-alpha-01 (SYNTHETIC_ALPHA)";
+  // Rollout step 2: a T20 exhibition records calibrated-t20-03, and the scorecard names it; ADR 045: a one-day exhibition
+  // records calibrated-odi-01; red ball is unchanged.
+  const modelText = format === "T20" ? "calibrated 2026 (calibrated-t20-03)" : format === "ODI" ? "calibrated one-day 2026 (calibrated-odi-01)" : "synthetic-alpha-01 (SYNTHETIC_ALPHA)";
   expect(csv).toContain(modelText);
   expect(csv).toContain(format);
   expect(csv).toContain(total.match(/\d+\/\d+/)![0]);

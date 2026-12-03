@@ -38,7 +38,7 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
 } from "@lcxxvi/contracts";
-import { DELIVERY_INSPECTOR_VERSION, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 
 export const UI_VERSION = "LC_T20_UI_V2" as const;
 // Shared build identity. No seed, setup object, random service or private diagnostics cross this boundary.
@@ -112,6 +112,24 @@ export const ODI_ARCHIVE_PINS = Object.freeze({
   rulesHash: ODI_PINS.rulesHash,
   worldHash: ODI_PINS.worldHash,
 });
+/**
+ * ADR 045: the pins of a standalone one-day match on the registered one-day gameplay model (calibrated-odi-01). Only the
+ * model and its hash differ from ODI_ARCHIVE_PINS. An export of such a match is written as
+ * LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL and never under ODI_ARCHIVE_PINS.
+ */
+export type ODIArchivePinSet = Readonly<{ [K in keyof typeof ODI_ARCHIVE_PINS]: string }>;
+export const ODI_GAMEPLAY_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.freeze(
+  Object.values(MODEL_REGISTRY)
+    .filter((entry) => entry.format === "ODI" && entry.oneDayGameplay)
+    .map((entry): ODIArchivePinSet => Object.freeze({ ...ODI_ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
+);
+/** The archive pins a standalone one-day match's own record names: ODI_ARCHIVE_PINS, or its one-day gameplay model's. */
+export function odiArchivePinsFor(versions: { model: string; modelHash: string }): ODIArchivePinSet {
+  if (versions.model === ODI_ARCHIVE_PINS.model && versions.modelHash === ODI_ARCHIVE_PINS.modelHash) return ODI_ARCHIVE_PINS;
+  const pins = ODI_GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
+  return pins;
+}
 const base = {
   version: z.literal(UI_VERSION),
   requestId: z.string().regex(/^ui-[0-9]+$/),
@@ -192,8 +210,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * Rollout step 2: a standalone T20 exhibition (quick, guided or custom match, or a T20 scenario challenge) names
      * the gameplay model here and is set up through an LC_T20_SETUP_V2 request. Absent means synthetic-alpha-01
      * (LC_T20_SETUP_V1), as before. Refused with a career fixture, an imported roster or another format.
+     * ADR 045: a standalone one-day exhibition with the world's clubs names the one-day gameplay model
+     * (calibrated-odi-01) and is set up through an LC_ODI_SETUP_V2 request. Each controller accepts only its own
+     * format's model. Not persisted: this is a page-to-worker message.
      */
-    model: z.literal(GAMEPLAY_T20_MODEL_ID).optional(),
+    model: z.enum([GAMEPLAY_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
   }),
   z.strictObject({
     ...base,

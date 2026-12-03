@@ -26,7 +26,7 @@ import {
   chooseCategoricalMass, contactCategories, createProbabilityService,
   legalityCategories, roundDivTiesAway,
 } from "./probability.js";
-import { registeredModel, type RegisteredModel } from "./model-registry.js";
+import { registeredModel, type CalibratedPhaseKey, type RegisteredModel } from "./model-registry.js";
 import type { CalibratedContactId, CalibratedLengthId, CalibratedRunId, CalibratedSkill, CalibratedTerms } from "@lcxxvi/data";
 
 /** Addresses are frozen protocol. Each distinct variable owns one unique (stage, drawIndex). */
@@ -93,6 +93,8 @@ function validateRequest(raw: unknown): GenerateDeliveryRequest {
   if ((skillPackOf(req) === null) !== (req.bowling.variationRating === undefined)) throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
   const format = req.context.rulesId === "LC_T20_01" ? "T20" :
     req.context.rulesId === "LC_ODI_01" ? "ODI" : "RED_BALL";
+  // ADR 045: a one-day model generates one-day deliveries only. Every other model is checked exactly as before.
+  if (registeredModel(req.modelId, req.modelHash)?.format === "ODI" && req.format !== "ODI") throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
   if (req.format !== format || req.phase !== expectedGeneratorPhase(format, req.context.legalBalls)) {
     throw new Error("INCONSISTENT_FORMAT_OR_PHASE");
   }
@@ -159,6 +161,28 @@ function deliveryPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHas
 function tacticsPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash">): RegisteredModel["tacticsPack"] {
   return registeredModel(req.modelId, req.modelHash)?.tacticsPack ?? null;
 }
+/**
+ * ADR 045: the delivery pack of a one-day model (registry format ODI, calibrated-odi-01), or null for every other model.
+ * Only this pack's one-day terms (`runsPhaseBp`, `legalityBp`, `missRunsBp`) are read, so no other model's draws change.
+ */
+function oneDayPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash">): RegisteredModel["deliveryPack"] {
+  const model = registeredModel(req.modelId, req.modelHash);
+  return model?.format === "ODI" ? model.deliveryPack : null;
+}
+/**
+ * The phase key of a request's phase-keyed terms: a T20 phase, as before for every model, or (ADR 045) a one-day phase
+ * for a one-day model only. Null otherwise, so a T20 model on a one-day request still adds no phase term, as before.
+ */
+export function phaseKeyOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash" | "phase">): CalibratedPhaseKey | null {
+  if (req.phase.startsWith("T20_")) return req.phase as CalibratedPhaseKey;
+  if (req.phase.startsWith("ODI_") && oneDayPackOf(req) !== null) return req.phase as CalibratedPhaseKey;
+  return null;
+}
+export function phaseEntry<T>(table: Readonly<Partial<Record<CalibratedPhaseKey, T>>>, key: CalibratedPhaseKey): T {
+  const value = table[key];
+  if (value === undefined) throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
+  return value;
+}
 /** C5 tactics: the effort feature, +10,000 for MAXIMUM, 0 for NORMAL, -10,000 for CONSERVE. */
 function effortBp(req: GenerateDeliveryRequest): number {
   return req.bowling.effort === "MAXIMUM" ? 10000 : req.bowling.effort === "CONSERVE" ? -10000 : 0;
@@ -176,9 +200,9 @@ function tacticsContactTerms(req: GenerateDeliveryRequest, executed: string, id:
 }
 /** C4 additive contact terms (phase intercept, aggression) for one contact class; none for synthetic-alpha-01. */
 function deliveryContactTerms(req: GenerateDeliveryRequest, id: string): Array<{coefficientBp:number;featureBp:number}> {
-  const pack = deliveryPackOf(req);
-  if (!pack || req.phase === "RED_BALL" || !req.phase.startsWith("T20_")) return [];
-  const phase = pack.contact.intercept[req.phase as "T20_EARLY" | "T20_MIDDLE" | "T20_LATE"];
+  const pack = deliveryPackOf(req), key = phaseKeyOf(req);
+  if (!pack || key === null) return [];
+  const phase = phaseEntry(pack.contact.intercept, key);
   return [
     {coefficientBp: phase[id as CalibratedContactId], featureBp: 10000},
     {coefficientBp: pack.contact.aggression[id as CalibratedContactId], featureBp: (req.batting.aggression - 2) * 10000},
@@ -316,8 +340,9 @@ function missDismissalCategories(req: GenerateDeliveryRequest, contact: "MISS"|"
     ...(tacticsPackOf(req) && executed in tacticsPackOf(req)!.length.dismissal
       ? [{coefficientBp:tacticsPackOf(req)!.length.dismissal[executed as CalibratedLengthId][isMiss ? "BOWLED" : "LBW"],featureBp:10000}] : []),
     // C6, delivery V3 (calibrated-t20-02 only): bowled and lbw intercepts by phase. calibrated-t20-01 adds no term.
-    ...(deliveryPackOf(req)?.dismissalPhaseBp && req.phase.startsWith("T20_")
-      ? [{coefficientBp:deliveryPackOf(req)!.dismissalPhaseBp![req.phase as "T20_EARLY"|"T20_MIDDLE"|"T20_LATE"][isMiss ? "BOWLED" : "LBW"],featureBp:10000}] : []),
+    // ADR 045: calibrated-odi-01 carries them by one-day phase.
+    ...(deliveryPackOf(req)?.dismissalPhaseBp && phaseKeyOf(req) !== null
+      ? [{coefficientBp:phaseEntry(deliveryPackOf(req)!.dismissalPhaseBp!,phaseKeyOf(req)!)[isMiss ? "BOWLED" : "LBW"],featureBp:10000}] : []),
   ],allowed),cat("NONE",1)];
 }
 function runningCategories(req: GenerateDeliveryRequest, contact: "GROUND"|"AERIAL"|"EDGE", coverageBp:number, cover:FieldCover|null, executed:string): ProbabilityCategory[] {
@@ -353,6 +378,7 @@ function runningCategories(req: GenerateDeliveryRequest, contact: "GROUND"|"AERI
       terms.push({coefficientBp:tactics.effort.runs[id as CalibratedRunId],featureBp:effortBp(req)});
     }
     terms.push(...skillTerms(req,"runs",id));
+    terms.push(...oneDayRunsPhaseTerms(req,contact,id));
     const runs = Number(id);
     // An attempted physical run cannot overrun a winning target; boundaries may fully score.
     const remaining = req.context.targetToWin === null ? null : req.context.targetToWin - req.context.runs;
@@ -369,6 +395,32 @@ function runOutCategories(req: GenerateDeliveryRequest, fielder: ChosenFielder, 
     // V2 (calibrated-t20-01 only): hard running at higher aggression.
     ...(deliveryPackOf(req) ? [{coefficientBp:deliveryPackOf(req)!.runOutAggressionBp,featureBp:(req.batting.aggression-2)*10000}] : []),
   ],allowed),cat("SAFE",1)];
+}
+/**
+ * ADR 045 (calibrated-odi-01 only): the one-day legality component, added to the WIDE and NO_BALL categories. Every other
+ * model gets the categories unchanged.
+ */
+export function oneDayLegalityTerms(req: GenerateDeliveryRequest, base: ProbabilityCategory[]): ProbabilityCategory[] {
+  const extra = oneDayPackOf(req)?.legalityBp;
+  if (!extra) return base;
+  return base.map((row) => {
+    const bp = row.id === "WIDE" ? extra.WIDE : row.id === "NO_BALL" ? extra.NO_BALL : 0;
+    return bp ? {...row, terms:[...row.terms,{coefficientBp:bp,featureBp:10000}]} : row;
+  });
+}
+/**
+ * ADR 045 (calibrated-odi-01 only): the bye (after a MISS) or leg-bye (after a PAD) term on the "1" and "4" categories
+ * of the run draw after a miss or pad, tied. No term for any other model, so their draw is unchanged.
+ */
+export function missRunTerms(req: GenerateDeliveryRequest, contact: "MISS"|"PAD"): Array<{coefficientBp:number;featureBp:number}> {
+  const bp = oneDayPackOf(req)?.missRunsBp?.[contact] ?? 0;
+  return bp ? [{coefficientBp:bp,featureBp:10000}] : [];
+}
+/** ADR 045 (calibrated-odi-01 only): the one-day run value of a covered shot, by phase and contact. None otherwise. */
+export function oneDayRunsPhaseTerms(req: GenerateDeliveryRequest, contact: "GROUND"|"AERIAL"|"EDGE", id: string): Array<{coefficientBp:number;featureBp:number}> {
+  const key = phaseKeyOf(req);
+  const bp = key === null ? undefined : oneDayPackOf(req)?.runsPhaseBp?.[key]?.[contact]?.[id as CalibratedRunId];
+  return bp ? [{coefficientBp:bp,featureBp:10000}] : [];
 }
 /** Internal SHA-address trace is never included in public prediction/projection DTOs. */
 export function generateDelivery(raw: unknown): GeneratedDelivery {
@@ -393,8 +445,8 @@ export function generateDelivery(raw: unknown): GeneratedDelivery {
     return selected.id;
   }
   const length = sample("EXECUTED_LENGTH",executedLengthCategories(req)) as DeliveryResolution["executedLength"];
-  const legality = sample("LEGALITY",legalityCategories({controlRating:req.bowling.controlRating,
-    fatigueBp:req.bowling.fatigueBp,line:req.bowling.line,effort:req.bowling.effort})) as DeliveryResolution["legality"];
+  const legality = sample("LEGALITY",oneDayLegalityTerms(req,legalityCategories({controlRating:req.bowling.controlRating,
+    fatigueBp:req.bowling.fatigueBp,line:req.bowling.line,effort:req.bowling.effort}))) as DeliveryResolution["legality"];
   const c=req.context;
   const extras={wides:0,noBalls:0,byes:0,legByes:0,penalties:0};
   const base: DeliveryResolution={stage:"DELIVERY",legality,batRuns:0,extras,completedRuns:0,attemptedRuns:0,
@@ -438,12 +490,14 @@ export function generateDelivery(raw: unknown): GeneratedDelivery {
         const dpack=deliveryPackOf(req);
         // V2 (calibrated-t20-01 only): a slog is more often skied, a defensive stroke less often.
         // V3 (calibrated-t20-02 only): a term by phase; calibrated-t20-01's pack has none, so it adds nothing there.
-        const phaseBp=dpack?.catchOpportunityPhaseBp && req.phase.startsWith("T20_")
-          ? dpack.catchOpportunityPhaseBp[req.phase as "T20_EARLY"|"T20_MIDDLE"|"T20_LATE"][contact] : 0;
+        // ADR 045: calibrated-odi-01 carries both terms by one-day phase.
+        const key=phaseKeyOf(req);
+        const phaseBp=dpack?.catchOpportunityPhaseBp && key !== null
+          ? phaseEntry(dpack.catchOpportunityPhaseBp,key)[contact] : 0;
         // V4 (calibrated-t20-03 only): the all-out slog (aggression above 3) is skied to a fielder more often, by phase.
         // calibrated-t20-01 and calibrated-t20-02 have no such field, so it adds nothing there.
-        const topBp=dpack?.catchOpportunityTopAggressionPhaseBp && contact === "AERIAL" && req.phase.startsWith("T20_")
-          ? dpack.catchOpportunityTopAggressionPhaseBp[req.phase as "T20_EARLY"|"T20_MIDDLE"|"T20_LATE"]*Math.max(0,req.batting.aggression-3) : 0;
+        const topBp=dpack?.catchOpportunityTopAggressionPhaseBp && contact === "AERIAL" && key !== null
+          ? phaseEntry(dpack.catchOpportunityTopAggressionPhaseBp,key)*Math.max(0,req.batting.aggression-3) : 0;
         const opportunityBp=dpack ? clamp(dpack.catchOpportunityBp[contact]+dpack.catchOpportunityAggressionBp[contact]*(req.batting.aggression-2)+phaseBp+topBp,0,10000)
           : DELIVERY_STAGE_PACK.catchOpportunityBp[contact];
         // C5 tactics (calibrated-t20-01 only): an edge's catch chance follows the keeper and slip cordon's cover.
@@ -469,8 +523,8 @@ export function generateDelivery(raw: unknown): GeneratedDelivery {
   const missed = contact === "MISS" || contact === "PAD";
   const categories = wide
     ? [cat("1",DELIVERY_STAGE_PACK.runs.WIDE[0]),cat("2",DELIVERY_STAGE_PACK.runs.WIDE[1]),cat("5",DELIVERY_STAGE_PACK.runs.WIDE[2])]
-    : missed ? [cat("0",DELIVERY_STAGE_PACK.runs.NONE[0]),cat("1",DELIVERY_STAGE_PACK.runs.NONE[1],0,[],contact === "MISS" || req.batting.attemptedStroke),
-      cat("4",DELIVERY_STAGE_PACK.runs.NONE[4],0,[],contact === "MISS" || req.batting.attemptedStroke)]
+    : missed ? [cat("0",DELIVERY_STAGE_PACK.runs.NONE[0]),cat("1",DELIVERY_STAGE_PACK.runs.NONE[1],0,missRunTerms(req,contact as "MISS"|"PAD"),contact === "MISS" || req.batting.attemptedStroke),
+      cat("4",DELIVERY_STAGE_PACK.runs.NONE[4],0,missRunTerms(req,contact as "MISS"|"PAD"),contact === "MISS" || req.batting.attemptedStroke)]
     : runningCategories(req,contact as "GROUND"|"AERIAL"|"EDGE",fielder.coverageBp,
       deliveryPackOf(req) ? calibratedFieldCover(req,base.shotSector!,contact as "GROUND"|"AERIAL"|"EDGE",fielder) : null,length!);
   // A chase stops on the winning completed run. Mask categories whose ordinary

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
-import { CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
+import { CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
 
 /**
  * Stage 14: super overs for tied T20 and one-day exhibitions (owner decision, 17 November 2026: ICC standard, exhibitions only).
@@ -72,8 +72,28 @@ export const T20SuperOverRecordV2Schema = z.strictObject({
   commands: z.array(SuperOverCommandSchema).max(2000),
   stateSha256: HashSchema,
 });
-/** Every record version: the V1 records above and the V2 gameplay-model record. Stored rows and archives are read with this. */
-export const AnySuperOverRecordSchema = z.discriminatedUnion("schemaId", [T20SuperOverRecordSchema, ODISuperOverRecordSchema, T20SuperOverRecordV2Schema]);
+/**
+ * Calibrated one-day model release (ADR 045): the record of super overs after a tied one-day match played on the
+ * one-day gameplay model (`calibrated-odi-01`). The same rules (`LC_ODI_SUPER_OVER_01`) and fields as the one-day V1
+ * record, plus the model and hash every super-over ball is generated with, which are the parent match's own. A one-day
+ * V1 record means synthetic-alpha-01, as before, and is read and replayed unchanged.
+ */
+export const ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID = "LC_ODI_SUPER_OVER_RECORD_V2" as const;
+export const ODISuperOverRecordV2Schema = z.strictObject({
+  schemaId: z.literal(ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID),
+  rulesId: z.literal(ODI_SUPER_OVER_RULES_ID),
+  modelId: z.literal(CALIBRATED_ODI_01_MODEL_ID),
+  modelHash: HashSchema,
+  gameId: IDSchema,
+  baseLastEventHash: HashSchema,
+  commands: z.array(SuperOverCommandSchema).max(2000),
+  stateSha256: HashSchema,
+});
+/**
+ * Every record version: the V1 records above and the V2 gameplay-model records (T20 and, since ADR 045, one-day).
+ * Stored rows and archives are read with this.
+ */
+export const AnySuperOverRecordSchema = z.discriminatedUnion("schemaId", [T20SuperOverRecordSchema, ODISuperOverRecordSchema, T20SuperOverRecordV2Schema, ODISuperOverRecordV2Schema]);
 
 export const SuperOverInningsSummarySchema = z.strictObject({
   battingTeamId: IDSchema,
@@ -92,6 +112,7 @@ export type T20SuperOverRecord = z.infer<typeof T20SuperOverRecordSchema>;
 export type ODISuperOverRecord = z.infer<typeof ODISuperOverRecordSchema>;
 export type SuperOverRecord = z.infer<typeof SuperOverRecordSchema>;
 export type T20SuperOverRecordV2 = z.infer<typeof T20SuperOverRecordV2Schema>;
+export type ODISuperOverRecordV2 = z.infer<typeof ODISuperOverRecordV2Schema>;
 export type AnySuperOverRecord = z.infer<typeof AnySuperOverRecordSchema>;
 export type SuperOverInningsSummary = z.infer<typeof SuperOverInningsSummarySchema>;
 export type SuperOverRoundSummary = z.infer<typeof SuperOverRoundSummarySchema>;

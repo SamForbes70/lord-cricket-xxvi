@@ -238,7 +238,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // ExtraRulesRecordV2Schema.json and AnyExhibitionRulesRecordSchema.json (LC_EXTRA_RULES_RECORD_V2).
   // P1 item 3, stage 1 (ADR 043) adds 20 for LC_DIRECTIVE_JOURNAL_V1: the journal, its captain, its two entry kinds and their union,
   // the directive sheet and its parts (batter, bowler, target, see-off, tempo, spell, quota, levels and enums), and the source.
-  expect(files.length).toBe(453);
+  // The calibrated one-day model release (ADR 045) adds 3: ODIMatchSetupRequestV2Schema.json and AnyODIMatchSetupRequestSchema.json
+  // (LC_ODI_SETUP_V2) and ODISuperOverRecordV2Schema.json (LC_ODI_SUPER_OVER_RECORD_V2).
+  expect(files.length).toBe(456);
+  for (const name of ["ODIMatchSetupRequestV2Schema.json", "AnyODIMatchSetupRequestSchema.json", "ODISuperOverRecordV2Schema.json", "ODIMatchSetupRequestSchema.json"]) expect(files).toContain(name);
   for (const name of ["DirectiveJournalSchema.json", "DirectiveSheetSchema.json", "DirectiveSourceSchema.json"]) expect(files).toContain(name);
   for (const name of ["TournamentRunV2Schema.json", "AnyTournamentRunSchema.json", "TournamentRunSchema.json"]) expect(files).toContain(name);
   for (const name of ["ExtraRulesRecordV2Schema.json", "AnyExhibitionRulesRecordSchema.json", "ExhibitionRulesRecordSchema.json"]) expect(files).toContain(name);
