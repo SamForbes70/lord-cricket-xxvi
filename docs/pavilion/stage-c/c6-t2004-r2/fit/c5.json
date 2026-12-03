@@ -1,0 +1,22 @@
+{
+ "id": "c5",
+ "refit": {
+  "RING.0": 20400,
+  "DEEP.0": -25900,
+  "AGG.0": -6800,
+  "DEEP.4": -32700,
+  "AGG.4": 8000,
+  "DEEP.6": -18400,
+  "RING.4": -5700
+ },
+ "from": "c4",
+ "notes": {
+  "RING.0": "within 1% (42.118 against 42.387): unchanged",
+  "DEEP.0": "28.318 against 27.472; slope 0.000451 (secant against c3); step -1900",
+  "AGG.0": "17.360 against 18.848; slope 0.003450 (secant against c2); step 400",
+  "DEEP.4": "8.055 against 8.249; slope 0.000273 (secant against c3); step 700",
+  "AGG.4": "11.682 against 11.128; slope 0.001400 (default (secant against c3 was -0.000780)); step -400",
+  "DEEP.6": "within 1% (4.360 against 4.395): unchanged",
+  "RING.4": "within 1% (14.531 against 14.514): unchanged"
+ }
+}

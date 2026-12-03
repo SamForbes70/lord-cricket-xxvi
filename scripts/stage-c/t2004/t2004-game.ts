@@ -22,7 +22,7 @@ import { EXP_LUT_VERSION, PROBABILITY_VERSION, RANDOM_VERSION, type DeliveryReco
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import type { DirectiveSheet } from "../../tactical-directives/directives.js";
 import { directiveStep } from "../../tactical-directives/td-game.js";
-import { componentsFor, repeatedLengthBalls, slotSector, type Candidate } from "./t2004-model.js";
+import { componentsFor, repeatedLengthBalls, repeatedSpellBalls, slotSector, type Candidate } from "./t2004-model.js";
 
 type Hand = "R" | "L";
 type XiPlayer = FrozenT20Setup["teams"][number]["xi"][number];
@@ -94,8 +94,14 @@ export type BallRow = {
   catcherSlot: string; catcherTrueSector: number;
 };
 
-/** Per-match state the harness keeps: intended lengths of this over's legal balls (T2's feature), and the ball rows. */
-type Tracker = { overKey: string; intendedThisOver: string[]; rows: BallRow[]; onTrace?: (draws: string[]) => void };
+/**
+ * Per-match state the harness keeps: intended lengths of this over's legal balls (T2's feature, round 1), each bowler's
+ * legal balls of each innings (T2 over the spell, round 2), and the ball rows.
+ */
+type Tracker = {
+  overKey: string; intendedThisOver: string[]; byBowler: Map<string, { over: number; intended: string }[]>; rows: BallRow[];
+  onTrace?: (draws: string[]) => void;
+};
 
 const KIND: Record<string, string> = { BOWLED: "bowled", LBW: "lbw", CAUGHT: "caught", RUN_OUT: "run out", STUMPED: "stumped", HIT_WICKET: "hit wicket" };
 
@@ -105,7 +111,9 @@ function playBall(s: T20Session, c: Candidate, t: Tracker): T20Session {
   const overKey = `${s.core.activeInningsIndex}:${over}`;
   if (t.overKey !== overKey) { t.overKey = overKey; t.intendedThisOver = []; }
   const plan = s.core.bowlingPlan!;
-  const n = repeatedLengthBalls(plan.length, t.intendedThisOver);
+  const bowlerKey = `${s.core.activeInningsIndex}:${contextFromLedger(l).bowlerId}`;
+  const history = t.byBowler.get(bowlerKey) ?? [];
+  const n = c.predictabilityScope === "spell" ? repeatedSpellBalls(plan.length, over, history) : repeatedLengthBalls(plan.length, t.intendedThisOver);
   const { request, variationRating, strikerHand } = t20Request(s, c);
   const slotsBefore = s.core.fieldSlots;
   const generated = generateResearchDelivery({ request, variationRating }, componentsFor(c, plan.line as "OFF" | "STUMPS" | "LEG", plan.length, n));
@@ -113,7 +121,10 @@ function playBall(s: T20Session, c: Candidate, t: Tracker): T20Session {
   const next = applyT20FixtureResolution(s, generated.resolution);
   const recorded = (next.events as unknown as { type: string; payload: { event?: DeliveryRecorded } }[])
     .slice(s.events.length).find((e) => e.type === "DELIVERY_RECORDED")!.payload.event!;
-  if (recorded.legalBall) t.intendedThisOver.push(plan.length);
+  if (recorded.legalBall) {
+    t.intendedThisOver.push(plan.length);
+    t.byBowler.set(bowlerKey, [...history, { over, intended: plan.length }]);
+  }
   const fielderId = recorded.dismissal?.kind === "CAUGHT" ? recorded.dismissal.fielderId : null;
   const catcherSlot = fielderId === null ? "" : slotsBefore.find((x) => x.playerId === fielderId)?.slotId ?? "KEEPER";
   const catcherTrueSector = catcherSlot === "" ? -2 : catcherSlot === "KEEPER" ? -1 : slotSector(catcherSlot, strikerHand, "02");
@@ -149,7 +160,7 @@ export function playCandidateMatch(
   setup: FrozenT20Setup, sheets: ReadonlyMap<string, DirectiveSheet>, c: Candidate, onTrace?: (draws: string[]) => void,
 ): { session: T20Session; rows: BallRow[] } {
   let session = createT20Session(setup);
-  const t: Tracker = { overKey: "", intendedThisOver: [], rows: [], ...(onTrace ? { onTrace } : {}) };
+  const t: Tracker = { overKey: "", intendedThisOver: [], byBowler: new Map(), rows: [], ...(onTrace ? { onTrace } : {}) };
   for (let n = 0; session.core.phase !== "COMPLETE"; n += 1) {
     if (n > 4000) throw new Error("LC_T2004_NO_PROGRESS");
     const command = directiveStep(session, sheets);
