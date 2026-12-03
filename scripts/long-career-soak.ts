@@ -181,7 +181,7 @@ export interface StepMemory {
  * Runs one step and samples memory every 20 ms while it runs. The baseline is taken after a forced collection when
  * `--expose-gc` is on. Peaks are lower bounds: a synchronous stretch longer than the interval is sampled only at its ends.
  */
-async function measureStep<T>(step: () => Promise<T>): Promise<{ value: T; memory: StepMemory }> {
+export async function measureStep<T>(step: () => Promise<T>): Promise<{ value: T; memory: StepMemory }> {
   const gc = (globalThis as { gc?: () => void }).gc;
   if (gc) gc();
   const round = (n: number) => Math.round((n / MiB) * 10) / 10;
