@@ -1,0 +1,15 @@
+{
+ "version": "LC_D1_AUTOPILOT_V2_GATE_V1",
+ "rule": "D1_ODI_AUTOPILOT_V2.md A8: V2 J_ap < V1 J_ap and V2 within >= V1 within (train)",
+ "v2": {
+  "label": "v2",
+  "J": 7.474,
+  "within": 24
+ },
+ "v1": {
+  "label": "v1",
+  "J": 213.826,
+  "within": 8
+ },
+ "passes": true
+}

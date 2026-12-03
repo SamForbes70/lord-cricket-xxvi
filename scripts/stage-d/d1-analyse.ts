@@ -6,7 +6,7 @@
  * d1-odi-game.ts. The output holds derived aggregates only, with the Cricsheet ODC-By attribution.
  *
  *   node --import tsx scripts/stage-d/d1-analyse.ts --real-train <real-train.json> --real-validation <real-validation.json> \
- *     [--game <label>=<records.json>]... [--bootstrap=200] --out <out.json>
+ *     [--game <label>=<records.json>]... [--bootstrap=200] [--game-bootstrap=0] --out <out.json>
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import {
@@ -22,7 +22,7 @@ function interval(b: Record<string, [number, number, number, number]>) {
   return Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.map((x) => (Number.isFinite(x) ? round(x, 4) : null))]));
 }
 
-export function analyse(real: { train: RecordFile; validation: RecordFile }, games: Record<string, RecordFile>, reps: number) {
+export function analyse(real: { train: RecordFile; validation: RecordFile }, games: Record<string, RecordFile>, reps: number, gameReps = 0) {
   const realOut: Record<string, unknown> = {};
   const realMetrics: Record<string, Metrics> = {};
   for (const [split, file] of Object.entries(real)) {
@@ -40,7 +40,11 @@ export function analyse(real: { train: RecordFile; validation: RecordFile }, gam
       const rows = compareMetrics(rm, metrics, HEADLINE_METRICS);
       return [split, { within: rows.filter((r) => r.withinTolerance === true).length, of: rows.filter((r) => r.withinTolerance !== null).length, rows }];
     }));
-    gameOut[label] = { model: file.model, driver: file.driver, matches: file.records.length, repeats: file.repeats, metrics: jsonMetrics(metrics), gaps };
+    gameOut[label] = {
+      model: file.model, driver: file.driver, matches: file.records.length, repeats: file.repeats, metrics: jsonMetrics(metrics), gaps,
+      // Optional (--game-bootstrap, D1_ODI_AUTOPILOT_V2.md A7): the game value's own match bootstrap; absent by default.
+      ...(gameReps > 0 ? { bootstrap: { reps: gameReps, percentiles: ["p2.5", "p10", "p90", "p97.5"], values: interval(bootstrapMetrics(file.records, gameReps, 20261203)) } } : {}),
+    };
   }
   return { real: realOut, games: gameOut };
 }
@@ -50,6 +54,7 @@ function main() {
   const value = (name: string) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
   const train = value("real-train"), validation = value("real-validation"), out = value("out");
   const reps = Number(argv.find((a) => a.startsWith("--bootstrap="))?.slice(12) ?? 200);
+  const gameReps = Number(argv.find((a) => a.startsWith("--game-bootstrap="))?.slice(17) ?? 0);
   if (!train || !validation || !out) throw new Error("usage: d1-analyse.ts --real-train <f> --real-validation <f> [--game label=f]... --out <f>");
   const games: Record<string, RecordFile> = {};
   argv.forEach((a, i) => {
@@ -58,7 +63,7 @@ function main() {
     games[spec.slice(0, eq)] = load(spec.slice(eq + 1));
   });
   const real = { train: load(train), validation: load(validation) };
-  const result = analyse(real, games, reps);
+  const result = analyse(real, games, reps, gameReps);
   writeFileSync(out, JSON.stringify({
     version: "LC_D1_ODI_ANALYSIS_V1",
     attribution: ATTRIBUTION,
