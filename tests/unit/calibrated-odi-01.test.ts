@@ -126,8 +126,8 @@ describe("calibrated-odi-01: generator", () => {
         expect(recorded.extras).toEqual(expected.resolution.extras);
         expect(recorded.boundary).toBe(expected.resolution.boundary);
         // The scoring kernel adds the credited bowler to a dismissal; the generator's resolution has the rest.
-        const { creditedBowlerId: _credited, ...dismissal } = (recorded.dismissal ?? {}) as Record<string, unknown>;
-        expect(recorded.dismissal ? dismissal : null).toEqual(expected.resolution.dismissal);
+        const dismissal = recorded.dismissal ? Object.fromEntries(Object.entries(recorded.dismissal).filter(([key]) => key !== "creditedBowlerId")) : null;
+        expect(dismissal).toEqual(expected.resolution.dismissal);
         compared += 1;
         s = next;
       } else s = executeODICommand(s, command).session;
