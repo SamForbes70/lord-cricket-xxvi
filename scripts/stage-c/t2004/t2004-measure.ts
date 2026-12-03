@@ -6,11 +6,13 @@
  *
  *   node --import tsx scripts/stage-c/t2004/t2004-measure.ts <out.json> <arm> [--field=01|02|02-unmirrored] [--k=bp]
  *        [--off=bp] [--leg=0|1] [--reference=calibrated-t20-03] [--repeats=N] [--first-repeat=F] [--balls=<file.json>]
- *        [--scope=over|spell] [--cap=N] [--offb=bp] [--offdiv=D] [--refit=<values.json>]
+ *        [--scope=over|spell] [--cap=N] [--offb=bp] [--offdiv=D] [--refit=<values.json>] [--offrun=bp]
  *
  * The last five are round 2's (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND2.md): T2 counted over the spell with a
  * cap, the off-stump bowled and lbw share b, the off-stump run-cost divisor, and a JSON file of refitted delivery values
- * (an object { "RING.0": bp, ... }, or { "refit": { ... } }). Absent, each is round 1's behaviour.
+ * (an object { "RING.0": bp, ... }, or { "refit": { ... } }). Absent, each is round 1's behaviour. Round 3
+ * (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND3.md): the refit file may also name `TP`, the skill component's timing
+ * and power on a four and a six, and `--offrun` sets the off-stump run cost on a four directly. Absent, round 2's behaviour.
  *
  * Arms are those of scripts/tactical-directives/td-measure.ts. The baseline plays each seed once with no directive; a
  * directive arm plays each seed twice, the directive on each side. `--reference=calibrated-t20-03` plays the registered
@@ -88,7 +90,7 @@ if (isMain) {
   if (!outPath || !arm) throw new Error("usage: t2004-measure.ts <out.json> <arm> [--field=] [--k=] [--off=] [--leg=] [--reference=] [--repeats=] [--first-repeat=] [--balls=]");
   const reference = flag("reference");
   if (reference !== undefined && reference !== "calibrated-t20-03") throw new Error(`unknown reference ${reference}`);
-  const scope = flag("scope"), cap = flag("cap"), offb = flag("offb"), offdiv = flag("offdiv"), refitPath = flag("refit");
+  const scope = flag("scope"), cap = flag("cap"), offb = flag("offb"), offdiv = flag("offdiv"), refitPath = flag("refit"), offrun = flag("offrun");
   if (scope !== undefined && scope !== "over" && scope !== "spell") throw new Error(`bad --scope ${scope}`);
   const refitRaw = refitPath === undefined ? undefined : JSON.parse(readFileSync(refitPath, "utf8")) as { refit?: RefitValues } & RefitValues;
   const refit = refitRaw === undefined ? undefined : (refitRaw.refit ?? refitRaw);
@@ -96,7 +98,7 @@ if (isMain) {
     field: (flag("field") ?? "02") as FieldMode, predictabilityK: Number(flag("k") ?? 0), offS: Number(flag("off") ?? 0), legTerms: flag("leg") === "1",
     ...(scope === "spell" ? { predictabilityScope: "spell" as const } : {}), ...(cap !== undefined ? { predictabilityCap: Number(cap) } : {}),
     ...(offb !== undefined ? { offB: Number(offb) } : {}), ...(offdiv !== undefined ? { offRunDivisor: Number(offdiv) } : {}),
-    ...(refit !== undefined ? { refit } : {}),
+    ...(refit !== undefined ? { refit } : {}), ...(offrun !== undefined ? { offRunBp: Number(offrun) } : {}),
   });
   if (!["01", "02", "02-unmirrored"].includes(c.field)) throw new Error(`bad --field ${c.field}`);
   const repeats = Number(flag("repeats") ?? 5), firstRepeat = Number(flag("first-repeat") ?? 0);
