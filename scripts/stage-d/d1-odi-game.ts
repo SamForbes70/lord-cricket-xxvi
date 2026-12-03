@@ -11,7 +11,8 @@
  *
  * Driver (`--driver=`): `captain` (default) puts the one-day tactical captain, LC_ODI_TACTICAL_CAPTAIN_V2
  * (apps/batch tacticalODIStep, the same advice as the exhibition AI opponent), on both sides; `autopilot` uses the
- * fixture autopilot (odiFixtureAutopilotStep), which plays every computer-run one-day tournament match.
+ * fixture autopilot V1 (odiFixtureAutopilotStep), which plays every computer-run one-day tournament match;
+ * `autopilot-v2:<candidate>` a candidate of the V2 family (D1_ODI_AUTOPILOT_V2.md).
  *
  * Model (`--model=`): `synthetic-alpha-01` (default) runs the engine exactly as the game does (executeODICommand, the
  * real generator). Any other value is a research candidate: `--model=calibrated-t20-03` applies that registered
@@ -23,7 +24,7 @@
  *
  * `--team-spread=<k>` (D1 stage 3, B3, exploratory): a fixed club strength offset in memory; see `withTeamSpread`.
  *
- *   node --import tsx scripts/stage-d/d1-odi-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot] [--seeds=100] [--team-spread=0]
+ *   node --import tsx scripts/stage-d/d1-odi-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|autopilot-v2:<candidate>] [--seeds=100] [--team-spread=0]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { CALIBRATED_T20_03_MODEL_HASH, DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, MODEL_PACK_SHA256, ODI_FIELD_REGISTRY, suggestedEleven } from "@lcxxvi/data";
@@ -33,7 +34,9 @@ import {
   type ODISession,
 } from "@lcxxvi/simulation";
 import { EXP_LUT_VERSION, PROBABILITY_MODEL_ID, PROBABILITY_VERSION, RANDOM_VERSION, type ODICommand, type WorldPack } from "@lcxxvi/contracts";
+import { odiFixtureAutopilotStepWith } from "@lcxxvi/simulation";
 import { tacticalODIStep } from "../../apps/batch/src/tactical-match.js";
+import { AUTOPILOT_V2_CANDIDATES } from "./d1-autopilot-v2.js";
 import { addBall, emptyInnings, type OdiMatchRecord } from "./odi-metrics.js";
 import { generateResearchDelivery, NO_COMPONENTS, registeredComponents, type ResearchComponents } from "./odi-research-generator.js";
 
@@ -53,7 +56,26 @@ const template = JSON.parse(readFileSync("tests/fixtures/world/odi-valid-setup.j
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: { caseId: string; seed: string; teamIds: string[]; groundId: string }[] };
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 
-export type Driver = "captain" | "autopilot";
+/**
+ * `captain`, `autopilot` (V1), or `autopilot-v2:<candidate>` (a V2-family candidate of D1_ODI_AUTOPILOT_V2.md A4,
+ * scripts/stage-d/d1-autopilot-v2.ts).
+ */
+export type Driver = "captain" | "autopilot" | `autopilot-v2:${string}`;
+
+/** The command function of a driver. */
+export function driverStep(driver: Driver): (s: ODISession) => ODICommand {
+  if (driver === "captain") return tacticalODIStep;
+  if (driver === "autopilot") return odiFixtureAutopilotStep;
+  const params = AUTOPILOT_V2_CANDIDATES[driver.slice("autopilot-v2:".length)];
+  if (!driver.startsWith("autopilot-v2:") || !params) throw new Error(`UNKNOWN_DRIVER ${driver}`);
+  return (s) => odiFixtureAutopilotStepWith(s, params);
+}
+/** The driver as recorded in a record file. */
+export function driverLabel(driver: Driver): string {
+  if (driver === "captain") return "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides";
+  if (driver === "autopilot") return "odiFixtureAutopilotStep, both sides";
+  return `LC_ODI_FIXTURE_CAPTAIN_V2 family candidate ${driver.slice("autopilot-v2:".length)} (odiFixtureAutopilotStepWith), both sides`;
+}
 /** A model choice: null runs the real engine and generator; components run the research generator through the engine. */
 export type ModelChoice = { id: string; components: ResearchComponents | null };
 
@@ -203,9 +225,10 @@ export function withTeamSpread(input: { request: unknown; variationRating: numbe
 /** Play one match to completion with the given driver and model. */
 export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice, spread = 0): ODISession {
   let s = createODISession(setup);
+  const step = driverStep(driver);
   for (let n = 0; s.core.phase !== "COMPLETE"; n += 1) {
     if (n > 8000) throw new Error("NO_PROGRESS");
-    const command: ODICommand = driver === "captain" ? tacticalODIStep(s) : odiFixtureAutopilotStep(s);
+    const command: ODICommand = step(s);
     if (model.components !== null && command.kind === "ADVANCE")
       s = researchAdvance(s, (command.payload as { scope: "DELIVERY" | "OVER" }).scope, model.components, spread);
     else s = executeODICommand(s, command).session;
@@ -252,8 +275,8 @@ function main() {
   const driver = (flag("driver") ?? "captain") as Driver;
   const seeds = Number(flag("seeds") ?? corpus.cases.length);
   const spread = Number(flag("team-spread") ?? 0);
-  if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !["captain", "autopilot"].includes(driver))
-    throw new Error("usage: d1-odi-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot] [--seeds=100]");
+  if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !driverStep(driver))
+    throw new Error("usage: d1-odi-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|autopilot-v2:<candidate>] [--seeds=100]");
   const model = modelChoice(flag("model") ?? "synthetic-alpha-01");
   if (!Number.isFinite(spread) || (spread !== 0 && model.components === null)) throw new Error("--team-spread needs a research model");
   const started = Date.now();
@@ -268,7 +291,7 @@ function main() {
   writeFileSync(out, JSON.stringify({
     version: "LC_D1_ODI_GAME_RECORDS_V1",
     model: model.id,
-    driver: driver === "captain" ? "LC_ODI_TACTICAL_CAPTAIN_V2 (apps/batch tacticalODIStep), both sides" : "odiFixtureAutopilotStep, both sides",
+    driver: driverLabel(driver),
     corpus: "tests/fixtures/t20/seed_corpus.json on tests/fixtures/world/odi-valid-setup.json, suggested ODI elevens",
     repeats: [first, first + repeats - 1],
     ...(spread !== 0 ? { teamSpread: { k: spread, note: "club strength offset in memory, D1_STAGE3_ODI_CALIBRATION.md A9" } } : {}),
