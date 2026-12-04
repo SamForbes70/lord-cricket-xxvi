@@ -332,7 +332,15 @@ export function proposeOpponentODICommand(
         ...base,
         actorId: `AI:${teamId}`,
         kind: "SET_BOWLING_PLAN",
-        payload: { ...currentBowl, length: advice.bowlingLength, effort: advice.bowlingEffort },
+        // The plan's own fields only, as in the T20 branch: after a change within the over the engine's copy also
+        // carries the event's `type`, which the strict command schema refuses.
+        payload: {
+          bowlerId: currentBowl.bowlerId,
+          line: currentBowl.line,
+          length: advice.bowlingLength,
+          variationId: currentBowl.variationId,
+          effort: advice.bowlingEffort,
+        },
       };
     }
   }
@@ -553,7 +561,15 @@ export function proposeOpponentRed5Command(
         ...base,
         actorId: `AI:${teamId}`,
         kind: "SET_BOWLING_PLAN",
-        payload: { ...currentBowl, length: advice.bowlingLength, effort: advice.bowlingEffort },
+        // The plan's own fields only, as in the T20 branch: after a change within the over the engine's copy also
+        // carries the event's `type`, which the strict command schema refuses.
+        payload: {
+          bowlerId: currentBowl.bowlerId,
+          line: currentBowl.line,
+          length: advice.bowlingLength,
+          variationId: currentBowl.variationId,
+          effort: advice.bowlingEffort,
+        },
       };
     }
   }
