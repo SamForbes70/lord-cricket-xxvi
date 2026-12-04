@@ -1,6 +1,6 @@
 # Stage C: candidate `calibrated-t20-04`, round 4 (research only)
 
-**Status: plan, written and pushed before any fitting or measurement run of round 4 exists.** Sections 1 to 9 are the plan for round 4. Results are added below them in later commits; nothing in sections 1 to 9 is changed after the first run, except to correct a typing error, which would be recorded as such.
+**Status: research complete; the round 4 candidate fails 3 of the 10 pre-registered tests (A1, A2, A3 on train; section 12). The joint refit with rotation did not help (c0 chosen again), so every measured match repeats round 3 exactly.** Sections 1 to 9 are the plan for round 4, committed and pushed as `216d3a1` (see section 10) before any fitting or measurement run of round 4 existed, and unchanged since apart from this status line. Results are added below them in later commits; nothing in sections 1 to 9 is changed after the first run, except to correct a typing error, which would be recorded as such.
 
 **What this is.** The fourth research round for `calibrated-t20-04`, following round 1 (`C6_CALIBRATED_T20_04.md`, pull request #237), round 2 (`C6_CALIBRATED_T20_04_ROUND2.md`, pull request #241), round 3 (`C6_CALIBRATED_T20_04_ROUND3.md`, pull request #245) and the owner's answers to round 3's section 13 (owner decisions of 3 December, sections 11 and 12, pull request #247; the owner's words were "1a, keep 1,500"). Round 4 is round 3 with one change: the joint refit also fits rotation on a dot. Nothing is registered and nothing runs in the game. No engine, generator, `DELIVERY_DRAW_REGISTRY`, model registry, probability pack, field registry, default, captain, set-up or persisted format changes. The new code is research code under `scripts/stage-c/t2004/` and one new unit test file.
 
@@ -161,3 +161,136 @@ Fixed before any run:
 | Steps 1 and 2 (one batch): step 1 baseline (repeats 0 to 4); `death-yorkers-all`; `line-off` at run cost 1,500; `line-leg`; `death-yorkers-none`; candidate baseline (repeats 0 to 9, with balls); `-03` reference and R + T1 only (repeats 0 to 9, with balls) | 500 + 4 x 1,000 + 3 x 1,000 |
 
 `line-leg`, `death-yorkers-all` and `death-yorkers-none` do not depend on the off line's values (the captain never bowls the off line). Job lines (`t2004-measure.ts` arguments) use `--field=02 --refit=<R.json> --scope=spell --cap=5 --k=1400 --off=3000 --offb=2000 --offrun=1500 --leg=1`. The drivers are `fit-loop.sh` (the refit, the c0 check, then the choice) and `make-jobs.sh` (the batch) in `/home/user/lcx-data/t2004r4/`, run with `scripts/stage-c/t2004/t2004-run.sh`. Raw files go to `/home/user/lcx-data/t2004r4/` and are not committed; the fit's candidate and objective files, the choice, the dominance summary and the realism file go to `docs/pavilion/stage-c/c6-t2004-r4/`.
+
+## 10. What was run
+
+The plan commit `216d3a1` was pushed to `origin/stage-c/calibrated-t20-04-round4` at 22:59:56 UTC on 3 December 2026 (`git ls-remote` showed the branch at `216d3a1` straight after). The fit driver wrote its first output, `fit/c0.json`, at 22:59:59 UTC, after the push. While c0 was being played, main was merged into the branch (`0ddea59`, merge of `88cc418`, pull request #247, which adds only `docs/decisions/OWNER_DECISIONS_2026-12-03.md`, the owner decisions sections 11 and 12); no code changed after `216d3a1`, and every run used the research code at that commit (recorded revisions: `216d3a1` in `revision-fit.txt`, `0ddea59` in `revision-1.txt`). Captain V6 on both sides, suggested elevens, the frozen corpus with `-c1r<r>` seeds, at most two simulation processes at a time (the realism script ran as a third, single-threaded Python process once its three ball files existed). Raw files are in `/home/user/lcx-data/t2004r4/` and are not committed.
+
+| Run | Matches | Wall time |
+| --- | ---: | --- |
+| Step 0: joint refit c0 to c10, repeats 20 to 27, with balls (`fit-loop.sh`: two jobs of 400 a candidate, then `c6-objective.py`, then `t2004-r4-fit.py step`) | 11 x 800 | 37 minutes (22:59 to 23:37 UTC) |
+| Steps 1 and 2 (one batch, `make-jobs.sh`): step 1 baseline, `death-yorkers-all`, `line-off` at 1,500, `line-leg`, `death-yorkers-none`; candidate baseline, `-03` reference and refit-only, repeats 0 to 9, with balls | 500 + 4 x 1,000 + 3 x 1,000 | 45 minutes (23:37 to 00:22 UTC) |
+
+Every job exited 0 (`exits-1.log`); no fallback for a failed job was needed.
+
+**Checks on the path.**
+
+- c0 reproduces round 3's c0: game figures, ratios and both periods equal (fit J 236.0, selection J 196.5; the driver printed `C0 REPRODUCES ROUND 3: True`), so fallback 1 did not apply.
+- c1 and c2 equal round 3's c1 and c2 (values and objectives), as section 3d expected: `ROT` first moved at c3.
+- The `-03` reference ball file is byte for byte identical to round 3's (`cmp`), with counts 9 and 6 of 32 and ratios 8 and 5 of 8, so fallback 6 did not apply.
+- Because the refit chose c0 (fallback 2), every file of steps 1 and 2 is byte for byte identical to round 3's (`cmp` on all eight: the three baselines, the four directive arms and the three ball files), and `realism.json` and `dominance-summary.json` hold the same numbers as round 3's (only file paths and labels differ).
+
+## 11. Results
+
+### 11a. Step 0: the joint refit (`c6-t2004-r4/fit/`)
+
+Fitting seeds (repeats 20 to 27, 800 matches), first innings. Figures: dot % and four % by phase (powerplay / middle / death), middle six %; batter ratios: runs / boundary / non-dot; bowler non-dot; ratios inside (fit / selection period).
+
+| Cand. | RING.0 / DEEP.0 / AGG.0 / DEEP.4 / AGG.4 / DEEP.6 / RING.4 / TP / **ROT** | Dot % | Four % | Mid six % | Runs | Batter ratios | Bowler non-dot | Ratios in | J fit | J sel. | Eligible |
+| --- | --- | --- | --- | ---: | ---: | --- | ---: | --- | ---: | ---: | --- |
+| real fit | | 42.4 / 27.5 / 18.8 | 14.5 / 8.2 / 11.1 | 4.40 | 158.9 | ranges: runs to 1.410, boundary 1.605 to 1.781, non-dot 1.212 to 1.257 | 0.836 to 0.862 | | | | |
+| **c0** (`-03`) | 14000 / -8000 / -3500 / -30000 / 3500 / -20000 / -2000 / 1200 / **-13000** | 40.7 / 29.9 / 23.4 | 15.06 / 9.82 / 7.32 | 3.78 | 154.5 | 1.376 / 1.717 / 1.248 | 0.845 | 8 / 7 | 236.0 | 196.5 | **yes, chosen** |
+| c1 | 16100 / -12000 / -5500 / -33900 / 5500 / -16900 / -2900 / 3400 / **-13000** | 39.8 / 29.8 / 20.6 | 16.18 / 8.88 / 8.02 | 4.37 | 159.1 | 1.427 / 1.971 / 1.232 | 0.854 | 6 / 7 | 230.9 | 162.8 | no (ratios) |
+| c2 | 19300 / -16000 / -6700 / -36500 / 7500 / -16900 / -5700 / 2000 / **-13000** | 43.0 / 30.9 / 19.8 | 13.81 / 7.12 / 9.12 | 4.56 | 153.7 | 1.312 / 1.616 / 1.191 | 0.856 | 6 / 5 | 241.7 | 206.2 | no (ratios) |
+| c3 | 18700 / -20000 / -8100 / -34800 / 9500 / -17500 / -4900 / 2800 / **-16000** | 38.5 / 28.3 / 18.1 | 17.68 / 8.73 / 13.32 | 4.44 | 165.9 | 1.361 / 1.635 / 1.223 | 0.874 | 5 / 3 | 236.4 | 170.0 | no (ratios) |
+| c4 | 19200 / -21300 / -7500 / -35300 / 8500 / -17500 / -5600 / 4800 / **-17000** | 39.5 / 28.4 / 18.5 | 16.46 / 8.16 / 10.63 | 4.55 | 161.8 | 1.428 / 1.950 / 1.225 | 0.874 | 3 / 6 | 211.1 | 153.8 | no (ratios) |
+| c5 | 20600 / -23200 / -6900 / -35200 / 8700 / -18300 / -6700 / 3900 / **-20000** | 41.1 / 29.1 / 19.8 | 14.90 / 7.50 / 10.64 | 4.41 | 157.1 | 1.452 / 1.891 / 1.280 | 0.874 | 3 / 5 | 187.4 | 158.8 | no (ratios) |
+| c6 | 21800 / -26500 / -7300 / -33300 / 9000 / -18300 / -7000 / -100 / **-17500** | 42.9 / 28.8 / 18.4 | 13.36 / 7.54 / 12.21 | 4.35 | 156.6 | 1.255 / 1.389 / 1.210 | 0.875 | 2 / 4 | 371.1 | 296.9 | no (J and ratios) |
+| c7 | 21500 / -29100 / -7200 / -31500 / 8800 / -18100 / -6800 / 3100 / **-18400** | 41.6 / 27.4 / 17.9 | 14.78 / 8.44 / 12.44 | 4.44 | 161.2 | 1.379 / 1.726 / 1.231 | 0.876 | 5 / 4 | 182.2 | 158.4 | no (ratios) |
+| c8 | 21700 / -29100 / -6700 / -31900 / 7900 / -18100 / -6800 / 3600 / **-18600** | 42.3 / 27.6 / 18.5 | 13.93 / 8.09 / 10.48 | 4.51 | 158.3 | 1.402 / 1.833 / 1.231 | 0.876 | 5 / 5 | 177.0 | 161.7 | no (ratios) |
+| c9 | 21700 / -29100 / -6400 / -31700 / 8200 / -18200 / -6600 / 3500 / **-19600** | 42.2 / 27.7 / 18.9 | 14.42 / 8.32 / 11.12 | 4.48 | 159.1 | 1.403 / 1.834 / 1.238 | 0.876 | 5 / 6 | 171.4 | 152.0 | no (ratios) |
+| c10 | 21700 / -29100 / -6400 / -31700 / 8200 / -18500 / -6600 / 2600 / **-19100** | 42.6 / 27.6 / 18.6 | 14.02 / 8.22 / 11.32 | 4.39 | 158.4 | 1.371 / 1.754 / 1.227 | 0.875 | 6 / 4 | 176.8 | 160.9 | no (ratios) |
+
+Ratios outside the fit-period range: c1 batter runs and boundary (too high); c2 batter runs, batter non-dot; c3 bowler runs, boundary and non-dot; c4 batter runs and boundary, bowler runs, boundary and non-dot; c5 batter runs, boundary and non-dot, bowler runs and non-dot; c6 six of the eight; c7 bowler runs, boundary and non-dot; c8 and c9 bowler runs, batter boundary, bowler non-dot; c10 bowler runs (0.803 against an upper end of 0.801) and bowler non-dot (0.875 against 0.862).
+
+**Choice** (`t2004-r4-fit.py choose`, `fit/choice.json`): smallest fit J 171.4 (c9), bound 257.1; every candidate but c6 is within it, but only c0 keeps all 8 fit-period ratios inside their range. **So c0 is chosen again (fallback 2): the joint refit with rotation did not help, and `-04`'s coverage, run-value, timing, power and rotation values stay `-03`'s.** The fit ran to the pre-registered maximum of ten steps.
+
+**What the fit did, read plainly.**
+
+- `ROT` did what it was added for. From c7 on, the batter non-dot ratio is back inside its fit range (1.231, 1.231, 1.238, 1.227, against round 3's 1.182 to 1.194 from c2 on), with `ROT` between -18,400 and -19,600 (from -13,000). Fit J fell to 171.4 (c9; round 3's best 189.0) and selection J to 152.0 (c9; round 3's best 162.8), with every target phase figure within about one point of the fit period from c7 and first-innings runs between 158.3 and 161.2 against 158.9.
+- But the **bowler** ratios, which have no parameter in this fit, now bind. From c3 the bowler non-dot ratio sits at 0.874 to 0.876, above its range (0.836 to 0.862), in every candidate, whatever `ROT` is; the bowler runs ratio is just above its range (0.803 to 0.807 against 0.801) from c3; and in c3, c4, c6 and c7 the bowler boundary ratio is also above. Round 3 saw the same bowler non-dot rise from its c3. [Inference] The coverage and aggression values that bring middle and death dots down make every bowler concede more singles and lift weak bowlers' non-dot rate relatively less than strong bowlers', so the gap between strong and weak bowlers on dots narrows and the ratio moves towards 1. On the measurement seeds the same c0 has the two bowler ratios just below their train ranges (A3: 0.753 and 0.828), so the target band for the bowler ratios is narrow on both sides. The bowling skill term on a dot (`runs["0"].CONTROL`, 24,000) would be the matching parameter; it is not in the owner's decision and was not fitted.
+- `TP` still oscillates (2,800, 4,800, 3,900, -100, 3,100, 3,600, 3,500, 2,600). At c6 its secant (against c4) was small and positive, so the step went to -4,000 and both batter runs and boundary ratios fell out (1.255, 1.389); fit J jumped to 371.1. The fit recovered from c7. The batter boundary ratio crosses its upper end (1.781) in c8 and c9 (1.833, 1.834). With nine values moving together on 800 matches, the secants are noisy, as in rounds 2 and 3 and in C6.
+- c10 is the closest any refit has come: only two fit-period ratios outside, one of them (bowler runs) by 0.002. The rule is "at least as many inside as c0" and is not loosened (decision 11), so c10 is not eligible.
+- The selection period was used only through selection J (lowest: c9, 152.0, ineligible). The holdout was not read.
+
+### 11b. Step 1: the off-line cell (refit c0, k = 1,400, s = 3,000, b = 2,000, run cost 1,500)
+
+`line-off` against the step 1 baseline (500 matches; arm 1,000): match points -0.004 (-0.023 to +0.015), wickets taken +0.01 (-0.07 to +0.09), runs conceded +0.95 (-0.07 to +1.97). Round 3's eligibility test applied to the one cell: **eligible** (interval contains 0, wickets and runs both up). The same matches as round 3's chosen cell. `death-yorkers-all` against the same baseline: -0.001 (-0.011 to +0.009).
+
+## 12. Acceptance tests (final candidate `calibrated-t20-04-c4`: refit c0, T1, T2 over the spell at k = 1,400, T3 at s = 3,000, b = 2,000, run cost 1,500, LEG fixed)
+
+Tested revision: research code `216d3a1` (runs at `0ddea59`, which adds only the owner decisions record). Realism: `c6-t2004-r4/realism.json` (1,000 matches each, repeats 0 to 9, 200 bootstrap replicates). Dominance: `c6-t2004-r4/dominance-summary.json`. Because c0 was chosen, `-04-c4` is the same candidate as round 3's `-04-c3` and every number below equals round 3's.
+
+| Test | Round 3 (`-04-c3`) | Round 4 (`-04-c4`) | Round 4 numbers |
+| --- | --- | --- | --- |
+| A1 Realism, train | FAIL | **FAIL** | 4 of the 9 metrics within ±5% under `-03` leave the band: powerplay four %, powerplay lbw, middle dot %, death wickets; 6 of 32 in band against `-03`'s 9 |
+| A2 Realism, validation | FAIL | **FAIL** | 2 of 6 leave: middle dot %, first-innings runs; 7 of 32 in band against `-03`'s 6 |
+| A3 Adjusted ratios | FAIL (train), PASS (validation) | **FAIL (train), PASS (validation)** | train 6 against 8 (bowler runs 0.753 and bowler non-dot 0.828 below range); validation 7 against 5 |
+| A4 Death yorkers | PASS | **PASS** | -0.001 match points (-0.011 to +0.009); 49.9% of decided; wickets taken -0.04, runs conceded -0.14 |
+| A5 No yorkers | PASS | **PASS** | -0.001 (-0.010 to +0.008) |
+| A6 Off stump | PASS | **PASS** | -0.004 (-0.023 to +0.015); wickets taken +0.01 (-0.07 to +0.09); runs conceded +0.95 (-0.07 to +1.97); 49.6% of decided |
+| A7 Leg stump | PASS, still dominated | **PASS, still dominated** | -0.029 (-0.049 to -0.010); wickets taken -0.41, runs conceded +2.78 |
+| A8 Field geometry | PASS | **PASS** | 100.0% of 6,878 catches within one sector (`-03`: 27.1% of 6,669) |
+| A9 Bounds | PASS | **PASS** | largest: predictability 7,000 (5 x 1,400); off edge 3,000; off bowled 2,000, lbw 1,000; off run cost 1,500; leg 1,000 (unit test) |
+| A10 Draws | PASS | **PASS** | `-03` reproduced ball for ball; round 4 candidates (with `ROT`, `TP` and the delivery values) use registered draws only, each at most once, in order (unit tests) |
+
+**Seven of ten pass; A1, A2 and A3 (train) fail. `calibrated-t20-04-c4` is not a release candidate.**
+
+### Realism counts and the batter non-dot ratio
+
+| | `calibrated-t20-03` | Field contract 02 only (refit c0) | Candidate `c4` |
+| --- | ---: | ---: | ---: |
+| Within ±5%, train (of 32) | 9 | 6 | 6 |
+| Within ±5%, validation (of 32) | 6 | 6 | 7 |
+| Ratios inside, train (of 8) | 8 | 6 | 6 |
+| Ratios inside, validation (of 8) | 5 | 7 | 7 |
+| Batter non-dot ratio (repeats 0 to 9) | 1.240 | 1.256 | 1.252 |
+
+Batter non-dot ratio, before and after: measured on repeats 0 to 9, it is 1.240 under `-03` and 1.252 under the final candidate, inside the train range (1.212 to 1.257) and the validation range (1.181 to 1.253) in both; with c0 chosen, "after" equals round 3's. On the fitting seeds it went from 1.248 (c0) to 1.191 (c2, before `ROT` moved) and back to 1.227 to 1.238 (c7 to c10, `ROT` -18,400 to -19,600); those candidates were not chosen.
+
+### Every miss
+
+1. A1: powerplay four %, powerplay lbw, middle dot %, death wickets leave the train band.
+2. A2: middle dot % and first-innings runs leave the validation band.
+3. A3: two bowler ratios (runs, non-dot) leave the train range (6 of 8 against 8).
+4. The joint refit (step 0) found no eligible candidate in ten steps: every refitted candidate left at least two fit-period ratios outside their range. `ROT` fixed the batter non-dot ratio, but the bowler non-dot ratio (above its range from c3 in every candidate) and the bowler runs ratio (just above) took its place. c0 was chosen (fallback 2).
+5. The fit is not converged: `TP` oscillated, and one step (c6) sent fit J to 371.1.
+6. A6 passes narrowly (wickets taken +0.01, interval -0.07 to +0.09), unchanged from round 3.
+7. A4 passes by 0.001 match points (unchanged; same matches).
+8. A7: leg stump is still clearly worse than stumps (reported, not a failure by the test's wording).
+
+## 13. Decisions for the owner
+
+1. **Realism (decision 11's follow-up, now due).** Round 4 also fails A1 to A3, so option (b) comes back as a question, as decision 11 said: **accept the field fix's realism cost for `-04`** (6 of 32 in band on train against `-03`'s 9, 7 of 32 on validation against 6; train ratios 6 of 8, validation 7 of 8), which means the owner accepting A1, A2 and A3 (train) failing. Alternatives: (d) one more pre-registered refit that also fits the bowling skill term on a dot (`runs["0"].CONTROL`) against the bowler non-dot ratio, since that is now the binding ratio (c10 missed eligibility by the bowler non-dot ratio and by 0.002 on bowler runs); or (c) loosen the choice rule (decision 11 declined it). Recommended: (b) if the owner wants `-04` to move towards release now; (d) if one more round is acceptable, with the same seeds and rule and, given the noise, perhaps a larger fitting sample.
+2. **Release.** No `-04` candidate passes all ten tests; nothing is proposed for release, and the holdout stays unread.
+
+## 14. Validation
+
+Research code revision `216d3a1`; checks run on `0ddea59` (main merged, docs only) before the results commit. Linux container, Node 22, 4 December 2026.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research tests, rounds 1 to 4 | `npx vitest run tests/unit/stage-c-t2004-round4.test.ts tests/unit/stage-c-t2004-round3.test.ts tests/unit/stage-c-t2004-round2.test.ts tests/unit/stage-c-t2004-research.test.ts tests/unit/tactical-directives-research.test.ts tests/unit/stage-d-odi-research-generator.test.ts --maxWorkers=2` | PASS (exit 0): 6 files, 28 tests (4 new) |
+| ROT rule self-test | `python3 -I scripts/stage-c/t2004/t2004-r4-fit.py selftest` | PASS (exit 0): 9 cases, the same as the unit test's |
+| Vectors | `npm run vectors:check` | PASS (exit 0): 24 random-address and 8 state-hash vectors |
+| Scope | `git diff --name-only origin/main` | PASS: only this page, `c6-t2004-r4/`, `scripts/stage-c/t2004/` and `tests/unit/stage-c-t2004-round4.test.ts` |
+| Corpus | `npm run corpus:node` | NOT RUN: nothing under `packages/` or `apps/` changed |
+| Full unit suite, browser suites | | NOT RUN locally; left to CI |
+| Holdout | | NOT READ, by design |
+
+## 15. Reproduce
+
+```bash
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b
+bash /home/user/lcx-data/t2004r4/fit-loop.sh            # joint refit: c0 to c10 on repeats 20 to 27, the c0 check, then the choice
+# refit-chosen.json: the chosen candidate's file (here c0: {"id": "c0", "refit": {}})
+bash /home/user/lcx-data/t2004r4/make-jobs.sh > jobs-1.txt; bash scripts/stage-c/t2004/t2004-run.sh jobs-1.txt exits-1.log
+node --import tsx scripts/stage-c/t2004/t2004-r4-summary.ts <raw-dir> docs/pavilion/stage-c/c6-t2004-r4/dominance-summary.json
+python3 -I scripts/stage-c/t2004/t2004-realism.py --real <calibration table> --reference calibrated-t20-03=<raw>/ref03-balls.json \
+  --game refit-c0-field-02-only=<raw>/ronly-balls.json candidate-c4=<raw>/cand-balls.json --bootstrap 200 --out docs/pavilion/stage-c/c6-t2004-r4/realism.json
+```
+
+The refit loop, job generator and job file are kept in `/home/user/lcx-data/t2004r4/` (`fit-loop.sh`, `make-jobs.sh`, `jobs-1.txt`).
