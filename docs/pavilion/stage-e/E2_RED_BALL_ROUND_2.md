@@ -2,7 +2,7 @@
 
 **Status: research only.** Nothing here changes the game. `synthetic-alpha-01`, the red-ball engine (`LC_RED5_01`), the generator, `DELIVERY_DRAW_REGISTRY`, the probability packs, the model registry, every default, captain and set-up, every persisted format and all game behaviour stay unchanged. Every candidate is research data under `docs/pavilion/stage-e/fit-e2/` and is never registered. The Test holdout (2024-01-01 onward, 118 matches) is not read.
 
-**Authority.** The owner chose a second registered red-ball round before any release (E1, [section 6](E1_RED_BALL_CALIBRATION.md), option 3), relayed on 4 December 2026: add a term for twos and threes and separate bowled and lbw terms, pre-register, fit on E1's splits, choose, then measure and compare with E1's `e4` and `synthetic-alpha-01`. Three E1 questions stay **open owner decisions**, untouched here: the captain's follow-on and declaration rule, weather by default, and the A11 team-spread experiment (not run). The current captain is kept. The exhibition AI opponent's bowling-plan defect is fixed in a separate pull request; the harness keeps its `cleanBowlingPlan` workaround.
+**Authority.** The owner chose a second registered red-ball round before any release (E1, [section 6](E1_RED_BALL_CALIBRATION.md), option 3), relayed on 4 December 2026: add a term for twos and threes and separate bowled and lbw terms, pre-register, fit on E1's splits, choose, then measure and compare with E1's `e4` and `synthetic-alpha-01`. At registration three E1 questions were **open owner decisions**: the captain's follow-on and declaration rule, weather by default, and the A11 team-spread experiment. The owner answered them later the same day; see Amendment 1. The exhibition AI opponent's bowling-plan defect is fixed in a separate pull request; the harness keeps its `cleanBowlingPlan` workaround.
 
 **Base.** Branch `stage-e/red-ball-round-2` from `main` at `c6b553c` (E1 merged as #253), 4 December 2026.
 
@@ -108,6 +108,40 @@ No team-spread experiment, no captain change, no weather default change: the own
 Any harness error stops the fit until it is explained. No step reads the holdout. Any departure from this registration is reported as a deviation, with its reason, next to the results.
 
 **Pre-registration checks.** Before this registration, only a smoke run was made: f0's pack on 2 matches of corpus repeat 90 (not a fitting or measurement seed), to check that the new keys reach the generator and that records carry the new fields. No metric of it was read.
+
+## Amendment 1 (4 December 2026, about 12:30 UTC): the owner's answers to E1's three open questions
+
+Recorded before any arm below was run. Part A (the fit, A1 to A8) is not changed by this amendment, and Part A's text is left as registered: where A11 says these questions are not in this round, this amendment supersedes it.
+
+**What had run when this amendment was written:** only the registered fit. Candidates f0 to f5 had finished (200 matches each on the fitting seeds, captain V1); f6 was running. No choice had been made and no measurement arm (A9) had started. The fit continues unchanged to its registered end.
+
+**The owner's answers (relayed 4 December 2026):**
+1. **Captain follow-on and declaration rule: change it.** Designed here as a versioned research rule, measured as a research arm. The game's captain is not changed in this pull request; a game change would be a separate, versioned pull request for new matches only, after this research.
+2. **Weather by default in exhibitions: no.** Weather stays off by default; the weather arm stays as a measurement only.
+3. **A11 team-spread experiment: run it,** as planned in E1, and report it as a proposal only. The world is not changed.
+
+### M1. The research captain rule `LC_E2_RESEARCH_RED5_CAPTAIN_V2` (`scripts/stage-e/e2-captain.ts`)
+
+V2 is the current captain (LC_RED5_TACTICAL_CAPTAIN_V1, profile BALANCED, through the same step order as `tacticalRed5Step`) in every decision except declarations and the follow-on, which it replaces. R is V1's own estimate of the overs left in the match (copied unchanged).
+
+| Decision | V1 (current) | V2 (research) |
+| --- | --- | --- |
+| First-innings declaration (fewer than 10 down) | at 560 runs, or 480 from day 3 | at **650** runs or more, or at **450** or more when **fewer than 270 overs** remain |
+| Third-innings declaration (side ahead overall, fewer than 10 down) | lead 320 (day 4) or 260 (day 5) with 50 overs left, and a day-5 fallback | with c = the match's runs per over so far + 0.5, clamped to 3.0 to 4.5: declare when **R >= 60 and lead >= c x R**, or when **R >= 90 and lead >= 500**; never with fewer than 60 overs left |
+| Second and fourth innings | never | never |
+| Follow-on (lead of 200 or more) | enforced on day 4 or later, or when the seamers' mean fatigue is below 3,400, or at a lead of 285 or more (in practice always) | enforced when **at most 230 overs remain**, or when the **lead is 300 or more and the side following on lasted fewer than 75 overs**; otherwise bat again |
+
+Why: V1 declares a first innings at 560, so no first innings reaches 600, and sets fourth-innings targets of about 260 to 320, so no target reaches 350 (E1, Part B). V2's thresholds let both happen and tie the third-innings target to the time left and the scoring rate. The constants are chosen once here and are **not fitted** to any data; V2 is unit-tested (`tests/unit/stage-e-red-ball-captain-v2.test.ts`).
+
+### M2. Arms added to A9 (after the choice, with the chosen candidate)
+
+- **Captain V2 on both sides, 1,000 matches** (repeats 0 to 9), beside the V1 captain arm (1,000, same seeds).
+- **A11 team spread:** D1's fixed club strength offset in its red-ball form (`withRedTeamSpread`: the same rule, k x the club's fixed normal quantile, the same quantiles and club order, applied to the research generator's request only), **k = 4 and k = 8, 500 matches each** (repeats 0 to 4), captain V1. Reported as a proposal only.
+- The weather arm stays (1,000, captain V1), as a measurement only.
+
+### M3. What is reported for V2 (no gate, nothing marked passed)
+
+Against real train and validation, and beside V1 on the same candidate and seeds: the follow-on available and enforced rates and enforced-when-available (with Wilson intervals), first- and third-innings declared rates, draw rate, chase rate, mean target, chase win and draw rates by target band, first innings of 600 or more and successful chases of 350 or more (Wilson intervals), and the full 60-metric band count with every miss. For A11: the three team-spread true SDs against real, and the band count and misses for k = 4 and k = 8.
 
 ## Part B: results
 
