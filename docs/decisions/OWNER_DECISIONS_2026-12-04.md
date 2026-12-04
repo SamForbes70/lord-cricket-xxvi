@@ -41,6 +41,32 @@ Pull request #252 is not merged as it stands. First, `-04` gets its own likely-t
 
 Not yet decided, so these stay with the owner: whether to change the captain's follow-on and declaration rule; whether exhibitions use weather by default; and whether to run the A11 team-spread experiment. Round 2 keeps the current captain and does not run A11.
 
+## Third answer, 4 December
+
+The owner answered "yes, yes, yes, no, yes", then confirmed which question each answer belonged to. The questions were put to them after the projection tables for `calibrated-t20-04` were measured (pull request #252) and after the bowling-plan fix (pull request #255).
+
+### 6. `calibrated-t20-04`: merge #252 once its full suite is green
+
+**Decided: yes.** #252 releases `-04` for new standalone T20 exhibitions, with its own likely-total and win-chance tables. It merges once its full suite (`verify.yml`) is green. Every miss is listed in `docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md`, as the rules of 1 December require.
+
+### 7. Batch tools: the same bowling-plan fix
+
+**Decided: yes.** The copies of the stored bowling plan in `apps/batch` (`tactical-match.ts`, `exploitation-gates.ts`) are fixed in their own tooling pull request.
+
+### 8. Red-ball captain: change the follow-on and declaration rule
+
+**Decided: yes.** Red-ball round 2 (E2) designs and measures a new, versioned captain rule as a pre-registered research arm. The game's captain then changes in a separate pull request, for new matches only.
+
+### 9. Weather in exhibitions: not on by default
+
+**Decided: no.** Exhibitions keep weather off by default. The weather arm stays a measurement only.
+
+### 10. A11 team-spread experiment: run it
+
+**Decided: yes.** A11 runs inside E2 as a pre-registered experiment. Its result is a proposal only, and the world does not change.
+
+Not yet answered: a tooling pull request for the recurring vitest "Timeout calling onTaskUpdate" error on Windows core.
+
 ## Still with the owner
 
 These are unchanged and cannot be done by an agent:
