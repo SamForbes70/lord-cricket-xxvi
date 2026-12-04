@@ -857,7 +857,10 @@ export class IndexedDbSaveRepository {
     else if (journal.entries.some(entry => entry.matchRevision > game.revision)) problem = "DIRECTIVE_JOURNAL_AHEAD_OF_SAVE";
     else {
       try {
-        if (!directiveJournalExtends(journal, directiveJournalAtRevision(stored.value, game.revision))) problem = "DIRECTIVE_JOURNAL_NOT_APPEND_ONLY";
+        const prefix = directiveJournalAtRevision(stored.value, game.revision);
+        // ADR 049: a journal may become V2 (LC_DIRECTIVE_JOURNAL_V2) but never go back to V1.
+        if (prefix.version === "LC_DIRECTIVE_JOURNAL_V2" && journal.version !== "LC_DIRECTIVE_JOURNAL_V2") problem = "DIRECTIVE_JOURNAL_VERSION_DOWNGRADE";
+        else if (!directiveJournalExtends(journal, prefix)) problem = "DIRECTIVE_JOURNAL_NOT_APPEND_ONLY";
       } catch { problem = "DIRECTIVE_JOURNAL_DAMAGED"; }
     }
     if (problem) {

@@ -193,7 +193,9 @@ it("accounts for all exported schema definitions", () => {
   // (LC_SCENARIO_CHALLENGE_V3).
   // calibrated-t20-04 (ADR 048): T20MatchSetupRequestV3Schema (LC_T20_SETUP_V3) and T20SuperOverRecordV3Schema
   // (LC_T20_SUPER_OVER_RECORD_V3).
-  expect(names).toHaveLength(458);
+  // ADR 049: the LC_DIRECTIVE_JOURNAL_V2 schemas (journal, entry, sheet entry, applied entry, sheet, source, kind), the
+  // two new order enums and AnyDirectiveJournalSchema.
+  expect(names).toHaveLength(468);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");

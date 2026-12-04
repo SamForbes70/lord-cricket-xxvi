@@ -17,7 +17,7 @@ import {
   NewGameWorldCopySchema,
   StagedRosterPackSchema,
   DelegationCategorySchema,
-  DirectiveSheetSchema,
+  DirectiveSheetV2Schema,
   RedBallTacticalProfileSchema,
   SuperOverCommandSchema,
   TournamentFixtureSchema,
@@ -248,9 +248,10 @@ export const RequestSchema = z.discriminatedUnion("type", [
   /**
    * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): a side's standing orders, the whole sheet. Only for a T20
    * match whose save has a directive journal (a standalone T20 exhibition started by this build). Appended to the
-   * journal at the current match revision; the orders are applied before each following ball.
+   * journal at the current match revision; the orders are applied before each following ball. ADR 049: the sheet may
+   * carry the bowling-line and death-yorker orders, accepted only in a calibrated-t20-04 match (the worker checks).
    */
-  z.strictObject({ ...base, type: z.literal("SET_DIRECTIVES"), teamId: z.string().min(1).max(128), sheet: DirectiveSheetSchema }),
+  z.strictObject({ ...base, type: z.literal("SET_DIRECTIVES"), teamId: z.string().min(1).max(128), sheet: DirectiveSheetV2Schema }),
   z.strictObject({ ...base, type: z.literal("VERIFY") }),
   z.strictObject({ ...base, type: z.literal("CHECK_SEEDED_WEATHER") }),
   z.strictObject({ ...base, type: z.literal("REBUILD_ANALYTICS") }),
@@ -573,5 +574,7 @@ export type DirectivesView = {
   entries: number;
   /** Each side's bowling-capable players (not the keeper), and its fifth and strongest bowler by public skill. */
   bowlers: Record<string, { ids: string[]; fifthId: string | null; strongestId: string | null }>;
+  /** ADR 049: whether the bowling-line and death-yorker orders are offered (a calibrated-t20-04 match only). */
+  bowlingOrders: boolean;
 };
 export type AnalyticsProgress = { type: "ANALYTICS_PROGRESS"; version: typeof UI_VERSION; pins: typeof PINS; requestId: string; applied: number; total: number };

@@ -24,7 +24,7 @@ import {
 import { createMatchController } from "./controller.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
-import { directiveProvenance, directivesForDelivery } from "./directive-runtime.js";
+import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet } from "./directive-runtime.js";
 import { directiveFifthBowler, rankDirectiveBowlers } from "@lcxxvi/ai";
 import { createODIMatchController } from "./controller-odi.js";
 import { createRed5MatchController } from "./controller-red5.js";
@@ -59,7 +59,7 @@ import { fixtureSeed, sessionOnTournamentModel, tournamentMatchIdentity, type To
 import { checkedTournamentModel } from "../tournament/simulate-next.js";
 import { findTournamentBinding } from "../tournament/tournament-binding.js";
 import { tourCompetition } from "../tournament/generated-roster.js";
-import { verifySuperOverRecord } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, verifySuperOverRecord } from "@lcxxvi/simulation";
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
@@ -114,6 +114,7 @@ function directivesView() {
       const ranked = rankDirectiveBowlers(xi, team.keeperId);
       return [team.teamId, { ids: team.playerIds.filter((id) => ranked.includes(id)), fifthId: directiveFifthBowler(ranked), strongestId: ranked.at(-1) ?? null }];
     })),
+    bowlingOrders: session.setup.versions.model === EXHIBITION_T20_MODEL_ID,
   };
 }
 type AnySession = T20Session | ODISession | Red5Session;
@@ -1426,8 +1427,10 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (Object.keys(sheet.batters).some(id => !xi.has(id)) || Object.keys(sheet.bowlers).some(id => !xi.has(id)) ||
       (sheet.target?.playerId !== undefined && !opposition.has(sheet.target.playerId)) || (sheet.seeOff?.playerId !== undefined && !opposition.has(sheet.seeOff.playerId)))
       return decorate(controller.currentResponse(request.requestId, "Standing orders name a player who is not in this match."));
-    const next = appendDirectiveEntry(directiveJournal, { kind: "SHEET", matchRevision: session.revision, teamId: request.teamId, sheet });
-    directiveJournal = await repository.saveDirectiveJournal(activeSaveId, ownerId, nowMs(), next);
+    // ADR 049: a bowling-line or death-yorker order needs calibrated-t20-04, and makes the journal V2.
+    const next = journalWithDirectiveSheet(directiveJournal, (session as T20Session).setup.versions.model, session.revision, request.teamId, sheet);
+    if ("error" in next) return decorate(controller.currentResponse(request.requestId, next.error));
+    directiveJournal = await repository.saveDirectiveJournal(activeSaveId, ownerId, nowMs(), next.journal);
     return decorate(controller.currentResponse(request.requestId));
   }
   if (request.type === "SET_DELEGATION") {

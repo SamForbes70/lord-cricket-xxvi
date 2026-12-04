@@ -23,14 +23,34 @@ import {
   type T20DirectiveContext,
 } from "@lcxxvi/ai";
 import {
+  appendDirectiveEntry,
   appliedDirectivesByCommand,
+  directiveSheetNeedsV2,
   isEmptyDirectiveSheet,
+  upgradeDirectiveJournalToV2,
   type DirectiveJournal,
   type DirectiveSheet,
   type DirectiveSource,
   type T20Command,
 } from "@lcxxvi/contracts";
-import type { T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, type T20Session } from "@lcxxvi/simulation";
+import { bowlingPlanFields } from "./bowling-plan.js";
+
+/** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
+export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
+
+/**
+ * ADR 049: the journal with a new SHEET entry, or the refusal. The bowling-line and death-yorker orders are measured on
+ * calibrated-t20-04 only, and only LC_DIRECTIVE_JOURNAL_V2 carries them: the journal becomes V2 when the first such
+ * sheet is set on a calibrated-t20-04 match, never otherwise, so every other journal stays V1 byte for byte.
+ */
+export function journalWithDirectiveSheet(
+  journal: DirectiveJournal, model: string, matchRevision: number, teamId: string, sheet: DirectiveSheet,
+): { journal: DirectiveJournal } | { error: string } {
+  const needsV2 = directiveSheetNeedsV2(sheet);
+  if (needsV2 && model !== EXHIBITION_T20_MODEL_ID) return { error: BOWLING_ORDERS_MODEL_REFUSAL };
+  return { journal: appendDirectiveEntry(needsV2 ? upgradeDirectiveJournalToV2(journal) : journal, { kind: "SHEET", matchRevision, teamId, sheet }) };
+}
 
 /** Why a proposed command was sent: the directives that set its plan values. Kept beside the command, never sent to the engine. */
 export type DirectiveProvenance = Readonly<{ teamId: string; by: "USER" | "CAPTAIN"; plan: "BATTING" | "BOWLING"; sources: readonly DirectiveSource[] }>;
@@ -105,21 +125,20 @@ export function handBattingBase(session: Readonly<T20Session>, applied: Readonly
   return { aggression: 2, intent: "NORMAL" };
 }
 
-/** The bowler's plan as last set by hand in this over; the engine's reset plan (good length, normal effort) if none. */
+/**
+ * The bowler's plan as last set by hand in this over; the engine's reset plan (good length, normal effort, stumps) if
+ * none. ADR 049: the hand plan's line too, which a line order replaces.
+ */
 export function handBowlingBase(session: Readonly<T20Session>, applied: ReadonlySet<string>): BowlingPlanValues {
   const events = session.events as unknown as readonly EventLike[];
   for (let n = events.length - 1; n >= 0; n -= 1) {
     const e = events[n]!;
     if (e.type === "BOWLER_SELECTED") break;
     if (e.type !== "BOWLING_PLAN_CHANGED" || applied.has(e.commandId)) continue;
-    const p = e.payload as { length?: BowlingPlanValues["length"]; effort?: BowlingPlanValues["effort"] };
-    return { length: p.length ?? "GOOD", effort: p.effort ?? "NORMAL" };
+    const p = e.payload as { length?: BowlingPlanValues["length"]; effort?: BowlingPlanValues["effort"]; line?: BowlingPlanValues["line"] };
+    return { length: p.length ?? "GOOD", effort: p.effort ?? "NORMAL", line: p.line ?? "STUMPS" };
   }
-  return { length: "GOOD", effort: "NORMAL" };
-}
-
-function withoutEventType<T extends object>(plan: T): T {
-  return Object.fromEntries(Object.entries(plan).filter(([key]) => key !== "type")) as T;
+  return { length: "GOOD", effort: "NORMAL", line: "STUMPS" };
 }
 
 /**
@@ -152,8 +171,12 @@ export function proposeT20DirectiveCommand(
   const current = session.core.bowlingPlan;
   if (i.bowlingTeamId === teamId && !skip.bowling && current) {
     const out = compileT20BowlingDirectives(ctx, sheet, handBowlingBase(session, applied));
-    if (current.length !== out.length || current.effort !== out.effort) {
-      const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN", payload: { ...withoutEventType(current), length: out.length, effort: out.effort } };
+    // ADR 049: a line order sets the line too; without one the plan's line stands as it is.
+    const line = out.line ?? current.line;
+    if (current.length !== out.length || current.effort !== out.effort || current.line !== line) {
+      // The plan's five fields only (bowlerId, line, length, variationId, effort): bowling-plan.ts.
+      const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN",
+        payload: bowlingPlanFields({ ...current, line, length: out.length, effort: out.effort }) };
       if (out.sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BOWLING", sources: out.sources });
       return command;
     }

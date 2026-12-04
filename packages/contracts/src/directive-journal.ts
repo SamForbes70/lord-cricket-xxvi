@@ -124,6 +124,67 @@ export const DirectiveJournalSchema = z.strictObject({
   entries: z.array(DirectiveJournalEntrySchema).max(20_000),
 });
 
+/**
+ * ADR 049 (docs/decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md; owner decision 4 of 4 December 2026): two
+ * side-level bowling orders, for calibrated-t20-04 matches only, carried by a new journal version so V1 is unchanged.
+ *
+ * - `line`: every ball of the side's bowlers on this line. Only OFF is offered: the leg-stump line still measures clearly
+ *   worse than stumps (A7) and needs a leg-side field, so the schema refuses LEG until it is measured otherwise.
+ *   Absent keeps the plan's own line (stumps unless set by hand).
+ * - `deathYorkers`: overs 16 to 20, pace bowlers only: every ball a yorker (ALL), or no yorker (NONE: a yorker in the
+ *   plan is bowled at a good length). Absent keeps the plan's own lengths.
+ *
+ * `LC_DIRECTIVE_JOURNAL_V2` is V1 with these two optional sheet orders, the LINE and DEATH_YORKERS directive kinds and the
+ * `line` plan field. Every V1 entry is a valid V2 entry. A journal becomes V2 only when the player sets a sheet that uses
+ * one of the new orders (directiveSheetNeedsV2); every other journal stays V1, byte for byte, and exports exactly as
+ * before. A V2 journal travels only in LC_ARCHIVE_V12_T20_EXHIBITION_DIRECTIVES (ADR 049); V8 and V11 refuse it.
+ */
+export const DIRECTIVE_JOURNAL_V2_VERSION = "LC_DIRECTIVE_JOURNAL_V2" as const;
+export const DirectiveBowlingLineSchema = z.enum(["OFF"]);
+export const DirectiveDeathYorkersSchema = z.enum(["ALL", "NONE"]);
+export const DirectiveSheetV2Schema = z.strictObject({
+  batters: z.record(PlayerIdSchema, BatterDirectiveSchema).refine(elevenAtMost, { message: "DIRECTIVE_SHEET_TOO_MANY_BATTERS" }),
+  target: TargetDirectiveSchema.nullable(),
+  seeOff: SeeOffDirectiveSchema.nullable(),
+  bowlers: z.record(PlayerIdSchema, BowlerDirectiveSchema).refine(elevenAtMost, { message: "DIRECTIVE_SHEET_TOO_MANY_BOWLERS" }),
+  line: DirectiveBowlingLineSchema.optional(),
+  deathYorkers: DirectiveDeathYorkersSchema.optional(),
+});
+export const DirectiveKindV2Schema = z.enum(["TEMPO", "STRIKE", "FARM", "TARGET", "SEE_OFF", "SPELL", "SHORT_BALL_QUOTA", "SHORT_BALL_LIMIT", "LINE", "DEATH_YORKERS"]);
+export const DirectiveSourceV2Schema = z.strictObject({
+  directive: DirectiveKindV2Schema,
+  field: z.enum(["aggression", "intent", "length", "effort", "line"]),
+  value: z.union([z.number().int(), z.string().min(1).max(16)]),
+  base: z.union([z.number().int(), z.string().min(1).max(16)]),
+  subjectId: PlayerIdSchema.nullable(),
+  note: z.string().min(1).max(240),
+});
+export const DirectiveSheetEntryV2Schema = z.strictObject({
+  kind: z.literal("SHEET"),
+  seq: z.number().int().nonnegative(),
+  matchRevision: z.number().int().nonnegative(),
+  teamId: PlayerIdSchema,
+  sheet: DirectiveSheetV2Schema,
+});
+export const DirectiveAppliedEntryV2Schema = z.strictObject({
+  kind: z.literal("APPLIED"),
+  seq: z.number().int().nonnegative(),
+  matchRevision: z.number().int().positive(),
+  commandId: z.string().min(1).max(128),
+  teamId: PlayerIdSchema,
+  by: z.enum(["USER", "CAPTAIN"]),
+  plan: z.enum(["BATTING", "BOWLING"]),
+  sources: z.array(DirectiveSourceV2Schema).min(1).max(8),
+});
+export const DirectiveJournalEntryV2Schema = z.discriminatedUnion("kind", [DirectiveSheetEntryV2Schema, DirectiveAppliedEntryV2Schema]);
+export const DirectiveJournalV2Schema = z.strictObject({
+  version: z.literal(DIRECTIVE_JOURNAL_V2_VERSION),
+  captain: DirectiveJournalCaptainSchema,
+  entries: z.array(DirectiveJournalEntryV2Schema).max(20_000),
+});
+/** Either journal version. */
+export const AnyDirectiveJournalSchema = z.discriminatedUnion("version", [DirectiveJournalSchema, DirectiveJournalV2Schema]);
+
 export type DirectiveTempoRole = z.infer<typeof DirectiveTempoRoleSchema>;
 export type DirectiveTempo = z.infer<typeof DirectiveTempoSchema>;
 export type DirectiveStrike = z.infer<typeof DirectiveStrikeSchema>;
@@ -133,13 +194,20 @@ export type SeeOffDirective = z.infer<typeof SeeOffDirectiveSchema>;
 export type DirectiveEffort = z.infer<typeof DirectiveEffortSchema>;
 export type BowlerDirective = z.infer<typeof BowlerDirectiveSchema>;
 export type ShortBallQuota = z.infer<typeof ShortBallQuotaSchema>;
-export type DirectiveSheet = z.infer<typeof DirectiveSheetSchema>;
-export type DirectiveKind = z.infer<typeof DirectiveKindSchema>;
-export type DirectiveSource = z.infer<typeof DirectiveSourceSchema>;
-export type DirectiveSheetEntry = z.infer<typeof DirectiveSheetEntrySchema>;
-export type DirectiveAppliedEntry = z.infer<typeof DirectiveAppliedEntrySchema>;
-export type DirectiveJournalEntry = z.infer<typeof DirectiveJournalEntrySchema>;
-export type DirectiveJournal = z.infer<typeof DirectiveJournalSchema>;
+/** A sheet of either version: a V1 sheet is a V2 sheet without the two new orders. */
+export type DirectiveSheet = z.infer<typeof DirectiveSheetV2Schema>;
+export type DirectiveSheetV1 = z.infer<typeof DirectiveSheetSchema>;
+export type DirectiveBowlingLine = z.infer<typeof DirectiveBowlingLineSchema>;
+export type DirectiveDeathYorkers = z.infer<typeof DirectiveDeathYorkersSchema>;
+export type DirectiveKind = z.infer<typeof DirectiveKindV2Schema>;
+export type DirectiveSource = z.infer<typeof DirectiveSourceV2Schema>;
+export type DirectiveSheetEntry = z.infer<typeof DirectiveSheetEntryV2Schema>;
+export type DirectiveAppliedEntry = z.infer<typeof DirectiveAppliedEntryV2Schema>;
+export type DirectiveJournalEntry = z.infer<typeof DirectiveJournalEntryV2Schema>;
+/** A journal of either version (ADR 049). */
+export type DirectiveJournal = z.infer<typeof AnyDirectiveJournalSchema>;
+export type DirectiveJournalV1 = z.infer<typeof DirectiveJournalSchema>;
+export type DirectiveJournalV2 = z.infer<typeof DirectiveJournalV2Schema>;
 
 export const EMPTY_DIRECTIVE_SHEET: DirectiveSheet = Object.freeze({ batters: {}, target: null, seeOff: null, bowlers: {} }) as DirectiveSheet;
 
@@ -154,12 +222,28 @@ export function directiveJournalNeedsExport(journal: DirectiveJournal | null | u
 
 /** True when a sheet holds no order at all. */
 export function isEmptyDirectiveSheet(sheet: DirectiveSheet): boolean {
-  return Object.keys(sheet.batters).length === 0 && Object.keys(sheet.bowlers).length === 0 && sheet.target === null && sheet.seeOff === null;
+  return Object.keys(sheet.batters).length === 0 && Object.keys(sheet.bowlers).length === 0 && sheet.target === null && sheet.seeOff === null &&
+    sheet.line === undefined && sheet.deathYorkers === undefined;
+}
+
+/** ADR 049: whether a sheet uses an order only LC_DIRECTIVE_JOURNAL_V2 carries (the bowling line or death yorkers). */
+export function directiveSheetNeedsV2(sheet: DirectiveSheet): boolean {
+  return sheet.line !== undefined || sheet.deathYorkers !== undefined;
+}
+
+/**
+ * ADR 049: the same journal as LC_DIRECTIVE_JOURNAL_V2 (every V1 entry is a V2 entry), so a sheet with a new order can be
+ * appended. A V2 journal is returned as it is. Done only when the player sets such a sheet.
+ */
+export function upgradeDirectiveJournalToV2(raw: unknown): DirectiveJournalV2 {
+  const journal = replayDirectiveJournal(raw);
+  return journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? journal : DirectiveJournalV2Schema.parse({ ...journal, version: DIRECTIVE_JOURNAL_V2_VERSION });
 }
 
 /** Parses a journal and checks it is append-only: entries numbered from 0, match revisions never going back, command ids unique. */
 export function replayDirectiveJournal(raw: unknown): DirectiveJournal {
-  const journal = DirectiveJournalSchema.parse(raw);
+  // ADR 049: either version; each version's own schema (a V1 journal never holds a V2-only order).
+  const journal: DirectiveJournal = AnyDirectiveJournalSchema.parse(raw);
   const commandIds = new Set<string>();
   let matchRevision = 0;
   journal.entries.forEach((entry, index) => {
@@ -179,18 +263,19 @@ export function appendDirectiveEntry(
   input: Omit<DirectiveSheetEntry, "seq"> | Omit<DirectiveAppliedEntry, "seq">,
 ): DirectiveJournal {
   const journal = replayDirectiveJournal(raw);
-  const entry = DirectiveJournalEntrySchema.parse({ ...input, seq: journal.entries.length });
+  const entrySchema = journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? DirectiveJournalEntryV2Schema : DirectiveJournalEntrySchema;
+  const entry = entrySchema.parse({ ...input, seq: journal.entries.length });
   if (entry.matchRevision < (journal.entries.at(-1)?.matchRevision ?? 0)) throw new Error("DIRECTIVE_JOURNAL_STALE_MATCH");
   if (entry.kind === "APPLIED" && journal.entries.some((e) => e.kind === "APPLIED" && e.commandId === entry.commandId)) {
     throw new Error("DIRECTIVE_JOURNAL_DUPLICATE_COMMAND");
   }
-  return { ...journal, entries: [...journal.entries, entry] };
+  return { ...journal, entries: [...journal.entries, entry] } as DirectiveJournal;
 }
 
 /** The journal as it stood at a match revision: entries after it are dropped (a save recovered to an older checkpoint). */
 export function directiveJournalAtRevision(raw: unknown, revision: number): DirectiveJournal {
   const journal = replayDirectiveJournal(raw);
-  return { ...journal, entries: journal.entries.filter((entry) => entry.matchRevision <= revision) };
+  return { ...journal, entries: journal.entries.filter((entry) => entry.matchRevision <= revision) } as DirectiveJournal;
 }
 
 /** The orders a side has in force: its latest SHEET entry, or none. */

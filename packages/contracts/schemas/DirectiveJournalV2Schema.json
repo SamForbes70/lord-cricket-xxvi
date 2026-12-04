@@ -1,0 +1,473 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "LC_DIRECTIVE_JOURNAL_V2"
+    },
+    "captain": {
+      "type": "string",
+      "enum": [
+        "LC_T20_TACTICAL_CAPTAIN_V6",
+        "LC_T20_TACTICAL_CAPTAIN_V7"
+      ]
+    },
+    "entries": {
+      "maxItems": 20000,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "SHEET"
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "matchRevision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "teamId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sheet": {
+                "type": "object",
+                "properties": {
+                  "batters": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "tempo": {
+                          "type": "object",
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "ANCHOR",
+                                "FLOATER",
+                                "FINISHER",
+                                "CUSTOM"
+                              ]
+                            },
+                            "levels": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 4
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 4
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 4
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              ],
+                              "minItems": 3,
+                              "maxItems": 3,
+                              "items": false
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "levels"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "strike": {
+                          "type": "string",
+                          "enum": [
+                            "ROTATE",
+                            "PROTECT",
+                            "FARM"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "bowler": {
+                            "type": "string",
+                            "enum": [
+                              "FIFTH_BOWLER",
+                              "NAMED"
+                            ]
+                          },
+                          "playerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "boost": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2
+                          }
+                        },
+                        "required": [
+                          "bowler",
+                          "boost"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seeOff": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "bowler": {
+                            "type": "string",
+                            "enum": [
+                              "STRONGEST_BOWLER",
+                              "NAMED"
+                            ]
+                          },
+                          "playerId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "drop": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2
+                          }
+                        },
+                        "required": [
+                          "bowler",
+                          "drop"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bowlers": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "spell": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONSERVE",
+                                    "NORMAL",
+                                    "MAXIMUM"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONSERVE",
+                                    "NORMAL",
+                                    "MAXIMUM"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CONSERVE",
+                                    "NORMAL",
+                                    "MAXIMUM"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          ],
+                          "minItems": 3,
+                          "maxItems": 3,
+                          "items": false
+                        },
+                        "shortBalls": {
+                          "type": "object",
+                          "properties": {
+                            "perOver": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "ball": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            }
+                          },
+                          "required": [
+                            "perOver",
+                            "ball"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "line": {
+                    "type": "string",
+                    "enum": [
+                      "OFF"
+                    ]
+                  },
+                  "deathYorkers": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "NONE"
+                    ]
+                  }
+                },
+                "required": [
+                  "batters",
+                  "target",
+                  "seeOff",
+                  "bowlers"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind",
+              "seq",
+              "matchRevision",
+              "teamId",
+              "sheet"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "APPLIED"
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "matchRevision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "commandId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "teamId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "by": {
+                "type": "string",
+                "enum": [
+                  "USER",
+                  "CAPTAIN"
+                ]
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "BATTING",
+                  "BOWLING"
+                ]
+              },
+              "sources": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "directive": {
+                      "type": "string",
+                      "enum": [
+                        "TEMPO",
+                        "STRIKE",
+                        "FARM",
+                        "TARGET",
+                        "SEE_OFF",
+                        "SPELL",
+                        "SHORT_BALL_QUOTA",
+                        "SHORT_BALL_LIMIT",
+                        "LINE",
+                        "DEATH_YORKERS"
+                      ]
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "aggression",
+                        "intent",
+                        "length",
+                        "effort",
+                        "line"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 16
+                        }
+                      ]
+                    },
+                    "base": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 16
+                        }
+                      ]
+                    },
+                    "subjectId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    }
+                  },
+                  "required": [
+                    "directive",
+                    "field",
+                    "value",
+                    "base",
+                    "subjectId",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "seq",
+              "matchRevision",
+              "commandId",
+              "teamId",
+              "by",
+              "plan",
+              "sources"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "captain",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:DirectiveJournalV2:1",
+  "title": "DirectiveJournalV2"
+}

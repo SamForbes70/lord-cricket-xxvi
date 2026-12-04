@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "directive": {
+      "type": "string",
+      "enum": [
+        "TEMPO",
+        "STRIKE",
+        "FARM",
+        "TARGET",
+        "SEE_OFF",
+        "SPELL",
+        "SHORT_BALL_QUOTA",
+        "SHORT_BALL_LIMIT",
+        "LINE",
+        "DEATH_YORKERS"
+      ]
+    },
+    "field": {
+      "type": "string",
+      "enum": [
+        "aggression",
+        "intent",
+        "length",
+        "effort",
+        "line"
+      ]
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        }
+      ]
+    },
+    "base": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        }
+      ]
+    },
+    "subjectId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    }
+  },
+  "required": [
+    "directive",
+    "field",
+    "value",
+    "base",
+    "subjectId",
+    "note"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:DirectiveSourceV2:1",
+  "title": "DirectiveSourceV2"
+}

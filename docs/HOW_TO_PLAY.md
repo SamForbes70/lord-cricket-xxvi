@@ -49,6 +49,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 
 - **Toss and choices.** Call the toss, choose to bat or bowl, then pick batters and bowlers when asked. The screen tells you what decision is next.
 - **Captain's highlights.** Choose a batting intent or a bowling plan, then a few balls play out. Play stops at a wicket, a selection, a pressure point or after two overs, with a recap of what happened. **Return to manual pace** goes back to ball by ball.
+- **Standing orders (T20 exhibitions).** Under **Edit standing orders** you can give orders that apply before every ball until you change them: a tempo or strike order per batter, a bowler to target or see off, and a spell plan or short-ball quota per bowler. In a new T20 exhibition with the world's clubs you can also tell every bowler to bowl the off-stump line, and tell pace bowlers in overs 16 to 20 to bowl every ball a yorker or no yorkers. **Why?** on a ball names the order that set its plan.
 - **Opponent.** The other side is played by the tactical captain. Rival captains have tendencies you can read from scouting notes; a match-aware opponent is optional.
 - **Bowlers.** A bowler who cannot bowl now shows why (previous over, over limit, or a choice that would leave overs no one could bowl).
 - **Field and commentary.** The 2D field shows placements and highlights; text commentary follows the play. Sound and narration are optional in Settings.

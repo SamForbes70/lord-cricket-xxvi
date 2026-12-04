@@ -13,9 +13,13 @@
  * draw, hidden rating or future action. The computer captain V7 chooses from the same directive set through the same
  * functions.
  *
- * Stage 1 only (owner decisions): tempo by phase and roles, rotate and farm the strike, target and see off a bowler, a
- * spell (effort) plan and a short-ball quota capped at one an over (C5: the cap lives here, not in the rules). No line
- * or death-yorker directive (C2 unanswered), no field directive (stage 2), T20 only (C6).
+ * Stage 1 (owner decisions): tempo by phase and roles, rotate and farm the strike, target and see off a bowler, a
+ * spell (effort) plan and a short-ball quota capped at one an over (C5: the cap lives here, not in the rules). No field
+ * directive (stage 2), T20 only (C6).
+ *
+ * ADR 049 (owner decision 4 of 4 December 2026): two side-level bowling orders for calibrated-t20-04 matches, the
+ * off-stump line and death yorkers (ALL or NONE), compiled after the spell and short-ball orders. The leg line is not
+ * offered (A7). The computer captain V7 does not use them.
  */
 import {
   DIRECTIVE_TEMPO_ROLES,
@@ -74,9 +78,13 @@ export type T20DirectiveContext = Readonly<{
 }>;
 
 export type BattingPlanValues = Readonly<{ aggression: Aggression; intent: BattingIntent }>;
-export type BowlingPlanValues = Readonly<{ length: T20BowlingLength; effort: T20BowlingEffort }>;
+/** The bowling line (the plan's own: stumps unless set by hand). */
+export type T20BowlingLine = "OFF" | "STUMPS" | "LEG";
+/** `line` is the side's own line for the ball, when the caller knows it (ADR 049); absent for a computer side's advice. */
+export type BowlingPlanValues = Readonly<{ length: T20BowlingLength; effort: T20BowlingEffort; line?: T20BowlingLine }>;
 export type CompiledBatting = BattingPlanValues & { sources: DirectiveSource[] };
-export type CompiledBowling = BowlingPlanValues & { sources: DirectiveSource[] };
+/** `line`: the line the orders want, or null when no line order applies (the plan's line then stands as it is). */
+export type CompiledBowling = Readonly<{ length: T20BowlingLength; effort: T20BowlingEffort; line: T20BowlingLine | null }> & { sources: DirectiveSource[] };
 
 /** 0: overs 1 to 6, 1: overs 7 to 15, 2: overs 16 to 20 (the captain's phases). */
 export function directivePhase(inningsLegalBalls: number): 0 | 1 | 2 {
@@ -188,7 +196,7 @@ export function compileT20BattingDirectives(ctx: T20DirectiveContext, sheet: Dir
  */
 export function compileT20BowlingDirectives(ctx: T20DirectiveContext, sheet: DirectiveSheet, base: BowlingPlanValues): CompiledBowling {
   const sources: DirectiveSource[] = [];
-  if (ctx.bowlerId === null) return { ...base, sources };
+  if (ctx.bowlerId === null) return { length: base.length, effort: base.effort, line: null, sources };
   const phase = directivePhase(ctx.inningsLegalBalls);
   const order: BowlerDirective | undefined = sheet.bowlers[ctx.bowlerId];
   let effort = base.effort;
@@ -216,16 +224,38 @@ export function compileT20BowlingDirectives(ctx: T20DirectiveContext, sheet: Dir
     sources.push({ directive: "SHORT_BALL_LIMIT", field: "length", value: "GOOD", base: length, subjectId: ctx.bowlerId, note: "One short ball an over: this over's short ball has been bowled" });
     length = "GOOD";
   }
-  return { length, effort, sources };
+  // ADR 049: death yorkers, overs 16 to 20, pace bowlers only (a bowler with no public style counts as pace, as in the
+  // round 4 measurement). ALL makes every ball a yorker, so it also stands over a short-ball quota; NONE bowls the
+  // plan's yorkers at a good length.
+  if (sheet.deathYorkers && phase === 2 && ctx.bowlerStyle !== "SPIN") {
+    const want = sheet.deathYorkers === "ALL" ? "YORKER" : length === "YORKER" ? "GOOD" : length;
+    if (want !== length) {
+      sources.push({ directive: "DEATH_YORKERS", field: "length", value: want, base: length, subjectId: ctx.bowlerId,
+        note: sheet.deathYorkers === "ALL" ? "Yorkers at the death: every ball a yorker" : "No yorkers at the death: bowled at a good length" });
+      length = want;
+    }
+  }
+  // ADR 049: the off-stump line, every ball.
+  let line: T20BowlingLine | null = null;
+  if (sheet.line) {
+    line = sheet.line;
+    const from = base.line ?? "STUMPS";
+    if (from !== line) sources.push({ directive: "LINE", field: "line", value: line, base: from, subjectId: ctx.bowlerId, note: "Bowl the off-stump line" });
+  }
+  return { length, effort, line, sources };
 }
 
 /** A sheet with `override`'s orders in place of `base`'s, order by order (used to measure a directive against V7). */
 export function mergeDirectiveSheets(base: DirectiveSheet, override: DirectiveSheet): DirectiveSheet {
+  const line = override.line ?? base.line, deathYorkers = override.deathYorkers ?? base.deathYorkers;
   return {
     batters: { ...base.batters, ...override.batters },
     target: override.target ?? base.target,
     seeOff: override.seeOff ?? base.seeOff,
     bowlers: { ...base.bowlers, ...override.bowlers },
+    // ADR 049: present only when one side has them, so a V1 sheet merges to a V1 sheet.
+    ...(line !== undefined ? { line } : {}),
+    ...(deathYorkers !== undefined ? { deathYorkers } : {}),
   };
 }
 

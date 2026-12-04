@@ -247,7 +247,12 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // AnyScenarioChallengeSchema.json gain the V3 branch.
   // The calibrated-t20-04 release (ADR 048) adds 2: T20MatchSetupRequestV3Schema.json (LC_T20_SETUP_V3) and
   // T20SuperOverRecordV3Schema.json (LC_T20_SUPER_OVER_RECORD_V3); the T20 set-up and super-over unions gain them.
-  expect(files.length).toBe(462);
+  // The bowling-line and death-yorker orders (ADR 049) add 10: LC_DIRECTIVE_JOURNAL_V2 (DirectiveJournalV2Schema.json, its
+  // entry, sheet-entry and applied-entry schemas, DirectiveSheetV2Schema.json, DirectiveSourceV2Schema.json and
+  // DirectiveKindV2Schema.json), the two new order enums (DirectiveBowlingLineSchema.json, DirectiveDeathYorkersSchema.json)
+  // and AnyDirectiveJournalSchema.json (V1 or V2). The V1 schemas are unchanged.
+  expect(files.length).toBe(472);
+  for (const name of ["DirectiveJournalV2Schema.json", "DirectiveSheetV2Schema.json", "AnyDirectiveJournalSchema.json", "DirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["T20MatchSetupRequestV3Schema.json", "T20SuperOverRecordV3Schema.json"]) expect(files).toContain(name);
   for (const name of ["ExtraRulesRecordV3Schema.json", "ScenarioChallengeV3Schema.json", "ExtraRulesRecordV2Schema.json", "ScenarioChallengeV2Schema.json"]) expect(files).toContain(name);
   for (const name of ["TournamentRunV3Schema.json", "RosterODIExecutionManifestV3Schema.json", "TournamentRunV2Schema.json", "AnyTournamentRunSchema.json"]) expect(files).toContain(name);
