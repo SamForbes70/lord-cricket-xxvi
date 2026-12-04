@@ -1,0 +1,497 @@
+{
+ "rule": "eligible: fit J at most 1.5 x the smallest; chosen: smallest validation J (ties: smaller fit J)",
+ "smallestFitJ": 144.016,
+ "eligible": [
+  "e4",
+  "e5",
+  "e8"
+ ],
+ "chosen": "e4",
+ "candidates": [
+  {
+   "candidate": "e0",
+   "fitJ": 4007909.449,
+   "validationJ": 4007420.382,
+   "params": {
+    "candidate": "e0",
+    "missPad": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "dismissalPhase": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "runsGround4": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "runsGround1": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "legality": {
+     "WIDE": 0,
+     "NO_BALL": 0
+    },
+    "missRuns": {
+     "MISS": 0,
+     "PAD": 0
+    },
+    "hitWicket": -16000
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e1",
+   "fitJ": 6697.983,
+   "validationJ": 6269.518,
+   "params": {
+    "candidate": "e1",
+    "missPad": {
+     "EARLY": 15700,
+     "MIDDLE": -7600,
+     "LATE": 0
+    },
+    "aerial": {
+     "EARLY": -7400,
+     "MIDDLE": 10000,
+     "LATE": 0
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": -800,
+     "MIDDLE": -700,
+     "LATE": 0
+    },
+    "dismissalPhase": {
+     "EARLY": -17800,
+     "MIDDLE": -19000,
+     "LATE": 0
+    },
+    "runsGround4": {
+     "EARLY": 3200,
+     "MIDDLE": 11300,
+     "LATE": 0
+    },
+    "runsGround1": {
+     "EARLY": -7000,
+     "MIDDLE": 3000,
+     "LATE": 0
+    },
+    "legality": {
+     "WIDE": -11900,
+     "NO_BALL": 800
+    },
+    "missRuns": {
+     "MISS": -1100,
+     "PAD": 6800
+    },
+    "hitWicket": -16000,
+    "note": "e0 moved by the Part A rule (train figures, fitting seeds), step factor 1"
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e2",
+   "fitJ": 513.886,
+   "validationJ": 516.499,
+   "params": {
+    "candidate": "e2",
+    "missPad": {
+     "EARLY": 11400,
+     "MIDDLE": -2000,
+     "LATE": -4300
+    },
+    "aerial": {
+     "EARLY": -3500,
+     "MIDDLE": 4900,
+     "LATE": 11400
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 2150,
+     "MIDDLE": -1300,
+     "LATE": -900
+    },
+    "dismissalPhase": {
+     "EARLY": -30000,
+     "MIDDLE": -14700,
+     "LATE": -19100
+    },
+    "runsGround4": {
+     "EARLY": 6400,
+     "MIDDLE": 7700,
+     "LATE": 10000
+    },
+    "runsGround1": {
+     "EARLY": -3700,
+     "MIDDLE": 900,
+     "LATE": 2300
+    },
+    "legality": {
+     "WIDE": -12500,
+     "NO_BALL": 500
+    },
+    "missRuns": {
+     "MISS": -2100,
+     "PAD": 6400
+    },
+    "hitWicket": -16000,
+    "note": "e1 moved by the Part A rule (train figures, fitting seeds), step factor 1"
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e3",
+   "fitJ": 1058.749,
+   "validationJ": 951.686,
+   "params": {
+    "candidate": "e3",
+    "missPad": {
+     "EARLY": 13300,
+     "MIDDLE": 9500,
+     "LATE": -1800
+    },
+    "aerial": {
+     "EARLY": -2500,
+     "MIDDLE": 2400,
+     "LATE": 8700
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1350,
+     "MIDDLE": -400,
+     "LATE": -1250
+    },
+    "dismissalPhase": {
+     "EARLY": -25000,
+     "MIDDLE": -16100,
+     "LATE": -17200
+    },
+    "runsGround4": {
+     "EARLY": 5500,
+     "MIDDLE": 4800,
+     "LATE": 10500
+    },
+    "runsGround1": {
+     "EARLY": -2700,
+     "MIDDLE": -3600,
+     "LATE": 1600
+    },
+    "legality": {
+     "WIDE": -12500,
+     "NO_BALL": 200
+    },
+    "missRuns": {
+     "MISS": -1900,
+     "PAD": 5900
+    },
+    "hitWicket": -16000,
+    "note": "e2 moved by the Part A rule (train figures, fitting seeds), step factor 1"
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e4",
+   "fitJ": 158.625,
+   "validationJ": 108.246,
+   "params": {
+    "candidate": "e4",
+    "missPad": {
+     "EARLY": 12900,
+     "MIDDLE": 1700,
+     "LATE": -2900
+    },
+    "aerial": {
+     "EARLY": -1700,
+     "MIDDLE": 4400,
+     "LATE": 10600
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1750,
+     "MIDDLE": -850,
+     "LATE": -1100
+    },
+    "dismissalPhase": {
+     "EARLY": -27800,
+     "MIDDLE": -16100,
+     "LATE": -18700
+    },
+    "runsGround4": {
+     "EARLY": 6200,
+     "MIDDLE": 7200,
+     "LATE": 10200
+    },
+    "runsGround1": {
+     "EARLY": -3000,
+     "MIDDLE": -100,
+     "LATE": 2200
+    },
+    "legality": {
+     "WIDE": -12500,
+     "NO_BALL": 400
+    },
+    "missRuns": {
+     "MISS": -2100,
+     "PAD": 6100
+    },
+    "hitWicket": -16000,
+    "note": "e2 moved by the Part A rule (train figures, fitting seeds), step factor 0.5"
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "e5",
+   "fitJ": 144.016,
+   "validationJ": 146.196,
+   "params": {
+    "candidate": "e5",
+    "missPad": {
+     "EARLY": 14100,
+     "MIDDLE": 5500,
+     "LATE": -1600
+    },
+    "aerial": {
+     "EARLY": -1500,
+     "MIDDLE": 4100,
+     "LATE": 9700
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1150,
+     "MIDDLE": -600,
+     "LATE": -1150
+    },
+    "dismissalPhase": {
+     "EARLY": -25800,
+     "MIDDLE": -20200,
+     "LATE": -18300
+    },
+    "runsGround4": {
+     "EARLY": 6200,
+     "MIDDLE": 6800,
+     "LATE": 11900
+    },
+    "runsGround1": {
+     "EARLY": -500,
+     "MIDDLE": -900,
+     "LATE": 2200
+    },
+    "legality": {
+     "WIDE": -12500,
+     "NO_BALL": 300
+    },
+    "missRuns": {
+     "MISS": -2200,
+     "PAD": 4300
+    },
+    "hitWicket": -16000,
+    "note": "e4 moved by the Part A rule (train figures, fitting seeds), step factor 1"
+   },
+   "eligible": true
+  },
+  {
+   "candidate": "e6",
+   "fitJ": 1464.493,
+   "validationJ": 1356.298,
+   "params": {
+    "candidate": "e6",
+    "missPad": {
+     "EARLY": 17000,
+     "MIDDLE": 8000,
+     "LATE": 9400
+    },
+    "aerial": {
+     "EARLY": -200,
+     "MIDDLE": 4300,
+     "LATE": 8800
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1000,
+     "MIDDLE": -300,
+     "LATE": -900
+    },
+    "dismissalPhase": {
+     "EARLY": -26100,
+     "MIDDLE": -24300,
+     "LATE": -18400
+    },
+    "runsGround4": {
+     "EARLY": 8100,
+     "MIDDLE": 6900,
+     "LATE": 11600
+    },
+    "runsGround1": {
+     "EARLY": 20000,
+     "MIDDLE": -700,
+     "LATE": 2700
+    },
+    "legality": {
+     "WIDE": -12800,
+     "NO_BALL": 300
+    },
+    "missRuns": {
+     "MISS": -5100,
+     "PAD": 100
+    },
+    "hitWicket": -16000,
+    "note": "e5 moved by the Part A rule (train figures, fitting seeds), step factor 1"
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e7",
+   "fitJ": 278.351,
+   "validationJ": 267.148,
+   "params": {
+    "candidate": "e7",
+    "missPad": {
+     "EARLY": 15000,
+     "MIDDLE": 6800,
+     "LATE": -400
+    },
+    "aerial": {
+     "EARLY": -900,
+     "MIDDLE": 4700,
+     "LATE": 9600
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1100,
+     "MIDDLE": -450,
+     "LATE": -1000
+    },
+    "dismissalPhase": {
+     "EARLY": -26000,
+     "MIDDLE": -21600,
+     "LATE": -18400
+    },
+    "runsGround4": {
+     "EARLY": 7100,
+     "MIDDLE": 7000,
+     "LATE": 11900
+    },
+    "runsGround1": {
+     "EARLY": 6000,
+     "MIDDLE": -600,
+     "LATE": 2600
+    },
+    "legality": {
+     "WIDE": -12600,
+     "NO_BALL": 300
+    },
+    "missRuns": {
+     "MISS": -7400,
+     "PAD": 3000
+    },
+    "hitWicket": -16000,
+    "note": "e5 moved by the Part A rule (train figures, fitting seeds), step factor 0.5"
+   },
+   "eligible": false
+  },
+  {
+   "candidate": "e8",
+   "fitJ": 195.24,
+   "validationJ": 189.339,
+   "params": {
+    "candidate": "e8",
+    "missPad": {
+     "EARLY": 14600,
+     "MIDDLE": 6100,
+     "LATE": -1000
+    },
+    "aerial": {
+     "EARLY": -1200,
+     "MIDDLE": 4200,
+     "LATE": 9700
+    },
+    "edge": {
+     "EARLY": 0,
+     "MIDDLE": 0,
+     "LATE": 0
+    },
+    "catchPhase": {
+     "EARLY": 1100,
+     "MIDDLE": -550,
+     "LATE": -1100
+    },
+    "dismissalPhase": {
+     "EARLY": -25900,
+     "MIDDLE": -20800,
+     "LATE": -18400
+    },
+    "runsGround4": {
+     "EARLY": 6700,
+     "MIDDLE": 6800,
+     "LATE": 11900
+    },
+    "runsGround1": {
+     "EARLY": 3500,
+     "MIDDLE": -900,
+     "LATE": 2400
+    },
+    "legality": {
+     "WIDE": -12600,
+     "NO_BALL": 300
+    },
+    "missRuns": {
+     "MISS": -2700,
+     "PAD": 3600
+    },
+    "hitWicket": -16000,
+    "note": "e5 moved by the Part A rule (train figures, fitting seeds), step factor 0.25"
+   },
+   "eligible": true
+  }
+ ]
+}
