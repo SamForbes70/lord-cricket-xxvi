@@ -42,7 +42,9 @@ describe("calibrated-t20-04 round 3", () => {
     expect(candidate({ refit: { "RING.0": 12000 } }).id).toBe("t2004-f02-k0-s0-r[RING.0=12000]");
     expect(() => candidate({ refit: { TP: 1.5 } })).toThrow("BAD_REFIT");
     expect(JSON.stringify([CALIBRATED_T20_PACK, CALIBRATED_T20_03_DELIVERY_PACK, CALIBRATED_T20_TACTICS_PACK, MODEL_REGISTRY])).toBe(before);
-    expect(Object.keys(MODEL_REGISTRY)).not.toContain("calibrated-t20-04");
+    // The research registers nothing. ADR 048's release registered calibrated-t20-04 itself, sharing the frozen
+    // packs (checked above to be untouched); no research candidate id is registered.
+    expect(Object.keys(MODEL_REGISTRY).filter((id) => id.startsWith("calibrated-t20-04"))).toEqual(["calibrated-t20-04"]);
   });
 
   it("sets the off-stump run cost directly, and keeps every round 3 term within 7,000 bp (A9)", () => {

@@ -6,6 +6,8 @@ const NAMES: Readonly<Record<string, string>> = Object.freeze({
   "synthetic-alpha-01": "synthetic alpha",
   "calibrated-t20-01": "calibrated 2026, first version",
   "calibrated-t20-03": "calibrated 2026",
+  // ADR 048: the new-exhibition T20 model (field contract 02, line channel, spell predictability).
+  "calibrated-t20-04": "calibrated 2026, fourth version",
   // ADR 045: the calibrated one-day model.
   "calibrated-odi-01": "calibrated one-day 2026",
 });

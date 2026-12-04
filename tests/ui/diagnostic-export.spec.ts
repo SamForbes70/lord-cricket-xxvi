@@ -15,10 +15,10 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   await panel.getByRole("button", { name: "Preview diagnostic" }).click();
   const preview = panel.getByRole("region", { name: "Diagnostic preview" });
   await expect(preview).toContainText(`Format: ${format}`);
-  // Rollout step 2: a T20 exhibition is played on calibrated-t20-03 and its diagnostic is V2, which names that model
-  // instead of V1's SYNTHETIC_ALPHA status. ADR 045: a new one-day exhibition with the world's clubs is played on
-  // calibrated-odi-01, so its diagnostic is V2 too. Red-ball is unchanged.
-  const calibrated = { T20: { model: "calibrated-t20-03", label: "calibrated 2026", hash: "520d635a602fff7ba01eb43469d2dc6d14ef9e455bfde312277ba179bca56ca6" },
+  // Rollout step 2: a T20 exhibition's diagnostic is V2, which names its model instead of V1's SYNTHETIC_ALPHA status.
+  // ADR 048: a new T20 exhibition with the world's clubs is played on calibrated-t20-04. ADR 045: a new one-day
+  // exhibition with the world's clubs is played on calibrated-odi-01, so its diagnostic is V2 too. Red-ball is unchanged.
+  const calibrated = { T20: { model: "calibrated-t20-04", label: "calibrated 2026, fourth version", hash: "94f175612ff1e837ad2a92a8cce1acc3c24b6868b10e770efee6e85848202a1b" },
     ODI: { model: "calibrated-odi-01", label: "calibrated one-day 2026", hash: "f2f9ac1088af1db786e7c641b3f2965ef83f5c8241a2126da04fa27f5d1157b8" } }[format];
   await expect(preview).toContainText(calibrated ? "LC_MATCH_DIAGNOSTIC_V2" : "LC_MATCH_DIAGNOSTIC_V1");
   await expect(preview).toContainText(calibrated ? `Match engine: ${calibrated.label} (${calibrated.model})` : "SYNTHETIC_ALPHA");

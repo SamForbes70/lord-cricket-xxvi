@@ -1,18 +1,33 @@
 import { expect, test } from "@playwright/test";
 
 /** Project Pavilion B9: in a T20 chase, the win chance sits under the situation strip, never inside it. Labelled
- * experimental and closed until the player opens it (owner direction of 25 November 2026). */
-test("a T20 chase offers each side's experimental win chance, closed until opened, adding to 100", async ({ page }) => {
+ * experimental and closed until the player opens it (owner direction of 25 November 2026).
+ * Checked on both T20 models that new matches use, each reading its own measured table: a quick match on
+ * calibrated-t20-04 (ADR 048; docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md, section 5) and a T20 scenario
+ * challenge, which starts in a chase on calibrated-t20-03 (C8). */
+for (const route of ["quick match", "scenario"] as const)
+test(`a T20 chase offers each side's experimental win chance, closed until opened, adding to 100 (${route})`, async ({ page }) => {
   test.setTimeout(240_000);
-  await page.goto("/#title");
-  await page.getByRole("button", { name: /Quick match/ }).click();
+  if (route === "quick match") {
+    await page.goto("/#title");
+    await page.getByRole("button", { name: /Quick match/ }).click();
+    await expect(page.locator("#decision")).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
+    await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-04");
+    await expect(page.getByTestId("win-chance")).toHaveCount(0);
+  } else {
+    await page.goto("/#scenarios");
+    await page.getByRole("button", { name: "Play Death-overs chase" }).click();
+    await expect(page.getByTestId("scenario-banner")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-03");
+  }
   const decision = page.locator("#decision");
-  await expect(decision).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
   const chance = page.getByTestId("win-chance");
-  await expect(chance).toHaveCount(0);
   // Play on, answering whatever is asked, until the second innings has started.
   const headline = page.getByTestId("situation-headline");
+  // ADR 048: a calibrated-t20-04 first innings shows a likely total from its own table, as calibrated-t20-03's does.
+  let sawLikelyTotal = false;
   for (let n = 0; n < 400; n += 1) {
+    if (!sawLikelyTotal) sawLikelyTotal = /Likely total about \d+/.test((await page.getByTestId("situation-strip").textContent().catch(() => "")) ?? "");
     if (/needed from/.test((await headline.textContent().catch(() => "")) ?? "") && (await chance.count()) > 0) break;
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
     const phase = await decision.getAttribute("data-phase");
@@ -25,6 +40,7 @@ test("a T20 chase offers each side's experimental win chance, closed until opene
     else if (await decision.getByRole("button", { name: "Finish over", exact: true }).isEnabled().catch(() => false)) await decision.getByRole("button", { name: "Finish over", exact: true }).click();
     else await page.waitForTimeout(200);
   }
+  if (route === "quick match") expect(sawLikelyTotal).toBe(true);
   await expect(chance).toBeVisible();
   await expect(chance.locator("summary")).toHaveText("Win chance (experimental)");
   const detail = page.getByTestId("win-chance-detail");

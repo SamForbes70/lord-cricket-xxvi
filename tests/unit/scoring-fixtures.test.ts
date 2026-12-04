@@ -191,7 +191,11 @@ it("accounts for all exported schema definitions", () => {
   // One-day tournaments (ADR 046): TournamentRunV3Schema (LC_TOURNAMENT_RUN_V3) and RosterODIExecutionManifestV3Schema.
   // Remaining one-day rollout (ADR 047): ExtraRulesRecordV3Schema (LC_EXTRA_RULES_RECORD_V3) and ScenarioChallengeV3Schema
   // (LC_SCENARIO_CHALLENGE_V3).
-  expect(names).toHaveLength(456);
+  // calibrated-t20-04 (ADR 048): T20MatchSetupRequestV3Schema (LC_T20_SETUP_V3) and T20SuperOverRecordV3Schema
+  // (LC_T20_SUPER_OVER_RECORD_V3).
+  expect(names).toHaveLength(458);
+  expect(names).toContain("T20MatchSetupRequestV3Schema");
+  expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");
   expect(names).toContain("ScenarioChallengeV3Schema");
   expect(names).toContain("TournamentRunV3Schema");

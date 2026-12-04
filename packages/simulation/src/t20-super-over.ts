@@ -8,6 +8,8 @@ import {
   AnySuperOverRecordSchema,
   T20_SUPER_OVER_RECORD_SCHEMA_ID,
   T20_SUPER_OVER_RECORD_V2_SCHEMA_ID,
+  T20_SUPER_OVER_RECORD_V3_SCHEMA_ID,
+  CALIBRATED_T20_04_MODEL_ID,
   ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID,
   T20_SUPER_OVER_RULES_ID,
   ODI_SUPER_OVER_RECORD_SCHEMA_ID,
@@ -23,8 +25,8 @@ import { FIELD_REGISTRY, T20_POWERPLAY_SLOTS, ODI_POWERPLAY_SLOTS, DELIVERY_STAG
 import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectInningsBatter, selectInningsBowler, scoreDelivery } from "@lcxxvi/domain";
 import { createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
-import { validateT20Field, type T20Session } from "./t20-match.js";
-import { isOneDayGameplayModel, registeredModel, type RegisteredModel } from "./model-registry.js";
+import { t20SlotSector, validateT20Field, type T20Session } from "./t20-match.js";
+import { isOneDayGameplayModel, isT20ExhibitionModel, registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateODIField, type ODISession } from "./odi-match.js";
 
 /**
@@ -89,7 +91,8 @@ function profileOf(session: SuperOverSession) {
  */
 function superOverModel(session: SuperOverSession): RegisteredModel {
   const model = registeredModel(session.setup.versions.model, session.setup.versions.modelHash);
-  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && model.gameplay) ||
+  // ADR 048: a tied standalone T20 exhibition on calibrated-t20-04 plays its super overs on it.
+  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && (model.gameplay || isT20ExhibitionModel(model))) ||
     (session.setup.format === "ODI" && isOneDayGameplayModel(model))), "UNSUPPORTED_MODEL");
   return model;
 }
@@ -330,6 +333,9 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
       variationId: "stock",
       // As the match engine does: a calibrated model's skill pack reads the bowler's variation (absent otherwise).
       ...(model.skillPack ? { variationRating: bowler.skills[format].variation } : {}),
+      // ADR 048: calibrated-t20-04 reads the spell count; a super over is always bowled at a good length, which the
+      // predictability term does not count, so it is 0.
+      ...(model.termsPack ? { repeatedLengthBalls: 0 } : {}),
     },
     batting: {
       defenceRating: striker.skills[format].defence,
@@ -351,7 +357,8 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
         const position = namedPosition(slot.slotId);
         return {
           playerId: slot.playerId,
-          sector: position.sector,
+          // ADR 048: calibrated-t20-04's field contract 02; every other model the registered sector, as before.
+          sector: t20SlotSector(model, slot.slotId, position.sector),
           depth: position.depth,
           role: slot.slotId.startsWith("slip") ? ("SLIP" as const) : ("NORMAL" as const),
           catchingRating: fielder.skills[format].catching,
@@ -502,7 +509,9 @@ export function superOverRecord(state: T20SuperOverState, commands: readonly Sup
   // Rollout step 2: V2 only for a gameplay-model match; every other record is built exactly as before.
   // ADR 045: the one-day V2 record for a one-day match on the one-day gameplay model.
   if (state.gameplayModel)
-    return AnySuperOverRecordSchema.parse({ schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID : T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
+    return AnySuperOverRecordSchema.parse({ schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID
+      // ADR 048: the T20 V3 record for a match on the T20 exhibition model (calibrated-t20-04).
+      : state.gameplayModel.modelId === CALIBRATED_T20_04_MODEL_ID ? T20_SUPER_OVER_RECORD_V3_SCHEMA_ID : T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
       modelId: state.gameplayModel.modelId, modelHash: state.gameplayModel.modelHash, ...base });
   return AnySuperOverRecordSchema.parse({
     schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_SCHEMA_ID : T20_SUPER_OVER_RECORD_SCHEMA_ID,
@@ -518,8 +527,11 @@ export function verifySuperOverRecord(session: SuperOverSession, raw: unknown): 
   assert(record.gameId === session.setup.gameId && record.baseLastEventHash === session.lastEventHash, "RECORD_MATCH_MISMATCH");
   // Rollout step 2: a V2 record names its match's own model; a V1 record belongs to a synthetic-alpha-01 match.
   const model = superOverModel(session);
-  assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID || record.schemaId === ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID
-    ? record.modelId === model.modelId && record.modelHash === model.modelHash
+  // ADR 048: a V3 record names calibrated-t20-04, and a calibrated-t20-04 match has only a V3 record.
+  assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID || record.schemaId === ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID ||
+    record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID
+    ? record.modelId === model.modelId && record.modelHash === model.modelHash &&
+      (record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID) === (model.modelId === CALIBRATED_T20_04_MODEL_ID)
     : model.modelId === PROBABILITY_MODEL_ID, "RECORD_MODEL_MISMATCH");
   const state = replaySuperOver(session, record.commands);
   assert(superOverStateSha256(state) === record.stateSha256, "RECORD_STATE_MISMATCH");

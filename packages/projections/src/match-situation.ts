@@ -19,6 +19,8 @@ export const MATCH_SITUATION_RULES = {
 import { T20_EXPECTATION_TABLE } from "./t20-expectation-table.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03 } from "./t20-expectation-table-calibrated-t20-03.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN } from "./t20-expectation-table-calibrated-t20-03-captain.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_04 } from "./t20-expectation-table-calibrated-t20-04.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN } from "./t20-expectation-table-calibrated-t20-04-captain.js";
 
 /** Cells with fewer innings than this fall back to every wicket band at that over. */
 const MIN_CELL_INNINGS = 5;
@@ -32,12 +34,14 @@ export interface T20ExpectationTable {
 /**
  * Stage C slice C8 (docs/pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md): the table measured on the model a match records.
  * synthetic-alpha-01, or no model recorded (every match from before rollout step 2), reads T20_EXPECTATION_TABLE
- * exactly as before; calibrated-t20-03 reads its own table. Any other model has no measured table, so null: the game
- * then shows no likely total and no win chance rather than another model's.
+ * exactly as before; calibrated-t20-03 reads its own table, and (ADR 048; docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md,
+ * section 5) so does calibrated-t20-04. Any other model has no measured table, so null: the game then shows no likely
+ * total and no win chance rather than another model's.
  */
 export function t20ExpectationTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
   if (modelId === undefined || modelId === null || modelId === "synthetic-alpha-01") return T20_EXPECTATION_TABLE;
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_04.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_04;
   return null;
 }
 
@@ -49,6 +53,8 @@ export function t20ExpectationTableFor(modelId: string | null | undefined): T20E
  */
 export function t20LikelyTotalTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN;
+  // ADR 048: calibrated-t20-04 by the same rule, from its own captain table (LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1).
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN;
   return t20ExpectationTableFor(modelId);
 }
 

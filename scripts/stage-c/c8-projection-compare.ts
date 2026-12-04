@@ -14,15 +14,24 @@
  * Stage C slice C8B (same record, section 10): `--captain` adds a third column, "calibrated-t20-03-captain", read from
  * T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN (first innings under the live computer captain), and names the output
  * LC_C8B_PROJECTION_COMPARE_V1. Without it the output is unchanged.
+ *
+ * calibrated-t20-04 release (ADR 048; docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md, section 5): `--c04` reads
+ * the calibrated-t20-03 tables and calibrated-t20-04's two (T20_EXPECTATION_TABLE_CALIBRATED_T20_04 and its captain
+ * table) at the same states and names the output LC_C6_T2004_PROJECTION_COMPARE_V1. Without it the output is unchanged.
  */
 import { writeFileSync } from "node:fs";
 import {
   likelyT20Total, t20ChaseWinChance, t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03,
-  T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN, type T20ExpectationTable,
+  T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN, T20_EXPECTATION_TABLE_CALIBRATED_T20_04, T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN,
+  type T20ExpectationTable,
 } from "@lcxxvi/projections";
 
+const C04 = process.argv.includes("--c04");
 const CAPTAIN = process.argv.includes("--captain");
-const TABLES: [string, T20ExpectationTable][] = [
+const TABLES: [string, T20ExpectationTable][] = C04 ? [
+  ["calibrated-t20-03", T20_EXPECTATION_TABLE_CALIBRATED_T20_03], ["calibrated-t20-03-captain", T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN],
+  ["calibrated-t20-04", T20_EXPECTATION_TABLE_CALIBRATED_T20_04], ["calibrated-t20-04-captain", T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN],
+] : [
   ["synthetic-alpha-01", T20_EXPECTATION_TABLE], ["calibrated-t20-03", T20_EXPECTATION_TABLE_CALIBRATED_T20_03],
   ...(CAPTAIN ? [["calibrated-t20-03-captain", T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN] as [string, T20ExpectationTable]] : []),
 ];
@@ -59,7 +68,7 @@ const meanFirstInnings = Object.fromEntries(TABLES.map(([model, table]) => {
   return [model, { innings: c.n, mean: c.meanX10! / 10, sd: c.sdX10! / 10, mean95: [round1(c.meanX10! / 10 - 1.96 * c.sdX10! / 10 / Math.sqrt(c.n)), round1(c.meanX10! / 10 + 1.96 * c.sdX10! / 10 / Math.sqrt(c.n))] }];
 }));
 const result = {
-  version: CAPTAIN ? "LC_C8B_PROJECTION_COMPARE_V1" : "LC_C8_PROJECTION_COMPARE_V1",
+  version: C04 ? "LC_C6_T2004_PROJECTION_COMPARE_V1" : CAPTAIN ? "LC_C8B_PROJECTION_COMPARE_V1" : "LC_C8_PROJECTION_COMPARE_V1",
   tables: Object.fromEntries(TABLES.map(([model, table]) => [model, table.version])),
   meanFirstInnings,
   likelyTotal: likely,

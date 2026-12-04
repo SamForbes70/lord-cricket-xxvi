@@ -104,7 +104,7 @@ import type { DelegationCategory } from "./match/ai-opponent.js";
 import { readRoutinePicks, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
 import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js";
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
-import { createStagedRosterPack, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
+import { createStagedRosterPack, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
@@ -1696,12 +1696,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 world={stagedRoster?.world ?? stagedWorld?.world ?? careerWorld}
                 busy={busy || fatal || editingWorld}
                 showBriefings={briefingsPref === "shown"}
+                rosterStaged={stagedRoster !== null}
                 start={(format, selections, groundId) =>
                   // Rollout step 2: a standalone T20 exhibition (quick, guided or custom) uses the calibrated gameplay
                   // model; rollout step 5, slice 3 (ADR 040): with an imported roster too. ADR 045: a standalone one-day
                   // exhibition with the world's clubs (an original or edited world) uses the calibrated one-day model;
                   // ADR 047: with an imported roster too. Red-ball keeps synthetic-alpha-01.
-                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(exhibitionModel(format) ? { model: exhibitionModel(format)! } : {}) })
+                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(exhibitionModel(format, stagedRoster !== null) ? { model: exhibitionModel(format, stagedRoster !== null)! } : {}) })
                 }
                 // Pavilion P03a: a quick or guided match is the player against the computer, not a hot seat for both XIs.
                 onQuickStart={(opponentTeamId) => changeAiOpponent(opponentTeamId)}
@@ -2690,12 +2691,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             ICC playing conditions and make no claim to match real cricket.
           </p>
           <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition (with the world's clubs or an
-            imported roster), T20 scenario challenge, career, T20 tournament,
-            tour or auction, or T20 rain or player-review match uses calibrated
-            2026 (calibrated-t20-03), calibrated against real men's T20
-            international ball by ball records but not passing every calibration
-            check. A new one-day exhibition (with the world's clubs or an
+            Match engines: a new T20 exhibition with the world's clubs uses
+            calibrated 2026, fourth version (calibrated-t20-04), which adds
+            fields set for the batter on strike, the bowler's line, and
+            batters reading a yorker or bouncer repeated in a spell; it is
+            calibrated against real men's T20 international ball by ball
+            records but does not pass every calibration check. A new T20
+            exhibition with an imported roster, T20 scenario challenge, career,
+            T20 tournament, tour or auction, or T20 rain or player-review match
+            uses calibrated 2026 (calibrated-t20-03), calibrated against real
+            men's T20 international ball by ball records but not passing every
+            calibration check. A new one-day exhibition (with the world's clubs or an
             imported roster), one-day scenario challenge, or one-day rain or
             player-review match uses calibrated one-day 2026 (calibrated-odi-01),
             calibrated against real men's ODI ball by ball records but not
@@ -2720,12 +2726,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   );
 }
 /**
- * The gameplay model a new standalone exhibition names in its START: calibrated-t20-03 for T20 and calibrated-odi-01 for
- * one-day (ADR 045 with the world's clubs; ADR 047 with an imported roster too), with or without an imported roster;
- * none for red-ball (synthetic-alpha-01).
+ * The gameplay model a new standalone exhibition names in its START: for T20, calibrated-t20-04 with the world's clubs
+ * (ADR 048) and calibrated-t20-03 with an imported roster; calibrated-odi-01 for one-day (ADR 045 with the world's
+ * clubs; ADR 047 with an imported roster too); none for red-ball (synthetic-alpha-01).
  */
-function exhibitionModel(format: "T20" | "ODI" | "RED_BALL"): typeof GAMEPLAY_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
-  if (format === "T20") return GAMEPLAY_T20_MODEL_ID;
+function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof EXHIBITION_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
+  if (format === "T20") return rosterStaged ? GAMEPLAY_T20_MODEL_ID : EXHIBITION_T20_MODEL_ID;
   if (format === "ODI") return GAMEPLAY_ODI_MODEL_ID;
   return null;
 }
@@ -2735,6 +2741,7 @@ function Setup({
   world,
   busy,
   showBriefings,
+  rosterStaged = false,
   start,
   onQuickStart,
 }: {
@@ -2742,6 +2749,8 @@ function Setup({
   world: WorldPack;
   busy: boolean;
   showBriefings: boolean;
+  /** ADR 048: an imported roster keeps calibrated-t20-03 for T20, so the set-up names the engine accordingly. */
+  rosterStaged?: boolean;
   start: (
     format: "T20" | "ODI" | "RED_BALL",
     teams: [Selection, Selection],
@@ -2860,7 +2869,7 @@ function Setup({
         </label>
         {/* Rollout step 2: which match engine this exhibition will record. Shown before the match starts. */}
         <p className="setup-engine-note" data-testid="setup-match-engine">
-          Match engine: {matchEngineLabel(exhibitionModel(format) ?? "synthetic-alpha-01")}.
+          Match engine: {matchEngineLabel(exhibitionModel(format, rosterStaged) ?? "synthetic-alpha-01")}.
         </p>
         <label>
           Ground{" "}
