@@ -9,8 +9,10 @@ import {
   AnyExhibitionRulesRecordSchema,
   ExtraRulesRecordSchema,
   ExtraRulesRecordV2Schema,
+  ExtraRulesRecordV3Schema,
   EXTRA_RULES_RECORD_SCHEMA_ID,
   EXTRA_RULES_RECORD_V2_SCHEMA_ID,
+  EXTRA_RULES_RECORD_V3_SCHEMA_ID,
   T20_DRS_RULES_ID,
   ODI_DRS_RULES_ID,
   REVIEWS_PER_INNINGS,
@@ -48,7 +50,7 @@ import {
 import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectInningsBatter, selectInningsBowler, scoreDelivery } from "@lcxxvi/domain";
 import { createRandomService, createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
-import { registeredModel, type RegisteredModel } from "./model-registry.js";
+import { isOneDayGameplayModel, registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateT20Field } from "./t20-match.js";
 import { validateODIField } from "./odi-match.js";
 import {
@@ -516,11 +518,16 @@ function conditionsUpdate(setup: RainSetup, state: RainMatchState, event: Delive
 /**
  * Rollout step 5, slice 2 (ADR 039): the model every ball is generated with is the setup's own, as for the match engine
  * and the super-over engine. For a synthetic-alpha-01 setup (every V1 record, every one-day match) that is exactly the
- * request this engine always built. A gameplay model is T20 only.
+ * request this engine always built. A T20 match may be on a T20 gameplay model and, since ADR 047, a one-day match on the
+ * one-day gameplay model (calibrated-odi-01); never the other format's model.
  */
 function rainModel(setup: RainSetup): RegisteredModel {
   const model = registeredModel(setup.versions.model, setup.versions.modelHash);
-  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (setup.format === "T20" && model.gameplay)), "UNSUPPORTED_MODEL");
+  assert(
+    model !== null &&
+      (model.modelId === PROBABILITY_MODEL_ID || (setup.format === "T20" && model.gameplay) || (setup.format === "ODI" && isOneDayGameplayModel(model))),
+    "UNSUPPORTED_MODEL",
+  );
   return model;
 }
 
@@ -850,7 +857,10 @@ export function rainMatchRecord(setup: RainSetup, state: RainMatchState, command
     commands: [...commands],
     stateSha256: rainStateSha256(state),
   };
-  // Rollout step 5, slice 2 (ADR 039): a match on a gameplay model is always the V2 record, naming its model.
+  // ADR 047: a one-day match on the one-day gameplay model is always the V3 record, naming its model.
+  if (model.modelId !== PROBABILITY_MODEL_ID && setup.format === "ODI")
+    return ExtraRulesRecordV3Schema.parse({ schemaId: EXTRA_RULES_RECORD_V3_SCHEMA_ID, ...common, rain: options.rain, reviewRulesId: state.reviews?.rulesId ?? null, modelId: model.modelId, modelHash: model.modelHash });
+  // Rollout step 5, slice 2 (ADR 039): a T20 match on a gameplay model is always the V2 record, naming its model.
   if (model.modelId !== PROBABILITY_MODEL_ID)
     return ExtraRulesRecordV2Schema.parse({ schemaId: EXTRA_RULES_RECORD_V2_SCHEMA_ID, ...common, rain: options.rain, reviewRulesId: state.reviews?.rulesId ?? null, modelId: model.modelId, modelHash: model.modelHash });
   if (options.rain && !options.reviews) return RainMatchRecordSchema.parse({ schemaId: RAIN_MATCH_RECORD_SCHEMA_ID, ...common });
@@ -866,15 +876,16 @@ export function recordRuleOptions(record: AnyExhibitionRulesRecord): ExhibitionR
 export function verifyRainMatchRecord(setup: RainSetup, raw: unknown): RainMatchState {
   const record = AnyExhibitionRulesRecordSchema.parse(raw);
   assert(record.rulesId === profileOf(setup).rulesId, "RECORD_FORMAT_MISMATCH");
-  // A record and its setup are on the same model: V2 names a gameplay model, V1 records mean synthetic-alpha-01.
+  // A record and its setup are on the same model: V2 (T20) and V3 (one-day, ADR 047) name a gameplay model, V1 records
+  // mean synthetic-alpha-01.
   const model = rainModel(setup);
   assert(
-    record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID
+    record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID || record.schemaId === EXTRA_RULES_RECORD_V3_SCHEMA_ID
       ? model.modelId !== PROBABILITY_MODEL_ID && record.modelId === model.modelId && record.modelHash === model.modelHash
       : model.modelId === PROBABILITY_MODEL_ID,
     "RECORD_MODEL_MISMATCH",
   );
-  if (record.schemaId === EXTRA_RULES_RECORD_SCHEMA_ID || record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID) {
+  if (record.schemaId === EXTRA_RULES_RECORD_SCHEMA_ID || record.schemaId === EXTRA_RULES_RECORD_V2_SCHEMA_ID || record.schemaId === EXTRA_RULES_RECORD_V3_SCHEMA_ID) {
     assert(record.rain || record.reviewRulesId !== null, "RECORD_NO_RULES");
     assert(record.reviewRulesId === null || record.reviewRulesId === (setup.format === "T20" ? T20_DRS_RULES_ID : ODI_DRS_RULES_ID), "RECORD_FORMAT_MISMATCH");
   }
@@ -892,8 +903,9 @@ export function verifyRainMatchRecord(setup: RainSetup, raw: unknown): RainMatch
 }
 
 /**
- * The choices that fix a rain-affected exhibition, as stored in its record. `model` (rollout step 5, slice 2; T20 only)
- * names a registered gameplay model; absent or null means synthetic-alpha-01, exactly as before.
+ * The choices that fix a rain-affected exhibition, as stored in its record. `model` (rollout step 5, slice 2, for T20;
+ * ADR 047, for one-day) names a registered gameplay model of the match's format; absent or null means synthetic-alpha-01,
+ * exactly as before.
  */
 export type RainSetupChoices = Pick<AnyExhibitionRulesRecord, "gameId" | "matchId" | "seed" | "groundId" | "selectedTeams"> & {
   format: "T20" | "ODI";
@@ -906,11 +918,18 @@ export type RainSetupChoices = Pick<AnyExhibitionRulesRecord, "gameId" | "matchI
  */
 export function buildRainSetup(choices: RainSetupChoices, worldBytes: Readonly<Uint8Array>, manifest: unknown): RainSetup {
   const rulesId = choices.format === "T20" ? "LC_T20_01" : "LC_ODI_01";
-  // A gameplay model goes through the same validated V2 request as a calibrated exhibition (ADR 035); T20 only.
+  // A gameplay model goes through the same validated V2 request as a calibrated exhibition: LC_T20_SETUP_V2 for a T20
+  // gameplay model (ADR 035), LC_ODI_SETUP_V2 for the one-day gameplay model (ADR 045, ADR 047). Never across formats.
   const gameplay = choices.model ? registeredModel(choices.model.modelId, choices.model.modelHash) : null;
-  assert(!choices.model || (gameplay !== null && gameplay.gameplay && gameplay.modelId !== PROBABILITY_MODEL_ID && choices.format === "T20"), "UNSUPPORTED_MODEL");
+  assert(
+    !choices.model ||
+      (gameplay !== null &&
+        gameplay.modelId !== PROBABILITY_MODEL_ID &&
+        (choices.format === "T20" ? gameplay.gameplay : isOneDayGameplayModel(gameplay))),
+    "UNSUPPORTED_MODEL",
+  );
   const request = {
-    setupVersion: gameplay ? "LC_T20_SETUP_V2" : choices.format === "T20" ? "LC_T20_SETUP_V1" : "LC_ODI_SETUP_V1",
+    setupVersion: choices.format === "T20" ? (gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1") : gameplay ? "LC_ODI_SETUP_V2" : "LC_ODI_SETUP_V1",
     setup: {
       schemaVersion: "1.0.0",
       gameId: choices.gameId,

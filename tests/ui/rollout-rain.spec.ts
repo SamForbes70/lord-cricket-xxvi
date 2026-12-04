@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Rollout step 5, slice 2 (docs/decisions/ADR-039-GAMEPLAY-MODEL-RAIN.md). Rain and player-review matches stored by main
 // before the change (tests/fixtures/rollout-rain, written at c3371dc) open and finish in a real browser on
-// synthetic-alpha-01 with main's results and stored bytes; a new T20 match records calibrated-t20-03, a one-day one does not.
+// synthetic-alpha-01 with main's results and stored bytes; a new T20 match records calibrated-t20-03 and, since ADR 047,
+// a new one-day one calibrated-odi-01.
 const DIR = "tests/fixtures/rollout-rain";
 // JSON: line endings do not matter to the parser (Windows checkouts may hold CRLF).
 const rows = JSON.parse(readFileSync(`${DIR}/stored-rows.json`, "utf8")) as { saveId: string; scope: string; key: string; payload: string; sha256: string }[];
@@ -70,7 +71,8 @@ test("Rollout 5 rain matches stored before the change finish unchanged on synthe
   expect(pageErrors).toEqual([]);
 });
 
-test("Rollout 5 a new T20 rain match records calibrated-t20-03 and a new one-day one does not", async ({ page }) => {
+// ADR 047: a new one-day rain match now records calibrated-odi-01 (LC_EXTRA_RULES_RECORD_V3); before, it stayed V1.
+test("Rollout 5 a new T20 rain match records calibrated-t20-03 and a new one-day one calibrated-odi-01", async ({ page }) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -86,11 +88,10 @@ test("Rollout 5 a new T20 rain match records calibrated-t20-03 and a new one-day
 
   await page.getByRole("button", { name: "Back to rain matches" }).click();
   await page.getByLabel("Format").selectOption("ODI");
-  await expect(page.getByTestId("rain-new-engine")).toContainText("synthetic alpha (synthetic-alpha-01)");
+  await expect(page.getByTestId("rain-new-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
   await page.getByRole("button", { name: "Start match" }).click();
-  await expect(page.getByTestId("rain-engine")).toContainText("synthetic alpha (synthetic-alpha-01)", { timeout: 60_000 });
+  await expect(page.getByTestId("rain-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)", { timeout: 60_000 });
   const odi = (await storedRain(page)).map((r) => JSON.parse(r.payload)).find((r) => r.rulesId === "LC_ODI_RAIN_01");
-  expect(odi.schemaId).toBe("LC_RAIN_MATCH_RECORD_V1");
-  expect(odi).not.toHaveProperty("modelId");
+  expect(odi).toMatchObject({ schemaId: "LC_EXTRA_RULES_RECORD_V3", modelId: "calibrated-odi-01" });
   expect(pageErrors).toEqual([]);
 });

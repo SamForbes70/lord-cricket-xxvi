@@ -77,7 +77,7 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
   const teamName = (id: string) => catalog.teams.find((t) => t.id === id)?.name ?? id;
   const playerName = (setup: RainSetup, id: string) => setup.teams.flatMap((t) => t.xi).find((p) => p.playerId === id)?.name ?? id;
 
-  /** The record's own choices, with the model it names (rollout step 5, slice 2: V2 only; V1 is synthetic-alpha-01). */
+  /** The record's own choices, with the model it names (V2 for T20, ADR 039; V3 for one-day, ADR 047; V1 is synthetic-alpha-01). */
   function choicesFromRecord(record: AnyExhibitionRulesRecord): RainSetupChoices {
     return { format: record.rulesId === "LC_T20_RAIN_01" ? "T20" : "ODI", ...record, model: exhibitionRulesRecordModel(record) };
   }
@@ -251,7 +251,7 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
       groundId: string;
       teamIds: [string, string];
       rules?: ExhibitionRuleOptions;
-      /** Rollout step 5, slice 2 (ADR 039): a gameplay model for a T20 match; absent for synthetic-alpha-01. */
+      /** A gameplay model of the match's format (T20: ADR 039; one-day: ADR 047); absent for synthetic-alpha-01. */
       model?: { modelId: string; modelHash: string } | null;
     }): RainOpenMatch {
       const pick = (id: string) => {

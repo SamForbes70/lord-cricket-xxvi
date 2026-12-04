@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
-import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
+import { exhibitionRulesRecordModel, type AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
+import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "../match/model-label.js";
 import { IndexedDbSaveRepository } from "@lcxxvi/persistence";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
@@ -19,6 +19,14 @@ import { ModeMasthead } from "../ModeMasthead.js";
 const world = JSON.parse(worldText) as { teams: { teamId: string; name: string; colours: string[] }[]; grounds: { groundId: string; name: string }[] };
 const teamColours = (id: string) => world.teams.find((t) => t.teamId === id)?.colours ?? [];
 const teamName = (id: string) => world.teams.find((t) => t.teamId === id)?.name ?? id;
+
+/**
+ * The model a new match on this screen is played on: the T20 gameplay model for T20 (ADR 039), the one-day gameplay
+ * model for one-day (ADR 047). Rain, reviews or both: the rain engine generates every ball, so one rule covers them.
+ */
+function newRainMatchModel(format: "T20" | "ODI"): { modelId: string; modelHash: string } {
+  return format === "T20" ? { modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH } : { modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH };
+}
 
 function randomToken(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -113,9 +121,10 @@ export function RainApp() {
       return;
     }
     const token = randomToken();
-    // Rollout step 5, slice 2 (ADR 039): a new T20 match is on the gameplay model; a one-day match stays synthetic-alpha-01.
-    const model = format === "T20" ? { modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH } : undefined;
-    await step({ type: "START", format, gameId: `rain-${Date.now().toString(36)}-${token.slice(0, 6)}`, matchId: `rain-m-${token.slice(6)}`, seed: `rain-${token}`, groundId: ground, teamIds: [yourTeam, opponent], rules: { rain, reviews }, ...(model ? { model } : {}) }, null);
+    // Rollout step 5, slice 2 (ADR 039): a new T20 match is on the T20 gameplay model; ADR 047: a new one-day match is on
+    // the one-day gameplay model. A saved match keeps the model its record names.
+    const model = newRainMatchModel(format);
+    await step({ type: "START", format, gameId: `rain-${Date.now().toString(36)}-${token.slice(0, 6)}`, matchId: `rain-m-${token.slice(6)}`, seed: `rain-${token}`, groundId: ground, teamIds: [yourTeam, opponent], rules: { rain, reviews }, model }, null);
   }
 
   async function openRecord(record: AnyExhibitionRulesRecord) {
@@ -268,7 +277,7 @@ export function RainApp() {
           <label><input type="checkbox" checked={rain} onChange={(e) => setRain(e.target.checked)} /> Rain</label>{" "}
           <label><input type="checkbox" checked={reviews} onChange={(e) => setReviews(e.target.checked)} /> Player reviews (DRS)</label>
         </p>
-        <p data-testid="rain-new-engine">Match engine: {matchEngineLabel(format === "T20" ? GAMEPLAY_T20_MODEL_ID : "synthetic-alpha-01")}. A saved match keeps the engine it started with.</p>
+        <p data-testid="rain-new-engine">Match engine: {matchEngineLabel(newRainMatchModel(format).modelId)}. A saved match keeps the engine it started with.</p>
         <p><button type="button" disabled={busy || records === null} onClick={() => void start()}>Start match</button></p>
       </section>
       <section aria-label="Saved rain matches">
@@ -278,7 +287,7 @@ export function RainApp() {
             {records.map((r) => (
               <li key={r.gameId} data-testid={`rain-record-${r.gameId}`}>
                 {r.rulesId === "LC_T20_RAIN_01" ? "T20" : "One-day"}
-                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions; {matchEngineLabel(r.schemaId === "LC_EXTRA_RULES_RECORD_V2" ? r.modelId : "synthetic-alpha-01")}){" "}
+                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions; {matchEngineLabel(exhibitionRulesRecordModel(r)?.modelId ?? "synthetic-alpha-01")}){" "}
                 <button type="button" disabled={busy} onClick={() => void openRecord(r)}>Open</button>{" "}
                 <button type="button" disabled={busy} onClick={() => void remove(r.gameId)}>Delete</button>
               </li>

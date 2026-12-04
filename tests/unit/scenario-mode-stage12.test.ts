@@ -100,7 +100,8 @@ describe("Stage 12 curated scenario pack", () => {
       // Nothing was staged by hand: the checkpoint session is a plain engine session the controller accepted on restore.
       expect(session.setup.seed).toBe(challenge.seed);
       // Rollout step 2: a V2 challenge is played on the gameplay model it names; every other one on synthetic-alpha-01.
-      expect(session.setup.versions.model, challenge.scenarioId).toBe(challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID ? challenge.modelId : "synthetic-alpha-01");
+      // ADR 047: a V3 (one-day) challenge on the one-day gameplay model it names.
+      expect(session.setup.versions.model, challenge.scenarioId).toBe("modelId" in challenge ? challenge.modelId : "synthetic-alpha-01");
       expect(session.commands.every((c) => c.actorId === "SYSTEM" || c.actorId.startsWith("AI:"))).toBe(true);
     }
   }, 120_000);
@@ -110,8 +111,10 @@ describe("Stage 12 curated scenario pack", () => {
     expect(v2.map((s) => s.scenarioId)).toEqual(["t20-death-overs-chase", "t20-tail-end-chase", "t20-defend-55", "t20-defend-19", "t20-super-over-decider", "t20-six-to-defend"]);
     expect(SCENARIO_PACK.filter((s) => s.format === "T20").every((s) => s.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID)).toBe(true);
     for (const challenge of v2) expect("modelId" in challenge && challenge.modelId).toBe(GAMEPLAY_T20_MODEL_ID);
-    expect(RETIRED_SCENARIO_PACK.map((s) => s.scenarioId)).toEqual(v2.map((s) => s.scenarioId));
-    for (const retired of RETIRED_SCENARIO_PACK) {
+    // ADR 047 retired the one-day definitions too (tests/unit/rollout-odi-remaining.test.ts); these are the T20 ones.
+    const retiredT20 = RETIRED_SCENARIO_PACK.filter((s) => s.format === "T20");
+    expect(retiredT20.map((s) => s.scenarioId)).toEqual(v2.map((s) => s.scenarioId));
+    for (const retired of retiredT20) {
       expect(retired.schemaId).toBe("LC_SCENARIO_CHALLENGE_V1");
       // The offered definition comes first; the retired one still starts exactly where it always did, on synthetic-alpha-01.
       expect(scenarioDefinitions(retired.scenarioId)).toEqual([scenarioById(retired.scenarioId), retired]);
