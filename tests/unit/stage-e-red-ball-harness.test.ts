@@ -34,6 +34,17 @@ describe("Stage E E1 red-ball harness", () => {
     expect(matchRecord(wet, "w").innings.length).toBeGreaterThan(0);
   }, 120_000);
 
+  it("plays the E2 research captain V2 and the A11 team-spread arm to a result with a candidate", () => {
+    const setup = setupFor(CASE, 2);
+    const cand = modelChoice("docs/pavilion/stage-e/fit-e2/f6-pack.json");
+    const v2 = playMatch(setup, "captain-v2", cand);
+    expect(v2.core.phase).toBe("COMPLETE");
+    expect(matchRecord(v2, "v2").innings.length).toBeGreaterThan(0);
+    const spread = playMatch(setup, "captain", cand, false, 8);
+    expect(spread.core.phase).toBe("COMPLETE");
+    expect(() => playMatch(setup, "captain", modelChoice("synthetic-alpha-01"), false, 4)).toThrow("TEAM_SPREAD_NEEDS_A_CANDIDATE");
+  }, 180_000);
+
   it("drops only the stray event type from a bowling-plan command", () => {
     const cmd = { commandId: "c", expectedRevision: 1, actorId: "AI:team-01", kind: "SET_BOWLING_PLAN",
       payload: { type: "BOWLING_PLAN_CHANGED", bowlerId: "p1", line: "STUMPS", length: "FULL", variationId: "stock", effort: "NORMAL" } } as unknown as Red5Command;
