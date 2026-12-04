@@ -101,6 +101,8 @@ describe("calibrated-t20-04 research harness", () => {
     expect(() => candidate({ predictabilityK: 1500 })).toThrow("TERM_OUT_OF_BOUND");
     expect(() => candidate({ offS: 8000 })).toThrow("TERM_OUT_OF_BOUND");
     expect(JSON.stringify([CALIBRATED_T20_PACK, CALIBRATED_T20_03_DELIVERY_PACK, CALIBRATED_T20_TACTICS_PACK, MODEL_REGISTRY])).toBe(before);
-    expect(Object.keys(MODEL_REGISTRY)).not.toContain("calibrated-t20-04");
+    // The research registers nothing. ADR 048's release registered calibrated-t20-04 itself, sharing the frozen
+    // packs (checked above to be untouched); no research candidate id is registered.
+    expect(Object.keys(MODEL_REGISTRY).filter((id) => id.startsWith("calibrated-t20-04"))).toEqual(["calibrated-t20-04"]);
   });
 });
