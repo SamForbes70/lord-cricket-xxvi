@@ -91,6 +91,16 @@ function validateRequest(raw: unknown): GenerateDeliveryRequest {
   if (req.rulesHash !== generatorRuleHash(req.context.rulesId)) throw new Error("UNSUPPORTED_RULES_HASH");
   // The variation rating is read only by a model with a skill pack (calibrated-t20-01), and that model requires it.
   if ((skillPackOf(req) === null) !== (req.bowling.variationRating === undefined)) throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
+  // ADR 048: the spell count is read only by a model with a terms pack (calibrated-t20-04), which requires it; it is 0
+  // unless the intended length is one the predictability term counts. Every other request carries none, as before.
+  {
+    const terms = registeredModel(req.modelId, req.modelHash)?.termsPack ?? null;
+    const count = req.bowling.repeatedLengthBalls;
+    if ((terms === null) !== (count === undefined)) throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
+    if (terms !== null && (req.format !== "T20" ||
+        (!(terms.predictability.lengths as readonly string[]).includes(req.bowling.intendedLength) && count !== 0)))
+      throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
+  }
   const format = req.context.rulesId === "LC_T20_01" ? "T20" :
     req.context.rulesId === "LC_ODI_01" ? "ODI" : "RED_BALL";
   // ADR 045: a one-day model generates one-day deliveries only. Every other model is checked exactly as before.
@@ -157,9 +167,50 @@ function skillPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash">
 function deliveryPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash">): RegisteredModel["deliveryPack"] {
   return registeredModel(req.modelId, req.modelHash)?.deliveryPack ?? null;
 }
-/** The calibrated-t20-01 tactics pack (C5) of a request's model, or null for synthetic-alpha-01. */
-function tacticsPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash">): RegisteredModel["tacticsPack"] {
-  return registeredModel(req.modelId, req.modelHash)?.tacticsPack ?? null;
+/**
+ * The tactics pack (C5) a request's ball is generated with, or null for synthetic-alpha-01. For every model without a
+ * terms pack this is the registered pack itself, as before. ADR 048, calibrated-t20-04: a copy of its (calibrated-t20-03's)
+ * tactics V1 with the line channel for the ball's line added to the contact, run and dismissal rows of every executed
+ * length, and the spell predictability term (k x min(count, cap)) moved from MISS and EDGE to GROUND and AERIAL on the
+ * contact row of the intended length. This is how the research harness played the candidate
+ * (scripts/stage-c/t2004/t2004-model.ts `componentsFor`), so the released model draws exactly as the candidate did.
+ * The registered packs are frozen and never changed.
+ */
+type TacticsPack = NonNullable<RegisteredModel["tacticsPack"]>;
+const effectiveTacticsCache = new Map<string, TacticsPack>();
+export function generatorTacticsPack(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash" | "bowling">): RegisteredModel["tacticsPack"] {
+  const model = registeredModel(req.modelId, req.modelHash);
+  if (!model) return null;
+  const terms = model.termsPack, base = model.tacticsPack;
+  if (!terms || !base) return base;
+  const p = terms.predictability;
+  const count = Math.min(req.bowling.repeatedLengthBalls ?? 0, p.cap);
+  const predict = (p.lengths as readonly string[]).includes(req.bowling.intendedLength) ? p.perBallBp * count : 0;
+  const line = terms.line[req.bowling.line];
+  const lineTerms = [line.contact, line.runs, line.dismissal].some((row) => Object.values(row).some((bp) => bp !== 0));
+  if (!lineTerms && predict === 0) return base;
+  const key = `${model.modelId}|${req.bowling.line}|${req.bowling.intendedLength}|${predict}`;
+  const hit = effectiveTacticsCache.get(key);
+  if (hit) return hit;
+  const copy = JSON.parse(JSON.stringify(base)) as {
+    length: Record<"contact" | "runs" | "dismissal", Record<string, Record<string, number>>>;
+  };
+  for (const length of Object.keys(copy.length.contact)) {
+    const contact = copy.length.contact[length]!, runs = copy.length.runs[length]!, dismissal = copy.length.dismissal[length]!;
+    for (const [id, bp] of Object.entries(line.contact as Record<string, number>)) contact[id] = contact[id]! + bp;
+    for (const [id, bp] of Object.entries(line.runs as Record<string, number>)) runs[id] = runs[id]! + bp;
+    for (const [id, bp] of Object.entries(line.dismissal as Record<string, number>)) dismissal[id] = dismissal[id]! + bp;
+    if (predict !== 0 && length === req.bowling.intendedLength) {
+      contact.MISS = contact.MISS! - predict; contact.EDGE = contact.EDGE! - predict;
+      contact.GROUND = contact.GROUND! + predict; contact.AERIAL = contact.AERIAL! + predict;
+    }
+  }
+  const out = frozenDeep(copy) as unknown as TacticsPack;
+  effectiveTacticsCache.set(key, out);
+  return out;
+}
+function tacticsPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash" | "bowling">): RegisteredModel["tacticsPack"] {
+  return generatorTacticsPack(req);
 }
 /**
  * ADR 045: the delivery pack of a one-day model (registry format ODI, calibrated-odi-01), or null for every other model.

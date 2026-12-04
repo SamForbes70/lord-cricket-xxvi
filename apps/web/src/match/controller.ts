@@ -38,6 +38,8 @@ import {
   registeredModel,
   MODEL_REGISTRY,
   GAMEPLAY_T20_MODEL_ID,
+  EXHIBITION_T20_MODEL_ID,
+  isT20ExhibitionModel,
 } from "@lcxxvi/simulation";
 import {
   FIELD_REGISTRY,
@@ -611,8 +613,12 @@ export function createMatchController(
           if (request.model && request.careerFixture)
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
           // ADR 045: the one-day model is the one-day controller's; a T20 start never names it.
-          if (request.model && request.model !== GAMEPLAY_T20_MODEL_ID)
+          if (request.model && request.model !== GAMEPLAY_T20_MODEL_ID && request.model !== EXHIBITION_T20_MODEL_ID)
             throw new Error("A T20 match cannot use the one-day match engine.");
+          // ADR 048: calibrated-t20-04 is for new standalone T20 exhibitions with the world's clubs only; an imported
+          // roster keeps calibrated-t20-03 (LC_T20_ROSTER_SETUP_V3).
+          if (request.model === EXHIBITION_T20_MODEL_ID && request.rosterPack)
+            throw new Error("An imported-roster match keeps the calibrated 2026 version 3 engine.");
           if (tournamentGameplay && (request.careerFixture || request.model || request.worldCopy))
             throw new Error("A tournament fixture names its model through its run only.");
           const careerModel = careerLaunchGameplayModel(request.careerFixture);
@@ -650,11 +656,13 @@ export function createMatchController(
           } else {
           // V1 names synthetic-alpha-01, as before. V2 names the registered gameplay model the request asked for.
           const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
-          if (gameplay && (!gameplay.gameplay || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
+          // ADR 048: calibrated-t20-04 (not a `gameplay` model) only when the request named it for a new exhibition.
+          const exhibition = !!gameplay && !!request.model && isT20ExhibitionModel(gameplay);
+          if (gameplay && (!(gameplay.gameplay || exhibition) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
           const setup = validateT20MatchSetup(
             {
-              setupVersion: gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
+              setupVersion: exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,

@@ -242,7 +242,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // (LC_ODI_SETUP_V2) and ODISuperOverRecordV2Schema.json (LC_ODI_SUPER_OVER_RECORD_V2).
   // The one-day tournament rollout (ADR 046) adds 2: TournamentRunV3Schema.json (LC_TOURNAMENT_RUN_V3) and
   // RosterODIExecutionManifestV3Schema.json (the LC_ODI_ROSTER_SETUP_V3 match's manifest); AnyTournamentRunSchema.json gains V3.
-  expect(files.length).toBe(458);
+  // The calibrated-t20-04 release (ADR 048) adds 2: T20MatchSetupRequestV3Schema.json (LC_T20_SETUP_V3) and
+  // T20SuperOverRecordV3Schema.json (LC_T20_SUPER_OVER_RECORD_V3); the T20 set-up and super-over unions gain them.
+  expect(files.length).toBe(460);
+  for (const name of ["T20MatchSetupRequestV3Schema.json", "T20SuperOverRecordV3Schema.json"]) expect(files).toContain(name);
   for (const name of ["TournamentRunV3Schema.json", "RosterODIExecutionManifestV3Schema.json", "TournamentRunV2Schema.json", "AnyTournamentRunSchema.json"]) expect(files).toContain(name);
   for (const name of ["ODIMatchSetupRequestV2Schema.json", "AnyODIMatchSetupRequestSchema.json", "ODISuperOverRecordV2Schema.json", "ODIMatchSetupRequestSchema.json"]) expect(files).toContain(name);
   for (const name of ["DirectiveJournalSchema.json", "DirectiveSheetSchema.json", "DirectiveSourceSchema.json"]) expect(files).toContain(name);

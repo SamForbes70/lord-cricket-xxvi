@@ -57,6 +57,7 @@ import {
   executedLengthCategories,
   expectedGeneratorPhase,
   generateDelivery,
+  generatorTacticsPack,
   missRunTerms,
   oneDayLegalityTerms,
   oneDayRunsPhaseTerms,
@@ -67,7 +68,7 @@ import {
 } from "./generator.js";
 import { createProbabilityService, legalityCategories, roundDivTiesAway } from "./probability.js";
 import { registeredModel, type RegisteredModel } from "./model-registry.js";
-import { replayT20EventsFromInitial, type T20Session } from "./t20-match.js";
+import { replayT20EventsFromInitial, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
 import { odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
 
 export const DELIVERY_INSPECTOR_VERSION = "LC_DELIVERY_INSPECTOR_V1" as const;
@@ -221,6 +222,8 @@ function requestFor(s: AnySession, format: Format): { req: GenerateDeliveryReque
       bowlingStyle: bowl.bowlingStyle!, controlRating: bowSkills.control, movementRating: bowSkills.movement,
       fatigueBp: s.core.fatigueBp[bowl.playerId]!, line: plan.line, intendedLength: plan.length, effort: plan.effort,
       variationId: "stock" as const, ...(model.skillPack ? { variationRating: bowSkills.variation } : {}),
+      // ADR 048: calibrated-t20-04's spell count, from the replayed events before this ball, as the engine counts it.
+      ...(model.termsPack ? { repeatedLengthBalls: t20SpellRepeatedLengthBalls(model, s.events, l.innings.index, bowl.playerId, plan.length, l.innings.legalBalls)! } : {}),
     },
     batting: {
       defenceRating: skills.defence, timingRating: skills.timing, powerRating: skills.power, rotationRating: skills.rotation,
@@ -234,7 +237,8 @@ function requestFor(s: AnySession, format: Format): { req: GenerateDeliveryReque
       slots: s.core.fieldSlots.map((slot) => {
         const f = player(slot.playerId), position = named(slot.slotId);
         return {
-          playerId: slot.playerId, sector: position.sector, depth: position.depth,
+          // ADR 048: calibrated-t20-04's field contract 02, as the engine maps it.
+          playerId: slot.playerId, sector: format === "T20" ? t20SlotSector(model, slot.slotId, position.sector) : position.sector, depth: position.depth,
           role: slot.slotId.startsWith("slip") ? "SLIP" as const : "NORMAL" as const,
           catchingRating: f.skills[format].catching, throwingRating: f.skills[format].throwing,
         };
@@ -294,7 +298,9 @@ function rating(r: number): number { return (r - 50) * 200; }
 function cat(id: string, baseWeight: number, interceptBp = 0, terms: ProbabilityCategory["terms"] = [], allowed = true): ProbabilityCategory {
   return { id, baseWeight, interceptBp, terms: [...terms], allowed };
 }
-const packs = (req: GenerateDeliveryRequest) => registeredModel(req.modelId, req.modelHash)!;
+// ADR 048: the tactics pack is the one the generator used for this ball (calibrated-t20-04's line and predictability
+// terms folded in); for every other model it is the registered pack, as before.
+const packs = (req: GenerateDeliveryRequest) => ({ ...registeredModel(req.modelId, req.modelHash)!, tacticsPack: generatorTacticsPack(req) });
 function effortBp(req: GenerateDeliveryRequest): number {
   return req.bowling.effort === "MAXIMUM" ? 10000 : req.bowling.effort === "CONSERVE" ? -10000 : 0;
 }

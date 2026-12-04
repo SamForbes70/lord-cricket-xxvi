@@ -33,7 +33,8 @@
         "calibrated-t20-01",
         "calibrated-t20-02",
         "calibrated-t20-03",
-        "calibrated-odi-01"
+        "calibrated-odi-01",
+        "calibrated-t20-04"
       ]
     },
     "modelHash": {
@@ -318,6 +319,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        },
+        "repeatedLengthBalls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
         }
       },
       "required": [

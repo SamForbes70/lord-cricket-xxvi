@@ -189,7 +189,11 @@ it("accounts for all exported schema definitions", () => {
   // calibrated-odi-01 (ADR 045): ODIMatchSetupRequestV2Schema and AnyODIMatchSetupRequestSchema (LC_ODI_SETUP_V2),
   // and ODISuperOverRecordV2Schema (LC_ODI_SUPER_OVER_RECORD_V2).
   // One-day tournaments (ADR 046): TournamentRunV3Schema (LC_TOURNAMENT_RUN_V3) and RosterODIExecutionManifestV3Schema.
-  expect(names).toHaveLength(454);
+  // calibrated-t20-04 (ADR 048): T20MatchSetupRequestV3Schema (LC_T20_SETUP_V3) and T20SuperOverRecordV3Schema
+  // (LC_T20_SUPER_OVER_RECORD_V3).
+  expect(names).toHaveLength(456);
+  expect(names).toContain("T20MatchSetupRequestV3Schema");
+  expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("TournamentRunV3Schema");
   expect(names).toContain("RosterODIExecutionManifestV3Schema");
   expect(names).toContain("DirectiveJournalSchema");

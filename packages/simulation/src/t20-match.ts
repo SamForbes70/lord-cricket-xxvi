@@ -11,7 +11,7 @@ import {FIELD_REGISTRY,T20_POWERPLAY_SLOTS,T20_LATER_SLOTS,T20_CONDITION_POLICY,
   DELIVERY_STAGE_PACK_SHA256,EXP_LUT_SHA256,isBowlingCapable,FROZEN_WORLD_PINS} from "@lcxxvi/data";
 import {validateInningsLedger,contextFromLedger,reduceInningsLedger,selectInningsBatter,selectInningsBowler,scoreDelivery} from "@lcxxvi/domain";
 import {type FrozenT20Setup,isVerifiedFrozenT20Setup,validateT20MatchSetup} from "./world-setup.js";
-import {registeredModel} from "./model-registry.js";
+import {registeredModel,type RegisteredModel} from "./model-registry.js";
 import {createRandomService,createStateHasher,canonicalStateBytes,sha256Hex} from "./determinism.js";
 import {generateDelivery,expectedGeneratorPhase,generatorRuleHash} from "./generator.js";
 import {EXP_LUT_VERSION} from "@lcxxvi/contracts";
@@ -191,6 +191,55 @@ function emit(s:T20Session,commandId:string,type:string,payload:Payload):void{
   const entry=T20MatchEventSchema.parse({version:T20_EVENT_CHAIN_VERSION,sequence,commandId,type,payload,previousHash,stateHash,eventHash});
   s.events.push(entry);s.lastEventHash=eventHash;
 }
+/**
+ * ADR 048: the shot sector a fielding slot covers in a generator request. The registered field (LC_FIELD_CONTRACT_01)
+ * for every model without a terms pack, exactly as before; calibrated-t20-04's field contract 02, set for the batter on
+ * strike (so the same batter-relative sector for either hand), for that model. Slot names, depths, roles and the field
+ * rules are unchanged.
+ */
+export function t20SlotSector(model:Pick<RegisteredModel,"termsPack">,slotId:string,registrySector:number):number{
+  const contract=model.termsPack?.fieldContract;
+  if(!contract)return registrySector;
+  const sector=(contract.sectors as Readonly<Record<string,number>>)[slotId];
+  assert(sector!==undefined,"UNKNOWN_FIELD_POSITION");
+  return sector;
+}
+type ChainEvent={type:string;payload:unknown};
+/**
+ * ADR 048, calibrated-t20-04's spell predictability term: the current bowler's earlier legal balls in his current spell
+ * whose intended length was this ball's, for a length the term counts (a yorker or a short ball), else 0. His spell is
+ * this over and each over two before it that he also bowled, unbroken (overs o, o - 2, o - 4, ... from one end). Counted
+ * from the recorded event chain (the plan in force at each DELIVERY_RECORDED: the default length on BOWLER_SELECTED, then
+ * each BOWLING_PLAN_CHANGED), so it needs no new state and replays from the commands. Undefined for a model without
+ * the term. The same count as the research harness (scripts/stage-c/t2004/t2004-model.ts `repeatedSpellBalls`).
+ */
+export function t20SpellRepeatedLengthBalls(model:Pick<RegisteredModel,"termsPack">,events:readonly ChainEvent[],inningsIndex:number,
+  bowlerId:string,intended:string,legalBalls:number):number|undefined{
+  const p=model.termsPack?.predictability;
+  if(!p)return undefined;
+  if(!(p.lengths as readonly string[]).includes(intended))return 0;
+  const over=Math.floor(legalBalls/6);
+  let length:string|null=null;
+  const legal=new Map<number,number>();
+  const history:{over:number;intended:string|null}[]=[];
+  for(const e of events){
+    const payload=e.payload as Record<string,unknown>;
+    if(e.type==="INNINGS_STARTED")length=null;
+    else if(e.type==="BOWLER_SELECTED")length=DEFAULT_BOWLING.length;
+    else if(e.type==="BOWLING_PLAN_CHANGED")length=payload.length as string;
+    else if(e.type==="DELIVERY_RECORDED"){
+      const d=payload.event as DeliveryRecorded;
+      if(!d.legalBall)continue;
+      const before=legal.get(d.inningsIndex)??0;
+      if(d.inningsIndex===inningsIndex&&d.bowlerId===bowlerId)history.push({over:Math.floor(before/6),intended:length});
+      legal.set(d.inningsIndex,before+1);
+    }
+  }
+  const bowled=new Set(history.map(h=>h.over));
+  let start=over;
+  while(bowled.has(start-2))start-=2;
+  return history.filter(h=>h.over>=start&&h.over<=over&&(over-h.over)%2===0&&h.intended===intended).length;
+}
 function generate(s:T20Session){
   const model=registeredModel(s.setup.versions.model,s.setup.versions.modelHash);assert(model!==null,"UNSUPPORTED_PINNED_SETUP");
   const l=ledger(s),context=contextFromLedger(l),bat=player(s,context.strikerId),bowl=player(s,context.bowlerId),
@@ -205,7 +254,9 @@ function generate(s:T20Session){
     bowling:{bowlingStyle:bowl.bowlingStyle!,controlRating:bowSkills.control,movementRating:bowSkills.movement,
       fatigueBp:s.core.fatigueBp[bowl.playerId]!,line:s.core.bowlingPlan!.line,
       intendedLength:s.core.bowlingPlan!.length,effort:s.core.bowlingPlan!.effort,variationId:"stock" as const,
-      ...(model.skillPack?{variationRating:bowSkills.variation}:{})},
+      ...(model.skillPack?{variationRating:bowSkills.variation}:{}),
+      ...(model.termsPack?{repeatedLengthBalls:t20SpellRepeatedLengthBalls(model,s.events,l.innings.index,bowl.playerId,
+        s.core.bowlingPlan!.length,l.innings.legalBalls)!}:{})},
     batting:{defenceRating:skills.defence,timingRating:skills.timing,powerRating:skills.power,
       rotationRating:skills.rotation,vsPaceRating:skills.vsPace,vsSpinRating:skills.vsSpin,
       aggression:s.core.battingPlans[bat.playerId]?.aggression??2,intent:s.core.battingPlans[bat.playerId]?.intent??"NORMAL",
@@ -214,7 +265,7 @@ function generate(s:T20Session){
     field:{keeper:{keepingRating:keeper.skills.T20.keeping,catchingRating:keeper.skills.T20.catching,
       throwingRating:keeper.skills.T20.throwing},slots:s.core.fieldSlots.map(slot=>{
       const f=player(s,slot.playerId),position=namedPosition(slot.slotId);
-      return {playerId:slot.playerId,sector:position.sector,depth:position.depth,
+      return {playerId:slot.playerId,sector:t20SlotSector(model,slot.slotId,position.sector),depth:position.depth,
         role:slot.slotId.startsWith("slip")?"SLIP" as const:"NORMAL" as const,
         catchingRating:f.skills.T20.catching,throwingRating:f.skills.T20.throwing};})},
   };
@@ -436,7 +487,9 @@ export function rehydrateT20Session(
     {
       // A save records the model its match used. V1 means synthetic-alpha-01, as before; a registered gameplay model
       // (calibrated-t20-01, owner decision 29 November 2026) is rebuilt from a V2 request.
-      setupVersion: candidateSetup.versions.model === "synthetic-alpha-01" ? "LC_T20_SETUP_V1" : "LC_T20_SETUP_V2",
+      // ADR 048: a save on the T20 exhibition model (calibrated-t20-04) is rebuilt from a V3 request.
+      setupVersion: candidateSetup.versions.model === "synthetic-alpha-01" ? "LC_T20_SETUP_V1"
+        : registeredModel(candidateSetup.versions.model, candidateSetup.versions.modelHash)?.t20ExhibitionGameplay ? "LC_T20_SETUP_V3" : "LC_T20_SETUP_V2",
       setup: {
         schemaVersion: "1.0.0",
         gameId: candidateSetup.gameId,

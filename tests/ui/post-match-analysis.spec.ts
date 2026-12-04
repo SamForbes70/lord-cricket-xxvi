@@ -11,7 +11,7 @@ import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
 const SHOTS = process.env.PMA_SHOTS_DIR;
 test.use({ deviceScaleFactor: 2 });
 
-async function checkPanel(page: Page, model = "synthetic-alpha-01") {
+async function checkPanel(page: Page, model = "synthetic-alpha-01", measured = true) {
   const panel = page.getByTestId("post-match-analysis");
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute("data-version", "LC_POST_MATCH_ANALYSIS_V2");
@@ -35,14 +35,17 @@ async function checkPanel(page: Page, model = "synthetic-alpha-01") {
   await expect(panel.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
   // Rollout step 2: a quick match records calibrated-t20-03. C8: its notes now come from the tactical validation of that
   // model, so neither panel says the notes were measured on another model.
-  const evidence = model === "synthetic-alpha-01" ? POST_MATCH_EVIDENCE_V2 : POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
-  expect(evidence.model).toBe(model);
-  await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
+  // ADR 048: calibrated-t20-04 has no measured notes yet, so its panel keeps the synthetic evidence and says so.
+  const evidence = model === "synthetic-alpha-01" || !measured ? POST_MATCH_EVIDENCE_V2 : POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
+  if (measured) {
+    expect(evidence.model).toBe(model);
+    await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
+  } else await expect(panel.getByTestId("pma-versions-evidence")).toContainText("not the one the notes were measured under");
   await expect(panel.getByTestId("pma-versions-captain")).toHaveText(/Computer captain: not recorded\.|no computer captain version applies/);
   await expect(panel.getByTestId("pma-versions-evidence")).toContainText(
-    `tactical validation of ${evidence.dateText}, model ${model} with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3`);
+    `tactical validation of ${evidence.dateText}, model ${evidence.model} with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3`);
   await panel.getByTestId("pma-footnote").locator("summary").click();
-  if (model === "synthetic-alpha-01")
+  if (evidence.model === "synthetic-alpha-01")
     await expect(panel.getByText("Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect")).toBeVisible();
   for (const finding of postMatchEvidenceFindingsV2(evidence)) await expect(panel.getByTestId("pma-footnote")).toContainText(finding);
   await expect(panel.getByTestId("pma-footnote")).toContainText(`tactical validation of ${evidence.dateText}`);
@@ -100,8 +103,9 @@ test("an exhibition shows the same analysis and fits a 390 px screen", async ({ 
   await page.getByRole("button", { name: /Quick match/ }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 60_000 });
   await playToTheEnd(page);
-  // Rollout step 2: a quick match is a standalone T20 exhibition, so it is played on calibrated-t20-03.
-  const panel = await checkPanel(page, "calibrated-t20-03");
+  // A quick match is a standalone T20 exhibition: calibrated-t20-03 from rollout step 2, calibrated-t20-04 from ADR 048,
+  // whose post-match notes are not measured yet.
+  const panel = await checkPanel(page, "calibrated-t20-04", false);
   const box = await panel.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);

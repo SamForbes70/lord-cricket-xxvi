@@ -1,5 +1,5 @@
 import {
-  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
+  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
   type ProbabilityModelId,
 } from "@lcxxvi/contracts";
 import {
@@ -12,6 +12,7 @@ import {
   CALIBRATED_T20_DELIVERY_PACK, CALIBRATED_T20_DELIVERY_PACK_SHA256, CALIBRATED_T20_MODEL_HASH,
   CALIBRATED_T20_PACK, CALIBRATED_T20_PACK_SHA256, CALIBRATED_T20_TACTICS_PACK, CALIBRATED_T20_TACTICS_PACK_SHA256,
   DELIVERY_STAGE_PACK_SHA256, MODEL_PACK_SHA256,
+  CALIBRATED_T20_04_MODEL_HASH, CALIBRATED_T20_04_TERMS_PACK, CALIBRATED_T20_04_TERMS_PACK_SHA256, type CalibratedT20TermsPack,
 } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
@@ -72,6 +73,18 @@ export type RegisteredModel = Readonly<{
   skillPack: CalibratedSkillPack | null;
   deliveryPack: CalibratedDeliveryPack | null;
   tacticsPack: typeof CALIBRATED_T20_TACTICS_PACK | null;
+  /**
+   * ADR 048: approved for new standalone T20 exhibitions (and their super overs) only, through an `LC_T20_SETUP_V3`
+   * request. Only calibrated-t20-04, whose `gameplay` flag is false, so every other T20 path (careers, scenarios,
+   * tournaments, tours, auctions, rain and player reviews, imported rosters) refuses it without being edited.
+   */
+  t20ExhibitionGameplay: boolean;
+  /**
+   * ADR 048: the fourth component of calibrated-t20-04 (field contract 02, the spell predictability term and the line
+   * channel), null for every other model. The engine reads its field contract and the generator its terms only when
+   * it is present, so no other model's request or draw changes.
+   */
+  termsPack: CalibratedT20TermsPack | null;
 }>;
 
 if (sha256Hex(canonicalStateBytes(CALIBRATED_T20_PACK)) !== CALIBRATED_T20_PACK_SHA256)
@@ -140,17 +153,34 @@ if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_ODI_01_DELIVE
     throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-odi-01 components are not the research candidate s4b-3");
 }
 
+// ADR 048: calibrated-t20-04's chain: calibrated-t20-03's three components, shared unchanged, and the terms pack built on
+// them. The model hash covers all four.
+if (sha256Hex(canonicalStateBytes(CALIBRATED_T20_04_TERMS_PACK)) !== CALIBRATED_T20_04_TERMS_PACK_SHA256 ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.modelId !== CALIBRATED_T20_04_MODEL_ID ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.base.probabilityPackSha256 !== MODEL_PACK_SHA256 ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.base.stagePackSha256 !== DELIVERY_STAGE_PACK_SHA256 ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.base.skillPackSha256 !== CALIBRATED_T20_PACK_SHA256 ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.base.deliveryPackSha256 !== CALIBRATED_T20_03_DELIVERY_PACK_SHA256 ||
+    CALIBRATED_T20_04_TERMS_PACK.manifest.base.tacticsPackSha256 !== CALIBRATED_T20_TACTICS_PACK_SHA256)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-04 terms pack is not the pinned pack built on calibrated-t20-03's components");
+if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_T20_03_DELIVERY_PACK_SHA256, skillPackSha256: CALIBRATED_T20_PACK_SHA256,
+  tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256, termsPackSha256: CALIBRATED_T20_04_TERMS_PACK_SHA256 })) !== CALIBRATED_T20_04_MODEL_HASH)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-04 model hash does not cover its pinned components");
+
 export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel>> = Object.freeze({
   [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, format: null, gameplay: true, oneDayGameplay: false,
-    skillPack: null, deliveryPack: null, tacticsPack: null }),
+    skillPack: null, deliveryPack: null, tacticsPack: null, t20ExhibitionGameplay: false, termsPack: null }),
   [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
   [CALIBRATED_T20_02_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_02_MODEL_ID, modelHash: CALIBRATED_T20_02_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
+    skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
   [CALIBRATED_T20_03_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_03_MODEL_ID, modelHash: CALIBRATED_T20_03_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
   [CALIBRATED_ODI_01_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_ODI_01_MODEL_ID, modelHash: CALIBRATED_ODI_01_MODEL_HASH, format: "ODI", gameplay: false, oneDayGameplay: true,
-    skillPack: CALIBRATED_ODI_01_SKILL_PACK, deliveryPack: CALIBRATED_ODI_01_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK }),
+    skillPack: CALIBRATED_ODI_01_SKILL_PACK, deliveryPack: CALIBRATED_ODI_01_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
+  [CALIBRATED_T20_04_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_04_MODEL_ID, modelHash: CALIBRATED_T20_04_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: true,
+    termsPack: CALIBRATED_T20_04_TERMS_PACK }),
 });
 
 /**
@@ -172,6 +202,17 @@ export const GAMEPLAY_T20_MODEL_HASH = CALIBRATED_T20_03_MODEL_HASH;
  */
 export const GAMEPLAY_ODI_MODEL_ID = CALIBRATED_ODI_01_MODEL_ID;
 export const GAMEPLAY_ODI_MODEL_HASH = CALIBRATED_ODI_01_MODEL_HASH;
+/**
+ * ADR 048: the model that new standalone T20 exhibitions with the world's clubs (quick, guided and custom matches, with or
+ * without an edited world copy) and their super overs use. A new such match is an `LC_T20_SETUP_V3` request naming this
+ * id and hash. Every other T20 path keeps GAMEPLAY_T20_MODEL_ID (calibrated-t20-03) in this step.
+ */
+export const EXHIBITION_T20_MODEL_ID = CALIBRATED_T20_04_MODEL_ID;
+export const EXHIBITION_T20_MODEL_HASH = CALIBRATED_T20_04_MODEL_HASH;
+/** True for a registered model approved for new standalone T20 exhibitions only (calibrated-t20-04). */
+export function isT20ExhibitionModel(model: RegisteredModel | null): model is RegisteredModel {
+  return model !== null && model.format === "T20" && model.t20ExhibitionGameplay && !model.gameplay && model.modelId !== PROBABILITY_MODEL_ID;
+}
 /** True for a registered model approved for new one-day games (calibrated-odi-01). */
 export function isOneDayGameplayModel(model: RegisteredModel | null): model is RegisteredModel {
   return model !== null && model.format === "ODI" && model.oneDayGameplay && model.modelId !== PROBABILITY_MODEL_ID;

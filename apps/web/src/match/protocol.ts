@@ -39,7 +39,7 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
 } from "@lcxxvi/contracts";
-import { DELIVERY_INSPECTOR_VERSION, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 
 export const UI_VERSION = "LC_T20_UI_V2" as const;
 // Shared build identity. No seed, setup object, random service or private diagnostics cross this boundary.
@@ -93,7 +93,8 @@ export const ARCHIVE_PINS = Object.freeze({
 export type T20ArchivePinSet = Readonly<{ [K in keyof typeof ARCHIVE_PINS]: string }>;
 export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   Object.values(MODEL_REGISTRY)
-    .filter((entry) => entry.gameplay && entry.modelId !== ARCHIVE_PINS.model)
+    // ADR 048: calibrated-t20-04's exhibitions (archive V11) are standalone T20 matches too.
+    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
 );
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
@@ -214,8 +215,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * ADR 045: a standalone one-day exhibition with the world's clubs names the one-day gameplay model
      * (calibrated-odi-01) and is set up through an LC_ODI_SETUP_V2 request. Each controller accepts only its own
      * format's model. Not persisted: this is a page-to-worker message.
+     * ADR 048: a new standalone T20 exhibition with the world's clubs names calibrated-t20-04 (EXHIBITION_T20_MODEL_ID)
+     * and is set up through an LC_T20_SETUP_V3 request; a T20 scenario challenge or an imported-roster exhibition keeps
+     * calibrated-t20-03.
      */
-    model: z.enum([GAMEPLAY_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
+    model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
   }),
   z.strictObject({
     ...base,

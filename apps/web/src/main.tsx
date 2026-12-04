@@ -104,7 +104,7 @@ import type { DelegationCategory } from "./match/ai-opponent.js";
 import { readRoutinePicks, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
 import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js";
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
-import { createStagedRosterPack, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
+import { createStagedRosterPack, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
@@ -2691,12 +2691,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             ICC playing conditions and make no claim to match real cricket.
           </p>
           <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition (with the world's clubs or an
-            imported roster), T20 scenario challenge, career, T20 tournament,
-            tour or auction, or T20 rain or player-review match uses calibrated
-            2026 (calibrated-t20-03), calibrated against real men's T20
-            international ball by ball records but not passing every calibration
-            check. A new one-day exhibition with the world's clubs uses
+            Match engines: a new T20 exhibition with the world's clubs uses
+            calibrated 2026, fourth version (calibrated-t20-04), which adds
+            fields set for the batter on strike, the bowler's line, and
+            batters reading a yorker or bouncer repeated in a spell; it is
+            calibrated against real men's T20 international ball by ball
+            records but does not pass every calibration check. A new T20
+            exhibition with an imported roster, T20 scenario challenge, career,
+            T20 tournament, tour or auction, or T20 rain or player-review match
+            uses calibrated 2026 (calibrated-t20-03), calibrated against real
+            men's T20 international ball by ball records but not passing every
+            calibration check. A new one-day exhibition with the world's clubs uses
             calibrated one-day 2026 (calibrated-odi-01), calibrated against real
             men's ODI ball by ball records but not passing every calibration
             check, and so does every match of a new one-day tournament, tour or
@@ -2719,12 +2724,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   );
 }
 /**
- * The gameplay model a new standalone exhibition names in its START: calibrated-t20-03 for T20 (with or without an
- * imported roster), calibrated-odi-01 for a one-day match with the world's clubs (ADR 045), none otherwise
- * (synthetic-alpha-01).
+ * The gameplay model a new standalone exhibition names in its START: calibrated-t20-04 for T20 with the world's clubs
+ * (ADR 048), calibrated-t20-03 for T20 with an imported roster, calibrated-odi-01 for a one-day match with the world's
+ * clubs (ADR 045), none otherwise (synthetic-alpha-01).
  */
-function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
-  if (format === "T20") return GAMEPLAY_T20_MODEL_ID;
+function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof EXHIBITION_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
+  if (format === "T20") return rosterStaged ? GAMEPLAY_T20_MODEL_ID : EXHIBITION_T20_MODEL_ID;
   if (format === "ODI" && !rosterStaged) return GAMEPLAY_ODI_MODEL_ID;
   return null;
 }

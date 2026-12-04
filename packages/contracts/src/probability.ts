@@ -33,7 +33,15 @@ export const CALIBRATED_T20_03_MODEL_ID = "calibrated-t20-03" as const;
  * `LC_ODI_SETUP_V2` request; every V1 one-day set-up, save and export keeps synthetic-alpha-01.
  */
 export const CALIBRATED_ODI_01_MODEL_ID = "calibrated-odi-01" as const;
-export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID] as const;
+/**
+ * ADR 048 (owner decisions of 3 and 4 December 2026): calibrated-t20-04, the research candidate `calibrated-t20-04-c4`
+ * (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND4.md): calibrated-t20-03's three components unchanged, plus a fourth
+ * component of terms (field contract 02, the spell predictability term and the line channel). New standalone T20
+ * exhibitions name it through an `LC_T20_SETUP_V3` request. As for the other models, only the in-memory request and
+ * context schemas accept the id; every persisted schema keeps its literal or names it in a new version.
+ */
+export const CALIBRATED_T20_04_MODEL_ID = "calibrated-t20-04" as const;
+export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_04_MODEL_ID] as const;
 export type ProbabilityModelId = (typeof PROBABILITY_MODEL_IDS)[number];
 export const PROBABILITY_SCALE = 10000 as const;
 export const PROBABILITY_MASS = 4294967296 as const;

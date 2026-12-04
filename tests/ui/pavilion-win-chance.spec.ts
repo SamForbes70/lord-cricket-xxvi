@@ -1,15 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 /** Project Pavilion B9: in a T20 chase, the win chance sits under the situation strip, never inside it. Labelled
- * experimental and closed until the player opens it (owner direction of 25 November 2026). */
+ * experimental and closed until the player opens it (owner direction of 25 November 2026).
+ * ADR 048: a quick match is now played on calibrated-t20-04, which has no measured win-chance table yet and so shows
+ * none (tests/unit/calibrated-t20-04-exhibitions.test.ts). This check uses a T20 scenario challenge, which starts in a
+ * chase on calibrated-t20-03, whose table is measured (C8). */
 test("a T20 chase offers each side's experimental win chance, closed until opened, adding to 100", async ({ page }) => {
   test.setTimeout(240_000);
-  await page.goto("/#title");
-  await page.getByRole("button", { name: /Quick match/ }).click();
+  await page.goto("/#scenarios");
+  await page.getByRole("button", { name: "Play Death-overs chase" }).click();
+  await expect(page.getByTestId("scenario-banner")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-03");
   const decision = page.locator("#decision");
-  await expect(decision).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
   const chance = page.getByTestId("win-chance");
-  await expect(chance).toHaveCount(0);
   // Play on, answering whatever is asked, until the second innings has started.
   const headline = page.getByTestId("situation-headline");
   for (let n = 0; n < 400; n += 1) {

@@ -62,6 +62,13 @@ export const GenerateDeliveryRequestSchema = z.strictObject({
     variationId: z.literal("stock"),
     /** calibrated-t20-01 only (Stage C owner decision 3); absent for synthetic-alpha-01, which never reads it. */
     variationRating: RatingSchema.optional(),
+    /**
+     * ADR 048, calibrated-t20-04 only (the spell predictability term): the bowler's earlier legal balls in his current
+     * spell with this ball's intended length, counted by the engine from the recorded events (0 unless the intended
+     * length is a yorker or a short ball). Required for that model and absent for every other, so no other request
+     * changes.
+     */
+    repeatedLengthBalls: z.number().int().min(0).max(120).optional(),
   }),
   batting: z.strictObject({
     defenceRating: RatingSchema,

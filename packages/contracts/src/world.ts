@@ -53,11 +53,23 @@ export const T20_SETUP_V2_VERSION = "LC_T20_SETUP_V2" as const;
 export const T20MatchSetupRequestV2Schema = T20MatchSetupRequestSchema.extend({
   setupVersion: z.literal(T20_SETUP_V2_VERSION),
 });
+/**
+ * ADR 048 (owner decisions of 3 and 4 December 2026): a T20 set-up request that names the registered T20 exhibition model
+ * (`calibrated-t20-04`) in `setup.modelId` and `modelHash`. The shape is V1's; the version identifier says the request
+ * names that model. V2 keeps naming only the models it always named (approved for every T20 path), so no V2 request,
+ * save or export can name calibrated-t20-04, and V1 keeps meaning synthetic-alpha-01 for ever.
+ */
+export const T20_SETUP_V3_VERSION = "LC_T20_SETUP_V3" as const;
+export const T20MatchSetupRequestV3Schema = T20MatchSetupRequestSchema.extend({
+  setupVersion: z.literal(T20_SETUP_V3_VERSION),
+});
 export const AnyT20MatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
   T20MatchSetupRequestSchema,
   T20MatchSetupRequestV2Schema,
+  T20MatchSetupRequestV3Schema,
 ]);
 export type T20MatchSetupRequestV2 = z.infer<typeof T20MatchSetupRequestV2Schema>;
+export type T20MatchSetupRequestV3 = z.infer<typeof T20MatchSetupRequestV3Schema>;
 export type AnyT20MatchSetupRequest = z.infer<typeof AnyT20MatchSetupRequestSchema>;
 export type DefaultWorldManifest = z.infer<typeof DefaultWorldManifestSchema>;
 export type T20TeamSelection = z.infer<typeof T20TeamSelectionSchema>;
