@@ -13,7 +13,10 @@
  *   of captain V6's advice under the arm's standing orders, from the game's own public context (apps/web
  *   directive-runtime.ts `t20DirectiveContext`), exactly as the computer captain V7 compiles its orders from V6's advice.
  *   So the side also gets the compiler's one-short-ball-an-over limit, as every compiled plan does in the game.
- * - SET_BOWLING_PLAN carries the plan's five fields only (bowlerId, line, length, variationId, effort).
+ * - SET_BOWLING_PLAN carries the plan's five fields only (bowlerId, line, length, variationId, effort), through
+ *   apps/web bowling-plan.ts `bowlingPlanFields`. (The committed run wrote the same five fields literally, before #255
+ *   added the helper; the payload is identical, and repeat 0 of line-off replayed through the helper gives the same
+ *   200 records.)
  *
  * `line-leg` passes LEG to the compiler for measurement only: the V2 sheet schema refuses it (ADR 049).
  *
@@ -30,6 +33,7 @@ import {
   createT20Session, executeT20Command, fixtureAutopilotStep, EXHIBITION_T20_MODEL_ID, type FrozenT20Setup, type T20Session,
 } from "@lcxxvi/simulation";
 import { publicT20CaptainView } from "../../../apps/batch/src/tactical-match.js";
+import { bowlingPlanFields } from "../../../apps/web/src/match/bowling-plan.js";
 import { t20DirectiveContext } from "../../../apps/web/src/match/directive-runtime.js";
 import { corpus, matchRecord, seededCase } from "../../tactical-directives/td-game.js";
 import type { ArmRecord } from "../../tactical-directives/td-measure.js";
@@ -69,7 +73,7 @@ export function gameDirectiveStep(session: Readonly<T20Session>, sheets: Readonl
     }
     if (current.line !== want.line || current.length !== want.length || current.effort !== want.effort)
       return { ...base, actorId: `AI:${i.bowlingTeamId}`, kind: "SET_BOWLING_PLAN",
-        payload: { bowlerId: current.bowlerId, line: want.line, length: want.length, variationId: current.variationId, effort: want.effort } };
+        payload: bowlingPlanFields({ ...current, line: want.line, length: want.length, effort: want.effort }) };
   }
   return { ...base, actorId: "SYSTEM", kind: "ADVANCE", payload: { scope: "DELIVERY" } };
 }

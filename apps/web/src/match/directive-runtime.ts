@@ -34,6 +34,7 @@ import {
   type T20Command,
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, type T20Session } from "@lcxxvi/simulation";
+import { bowlingPlanFields } from "./bowling-plan.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
@@ -173,9 +174,9 @@ export function proposeT20DirectiveCommand(
     // ADR 049: a line order sets the line too; without one the plan's line stands as it is.
     const line = out.line ?? current.line;
     if (current.length !== out.length || current.effort !== out.effort || current.line !== line) {
-      // The plan's five fields only (bowlerId, line, length, variationId, effort).
+      // The plan's five fields only (bowlerId, line, length, variationId, effort): bowling-plan.ts.
       const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN",
-        payload: { bowlerId: current.bowlerId, line, length: out.length, variationId: current.variationId, effort: out.effort } };
+        payload: bowlingPlanFields({ ...current, line, length: out.length, effort: out.effort }) };
       if (out.sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BOWLING", sources: out.sources });
       return command;
     }

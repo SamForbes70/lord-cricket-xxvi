@@ -27,7 +27,25 @@ Both are offered only in a `calibrated-t20-04` match, the only model with the li
 
 Round 4 ([C6_CALIBRATED_T20_04_ROUND4.md](../pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND4.md)) measured these orders with a research compiler. They are re-measured here through the game's compiler on the released path (`scripts/stage-c/t2004/t2004-directives-measure.ts`): every match an `LC_T20_SETUP_V3` set-up on `calibrated-t20-04`, captain V6 on both sides asked before every ball, the side with the orders compiling V6's advice through `compileT20BowlingDirectives`, as captain V7 does. Round 4's design: corpus seeds by repeats 0 to 4, each arm playing every seed twice (the orders on each side), 1,000 matches an arm, paired with round 4's baseline match of the same seed (`cand-baseline.json`, which the release reproduced ball for ball). The tests are round 4's (`dominanceTests`). Summary: [`directives-dominance.json`](../pavilion/stage-c/c6-t2004-release/directives-dominance.json), by `scripts/stage-c/t2004/t2004-directives-summary.ts`.
 
-RESULTS_TABLE
+Paired change for the side with the orders, mean and 95% interval (1,000 matches an arm). Round 4's research figures are in brackets where they differ.
+
+| Arm | Share of decided matches, % (95%) | Match points | Wickets taken | Runs conceded | Test | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Off-stump line, every ball | 49.6 (46.4 to 52.8) | -0.004 (-0.023 to +0.015) | +0.01 (-0.07 to +0.09) | +0.95 (-0.07 to +1.98) | A6: interval contains 0; wickets and runs both up | PASS |
+| Leg-stump line, every ball (not offered) | 47.0 (43.8 to 50.2) | **-0.029 (-0.048 to -0.009)** [round 4: -0.029 (-0.049 to -0.010)] | -0.41 (-0.50 to -0.33) | +2.78 (+1.81 to +3.76) | A7: interval not wholly above 0 | PASS |
+| Death, pace: every ball a yorker | 49.9 (46.7 to 53.1) | -0.001 (-0.011 to +0.009) | -0.04 (-0.07 to -0.01) | -0.14 (-0.33 to +0.05) | A4: mean at or below 0 | PASS |
+| Death, pace: no yorkers | 49.9 (46.7 to 53.1) | -0.001 (-0.010 to +0.008) | +0.01 (-0.01 to +0.03) | -0.01 (-0.22 to +0.20) | A5: interval not wholly above 0 | PASS |
+
+All four tests pass, as in round 4, with the same paired means. Against round 4's research arms, match by match (seed and side): every-ball-a-yorker is identical in all 1,000 matches; the off line in 978, the leg line in 972 and no yorkers in 977. Every other match differs only in the death overs (the executed lengths of pace balls, and in 2 or 3 matches a few runs), and the winner is the same in every match but one (leg line). That is consistent with the game's one-short-ball-an-over limit, which the research compiler did not apply and which every-ball-a-yorker overrides at the death; it was not traced ball by ball.
+
+**Every miss and weak point, listed.**
+
+- A6 passes on its means only: the off line's extra wickets (+0.01 a match) and extra runs conceded (+0.95) both have intervals that include 0. The off line is a trade by the test's wording, not a measured gain in wickets.
+- The leg line is clearly worse (A7's interval is wholly below 0: about 3 match points in 100 lost, 0.4 fewer wickets and 2.8 more runs conceded a match). It passes A7, which only asks that it not dominate, but it is left off (owner instruction, scope item 4): the contract refuses `LEG`.
+- Every ball a yorker at the death costs a few wickets (-0.04 a match, interval wholly below 0) for no significant saving in runs; it no longer beats the captain's mix (round 4's purpose), and nothing here makes it a gain.
+- No yorkers at the death changes nothing measurable.
+- This measures the orders against captain V6 with V6 on the other side, as round 4 did. It does not measure the orders against captain V7, nor on any model but `calibrated-t20-04`; the orders are not offered elsewhere.
+- These are simulated matches on the frozen 100-seed T20 corpus (`tests/fixtures/t20/seed_corpus.json`); no Cricsheet data and no holdout are read.
 
 ## Consequences
 
