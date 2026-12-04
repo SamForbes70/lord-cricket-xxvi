@@ -1,3 +1,4 @@
+import { bowlingPlanFields } from "./bowling-plan.js";
 import type { Action, View } from "./protocol.js";
 
 export function isCloseFinish(id: string) {
@@ -230,7 +231,7 @@ export function CloseFinish({
                       {
                         kind: "SET_BOWLING_PLAN",
                         payload: {
-                          ...plan,
+                          ...bowlingPlanFields(plan),
                           line: "OFF",
                           length: "GOOD",
                           effort: "CONSERVE",
@@ -249,7 +250,7 @@ export function CloseFinish({
                       {
                         kind: "SET_BOWLING_PLAN",
                         payload: {
-                          ...plan,
+                          ...bowlingPlanFields(plan),
                           line: "STUMPS",
                           length: "YORKER",
                           effort: "MAXIMUM",
