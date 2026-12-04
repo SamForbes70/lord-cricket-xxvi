@@ -74,11 +74,12 @@ No existing persisted format is widened; each new shape has a new version.
 
 ## Reproduction
 
-The released model reproduces the research candidate ball for ball. `tests/unit/calibrated-t20-04-release.test.ts` plays a sample of round 4's measurement seeds (the baseline, and the off-line, leg-line, death-yorkers-all and death-yorkers-none arms, each directive on each side) through the research harness (`playCandidateMatch`) and through the game's engine from an `LC_T20_SETUP_V3` set-up, and compares the ball rows, the recorded deliveries, the result and the commands. `scripts/stage-c/t2004/t2004-release.ts` plays all 1,000 baseline measurement matches (repeats 0 to 9) on the released path and compares the ball file column for column with round 4's research file; the release record gives the result.
+The released model reproduces the research candidate ball for ball. `tests/unit/calibrated-t20-04-release.test.ts` plays a sample of round 4's measurement seeds (the baseline, and the off-line, leg-line, death-yorkers-all and death-yorkers-none arms, each directive on each side) through the research harness (`playCandidateMatch`) and through the game's engine from an `LC_T20_SETUP_V3` set-up, and compares the ball rows, the recorded deliveries, the result and the commands. `scripts/stage-c/t2004/t2004-release.ts` plays all 1,000 baseline measurement matches (repeats 0 to 9) on the released path and compares the ball file column for column with round 4's research file; the release record gives the result (identical, 1,000 matches, 230,197 ball rows).
 
 ## Consequences
 
-- New standalone T20 exhibitions with the world's clubs are on `calibrated-t20-04`. Its measured misses (A1, A2 and A3 on train fail, and the misses listed in the round 4 record) and the holdout result are in the pull request and in the release record; no criterion is marked passed that did not pass.
+- New standalone T20 exhibitions with the world's clubs are on `calibrated-t20-04`. Its measured misses (A1, A2 and A3 on train fail, and the misses listed in the round 4 record) are in the pull request and in the release record; no criterion is marked passed that did not pass.
+- **The one holdout read failed**: 3 of 32 first-innings metrics within ±5% of the full-member holdout (`calibrated-t20-03`: 5 of 32) and 7 of 8 adjusted ratios inside their ranges (`-03`: 5 of 8), read once at commit `c1473aa` (release record, section 4). Published as decided on 1 December 2026; the model was not changed after it.
 - Those matches show no likely total, win chance or measured post-match notes until the follow-up measures them.
 - Scenario challenges, careers, tournaments, tours, auctions, rain and player-review matches and imported-roster exhibitions keep `calibrated-t20-03` until their own steps.
 - No engine rule, scoring kernel, random stream, draw, LUT or existing model outcome changed.
