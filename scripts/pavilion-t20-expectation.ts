@@ -21,24 +21,34 @@
  * packages/projections/src/t20-expectation-table-calibrated-t20-03-captain.ts, table
  * LC_T20_EXPECTATION_TABLE_C03_CAPTAIN_V1. Without `--driver` nothing changes. `--check` works for every variant.
  *
+ * calibrated-t20-04 release (ADR 048; docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md, section 5):
+ * `--model=calibrated-t20-04` runs the same method on the new-exhibition model, with each corpus case as the
+ * LC_T20_SETUP_V3 request a new exhibition with the world's clubs sends (the same seeds and suggested elevens), and writes
+ * packages/projections/src/t20-expectation-table-calibrated-t20-04.ts (LC_T20_EXPECTATION_TABLE_C04_V1); with
+ * `--driver=captain`, t20-expectation-table-calibrated-t20-04-captain.ts (LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1).
+ * The calibrated-t20-03 and synthetic outputs are unchanged.
+ *
  * It reads the model; it does not change it. The table describes this synthetic model, not real cricket.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { suggestedEleven } from "@lcxxvi/data";
 import { createHash } from "node:crypto";
-import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY } from "@lcxxvi/simulation";
+import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY, EXHIBITION_T20_MODEL_ID, EXHIBITION_T20_MODEL_HASH } from "@lcxxvi/simulation";
 import { T20_BATTING_POLICY_V3_ID, T20_TACTICAL_CAPTAIN_ID } from "@lcxxvi/ai";
 import { runCaptainT20 } from "./stage-c/c8b-captain-driver.js";
 
 /** C8: the model to measure. Default synthetic-alpha-01, exactly as before; calibrated-t20-03 is the only other accepted. */
 const MODEL = process.argv.find((a) => a.startsWith("--model="))?.slice(8) ?? "synthetic-alpha-01";
-if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03") throw new Error(`unknown model ${MODEL}`);
-const CALIBRATED = MODEL === "calibrated-t20-03";
+if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03" && MODEL !== "calibrated-t20-04") throw new Error(`unknown model ${MODEL}`);
+/** ADR 048: calibrated-t20-04, the new-exhibition model, measured the same way. */
+const C04 = MODEL === "calibrated-t20-04";
+const CALIBRATED = MODEL === "calibrated-t20-03" || C04;
 /** C8B: who plays the matches. Default the fixture autopilot, exactly as before; `captain` needs the calibrated model. */
 const DRIVER = process.argv.find((a) => a.startsWith("--driver="))?.slice(9) ?? "autopilot";
-if (DRIVER !== "autopilot" && (DRIVER !== "captain" || !CALIBRATED)) throw new Error("--driver=captain needs --model=calibrated-t20-03");
+if (DRIVER !== "autopilot" && (DRIVER !== "captain" || !CALIBRATED)) throw new Error("--driver=captain needs --model=calibrated-t20-03 or calibrated-t20-04");
 const CAPTAIN = DRIVER === "captain";
-const OUT = CAPTAIN ? "packages/projections/src/t20-expectation-table-calibrated-t20-03-captain.ts"
+const OUT = C04 ? (CAPTAIN ? "packages/projections/src/t20-expectation-table-calibrated-t20-04-captain.ts" : "packages/projections/src/t20-expectation-table-calibrated-t20-04.ts")
+  : CAPTAIN ? "packages/projections/src/t20-expectation-table-calibrated-t20-03-captain.ts"
   : CALIBRATED ? "packages/projections/src/t20-expectation-table-calibrated-t20-03.ts" : "packages/projections/src/t20-expectation-table.ts";
 const corpusPath = "tests/fixtures/t20/seed_corpus.json";
 const bytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
@@ -62,10 +72,20 @@ const counts = Array.from({ length: 20 }, () => [0, 0, 0, 0]);
 const squares = Array.from({ length: 20 }, () => [0, 0, 0, 0]);
 let innings = 0;
 
+/**
+ * ADR 048: the corpus case as the request a new T20 exhibition with the world's clubs sends: LC_T20_SETUP_V3 naming
+ * calibrated-t20-04 (as scripts/stage-c/t2004/t2004-release.ts releaseSetupFor builds it).
+ */
+function exhibitionSetup(request: { setup: Record<string, unknown> }) {
+  return validateT20MatchSetup({ ...request, setupVersion: "LC_T20_SETUP_V3", modelHash: EXHIBITION_T20_MODEL_HASH,
+    setup: { ...request.setup, modelId: EXHIBITION_T20_MODEL_ID } }, bytes, manifest);
+}
+
 type Delivery = { inningsIndex: number; legalBall: boolean; batRuns: number; dismissal: unknown; extras: Record<string, number> };
 for (const raw of corpus.cases) {
   const request = withSuggestedElevens(createT20CorpusRequest(raw, base, world) as never);
-  const setup = CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
+  const setup = C04 ? exhibitionSetup(request)
+    : CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
   const game = CAPTAIN ? runCaptainT20(setup) : runFixtureT20(setup);
   let runs = 0, wickets = 0, legal = 0;
   const starts: { over: number; wickets: number; runs: number }[] = [{ over: 0, wickets: 0, runs: 0 }];
@@ -163,7 +183,28 @@ export const T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN = {
   rows: ${JSON.stringify(rows)},
 } as const;
 `;
-const body = CAPTAIN ? captain : CALIBRATED ? calibrated : synthetic;
+const c04 = `/**
+ * GENERATED by scripts/pavilion-t20-expectation.ts --model=calibrated-t20-04${CAPTAIN ? " --driver=captain" : ""}. Do not edit by hand.
+ *
+ * ADR 048 (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md, section 5): the method of
+ * ${CAPTAIN ? "T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN" : "T20_EXPECTATION_TABLE_CALIBRATED_T20_03"} on the new-exhibition model. T20 first innings in calibrated-t20-04
+ * (each corpus case as the LC_T20_SETUP_V3 request of a new exhibition with the world's clubs; the frozen 100-match
+ * corpus seeds, both sides fielding the suggested eleven; ${CAPTAIN ? "the live computer captain, captain V6 with batting policy V3, batting\n * and bowling for both sides and asked before every ball" : "fixture autopilot"}): for each over about to start (0 to 19) and each
+ * wicket band (0-1, 2-3, 4-5, 6 or more down), how many innings passed through that point (n), and the mean and
+ * standard deviation of the runs they went on to add, times 10 (null where none did).
+ * It describes this model in this game, not real cricket.
+ */
+export const ${CAPTAIN ? "T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN" : "T20_EXPECTATION_TABLE_CALIBRATED_T20_04"} = {
+  version: "${CAPTAIN ? "LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1" : "LC_T20_EXPECTATION_TABLE_C04_V1"}",
+  modelId: "${EXHIBITION_T20_MODEL_ID}",
+  modelHash: "${EXHIBITION_T20_MODEL_HASH}",
+${CAPTAIN ? `  captain: "${T20_TACTICAL_CAPTAIN_ID}",\n  battingPolicy: "${T20_BATTING_POLICY_V3_ID}",\n` : ""}  inputCorpusSha256: "${corpusSha256}",
+  innings: ${innings},
+  /** rows[over][band] */
+  rows: ${JSON.stringify(rows)},
+} as const;
+`;
+const body = C04 ? c04 : CAPTAIN ? captain : CALIBRATED ? calibrated : synthetic;
 if (process.argv.includes("--check")) {
   const committed = readFileSync(OUT, "utf8");
   if (committed !== body) { console.error(`${OUT} differs from a fresh run`); process.exit(1); }

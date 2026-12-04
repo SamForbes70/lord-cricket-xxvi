@@ -22,25 +22,38 @@
  * captain on both sides (scripts/stage-c/c8b-captain-driver.ts) instead of the fixture autopilot. Both need
  * `--model=calibrated-t20-03`; the output then names the driver. Without them nothing changes.
  *
+ * calibrated-t20-04 release (ADR 048; docs/pavilion/stage-c/C6_CALIBRATED_T20_04_RELEASE.md, section 5):
+ * `--model=calibrated-t20-04` plays the same corpus cases as the LC_T20_SETUP_V3 request of a new exhibition with the
+ * world's clubs and scores them against T20_EXPECTATION_TABLE_CALIBRATED_T20_04; `--table=captain` against its captain
+ * table, `--table=c03` against calibrated-t20-03's table (what a -04 match would show if it borrowed -03's, for
+ * comparison only), and `--driver=captain` as above. The calibrated-t20-03 and synthetic outputs are unchanged.
+ *
  * In-model evidence only: it says nothing about real cricket.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { suggestedEleven } from "@lcxxvi/data";
-import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY } from "@lcxxvi/simulation";
-import { t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03, T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN } from "@lcxxvi/projections";
+import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY, EXHIBITION_T20_MODEL_ID, EXHIBITION_T20_MODEL_HASH } from "@lcxxvi/simulation";
+import {
+  t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03, T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN,
+  T20_EXPECTATION_TABLE_CALIBRATED_T20_04, T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN,
+} from "@lcxxvi/projections";
 import { runCaptainT20 } from "./stage-c/c8b-captain-driver.js";
 
 /** C8: the model to evaluate. Default synthetic-alpha-01, exactly as before. */
 const MODEL = process.argv.find((a) => a.startsWith("--model="))?.slice(8) ?? "synthetic-alpha-01";
-if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03") throw new Error(`unknown model ${MODEL}`);
-const CALIBRATED = MODEL === "calibrated-t20-03";
+if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03" && MODEL !== "calibrated-t20-04") throw new Error(`unknown model ${MODEL}`);
+/** ADR 048: the new-exhibition model, evaluated the same way. */
+const C04 = MODEL === "calibrated-t20-04";
+const CALIBRATED = MODEL === "calibrated-t20-03" || C04;
 const TABLE_ARG = process.argv.find((a) => a.startsWith("--table="))?.slice(8);
-if (TABLE_ARG !== undefined && ((TABLE_ARG !== "synthetic" && TABLE_ARG !== "captain") || !CALIBRATED)) throw new Error("--table=synthetic|captain needs --model=calibrated-t20-03");
+if (TABLE_ARG !== undefined && (!CALIBRATED || !(TABLE_ARG === "synthetic" || TABLE_ARG === "captain" || (C04 && TABLE_ARG === "c03"))))
+  throw new Error("--table=synthetic|captain needs a calibrated --model; --table=c03 needs --model=calibrated-t20-04");
 const TABLE = !CALIBRATED || TABLE_ARG === "synthetic" ? T20_EXPECTATION_TABLE
+  : C04 ? (TABLE_ARG === "captain" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN : TABLE_ARG === "c03" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_03 : T20_EXPECTATION_TABLE_CALIBRATED_T20_04)
   : TABLE_ARG === "captain" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN : T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
 /** C8B: who plays the matches. Default the fixture autopilot, exactly as before. */
 const DRIVER = process.argv.find((a) => a.startsWith("--driver="))?.slice(9);
-if (DRIVER !== undefined && (DRIVER !== "captain" || !CALIBRATED)) throw new Error("--driver=captain needs --model=calibrated-t20-03");
+if (DRIVER !== undefined && (DRIVER !== "captain" || !CALIBRATED)) throw new Error("--driver=captain needs a calibrated --model");
 
 const bytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
 const world = JSON.parse(bytes.toString("utf8"));
@@ -61,7 +74,10 @@ let caseIndex = 0;
 let chases = 0, chasesWon = 0;
 for (const raw of corpus.cases) {
   const request = withSuggestedElevens(createT20CorpusRequest(raw, base, world) as never);
-  const setup = CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
+  // ADR 048: a -04 case is the LC_T20_SETUP_V3 request of a new exhibition with the world's clubs.
+  const setup = C04 ? validateT20MatchSetup({ ...(request as { setup: Record<string, unknown> }), setupVersion: "LC_T20_SETUP_V3", modelHash: EXHIBITION_T20_MODEL_HASH,
+    setup: { ...(request as { setup: Record<string, unknown> }).setup, modelId: EXHIBITION_T20_MODEL_ID } }, bytes, manifest)
+    : CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
   const game = DRIVER === "captain" ? runCaptainT20(setup) : runFixtureT20(setup);
   const card = projectT20Scorecard(game);
   const target = card.innings[0]!.runs + 1;
@@ -119,7 +135,7 @@ const bands = (pts: typeof points) => [0, 0.1, 0.3, 0.5, 0.7, 0.9].map((lo, i, a
 const result = {
   version: "LC_PAVILION_WIN_CHANCE_EVALUATION_V1",
   table: TABLE.version,
-  ...(CALIBRATED ? { model: MODEL, modelHash: MODEL_REGISTRY["calibrated-t20-03"].modelHash } : {}),
+  ...(CALIBRATED ? { model: MODEL, modelHash: C04 ? EXHIBITION_T20_MODEL_HASH : MODEL_REGISTRY["calibrated-t20-03"].modelHash } : {}),
   ...(DRIVER === "captain" ? { driver: "live computer captain, both sides (scripts/stage-c/c8b-captain-driver.ts)" } : {}),
   corpusSha256: TABLE.inputCorpusSha256,
   chases, chasesWon, points: points.length,

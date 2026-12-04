@@ -64,7 +64,15 @@ No existing persisted format is widened; each new shape has a new version.
 
 ## Projections
 
-`calibrated-t20-04` has no measured likely-total or win-chance table and no measured post-match notes. As Stage C slice C8 decided for any unmeasured model ([C8_CALIBRATED_PROJECTIONS.md](../pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md), section 2), a `calibrated-t20-04` match shows no likely total and no win chance rather than another model's, and its post-match notes keep the synthetic evidence with the line saying it was measured on another model. This is how `calibrated-t20-03` was first released (pull request #198), before C8 measured its tables (pull request #199). Measuring `calibrated-t20-04`'s tables with the same method is proposed as a follow-up.
+Owner decision of 4 December 2026 on pull request #252 (option B): `calibrated-t20-04`'s likely-total and win-chance tables are measured before release, with C8 and C8B's method ([C8_CALIBRATED_PROJECTIONS.md](../pavilion/stage-c/C8_CALIBRATED_PROJECTIONS.md), sections 3, 4 and 10). The release record, section 5, gives the measurement and every miss.
+
+- **Two new tables, generated** by `scripts/pavilion-t20-expectation.ts --model=calibrated-t20-04 [--driver=captain]` from the frozen 100-case corpus, each case set up as an `LC_T20_SETUP_V3` exhibition request:
+  - `LC_T20_EXPECTATION_TABLE_C04_V1` (fixture autopilot), in `packages/projections/src/t20-expectation-table-calibrated-t20-04.ts`;
+  - `LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1` (the live computer captain on both sides), in `t20-expectation-table-calibrated-t20-04-captain.ts`.
+- **Likely total** reads `C04_CAPTAIN_V1`, by C8B's rule (the computer side bats under captain V6).
+- **Win chance** reads `C04_V1`, unrecalibrated. On the B9 evaluation it has the lowest Brier score on both the autopilot's chases (0.110, against 0.159 for the captain table and 0.122 for `-03`'s table) and the computer captain's (0.140, against 0.169 and 0.142), and recalibration is worse in both folds on both. This is the choice C8B made for `-03`.
+- **Formats.** The tables are generated data under new identifiers, derived on read and never stored: no save, archive, export or record embeds a table or projection (C8, section 7). So no persisted format changes and none needs a new version. `calibrated-t20-03` and `synthetic-alpha-01` read exactly the tables they read before.
+- **Post-match notes** are not measured on `-04` (not part of the decision). As C8 decided for a model without its own notes, a `-04` match's post-match panel keeps the synthetic evidence with the line saying it was measured on another model. Measuring them (C8's tactical validation on `-04`) is a follow-up.
 
 ## Compatibility
 
@@ -80,6 +88,6 @@ The released model reproduces the research candidate ball for ball. `tests/unit/
 
 - New standalone T20 exhibitions with the world's clubs are on `calibrated-t20-04`. Its measured misses (A1, A2 and A3 on train fail, and the misses listed in the round 4 record) are in the pull request and in the release record; no criterion is marked passed that did not pass.
 - **The one holdout read failed**: 3 of 32 first-innings metrics within ±5% of the full-member holdout (`calibrated-t20-03`: 5 of 32) and 7 of 8 adjusted ratios inside their ranges (`-03`: 5 of 8), read once at commit `c1473aa` (release record, section 4). Published as decided on 1 December 2026; the model was not changed after it.
-- Those matches show no likely total, win chance or measured post-match notes until the follow-up measures them.
+- Those matches show a likely total and a win chance from `-04`'s own measured tables (release record, section 5). Their post-match notes are not measured on `-04` and say so until a follow-up measures them.
 - Scenario challenges, careers, tournaments, tours, auctions, rain and player-review matches and imported-roster exhibitions keep `calibrated-t20-03` until their own steps.
 - No engine rule, scoring kernel, random stream, draw, LUT or existing model outcome changed.
