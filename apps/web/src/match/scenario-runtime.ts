@@ -1,11 +1,14 @@
-import { SCENARIO_CHALLENGE_V2_SCHEMA_ID, type ScenarioChallenge, type ScenarioCheckpoint } from "@lcxxvi/contracts";
+import { SCENARIO_CHALLENGE_V2_SCHEMA_ID, SCENARIO_CHALLENGE_V3_SCHEMA_ID, type ScenarioChallenge, type ScenarioCheckpoint } from "@lcxxvi/contracts";
 import {
   executeODICommand,
   executeRed5Command,
   executeT20Command,
   fixtureAutopilotStep,
+  GAMEPLAY_ODI_MODEL_ID,
   GAMEPLAY_T20_MODEL_ID,
+  ODI_FIXTURE_CAPTAIN_V2_POLICY_ID,
   odiFixtureAutopilotStep,
+  odiFixtureAutopilotStepV2,
   red5FixtureAutopilotStep,
   type ODISession,
   type Red5Session,
@@ -62,26 +65,33 @@ export function describeScenarioCheckpoint(session: AnySession, inningsIndex: nu
   };
 }
 
-function autopilotStep(session: AnySession): AnySession {
+/**
+ * The fixture autopilot that plays a challenge to its checkpoint. A one-day challenge on the one-day gameplay model
+ * (`LC_SCENARIO_CHALLENGE_V3`, ADR 047) names the one-day autopilot V2, which goes with that model (ADR 046); every
+ * other challenge uses the engines' fixture autopilot V1, exactly as before.
+ */
+export type ScenarioAutopilot = { odiAutopilotPolicyId?: typeof ODI_FIXTURE_CAPTAIN_V2_POLICY_ID };
+
+function autopilotStep(session: AnySession, autopilot: ScenarioAutopilot): AnySession {
   if (session.setup.format === "T20") {
     const s = session as T20Session;
     return executeT20Command(s, fixtureAutopilotStep(s)).session;
   }
   if (session.setup.format === "ODI") {
     const s = session as ODISession;
-    return executeODICommand(s, odiFixtureAutopilotStep(s)).session;
+    return executeODICommand(s, autopilot.odiAutopilotPolicyId === ODI_FIXTURE_CAPTAIN_V2_POLICY_ID ? odiFixtureAutopilotStepV2(s) : odiFixtureAutopilotStep(s)).session;
   }
   const s = session as Red5Session;
   return executeRed5Command(s, red5FixtureAutopilotStep(s)).session;
 }
 
 /** Plays a started session forward to the checkpoint. Throws if the match ends first or the limit is hit. */
-export function playToScenarioCheckpoint(start: AnySession, checkpoint: Pick<ScenarioCheckpoint, "inningsIndex" | "legalBalls">): AnySession {
+export function playToScenarioCheckpoint(start: AnySession, checkpoint: Pick<ScenarioCheckpoint, "inningsIndex" | "legalBalls">, autopilot: ScenarioAutopilot = {}): AnySession {
   let session = start;
   for (let steps = 0; !scenarioCheckpointReached(session, checkpoint); steps += 1) {
     if (session.core.phase === "COMPLETE") throw new Error("SCENARIO_CHECKPOINT_UNREACHED");
     if (steps >= SCENARIO_FAST_FORWARD_LIMIT) throw new Error("SCENARIO_FAST_FORWARD_LIMIT");
-    session = autopilotStep(session);
+    session = autopilotStep(session, autopilot);
   }
   return session;
 }
@@ -115,7 +125,11 @@ export function startScenarioOnController(controller: ScenarioController, challe
   };
   const selections: [Selection, Selection] = [pick(challenge.teamIds[0]), pick(challenge.teamIds[1])];
   // Rollout step 2: a V2 challenge is played on the gameplay model its checkpoint was produced on; V1 on synthetic-alpha-01.
+  // ADR 047: a V3 (one-day) challenge on the one-day gameplay model, played to its checkpoint by the one-day autopilot V2.
   if (challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID && challenge.modelId !== GAMEPLAY_T20_MODEL_ID) throw new Error("SCENARIO_MODEL_UNSUPPORTED");
+  if (challenge.schemaId === SCENARIO_CHALLENGE_V3_SCHEMA_ID && (challenge.modelId !== GAMEPLAY_ODI_MODEL_ID || challenge.odiAutopilotPolicyId !== ODI_FIXTURE_CAPTAIN_V2_POLICY_ID))
+    throw new Error("SCENARIO_MODEL_UNSUPPORTED");
+  const model = challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID ? GAMEPLAY_T20_MODEL_ID : challenge.schemaId === SCENARIO_CHALLENGE_V3_SCHEMA_ID ? GAMEPLAY_ODI_MODEL_ID : null;
   const started = controller.handle({
     version: UI_VERSION,
     requestId,
@@ -124,16 +138,21 @@ export function startScenarioOnController(controller: ScenarioController, challe
     format: challenge.format,
     selections,
     groundId: challenge.groundId,
-    ...(challenge.schemaId === SCENARIO_CHALLENGE_V2_SCHEMA_ID ? { model: GAMEPLAY_T20_MODEL_ID } : {}),
+    ...(model ? { model } : {}),
   });
   if (started.error) throw new Error(started.error);
   const session = controller.snapshot();
   if (!session) throw new Error("SCENARIO_START_FAILED");
-  const reached = playToScenarioCheckpoint(session, challenge.checkpoint);
+  const reached = playToScenarioCheckpoint(session, challenge.checkpoint, scenarioAutopilot(challenge));
   const described = describeScenarioCheckpoint(reached, challenge.checkpoint.inningsIndex, challenge.checkpoint.legalBalls);
   if (JSON.stringify(described) !== JSON.stringify(challenge.checkpoint)) throw new Error("SCENARIO_CHECKPOINT_MISMATCH");
   controller.restore(reached);
   return controller.currentResponse(requestId);
+}
+
+/** The autopilot a challenge is played to its checkpoint with: the one-day autopilot V2 for a V3 challenge (ADR 047). */
+export function scenarioAutopilot(challenge: ScenarioChallenge): ScenarioAutopilot {
+  return challenge.schemaId === SCENARIO_CHALLENGE_V3_SCHEMA_ID ? { odiAutopilotPolicyId: challenge.odiAutopilotPolicyId } : {};
 }
 
 /** The match result as the engines record it, reduced to what a scenario objective needs. */

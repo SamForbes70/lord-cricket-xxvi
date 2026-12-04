@@ -516,7 +516,7 @@ export class IndexedDbSaveRepository {
   /**
    * Writes a rain match record only if the stored one still has `expectedCommands` commands and the same setup:
    * commands are append-only, so a stale tab cannot overwrite newer play. The version and model are part of the setup
-   * (rollout step 5, slice 2): a record is never rewritten on another version or model.
+   * (rollout step 5, slice 2; one-day V3, ADR 047): a record is never rewritten on another version or model.
    */
   async saveRainMatch(recordRaw: AnyExhibitionRulesRecord, expectedCommands: number): Promise<AnyExhibitionRulesRecord> {
     const record = AnyExhibitionRulesRecordSchema.parse(recordRaw);
@@ -529,7 +529,7 @@ export class IndexedDbSaveRepository {
     const stored = existing ? AnyExhibitionRulesRecordSchema.parse(JSON.parse(existing.payload)) : null;
     const setupOf = (a: AnyExhibitionRulesRecord) =>
       canonicalJson([a.schemaId, a.rulesId, a.matchId, a.seed, a.groundId, a.selectedTeams, a.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? null : [a.rain, a.reviewRulesId],
-        ...(a.schemaId === "LC_EXTRA_RULES_RECORD_V2" ? [[a.modelId, a.modelHash]] : [])]);
+        ...(a.schemaId === "LC_EXTRA_RULES_RECORD_V2" || a.schemaId === "LC_EXTRA_RULES_RECORD_V3" ? [[a.modelId, a.modelHash]] : [])]);
     const sameSetup = (a: AnyExhibitionRulesRecord) => setupOf(a) === setupOf(record);
     const ok = stored
       ? stored.commands.length === expectedCommands && sameSetup(stored) && canonicalJson(stored.commands) === canonicalJson(record.commands.slice(0, expectedCommands))

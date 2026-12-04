@@ -3,6 +3,8 @@ import {
   CALIBRATED_T20_03_MODEL_ID,
   SCENARIO_CHALLENGE_SCHEMA_ID,
   SCENARIO_CHALLENGE_V2_SCHEMA_ID,
+  SCENARIO_CHALLENGE_V3_SCHEMA_ID,
+  CALIBRATED_ODI_01_MODEL_ID,
   type ScenarioChallenge,
 } from "@lcxxvi/contracts";
 
@@ -20,6 +22,12 @@ import {
  * scripts/rollout/scenario-seed-search.ts and, for the two the autopilot finishes tied, scripts/rollout/tie-seed-search.ts,
  * so that each situation keeps the original's runs needed, balls left and wickets in hand as closely as the search
  * allowed; their synthetic-alpha-01 definitions are kept in RETIRED_SCENARIO_PACK below.
+ *
+ * One-day rollout (docs/decisions/ADR-047-GAMEPLAY-MODEL-ONE-DAY-REMAINING.md): the four one-day challenges are
+ * LC_SCENARIO_CHALLENGE_V3 on calibrated-odi-01, played to their checkpoint by the one-day autopilot V2. Their seeds were
+ * found with scripts/rollout/odi-scenario-seed-search.ts, keeping each original's teams, ground, runs needed and wickets
+ * in hand as closely as the search allowed (the ADR lists every change); their synthetic-alpha-01 definitions are kept
+ * in RETIRED_SCENARIO_PACK below. Their labels are still hand set: nothing has measured them on the new model.
  *
  * Difficulty (docs/decisions/ADR-036-SCENARIO-DIFFICULTY-BY-MEASUREMENT.md, Stage C slice C8B): the six calibrated T20
  * labels follow the measured share of similar matches the player's side wins on calibrated-t20-03
@@ -110,40 +118,44 @@ const SCENARIOS: readonly ScenarioChallenge[] = [
     checkpoint: { inningsIndex: 1, legalBalls: 90, revision: 95, battingTeamId: "team-06", runs: 56, wickets: 4, targetToWin: 75 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V3_SCHEMA_ID,
     scenarioId: "odi-tail-rescue",
     title: "Lower-order rescue",
     format: "ODI",
+    modelId: CALIBRATED_ODI_01_MODEL_ID,
+    odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2",
     difficulty: "HARD",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-scenario-odi-8",
+    seed: "lc-scenario-odi-c01-149",
     matchId: "human-odi",
     teamIds: ["team-02", "team-05"],
     groundId: "ground-02",
     playerTeamId: "team-02",
     objective: "WIN",
-    objectiveSummary: "Score 32 more runs with 3 wickets in hand.",
+    objectiveSummary: "Score 31 from the last 26 balls with 3 wickets in hand.",
     briefing:
-      "Copper Vale are 59 for 7 after 17 overs, chasing 91 against Ember Plains at Copperfield. There is plenty of time and very little batting left. Nurse the tail to the target.",
-    checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 133, battingTeamId: "team-02", runs: 59, wickets: 7, targetToWin: 91 },
+      "Copper Vale are 146 for 7 after 45.4 overs, chasing 177 against Ember Plains at Copperfield. A wicket has just fallen and very little batting is left. Nurse the tail to the target.",
+    checkpoint: { inningsIndex: 1, legalBalls: 274, revision: 247, battingTeamId: "team-02", runs: 146, wickets: 7, targetToWin: 177 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V3_SCHEMA_ID,
     scenarioId: "odi-last-ten",
     title: "Ten runs, two wickets",
     format: "ODI",
+    modelId: CALIBRATED_ODI_01_MODEL_ID,
+    odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2",
     difficulty: "ELITE",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-scenario-odi-2",
+    seed: "lc-scenario-odi-c01-159",
     matchId: "human-odi",
     teamIds: ["team-02", "team-05"],
     groundId: "ground-02",
-    playerTeamId: "team-05",
+    playerTeamId: "team-02",
     objective: "WIN",
-    objectiveSummary: "Take 2 wickets before Copper Vale score 10.",
+    objectiveSummary: "Take 2 wickets before Ember Plains score 10.",
     briefing:
-      "Copper Vale are 134 for 8 after 40 overs, chasing 144. Ember Plains have 60 balls to take the last two wickets before the final 10 runs come.",
-    checkpoint: { inningsIndex: 1, legalBalls: 240, revision: 187, battingTeamId: "team-02", runs: 134, wickets: 8, targetToWin: 144 },
+      "Ember Plains are 155 for 8 after 47 overs, chasing 165 against Copper Vale at Copperfield. Copper Vale have 18 balls to take the last two wickets before the final 10 runs come.",
+    checkpoint: { inningsIndex: 1, legalBalls: 282, revision: 265, battingTeamId: "team-05", runs: 155, wickets: 8, targetToWin: 165 },
   },
   {
     schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
@@ -221,40 +233,44 @@ const SCENARIOS: readonly ScenarioChallenge[] = [
     checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 92, battingTeamId: "team-02", runs: 77, wickets: 5, targetToWin: 87 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V3_SCHEMA_ID,
     scenarioId: "odi-cup-final-defence",
-    title: "Cup final: three wickets",
+    title: "Cup final: two wickets",
     format: "ODI",
+    modelId: CALIBRATED_ODI_01_MODEL_ID,
+    odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2",
     difficulty: "HARD",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-odi-tie-8",
+    seed: "lc-scenario-odi-c01-200",
     matchId: "human-odi",
     teamIds: ["team-01", "team-02"],
     groundId: "ground-01",
     playerTeamId: "team-01",
     objective: "WIN",
-    objectiveSummary: "Take 3 wickets before Copper Vale score 10.",
+    objectiveSummary: "Take 2 wickets before Copper Vale score 9.",
     briefing:
-      "A one-day cup final at Aster Quay. Copper Vale are 65 for 7 after 22 overs, chasing 75. Left to the engine, this final ends in a tie. Aster Harbour need three wickets before the last ten runs come.",
-    checkpoint: { inningsIndex: 1, legalBalls: 132, revision: 125, battingTeamId: "team-02", runs: 65, wickets: 7, targetToWin: 75 },
+      "A one-day cup final at Aster Quay. Copper Vale are 202 for 8 after 48 overs, chasing 211. Left to the engine, this final ends in a tie. Aster Harbour need two wickets before the last nine runs come.",
+    checkpoint: { inningsIndex: 1, legalBalls: 288, revision: 284, battingTeamId: "team-02", runs: 202, wickets: 8, targetToWin: 211 },
   },
   {
-    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    schemaId: SCENARIO_CHALLENGE_V3_SCHEMA_ID,
     scenarioId: "odi-cup-final-chase",
     title: "Cup final: the tail's turn",
     format: "ODI",
+    modelId: CALIBRATED_ODI_01_MODEL_ID,
+    odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2",
     difficulty: "HARD",
     sourceType: "FICTIONAL_CURATED",
-    seed: "lc-odi-tie-95",
+    seed: "lc-scenario-odi-c01-153",
     matchId: "human-odi",
     teamIds: ["team-05", "team-08"],
     groundId: "ground-05",
     playerTeamId: "team-08",
     objective: "WIN",
-    objectiveSummary: "Score 21 more with 3 wickets in hand.",
+    objectiveSummary: "Score 21 from the last 24 balls with 3 wickets in hand.",
     briefing:
-      "A one-day cup final at Ember Meadow. Moonstone Bay are 45 for 7 after 11 overs, chasing 66 against Ember Plains. Left to the engine, this final ends in a tie. Find 21 runs before the last three wickets fall.",
-    checkpoint: { inningsIndex: 1, legalBalls: 66, revision: 106, battingTeamId: "team-08", runs: 45, wickets: 7, targetToWin: 66 },
+      "A one-day cup final at Ember Meadow. Moonstone Bay are 176 for 7 after 46 overs, chasing 197 against Ember Plains. Left to the engine, this final ends in a tie. Find 21 runs before the overs or the last three wickets run out.",
+    checkpoint: { inningsIndex: 1, legalBalls: 276, revision: 244, battingTeamId: "team-08", runs: 176, wickets: 7, targetToWin: 197 },
   },
 ];
 
@@ -263,7 +279,8 @@ export const SCENARIO_PACK: readonly ScenarioChallenge[] = Object.freeze(
 );
 
 /**
- * Rollout step 2: the synthetic-alpha-01 definitions of the six T20 challenges now played on calibrated-t20-03. They are
+ * Rollout step 2: the synthetic-alpha-01 definitions of the six T20 challenges now played on calibrated-t20-03 (and, since
+ * ADR 047, of the four one-day challenges now played on calibrated-odi-01). They are
  * no longer offered, but stay resolvable so a scenario match started before the change resumes with its own briefing
  * and is scored against the definition it was started from (each attempt records that definition's hash).
  */
@@ -375,6 +392,80 @@ const RETIRED_SCENARIOS: readonly ScenarioChallenge[] = [
     briefing:
       "Copper Vale are 70 for 5 after 17 overs, chasing 76 at Aster Quay. Left to the engine, this match ends in a tie. Aster Harbour need five wickets, or to keep the last six runs out, to win outright.",
     checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 98, battingTeamId: "team-02", runs: 70, wickets: 5, targetToWin: 76 },
+  },
+  // ADR 047: the synthetic-alpha-01 definitions of the four one-day challenges, now LC_SCENARIO_CHALLENGE_V3 on
+  // calibrated-odi-01. Kept exactly as they were, so an attempt started on one still resolves to its own definition.
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "odi-tail-rescue",
+    title: "Lower-order rescue",
+    format: "ODI",
+    difficulty: "HARD",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-scenario-odi-8",
+    matchId: "human-odi",
+    teamIds: ["team-02", "team-05"],
+    groundId: "ground-02",
+    playerTeamId: "team-02",
+    objective: "WIN",
+    objectiveSummary: "Score 32 more runs with 3 wickets in hand.",
+    briefing:
+      "Copper Vale are 59 for 7 after 17 overs, chasing 91 against Ember Plains at Copperfield. There is plenty of time and very little batting left. Nurse the tail to the target.",
+    checkpoint: { inningsIndex: 1, legalBalls: 102, revision: 133, battingTeamId: "team-02", runs: 59, wickets: 7, targetToWin: 91 },
+  },
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "odi-last-ten",
+    title: "Ten runs, two wickets",
+    format: "ODI",
+    difficulty: "ELITE",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-scenario-odi-2",
+    matchId: "human-odi",
+    teamIds: ["team-02", "team-05"],
+    groundId: "ground-02",
+    playerTeamId: "team-05",
+    objective: "WIN",
+    objectiveSummary: "Take 2 wickets before Copper Vale score 10.",
+    briefing:
+      "Copper Vale are 134 for 8 after 40 overs, chasing 144. Ember Plains have 60 balls to take the last two wickets before the final 10 runs come.",
+    checkpoint: { inningsIndex: 1, legalBalls: 240, revision: 187, battingTeamId: "team-02", runs: 134, wickets: 8, targetToWin: 144 },
+  },
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "odi-cup-final-defence",
+    title: "Cup final: three wickets",
+    format: "ODI",
+    difficulty: "HARD",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-odi-tie-8",
+    matchId: "human-odi",
+    teamIds: ["team-01", "team-02"],
+    groundId: "ground-01",
+    playerTeamId: "team-01",
+    objective: "WIN",
+    objectiveSummary: "Take 3 wickets before Copper Vale score 10.",
+    briefing:
+      "A one-day cup final at Aster Quay. Copper Vale are 65 for 7 after 22 overs, chasing 75. Left to the engine, this final ends in a tie. Aster Harbour need three wickets before the last ten runs come.",
+    checkpoint: { inningsIndex: 1, legalBalls: 132, revision: 125, battingTeamId: "team-02", runs: 65, wickets: 7, targetToWin: 75 },
+  },
+  {
+    schemaId: SCENARIO_CHALLENGE_SCHEMA_ID,
+    scenarioId: "odi-cup-final-chase",
+    title: "Cup final: the tail's turn",
+    format: "ODI",
+    difficulty: "HARD",
+    sourceType: "FICTIONAL_CURATED",
+    seed: "lc-odi-tie-95",
+    matchId: "human-odi",
+    teamIds: ["team-05", "team-08"],
+    groundId: "ground-05",
+    playerTeamId: "team-08",
+    objective: "WIN",
+    objectiveSummary: "Score 21 more with 3 wickets in hand.",
+    briefing:
+      "A one-day cup final at Ember Meadow. Moonstone Bay are 45 for 7 after 11 overs, chasing 66 against Ember Plains. Left to the engine, this final ends in a tie. Find 21 runs before the last three wickets fall.",
+    checkpoint: { inningsIndex: 1, legalBalls: 66, revision: 106, battingTeamId: "team-08", runs: 45, wickets: 7, targetToWin: 66 },
   },
 ];
 export const RETIRED_SCENARIO_PACK: readonly ScenarioChallenge[] = Object.freeze(

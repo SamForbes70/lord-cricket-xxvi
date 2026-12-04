@@ -1701,7 +1701,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   // Rollout step 2: a standalone T20 exhibition (quick, guided or custom) uses the calibrated gameplay
                   // model; rollout step 5, slice 3 (ADR 040): with an imported roster too. ADR 045: a standalone one-day
                   // exhibition with the world's clubs (an original or edited world) uses the calibrated one-day model;
-                  // an imported-roster one-day match and red-ball keep synthetic-alpha-01.
+                  // ADR 047: with an imported roster too. Red-ball keeps synthetic-alpha-01.
                   send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(exhibitionModel(format, stagedRoster !== null) ? { model: exhibitionModel(format, stagedRoster !== null)! } : {}) })
                 }
                 // Pavilion P03a: a quick or guided match is the player against the computer, not a hot seat for both XIs.
@@ -2701,15 +2701,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             T20 tournament, tour or auction, or T20 rain or player-review match
             uses calibrated 2026 (calibrated-t20-03), calibrated against real
             men's T20 international ball by ball records but not passing every
-            calibration check. A new one-day exhibition with the world's clubs uses
-            calibrated one-day 2026 (calibrated-odi-01), calibrated against real
-            men's ODI ball by ball records but not passing every calibration
-            check, and so does every match of a new one-day tournament, tour or
-            auction. Older careers, tournaments, rain matches and imported-roster
-            matches, older one-day matches and one-day tournaments, one-day rain
-            and imported-roster matches, and red-ball matches use synthetic alpha
-            (synthetic-alpha-01), not empirically calibrated. A match keeps the
-            engine it started with, and each save, export and diagnostic names it.
+            calibration check. A new one-day exhibition (with the world's clubs or an
+            imported roster), one-day scenario challenge, or one-day rain or
+            player-review match uses calibrated one-day 2026 (calibrated-odi-01),
+            calibrated against real men's ODI ball by ball records but not
+            passing every calibration check, and so does every match of a new
+            one-day tournament, tour or auction. Older careers, tournaments, rain
+            matches and imported-roster matches, older one-day matches,
+            tournaments and scenario attempts, and red-ball matches use synthetic
+            alpha (synthetic-alpha-01), not empirically calibrated. A match keeps
+            the engine it started with, and each save, export and diagnostic
+            names it.
           </p>
           <p>
             Every result is deterministic: the same match history
@@ -2724,13 +2726,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   );
 }
 /**
- * The gameplay model a new standalone exhibition names in its START: calibrated-t20-04 for T20 with the world's clubs
- * (ADR 048), calibrated-t20-03 for T20 with an imported roster, calibrated-odi-01 for a one-day match with the world's
- * clubs (ADR 045), none otherwise (synthetic-alpha-01).
+ * The gameplay model a new standalone exhibition names in its START: for T20, calibrated-t20-04 with the world's clubs
+ * (ADR 048) and calibrated-t20-03 with an imported roster; calibrated-odi-01 for one-day (ADR 045 with the world's
+ * clubs; ADR 047 with an imported roster too); none for red-ball (synthetic-alpha-01).
  */
 function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof EXHIBITION_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
   if (format === "T20") return rosterStaged ? GAMEPLAY_T20_MODEL_ID : EXHIBITION_T20_MODEL_ID;
-  if (format === "ODI" && !rosterStaged) return GAMEPLAY_ODI_MODEL_ID;
+  if (format === "ODI") return GAMEPLAY_ODI_MODEL_ID;
   return null;
 }
 
@@ -2747,7 +2749,7 @@ function Setup({
   world: WorldPack;
   busy: boolean;
   showBriefings: boolean;
-  /** True when an imported roster is staged: a one-day exhibition then stays on synthetic-alpha-01. */
+  /** ADR 048: an imported roster keeps calibrated-t20-03 for T20, so the set-up names the engine accordingly. */
   rosterStaged?: boolean;
   start: (
     format: "T20" | "ODI" | "RED_BALL",

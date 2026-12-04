@@ -64,15 +64,17 @@ describe("rollout step 5, slice 3: imported-roster T20 exhibitions on the gamepl
     expect(read.manifest.pins.model).toBe(GAMEPLAY_T20_MODEL_ID);
   }, 60_000);
 
-  it("one-day and red-ball rosters still refuse the model", () => {
-    for (const [make, format] of [[createODIMatchController, "ODI"], [createRed5MatchController, "RED_BALL"]] as const) {
+  it("a red-ball roster still refuses the model; a one-day roster takes only the one-day model (ADR 047)", () => {
+    for (const [make, format, model] of [[createODIMatchController, "ODI", GAMEPLAY_T20_MODEL_ID], [createRed5MatchController, "RED_BALL", GAMEPLAY_T20_MODEL_ID], [createRed5MatchController, "RED_BALL", GAMEPLAY_ODI_MODEL_ID]] as const) {
       const ctl = make(worldBytes, worldManifest, () => "seed", () => ({ gameId: "g", matchId: "m" }));
       const boot = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "BOOT" });
       const teams = boot.catalog!.teams;
       const r = ctl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format, selections: [teams[0]!.suggested, teams[1]!.suggested],
-        // ADR 045: the one-day controller takes the one-day model, but not with an imported roster.
-        groundId: boot.catalog!.grounds[0]!.id, rosterPack: fixtureRosterPack(), model: format === "ODI" ? GAMEPLAY_ODI_MODEL_ID : GAMEPLAY_T20_MODEL_ID });
-      expect(r.error).toMatch(format === "ODI" ? /imported-roster one-day match uses the synthetic match engine only/ : /use the synthetic match engine only/);
+        groundId: boot.catalog!.grounds[0]!.id, rosterPack: fixtureRosterPack(), model });
+      // ADR 047: the one-day controller takes the one-day model with an imported roster (tests/unit/rollout-odi-remaining.test.ts),
+      // and still refuses the T20 one by name.
+      expect(r.error).toMatch(format === "ODI" ? /cannot use the T20 match engine/ : /use the synthetic match engine only/);
+      expect(ctl.snapshot()).toBeNull();
     }
   });
 });

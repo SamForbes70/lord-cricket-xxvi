@@ -473,9 +473,9 @@ export function createODIMatchController(
           if (session) throw new Error("A match is already in progress.");
           if (request.careerFixture) throw new Error("Career fixtures require T20.");
           // ADR 045: a standalone one-day exhibition with the world's clubs (original or edited world) may name the
-          // one-day gameplay model (calibrated-odi-01); an imported-roster one-day match stays on synthetic-alpha-01.
+          // one-day gameplay model (calibrated-odi-01). ADR 047: so may a standalone imported-roster one-day exhibition,
+          // which is then an LC_ODI_ROSTER_SETUP_V3 match on that model (the roster set-up of ADR 046).
           if (request.model && request.model !== GAMEPLAY_ODI_MODEL_ID) throw new Error("A one-day match cannot use the T20 match engine.");
-          if (request.model && request.rosterPack) throw new Error("An imported-roster one-day match uses the synthetic match engine only.");
           if (request.rosterPack && request.worldCopy) throw new Error("Choose either a roster or an edited world.");
           // ADR 046: a fixture of a one-day run on the one-day model names its model through its run only.
           if (tournamentGameplay && (request.model || request.worldCopy))
@@ -486,8 +486,10 @@ export function createODIMatchController(
           rosterPack = request.rosterPack ?? null;
           setWorldCopy(request.worldCopy ?? null);
           if (rosterPack) {
-            // ADR 046: a generated-roster fixture of a one-day run on the one-day model is an LC_ODI_ROSTER_SETUP_V3 match.
-            const rosterModel = tournamentGameplay ? { modelId: tournamentGameplay.modelId, modelHash: tournamentGameplay.modelHash } : null;
+            // ADR 046: a generated-roster fixture of a one-day run on the one-day model is an LC_ODI_ROSTER_SETUP_V3 match;
+            // ADR 047: so is a standalone imported-roster exhibition that names the model. Without a model the roster
+            // START is exactly as before (LC_ODI_ROSTER_SETUP_V2 on synthetic-alpha-01).
+            const rosterModel = gameplay ? { modelId: gameplay.modelId, modelHash: gameplay.modelHash } : null;
             const draft = createRosterODISession(rosterPack, { ...privateIdentity(), seed: privateSeed(), format: "ODI", selection: { groundId: request.groundId, teams: request.selections } }, rosterModel);
             const cmd: ODICommand = { kind: "CONFIRM_TEAMS", payload: {}, actorId: "SYSTEM", commandId: id, expectedRevision: 0 };
             session = executeRosterODICommand(draft, cmd).session as unknown as ODISession;

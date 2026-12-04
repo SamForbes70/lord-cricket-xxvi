@@ -2,6 +2,7 @@ import { z } from "zod";
 import { HashSchema, IDSchema } from "./core.js";
 import { RainCommandSchema, RainMatchRecordSchema, ODI_RAIN_RULES_ID, T20_RAIN_RULES_ID } from "./rain-match.js";
 import { CareerGameplayModelIdSchema } from "./roster-import.js";
+import { CALIBRATED_ODI_01_MODEL_ID } from "./probability.js";
 
 /**
  * Stage 14 player reviews (DRS) for T20 and one-day exhibitions (owner decisions B1a to B5a, 18 November 2026; design in
@@ -89,12 +90,29 @@ export const ExtraRulesRecordV2Schema = z.strictObject({
   modelHash: HashSchema,
 });
 export type ExtraRulesRecordV2 = z.infer<typeof ExtraRulesRecordV2Schema>;
+
+/**
+ * One-day rollout, remaining paths (docs/decisions/ADR-047-GAMEPLAY-MODEL-ONE-DAY-REMAINING.md): a one-day exhibition
+ * with rain, player reviews or both, played on the one-day gameplay model. V1's fields, one-day rule sets only
+ * (`LC_ODI_RAIN_01`, `LC_ODI_DRS_01` or none), plus `modelId: "calibrated-odi-01"` and `modelHash` (the engine checks it
+ * against the registry). A new version, because V2 names only T20 rule sets and T20 models: widening it would change what
+ * an existing V2 record may mean. V1 records of one-day matches keep meaning synthetic-alpha-01, for ever.
+ */
+export const EXTRA_RULES_RECORD_V3_SCHEMA_ID = "LC_EXTRA_RULES_RECORD_V3" as const;
+export const ExtraRulesRecordV3Schema = z.strictObject({
+  ...ExtraRulesRecordV2Schema.shape,
+  schemaId: z.literal(EXTRA_RULES_RECORD_V3_SCHEMA_ID),
+  rulesId: z.literal(ODI_RAIN_RULES_ID),
+  reviewRulesId: z.literal(ODI_DRS_RULES_ID).nullable(),
+  modelId: z.literal(CALIBRATED_ODI_01_MODEL_ID),
+});
+export type ExtraRulesRecordV3 = z.infer<typeof ExtraRulesRecordV3Schema>;
 /** Every stored rain or reviews record version. `ExhibitionRulesRecordSchema` stays as it was (V1 records only). */
-export const AnyExhibitionRulesRecordSchema = z.discriminatedUnion("schemaId", [RainMatchRecordSchema, ExtraRulesRecordSchema, ExtraRulesRecordV2Schema]);
+export const AnyExhibitionRulesRecordSchema = z.discriminatedUnion("schemaId", [RainMatchRecordSchema, ExtraRulesRecordSchema, ExtraRulesRecordV2Schema, ExtraRulesRecordV3Schema]);
 export type AnyExhibitionRulesRecord = z.infer<typeof AnyExhibitionRulesRecordSchema>;
-/** The gameplay model a record names (V2), or null for a synthetic-alpha-01 record. */
-export function exhibitionRulesRecordModel(record: { schemaId: string }): { modelId: z.infer<typeof CareerGameplayModelIdSchema>; modelHash: string } | null {
-  if (record.schemaId !== EXTRA_RULES_RECORD_V2_SCHEMA_ID) return null;
-  const { modelId, modelHash } = record as ExtraRulesRecordV2;
+/** The gameplay model a record names (V2 for T20, V3 for one-day), or null for a synthetic-alpha-01 record. */
+export function exhibitionRulesRecordModel(record: { schemaId: string }): { modelId: z.infer<typeof CareerGameplayModelIdSchema> | typeof CALIBRATED_ODI_01_MODEL_ID; modelHash: string } | null {
+  if (record.schemaId !== EXTRA_RULES_RECORD_V2_SCHEMA_ID && record.schemaId !== EXTRA_RULES_RECORD_V3_SCHEMA_ID) return null;
+  const { modelId, modelHash } = record as ExtraRulesRecordV2 | ExtraRulesRecordV3;
   return { modelId, modelHash };
 }
