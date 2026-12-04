@@ -1,3 +1,4 @@
+import { bowlingPlanFields } from "./bowling-plan.js";
 import type { Action, View } from "./protocol.js";
 
 export function isCloseFinish(id: string) {
@@ -60,14 +61,6 @@ export function passageReport(passage: Passage, view: View) {
       ? ` ${bowler.bowlerName} has completed the allocation.`
       : "";
   return `${passage.label}: ${runs} run${runs === 1 ? "" : "s"}, ${wickets} wicket${wickets === 1 ? "" : "s"} in ${balls} legal ball${balls === 1 ? "" : "s"}. Boundaries: ${boundaryCount(view, passage.inningsIndex) - passage.boundaries}. Recorded singles: ${singles}.${decisiveText ? " " + decisiveText : ""}${allocation}`;
-}
-
-/**
- * The plan's own fields only, as the AI opponent sends: after a change within the over the engine's stored plan, and
- * so the view's, also carries the event's `type`, which the strict command schema refuses.
- */
-function ownPlanFields(plan: NonNullable<View["bowlingPlan"]>) {
-  return { bowlerId: plan.bowlerId, line: plan.line, length: plan.length, variationId: plan.variationId, effort: plan.effort };
 }
 
 export function CloseFinish({
@@ -238,7 +231,7 @@ export function CloseFinish({
                       {
                         kind: "SET_BOWLING_PLAN",
                         payload: {
-                          ...ownPlanFields(plan),
+                          ...bowlingPlanFields(plan),
                           line: "OFF",
                           length: "GOOD",
                           effort: "CONSERVE",
@@ -257,7 +250,7 @@ export function CloseFinish({
                       {
                         kind: "SET_BOWLING_PLAN",
                         payload: {
-                          ...ownPlanFields(plan),
+                          ...bowlingPlanFields(plan),
                           line: "STUMPS",
                           length: "YORKER",
                           effort: "MAXIMUM",

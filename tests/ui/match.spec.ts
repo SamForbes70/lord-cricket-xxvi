@@ -312,6 +312,17 @@ test("selection validity, tactics acceptance and explicit rejection of invalid n
   await expect(
     page.getByText("Only the stock ball is available for now."),
   ).toBeVisible();
+  // A second plan change in the same over: the editor remounts from the stored plan, which after a change within the
+  // over also carries the event's `type`. The command must still send only the plan's own fields and be accepted.
+  const beforeSecondPlan = await page.locator("#decision").getAttribute("data-revision");
+  await page.getByLabel("Length", { exact: true }).selectOption("SHORT");
+  await page.getByLabel("Line", { exact: true }).selectOption("LEG");
+  await page.getByRole("button", { name: "Apply bowling plan" }).click();
+  await settle(page);
+  await expect(page.locator("#decision")).not.toHaveAttribute("data-revision", beforeSecondPlan!);
+  await expect(page.getByLabel("Length", { exact: true })).toHaveValue("SHORT");
+  await expect(page.getByLabel("Line", { exact: true })).toHaveValue("LEG");
+  await expect(page.getByLabel("Effort", { exact: true })).toHaveValue("MAXIMUM");
   await page
     .locator(".tactic-grid>div")
     .first()

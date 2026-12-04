@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BowlingPlanSchema, WorldPackSchema, type T20Command } from "@lcxxvi/contracts";
+import { bowlingPlanFields } from "../../apps/web/src/match/bowling-plan.js";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, type Action } from "../../apps/web/src/match/protocol.js";
 
@@ -82,6 +83,10 @@ describe("T20 close-finish bowling buttons", () => {
     // A plan change within the over: the engine's stored plan, and so the view's, now carries `type`.
     expect(act({ kind: "SET_BOWLING_PLAN", payload: { ...plan, effort: "MAXIMUM" } }, `USER:${fielding}`).error).toBeNull();
     expect(Object.keys(view.bowlingPlan!)).toContain("type");
+    // The shared helper the close-finish buttons and the Tactics editor use keeps exactly the plan's own fields.
+    const own = bowlingPlanFields(view.bowlingPlan!);
+    expect(Object.keys(own).sort()).toEqual(PLAN_KEYS);
+    expect(own).toEqual({ ...plan, effort: "MAXIMUM" });
 
     const sent: Action[] = [];
     const tree = CloseFinish({

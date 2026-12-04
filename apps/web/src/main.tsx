@@ -1,4 +1,5 @@
 import { CloseFinish, boundaryCount, requiredRate, isCloseFinish, passageReport, type Passage } from "./match/CloseFinish.js";
+import { bowlingPlanFields } from "./match/bowling-plan.js";
 import React, { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LEFT_TO_TITLE_EVENT, registerOpenMatch, setLeaveNotice, type OpenMatch } from "./break-glass.js";
 import { LeaveToTitle } from "./LeaveToTitle.js";
@@ -3031,7 +3032,9 @@ function Tactics({
   act: (a: Action) => void;
 }) {
   const i = view.innings[view.activeIndex]!.innings;
-  const [bowling, setBowling] = useState(view.bowlingPlan!);
+  // The plan's own fields: after a change within the over the view's plan also carries the event's `type`, which the
+  // command schema refuses, and this editor remounts at every revision.
+  const [bowling, setBowling] = useState(() => bowlingPlanFields(view.bowlingPlan!));
   const [field, setField] = useState(view.fieldSlots);
   // Own-side controls: the person sets plans only for the side they manage; the computer captain sets the other's.
   const own = ownSideControls(i, aiTeamId);
