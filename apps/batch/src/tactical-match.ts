@@ -1,4 +1,4 @@
-import type { ODICommand, Red5Command, RedBallTacticalProfile, T20Command } from "@lcxxvi/contracts";
+import type { BowlingPlan, ODICommand, Red5Command, RedBallTacticalProfile, T20Command } from "@lcxxvi/contracts";
 import {
   createODISession,
   createRed5Session,
@@ -100,6 +100,17 @@ export function battersAtCrease(session: Readonly<T20Session>): { striker: Batte
   };
   const north = skills(i.northBatterId), south = skills(i.southBatterId);
   return i.strikerEnd === "NORTH" ? { striker: north, partner: south } : { striker: south, partner: north };
+}
+
+/**
+ * A bowling plan's own fields only, for a SET_BOWLING_PLAN payload. After a plan change within an over the engines
+ * store the BOWLING_PLAN_CHANGED event payload as the plan, so the stored plan also carries the event's `type`, which
+ * the strict BowlingPlanSchema refuses. The game has the same helper (bowlingPlanFields in
+ * apps/web/src/match/bowling-plan.ts, pull request #255); apps/batch keeps its own copy until the two are merged into
+ * one shared helper.
+ */
+export function bowlingPlanFields(plan: Readonly<BowlingPlan>): BowlingPlan {
+  return { bowlerId: plan.bowlerId, line: plan.line, length: plan.length, variationId: plan.variationId, effort: plan.effort };
 }
 
 /** How the batch step runs the tactical captain. */
@@ -221,7 +232,7 @@ export function tacticalODIStep(session: Readonly<ODISession>): ODICommand {
       ...base,
       actorId: `AI:${i.bowlingTeamId}`,
       kind: "SET_BOWLING_PLAN",
-      payload: { ...currentBowl, length: advice.bowlingLength, effort: advice.bowlingEffort },
+      payload: { ...bowlingPlanFields(currentBowl), length: advice.bowlingLength, effort: advice.bowlingEffort },
     };
   }
   if (i.legalBalls % 6 === 0 && slotsSignature(session.core.fieldSlots) !== slotsSignature(advice.fieldSlots)) {
@@ -401,7 +412,7 @@ export function tacticalRed5Step(
       ...base,
       actorId: `AI:${i.bowlingTeamId}`,
       kind: "SET_BOWLING_PLAN",
-      payload: { ...currentBowl, length: advice.bowlingLength, effort: advice.bowlingEffort },
+      payload: { ...bowlingPlanFields(currentBowl), length: advice.bowlingLength, effort: advice.bowlingEffort },
     };
   }
   if (i.bowlerId && i.legalBalls % 6 === 0 && slotsSignature(c.fieldSlots) !== slotsSignature(advice.fieldSlots)) {
