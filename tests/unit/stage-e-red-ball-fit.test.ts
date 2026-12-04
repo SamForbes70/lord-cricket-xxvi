@@ -65,4 +65,17 @@ describe("Stage E E1 candidate and fitting rule", () => {
     expect(next.legality.WIDE).toBe(clampRound(10000 * Math.log(0.5), -30000, 30000, 100));
     expect(next.candidate).toBe("e1");
   });
+
+  it("leaves a value unmoved when the base candidate has no figure for its phase", () => {
+    const real = metrics(1), game = metrics(1);
+    game["overs1to20.dotPct"] = 60;
+    for (const id of Object.keys(game)) if (id.startsWith("overs81on.")) (game as Record<string, number | null>)[id] = null;
+    game["all.byes.per100Overs"] = 0;
+    const start = { ...c0Params(), missPad: { EARLY: 0, MIDDLE: 0, LATE: 1200 }, catchPhase: { EARLY: 0, MIDDLE: 0, LATE: -300 } };
+    const next = nextParams(real, [{ params: start, metrics: game, fitJ: 1 }], "e1");
+    expect(next.missPad.EARLY).not.toBe(0);
+    expect([next.missPad.LATE, next.aerial.LATE, next.runsGround4.LATE, next.runsGround1.LATE, next.dismissalPhase.LATE, next.catchPhase.LATE]).toEqual([1200, 0, 0, 0, 0, -300]);
+    expect(next.missRuns.MISS).toBe(0);
+    expect(JSON.stringify(next)).not.toContain("null");
+  });
 });

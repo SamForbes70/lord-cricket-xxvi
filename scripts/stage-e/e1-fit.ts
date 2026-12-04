@@ -89,7 +89,8 @@ export function nextParams(real: Metrics, history: readonly Fitted[], name: stri
     const slope = secant(param, k, f) ?? DEFAULT_SLOPE[param];
     const now = value(base.params, param, k);
     const target = now + (factor * 10000 * (f(real) - f(base.metrics))) / slope;
-    (next as unknown as Record<string, Record<string, number>>)[param]![k] = clampRound(target, lo, hi, 100);
+    // No move without a figure: a phase the base candidate's matches never reach (or a zero rate) leaves the value as it is.
+    (next as unknown as Record<string, Record<string, number>>)[param]![k] = Number.isFinite(target) ? clampRound(target, lo, hi, 100) : now;
   };
   for (const k of KEYS) {
     const p = PHASES[KEYS.indexOf(k)]!;
@@ -99,7 +100,8 @@ export function nextParams(real: Metrics, history: readonly Fitted[], name: stri
     move("runsGround1", k, (m) => Math.log(m[`${p}.nonBoundaryRunsPerBall`]!), -20000, 20000);
     move("dismissalPhase", k, (m) => Math.log(m[`${p}.bowledLbwPer10Overs`]!), -30000, 30000);
     const ratio = real[`${p}.caughtPer10Overs`]! / base.metrics[`${p}.caughtPer10Overs`]!;
-    (next.catchPhase as PhaseValues)[k as Key] = clampRound(base.params.catchPhase[k] + factor * BASE_OPPORTUNITY_BP * (ratio - 1), -2400, 6000, 50);
+    const caught = base.params.catchPhase[k] + factor * BASE_OPPORTUNITY_BP * (ratio - 1);
+    (next.catchPhase as PhaseValues)[k as Key] = Number.isFinite(caught) ? clampRound(caught, -2400, 6000, 50) : base.params.catchPhase[k];
   }
   move("legality", "WIDE", (m) => Math.log(m["all.wides.per100Overs"]!), -30000, 30000);
   move("legality", "NO_BALL", (m) => Math.log(m["all.noBalls.per100Overs"]!), -30000, 30000);
