@@ -22,6 +22,25 @@ What this does not change:
 
 Pull request #248 (ADR 047) puts the four one-day scenario challenges on `calibrated-odi-01` with the one-day autopilot V2. The old checkpoints do not occur on the new model, so each challenge has a new seed and a new checkpoint, late in the chase, as listed in ADR 047 (including the retitled "Cup final: two wickets"). **Decided: yes.** The new checkpoints are accepted as they are. Their difficulty labels remain set by hand and unmeasured, as ADR 047 says.
 
+## Second answer, 4 December
+
+The owner's words were "B, yes to directives; red-ball: 1 yes, 2 second round". They answered the questions put to them on pull request #252 and in section 6 of `docs/pavilion/stage-e/E1_RED_BALL_CALIBRATION.md` (pull request #253).
+
+### 3. `calibrated-t20-04` release: projection tables first (option B)
+
+Pull request #252 is not merged as it stands. First, `-04` gets its own likely-total and win-chance projection tables. These are built and measured the same way as those for `calibrated-t20-03`, and every miss is listed. Without them, `-04` exhibitions would show no likely total or win chance. The holdout is not read again. It was read once, for this release, at c1473aa. Option A (merge now) and option C (no release) are not taken.
+
+### 4. Bowling-line and death-yorker directives: switch on
+
+**Decided: yes.** The bowling-line and death-yorker standing orders are switched on in a separate pull request after #252 merges.
+
+### 5. Red-ball (E1, section 6)
+
+1. **Exhibition AI opponent bowling plan: fix it.** It is first confirmed with a failing test. It is then fixed in its own game pull request, with no change to any persisted format, model or AI decision.
+2. **No release of `calibrated-red-ball-01` (e4) yet: run a second registered round first.** The round adds a term for twos and threes, and separate bowled and lbw terms. It uses the same splits as E1, and the holdout stays unread.
+
+Not yet decided, so these stay with the owner: whether to change the captain's follow-on and declaration rule; whether exhibitions use weather by default; and whether to run the A11 team-spread experiment. Round 2 keeps the current captain and does not run A11.
+
 ## Still with the owner
 
 These are unchanged and cannot be done by an agent:
