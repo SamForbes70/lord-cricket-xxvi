@@ -28,7 +28,9 @@
  * harness selects the sub-phase's values and passes them to the generator under the key RED_BALL
  * (`componentsForSubPhase`). The generator itself is unchanged.
  *
- *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot] [--weather] [--seeds=100]
+ * E2 Amendment 1 adds `--driver=captain-v2` (the research captain rule) and `--team-spread=<k>` (A11, a candidate only).
+ *
+ *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2] [--weather] [--team-spread=k] [--seeds=100]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, FIELD_REGISTRY, MODEL_PACK_SHA256, suggestedEleven } from "@lcxxvi/data";
@@ -39,6 +41,7 @@ import {
 } from "@lcxxvi/simulation";
 import { EXP_LUT_VERSION, PROBABILITY_MODEL_ID, PROBABILITY_VERSION, RANDOM_VERSION, type Red5Command, type WorldPack } from "@lcxxvi/contracts";
 import { tacticalRed5Step } from "../../apps/batch/src/tactical-match.js";
+import { RESEARCH_CAPTAIN_V2, researchCaptainV2Step, withRedTeamSpread } from "./e2-captain.js";
 import { addBall, emptyInnings, type RedMatchRecord } from "./red-ball-metrics.js";
 import { generateResearchDelivery, NO_COMPONENTS, type ResearchComponents } from "../stage-d/odi-research-generator.js";
 
@@ -58,7 +61,7 @@ const template = JSON.parse(readFileSync("tests/fixtures/world/red5-valid-setup.
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: { caseId: string; seed: string; teamIds: string[]; groundId: string }[] };
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 
-export type Driver = "captain" | "autopilot";
+export type Driver = "captain" | "autopilot" | "captain-v2";
 /**
  * The plan's own fields only. tacticalRed5Step builds SET_BOWLING_PLAN from the engine's stored plan, which after a
  * change within an over also carries the event's `type`, and the command schema refuses it (the defect the T20
@@ -72,9 +75,12 @@ export function cleanBowlingPlan(command: Red5Command): Red5Command {
 export function driverStep(driver: Driver): (s: Red5Session) => Red5Command {
   if (driver === "captain") return (s) => cleanBowlingPlan(tacticalRed5Step(s, "BALANCED"));
   if (driver === "autopilot") return red5FixtureAutopilotStep;
+  // E2 Amendment 1: the research captain rule (declarations and follow-on replaced; scripts/stage-e/e2-captain.ts).
+  if (driver === "captain-v2") return researchCaptainV2Step;
   throw new Error(`UNKNOWN_DRIVER ${String(driver)}`);
 }
 export function driverLabel(driver: Driver): string {
+  if (driver === "captain-v2") return `research captain ${RESEARCH_CAPTAIN_V2} (scripts/stage-e/e2-captain.ts), both sides`;
   return driver === "captain" ? "red-ball tactical captain, profile BALANCED (apps/batch tacticalRed5Step), both sides" : "red5FixtureAutopilotStep, both sides";
 }
 
@@ -193,12 +199,12 @@ export function red5Request(s: Red5Session): { request: unknown; variationRating
 }
 
 /** The ADVANCE command's effect (red-ball-match.ts runAdvance), with each delivery from the research generator. */
-function researchAdvance(s: Red5Session, scope: "DELIVERY" | "OVER", components: ResearchComponents): Red5Session {
+function researchAdvance(s: Red5Session, scope: "DELIVERY" | "OVER", components: ResearchComponents, spread = 0): Red5Session {
   const currentOver = Math.floor(s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls / 6);
   let steps = 0;
   while (s.core.phase === "READY" && steps < 60) {
     const legal = s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls;
-    const generated = generateResearchDelivery(red5Request(s), componentsForSubPhase(components, subPhaseOf(legal)));
+    const generated = generateResearchDelivery(withRedTeamSpread(red5Request(s), s, spread), componentsForSubPhase(components, subPhaseOf(legal)));
     s = applyRed5FixtureResolution(s, generated.resolution);
     steps += 1;
     if (scope === "DELIVERY" || s.core.phase !== "READY") break;
@@ -219,7 +225,8 @@ export function setupFor(c: { caseId: string; seed: string; teamIds: string[]; g
 }
 
 /** Play one match to completion with the given driver and model. */
-export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice, weather = false): Red5Session {
+export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, model: ModelChoice, weather = false, spread = 0): Red5Session {
+  if (spread !== 0 && model.components === null) throw new Error("TEAM_SPREAD_NEEDS_A_CANDIDATE");
   let s = createRed5Session(setup);
   const step = driverStep(driver);
   const applied = new Set<string>();
@@ -235,7 +242,7 @@ export function playMatch(setup: ReturnType<typeof setupFor>, driver: Driver, mo
     }
     const command = step(s);
     if (model.components !== null && command.kind === "ADVANCE")
-      s = researchAdvance(s, (command.payload as { scope: "DELIVERY" | "OVER" }).scope, model.components);
+      s = researchAdvance(s, (command.payload as { scope: "DELIVERY" | "OVER" }).scope, model.components, spread);
     else s = executeRed5Command(s, command).session;
   }
   return s;
@@ -284,22 +291,24 @@ function main() {
   const driver = (flag("driver") ?? "captain") as Driver;
   const seeds = Number(flag("seeds") ?? corpus.cases.length);
   const weather = argv.includes("--weather");
+  const spread = Number(flag("team-spread") ?? 0);
   if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !driverStep(driver))
-    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot] [--weather] [--seeds=100]");
+    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|captain-v2] [--weather] [--team-spread=k] [--seeds=100]");
   const model = modelChoice(flag("model") ?? "synthetic-alpha-01");
   const started = Date.now();
   const records: RedMatchRecord[] = [];
   for (let r = first; r < first + repeats; r += 1) {
     for (const c of corpus.cases.slice(0, seeds)) {
-      const s = playMatch(setupFor(c, r), driver, model, weather);
+      const s = playMatch(setupFor(c, r), driver, model, weather, spread);
       records.push(matchRecord(s, `${c.caseId}-r${r}`));
     }
     process.stderr.write(`repeat ${r} done, ${records.length} matches, ${((Date.now() - started) / 1000).toFixed(0)} s\n`);
   }
   writeFileSync(out, JSON.stringify({
-    version: "LC_E1_TEST_GAME_RECORDS_V1",
+    // V2 (E2): each phase also counts bowled and lbw wickets separately; otherwise as V1.
+    version: "LC_E1_TEST_GAME_RECORDS_V2",
     model: model.id,
-    driver: driverLabel(driver) + (weather ? ", seeded weather checked at every over" : ""),
+    driver: driverLabel(driver) + (weather ? ", seeded weather checked at every over" : "") + (spread ? `, club strength offset k = ${spread} (A11)` : ""),
     corpus: "tests/fixtures/t20/seed_corpus.json on tests/fixtures/world/red5-valid-setup.json, suggested RED_BALL elevens",
     repeats: [first, first + repeats - 1],
     matches: records.length,

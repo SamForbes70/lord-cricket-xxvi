@@ -1,0 +1,299 @@
+{
+ "fitJ": 57.972,
+ "validationJ": 69.58,
+ "allTargetsWithin2_5pct": false,
+ "fitTerms": {
+  "overs1to20.runRate": {
+   "real": 3.0926,
+   "game": 2.9025,
+   "contribution": 14.46
+  },
+  "overs1to20.wicketsPer10Overs": {
+   "real": 0.9542,
+   "game": 1.0095,
+   "contribution": 1.914
+  },
+  "overs1to20.dotPct": {
+   "real": 76.4564,
+   "game": 76.6902,
+   "contribution": 0.055
+  },
+  "overs1to20.fourPct": {
+   "real": 6.2489,
+   "game": 6.0351,
+   "contribution": 0.508
+  },
+  "overs21to80.runRate": {
+   "real": 3.1736,
+   "game": 3.0788,
+   "contribution": 3.595
+  },
+  "overs21to80.wicketsPer10Overs": {
+   "real": 0.9175,
+   "game": 0.907,
+   "contribution": 0.069
+  },
+  "overs21to80.dotPct": {
+   "real": 73.3567,
+   "game": 73.3945,
+   "contribution": 0.001
+  },
+  "overs21to80.fourPct": {
+   "real": 5.6673,
+   "game": 5.6598,
+   "contribution": 0.001
+  },
+  "overs81on.runRate": {
+   "real": 3.4371,
+   "game": 3.3643,
+   "contribution": 2.12
+  },
+  "overs81on.wicketsPer10Overs": {
+   "real": 1.1559,
+   "game": 1.1479,
+   "contribution": 0.04
+  },
+  "overs81on.dotPct": {
+   "real": 71.1141,
+   "game": 71.2902,
+   "contribution": 0.031
+  },
+  "overs81on.fourPct": {
+   "real": 5.994,
+   "game": 6.1185,
+   "contribution": 0.172
+  },
+  "all.sixPct": {
+   "real": 0.4034,
+   "game": 0.3947,
+   "contribution": 0.03
+  },
+  "dismissal.caught.share": {
+   "real": 0.6188,
+   "game": 0.6186,
+   "contribution": 0
+  },
+  "all.runsPerWicket": {
+   "real": 32.7959,
+   "game": 31.669,
+   "contribution": 1.27
+  },
+  "inn1.runs.mean": {
+   "real": 348.2159,
+   "game": 291.13,
+   "contribution": 32.588
+  },
+  "inn2.runs.mean": {
+   "real": 323.1339,
+   "game": 329.295,
+   "contribution": 0.38
+  },
+  "all.wides.per100Overs": {
+   "real": 1.9621,
+   "game": 1.9548,
+   "contribution": 0.001
+  },
+  "all.noBalls.per100Overs": {
+   "real": 2.6827,
+   "game": 2.6983,
+   "contribution": 0.002
+  },
+  "all.byes.per100Overs": {
+   "real": 4.5264,
+   "game": 4.4744,
+   "contribution": 0.011
+  },
+  "all.legByes.per100Overs": {
+   "real": 5.9064,
+   "game": 6.0083,
+   "contribution": 0.029
+  },
+  "overs1to20.onePct": {
+   "real": 11.268,
+   "game": 11.1268,
+   "contribution": 0.08
+  },
+  "overs1to20.twoThreePct": {
+   "real": 4.7735,
+   "game": 4.6516,
+   "contribution": 0.371
+  },
+  "overs21to80.onePct": {
+   "real": 15.2141,
+   "game": 15.104,
+   "contribution": 0.048
+  },
+  "overs21to80.twoThreePct": {
+   "real": 4.508,
+   "game": 4.4975,
+   "contribution": 0.003
+  },
+  "overs81on.onePct": {
+   "real": 16.7063,
+   "game": 16.7103,
+   "contribution": 0
+  },
+  "overs81on.twoThreePct": {
+   "real": 4.6027,
+   "game": 4.6265,
+   "contribution": 0.014
+  },
+  "dismissal.bowled.share": {
+   "real": 0.1693,
+   "game": 0.1688,
+   "contribution": 0.001
+  },
+  "dismissal.lbw.share": {
+   "real": 0.1672,
+   "game": 0.1757,
+   "contribution": 0.18
+  }
+ },
+ "validationTerms": {
+  "overs1to20.runRate": {
+   "real": 3.0877,
+   "game": 2.9025,
+   "contribution": 13.724
+  },
+  "overs1to20.wicketsPer10Overs": {
+   "real": 1.0009,
+   "game": 1.0095,
+   "contribution": 0.047
+  },
+  "overs1to20.dotPct": {
+   "real": 76.3563,
+   "game": 76.6902,
+   "contribution": 0.111
+  },
+  "overs1to20.fourPct": {
+   "real": 6.1822,
+   "game": 6.0351,
+   "contribution": 0.24
+  },
+  "overs21to80.runRate": {
+   "real": 3.2496,
+   "game": 3.0788,
+   "contribution": 11.67
+  },
+  "overs21to80.wicketsPer10Overs": {
+   "real": 1.0093,
+   "game": 0.907,
+   "contribution": 6.543
+  },
+  "overs21to80.dotPct": {
+   "real": 72.9435,
+   "game": 73.3945,
+   "contribution": 0.203
+  },
+  "overs21to80.fourPct": {
+   "real": 5.7775,
+   "game": 5.6598,
+   "contribution": 0.154
+  },
+  "overs81on.runRate": {
+   "real": 3.3632,
+   "game": 3.3643,
+   "contribution": 0
+  },
+  "overs81on.wicketsPer10Overs": {
+   "real": 1.2177,
+   "game": 1.1479,
+   "contribution": 3.05
+  },
+  "overs81on.dotPct": {
+   "real": 71.7065,
+   "game": 71.2902,
+   "contribution": 0.173
+  },
+  "overs81on.fourPct": {
+   "real": 5.848,
+   "game": 6.1185,
+   "contribution": 0.813
+  },
+  "all.sixPct": {
+   "real": 0.4686,
+   "game": 0.3947,
+   "contribution": 2.183
+  },
+  "dismissal.caught.share": {
+   "real": 0.6086,
+   "game": 0.6186,
+   "contribution": 0.254
+  },
+  "all.runsPerWicket": {
+   "real": 30.8147,
+   "game": 31.669,
+   "contribution": 0.73
+  },
+  "inn1.runs.mean": {
+   "real": 324.3077,
+   "game": 291.13,
+   "contribution": 11.008
+  },
+  "inn2.runs.mean": {
+   "real": 312.4224,
+   "game": 329.295,
+   "contribution": 2.847
+  },
+  "all.wides.per100Overs": {
+   "real": 1.7934,
+   "game": 1.9548,
+   "contribution": 0.29
+  },
+  "all.noBalls.per100Overs": {
+   "real": 3.6171,
+   "game": 2.6983,
+   "contribution": 5.276
+  },
+  "all.byes.per100Overs": {
+   "real": 4.9496,
+   "game": 4.4744,
+   "contribution": 0.903
+  },
+  "all.legByes.per100Overs": {
+   "real": 5.7939,
+   "game": 6.0083,
+   "contribution": 0.128
+  },
+  "overs1to20.onePct": {
+   "real": 11.5979,
+   "game": 11.1268,
+   "contribution": 0.888
+  },
+  "overs1to20.twoThreePct": {
+   "real": 4.516,
+   "game": 4.6516,
+   "contribution": 0.46
+  },
+  "overs21to80.onePct": {
+   "real": 15.6857,
+   "game": 15.104,
+   "contribution": 1.353
+  },
+  "overs21to80.twoThreePct": {
+   "real": 4.2252,
+   "game": 4.4975,
+   "contribution": 1.853
+  },
+  "overs81on.onePct": {
+   "real": 16.6383,
+   "game": 16.7103,
+   "contribution": 0.021
+  },
+  "overs81on.twoThreePct": {
+   "real": 4.2226,
+   "game": 4.6265,
+   "contribution": 4.079
+  },
+  "dismissal.bowled.share": {
+   "real": 0.1793,
+   "game": 0.1688,
+   "contribution": 0.273
+  },
+  "dismissal.lbw.share": {
+   "real": 0.1646,
+   "game": 0.1757,
+   "contribution": 0.307
+  }
+ }
+}

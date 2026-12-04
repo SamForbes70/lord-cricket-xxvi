@@ -37,7 +37,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 1,
-      "bowledLbw": 1
+      "bowledLbw": 1,
+      "bowled": 1,
+      "lbw": 0
      },
      {
       "balls": 360,
@@ -56,7 +58,9 @@
       "byes": 1,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 1
+      "bowledLbw": 1,
+      "bowled": 0,
+      "lbw": 1
      },
      {
       "balls": 121,
@@ -75,7 +79,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      }
     ],
     "fow": [
@@ -119,7 +125,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 10
+      "bowledLbw": 10,
+      "bowled": 10,
+      "lbw": 0
      },
      {
       "balls": 0,
@@ -138,7 +146,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      },
      {
       "balls": 0,
@@ -157,7 +167,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      }
     ],
     "fow": [
@@ -207,7 +219,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      },
      {
       "balls": 360,
@@ -226,7 +240,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      },
      {
       "balls": 129,
@@ -245,7 +261,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 9,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      }
     ],
     "fow": [
@@ -294,7 +312,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      },
      {
       "balls": 0,
@@ -313,7 +333,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      },
      {
       "balls": 0,
@@ -332,7 +354,9 @@
       "byes": 0,
       "legByes": 0,
       "caught": 0,
-      "bowledLbw": 0
+      "bowledLbw": 0,
+      "bowled": 0,
+      "lbw": 0
      }
     ],
     "fow": [],

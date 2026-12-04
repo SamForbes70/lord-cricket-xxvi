@@ -49,7 +49,7 @@ FULL_MEMBERS = {"Afghanistan", "Australia", "Bangladesh", "England", "India", "I
 # them. The last two fall in the holdout period, so they are left out of the holdout id list as well.
 FOUR_DAY_TESTS = {"1122310", "1152839", "1336127", "1431085", "1392691"}
 EMPTY_PHASE = ("balls", "legal", "runs", "batRuns", "wkts", "dots", "ones", "twos", "threes", "fours", "sixes",
-               "wides", "noBalls", "byes", "legByes", "caught", "bowledLbw")
+               "wides", "noBalls", "byes", "legByes", "caught", "bowledLbw", "bowled", "lbw")
 
 
 class HoldoutRefused(Exception):
@@ -133,9 +133,11 @@ def add_ball(inn, dl) -> None:
         elif kind == "bowled":
             d["bowled"] += 1
             p["bowledLbw"] += 1
+            p["bowled"] += 1
         elif kind == "lbw":
             d["lbw"] += 1
             p["bowledLbw"] += 1
+            p["lbw"] += 1
         elif kind == "run out":
             d["runOut"] += 1
         elif kind == "stumped":

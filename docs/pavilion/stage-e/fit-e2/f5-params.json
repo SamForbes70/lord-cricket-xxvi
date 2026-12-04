@@ -1,0 +1,58 @@
+{
+ "candidate": "f5",
+ "missPad": {
+  "EARLY": 14100,
+  "MIDDLE": 6300,
+  "LATE": -1300
+ },
+ "aerial": {
+  "EARLY": -1900,
+  "MIDDLE": 4700,
+  "LATE": 9400
+ },
+ "edge": {
+  "EARLY": 0,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "catchPhase": {
+  "EARLY": 1000,
+  "MIDDLE": -300,
+  "LATE": -1000
+ },
+ "runsGround4": {
+  "EARLY": 6600,
+  "MIDDLE": 6900,
+  "LATE": 11000
+ },
+ "runsGround1": {
+  "EARLY": -5200,
+  "MIDDLE": -3900,
+  "LATE": -1300
+ },
+ "legality": {
+  "WIDE": -12800,
+  "NO_BALL": 400
+ },
+ "missRuns": {
+  "MISS": -5600,
+  "PAD": 2500
+ },
+ "hitWicket": -16000,
+ "runsGround23": {
+  "EARLY": 7600,
+  "MIDDLE": 4500,
+  "LATE": 6700
+ },
+ "dismissalBowled": {
+  "EARLY": -27500,
+  "MIDDLE": -24500,
+  "LATE": -20600
+ },
+ "dismissalLbw": {
+  "EARLY": -22500,
+  "MIDDLE": -21000,
+  "LATE": -16300
+ },
+ "note": "f3 moved by the E2 Part A rule (train figures, fitting seeds), step factor 0.5"
+}

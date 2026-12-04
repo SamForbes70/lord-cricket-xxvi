@@ -38,6 +38,9 @@ export type PhaseCounts = {
   /** Wickets caught (caught and caught and bowled), and bowled or lbw, by phase. */
   caught: number;
   bowledLbw: number;
+  /** Bowled and lbw wickets separately, by phase (added for E2; records written before E2 lack them). */
+  bowled: number;
+  lbw: number;
 };
 export type DismissalCounts = { caught: number; bowled: number; lbw: number; runOut: number; stumped: number; other: number };
 export type InningsEnd = "ALL_OUT" | "DECLARED" | "TARGET_REACHED" | "MATCH_ENDED";
@@ -68,7 +71,7 @@ export type RedMatchRecord = {
 };
 
 export function emptyPhase(): PhaseCounts {
-  return { balls: 0, legal: 0, runs: 0, batRuns: 0, wkts: 0, dots: 0, ones: 0, twos: 0, threes: 0, fours: 0, sixes: 0, wides: 0, noBalls: 0, byes: 0, legByes: 0, caught: 0, bowledLbw: 0 };
+  return { balls: 0, legal: 0, runs: 0, batRuns: 0, wkts: 0, dots: 0, ones: 0, twos: 0, threes: 0, fours: 0, sixes: 0, wides: 0, noBalls: 0, byes: 0, legByes: 0, caught: 0, bowledLbw: 0, bowled: 0, lbw: 0 };
 }
 export function emptyDismissals(): DismissalCounts {
   return { caught: 0, bowled: 0, lbw: 0, runOut: 0, stumped: 0, other: 0 };
@@ -119,8 +122,8 @@ export function addBall(inn: RedInningsRecord, ball: RedBall): void {
     inn.fow.push(inn.legalBalls);
     const k = ball.dismissal;
     if (k === "caught" || k === "caught and bowled") { inn.dismissals.caught += 1; p.caught += 1; }
-    else if (k === "bowled") { inn.dismissals.bowled += 1; p.bowledLbw += 1; }
-    else if (k === "lbw") { inn.dismissals.lbw += 1; p.bowledLbw += 1; }
+    else if (k === "bowled") { inn.dismissals.bowled += 1; p.bowledLbw += 1; p.bowled += 1; }
+    else if (k === "lbw") { inn.dismissals.lbw += 1; p.bowledLbw += 1; p.lbw += 1; }
     else if (k === "run out") inn.dismissals.runOut += 1;
     else if (k === "stumped") inn.dismissals.stumped += 1;
     else inn.dismissals.other += 1;
@@ -221,6 +224,10 @@ export function computeMetrics(all: readonly RedMatchRecord[]): Metrics {
     m[`${phase}.sixPct`] = p.legal ? (100 * p.sixes) / p.legal : NaN;
     m[`${phase}.caughtPer10Overs`] = p.legal ? (60 * p.caught) / p.legal : NaN;
     m[`${phase}.bowledLbwPer10Overs`] = p.legal ? (60 * p.bowledLbw) / p.legal : NaN;
+    m[`${phase}.bowledPer10Overs`] = p.legal ? (60 * p.bowled) / p.legal : NaN;
+    m[`${phase}.lbwPer10Overs`] = p.legal ? (60 * p.lbw) / p.legal : NaN;
+    m[`${phase}.onePct`] = p.legal ? (100 * p.ones) / p.legal : NaN;
+    m[`${phase}.twoThreePct`] = p.legal ? (100 * (p.twos + p.threes)) / p.legal : NaN;
     m[`${phase}.nonBoundaryRunsPerBall`] = p.legal ? (p.runs - 4 * p.fours - 6 * p.sixes) / p.legal : NaN;
   }
   const p = innings.map(fullPhase).reduce(addPhase, emptyPhase());
