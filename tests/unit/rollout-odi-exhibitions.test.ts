@@ -91,7 +91,7 @@ describe("new standalone one-day exhibitions use calibrated-odi-01", () => {
     expect(play(calibrated, 40).lastEventHash).not.toBe(play(ctl, 40).lastEventHash);
   });
 
-  it("an edited world copy takes the model; an imported roster, the T20 controller and red-ball refuse it", () => {
+  it("an edited world copy and (ADR 047) an imported roster take the model; the T20 controller and red-ball refuse it", () => {
     const base = WorldPackSchema.parse(JSON.parse(new TextDecoder().decode(worldBytes)));
     const draft = structuredClone(base);
     draft.players[0]!.name = "A new name";
@@ -104,8 +104,10 @@ describe("new standalone one-day exhibitions use calibrated-odi-01", () => {
     const players = world.players.map((player: Record<string, unknown>) => Object.fromEntries(Object.entries(player).filter(([key]) => key !== "provenance")));
     const roster = createStagedRosterPack(JSON.stringify({ version: "LC_ROSTER_IMPORT_V1", sourceId: "test", world: { ...world, players } }), world.rulesIds, ["stock"]);
     const rosterCtl = controller();
-    expect(start(rosterCtl, true, { rosterPack: roster }).error).toMatch(/imported-roster one-day match uses the synthetic match engine only/);
-    expect(rosterCtl.snapshot()).toBeNull();
+    // ADR 047: an imported-roster one-day exhibition now takes the model (tests/unit/rollout-odi-remaining.test.ts);
+    // before, this START was refused.
+    expect(start(rosterCtl, true, { rosterPack: roster }).error).toBeNull();
+    expect(rosterCtl.snapshot()!.setup.versions.model).toBe(GAMEPLAY_ODI_MODEL_ID);
     // Without the model an imported-roster one-day match starts on synthetic-alpha-01, as before.
     const rosterV1 = controller();
     expect(start(rosterV1, false, { rosterPack: roster }).error).toBeNull();

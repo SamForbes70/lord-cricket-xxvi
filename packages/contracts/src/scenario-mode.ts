@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CounterSchema, FormatSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
-import { CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
+import { CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_MODEL_ID } from "./probability.js";
 
 /**
  * Stage 12: fictional scenario challenges (docs/ROADMAP_AND_AI_GUIDE.md).
@@ -65,7 +65,25 @@ export const ScenarioChallengeV2Schema = z.strictObject({
   format: z.literal("T20"),
   modelId: z.enum([CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_03_MODEL_ID]),
 });
-export const AnyScenarioChallengeSchema = z.discriminatedUnion("schemaId", [ScenarioChallengeSchema, ScenarioChallengeV2Schema]);
+
+/**
+ * One-day rollout, remaining paths (docs/decisions/ADR-047-GAMEPLAY-MODEL-ONE-DAY-REMAINING.md): a one-day challenge
+ * played on the one-day gameplay model. V1's fields, plus `modelId: "calibrated-odi-01"` (the model its checkpoint was
+ * produced on and the match is played on) and `odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2"`: the one-day autopilot
+ * that plays both sides to the checkpoint, because the model and the one-day autopilot V2 go together (owner decision of
+ * 3 December 2026, section 4; ADR 046). A new version, because V2 is T20 only and names only T20 models; widening it would
+ * change what an existing V2 definition may mean. Its hash differs from the V1 definition of the same id, so it starts
+ * its personal bests afresh.
+ */
+export const SCENARIO_CHALLENGE_V3_SCHEMA_ID = "LC_SCENARIO_CHALLENGE_V3" as const;
+export const ScenarioChallengeV3Schema = z.strictObject({
+  ...ScenarioChallengeSchema.shape,
+  schemaId: z.literal(SCENARIO_CHALLENGE_V3_SCHEMA_ID),
+  format: z.literal("ODI"),
+  modelId: z.literal(CALIBRATED_ODI_01_MODEL_ID),
+  odiAutopilotPolicyId: z.literal("LC_ODI_FIXTURE_CAPTAIN_V2"),
+});
+export const AnyScenarioChallengeSchema = z.discriminatedUnion("schemaId", [ScenarioChallengeSchema, ScenarioChallengeV2Schema, ScenarioChallengeV3Schema]);
 
 export const ScenarioOutcomeSchema = z.enum(["COMPLETED", "FAILED"]);
 
@@ -120,8 +138,9 @@ export type ScenarioObjective = z.infer<typeof ScenarioObjectiveSchema>;
 export type ScenarioCheckpoint = z.infer<typeof ScenarioCheckpointSchema>;
 export type ScenarioChallengeV1 = z.infer<typeof ScenarioChallengeSchema>;
 export type ScenarioChallengeV2 = z.infer<typeof ScenarioChallengeV2Schema>;
-/** Either version. Code that needs the model reads `modelId` on V2; V1 is synthetic-alpha-01. */
-export type ScenarioChallenge = ScenarioChallengeV1 | ScenarioChallengeV2;
+export type ScenarioChallengeV3 = z.infer<typeof ScenarioChallengeV3Schema>;
+/** Any version. Code that needs the model reads `modelId` on V2 and V3; V1 is synthetic-alpha-01. */
+export type ScenarioChallenge = ScenarioChallengeV1 | ScenarioChallengeV2 | ScenarioChallengeV3;
 export type ScenarioOutcome = z.infer<typeof ScenarioOutcomeSchema>;
 export type ScenarioPersonalBest = z.infer<typeof ScenarioPersonalBestSchema>;
 export type ScenarioAttempt = z.infer<typeof ScenarioAttemptSchema>;

@@ -216,8 +216,8 @@ const isRecordedRelease = record !== null && (commit === record?.testedRevision?
 // keep these lines in step with it when a mode moves).
 const engines = [
   "calibrated-t20-03: Quick match, Guided first match, custom T20 exhibitions (including those with an imported roster), the six T20 scenario challenges, new management careers (every T20 fixture, played or computer run), new T20 tournaments, tours and auctions (every match, played or simulated), and new T20 rain-shortened and player-review matches.",
-  "calibrated-odi-01: new one-day exhibitions with the world's clubs (with their super overs), and new one-day tournaments, tours and auctions (every match, played or simulated; computer-run matches use the one-day autopilot V2).",
-  "synthetic-alpha-01: careers, tournaments, rain matches and imported-roster matches started before the calibrated models, one-day matches and one-day tournaments started before the calibrated one-day model, imported-roster one-day exhibitions, one-day rain and player-review matches, one-day scenario challenges, and five-day red-ball matches (with or without an imported roster).",
+  "calibrated-odi-01: new one-day exhibitions (with the world's clubs or an imported roster, with their super overs), the four one-day scenario challenges, new one-day rain-shortened and player-review matches, and new one-day tournaments, tours and auctions (every match, played or simulated; computer-run matches use the one-day autopilot V2).",
+  "synthetic-alpha-01: careers, tournaments, rain matches and imported-roster matches started before the calibrated models, one-day matches, one-day tournaments and one-day scenario attempts started before the calibrated one-day model, and five-day red-ball matches (with or without an imported roster).",
   "A saved match, career or tournament always continues on the model it started with.",
 ];
 const version = `Lord Cricket XXVI playable build
