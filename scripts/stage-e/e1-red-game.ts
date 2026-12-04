@@ -297,7 +297,8 @@ function main() {
     process.stderr.write(`repeat ${r} done, ${records.length} matches, ${((Date.now() - started) / 1000).toFixed(0)} s\n`);
   }
   writeFileSync(out, JSON.stringify({
-    version: "LC_E1_TEST_GAME_RECORDS_V1",
+    // V2 (E2): each phase also counts bowled and lbw wickets separately; otherwise as V1.
+    version: "LC_E1_TEST_GAME_RECORDS_V2",
     model: model.id,
     driver: driverLabel(driver) + (weather ? ", seeded weather checked at every over" : ""),
     corpus: "tests/fixtures/t20/seed_corpus.json on tests/fixtures/world/red5-valid-setup.json, suggested RED_BALL elevens",
