@@ -88,7 +88,7 @@ describe("calibrated-t20-04: new standalone T20 exhibitions", () => {
   it("shows no likely total or win chance until its own tables are measured, as C8 decided for any unmeasured model", () => {
     for (const table of [t20ExpectationTableFor, t20LikelyTotalTableFor, t20WinChanceTableFor]) {
       expect(table("calibrated-t20-04")).toBeNull();
-      expect(table("calibrated-t20-03")?.modelId).toBe("calibrated-t20-03");
+      expect(table("calibrated-t20-03")?.version).toMatch(/^LC_T20_EXPECTATION_TABLE_C03/);
     }
   });
 
