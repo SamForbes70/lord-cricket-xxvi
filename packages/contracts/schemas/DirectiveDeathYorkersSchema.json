@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "ALL",
+    "NONE"
+  ],
+  "$id": "urn:lcxxvi:DirectiveDeathYorkers:1",
+  "title": "DirectiveDeathYorkers"
+}

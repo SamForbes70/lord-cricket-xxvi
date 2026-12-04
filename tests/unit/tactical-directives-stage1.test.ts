@@ -60,7 +60,9 @@ describe("LC_DIRECTIVE_JOURNAL_V1", () => {
     expect(() => appendDirectiveEntry(j, { kind: "SHEET", matchRevision: 4, teamId: "a", sheet: orders })).toThrow("DIRECTIVE_JOURNAL_STALE_MATCH");
     expect(() => appendDirectiveEntry(j, { ...(j.entries[1] as object), seq: undefined } as never)).toThrow();
     expect(() => replayDirectiveJournal({ ...j, entries: [j.entries[1], j.entries[0]] })).toThrow("DIRECTIVE_JOURNAL_INVALID");
-    expect(() => replayDirectiveJournal({ ...j, version: "LC_DIRECTIVE_JOURNAL_V2" })).toThrow();
+    // An unknown version is refused. (LC_DIRECTIVE_JOURNAL_V2, ADR 049, holds every V1 entry, so a V1 journal relabelled
+    // V2 is a valid V2 journal; it is covered in directives-bowling-line-yorkers.test.ts.)
+    expect(() => replayDirectiveJournal({ ...j, version: "LC_DIRECTIVE_JOURNAL_V3" })).toThrow();
     // A journal names captain V7 (new matches) or V6 (a match imported from an archive without a journal); no other.
     expect(replayDirectiveJournal({ ...j, captain: "LC_T20_TACTICAL_CAPTAIN_V6" }).captain).toBe("LC_T20_TACTICAL_CAPTAIN_V6");
     expect(() => replayDirectiveJournal({ ...j, captain: "LC_T20_TACTICAL_CAPTAIN_V5" })).toThrow();
@@ -124,7 +126,7 @@ describe("directive compiler: bowling and the one-short-ball-an-over cap (owner 
   it("spell plan sets the effort for the phase", () => {
     const spell = sheet({ bowlers: { o2: { spell: ["CONSERVE", null, "MAXIMUM"] } } });
     expect(compileT20BowlingDirectives(ctx({ inningsLegalBalls: 6 }), spell, BASE_BOWL)).toMatchObject({ effort: "CONSERVE", sources: [{ directive: "SPELL" }] });
-    expect(compileT20BowlingDirectives(ctx({ inningsLegalBalls: 50 }), spell, BASE_BOWL)).toEqual({ ...BASE_BOWL, sources: [] });
+    expect(compileT20BowlingDirectives(ctx({ inningsLegalBalls: 50 }), spell, BASE_BOWL)).toEqual({ ...BASE_BOWL, line: null, sources: [] });
     expect(compileT20BowlingDirectives(ctx({ inningsLegalBalls: 100 }), spell, BASE_BOWL).effort).toBe("MAXIMUM");
     expect(compileT20BowlingDirectives(ctx({ bowlerId: "o3", inningsLegalBalls: 6 }), spell, BASE_BOWL).effort).toBe("NORMAL");
   });
@@ -384,13 +386,13 @@ describe("standing orders in a live match", { timeout: 120_000 }, () => {
     const ctx0 = t20DirectiveContext(s0)!;
     const bat = s0.core.innings[0]!.innings.battingTeamId, field = s0.core.innings[0]!.innings.bowlingTeamId;
     expect(handBattingBase(s0, new Set(), ctx0.strikerId!)).toEqual({ aggression: 2, intent: "NORMAL" });
-    expect(handBowlingBase(s0, new Set())).toEqual({ length: "GOOD", effort: "NORMAL" });
+    expect(handBowlingBase(s0, new Set())).toEqual({ length: "GOOD", effort: "NORMAL", line: "STUMPS" });
     send("SET_BATTING_PLAN", { playerId: ctx0.strikerId, aggression: 3, intent: "ROTATE" }, `USER:${bat}`);
     send("SET_BOWLING_PLAN", { ...s0.core.bowlingPlan, length: "SHORT", effort: "MAXIMUM" }, `USER:${field}`);
     send("ADVANCE", { scope: "DELIVERY" });
     const s1 = c.snapshot()!;
     expect(shortBallsThisOver(s1)).toBe(1);
-    expect(handBowlingBase(s1, new Set())).toEqual({ length: "SHORT", effort: "MAXIMUM" });
+    expect(handBowlingBase(s1, new Set())).toEqual({ length: "SHORT", effort: "MAXIMUM", line: "STUMPS" });
     const planCommand = s1.events.find((e) => e.type === "BATTING_PLAN_CHANGED")!.commandId;
     expect(handBattingBase(s1, new Set(), ctx0.strikerId!)).toEqual({ aggression: 3, intent: "ROTATE" });
     // A command the compiler produced is not a hand plan.

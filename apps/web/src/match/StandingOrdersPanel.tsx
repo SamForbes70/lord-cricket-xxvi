@@ -4,6 +4,9 @@
  * The match worker compiles them into the ordinary plan commands before every ball; this panel only edits the sheet
  * (SET_DIRECTIVES) and shows what is in force and what was last applied. Native controls throughout, so it works from the
  * keyboard; nothing animates, so it reads the same with reduced motion.
+ *
+ * ADR 049: on a calibrated-t20-04 match the side also gets a bowling-line order (the off-stump line only) and a
+ * death-yorker order (pace bowlers, overs 16 to 20). Elsewhere those controls are not shown and the sheet stays V1.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,7 +18,9 @@ import {
   type DirectiveSheet,
 } from "@lcxxvi/contracts";
 import type { DirectivesView, View } from "./protocol.js";
-import { DIRECTIVE_NAMES, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, TEMPO_OPTIONS, directiveSourceText, sheetLines } from "./standing-orders-text.js";
+import {
+  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
+} from "./standing-orders-text.js";
 import "./standing-orders.css";
 
 type Props = {
@@ -262,6 +267,33 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                 })}
               </tbody>
             </table>
+            {directives.bowlingOrders && (
+              <div className="standing-orders-side" data-testid="bowling-side-orders">
+                <label>
+                  Bowling line (every bowler)
+                  <select aria-label="Bowling line for every bowler" data-testid="line-select" value={draft.line ?? ""}
+                    onChange={(e) => {
+                      const next: DirectiveSheet = { ...draft };
+                      if (e.target.value === "OFF") next.line = "OFF"; else delete next.line;
+                      setDraft(next);
+                    }}>
+                    {LINE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Death yorkers
+                  <select aria-label="Death yorkers for pace bowlers" data-testid="death-yorkers-select" value={draft.deathYorkers ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const next: DirectiveSheet = { ...draft };
+                      if (v === "ALL" || v === "NONE") next.deathYorkers = v; else delete next.deathYorkers;
+                      setDraft(next);
+                    }}>
+                    {DEATH_YORKER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
           </fieldset>
           <div className="standing-orders-actions">
             <button type="submit" disabled={disabled || !dirty} data-testid="orders-apply">Apply orders</button>

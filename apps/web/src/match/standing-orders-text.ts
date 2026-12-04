@@ -4,16 +4,17 @@
 import { DIRECTIVE_TEMPO_ROLES, type DirectiveSheet, type DirectiveSource } from "@lcxxvi/contracts";
 
 export const PHASE_SHORT = ["Overs 1 to 6", "Overs 7 to 15", "Overs 16 to 20"] as const;
-const FIELD_LABELS: Record<DirectiveSource["field"], string> = { aggression: "Aggression", intent: "Intent", length: "Length", effort: "Effort" };
+const FIELD_LABELS: Record<DirectiveSource["field"], string> = { aggression: "Aggression", intent: "Intent", length: "Length", effort: "Effort", line: "Line" };
 const VALUE_LABELS: Record<string, string> = {
   NORMAL: "normal", ROTATE: "rotate", PROTECT: "protect", SHORT: "short", GOOD: "good length", FULL: "full", YORKER: "yorker",
-  CONSERVE: "conserve", MAXIMUM: "maximum",
+  CONSERVE: "conserve", MAXIMUM: "maximum", OFF: "off stump", STUMPS: "stumps", LEG: "leg stump",
 };
 const valueLabel = (v: string | number) => typeof v === "number" ? String(v) : VALUE_LABELS[v] ?? v.toLowerCase();
 
 export const DIRECTIVE_NAMES: Record<DirectiveSource["directive"], string> = {
   TEMPO: "Tempo", STRIKE: "Strike", FARM: "Farm the strike", TARGET: "Target a bowler", SEE_OFF: "See a bowler off",
   SPELL: "Spell plan", SHORT_BALL_QUOTA: "Short-ball quota", SHORT_BALL_LIMIT: "One short ball an over",
+  LINE: "Bowling line", DEATH_YORKERS: "Death yorkers",
 };
 
 /** "Aggression 3 (would have been 2): Target their fifth bowler: +1 (Name)". */
@@ -43,8 +44,23 @@ export function sheetLines(sheet: DirectiveSheet, nameOf: (id: string) => string
     if (order.shortBalls) parts.push(order.shortBalls.perOver === 0 ? "no short balls" : `one short ball an over, ball ${order.shortBalls.ball}`);
     if (parts.length) lines.push(`${nameOf(id)}: ${parts.join("; ")}`);
   }
+  // ADR 049: the side-level bowling orders.
+  if (sheet.line === "OFF") lines.push("Every bowler: bowl the off-stump line");
+  if (sheet.deathYorkers === "ALL") lines.push("Pace bowlers, overs 16 to 20: every ball a yorker");
+  if (sheet.deathYorkers === "NONE") lines.push("Pace bowlers, overs 16 to 20: no yorkers (bowled at a good length)");
   return lines;
 }
+
+/** ADR 049: the choices for the side-level bowling orders (calibrated-t20-04 matches only). */
+export const LINE_OPTIONS = [
+  { value: "", label: "No line order (the plan's own line)" },
+  { value: "OFF", label: "Off-stump line, every ball" },
+] as const;
+export const DEATH_YORKER_OPTIONS = [
+  { value: "", label: "No death-yorker order" },
+  { value: "ALL", label: "Every ball a yorker (pace, overs 16 to 20)" },
+  { value: "NONE", label: "No yorkers (pace, overs 16 to 20)" },
+] as const;
 
 export const TEMPO_OPTIONS = [
   { value: "", label: "No tempo order" },
