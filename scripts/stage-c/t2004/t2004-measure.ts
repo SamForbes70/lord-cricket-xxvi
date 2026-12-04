@@ -13,6 +13,8 @@
  * (an object { "RING.0": bp, ... }, or { "refit": { ... } }). Absent, each is round 1's behaviour. Round 3
  * (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND3.md): the refit file may also name `TP`, the skill component's timing
  * and power on a four and a six, and `--offrun` sets the off-stump run cost on a four directly. Absent, round 2's behaviour.
+ * Round 4 (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND4.md): the refit file may also name `ROT`, the skill
+ * component's rotation on a dot (`runs["0"].ROTATION`). Absent, round 3's behaviour.
  *
  * Arms are those of scripts/tactical-directives/td-measure.ts. The baseline plays each seed once with no directive; a
  * directive arm plays each seed twice, the directive on each side. `--reference=calibrated-t20-03` plays the registered

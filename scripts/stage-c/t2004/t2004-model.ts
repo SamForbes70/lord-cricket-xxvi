@@ -77,7 +77,16 @@ export const SKILL_REFIT_PARAMS = ["TP"] as const;
 export type SkillRefitParam = (typeof SKILL_REFIT_PARAMS)[number];
 /** Every value a refit may name: round 2's delivery values, then round 3's skill value. */
 export const ALL_REFIT_PARAMS = [...REFIT_PARAMS, ...SKILL_REFIT_PARAMS] as const;
-export type RefitValues = Readonly<Partial<Record<RefitParam | SkillRefitParam, number>>>;
+/**
+ * Round 4 (docs/pavilion/stage-c/C6_CALIBRATED_T20_04_ROUND4.md): rotation on a dot, the skill component's
+ * `runs["0"].ROTATION`, as C6 fitted it for `-02`. Absent: `-03`'s value (-13,000). Kept apart from `ALL_REFIT_PARAMS`
+ * so that rounds 2 and 3 are unchanged.
+ */
+export const ROUND4_REFIT_PARAMS = ["ROT"] as const;
+export type Round4RefitParam = (typeof ROUND4_REFIT_PARAMS)[number];
+/** Every value a refit may name in round 4: round 3's eight, then `ROT`. */
+export const R4_REFIT_PARAMS = [...ALL_REFIT_PARAMS, ...ROUND4_REFIT_PARAMS] as const;
+export type RefitValues = Readonly<Partial<Record<RefitParam | SkillRefitParam | Round4RefitParam, number>>>;
 
 export type Candidate = Readonly<{
   id: string;
@@ -114,12 +123,12 @@ export function candidate(spec: Partial<Candidate> & { id?: string }): Candidate
     ...(spec.predictabilityCap !== undefined ? { predictabilityCap: spec.predictabilityCap } : {}),
     ...(spec.offB !== undefined ? { offB: spec.offB } : {}),
     ...(spec.offRunDivisor !== undefined ? { offRunDivisor: spec.offRunDivisor } : {}),
-    ...(spec.refit !== undefined ? { refit: Object.fromEntries(ALL_REFIT_PARAMS.filter((p) => spec.refit![p] !== undefined).map((p) => [p, spec.refit![p]!])) } : {}),
+    ...(spec.refit !== undefined ? { refit: Object.fromEntries(R4_REFIT_PARAMS.filter((p) => spec.refit![p] !== undefined).map((p) => [p, spec.refit![p]!])) } : {}),
     ...(spec.offRunBp !== undefined ? { offRunBp: spec.offRunBp } : {}),
   };
   const suffix = (round2.predictabilityScope === "spell" ? `-spell${round2.predictabilityCap ?? 5}` : "")
     + (round2.offB ? `-b${round2.offB}` : "") + (round2.offRunDivisor !== undefined ? `-d${round2.offRunDivisor}` : "")
-    + (round2.refit ? `-r[${ALL_REFIT_PARAMS.filter((p) => round2.refit![p] !== undefined).map((p) => `${p}=${round2.refit![p]}`).join(",")}]` : "")
+    + (round2.refit ? `-r[${R4_REFIT_PARAMS.filter((p) => round2.refit![p] !== undefined).map((p) => `${p}=${round2.refit![p]}`).join(",")}]` : "")
     + (round2.offRunBp !== undefined ? `-rc${round2.offRunBp}` : "");
   const c: Candidate = {
     field: spec.field ?? "02", predictabilityK: spec.predictabilityK ?? 0, offS: spec.offS ?? 0, legTerms: spec.legTerms ?? false,
@@ -161,7 +170,7 @@ export function assertBounded(c: Candidate): void {
     || (c.offRunBp !== undefined && (!Number.isInteger(c.offRunBp) || c.offRunBp < 0 || c.offS === 0)))
     throw new Error("BAD_CANDIDATE");
   for (const [p, v] of Object.entries(c.refit ?? {})) {
-    if (!(ALL_REFIT_PARAMS as readonly string[]).includes(p) || !Number.isInteger(v)) throw new Error(`BAD_REFIT ${p}`);
+    if (!(R4_REFIT_PARAMS as readonly string[]).includes(p) || !Number.isInteger(v)) throw new Error(`BAD_REFIT ${p}`);
   }
 }
 
@@ -188,7 +197,7 @@ export function repeatedSpellBalls(intended: string, over: number, history: read
 const BASE = registeredComponents("calibrated-t20-03", CALIBRATED_T20_03_MODEL_HASH);
 const cache = new Map<string, ResearchComponents>();
 const deliveryCache = new Map<string, ResearchComponents["delivery"]>();
-const skillCache = new Map<number, ResearchComponents["skill"]>();
+const skillCache = new Map<string, ResearchComponents["skill"]>();
 
 /** Where each refit parameter lives in the delivery component. */
 const REFIT_PATH: Readonly<Record<RefitParam, readonly [string, string, string?]>> = Object.freeze({
@@ -230,16 +239,26 @@ export function baseSkillRefitValue(): number {
   return [...values][0]!;
 }
 
-/** The skill component for a candidate: `-03`'s, or a JSON copy with `TP` written to its four places (round 3). */
+/** Round 4: `-03`'s skill value of `ROT` (rotation on a dot, `runs["0"].ROTATION`). */
+export function baseRotationValue(): number {
+  return (BASE.skill as unknown as { runs: Record<string, Record<string, number>> }).runs["0"]!.ROTATION!;
+}
+
+/**
+ * The skill component for a candidate: `-03`'s, or a JSON copy with `TP` written to its four places (round 3) and `ROT`
+ * written to `runs["0"].ROTATION` (round 4).
+ */
 export function skillFor(c: Candidate): ResearchComponents["skill"] {
-  const tp = c.refit?.TP;
-  if (tp === undefined) return BASE.skill;
-  const hit = skillCache.get(tp);
+  const tp = c.refit?.TP, rot = c.refit?.ROT;
+  if (tp === undefined && rot === undefined) return BASE.skill;
+  const key = `${tp ?? ""}|${rot ?? ""}`;
+  const hit = skillCache.get(key);
   if (hit) return hit;
   const s = JSON.parse(JSON.stringify(BASE.skill)) as { runs: Record<string, Record<string, number>> };
-  for (const r of ["4", "6"]) { s.runs[r]!.TIMING = tp; s.runs[r]!.POWER = tp; }
+  if (tp !== undefined) for (const r of ["4", "6"]) { s.runs[r]!.TIMING = tp; s.runs[r]!.POWER = tp; }
+  if (rot !== undefined) s.runs["0"]!.ROTATION = rot;
   const out = s as unknown as ResearchComponents["skill"];
-  skillCache.set(tp, out);
+  skillCache.set(key, out);
   return out;
 }
 
