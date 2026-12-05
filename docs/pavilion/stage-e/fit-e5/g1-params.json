@@ -1,0 +1,68 @@
+{
+ "candidate": "g1",
+ "missPad": {
+  "EARLY": 13800,
+  "MIDDLE": 6100,
+  "LATE": -1200
+ },
+ "aerial": {
+  "EARLY": -1800,
+  "MIDDLE": 4700,
+  "LATE": 9500
+ },
+ "edge": {
+  "EARLY": 0,
+  "MIDDLE": 0,
+  "LATE": 0
+ },
+ "catchPhase": {
+  "EARLY": 1000,
+  "MIDDLE": -250,
+  "LATE": -1050
+ },
+ "runsGround4": {
+  "EARLY": 7200,
+  "MIDDLE": 7000,
+  "LATE": 11000
+ },
+ "runsGround1": {
+  "EARLY": -5200,
+  "MIDDLE": -4000,
+  "LATE": -1300
+ },
+ "legality": {
+  "WIDE": -12800,
+  "NO_BALL": 400
+ },
+ "missRuns": {
+  "MISS": -5800,
+  "PAD": 2500
+ },
+ "hitWicket": -16000,
+ "runsGround23": {
+  "EARLY": 7500,
+  "MIDDLE": 4500,
+  "LATE": 7000
+ },
+ "dismissalBowled": {
+  "EARLY": -27500,
+  "MIDDLE": -24800,
+  "LATE": -18500
+ },
+ "dismissalLbw": {
+  "EARLY": -23800,
+  "MIDDLE": -21000,
+  "LATE": -16400
+ },
+ "innings": {
+  "I1": {
+   "wicket": -1200,
+   "scoring": 1700
+  },
+  "I4": {
+   "wicket": 1400,
+   "scoring": -1000
+  }
+ },
+ "note": "g0 moved by the E5 Part A rule (train figures, fitting seeds), step factor 1"
+}
