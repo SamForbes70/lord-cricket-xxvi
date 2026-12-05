@@ -204,3 +204,21 @@ The k = 0 reference's misses (30 on train, 32 on validation) are in `e4-analysis
    - (d) Keep the current captain.
 2. **A11 k = 2 (information only):** with V4 it brings innings victories and runs per wicket scored inside their real intervals but pushes the follow-on above its interval and leaves draws high; it does not lift V4 to 5 of 7. This does not change E3's A9 result for k = 2; the k = 2 game pull request is separate work.
 3. **f6 (`calibrated-red-ball-02`) release** remains the open E2 decision; this round does not change f6 or read the holdout.
+
+## 6. Checks
+
+Run on `88add29` (the last commit with code or data; the next commit adds only this section). Branch based on `main` at `701a2c3`, Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research unit tests | `npx vitest run --maxWorkers=2 tests/unit/stage-e-*.test.ts tests/unit/stage-d-*.test.ts` | PASS (11 files, 65 tests, exit 0), including the V4 grid, fresh-seed lists, choice rule, readiness verdict, the V3 identity at lead 300 and κ 3.0, and a V4 match through the harness |
+| Vectors | `npm run vectors:check` | PASS (24 random-address and 8 state-hash vectors) |
+| Scope | `git diff --name-only origin/main...HEAD` | PASS: only `docs/pavilion/stage-e/` (this page, `e4-analysis.json`, `tune-e4/choice.json`), `scripts/stage-e/` (`e1-red-game.ts` gains the `captain-v4` driver; `e4-*` new) and `tests/unit/stage-e-red-ball-captain-v4.test.ts` |
+| Order | registration `29f9b8c` before any V4 run; choice `5bcf083` before any measurement arm | PASS |
+| Holdout | every real-data reader refuses the holdout; `e4-tune.ts` also refuses validation | PASS: the holdout was not read; validation was first read after the choice was pushed |
+| Fresh seeds | `e4-analyse.ts` refuses a game file with an earlier round's repeat; unit test on the lists | PASS |
+
+NOT RUN: the browser suites and `verify:09:core` (no game file changed); hosted CI runs `pr-gate` on the pull request.
