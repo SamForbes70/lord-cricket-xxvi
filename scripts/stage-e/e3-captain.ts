@@ -137,6 +137,11 @@ export function researchCaptainV3Step(p: V3Params): (s: Red5Session) => Red5Comm
   const rules = v3Rules(p);
   return (s) => researchCaptainStep(s, rules);
 }
+/**
+ * The registered choice (Part A, A5), committed before any measurement arm: g4, the smallest J_cap on the tuning seeds.
+ * `LC_E3_RESEARCH_RED5_CAPTAIN_V3` means V3 at these values.
+ */
+export const V3_CHOSEN_POINT = "g4" as const;
 /** A grid point by id (g1 to g8). */
 export function v3GridPoint(id: string): V3Params {
   const p = V3_GRID[id];

@@ -113,3 +113,25 @@ A strength k (1.5 or 2) is proposed when, against real train, its between-team r
 Any harness error stops the round until it is explained. No step reads the holdout, and validation is not read until the choice is committed. Each arm may run in chunks of 200 matches merged in repeat order (as E2), at most two heavy processes at once on a shared machine. Any departure from this registration is reported as a deviation, with its reason, next to the results.
 
 **Pre-registration checks.** A smoke run of grid point g1 on 3 matches of corpus repeat 90 (not a tuning or measurement seed), to check that the driver runs; no metric of it was read. The 20-match reproduction of E2's V1 and V2 records (A6). The unit tests in `tests/unit/stage-e-red-ball-captain-v3.test.ts`.
+
+## Part B: results
+
+### Tuning and choice (A3 to A5)
+
+`scripts/stage-e/e3-tune-run.sh`, run mechanically: 400 matches a grid point on the tuning seeds (corpus repeats 20 to 23), f6, V3 on both sides. Objective outputs and the choice: [`tune-e3/`](tune-e3/) ([`choice.json`](tune-e3/choice.json)). Real train only; no validation figure was computed for any grid point.
+
+| Point | A | κ | B | J_cap (train) | Headline within ±5% of train |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| g1 | 450 | 2.5 | 400 | 56.6 | 29 |
+| g2 | 450 | 2.5 | 450 | 55.5 | 28 |
+| g3 | 450 | 3.0 | 400 | 27.7 | 32 |
+| **g4** | 450 | 3.0 | 450 | **25.8** | 31 |
+| g5 | 500 | 2.5 | 400 | 63.0 | 29 |
+| g6 | 500 | 2.5 | 450 | 60.3 | 31 |
+| g7 | 500 | 3.0 | 400 | 36.3 | 31 |
+| g8 | 500 | 3.0 | 450 | 33.8 | 31 |
+
+**Chosen: g4** (first-innings declaration at 450 with 6 down or 150 overs, cap 600; third innings at 3.0 runs per remaining over or a lead of 450 with 90 overs left; follow-on at a lead of 300). `LC_E3_RESEARCH_RED5_CAPTAIN_V3` means V3 at g4 (`V3_CHOSEN_POINT`). Committed before any measurement arm ran.
+
+- κ = 3.0 beats 2.5 at every A and B: at 2.5 sides declare too early, draws fall to 14% and the chasing side wins 52% of chases. The chosen κ lies at the edge of the grid, so a higher κ was not tried.
+- On the tuning seeds g4 still misses the chase win rate (46.7% against 30.4%), first-innings declarations (14.8% against 20.3%) and the follow-on (37.7% against 47.9%); these are the largest J_cap terms.
