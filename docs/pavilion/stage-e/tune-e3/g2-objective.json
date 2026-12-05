@@ -1,0 +1,73 @@
+{
+ "point": "game",
+ "J": 55.453,
+ "trainWithin": 28,
+ "matches": 400,
+ "terms": {
+  "result.draw.rate": {
+   "real": 0.1957,
+   "game": 0.1425,
+   "contribution": 3.037
+  },
+  "followOn.enforcedGivenAvailable": {
+   "real": 0.4792,
+   "game": 0.3774,
+   "contribution": 1.246
+  },
+  "inn1.declared.rate": {
+   "real": 0.2026,
+   "game": 0.1475,
+   "contribution": 2.386
+  },
+  "inn3.declared.rate": {
+   "real": 0.3561,
+   "game": 0.4752,
+   "contribution": 6.939
+  },
+  "inn1.600plus.rate": {
+   "real": 0.0264,
+   "game": 0.0225,
+   "contribution": 0.067
+  },
+  "chase.target.mean": {
+   "real": 303.4248,
+   "game": 263.1469,
+   "contribution": 5.522
+  },
+  "chase.win.rate": {
+   "real": 0.3038,
+   "game": 0.5281,
+   "contribution": 16.45
+  },
+  "chase.draw.rate": {
+   "real": 0.1593,
+   "game": 0.125,
+   "contribution": 1.086
+  },
+  "result.inningsWin.rate": {
+   "real": 0.1848,
+   "game": 0.1575,
+   "contribution": 0.611
+  },
+  "chase.under150.share": {
+   "real": 0.2065,
+   "game": 0.2,
+   "contribution": 0.02
+  },
+  "chase.150to249.share": {
+   "real": 0.1475,
+   "game": 0.2125,
+   "contribution": 2.764
+  },
+  "chase.250to349.share": {
+   "real": 0.2124,
+   "game": 0.3125,
+   "contribution": 6.726
+  },
+  "chase.350plus.share": {
+   "real": 0.4336,
+   "game": 0.275,
+   "contribution": 8.597
+  }
+ }
+}
