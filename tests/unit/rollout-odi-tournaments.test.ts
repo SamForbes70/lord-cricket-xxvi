@@ -56,6 +56,8 @@ import { rewriteZipEntryText } from "../helpers/rewrite-zip-entry.js";
 const MODEL = { modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH };
 const T20_MODEL = { modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH };
 const V2_AUTOPILOT = ODI_TOURNAMENT_AUTOPILOT_POLICY_ID;
+/** Lets the worker's event loop turn between whole simulated matches, so Vitest's RPC replies are read (its 60 s limit applies to one synchronous stretch). */
+const yieldToVitest = () => new Promise((resolve) => setTimeout(resolve, 0));
 const HASH = "a".repeat(64);
 const v3Run = (over: Record<string, unknown> = {}) => ({
   schemaId: "LC_TOURNAMENT_RUN_V3", runId: "run-v3", competitionId: FIXTURE_USER_ODI.competitionId, competitionSha256: HASH, seed: "tour-v3", results: [],
@@ -231,9 +233,12 @@ describe("a V3 run plays every match on calibrated-odi-01, the computer's with a
     const roster = generatedRunRoster(world, { tour: ODI_FIXTURE_TOUR });
     const request = { competition, tour: ODI_FIXTURE_TOUR, runId: "run-tour-v3", runSeed: "tour-v3", results: [] as TournamentResult[], model: MODEL, odiAutopilot: V2_AUTOPILOT };
     const simulated = simulateNextTournamentFixture(world, worldBytes, worldManifest, request);
+    await yieldToVitest();
     expect(simulateNextTournamentFixture(world, worldBytes, worldManifest, request)).toEqual(simulated);
+    await yieldToVitest();
     const synthetic = playGeneratedFixture({ world, pack: roster.pack, squads: roster.squads, competition, fixture, runId: "run-tour-v3", runSeed: "tour-v3", teamName: odiFixtureTeamName });
     expect(simulated.lastEventHash).not.toBe(synthetic.lastEventHash);
+    await yieldToVitest();
     const session = playAsUser(competition, fixture, "run-tour-v3", "tour-v3", MODEL, roster);
     const rosterSession = session as unknown as RosterODISession;
     expect(rosterSession.setup.setupVersion).toBe("LC_ODI_ROSTER_SETUP_V3");
@@ -242,7 +247,9 @@ describe("a V3 run plays every match on calibrated-odi-01, the computer's with a
     expect(session.setup.versions.modelHash).toBe(GAMEPLAY_ODI_MODEL_HASH);
     expect(session.executionManifest.engine).toBe("LC_ODI_MATCH_ROSTER_V3");
     expectSameMatch(tournamentResultFromSession({ competition, fixture, runId: "run-tour-v3", runSeed: "tour-v3", session, superOverWinnerTeamId: null, teamName: odiFixtureTeamName, model: MODEL }), simulated, session);
+    await yieldToVitest();
     expect(replayRosterODISession(rosterSession, roster.pack).lastEventHash).toBe(session.lastEventHash);
+    await yieldToVitest();
     // Part-way export: V10, read back with the model's roster policy, re-exported to the same bytes, finished as simulated.
     const mid = playAsUser(competition, fixture, "run-tour-v3", "tour-v3", MODEL, roster, odiFixtureAutopilotStepV2, 70);
     const archive = await createPortableArchive(mid, summaryFor(mid), rosterPins(mid), "2026-12-03T00:00:00.000Z", null, roster.pack, null, null);

@@ -52,6 +52,9 @@ async function buildState(roundLimit: number): Promise<T20SeasonState> {
       completedMatches.push(completion);
     }
     career = simulated.careerState;
+    // Let the worker's event loop turn between rounds, so Vitest's RPC replies are read (its 60 s limit applies to
+    // one synchronous stretch; a whole season in one stretch took about 40 s on hosted Windows).
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
   return sealT20SeasonState({
     seasonStateVersion: "LC_T20_SEASON_STATE_V1",
