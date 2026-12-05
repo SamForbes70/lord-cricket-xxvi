@@ -29,10 +29,11 @@ export const V4_GRID: Readonly<Record<string, V3Params>> = Object.fromEntries(
 );
 
 /**
- * The registered choice (Part A, A5): the V4 grid point with the smallest J_cap on the tuning seeds (corpus repeats
- * 30 to 33) against real train; ties to the earlier point. Null until the choice is committed.
+ * The registered choice (Part A, A5), committed before any measurement arm: p5 (follow-on lead 250, κ 3.5), the
+ * smallest J_cap among p1 to p6 on the tuning seeds (corpus repeats 30 to 33) against real train
+ * (docs/pavilion/stage-e/tune-e4/choice.json). `LC_E4_RESEARCH_RED5_CAPTAIN_V4` means V4 at these values.
  */
-export const V4_CHOSEN_POINT: string | null = null;
+export const V4_CHOSEN_POINT: string | null = "p5";
 
 /** A V4 grid point by id (p1 to p6). */
 export function v4GridPoint(id: string): V3Params {

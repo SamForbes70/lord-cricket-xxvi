@@ -1,0 +1,597 @@
+{
+ "rule": "E4 Part A, A5: among p1 to p6, the smallest J_cap on the tuning seeds (corpus repeats 30 to 33) against real train; ties to the earlier point. The V3 reference is not eligible.",
+ "chosen": "p5",
+ "params": {
+  "firstWickets": 6,
+  "firstOvers": 150,
+  "firstCap": 600,
+  "thirdMinOvers": 60,
+  "thirdBigMinOvers": 90,
+  "followOnLead": 250,
+  "firstRuns": 450,
+  "thirdRate": 3.5,
+  "thirdBigLead": 450
+ },
+ "table": [
+  {
+   "point": "p1",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 225,
+    "firstRuns": 450,
+    "thirdRate": 3,
+    "thirdBigLead": 450
+   },
+   "J": 36.251,
+   "trainWithin": 27,
+   "matches": 400
+  },
+  {
+   "point": "p2",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 225,
+    "firstRuns": 450,
+    "thirdRate": 3.5,
+    "thirdBigLead": 450
+   },
+   "J": 27.678,
+   "trainWithin": 25,
+   "matches": 400
+  },
+  {
+   "point": "p3",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 225,
+    "firstRuns": 450,
+    "thirdRate": 4,
+    "thirdBigLead": 450
+   },
+   "J": 38.722,
+   "trainWithin": 26,
+   "matches": 400
+  },
+  {
+   "point": "p4",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 250,
+    "firstRuns": 450,
+    "thirdRate": 3,
+    "thirdBigLead": 450
+   },
+   "J": 26.352,
+   "trainWithin": 28,
+   "matches": 400
+  },
+  {
+   "point": "p5",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 250,
+    "firstRuns": 450,
+    "thirdRate": 3.5,
+    "thirdBigLead": 450
+   },
+   "J": 20.748,
+   "trainWithin": 26,
+   "matches": 400
+  },
+  {
+   "point": "p6",
+   "params": {
+    "firstWickets": 6,
+    "firstOvers": 150,
+    "firstCap": 600,
+    "thirdMinOvers": 60,
+    "thirdBigMinOvers": 90,
+    "followOnLead": 250,
+    "firstRuns": 450,
+    "thirdRate": 4,
+    "thirdBigLead": 450
+   },
+   "J": 30.387,
+   "trainWithin": 28,
+   "matches": 400
+  },
+  {
+   "point": "ref",
+   "params": "V3 (E3 g4), reference only, not eligible",
+   "J": 28.392,
+   "trainWithin": 28,
+   "matches": 400
+  }
+ ],
+ "terms": {
+  "p1": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.19,
+    "contribution": 0.034
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.6769,
+    "contribution": 4.702
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.4197,
+    "contribution": 1.977
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 268.4079,
+    "contribution": 4.174
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.4728,
+    "contribution": 9.337
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.1873,
+    "contribution": 0.725
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.1375,
+    "contribution": 1.835
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.2085,
+    "contribution": 0.002
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1964,
+    "contribution": 1.563
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2991,
+    "contribution": 5.046
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.2961,
+    "contribution": 6.465
+   }
+  },
+  "p2": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.255,
+    "contribution": 3.786
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.6769,
+    "contribution": 4.702
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.3714,
+    "contribution": 0.115
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 278.3364,
+    "contribution": 2.143
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.4015,
+    "contribution": 3.12
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.2636,
+    "contribution": 10.059
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.1375,
+    "contribution": 1.835
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.2091,
+    "contribution": 0.003
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1727,
+    "contribution": 0.417
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2333,
+    "contribution": 0.294
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.3848,
+    "contribution": 0.813
+   }
+  },
+  "p3": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.2875,
+    "contribution": 9.069
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.6769,
+    "contribution": 4.702
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.3264,
+    "contribution": 0.434
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 285.378,
+    "contribution": 1.109
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.3857,
+    "contribution": 2.19
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.2988,
+    "contribution": 17.976
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.1375,
+    "contribution": 1.835
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.2104,
+    "contribution": 0.007
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1433,
+    "contribution": 0.012
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2439,
+    "contribution": 0.667
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.4024,
+    "contribution": 0.332
+   }
+  },
+  "p4": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.19,
+    "contribution": 0.034
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.5077,
+    "contribution": 0.098
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.4404,
+    "contribution": 3.477
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 278.2994,
+    "contribution": 2.149
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.4536,
+    "contribution": 7.334
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.1856,
+    "contribution": 0.641
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.13,
+    "contribution": 2.464
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.1886,
+    "contribution": 0.153
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1916,
+    "contribution": 1.274
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2934,
+    "contribution": 4.406
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.3263,
+    "contribution": 3.932
+   }
+  },
+  "p5": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.255,
+    "contribution": 3.786
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.5077,
+    "contribution": 0.098
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.3948,
+    "contribution": 0.732
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 288.1141,
+    "contribution": 0.798
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.3829,
+    "contribution": 2.043
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.2613,
+    "contribution": 9.606
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.13,
+    "contribution": 2.464
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.1892,
+    "contribution": 0.143
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1682,
+    "contribution": 0.28
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2312,
+    "contribution": 0.238
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.4114,
+    "contribution": 0.169
+   }
+  },
+  "p6": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.285,
+    "contribution": 8.582
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.5077,
+    "contribution": 0.098
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.3499,
+    "contribution": 0.019
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 295.0302,
+    "contribution": 0.24
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.3671,
+    "contribution": 1.308
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.2931,
+    "contribution": 16.529
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.13,
+    "contribution": 2.464
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.1903,
+    "contribution": 0.125
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.139,
+    "contribution": 0.047
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2417,
+    "contribution": 0.576
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.429,
+    "contribution": 0.007
+   }
+  },
+  "ref": {
+   "result.draw.rate": {
+    "real": 0.1957,
+    "game": 0.1875,
+    "contribution": 0.071
+   },
+   "followOn.enforcedGivenAvailable": {
+    "real": 0.4792,
+    "game": 0.2923,
+    "contribution": 4.198
+   },
+   "inn1.declared.rate": {
+    "real": 0.2026,
+    "game": 0.195,
+    "contribution": 0.046
+   },
+   "inn3.declared.rate": {
+    "real": 0.3561,
+    "game": 0.4637,
+    "contribution": 5.667
+   },
+   "inn1.600plus.rate": {
+    "real": 0.0264,
+    "game": 0.0175,
+    "contribution": 0.345
+   },
+   "chase.target.mean": {
+    "real": 303.4248,
+    "game": 286.9824,
+    "contribution": 0.92
+   },
+   "chase.win.rate": {
+    "real": 0.3038,
+    "game": 0.4355,
+    "contribution": 5.667
+   },
+   "chase.draw.rate": {
+    "real": 0.1593,
+    "game": 0.1789,
+    "contribution": 0.355
+   },
+   "result.inningsWin.rate": {
+    "real": 0.1848,
+    "game": 0.1125,
+    "contribution": 4.29
+   },
+   "chase.under150.share": {
+    "real": 0.2065,
+    "game": 0.176,
+    "contribution": 0.446
+   },
+   "chase.150to249.share": {
+    "real": 0.1475,
+    "game": 0.1789,
+    "contribution": 0.645
+   },
+   "chase.250to349.share": {
+    "real": 0.2124,
+    "game": 0.2874,
+    "contribution": 3.775
+   },
+   "chase.350plus.share": {
+    "real": 0.4336,
+    "game": 0.3578,
+    "contribution": 1.966
+   }
+  }
+ }
+}

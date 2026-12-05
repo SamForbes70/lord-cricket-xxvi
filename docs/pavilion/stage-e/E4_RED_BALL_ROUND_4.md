@@ -90,4 +90,26 @@ Any harness error stops the round until it is explained. No step reads the holdo
 
 ## Part B: results
 
-To follow, after the choice is committed.
+### Tuning and choice (A3 to A5)
+
+`scripts/stage-e/e4-tune-run.sh`, run mechanically: 400 matches a point on the fresh tuning seeds (corpus repeats 30 to 33), f6, the captain on both sides. Output: [`tune-e4/choice.json`](tune-e4/choice.json). Real train only; no validation figure was computed for any point.
+
+| Point | L | κ | J_cap (train) | Headline within ±5% of train | Follow-on enforced | Draws | Mean target | Chase win | Chase draw | Innings victories |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| p1 | 225 | 3.0 | 36.3 | 27 | 67.7% | 19.0% | 268 | 47.3% | 18.7% | 13.8% |
+| p2 | 225 | 3.5 | 27.7 | 25 | 67.7% | 25.5% | 278 | 40.2% | 26.4% | 13.8% |
+| p3 | 225 | 4.0 | 38.7 | 26 | 67.7% | 28.8% | 285 | 38.6% | 29.9% | 13.8% |
+| p4 | 250 | 3.0 | 26.4 | 28 | 50.8% | 19.0% | 278 | 45.4% | 18.6% | 13.0% |
+| **p5** | 250 | 3.5 | **20.7** | 26 | 50.8% | 25.5% | 288 | 38.3% | 26.1% | 13.0% |
+| p6 | 250 | 4.0 | 30.4 | 28 | 50.8% | 28.5% | 295 | 36.7% | 29.3% | 13.0% |
+| V3 reference (not eligible) | 300 | 3.0 | 28.4 | 28 | 29.2% | 18.8% | 287 | 43.6% | 17.9% | 11.3% |
+
+Real train: follow-on enforced 47.9%, draws 19.6%, mean target 303, chase win 30.4%, chase draw 15.9%, innings victories 18.5%.
+
+**Chosen: p5** (follow-on lead 250, κ 3.5; every other constant as V3 at g4). `LC_E4_RESEARCH_RED5_CAPTAIN_V4` means V4 at p5 (`V4_CHOSEN_POINT`). Committed and pushed before any measurement arm ran.
+
+- κ 3.5 lies inside the grid (4.0 was tried and is worse), so the edge problem of E3 does not recur.
+- On the tuning seeds, a lead of 250 brings the follow-on near real (50.8%); 225 overshoots (67.7%).
+- Higher κ moves the target and the chase win rate toward real but raises draws (chasing sides block out longer targets): at p5 draws are 25.5% and the chase draw rate 26.1%, both above real. Innings victories stay near 13% at every point, below real 18.5%: the extra enforced follow-ons do not turn into innings wins often enough.
+
+Measurement results follow.
