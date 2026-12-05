@@ -31,8 +31,10 @@
  * E2 Amendment 1 adds `--driver=captain-v2` (the research captain rule) and `--team-spread=<k>` (A11, a candidate only).
  * E3 adds `--driver=captain-v3:<grid point>` (the research captain V3 at one registered grid point, g1 to g8;
  * scripts/stage-e/e3-captain.ts).
+ * E4 adds `--driver=captain-v4:<grid point>` (the research captain V4 at one registered grid point, p1 to p6;
+ * scripts/stage-e/e4-captain.ts).
  *
- *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>] [--weather] [--team-spread=k] [--seeds=100]
+ *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>] [--weather] [--team-spread=k] [--seeds=100]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, FIELD_REGISTRY, MODEL_PACK_SHA256, suggestedEleven } from "@lcxxvi/data";
@@ -45,6 +47,7 @@ import { EXP_LUT_VERSION, PROBABILITY_MODEL_ID, PROBABILITY_VERSION, RANDOM_VERS
 import { tacticalRed5Step } from "../../apps/batch/src/tactical-match.js";
 import { RESEARCH_CAPTAIN_V2, researchCaptainV2Step, withRedTeamSpread } from "./e2-captain.js";
 import { RESEARCH_CAPTAIN_V3, researchCaptainV3Step, v3GridPoint } from "./e3-captain.js";
+import { RESEARCH_CAPTAIN_V4, researchCaptainV4Step, v4GridPoint } from "./e4-captain.js";
 import { addBall, emptyInnings, type RedMatchRecord } from "./red-ball-metrics.js";
 import { generateResearchDelivery, NO_COMPONENTS, type ResearchComponents } from "../stage-d/odi-research-generator.js";
 
@@ -64,7 +67,7 @@ const template = JSON.parse(readFileSync("tests/fixtures/world/red5-valid-setup.
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: { caseId: string; seed: string; teamIds: string[]; groundId: string }[] };
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 
-export type Driver = "captain" | "autopilot" | "captain-v2" | `captain-v3:${string}`;
+export type Driver = "captain" | "autopilot" | "captain-v2" | `captain-v3:${string}` | `captain-v4:${string}`;
 /**
  * The plan's own fields only. tacticalRed5Step builds SET_BOWLING_PLAN from the engine's stored plan, which after a
  * change within an over also carries the event's `type`, and the command schema refuses it (the defect the T20
@@ -82,11 +85,14 @@ export function driverStep(driver: Driver): (s: Red5Session) => Red5Command {
   if (driver === "captain-v2") return researchCaptainV2Step;
   // E3: the research captain V3 at one registered grid point (scripts/stage-e/e3-captain.ts).
   if (driver.startsWith("captain-v3:")) return researchCaptainV3Step(v3GridPoint(driver.slice("captain-v3:".length)));
+  // E4: the research captain V4 at one registered grid point (scripts/stage-e/e4-captain.ts).
+  if (driver.startsWith("captain-v4:")) return researchCaptainV4Step(v4GridPoint(driver.slice("captain-v4:".length)));
   throw new Error(`UNKNOWN_DRIVER ${String(driver)}`);
 }
 export function driverLabel(driver: Driver): string {
   if (driver === "captain-v2") return `research captain ${RESEARCH_CAPTAIN_V2} (scripts/stage-e/e2-captain.ts), both sides`;
   if (driver.startsWith("captain-v3:")) return `research captain ${RESEARCH_CAPTAIN_V3} grid point ${driver.slice(11)} (scripts/stage-e/e3-captain.ts), both sides`;
+  if (driver.startsWith("captain-v4:")) return `research captain ${RESEARCH_CAPTAIN_V4} grid point ${driver.slice(11)} (scripts/stage-e/e4-captain.ts), both sides`;
   return driver === "captain" ? "red-ball tactical captain, profile BALANCED (apps/batch tacticalRed5Step), both sides" : "red5FixtureAutopilotStep, both sides";
 }
 
@@ -299,7 +305,7 @@ function main() {
   const weather = argv.includes("--weather");
   const spread = Number(flag("team-spread") ?? 0);
   if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !driverStep(driver))
-    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>] [--weather] [--team-spread=k] [--seeds=100]");
+    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>] [--weather] [--team-spread=k] [--seeds=100]");
   const model = modelChoice(flag("model") ?? "synthetic-alpha-01");
   const started = Date.now();
   const records: RedMatchRecord[] = [];
