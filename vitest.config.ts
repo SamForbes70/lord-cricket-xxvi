@@ -25,6 +25,9 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts"],
     sequence: { sequencer: HeaviestFirstSequencer },
+    // Lets the worker's event loop turn between tests, so Vitest's fixed 60 s worker RPC limit applies to one test's
+    // synchronous stretch, not to a run of synchronous tests in a row (docs/verification-pass07a/WINDOWS_RPC_TIMEOUT_2026-12-05.md).
+    setupFiles: ["./tests/unit/event-loop-turns.ts"],
     // Vitest's default is 5 s. On hosted Windows (2 December 2026) eleven tests without their own limit took 2.6 to 5.0 s
     // and one of them timed out on a slower runner; 20 s gives them at least the 2.5 times headroom the long tests have.
     testTimeout: 20_000,

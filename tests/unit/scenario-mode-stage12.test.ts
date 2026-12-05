@@ -89,8 +89,11 @@ describe("Stage 12 curated scenario pack", () => {
     expect(scenarioById("no-such-scenario")).toBeNull();
   });
 
-  it("every challenge reaches exactly its pinned checkpoint on the real engines", () => {
+  it("every challenge reaches exactly its pinned checkpoint on the real engines", async () => {
     for (const challenge of SCENARIO_PACK) {
+      // Let the worker's event loop turn between challenges, so Vitest's RPC replies are read (its 60 s limit applies
+      // to one synchronous stretch; the whole pack in one stretch took 27 s on hosted Windows).
+      await new Promise((resolve) => setTimeout(resolve, 0));
       const ctl = controllerFor(challenge);
       const response = startScenarioOnController(ctl, challenge, "ui-1");
       expect(response.error, challenge.scenarioId).toBeNull();

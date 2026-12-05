@@ -125,7 +125,7 @@ Last local results (Linux, Node 22, Chromium) on #86's head `7a2840b`, 18 Novemb
 - Stale `dist` folders after a pull make unit tests fail confusingly. Run `npx tsc -b` first.
 - `npm run typecheck` also checks test files (`tsconfig.tools.json`); `npx tsc -b` does not.
 - Windows CI fails on any skipped browser test, and the acceptance script stops at the first failing step, so a later step may never have run.
-- Vitest has a fixed 60 s RPC limit: one synchronous call must not run that long (use the yielding horizon runners).
+- Vitest has a fixed 60 s RPC limit: one synchronous stretch must not run that long (use the yielding horizon runners, or await a timer between whole simulated matches). Synchronous tests in a row count as one stretch; `tests/unit/event-loop-turns.ts` turns the event loop between them and names any stretch of 20 s or more ([record](verification-pass07a/WINDOWS_RPC_TIMEOUT_2026-12-05.md)).
 - The pinned schema counts in `tests/unit/contracts.test.ts` and `tests/unit/scoring-fixtures.test.ts` change with every new contract schema.
 - A first commit never replaces an existing save (`SAVE_ALREADY_EXISTS`); a pending career match blocks "New exhibition" and career upgrades until it is finished or abandoned.
 - The Windows checkout changes line endings, so file hashes computed on Windows differ from Linux. This is not a change to a frozen file.
