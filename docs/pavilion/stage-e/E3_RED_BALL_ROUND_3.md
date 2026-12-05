@@ -228,3 +228,18 @@ The k = 0 reference (V3's first 500 matches) misses 28 on train and 37 on valida
 4. **f6 (`calibrated-red-ball-02`) release** remains the open E2 decision; this round does not change f6 or read the holdout.
 
 ## 6. Checks
+
+Run on `3f3db2a` (the last commit with code or data; the next commit adds only this section). Branch based on `main` at `a381ff9`, Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research unit tests | `npx vitest run --maxWorkers=2 tests/unit/stage-e-*.test.ts tests/unit/stage-d-*.test.ts` | PASS (10 files, 58 tests, exit 0), including the V3 rules, its grid, objective and choice rule, the V2 step identity, and E1's whole-match harness identity test |
+| Vectors | `npm run vectors:check` | PASS (24 random-address and 8 state-hash vectors) |
+| Scope | `git diff --name-only origin/main...HEAD` | PASS: only `docs/pavilion/stage-e/` (this page, `e3-analysis.json`, `tune-e3/`), `scripts/stage-e/` and `tests/unit/stage-e-red-ball-captain-v3.test.ts` |
+| Holdout | every real-data reader (`e1-analyse.ts`, `e3-tune.ts`, `e3-analyse.ts`) refuses the holdout; `e3-tune.ts` also refuses validation | PASS: the holdout was not read; validation was first read after the choice was pushed (`6d01079`) |
+| Reproduction of E2's references | 20 matches of repeat 0, V1 and V2, compared with E2's records | PASS: byte-for-byte identical |
+
+NOT RUN: the browser suites and `verify:09:core` (no game file changed); hosted CI runs `pr-gate` on the pull request.
