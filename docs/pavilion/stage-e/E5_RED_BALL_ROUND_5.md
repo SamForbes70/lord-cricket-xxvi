@@ -199,3 +199,21 @@ Run outs (+24%), stumpings (-96%), the team spread and late-innings wickets are 
    - (b) Keep f6 as the research candidate and stop: f7 is not better on validation (22 against 24 within ±5% with V4), because the real validation split's first innings are shorter than train's.
    - (c) A further model step on draws (late-innings wickets, `overs81on.wicketsPer10Overs` -10.8%), before or with (a).
 2. **No release decision follows from this round.** Neither f6 nor f7 is released; the holdout has not been read.
+
+## 6. Checks
+
+Run on the working tree of `7ab020c` (the last commit with code or data; its code is that of `5c7fe86`, and the next commit adds only this section). Branch based on `main` at `fe1690e`, Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research unit tests | `npx vitest run --maxWorkers=2 tests/unit/stage-e-*.test.ts tests/unit/stage-d-*.test.ts` | PASS (12 files, 72 tests, exit 0), including the fresh-seed lists, g0 = f6 in every innings and delivery for delivery, the innings terms, J5, the step and choice rules, and the harness identity test |
+| Vectors | `npm run vectors:check` | PASS (24 random-address and 8 state-hash vectors) |
+| Scope | `git diff --name-only origin/main...HEAD` | PASS: only `docs/pavilion/stage-e/` (this page, `e5-analysis.json`, `fit-e5/`), `scripts/stage-e/` (`e1-red-game.ts` gains the innings-keyed lookup; `e5-*` new) and `tests/unit/stage-e-red-ball-round5.test.ts` |
+| Order | registration `cf36292` before any E5 candidate ran; choice `5c7fe86` before any measurement arm | PASS |
+| Holdout | every real-data reader refuses the holdout; `e5-fit.ts` also refuses validation | PASS: the holdout was not read; validation was first read after the choice was pushed |
+| Fresh seeds | `e5-analyse.ts` refuses a game file with any repeat outside 60 to 69; unit test on the lists | PASS |
+
+NOT RUN: the browser suites and `verify:09:core` (no game file changed); hosted CI runs `pr-gate` on the pull request.
