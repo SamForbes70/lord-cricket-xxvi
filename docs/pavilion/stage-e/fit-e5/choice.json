@@ -1,0 +1,138 @@
+{
+ "rule": "E5 Part A, A8: among every evaluated candidate (g0 included), the smallest J5 on the fitting seeds (corpus repeats 50 to 53, captain V4 at p5) against real train; ties to the earlier candidate. Train only.",
+ "chosen": "g1",
+ "inningsOfChosen": [
+  [
+   "I1",
+   {
+    "wicket": -1200,
+    "scoring": 1700
+   }
+  ],
+  [
+   "I4",
+   {
+    "wicket": 1400,
+    "scoring": -1000
+   }
+  ]
+ ],
+ "candidates": [
+  {
+   "candidate": "g0",
+   "fitJ": 104.745,
+   "innings": {
+    "I1": {
+     "wicket": 0,
+     "scoring": 0
+    },
+    "I4": {
+     "wicket": 0,
+     "scoring": 0
+    }
+   },
+   "captainJTrain": 49.346,
+   "headlineWithinTrain": 29,
+   "inningsMetrics": {
+    "inn1.wicketsPer10Overs": {
+     "real": 0.8875,
+     "game": 1.0014,
+     "gapPct": 12.8
+    },
+    "inn2.wicketsPer10Overs": {
+     "real": 0.9572,
+     "game": 0.9591,
+     "gapPct": 0.2
+    },
+    "inn3.wicketsPer10Overs": {
+     "real": 1.0415,
+     "game": 0.9966,
+     "gapPct": -4.3
+    },
+    "inn4.wicketsPer10Overs": {
+     "real": 1.1488,
+     "game": 1.0022,
+     "gapPct": -12.8
+    },
+    "inn1.runRate": {
+     "real": 3.2973,
+     "game": 3.0243,
+     "gapPct": -8.3
+    },
+    "inn2.runRate": {
+     "real": 3.2084,
+     "game": 3.1591,
+     "gapPct": -1.5
+    },
+    "inn3.runRate": {
+     "real": 3.2135,
+     "game": 3.1743,
+     "gapPct": -1.2
+    },
+    "inn4.runRate": {
+     "real": 3.045,
+     "game": 3.203,
+     "gapPct": 5.2
+    }
+   }
+  },
+  {
+   "candidate": "g1",
+   "fitJ": 26.373,
+   "innings": {
+    "I1": {
+     "wicket": -1200,
+     "scoring": 1700
+    },
+    "I4": {
+     "wicket": 1400,
+     "scoring": -1000
+    }
+   },
+   "captainJTrain": 47.596,
+   "headlineWithinTrain": 35,
+   "inningsMetrics": {
+    "inn1.wicketsPer10Overs": {
+     "real": 0.8875,
+     "game": 0.8663,
+     "gapPct": -2.4
+    },
+    "inn2.wicketsPer10Overs": {
+     "real": 0.9572,
+     "game": 0.9585,
+     "gapPct": 0.1
+    },
+    "inn3.wicketsPer10Overs": {
+     "real": 1.0415,
+     "game": 0.9925,
+     "gapPct": -4.7
+    },
+    "inn4.wicketsPer10Overs": {
+     "real": 1.1488,
+     "game": 1.1254,
+     "gapPct": -2
+    },
+    "inn1.runRate": {
+     "real": 3.2973,
+     "game": 3.3425,
+     "gapPct": 1.4
+    },
+    "inn2.runRate": {
+     "real": 3.2084,
+     "game": 3.159,
+     "gapPct": -1.5
+    },
+    "inn3.runRate": {
+     "real": 3.2135,
+     "game": 3.2529,
+     "gapPct": 1.2
+    },
+    "inn4.runRate": {
+     "real": 3.045,
+     "game": 3.0786,
+     "gapPct": 1.1
+    }
+   }
+  }
+ ]
+}

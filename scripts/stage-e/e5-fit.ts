@@ -29,10 +29,11 @@ export const E5_SMOKE_REPEAT = 96;
 export const E5_FIT_DRIVER = "captain-v4:p5" as const;
 
 /**
- * The registered choice (Part A, A8), committed before any measurement arm: null until the fit has run. Then the name
- * of the chosen candidate (g0 to g6) in docs/pavilion/stage-e/fit-e5/.
+ * The registered choice (Part A, A8), committed before any measurement arm: g1 (innings 1: wicket -1,200, scoring
+ * +1,700; innings 4: wicket +1,400, scoring -1,000), the smallest J5 on the fitting seeds against real train
+ * (docs/pavilion/stage-e/fit-e5/choice.json). `calibrated-red-ball-03` (f7) means fit-e5/g1-pack.json.
  */
-export const E5_CHOSEN_CANDIDATE: string | null = null;
+export const E5_CHOSEN_CANDIDATE: string | null = "g1";
 
 /**
  * The innings terms added to E2's 29 (A4): wickets per 10 overs and run rate of each innings 1 to 4, each scale the

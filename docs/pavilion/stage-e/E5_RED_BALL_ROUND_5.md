@@ -104,4 +104,26 @@ Any harness error stops the round until it is explained. No step reads the holdo
 
 ## Part B: results
 
-Not yet run.
+### Fit and choice (A3 to A8)
+
+`scripts/stage-e/e5-fit-run.sh`, run mechanically: 400 matches a candidate on the fresh fitting seeds (corpus repeats 50 to 53), V4 at p5 on both sides. Parameter files, packs, step and objective outputs: [`fit-e5/`](fit-e5/); the choice: [`fit-e5/choice.json`](fit-e5/choice.json). Real train only; no validation figure was computed for any candidate.
+
+| Candidate | Moved from (step factor) | Innings 1 wicket / scoring | Innings 4 wicket / scoring | J5 (train) | J_cap (train, reported only) | Headline within ±5% of train (reported only) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| g0 (= f6) | start | 0 / 0 | 0 / 0 | 104.7 | 49.3 | 29 |
+| **g1** | g0 x 1 | -1,200 / +1,700 | +1,400 / -1,000 | **26.4** | 47.6 | 35 |
+
+Gaps to real train on the fitting seeds (wickets per 10 overs, run rate):
+
+| Innings | g0 wickets | g1 wickets | g0 run rate | g1 run rate |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | +12.8% | -2.4% | -8.3% | +1.4% |
+| 2 | +0.2% | +0.1% | -1.5% | -1.5% |
+| 3 | -4.3% | -4.7% | -1.2% | +1.2% |
+| 4 | -12.8% | -2.0% | +5.2% | +1.1% |
+
+First-innings mean runs: g0 284, g1 342 (real train 348).
+
+- **Early stop (A7) after g1:** all four targets lie within ±2.5% of train, so the fit stopped after one step. No other candidate was run.
+- **Chosen: g1** (A8: the smaller J5, 26.4 against 104.7). `calibrated-red-ball-03` (f7) is g1 (components SHA-256 `7bff87804e0a4e30f981f3abc49ee5ed08f173a45b7e016bb1ae2f930bc5fc3f`), `E5_CHOSEN_CANDIDATE` in `e5-fit.ts`. Committed and pushed before any measurement arm ran and before any validation figure for E5 was computed.
+- On the fitting seeds the captain objective J_cap hardly moves (49.3 to 47.6): the innings terms fix the innings they target, but whether that moves the captain measures is for the measurement to show.
