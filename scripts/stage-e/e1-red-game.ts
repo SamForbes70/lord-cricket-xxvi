@@ -33,6 +33,10 @@
  * scripts/stage-e/e3-captain.ts).
  * E4 adds `--driver=captain-v4:<grid point>` (the research captain V4 at one registered grid point, p1 to p6;
  * scripts/stage-e/e4-captain.ts).
+ * E5 adds innings-keyed sub-phase values (scripts/stage-e/e5-candidate.ts): a phase-keyed map may also carry a key
+ * `<sub-phase>_I<n>` (for example RED_EARLY_I4, innings n = 1 to 4 in batting order); in innings n that value is used in
+ * place of the sub-phase's own. A map without such keys is read exactly as before (unit test), so every earlier pack
+ * plays the same match.
  *
  *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>] [--weather] [--team-spread=k] [--seeds=100]
  */
@@ -110,18 +114,21 @@ export function subPhaseOf(inningsLegalBalls: number): SubPhase {
   return inningsLegalBalls < 120 ? "RED_EARLY" : inningsLegalBalls < 480 ? "RED_MIDDLE" : "RED_LATE";
 }
 const PHASE_KEYED = ["catchOpportunityPhaseBp", "dismissalPhaseBp", "catchOpportunityTopAggressionPhaseBp", "runsPhaseBp"] as const;
-const cache = new WeakMap<ResearchComponents, Map<SubPhase, ResearchComponents>>();
+const cache = new WeakMap<ResearchComponents, Map<string, ResearchComponents>>();
 /**
  * The components a delivery in `sub` sees: every phase-keyed map reduced to the sub-phase's value under the engine's
- * phase key RED_BALL. A map keyed RED_BALL directly (no sub-phase keys) is used as it is.
+ * phase key RED_BALL. A map keyed RED_BALL directly (no sub-phase keys) is used as it is. E5: when `innings` (1 to 4) is
+ * given and a map has the key `<sub>_I<innings>`, that value is used instead of the sub-phase's own.
  */
-export function componentsForSubPhase(components: ResearchComponents, sub: SubPhase): ResearchComponents {
+export function componentsForSubPhase(components: ResearchComponents, sub: SubPhase, innings?: number): ResearchComponents {
   let bySub = cache.get(components);
   if (!bySub) { bySub = new Map(); cache.set(components, bySub); }
-  const hit = bySub.get(sub);
+  const cacheKey = innings === undefined ? sub : `${sub}_I${innings}`;
+  const hit = bySub.get(cacheKey);
   if (hit) return hit;
   const pick = <T>(map: Readonly<Record<string, T>> | undefined): Readonly<Record<string, T>> | undefined => {
     if (!map) return map;
+    if (innings !== undefined && map[`${sub}_I${innings}`] !== undefined) return { RED_BALL: map[`${sub}_I${innings}`]! };
     if (map[sub] !== undefined) return { RED_BALL: map[sub]! };
     return map["RED_BALL"] !== undefined ? { RED_BALL: map["RED_BALL"]! } : {};
   };
@@ -133,7 +140,7 @@ export function componentsForSubPhase(components: ResearchComponents, sub: SubPh
     delivery = next as unknown as typeof d;
   }
   const out: ResearchComponents = { ...components, delivery };
-  bySub.set(sub, out);
+  bySub.set(cacheKey, out);
   return out;
 }
 
@@ -216,7 +223,7 @@ function researchAdvance(s: Red5Session, scope: "DELIVERY" | "OVER", components:
   let steps = 0;
   while (s.core.phase === "READY" && steps < 60) {
     const legal = s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls;
-    const generated = generateResearchDelivery(withRedTeamSpread(red5Request(s), s, spread), componentsForSubPhase(components, subPhaseOf(legal)));
+    const generated = generateResearchDelivery(withRedTeamSpread(red5Request(s), s, spread), componentsForSubPhase(components, subPhaseOf(legal), s.core.activeInningsIndex + 1));
     s = applyRed5FixtureResolution(s, generated.resolution);
     steps += 1;
     if (scope === "DELIVERY" || s.core.phase !== "READY") break;
