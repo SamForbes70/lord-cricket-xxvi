@@ -38,10 +38,11 @@ export const V5_GRID: Readonly<Record<string, V3Params>> = Object.fromEntries(
 );
 
 /**
- * The registered choice (Part A, A5), committed and pushed before any measurement arm: the smallest J_cap among q1 to q8
- * on the tuning seeds against real train (docs/pavilion/stage-e/tune-e6/choice.json). null until the tuning has run.
+ * The registered choice (Part A, A5), committed and pushed before any measurement arm: q4 (A 525, L 300, κ 3.0, O 120),
+ * the smallest J_cap among q1 to q8 on the tuning seeds (corpus repeats 70 to 73, f7) against real train
+ * (docs/pavilion/stage-e/tune-e6/choice.json). `LC_E6_RESEARCH_RED5_CAPTAIN_V5` means V5 at these values.
  */
-export const V5_CHOSEN_POINT: string | null = null;
+export const V5_CHOSEN_POINT: string | null = "q4";
 
 /** A V5 grid point by id (q1 to q8). */
 export function v5GridPoint(id: string): V3Params {

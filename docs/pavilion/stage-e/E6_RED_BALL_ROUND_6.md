@@ -66,7 +66,7 @@ E3's J_cap, unchanged: J_cap = sum of ((game - real train) / scale)^2 over 13 te
 
 ### A5. The choice
 
-**Among q1 to q8, the point with the smallest J_cap** on the tuning seeds is V5 (ties: the earlier point). The choice is committed and pushed (`V5_CHOSEN_POINT` in `e6-captain.ts` and `tune-e6/choice.json`) before any measurement arm runs and before any validation figure for E6 is computed. `e6-measure-run.sh` and `e6-analyse.ts` refuse to run while `V5_CHOSEN_POINT` is null.
+**Among q1 to q8, the point with the smallest J_cap** on the tuning seeds is V5 (ties: the earlier point). The choice is committed and pushed (`V5_CHOSEN_POINT` in `e6-captain.ts` and [`tune-e6/choice.json`](tune-e6/choice.json)) before any measurement arm runs and before any validation figure for E6 is computed. `e6-measure-run.sh` and `e6-analyse.ts` refuse to run while `V5_CHOSEN_POINT` is null.
 
 ### A6. Fresh seeds, and measurement after the choice
 
@@ -106,4 +106,33 @@ Any harness error stops the round until it is explained. No step reads the holdo
 
 ## Part B: results
 
-To follow, after the tuning, the choice and the measurement.
+### Tuning and choice (A3 to A5)
+
+`scripts/stage-e/e6-tune-run.sh`, run mechanically: 400 matches a point on the fresh tuning seeds (corpus repeats 70 to 73), f7, V5 at the point on both sides. Output: [`tune-e6/choice.json`](tune-e6/choice.json). Real train only; no validation figure was computed for any point.
+
+| Point | A | L | κ | J_cap (train) | Headline within ±5% of train | Draws | Follow-on enforced | First innings declared | 600 or more | Mean target | Chase win | Innings victories | Chase draw |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| q1 | 525 | 275 | 2.5 | 49.2 | 40 | 14.5% | 57.7% | 20.5% | 5.0% | 255 | 42.9% | 18.0% | 13.2% |
+| q2 | 525 | 275 | 3.0 | 24.6 | 41 | 21.5% | 57.7% | 20.5% | 5.0% | 271 | 36.0% | 18.0% | 21.9% |
+| q3 | 525 | 300 | 2.5 | 43.1 | 38 | 13.8% | 43.3% | 20.5% | 5.0% | 265 | 40.6% | 16.3% | 12.2% |
+| **q4** | 525 | 300 | 3.0 | **18.3** | 37 | 21.0% | 43.3% | 20.5% | 5.0% | 281 | 34.1% | 16.3% | 21.1% |
+| q5 | 550 | 275 | 2.5 | 59.2 | 38 | 13.8% | 64.2% | 19.3% | 5.0% | 252 | 45.2% | 19.3% | 11.8% |
+| q6 | 550 | 275 | 3.0 | 32.1 | 39 | 22.3% | 64.2% | 19.3% | 5.0% | 268 | 36.1% | 19.3% | 22.8% |
+| q7 | 550 | 300 | 2.5 | 48.2 | 37 | 13.3% | 47.4% | 19.3% | 5.0% | 264 | 42.0% | 17.3% | 11.2% |
+| q8 | 550 | 300 | 3.0 | 21.4 | 34 | 22.0% | 47.4% | 19.3% | 5.0% | 280 | 33.8% | 17.3% | 22.1% |
+
+Real train: draws 19.6% (16.7 to 22.8), follow-on enforced 47.9% (Wilson 38.2 to 57.8), first innings declared 20.3% (16.8 to 23.9), first innings of 600 or more 2.6% (Wilson 1.5 to 4.6), mean target 303 (287 to 321), chase win 30.4% (24.7 to 35.8), innings victories 18.5% (15.0 to 22.0), chase draw 15.9%.
+
+**Chosen: q4** (A 525, L 300, κ 3.0, O 120; every other constant as V4 at p5). `LC_E6_RESEARCH_RED5_CAPTAIN_V5` means V5 at q4 (`V5_CHOSEN_POINT`). Committed and pushed before any measurement arm ran and before any validation figure for E6 was computed.
+
+- κ 3.0 beats 2.5 at every A and L: at 2.5 draws fall below the real interval (13 to 15%) but the chase win rate rises to 41 to 45% and the mean target falls to about 255 to 265.
+- L 300 beats 275 on the follow-on (43 to 47% against 58 to 64%), at a small cost in innings victories.
+- A 525 and 550 differ little (first innings declared 20.5% and 19.3%, both near real 20.3%).
+- **First innings of 600 or more did not fall as A2 estimated:** 5.0% at every point (20 of 400 a point, the same first innings at every point, since the first-innings rule does not depend on L or κ, and 525 and 550 give the same 600-plus innings), against the 3.4% estimated from E5's records at O = 120 and the real interval's 4.6%. O was fixed at registration and is not retuned here.
+- On the tuning seeds q4 has 5 of the 7 readiness measures inside the real train intervals (draws, follow-on, first innings declared, chase win, innings victories); 600-plus innings and the mean target (281) lie outside. This is information only: the registered test is judged on the measurement arm.
+
+### Deviations from Part A (so far)
+
+- **One operational restart in the tuning.** The background job running the grid reached the session's two-hour limit during the second part of q8 (q1 to q7 and q8's first part saved). The unfinished part (repeats 72 and 73, no records written) was removed and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records.
+
+Measurement results to follow.
