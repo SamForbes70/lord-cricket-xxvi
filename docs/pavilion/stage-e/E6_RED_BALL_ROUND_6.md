@@ -131,8 +131,68 @@ Real train: draws 19.6% (16.7 to 22.8), follow-on enforced 47.9% (Wilson 38.2 to
 - **First innings of 600 or more did not fall as A2 estimated:** 5.0% at every point (20 of 400 a point, the same first innings at every point, since the first-innings rule does not depend on L or κ, and 525 and 550 give the same 600-plus innings), against the 3.4% estimated from E5's records at O = 120 and the real interval's 4.6%. O was fixed at registration and is not retuned here.
 - On the tuning seeds q4 has 5 of the 7 readiness measures inside the real train intervals (draws, follow-on, first innings declared, chase win, innings victories); 600-plus innings and the mean target (281) lie outside. This is information only: the registered test is judged on the measurement arm.
 
-### Deviations from Part A (so far)
+### Deviations from Part A
 
-- **One operational restart in the tuning.** The background job running the grid reached the session's two-hour limit during the second part of q8 (q1 to q7 and q8's first part saved). The unfinished part (repeats 72 and 73, no records written) was removed and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records.
+- **None in the tuning, the choice or the arms' content.** Every point and arm ran as registered, on the registered fresh seeds, in parts of 200 matches merged in repeat order, never more than two heavy processes of this round at once. The registration (`6c4c2c1`) was pushed and draft pull request #264 opened before any candidate ran; the choice (`8586c59`) was pushed before any measurement arm ran, and the real validation file was first copied into the round's data folder and read after that push.
+- **One operational restart in the tuning.** The background job running the grid reached the session's two-hour limit during the second part of q8 (q1 to q7 and q8's first part saved). The unfinished part (repeats 72 and 73, no records written) was removed and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records. The measurement arms ran in one job with no restart.
+- **A2's estimate for 600-plus first innings was off on the tuning seeds** (5.0% at every point against an estimated 3.4%); on the measurement seeds the rate is 2.4%, near the estimate. This is not a deviation (O was fixed at registration and not changed), but it shows the sampling noise of a 400-match point on a rare event (20 of 400; Wilson 3.3 to 7.6%).
+- **V3 (optional) not run**, as registered in A6.
 
-Measurement results to follow.
+### Measurement (A6 and A7)
+
+All arms on f7, the fresh measurement seeds (repeats 80 to 89), 1,000 matches each, weather off. Summary: [`e6-analysis.json`](e6-analysis.json), produced by `scripts/stage-e/e6-analyse.ts` (real values and 95% intervals, every arm's measures, gaps, misses, rare events, readiness rows and verdicts). Gaps in brackets are against real train; bold marks a readiness measure inside the real train interval.
+
+| Measure | Real train (95%) | Real validation | **V5 (q4)** | V4 (p5) | V1 (current) |
+| --- | --- | --- | --- | --- | --- |
+| Draws, per match | 19.6% (16.7 to 22.8) | 17.1% | 23.7% (+21.1%) | 28.7% | 25.8% |
+| Follow-on enforced when available | 47.9% (Wilson 38.2 to 57.8) | 44.4% | **45.7%** (107 of 234) | 70.2% | 100% |
+| First innings declared | 20.3% (16.8 to 23.9) | 17.9% | **21.1%** | 30.7% | **20.0%** |
+| First innings of 600 or more | 2.6% (Wilson 1.5 to 4.6) | 0.9% | **2.4%** (24 of 1,000) | 5.3% | 0 |
+| Fourth-innings target, mean | 303 (287 to 321) | 278 | 282 (-7.0%) | 279 | 230 |
+| Chase win rate | 30.4% (24.7 to 35.8) | 42.0% | 36.1% (+18.7%) | **32.9%** | 43.0% |
+| Innings victories, per match | 18.5% (15.0 to 22.0) | 19.7% | 12.5% (-32.4%) | **15.0%** | **17.5%** |
+| **Readiness measures inside the real train interval** | | | **3 of 7** | 2 of 7 | 2 of 7 |
+| Chase draw rate | 15.9% (12.5 to 19.1) | 15.9% | 22.0% | 28.8% | 25.8% |
+| Third innings declared | 35.6% (31.5 to 40.5) | 29.5% | 49.0% | 37.8% | 37.9% |
+| Follow-on available / enforced, per match | 20.9% / 10.2% | 15.4% / 6.8% | 23.4% / 10.7% | 21.8% / 15.3% | 24.1% / 24.1% |
+| First-innings declaration, mean runs | 520 | 477 | 542 | 494 | 555 |
+| Successful chases of 350 or more, per match | 0.7% (Wilson 0.2 to 1.9) | 1.7% | 3.8% (2.8 to 5.2) | 2.2% | 0 |
+| Late-innings wickets per 10 overs (overs 81 on) | 1.156 (1.115 to 1.199) | 1.218 | 1.069 (-7.5%) | 1.075 | 1.070 |
+| Fourth-innings wickets per 10 overs | 1.149 (1.107 to 1.205) | 1.090 | 1.103 (-4.0%) | 1.144 | 1.127 |
+| J_cap, train / validation | | | 30.6 / 44.6 | 51.2 / 75.0 | 222.7 / 164.2 |
+| Headline metrics within ±5%, train / validation | | | **39** / 21 | 35 / 20 | 39 / 25 |
+
+**What V5 fixes against V4** (same seeds and model): the three first-innings and follow-on measures it was built for are now inside the real intervals (first innings declared 21.1% against 30.7%, 600-plus first innings 2.4% against 5.3%, follow-on enforced 45.7% against 70.2%); draws fall from 28.7% to 23.7% and chases drawn from 28.8% to 22.0%, the lowest of any red-ball captain on f7 so far but still above real; the captain objective falls from 51.2 to 30.6 on train (75.0 to 44.6 on validation); and the headline count rises from 35 to 39 of 60 against train.
+
+**What it costs:** κ 3.0 declares the third innings more often (49.0% against 37.8%; real 35.6%) and sets the chasing side more gettable targets, so the chase win rate rises to 36.1%, just above the real interval's 35.8%, and successful 350-plus chases rise to 3.8% a match. Innings victories fall to 12.5%: follow-ons are now enforced about as often as in real Tests (10.7% of matches against 10.2%), yet fewer of them end in an innings win.
+
+### Every miss of V5
+
+**The readiness measures outside the real train interval (4 of 7):**
+- **Draws: 23.7%** (real 19.6%, 16.7 to 22.8; validation 17.1%). [Inference] With the captain's first-innings, follow-on and third-innings levers now near real, the draw excess sits in the last innings of the match: chases are drawn 22.0% of the time against 15.9%, and late-innings wickets (overs 81 on) fall 7.5% slower than real on every arm (V4 -7.0%, V1 -7.4%). A captain cannot change how fast wickets fall.
+- **Mean target: 282** (real 303, 287 to 321; validation 278). Targets of 350 or more are 33.5% of chases against 43.4%; targets of 150 to 349 are too many.
+- **Chase win rate: 36.1%** (real 30.4%, 24.7 to 35.8; validation 42.0%). Just outside; the lower κ trades draws for chase wins, as E3 and E4 found.
+- **Innings victories: 12.5%** (real 18.5%, 15.0 to 22.0). [Inference] With the follow-on at its real rate, the side following on survives its second innings too often: the same slow late-innings wickets.
+
+**Every headline metric outside ±5% of train (21):** inn2.runRate -5.3%; overs1to20.wicketsPer10Overs +6.8%; overs81on.wicketsPer10Overs -7.5%; all.byes.per100Overs -5.5%; dismissal.runOut.share +19.7%; dismissal.stumped.share -98.8%; inn2.allOut.rate +12.8%; inn3.declared.rate +37.6%; result.draw.rate +21.1%; result.batFirstWin.rate -9.4%; result.inningsWin.rate -32.4%; followOn.available.rate +12.1%; chase.rate +11.0%; chase.target.mean -7.0%; chase.win.rate +18.7%; chase.draw.rate +38.1%; chase.150to249.win -6.0%; chase.250to349.win +85.9%; teams.points.trueSd -14.1%; teams.runsPerWicketScored.trueSd -52.9%; teams.runsPerWicketConceded.trueSd +29.7%.
+
+**Every headline metric outside ±5% of validation (39):** inn1.runs.mean +9.8%; inn3.runs.mean +7.4%; inn1.runs.p10 +17.5%; inn1.runs.p50 +6.3%; inn1.overs.mean +9.6%; inn2.overs.mean +5.2%; inn3.overs.mean +8.0%; inn1.wicketsPer10Overs -11.1%; inn3.wicketsPer10Overs -17.9%; overs21to80.wicketsPer10Overs -10.1%; overs81on.wicketsPer10Overs -12.2%; all.runsPerWicket +6.9%; all.sixPct -17.1%; all.extras.per100Overs -7.7%; all.wides.per100Overs +5.0%; all.noBalls.per100Overs -24.6%; all.byes.per100Overs -13.6%; dismissal.bowled.share -5.7%; dismissal.runOut.share +21.1%; dismissal.stumped.share -98.9%; inn1.declared.rate +17.6%; inn2.allOut.rate +8.4%; inn3.declared.rate +66.3%; result.draw.rate +38.6%; result.batFirstWin.rate +22.3%; result.batSecondWin.rate -31.1%; result.inningsWin.rate -36.4%; match.overs.mean +9.0%; lead.inn1.absMean +14.6%; followOn.available.rate +52.1%; chase.rate +8.8%; chase.win.rate -14.2%; chase.draw.rate +38.3%; chase.under150.win -5.3%; chase.150to249.win -29.5%; chase.250to349.win -24.5%; teams.points.trueSd +42.3%; teams.runsPerWicketScored.trueSd -51.6%; teams.runsPerWicketConceded.trueSd +150.0%.
+
+**References, every headline miss against train:** V4 (25): inn1.runs.sd -5.3%; inn1.runs.p90 -9.2%; inn2.runRate -5.7%; overs1to20.wicketsPer10Overs +8.1%; overs81on.wicketsPer10Overs -7.0%; all.byes.per100Overs -5.7%; dismissal.runOut.share +18.6%; dismissal.stumped.share -98.8%; inn1.allOut.rate -13.1%; inn1.declared.rate +51.5%; inn2.allOut.rate +12.8%; inn3.declared.rate +6.2%; result.draw.rate +46.7%; result.batFirstWin.rate -12.1%; result.batSecondWin.rate -10.2%; result.inningsWin.rate -18.8%; chase.rate +7.3%; chase.target.mean -8.1%; chase.win.rate +8.2%; chase.draw.rate +81.0%; chase.150to249.win -15.0%; chase.250to349.win +44.1%; teams.points.trueSd -15.3%; teams.runsPerWicketScored.trueSd -49.0%; teams.runsPerWicketConceded.trueSd +33.7%. V1 (21): inn2.runRate -5.2%; inn3.wicketsPer10Overs -5.1%; overs1to20.wicketsPer10Overs +5.9%; overs81on.wicketsPer10Overs -7.4%; all.byes.per100Overs -6.0%; dismissal.runOut.share +19.8%; dismissal.stumped.share -99.1%; inn2.allOut.rate +12.8%; inn3.declared.rate +6.5%; result.draw.rate +31.9%; result.batFirstWin.rate -11.7%; result.inningsWin.rate -5.3%; followOn.available.rate +15.5%; chase.target.mean -24.2%; chase.win.rate +41.5%; chase.draw.rate +61.9%; chase.150to249.win -9.9%; chase.250to349.win +76.8%; teams.points.trueSd -13.0%; teams.runsPerWicketScored.trueSd -53.5%; teams.runsPerWicketConceded.trueSd +30.2%. Their validation misses (V4 40, V1 35) are listed in `e6-analysis.json`.
+
+Run outs (+19%), stumpings (-99%), the team spread and late-innings wickets are misses of every arm; no captain constant reaches them.
+
+### A8: is V5 ready for the game pull request?
+
+**No, by the registered test.** Condition 2 holds: 39 of 60 within ±5% of train, against a floor of 37 (V1 on f7 has 39 on the same seeds, less 2). Condition 1 fails: **3 of 7** readiness measures lie inside the real train interval (follow-on enforced, first innings declared, 600-plus first innings), against the 5 required. V4 and V1 meet 2 of 7 each on the same seeds. Validation headline counts (read after the choice was pushed): V5 21, V4 20, V1 25 of 60.
+
+### A9: the registered fallback is triggered
+
+V5 fails the readiness test **and its draws (23.7%) lie outside the real train interval (16.7 to 22.8)**. By A9, the next proposed round is **a model step on late-innings wickets** (overs 81 on, and the fourth innings), aimed at draws, **not another captain-only round**.
+
+## 5. Proposed owner decisions
+
+1. **Captain V5: not ready for the game pull request (registered test: 3 of 7, needs 5; band floor met).** V5 is the closest red-ball captain so far: it brings every captain-controlled first-innings and follow-on measure inside the real intervals, has the lowest draw rate and captain objective of any arm on f7, and ties V1's best band count against train (39). Its four misses (draws, mean target, chase win just outside, innings victories) all point to the last part of the match, where wickets fall too slowly.
+2. **Next step, as registered (A9): a model step on late-innings wickets** (proposed). A registered round that adds a term for overs 81 on, and for the fourth innings if needed, to f7 (aimed at `overs81on.wicketsPer10Overs`, -7.5% here, with draws and the chase draw rate as the measures it should move), fitted on fresh seeds with V5 at q4 fixed, then V5 re-measured on fresh seeds against the same readiness test. Not another captain-only round. That is a separate owner decision.
+3. **Alternatives for the owner:** (a) stop the red-ball calibration here and keep the current captain V1; (b) take V5 to a game pull request against the registered test, accepting four misses (that would be an owner decision, not a pass). Neither is proposed.
+4. **No release decision follows from this round.** Neither f6 nor f7 is released; the holdout has not been read.
