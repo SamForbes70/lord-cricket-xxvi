@@ -196,3 +196,21 @@ V5 fails the readiness test **and its draws (23.7%) lie outside the real train i
 2. **Next step, as registered (A9): a model step on late-innings wickets** (proposed). A registered round that adds a term for overs 81 on, and for the fourth innings if needed, to f7 (aimed at `overs81on.wicketsPer10Overs`, -7.5% here, with draws and the chase draw rate as the measures it should move), fitted on fresh seeds with V5 at q4 fixed, then V5 re-measured on fresh seeds against the same readiness test. Not another captain-only round. That is a separate owner decision.
 3. **Alternatives for the owner:** (a) stop the red-ball calibration here and keep the current captain V1; (b) take V5 to a game pull request against the registered test, accepting four misses (that would be an owner decision, not a pass). Neither is proposed.
 4. **No release decision follows from this round.** Neither f6 nor f7 is released; the holdout has not been read.
+
+## 6. Checks
+
+Run on `96af348` (the last commit with code or data; the next commit adds only this section). Branch based on `main` at `0d7fbf2`, Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research unit tests | `npx vitest run --maxWorkers=2 tests/unit/stage-e-*.test.ts tests/unit/stage-d-*.test.ts` | PASS (13 files, 80 tests, exit 0), including the fresh-seed lists, the tuning and measurement file guards, the V5 grid and rules, the choice rule, the readiness verdict, and V5 at V4's constants giving V4's command at every state of a whole match on f7 |
+| Vectors | `npm run vectors:check` | PASS (24 random-address and 8 state-hash vectors) |
+| Scope | `git diff --name-only origin/main...HEAD` | PASS: only `docs/pavilion/stage-e/` (this page, `e6-analysis.json`, `tune-e6/choice.json`), `scripts/stage-e/` (`e1-red-game.ts` gains the `captain-v5` driver and exports `researchAdvance`; `e6-*` new) and `tests/unit/stage-e-red-ball-round6.test.ts` |
+| Order | registration `6c4c2c1` (draft #264 opened) before any candidate ran; choice `8586c59` pushed before any measurement arm and before validation was read; results `96af348` | PASS |
+| Holdout | every real-data reader refuses the holdout; `e6-tune.ts` also refuses validation and any file off f7 or the tuning repeats | PASS: the holdout was not read |
+| Fresh seeds | `e6-tune.ts` refuses a game file with any repeat outside 70 to 73 and `e6-analyse.ts` one outside 80 to 89; unit test on the lists | PASS |
+
+NOT RUN: the browser suites and `verify:09:core` (no game file changed); hosted CI runs `pr-gate` on the pull request.
