@@ -37,8 +37,10 @@
  * `<sub-phase>_I<n>` (for example RED_EARLY_I4, innings n = 1 to 4 in batting order); in innings n that value is used in
  * place of the sub-phase's own. A map without such keys is read exactly as before (unit test), so every earlier pack
  * plays the same match.
+ * E6 adds `--driver=captain-v5:<grid point>` (the research captain V5 at one registered grid point, q1 to q8;
+ * scripts/stage-e/e6-captain.ts).
  *
- *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>] [--weather] [--team-spread=k] [--seeds=100]
+ *   node --import tsx scripts/stage-e/e1-red-game.ts <output.json> [repeats=1] [firstRepeat=0] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>|captain-v5:<q>] [--weather] [--team-spread=k] [--seeds=100]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, FIELD_REGISTRY, MODEL_PACK_SHA256, suggestedEleven } from "@lcxxvi/data";
@@ -52,6 +54,7 @@ import { tacticalRed5Step } from "../../apps/batch/src/tactical-match.js";
 import { RESEARCH_CAPTAIN_V2, researchCaptainV2Step, withRedTeamSpread } from "./e2-captain.js";
 import { RESEARCH_CAPTAIN_V3, researchCaptainV3Step, v3GridPoint } from "./e3-captain.js";
 import { RESEARCH_CAPTAIN_V4, researchCaptainV4Step, v4GridPoint } from "./e4-captain.js";
+import { RESEARCH_CAPTAIN_V5, researchCaptainV5Step, v5GridPoint } from "./e6-captain.js";
 import { addBall, emptyInnings, type RedMatchRecord } from "./red-ball-metrics.js";
 import { generateResearchDelivery, NO_COMPONENTS, type ResearchComponents } from "../stage-d/odi-research-generator.js";
 
@@ -71,7 +74,7 @@ const template = JSON.parse(readFileSync("tests/fixtures/world/red5-valid-setup.
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: { caseId: string; seed: string; teamIds: string[]; groundId: string }[] };
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 
-export type Driver = "captain" | "autopilot" | "captain-v2" | `captain-v3:${string}` | `captain-v4:${string}`;
+export type Driver = "captain" | "autopilot" | "captain-v2" | `captain-v3:${string}` | `captain-v4:${string}` | `captain-v5:${string}`;
 /**
  * The plan's own fields only. tacticalRed5Step builds SET_BOWLING_PLAN from the engine's stored plan, which after a
  * change within an over also carries the event's `type`, and the command schema refuses it (the defect the T20
@@ -91,12 +94,15 @@ export function driverStep(driver: Driver): (s: Red5Session) => Red5Command {
   if (driver.startsWith("captain-v3:")) return researchCaptainV3Step(v3GridPoint(driver.slice("captain-v3:".length)));
   // E4: the research captain V4 at one registered grid point (scripts/stage-e/e4-captain.ts).
   if (driver.startsWith("captain-v4:")) return researchCaptainV4Step(v4GridPoint(driver.slice("captain-v4:".length)));
+  // E6: the research captain V5 at one registered grid point (scripts/stage-e/e6-captain.ts).
+  if (driver.startsWith("captain-v5:")) return researchCaptainV5Step(v5GridPoint(driver.slice("captain-v5:".length)));
   throw new Error(`UNKNOWN_DRIVER ${String(driver)}`);
 }
 export function driverLabel(driver: Driver): string {
   if (driver === "captain-v2") return `research captain ${RESEARCH_CAPTAIN_V2} (scripts/stage-e/e2-captain.ts), both sides`;
   if (driver.startsWith("captain-v3:")) return `research captain ${RESEARCH_CAPTAIN_V3} grid point ${driver.slice(11)} (scripts/stage-e/e3-captain.ts), both sides`;
   if (driver.startsWith("captain-v4:")) return `research captain ${RESEARCH_CAPTAIN_V4} grid point ${driver.slice(11)} (scripts/stage-e/e4-captain.ts), both sides`;
+  if (driver.startsWith("captain-v5:")) return `research captain ${RESEARCH_CAPTAIN_V5} grid point ${driver.slice(11)} (scripts/stage-e/e6-captain.ts), both sides`;
   return driver === "captain" ? "red-ball tactical captain, profile BALANCED (apps/batch tacticalRed5Step), both sides" : "red5FixtureAutopilotStep, both sides";
 }
 
@@ -218,7 +224,7 @@ export function red5Request(s: Red5Session): { request: unknown; variationRating
 }
 
 /** The ADVANCE command's effect (red-ball-match.ts runAdvance), with each delivery from the research generator. */
-function researchAdvance(s: Red5Session, scope: "DELIVERY" | "OVER", components: ResearchComponents, spread = 0): Red5Session {
+export function researchAdvance(s: Red5Session, scope: "DELIVERY" | "OVER", components: ResearchComponents, spread = 0): Red5Session {
   const currentOver = Math.floor(s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls / 6);
   let steps = 0;
   while (s.core.phase === "READY" && steps < 60) {
@@ -312,7 +318,7 @@ function main() {
   const weather = argv.includes("--weather");
   const spread = Number(flag("team-spread") ?? 0);
   if (!out || !Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(first) || first < 0 || !driverStep(driver))
-    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>] [--weather] [--team-spread=k] [--seeds=100]");
+    throw new Error("usage: e1-red-game.ts <output.json> [repeats] [firstRepeat] [--model=...] [--driver=captain|autopilot|captain-v2|captain-v3:<g>|captain-v4:<p>|captain-v5:<q>] [--weather] [--team-spread=k] [--seeds=100]");
   const model = modelChoice(flag("model") ?? "synthetic-alpha-01");
   const started = Date.now();
   const records: RedMatchRecord[] = [];
