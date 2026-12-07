@@ -140,3 +140,75 @@ Wicket rates and draws on the fitting seeds (gap to real train in brackets):
 ### Deviations from Part A
 
 - **One operational restart in the fit.** The container was restarted while h1's second part (repeats 102 and 103) was running; h0 and h1's first part were saved. The unfinished part (no records written) was removed, the build was re-checked (`npx tsc -b` exit 0), h1's pack was rebuilt from its saved parameters to the same components SHA-256 (`b919779...`), and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records.
+- **One operational restart in the measurement.** The background job running the arms reached the session's two-hour limit during V1's third part (V5 on f8 and V5 on f7 complete, V1's parts for repeats 110 to 113 saved). The unfinished part for repeats 114 and 115 (no records written) was removed and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records.
+- **None in the fit, the choice or the arms' content.** Every candidate and arm ran as registered, on the registered fresh seeds, in parts of 200 matches merged in repeat order, never more than two heavy processes of this round at once. The registration (`187482f`) was pushed and draft pull request #265 opened before any candidate ran; the smoke run of h0 (3 matches, repeat 98, no metric read) ran after that push. The choice (`b212f28`) was pushed before any measurement arm ran, and the real validation file was first copied into the round's data folder and read after that push.
+- **V1 on f7 (optional) not run**, as registered in A9.
+
+### Measurement (A9 and A10)
+
+All arms on the fresh measurement seeds (repeats 110 to 119), 1,000 matches each, weather off. Summary: [`e7-analysis.json`](e7-analysis.json), produced by `scripts/stage-e/e7-analyse.ts` (real values and 95% intervals, every arm's measures, gaps, misses, rare events, late wickets by innings, J8, readiness rows and verdicts). Gaps in brackets are against real train; bold marks a readiness measure inside the real train interval.
+
+**The model step (V5 on f8 against V5 on f7, same seeds and captain), wickets per 10 overs:**
+
+| Measure | Real train (95%) | Real validation | V5 on f8 | V5 on f7 | V1 on f8 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Overs 81 on, every innings | 1.156 (1.115 to 1.199) | 1.218 | **1.183 (+2.3%)** | 1.073 (-7.2%) | 1.172 |
+| Overs 81 on, innings 1 | 1.070 | 1.124 | 1.110 (+3.7%) | 0.950 (-11.2%) | 1.110 |
+| Overs 81 on, innings 2 (not touched) | 1.142 | 1.174 | 1.102 (-3.5%) | 1.124 (-1.6%) | 1.116 |
+| Overs 81 on, innings 3 | 1.231 | 1.587 | 1.405 (+14.1%) | 1.193 (-3.1%) | 1.339 |
+| Overs 81 on, innings 4 | 1.633 | 1.418 | 1.847 (+13.1%) | 1.375 (-15.8%) | 2.178 |
+| Fourth innings, every over | 1.149 (1.107 to 1.205) | 1.090 | **1.144 (-0.4%)** | 1.124 (-2.2%) | 1.157 |
+| Overs 21 to 80, every innings (not touched) | 0.918 (0.886 to 0.946) | 1.009 | 0.907 | 0.904 | 0.900 |
+
+The step does what it was registered to do for the model: late wickets move from -7.2% to +2.3% of train and fourth-innings wickets from -2.2% to -0.4%, both inside the real intervals. Innings 3's and innings 4's late overs now run fast (+14% and +13%; innings 4's late overs are about 4 overs a match, so this is the noisiest figure) and innings 1's are near real; one term serves three innings.
+
+**The seven readiness measures and the band counts (same seeds):**
+
+| Measure | Real train (95%) | Real validation | **V5 on f8** | V5 on f7 | V1 on f8 |
+| --- | --- | --- | --- | --- | --- |
+| Draws, per match | 19.6% (16.7 to 22.8) | 17.1% | **22.0%** (+12.4%) | 25.5% | 23.8% |
+| Follow-on enforced when available | 47.9% (Wilson 38.2 to 57.8) | 44.4% | **40.5%** (90 of 222) | **42.7%** | 100% |
+| First innings declared | 20.3% (16.8 to 23.9) | 17.9% | **18.8%** | **22.8%** | **17.6%** |
+| First innings of 600 or more | 2.6% (Wilson 1.5 to 4.6) | 0.9% | **2.8%** (28 of 1,000) | **3.2%** | 0 |
+| Fourth-innings target, mean | 303 (287 to 321) | 278 | 282 (-7.0%) | 283 | 230 |
+| Chase win rate | 30.4% (24.7 to 35.8) | 42.0% | **32.0%** | **32.6%** | 40.6% |
+| Innings victories, per match | 18.5% (15.0 to 22.0) | 19.7% | 12.7% (-31.3%) | 13.1% | **19.4%** |
+| **Readiness measures inside the real train interval** | | | **5 of 7** | 4 of 7 | 2 of 7 |
+| Chase draw rate | 15.9% (12.5 to 19.1) | 15.9% | 21.3% | 25.0% | 24.7% |
+| Third innings declared | 35.6% (31.5 to 40.5) | 29.5% | 46.1% | 49.3% | 36.9% |
+| Successful chases of 350 or more, per match | 0.7% (Wilson 0.2 to 1.9) | 1.7% | 2.6% (1.8 to 3.8) | 3.6% | 0 |
+| J_cap, train / validation | | | 23.8 / 42.8 | 36.9 / 61.2 | 214.6 / 157.3 |
+| J8, train | | | 46.8 | 68.5 | 242.5 |
+| Headline metrics within ±5%, train / validation | | | **39** / 25 | 35 / 21 | **42** / 26 |
+
+**What f8 changes for V5** (same seeds and captain): draws fall from 25.5% to 22.0%, now just inside the real interval (22.8%); chases drawn fall from 25.0% to 21.3% (real 15.9%); the captain objective falls from 36.9 to 23.8 on train (61.2 to 42.8 on validation), J8 from 68.5 to 46.8, and the headline count rises from 35 to 39 of 60 against train. The other readiness measures barely move: the mean target (282) and innings victories (12.7%) stay outside, as on f7. [Inference] The late terms shorten the match's last innings but do not lengthen targets or turn more follow-ons into innings wins; those depend on how much the third innings sets (third innings declared 46.1% against 35.6%, κ 3.0) and on the second innings of a follow-on.
+
+### Every miss of V5 on f8
+
+**The readiness measures outside the real train interval (2 of 7):** mean target 282 (287 to 321); innings victories 12.7% (15.0 to 22.0).
+
+**Every headline metric outside ±5% of train (21):** inn3.overs.mean -5.1%; overs1to20.wicketsPer10Overs +5.9%; all.byes.per100Overs -5.5%; dismissal.runOut.share +23.4%; dismissal.stumped.share -96.8%; inn1.declared.rate -7.2%; inn2.allOut.rate +12.8%; inn3.declared.rate +29.4%; result.draw.rate +12.4%; result.inningsWin.rate -31.3%; followOn.available.rate +6.4%; chase.rate +12.6%; chase.target.mean -7.0%; chase.win.rate +5.3%; chase.draw.rate +33.9%; chase.under150.win -14.4%; chase.150to249.win -8.4%; chase.250to349.win +58.2%; teams.points.trueSd -12.7%; teams.runsPerWicketScored.trueSd -44.9%; teams.runsPerWicketConceded.trueSd +22.9%.
+
+**Every headline metric outside ±5% of validation (35):** inn1.runs.mean +8.5%; inn3.runs.mean +7.2%; inn1.runs.p10 +18.8%; inn1.overs.mean +7.5%; inn2.overs.mean +5.3%; inn3.overs.mean +7.8%; inn1.wicketsPer10Overs -8.6%; inn3.wicketsPer10Overs -15.8%; overs21to80.wicketsPer10Overs -10.2%; all.runsPerWicket +5.7%; all.sixPct -16.6%; all.extras.per100Overs -7.1%; all.wides.per100Overs +9.1%; all.noBalls.per100Overs -24.7%; all.byes.per100Overs -13.6%; dismissal.runOut.share +24.9%; dismissal.stumped.share -97.3%; inn2.allOut.rate +8.4%; inn3.declared.rate +56.4%; result.draw.rate +28.7%; result.batFirstWin.rate +30.9%; result.batSecondWin.rate -34.3%; result.inningsWin.rate -35.4%; match.overs.mean +8.3%; lead.inn1.absMean +11.9%; followOn.available.rate +44.3%; chase.rate +10.3%; chase.win.rate -23.9%; chase.draw.rate +34.0%; chase.under150.win -15.4%; chase.150to249.win -31.3%; chase.250to349.win -35.7%; teams.points.trueSd +44.5%; teams.runsPerWicketScored.trueSd -43.4%; teams.runsPerWicketConceded.trueSd +136.9%.
+
+**References, every headline miss against train:** V5 on f7 (25): inn3.runs.mean -5.1%; inn1.runs.p50 +5.6%; inn3.overs.mean -5.3%; overs1to20.wicketsPer10Overs +5.8%; overs81on.wicketsPer10Overs -7.2%; all.byes.per100Overs -5.7%; dismissal.runOut.share +26.6%; dismissal.stumped.share -97.0%; inn1.declared.rate +12.5%; inn2.allOut.rate +12.8%; inn3.declared.rate +38.3%; result.draw.rate +30.3%; result.batFirstWin.rate -9.4%; result.inningsWin.rate -29.1%; followOn.available.rate +21.2%; chase.rate +11.1%; chase.target.mean -6.7%; chase.win.rate +7.3%; chase.draw.rate +57.1%; chase.under150.win -17.7%; chase.150to249.win -7.4%; chase.250to349.win +64.3%; teams.points.trueSd -10.7%; teams.runsPerWicketScored.trueSd -30.0%; teams.runsPerWicketConceded.trueSd +30.1%. V1 on f8 (18): overs1to20.wicketsPer10Overs +5.8%; all.sixPct -5.3%; dismissal.runOut.share +21.7%; dismissal.stumped.share -96.2%; inn1.declared.rate -13.2%; inn2.allOut.rate +12.8%; result.draw.rate +21.6%; result.batFirstWin.rate -5.9%; followOn.available.rate +13.6%; chase.target.mean -24.1%; chase.win.rate +33.6%; chase.draw.rate +54.9%; chase.under150.win -13.2%; chase.150to249.win +7.4%; chase.250to349.win +50.1%; teams.points.trueSd -9.7%; teams.runsPerWicketScored.trueSd -47.6%; teams.runsPerWicketConceded.trueSd +23.6%. Their validation misses (V5 on f7 39, V1 on f8 34) are listed in `e7-analysis.json`.
+
+### A11: does V5 on f8 pass the readiness test?
+
+**No, by the registered test.**
+- **Condition 1 holds:** 5 of 7 readiness measures lie inside the real train interval (draws, follow-on enforced, first innings declared, first innings of 600 or more, chase win rate), the first red-ball arm in any round to reach 5.
+- **Condition 2 fails:** 39 of 60 headline metrics within ±5% of train, against a floor of **40** (max(31, V1 on f8's 42 less 2)). The step raised V1's count as well as V5's (V1 on f8 has 42; V1 on f7 had 39 on E6's seeds), which lifted the floor.
+
+V5 on f7 on the same seeds meets 4 of 7 with 35 of 60 (not ready against the same floor); V1 on f8 meets 2 of 7.
+
+**Reported guardrail (validation, read after the choice was pushed; not part of the test):** headline metrics within ±5% of validation: V5 on f8 **25** of 60, against V5 on f7 21 (+4) and V1 on f8 26 (-1).
+
+### A12: the registered stopping rule applies
+
+V5 on f8 fails the readiness test, so by A12 **red-ball calibration stops:** no further red-ball model or captain rounds are proposed, the game keeps its current red-ball setup (synthetic-alpha-01 with captain V1), f6, f7 and f8 remain unreleased research models, and the project moves to plan step 5 (multi-tier world and international calendar).
+
+## 5. For the owner
+
+1. **f8 and V5: not ready, by the registered test.** V5 on f8 meets condition 1 (5 of 7, a first) and misses condition 2 by one metric (39 against a floor of 40). The step does what it was built for: late wickets and fourth-innings wickets inside the real intervals, draws inside (22.0%), chases drawn down from 25.0% to 21.3%. The mean target and innings victories stay outside.
+2. **The registered stopping rule applies** (A12): red-ball calibration stops here, the game keeps synthetic-alpha-01 with captain V1, and the project moves to plan step 5. This round proposes no further red-ball step. Taking f8 and V5 to a game pull request despite the failed test would be the owner's decision against the registered rule, not a pass.
+3. **No release decision follows from this round.** f6, f7 and f8 are unreleased research models; the holdout has not been read.
