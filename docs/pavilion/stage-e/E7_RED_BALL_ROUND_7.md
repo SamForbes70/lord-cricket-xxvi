@@ -212,3 +212,21 @@ V5 on f8 fails the readiness test, so by A12 **red-ball calibration stops:** no 
 1. **f8 and V5: not ready, by the registered test.** V5 on f8 meets condition 1 (5 of 7, a first) and misses condition 2 by one metric (39 against a floor of 40). The step does what it was built for: late wickets and fourth-innings wickets inside the real intervals, draws inside (22.0%), chases drawn down from 25.0% to 21.3%. The mean target and innings victories stay outside.
 2. **The registered stopping rule applies** (A12): red-ball calibration stops here, the game keeps synthetic-alpha-01 with captain V1, and the project moves to plan step 5. This round proposes no further red-ball step. Taking f8 and V5 to a game pull request despite the failed test would be the owner's decision against the registered rule, not a pass.
 3. **No release decision follows from this round.** f6, f7 and f8 are unreleased research models; the holdout has not been read.
+
+## 6. Checks
+
+Run on `060e546` (the last commit with code or data; the next commit adds only this section). Branch based on `main` at `9d3e0c3`, Linux container, Node 22.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Build | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | PASS (exit 0) |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | PASS (exit 0) |
+| Lint | `npm run lint` | PASS (exit 0) |
+| Research unit tests | `npx vitest run --maxWorkers=2 tests/unit/stage-e-*.test.ts tests/unit/stage-d-*.test.ts` | PASS (14 files, 90 tests, exit 0), including the fresh-seed lists, the fitting and measurement file guards, the train-only argument guard, h0 = f7 (same components SHA-256, and delivery for delivery through a whole match under V5 at q4), the placement of the late terms, J8, the step, stop and choice rules, and the late wicket rate by innings |
+| Vectors | `npm run vectors:check` | PASS (24 random-address and 8 state-hash vectors) |
+| Scope | `git diff --name-only origin/main...HEAD` | PASS: only `docs/pavilion/stage-e/` (this page, `e7-analysis.json`, `fit-e7/`), `scripts/stage-e/` (`e7-*` new; the harness is unchanged) and `tests/unit/stage-e-red-ball-round7.test.ts` |
+| Order | registration `187482f` (draft #265 opened) before any candidate ran; choice `b212f28` pushed before any measurement arm and before validation was read; results `060e546` | PASS |
+| Holdout | every real-data reader refuses the holdout; `e7-fit.ts` also refuses validation and any file off f8 or the fitting repeats | PASS: the holdout was not read |
+| Fresh seeds | `e7-fit.ts` refuses a game file with any repeat outside 100 to 103 and `e7-analyse.ts` one outside 110 to 119, both refusing any earlier round's repeat; unit test on the lists | PASS |
+
+NOT RUN: the browser suites and `verify:09:core` (no game file changed); hosted CI runs `pr-gate` on the pull request.
