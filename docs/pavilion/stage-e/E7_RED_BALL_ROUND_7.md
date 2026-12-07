@@ -109,4 +109,34 @@ Any harness error stops the round until it is explained. No step reads the holdo
 
 ## Part B: results
 
-Not yet run.
+### Fit and choice (A3 to A8)
+
+`scripts/stage-e/e7-fit-run.sh`, run mechanically: 400 matches a candidate on the fresh fitting seeds (corpus repeats 100 to 103), V5 at q4 on both sides. Parameter files, packs, step and objective outputs: `fit-e7/`; the choice: [`fit-e7/choice.json`](fit-e7/choice.json). Real train only; no validation figure was computed for any candidate.
+
+| Candidate | Moved from (step factor) | L (innings 1, 3, 4, overs 81 on) | L4 (innings 4, overs 81 on) | J8 (train) | J_cap (train, reported only) | Headline within ±5% of train (reported only) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| h0 (= f7) | start | 0 | 0 | 52.4 | 22.3 | 34 |
+| h1 | h0 x 1 | +2,000 | +2,300 | 41.2 | 16.6 | 37 |
+| **h2** | h1 x 1 | **+1,100** | **+1,400** | **33.1** | 16.8 | 37 |
+
+Wicket rates and draws on the fitting seeds (gap to real train in brackets):
+
+| Measure | Real train | h0 | h1 | h2 |
+| --- | ---: | ---: | ---: | ---: |
+| Overs 81 on, every innings (L's target) | 1.156 | 1.045 (-9.6%) | 1.258 (+8.8%) | **1.161 (+0.4%)** |
+| Overs 81 on, innings 1 | 1.070 | 0.900 (-15.9%) | 1.177 (+10.0%) | 1.031 (-3.6%) |
+| Overs 81 on, innings 2 (not touched) | 1.142 | 1.105 (-3.2%) | 1.124 (-1.6%) | 1.136 (-0.6%) |
+| Overs 81 on, innings 3 | 1.231 | 1.273 (+3.4%) | 1.654 (+34.3%) | 1.468 (+19.2%) |
+| Overs 81 on, innings 4 (E4's target) | 1.633 | 1.157 (-29.1%) | 2.087 (+27.8%) | **1.629 (-0.3%)** |
+| Fourth innings, every over | 1.149 | 1.097 (-4.5%) | 1.142 (-0.6%) | 1.120 (-2.5%) |
+| Draws, per match | 19.6% | 20.8% | 14.5% | 15.8% |
+| Chase draw rate | 15.9% | 19.9% | 15.0% | 15.9% |
+
+- The default slopes under-stated the response: h1 overshot both targets. The secant step from h1 brought both back.
+- **Early stop (A7) after h2:** the pooled late rate lies within ±2.5% of train (+0.4%) and the fourth innings' late rate within ±5% (-0.3%). No other candidate was run.
+- **Chosen: h2** (A8: the smallest J8, 33.1, against 41.2 and 52.4). `calibrated-red-ball-04` (f8) is h2 ([`fit-e7/h2-pack.json`](fit-e7/h2-pack.json), components SHA-256 `7e36f7a50719976681f8e272f571522ad9d778c87d27eed0a334ebbdbb8f3305`), `E7_CHOSEN_CANDIDATE` in `e7-fit.ts`. Committed and pushed before any measurement arm ran and before any validation figure for E7 was computed.
+- Information only (the test is judged on the measurement arm): on the fitting seeds h2 brings the chase draw rate (15.9%, real 15.9%) and the fourth innings' late overs to real, but draws (15.8%) fall below the real interval (16.7 to 22.8) and the third innings' late overs run 19% fast (one term serves innings 1, 3 and 4; innings 1 is still 3.6% slow). h0's draws on these seeds (20.8%) were inside the real interval, against 23.7% for V5 on f7 on E6's measurement seeds: a 400-match fitting run has a draw standard error of about 2 points.
+
+### Deviations from Part A
+
+- **One operational restart in the fit.** The container was restarted while h1's second part (repeats 102 and 103) was running; h0 and h1's first part were saved. The unfinished part (no records written) was removed, the build was re-checked (`npx tsc -b` exit 0), h1's pack was rebuilt from its saved parameters to the same components SHA-256 (`b919779...`), and the script was run again; it resumed from the saved parts. The harness is deterministic, so the replay gives the same records.

@@ -36,10 +36,12 @@ export const E7_DRIVER = `captain-v5:${E7_CAPTAIN_POINT}` as const;
 if (V5_CHOSEN_POINT !== E7_CAPTAIN_POINT) throw new Error("E7_CAPTAIN_MUST_BE_V5_AT_Q4");
 
 /**
- * The registered choice (Part A, A8), committed and pushed before any measurement arm: null until the fit has run.
- * `calibrated-red-ball-04` (f8) will mean fit-e7/<chosen>-pack.json.
+ * The registered choice (Part A, A8), committed and pushed before any measurement arm: h2 (late wicket L +1,100 in
+ * overs 81 on of innings 1, 3 and 4; fourth-innings late term L4 +1,400), the smallest J8 on the fitting seeds against
+ * real train (docs/pavilion/stage-e/fit-e7/choice.json). `calibrated-red-ball-04` (f8) means fit-e7/h2-pack.json
+ * (components SHA-256 7e36f7a50719976681f8e272f571522ad9d778c87d27eed0a334ebbdbb8f3305).
  */
-export const E7_CHOSEN_CANDIDATE: string | null = null;
+export const E7_CHOSEN_CANDIDATE: string | null = "h2";
 
 /** Every repeat of a game file must lie in `allowed` and none may be an earlier round's. `reps` is [first, last]. */
 export function assertE7Repeats(reps: readonly number[] | undefined, allowed: readonly number[], kind: string, path: string): void {

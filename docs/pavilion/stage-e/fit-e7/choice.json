@@ -1,0 +1,166 @@
+{
+ "rule": "E7 Part A, A8: among every evaluated candidate (h0 included), the smallest J8 (J5's 37 terms plus J_cap's 13) on the fitting seeds (corpus repeats 100 to 103, captain V5 at q4) against real train; ties to the earlier candidate. Train only.",
+ "chosen": "h2",
+ "lateOfChosen": {
+  "wicket": 1100,
+  "wicketI4": 1400
+ },
+ "candidates": [
+  {
+   "candidate": "h0",
+   "fitJ": 52.446,
+   "late": {
+    "wicket": 0,
+    "wicketI4": 0
+   },
+   "captainJTrain": 22.284,
+   "headlineWithinTrain": 34,
+   "targets": {
+    "overs81on.wicketsPer10Overs": {
+     "real": 1.1559,
+     "game": 1.0454,
+     "gapPct": -9.6
+    },
+    "inn1.overs81on.wicketsPer10Overs": {
+     "real": 1.0702,
+     "game": 0.8998,
+     "gapPct": -15.9
+    },
+    "inn2.overs81on.wicketsPer10Overs": {
+     "real": 1.1421,
+     "game": 1.1053,
+     "gapPct": -3.2
+    },
+    "inn3.overs81on.wicketsPer10Overs": {
+     "real": 1.2314,
+     "game": 1.2731,
+     "gapPct": 3.4
+    },
+    "inn4.overs81on.wicketsPer10Overs": {
+     "real": 1.6329,
+     "game": 1.1573,
+     "gapPct": -29.1
+    },
+    "inn4.wicketsPer10Overs": {
+     "real": 1.1488,
+     "game": 1.0974,
+     "gapPct": -4.5
+    },
+    "result.draw.rate": {
+     "real": 0.1957,
+     "game": 0.2075,
+     "gapPct": 6.1
+    },
+    "chase.draw.rate": {
+     "real": 0.1593,
+     "game": 0.1987,
+     "gapPct": 24.7
+    }
+   }
+  },
+  {
+   "candidate": "h1",
+   "fitJ": 41.191,
+   "late": {
+    "wicket": 2000,
+    "wicketI4": 2300
+   },
+   "captainJTrain": 16.593,
+   "headlineWithinTrain": 37,
+   "targets": {
+    "overs81on.wicketsPer10Overs": {
+     "real": 1.1559,
+     "game": 1.2582,
+     "gapPct": 8.8
+    },
+    "inn1.overs81on.wicketsPer10Overs": {
+     "real": 1.0702,
+     "game": 1.1773,
+     "gapPct": 10
+    },
+    "inn2.overs81on.wicketsPer10Overs": {
+     "real": 1.1421,
+     "game": 1.124,
+     "gapPct": -1.6
+    },
+    "inn3.overs81on.wicketsPer10Overs": {
+     "real": 1.2314,
+     "game": 1.6536,
+     "gapPct": 34.3
+    },
+    "inn4.overs81on.wicketsPer10Overs": {
+     "real": 1.6329,
+     "game": 2.0866,
+     "gapPct": 27.8
+    },
+    "inn4.wicketsPer10Overs": {
+     "real": 1.1488,
+     "game": 1.1421,
+     "gapPct": -0.6
+    },
+    "result.draw.rate": {
+     "real": 0.1957,
+     "game": 0.145,
+     "gapPct": -25.9
+    },
+    "chase.draw.rate": {
+     "real": 0.1593,
+     "game": 0.1502,
+     "gapPct": -5.7
+    }
+   }
+  },
+  {
+   "candidate": "h2",
+   "fitJ": 33.129,
+   "late": {
+    "wicket": 1100,
+    "wicketI4": 1400
+   },
+   "captainJTrain": 16.764,
+   "headlineWithinTrain": 37,
+   "targets": {
+    "overs81on.wicketsPer10Overs": {
+     "real": 1.1559,
+     "game": 1.161,
+     "gapPct": 0.4
+    },
+    "inn1.overs81on.wicketsPer10Overs": {
+     "real": 1.0702,
+     "game": 1.0313,
+     "gapPct": -3.6
+    },
+    "inn2.overs81on.wicketsPer10Overs": {
+     "real": 1.1421,
+     "game": 1.1358,
+     "gapPct": -0.6
+    },
+    "inn3.overs81on.wicketsPer10Overs": {
+     "real": 1.2314,
+     "game": 1.4679,
+     "gapPct": 19.2
+    },
+    "inn4.overs81on.wicketsPer10Overs": {
+     "real": 1.6329,
+     "game": 1.6285,
+     "gapPct": -0.3
+    },
+    "inn4.wicketsPer10Overs": {
+     "real": 1.1488,
+     "game": 1.1204,
+     "gapPct": -2.5
+    },
+    "result.draw.rate": {
+     "real": 0.1957,
+     "game": 0.1575,
+     "gapPct": -19.5
+    },
+    "chase.draw.rate": {
+     "real": 0.1593,
+     "game": 0.1586,
+     "gapPct": -0.4
+    }
+   }
+  }
+ ]
+}
