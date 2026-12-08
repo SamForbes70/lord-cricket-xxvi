@@ -53,11 +53,37 @@ Each accepted choice, written out:
 5. **The user may manage any of the 24 clubs**, listed by tier.
 6. **Starting world:** today's eight clubs and their 160 players, unchanged, start as tier 1; 16 new fictional clubs start in tiers 2 and 3, generated with a gentle strength gradient.
 7. **Archives:** full ball-by-ball archives are kept only for the user's tier and for the internationals of nations that called up one of the user's players; every other match keeps its scorecard and match digest.
-8. **Money differs by tier, inside step 5.** This is not what the session recommended ("not in step 5"). The design adds a section on tier-based money (section 13). Its figures and sub-choices (tier budgets, a relegation cushion, wage limits by tier, contracts on relegation, income) are open questions M1 to M5 in section 13.8 of the design and come back to the owner before the design pull request merges.
+8. **Money differs by tier, inside step 5.** This is not what the session recommended ("not in step 5"). The design adds a section on tier-based money (section 13). Its figures and sub-choices (tier budgets, a relegation cushion, wage limits by tier, contracts on relegation, income) are open questions M1 to M5 in section 13.8 of the design and come back to the owner before the design pull request merges. They were answered later the same day ("Second answer, 8 December", below).
 9. **No user say over call-ups, for now**, consistent with decision 4.
 10. **A 150,000 ms simulation-time budget for a 192-match season**, measured as the existing 56-match league budget is. The session had recommended 180,000 ms; the reviewing session had suggested 120,000 ms.
 
+## Second answer, 8 December
+
+Recorded by the reviewing AI session. The owner's words, answering the five open questions on tier money (M1 to M5, design section 13.8 as it stood at `62f8ad5` on pull request #266), were: "Do as recommended. However there should be a bonus one off payment of $3000 dollars to any team that wins the comp. There also should be an 'assisting fee' of $1500 off fee to any team that is promoted or relegated."
+
+The session then asked four clarifying questions. Each question and the owner's answer:
+
+| Question | Owner's answer |
+| --- | --- |
+| Units: are the figures literal dollars, or in the economy's thousands? | "3,000k and 1,500k" |
+| How is the money paid: one season of extra wage budget, or a club bank balance? | "Build a cash balance" (a club balance that carries over between seasons) |
+| Who wins: the tier 1 champion only, or every tier winner? | "Every tier winner" (three title bonuses a season) |
+| A relegated club already has a cushion: is the fee instead of it or in addition? | "Add to the cushion" (relegated clubs get the cushion and the assisting fee; promoted clubs get the assisting fee only) |
+
+Each accepted choice, written out:
+
+11. **M1, tier wage budgets:** tier 1 2,500k, tier 2 2,100k, tier 3 1,750k.
+12. **M2, relegation cushion:** for one season a relegated club's budget is its new tier's figure plus half the gap between the two tiers' figures (2,300k from tier 1, 1,925k from tier 2).
+13. **M3, player wages:** one player market for every tier, 35k to 450k, as today.
+14. **M4, contracts on relegation:** honoured in full; a club's budget is held at the wages it owes until contracts end; no wage cuts or release clauses.
+15. **M5, income:** no gate, broadcast or other income. This is partly superseded by the same answer: the owner wants a cash system, carrying only the two payments below.
+16. **Title bonus:** each tier winner receives a one-off 3,000k at the season rollover, every season.
+17. **Assisting fee:** each promoted and each relegated club receives a one-off 1,500k at the season rollover. A tier 2 or tier 3 winner, being promoted too, receives both (4,500k).
+18. **Club cash balance:** both payments go into a new per-club cash balance that carries over between seasons. It exists only in the multi-tier world.
+
+Not decided: how cash can be spent and how far it is limited. The design (section 13.9.6) puts six questions, N1 to N6, to the owner, each with a recommendation; they come back to the owner before the design pull request merges.
+
 ## Still with the owner
 
-- The open questions on tier money ([design](../design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md), section 13.8), and approval of the design itself ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed).
+- The open questions on cash, N1 to N6 ([design](../design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md), section 13.9.6), and approval of the design itself ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
