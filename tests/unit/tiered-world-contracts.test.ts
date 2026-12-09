@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import type { z } from "zod";
-import * as c from "@lcxxvi/contracts";
+import * as base from "@lcxxvi/contracts";
+import * as tiered from "@lcxxvi/contracts/tiered";
 import * as s from "../helpers/tiered-samples.js";
 
 const ajv = new Ajv2020.default({ strict: true, allErrors: true });
@@ -34,6 +35,7 @@ const drop = (key: string) => (record: Any) => s.omit(record, key);
 const extra = (record: Any) => ({ ...record, unexpected: true });
 const repeat = <T>(value: T, n: number) => Array.from({ length: n }, () => value);
 
+const c = { ...base, ...tiered };
 const TEAM_IDS = Array.from({ length: 24 }, (_, i) => `team-${String(i + 1).padStart(2, "0")}`);
 
 const cases: Array<[keyof typeof c & string, unknown, Breaker[]]> = [
@@ -99,6 +101,9 @@ const cases: Array<[keyof typeof c & string, unknown, Breaker[]]> = [
 ];
 
 describe("tiered world contracts (plan step 5, stage 2)", () => {
+  it("keeps the tiered schemas off the package entry the web app imports", () => {
+    for (const [name] of cases) expect(name in base, name).toBe(false);
+  });
   it("covers every new schema exactly once, each with a generated JSON Schema", () => {
     const names = cases.map(([name]) => name);
     expect(new Set(names).size).toBe(names.length);

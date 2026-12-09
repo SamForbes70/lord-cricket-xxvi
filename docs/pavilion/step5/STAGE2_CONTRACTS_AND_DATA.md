@@ -14,8 +14,10 @@ This stage adds contracts, data and checks only. **No game path reads or writes 
 | Data | `TIERED_WORLD_PINS` (appended to `world-pins.ts`; `FROZEN_WORLD_PINS` unchanged), `validateTieredWorld`, `T20_TIERED_LEAGUE_COMPETITION`, `TIERED_SQUAD_ECONOMY_MODEL_V1` with `tierWageBudgetK`, `relegationCushionBudgetK` and `cashTopUpLimitK` |
 | Simulation | `verifyTieredWorldBytes` (`packages/simulation/src/tiered-world-bytes.ts`), unused by any game path |
 | Gradient | `scripts/step5/tier-gradient-round-robin.ts`; the summary `docs/pavilion/step5/tier-gradient-round-robin.json` |
-| Tests | `tests/unit/tiered-world-contracts.test.ts`, `tiered-world-pack.test.ts`, `tiered-world-names.test.ts`, `tests/helpers/tiered-samples.ts`; pinned counts in `contracts.test.ts` (472 to 531) and `scoring-fixtures.test.ts` (468 to 527), as design risk 11 says |
+| Tests | `tests/unit/tiered-world-contracts.test.ts`, `tiered-world-pack.test.ts`, `tiered-world-names.test.ts`, `tests/helpers/tiered-samples.ts`; the pinned file count in `contracts.test.ts` (472 to 531), as design risk 11 says; `scoring-fixtures.test.ts` keeps 468 on the package entry and adds a check of 59 on the tiered entry |
 | npm scripts (new only) | `world:check:tiers`, `world:gradient:tiers` |
+
+**Separate entries, off the web bundle.** The new contracts, data and simulation code sit on their own package entries, `@lcxxvi/contracts/tiered`, `@lcxxvi/data/tiered` and `@lcxxvi/simulation/tiered` (as `@lcxxvi/contracts/m7j` does), and none of the three package `index.ts` files changes. The first push re-exported them from the package entries: the hosted bundle-budget check then failed (the shared first-load chunk was renamed from `reviews` to `tiered-world-state` and grew by about 16 KB raw, 4.7 KB gzip). Moving them to the subpaths brings the chunk back to its baseline name and size; the budgets were not raised. `scripts/generate-schemas.ts` reads the tiered entry too, so the generated files are unchanged, and `scripts/check-boundaries.mjs` allows data and simulation to import `@lcxxvi/contracts/tiered`, and simulation `@lcxxvi/data/tiered`.
 
 ### Schema versions added
 
@@ -44,9 +46,10 @@ The audit (`npm run world:check:tiers`) passes: hashes, provenance, carried cont
 
 Tier 1 beats tier 3 in 64 of 100, inside the 60 to 70 target. Offsets tried on trial packs (never committed), tier 1 v tier 3 per 100 decided: (3, 6) 84.1; (2, 4) 74.2; (1, 2) 62.2 with tier 2 v tier 3 inverted (44.1); (1, 3) 64.1, chosen. Caveat: at 128 matches the interval is about 8 points either side, and tier 2 against tier 3 is close to even.
 
-## Byte-identity evidence (revision `57f6692`)
+## Byte-identity evidence
 
-* `git diff --name-status origin/main HEAD`: 79 added files and 7 modified: `package.json` (two new scripts), the three package `index.ts` files (new exports appended), `world-pins.ts` (appended only; no line removed), and the two tests with pinned counts.
+* `git diff --name-status origin/main HEAD`: added files, plus modified `package.json` (two new scripts), the three package `package.json` files (a `./tiered` export each), `world-pins.ts` (appended only; no line removed), `scripts/generate-schemas.ts` and `scripts/check-boundaries.mjs` (the tiered entries), and the two tests with pinned counts. The three package `index.ts` files are unchanged.
+* `npm run build` then `node scripts/bundle-budgets.mjs`: PASS, 71 metrics within budget, first-load chunk `reviews` as on the baseline.
 * All 472 existing schema files match their `origin/main` SHA-256 (`sha256sum -c`, exit 0); `npm run schemas:check` verifies 531.
 * `fictional-eight-01.json`, its manifest, `world-generation-vectors.json` and `scripts/generate-fictional-world.py` match their `origin/main` SHA-256.
 * `npm run season:fixtures` and `npm run career:fixtures` both exit 0 and leave `git status` clean.

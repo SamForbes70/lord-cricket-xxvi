@@ -5,6 +5,7 @@ import { z } from "zod";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
+import * as tieredContracts from "@lcxxvi/contracts/tiered";
 import {
   validateDeliveryResolution,
   ResolutionValidationError,
@@ -195,11 +196,15 @@ it("accounts for all exported schema definitions", () => {
   // (LC_T20_SUPER_OVER_RECORD_V3).
   // ADR 049: the LC_DIRECTIVE_JOURNAL_V2 schemas (journal, entry, sheet entry, applied entry, sheet, source, kind), the
   // two new order enums and AnyDirectiveJournalSchema.
-  // Plan step 5, stage 2 (ADR 050, no game path): 59 more for the tiered world, nations, internationals, tiered economy
-  // and cash, and tiered world state V8 with its portable V9 manifest.
-  expect(names).toHaveLength(527);
-  expect(names).toContain("TieredWorldManifestSchema");
-  expect(names).toContain("PersistentWorldStateV8Schema");
+  expect(names).toHaveLength(468);
+  // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
+  // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
+  // They are kept off the package entry so the web app's first-load bundle does not carry them.
+  const tieredNames = Object.entries(tieredContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(tieredNames).toHaveLength(59);
+  expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");

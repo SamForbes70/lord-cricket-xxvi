@@ -1,4 +1,4 @@
-import { T20TieredLeagueCompetitionManifestSchema } from "@lcxxvi/contracts";
+import { T20TieredLeagueCompetitionManifestSchema } from "@lcxxvi/contracts/tiered";
 import { TIERED_WORLD_PINS } from "./world-pins.js";
 
 const ids = (label: string, from: number, to: number) =>

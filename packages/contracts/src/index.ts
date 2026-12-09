@@ -53,6 +53,3 @@ export * from "./super-over.js";
 export * from "./custom-competition.js";
 export * from "./rain-match.js";
 export * from "./reviews.js";
-export * from "./tiered-world.js";
-export * from "./tiered-economy.js";
-export * from "./tiered-world-state.js";

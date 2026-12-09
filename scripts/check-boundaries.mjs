@@ -46,6 +46,9 @@ for (const name of names) {
             ) &&
             !(name !== "contracts" && mod === "@lcxxvi/contracts") &&
             !(name === "domain" && mod === "@lcxxvi/contracts/m7j") &&
+            // Plan step 5, stage 2: the tiered world's contracts and data sit on their own entries, off the web bundle.
+            !(["data", "simulation"].includes(name) && mod === "@lcxxvi/contracts/tiered") &&
+            !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
             !(name === "simulation" && ["@lcxxvi/data", "@lcxxvi/domain"].includes(mod))
           )
             throw new Error(`Forbidden dependency ${file}: ${mod}`);

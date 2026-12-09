@@ -30,8 +30,3 @@ export * from "./season-execution.js";
 export * from "./scenario-pack.js";
 export * from "./tournament-pack.js";
 export * from "./resource-table.js";
-
-export { TIERED_WORLD_PINS } from "./world-pins.js";
-export * from "./tiered-world.js";
-export * from "./tiered-competition.js";
-export * from "./tiered-economy.js";

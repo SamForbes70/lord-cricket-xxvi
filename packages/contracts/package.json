@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tiered": {
+      "types": "./dist/tiered.d.ts",
+      "default": "./dist/tiered.js"
+    },
     "./m7j": {
       "types": "./dist/m7j-adjudication.d.ts",
       "default": "./dist/m7j-adjudication.js"

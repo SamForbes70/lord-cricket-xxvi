@@ -1,4 +1,4 @@
-import { TIERED_WORLD_PINS, validateTieredWorld } from "@lcxxvi/data";
+import { TIERED_WORLD_PINS, validateTieredWorld } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 function assert(ok: boolean, message: string): asserts ok {

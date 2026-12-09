@@ -1,11 +1,5 @@
-import {
-  NationPackSchema,
-  TieredWorldManifestSchema,
-  validateWorldReferences,
-  type NationPack,
-  type TieredWorldManifest,
-  type WorldPack,
-} from "@lcxxvi/contracts";
+import { validateWorldReferences, type WorldPack } from "@lcxxvi/contracts";
+import { NationPackSchema, TieredWorldManifestSchema, type NationPack, type TieredWorldManifest } from "@lcxxvi/contracts/tiered";
 import { DELIVERY_STAGE_PACK, DELIVERY_STAGE_PACK_SHA256 } from "./delivery-pack.js";
 import { MODEL_PACK_SHA256, SYNTHETIC_ALPHA_PACK } from "./probability-pack.js";
 import { RULE_MANIFESTS } from "./rules.js";

@@ -6,19 +6,18 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { FROZEN_WORLD_PINS, T20_LEAGUE_COMPETITION, validateDefaultWorld } from "@lcxxvi/data";
 import {
   cashTopUpLimitK,
-  FROZEN_WORLD_PINS,
   relegationCushionBudgetK,
-  T20_LEAGUE_COMPETITION,
   T20_TIERED_LEAGUE_COMPETITION,
   TIERED_SQUAD_ECONOMY_MODEL_V1,
   TIERED_WORLD_PINS,
   tierWageBudgetK,
-  validateDefaultWorld,
   validateTieredWorld,
-} from "@lcxxvi/data";
-import { canonicalStateBytes, sha256Hex, verifyTieredWorldBytes } from "@lcxxvi/simulation";
+} from "@lcxxvi/data/tiered";
+import { canonicalStateBytes, sha256Hex } from "@lcxxvi/simulation";
+import { verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
 
 const DIR = "packages/data/worlds/";
 const bytes = (name: string) => readFileSync(DIR + name);

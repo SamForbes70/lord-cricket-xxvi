@@ -5,10 +5,9 @@ import {
   MAX_PLAYER_ANNUAL_WAGE_K,
   MIN_CONTRACT_TERM_SEASONS,
   MIN_PLAYER_ANNUAL_WAGE_K,
-  TieredSquadEconomyModelSchema,
   YOUTH_ROOKIE_ANNUAL_WAGE_K,
-  type TieredSquadEconomyModel,
 } from "@lcxxvi/contracts";
+import { TieredSquadEconomyModelSchema, type TieredSquadEconomyModel } from "@lcxxvi/contracts/tiered";
 
 /**
  * The tiered economy model constant (plan step 5, stage 2; design sections 13.5 and 13.9.5, owner decisions of
