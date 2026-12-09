@@ -24,8 +24,14 @@ test("ADR 049: off line and death yorkers, applied, explained and exported as V1
   await expect(decision).toHaveAttribute("data-phase", "AWAITING_INNINGS", { timeout: 30_000 });
   const tossWinner = (await decision.getByRole("heading", { level: 2 }).textContent())!.replace(/ won the toss.*$/i, "");
   await decision.getByRole("button", { name: tossWinner.toLowerCase() === playerSide.toLowerCase() ? "Bowl first" : "Bat first" }).click();
-  for (let n = 0; n < 6 && (await decision.getAttribute("data-phase")) !== "READY"; n += 1) {
+  // Pick openers and the first bowler until play is ready. Read the phase only once the panel has settled: straight
+  // after a pick the panel is still busy and shows the phase before the pick, so a phase read then can be the bowler
+  // pick that is about to become READY, leaving no candidate to click (hosted Windows runs 47990736796, 48208186728).
+  for (let n = 0; n < 6; n += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    const phase = await decision.getAttribute("data-phase");
+    if (phase === "READY") break;
+    expect(phase).toMatch(/^AWAITING_(BATTER|BOWLER)$/);
     await decision.locator("button[data-candidate]:enabled").first().click();
   }
   await expect(decision).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
