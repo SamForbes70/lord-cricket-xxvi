@@ -21,6 +21,11 @@ import {
  * would leave their club, for the window, with fewer than 14 available players, no available keeper or fewer than six
  * bowling-capable players. Nations are named in nation id order. No randomness.
  *
+ * Stage 3 part B2 (owner decision 25 of 9 December 2026, layers 2 and 4): where the pass-over rule cannot name a legal
+ * eleven, a fuller search finds one if any exists (breadth first over the players left out, fewest first). Where the
+ * pass-over rule succeeds its squad is kept, byte for byte. The covers stay optional, so a squad can be short, down to
+ * 11; a nation with no legal eleven stops the season with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`.
+ *
  * The availability pack `LC_T20_AVAILABILITY_PACK_V1` is not touched: selection reads one combined list, the manual
  * entries (shape `ManualUnavailability`) and the call-up entries, by `unavailablePlayerIds`.
  */
