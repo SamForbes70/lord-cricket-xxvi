@@ -66,10 +66,11 @@ function runRollovers(seasons: number, managedTeamId: string | null = "team-17")
   let tiers = INITIAL_TIERS;
   const results = [];
   for (let s = 1; s <= seasons; s += 1) {
-    const end = syntheticEnd(orderFor(tiers, s));
+    const order = orderFor(tiers, s);
+    const end = syntheticEnd(order);
     const rolled = advanceTieredCareerAtRollover({
       lifecycle, economy, worldIdentity: identity, fromSeasonNumber: s, toSeasonNumber: s + 1, closedCalendarYear: 2026 + s, nextCalendarYear: 2027 + s,
-      rolloverDate: `${2027 + s}-03-01`, seasonTiers: tiers, end, seasonPlayerStats: syntheticStats(lifecycle), managedTeamId,
+      rolloverDate: `${2027 + s}-03-01`, seasonTiers: tiers, end, finalTables: order, seasonPlayerStats: syntheticStats(lifecycle), managedTeamId,
     });
     results.push({ end, rolled, tiersBefore: tiers });
     lifecycle = rolled.lifecycle; economy = rolled.economy; tiers = end.nextTiers;

@@ -1,7 +1,8 @@
 /**
  * Plan step 5, stage 3 part B (docs/design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md, sections 8.5 and 13): a headless
  * multi-season run of the three-tier world with the tiered economy, club cash, the player lifecycle and the nationality
- * ledger. Not a game path; nothing is persisted. Report: docs/pavilion/step5/STAGE3B_ECONOMY_AND_LIFECYCLE.md.
+ * ledger. Not a game path; nothing is persisted. Reports: docs/pavilion/step5/STAGE3B_ECONOMY_AND_LIFECYCLE.md and, with
+ * the owner's nation-depth fix and pick order of 9 December, docs/pavilion/step5/STAGE3B2_DEPTH_AND_FIVE_SEASONS.md.
  *
  *   node --import tsx scripts/step5/tiered-career-run.ts [--seasons 5] [--seed <base seed>] [--managed team-17]
  *     [--output <summary.json>] [--final-world <world.json>]
@@ -16,7 +17,7 @@ import { canonicalJson, type Player } from "@lcxxvi/contracts";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1 } from "@lcxxvi/data/tiered";
 import { createStateHasher, selectSeasonXIV2, verifyEconomyLedgerChain } from "@lcxxvi/simulation";
 import {
-  tieredCareerRunSteps, validateTieredEconomyState, validateTieredLifecycleState, verifyClubCashLedger, verifyTieredWorldBytes,
+  ledgerNationality, nationPoolCounts, tieredCareerRunSteps, validateTieredEconomyState, validateTieredLifecycleState, verifyClubCashLedger, verifyTieredWorldBytes,
   type TieredCareerSeason, type TieredTiers,
 } from "@lcxxvi/simulation/tiered";
 
@@ -39,6 +40,7 @@ const check = (ok: boolean, message: string) => { if (!ok) failures.push(message
 const TIERS = ["tier-1", "tier-2", "tier-3"] as const;
 const mean = (xs: readonly number[]) => (xs.length === 0 ? 0 : Math.round((10 * xs.reduce((a, b) => a + b, 0)) / xs.length) / 10);
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+const countBy = (xs: readonly string[]) => { const out: Record<string, number> = {}; for (const x of [...xs].sort()) out[x] = (out[x] ?? 0) + 1; return out; };
 const byTier = <T>(tiers: TieredTiers, f: (teamIds: readonly string[], tierId: string) => T) => Object.fromEntries(TIERS.map((t, i) => [t, f(tiers[i]!, t)]));
 
 /**
@@ -131,6 +133,18 @@ function seasonSummary(c: TieredCareerSeason, wallMs: number, rolloverMs: number
     })),
     callUpsByClub: c.season.callUpsByClub,
     callUps: c.season.callUps.entries.length, protectionHits: c.season.protectionHits.length,
+    callUpsByNation: countBy(c.season.callUps.entries.map((e) => e.nationId)),
+    protectionHitsByClub: countBy(c.season.protectionHits.map((h) => h.clubTeamId)),
+    protectionHitsByReason: countBy(c.season.protectionHits.map((h) => h.reason)),
+    squadSizes: c.season.squads.map((q) => ({ nationId: q.nationId, windowIndex: q.windowIndex, size: q.playerIds.length })),
+    shortSquads: c.season.squads.filter((q) => q.playerIds.length < 13).map((q) => ({ nationId: q.nationId, windowIndex: q.windowIndex, size: q.playerIds.length })),
+    fullerSearches: c.season.squads.filter((q) => q.fullerSearch).map((q) => ({ nationId: q.nationId, windowIndex: q.windowIndex, elevensTried: q.fullerSearch!.elevensTried })),
+    // Each nation's pool: club players by nation (pack, then ledger), in the season's squads and after the rollover.
+    nationPoolsDuring: nationPoolCounts(c.lifecycleDuring.activeWorld.players, nationPack, ledgerNationality(c.nationalityLedger)),
+    nationPoolsAfterRollover: nationPoolCounts(c.rollover.lifecycle.activeWorld.players, nationPack, ledgerNationality(c.nationalityLedger)),
+    createdNationalities: countBy(c.nationalityLedger.filter((e) => e.seasonNumber === c.seasonNumber + 1).map((e) => e.nationId)),
+    cashByClubAfterK: Object.fromEntries(c.rollover.economy.cash.balances.map((b) => [b.teamId, b.balanceK])),
+    squadSizesAfterRollover: Object.fromEntries(c.rollover.lifecycle.activeWorld.teams.map((t) => [t.teamId, t.squadIds.length])),
     transition: {
       aiRenewed: c.rollover.transitionSummary.aiRenewedCount, expiredToFreeAgency: c.rollover.transitionSummary.expiredToFreeAgencyIds.length,
       retiredContracts: c.rollover.transitionSummary.retiredContractClosedIds.length, youthSigned: c.rollover.transitionSummary.youthContractsSignedIds.length,
@@ -186,6 +200,11 @@ const t3ThenT2 = done.slice(1).map((c, i) => ({ seasonNumber: c.seasonNumber, te
 const callUpsTotalsByClub: Record<string, number[]> = {};
 for (const s of summaries) for (const [id, n] of Object.entries(s.callUpsByClub)) (callUpsTotalsByClub[id] ??= []).push(n);
 const finalTiers = done.at(-1)?.season.end.nextTiers ?? null;
+// Each club's tier in every season played, and in the season after the last.
+const tierOf = (tiers: TieredTiers, id: string) => tiers.findIndex((t) => t.includes(id)) + 1;
+const tierHistory = Object.fromEntries(T20_TIERED_LEAGUE_COMPETITION.teamIds.map((id) => [id, [
+  ...done.map((c) => tierOf(c.season.tiers as TieredTiers, id)), ...(finalTiers ? [tierOf(finalTiers as TieredTiers, id)] : []),
+]]));
 
 if (finalWorldPath && done.length > 0 && finalTiers) {
   const last = done.at(-1)!;
@@ -197,10 +216,10 @@ if (finalWorldPath && done.length > 0 && finalTiers) {
 }
 
 const summary = {
-  reportVersion: "LC_STEP5_STAGE3B_TIERED_CAREER_RUN_V1", baseSeed, seasons, managedTeamId: managed, startDate: "2027-03-01",
+  reportVersion: "LC_STEP5_STAGE3B_TIERED_CAREER_RUN_V2", baseSeed, seasons, managedTeamId: managed, startDate: "2027-03-01",
   competitionId: T20_TIERED_LEAGUE_COMPETITION.competitionId, machine, modelSha256: MODEL_SHA256, invariantsPassed: failures.length === 0, failures,
   seasonsCompleted: done.length, stoppedBy, runSha256, titleConcentration: concentration, promotedRelegatedStraightBack: yoYo, tier3WinnerThenTier2: t3ThenT2,
-  callUpsByClubBySeason: callUpsTotalsByClub, finalTiers, seasons_: summaries,
+  callUpsByClubBySeason: callUpsTotalsByClub, finalTiers, tierHistory, seasons_: summaries,
 };
 const text = JSON.stringify(summary, null, 2) + "\n";
 if (outputPath) writeFileSync(outputPath, text);

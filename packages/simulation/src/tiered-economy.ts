@@ -89,6 +89,21 @@ const TIERED_CAREER_TEAM_LIMIT = 24;
 export const TIERED_INITIAL_FREE_AGENT_POOL_SIZE = 54;
 const INITIAL_SQUAD_CAP_PERCENT = 86;
 const RENEWAL_CEILING_PERCENT = 90;
+/**
+ * Owner decision 25, layer 1 (9 December 2026): in the 24-club world computer clubs sign free agents up to 20, the size
+ * clubs start at. The eight-team world's season close keeps its 19.
+ */
+export const TIERED_FREE_AGENT_SIGNING_TARGET = 20;
+
+/**
+ * Owner decision 26 (9 December 2026): the order clubs take their turn at the rollover's squad steps (youth contracts,
+ * free-agent signings, the squad floor), weakest first. The bottom club of tier 3 picks first and the tier 1 champion
+ * picks last, by the final tables just finished: tier 3, then tier 2, then tier 1, each from the last place up.
+ */
+export function tieredFreeAgentPickOrder(finalTables: TieredTiers): string[] {
+  assertTieredEconomy(finalTables.length === 3 && finalTables.every((t) => t.length === 8) && new Set(finalTables.flat()).size === 24, "PICK_ORDER_TABLES");
+  return [...finalTables].reverse().flatMap((table) => [...table].reverse());
+}
 
 function assertTieredEconomy(condition: unknown, code: string): asserts condition {
   if (!condition) throw new Error(`LC_TIERED_ECONOMY_${code}`);
@@ -563,6 +578,8 @@ export function advanceTieredCareerAtRollover(input: {
   rolloverDate: string;
   seasonTiers: TieredTiers;
   end: SeasonEndResult;
+  /** The final tables just finished: each tier's clubs in table order (first place first), for the pick order. */
+  finalTables: TieredTiers;
   seasonPlayerStats: readonly TieredSeasonPlayerStats[];
   managedTeamId: string | null;
 }): TieredRolloverResult {
@@ -573,6 +590,8 @@ export function advanceTieredCareerAtRollover(input: {
   for (const b of economy.clubBudgets) assertTieredEconomy(b.tierId === tierIdOfTeam(input.seasonTiers, b.teamId), `SEASON_TIER:${b.teamId}`);
   const model = economy.model;
   const market = playerMarketModel(model);
+  input.finalTables.forEach((table, i) => assertTieredEconomy([...table].sort(compareCodePoints).join() === [...input.seasonTiers[i]!].sort(compareCodePoints).join(), `FINAL_TABLE_TIER_${i + 1}`));
+  assertTieredEconomy(input.finalTables[0]![0] === input.end.championTeamId && input.finalTables.every((t, i) => t[0] === input.end.tierWinners[i]), "FINAL_TABLE_WINNERS");
 
   // Steps 1 to 3: the money.
   const money = planTieredRolloverMoney({ economy, seasonTiers: input.seasonTiers, end: input.end, toSeasonNumber: input.toSeasonNumber, rolloverDate: input.rolloverDate, managedTeamId: input.managedTeamId });
@@ -717,13 +736,16 @@ export function advanceTieredCareerAtRollover(input: {
   }
   let pool: FreeAgentRecordV2[] = [...newlyExpired, ...carried];
 
-  // Each club's squad: retained players, youth graduates that fit, free agents to 19, then the squad floor.
+  // Each club's squad: retained players, youth graduates that fit, free agents to 20, then the squad floor. Clubs take
+  // their turn weakest first (owner decision 26); the squads are then put back in team id order.
   const youthContractsSignedIds: string[] = [];
   const aiOffseasonFreeAgentSigningsIds: string[] = [];
   const minimumTopupSignedIds: string[] = [];
-  const finalTeams: WorldPack["teams"] = [];
-  const finalActivePlayers: Player[] = [];
-  for (const team of sortedTeams) {
+  const squadsFormed = new Map<string, { team: WorldPack["teams"][number]; players: Player[] }>();
+  const teamById = new Map(sortedTeams.map((t) => [t.teamId, t]));
+  const pickOrder = tieredFreeAgentPickOrder(input.finalTables);
+  assertTieredEconomy(pickOrder.length === sortedTeams.length && pickOrder.every((id) => teamById.has(id)), "PICK_ORDER_TEAMS");
+  for (const team of pickOrder.map((id) => teamById.get(id)!)) {
     const budget = budgetOf(team.teamId);
     const clubPlayers: Player[] = [];
     for (const pid of team.squadIds) {
@@ -747,7 +769,7 @@ export function advanceTieredCareerAtRollover(input: {
       }
     }
 
-    while (clubPlayers.length < 19 && pool.length > 0) {
+    while (clubPlayers.length < TIERED_FREE_AGENT_SIGNING_TARGET && pool.length > 0) {
       const needKeeper = clubPlayers.filter((p) => p.role === "KEEPER").length < 2;
       const needBowler = clubPlayers.filter(isBowlingCapable).length < 7;
       const remainingSlotsAfter = Math.max(0, MIN_ACTIVE_TEAM_SQUAD_SIZE - (clubPlayers.length + 1));
@@ -812,9 +834,10 @@ export function advanceTieredCareerAtRollover(input: {
         summary: `Registered minimum-wage domestic ${neededRole.toLowerCase()} ${rookiePlayer.name} ($${model.minAnnualWageK}k/1y) to meet squad floor` });
       minTopupSlot += 1;
     }
-    for (const p of clubPlayers) finalActivePlayers.push(p);
-    finalTeams.push({ ...structuredClone(team), squadIds: clubPlayers.map((p) => p.playerId) });
+    squadsFormed.set(team.teamId, { team: { ...structuredClone(team), squadIds: clubPlayers.map((p) => p.playerId) }, players: clubPlayers });
   }
+  const finalTeams: WorldPack["teams"] = sortedTeams.map((t) => squadsFormed.get(t.teamId)!.team);
+  const finalActivePlayers: Player[] = sortedTeams.flatMap((t) => squadsFormed.get(t.teamId)!.players);
 
   // The free-agent pool, kept within the model's bounds for 24 clubs (48 to 120).
   const poolBefore = new Set(pool.map((f) => f.playerId));
