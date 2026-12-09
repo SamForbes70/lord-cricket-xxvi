@@ -1,4 +1,4 @@
-# Owner decisions, 7 and 8 December 2026
+# Owner decisions, 7 to 9 December 2026
 
 Recorded by the reviewing AI session. The owner's words were "1. yes 2.3 3. a 4. simulated for now 5. yes 6 yes", answering six questions the session put to them about plan step 5 ("multi-tier world and international calendar") of the production directive "Path to 85%+" ([1 December record](OWNER_DECISIONS_2026-12-01.md)). Asked what "2.3" meant, the owner chose "3 tiers of 8". The session's recommendations, which these answers accept, are written out below so that the record does not depend on the conversation.
 
@@ -81,9 +81,24 @@ Each accepted choice, written out:
 17. **Assisting fee:** each promoted and each relegated club receives a one-off 1,500k at the season rollover. A tier 2 or tier 3 winner, being promoted too, receives both (4,500k).
 18. **Club cash balance:** both payments go into a new per-club cash balance that carries over between seasons. It exists only in the multi-tier world.
 
-Not decided: how cash can be spent and how far it is limited. The design (section 13.9.6) puts six questions, N1 to N6, to the owner, each with a recommendation; they come back to the owner before the design pull request merges.
+Not decided then: how cash can be spent and how far it is limited. The design (section 13.9.6) put six questions, N1 to N6, to the owner, each with a recommendation. They were answered on 9 December (below).
+
+## Third answer, 9 December
+
+Recorded by the reviewing AI session. The owner's words, answering the six open questions on cash (N1 to N6, design section 13.9.6 as it stood at `b81b313` on pull request #266), were: "N1 to N6 as recommended".
+
+Each accepted choice, written out:
+
+19. **N1, how cash is spent:** only as a top-up to the club's wage budget at each season rollover. A balance never goes below 0, and there is no borrowing.
+20. **N2, the limit:** a club may move at most 25% of its tier's wage budget figure from cash into its wage budget each season: 625k in tier 1, 525k in tier 2, 437k in tier 3 (rounded down to a whole 1k).
+21. **N3, computer clubs:** every computer club tops up by the most the limit and its balance allow, every season.
+22. **N4, the user:** a standing setting on the contracts screen, default "as much as allowed" (also a fixed amount, or none), applied at each rollover and changeable at any time for the next one.
+23. **N5, wages owed above the budget:** charged to the club's cash first, as far as the balance goes, and only then held at wages owed, so a one-season top-up cannot fund up to three seasons of wages.
+24. **N6, caps:** for now there is no cap on the title bonus, the assisting fee or a club's balance, and no reduced payment for repeat winners. The owner accepted measuring first: a repeat champion's balance grows without bound (about 2,375k a season for a repeat tier 1 champion under the 25% limit, an estimate), and stage 3 measures title concentration and cash growth by tier, after which the owner revisits.
+
+With this answer every owner question in the design is answered; none remains open for stage 2.
 
 ## Still with the owner
 
-- The open questions on cash, N1 to N6 ([design](../design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md), section 13.9.6), and approval of the design itself ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed).
+- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with stage 3's measurements.
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.

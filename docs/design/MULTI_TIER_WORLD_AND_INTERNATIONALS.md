@@ -1,8 +1,8 @@
 # Multi-tier world and international calendar (design, plan step 5)
 
-Status: **design for the owner's review, stage 1 of plan step 5 of the production directive "Path to 85%+".** Documents only: no code, schema, test or data change. Nothing here is built. The owner's decisions of 7 December 2026 ([record](../decisions/OWNER_DECISIONS_2026-12-07.md)) set the scope; [ADR 050](../decisions/ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md) (Proposed) records the architecture. By decision 6 this design comes back to the owner before any code is written. On 8 December 2026 the owner answered the ten design questions (section 12, same record), accepting nine recommendations and choosing tier-based money inside step 5 (question 8); section 13 designs that money. Later that day the owner accepted the five tier-money recommendations (M1 to M5) and added a title bonus and an assisting fee paid into a new club cash balance (section 13.9). **Six questions on how cash is spent and limited (N1 to N6, section 13.9.6) are open and go back to the owner before this pull request merges.**
+Status: **design for the owner's review, stage 1 of plan step 5 of the production directive "Path to 85%+".** Documents only: no code, schema, test or data change. Nothing here is built. The owner's decisions of 7 December 2026 ([record](../decisions/OWNER_DECISIONS_2026-12-07.md)) set the scope; [ADR 050](../decisions/ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md) (Proposed) records the architecture. By decision 6 this design comes back to the owner before any code is written. On 8 December 2026 the owner answered the ten design questions (section 12, same record), accepting nine recommendations and choosing tier-based money inside step 5 (question 8); section 13 designs that money. Later that day the owner accepted the five tier-money recommendations (M1 to M5) and added a title bonus and an assisting fee paid into a new club cash balance (section 13.9). On 9 December the owner accepted the six recommendations on how cash is spent and limited (N1 to N6, section 13.9.6). **No owner question remains open for stage 2.**
 
-Every code fact below was checked on `main` at `e8cc3b2` (7 and 8 December 2026) and is cited by file and line. Every figure marked **estimate** is a calculation from the measurements it names, not a measurement of this design.
+Every code fact below was checked on `main` at `e8cc3b2` (7 to 9 December 2026) and is cited by file and line. Every figure marked **estimate** is a calculation from the measurements it names, not a measurement of this design.
 
 ## 1. Summary
 
@@ -12,7 +12,7 @@ Every code fact below was checked on `main` at `e8cc3b2` (7 and 8 December 2026)
 - **Internationals.** T20 only and simulated. Two windows a season; in each window the eight nations play four three-match series (24 international matches a season). National squads of 13 are chosen by a fixed rule from the club squads; called-up players miss their clubs' two fixtures in that window. A club-protection rule keeps every club able to field a legal eleven.
 - **Persisted format.** New careers in the multi-tier world start on a new world state, **world state V8**, with export **V9** (`LC_PERSISTENT_WORLD_PORTABLE_V9_WORLD_V8`), new competition, schedule, season and season-record schemas, and no widening of any existing schema. No existing career is migrated.
 - **Storage.** Only the user's own tier and the internationals of nations that called up the user's players keep full ball-by-ball archives; every other match keeps its scorecard and match digest. **Estimate:** 4.1 to 4.8 MB of stored archives a season, so 26 to 31 seasons under the 128,000,000-byte ceiling, against about 38 for the eight-team world today (keep rule decided by the owner, 8 December).
-- **Money.** Club wage budgets differ by tier (owner, 8 December). The economy the code models today is a wage cap per club with no cash, income or prize money, so tier money is a wage budget per tier (2,500k, 2,100k, 1,750k), a rule that a club's budget never falls below the wages it already owes, and a one-season cushion for relegated clubs. The owner added a cash balance carrying two one-off payments: a 3,000k title bonus to each tier winner and a 1,500k assisting fee to each promoted or relegated club, spent (recommended) as a limited wage top-up. New economy model, state and cash versions; the eight-team economy is unchanged and has no cash (section 13).
+- **Money.** Club wage budgets differ by tier (owner, 8 December). The economy the code models today is a wage cap per club with no cash, income or prize money, so tier money is a wage budget per tier (2,500k, 2,100k, 1,750k), a rule that a club's budget never falls below the wages it already owes, and a one-season cushion for relegated clubs. The owner added a cash balance carrying two one-off payments: a 3,000k title bonus to each tier winner and a 1,500k assisting fee to each promoted or relegated club, spent only as a wage top-up at each rollover, limited to 25% of the club's tier figure a season (owner, 9 December). New economy model, state and cash versions; the eight-team economy is unchanged and has no cash (section 13).
 - **Model.** New multi-tier careers play every T20 match, club and international, on `calibrated-t20-03`, the model new careers use today.
 - **Build.** Four more stages after this one (contracts; scheduler and simulation; interface; proof with a full verify run and a fresh 20-season soak), each its own branch and draft pull request.
 
@@ -303,11 +303,11 @@ New multi-tier careers play every T20 match on `GAMEPLAY_T20_MODEL_ID`, which is
 
 ## 10. Staged build plan
 
-Each stage is its own branch and draft pull request from `main` (stacked on the previous stage if it has not merged). By the owner's decision of 2 December 2026 ([record](../decisions/OWNER_DECISIONS_2026-12-01.md), section 6), stages 2 to 5 change the game, persisted data or the interface, so each merges only when the full suite (`gh workflow run verify.yml --ref <branch>`) is green on its final head as well as `pr-gate`. Stage 2 starts only after the owner has approved this design and answered the cash questions in section 13.9.6 (the ten design questions and the tier-money questions were answered on 8 December, sections 12 and 13.8).
+Each stage is its own branch and draft pull request from `main` (stacked on the previous stage if it has not merged). By the owner's decision of 2 December 2026 ([record](../decisions/OWNER_DECISIONS_2026-12-01.md), section 6), stages 2 to 5 change the game, persisted data or the interface, so each merges only when the full suite (`gh workflow run verify.yml --ref <branch>`) is green on its final head as well as `pr-gate`. Every owner question in this design has been answered (the ten design questions and the tier-money questions on 8 December, sections 12 and 13.8; the cash questions on 9 December, section 13.9.6), so none remains open for stage 2. Stage 2 starts once this design pull request has merged.
 
 | Stage | Branch (proposed) | Contents | Done when |
 | --- | --- | --- | --- |
-| 1 (this) | `design/step5-multi-tier-world` | this design, ADR 050 (Proposed), the 7 and 8 December decision record, the tier-money and cash design (section 13) | owner approves the design and answers the cash questions (section 13.9.6) |
+| 1 (this) | `design/step5-multi-tier-world` | this design, ADR 050 (Proposed), the 7 to 9 December decision record, the tier-money and cash design (section 13) | every owner question answered (done, 9 December); this pull request merged |
 | 2 Contracts and data | `step5/contracts` | every schema in section 7.2 and their JSON Schemas; generator V2, the committed world pack, nation pack, manifest and pins; `validateTieredWorld`; the extended independent audit with the name check; the strength-gradient round robin recorded; the tiered economy model and economy state V2 schemas with the owner's tier budget figures (section 13.7); no game path uses any of it yet | schemas, audit and pins pass; every existing generated schema and the eight-team pack unchanged byte for byte; full suite green |
 | 3 Scheduler and simulation | `step5/simulation` | tier schedules on the shared algorithm; international calendar, selection with protection, call-up availability; computer-run tier fixtures and internationals; promotion and relegation at rollover; nationality ledger; world state V8 seal, commit, load and recovery; export V9 and import; the archive keep rule with digests written at simulation; the per-club budget lookup, tier budgets, the budget floor and the relegation cushion (section 13); headless tests; measurements in section 8 (storage over three seasons, heap, day advance, a 192-match season against 150,000 ms) and the 24-club economy horizon (section 13.7) recorded | a headless three-season multi-tier career passes every invariant; eight-team fixtures and a new eight-team career byte-identical to `main`; measurements published with every miss listed; full suite green |
 | 4 Interface | `step5/interface` | the world choice on the new-career screen; three tier tables with movement places; the international page (calendar, squads, results, nations table); "on international duty" in the selection room; nationality and international statistics on player profiles; the tier budget, cushion and "budget held at wages owed" wording on the home and contracts screens; "ball-by-ball not kept" wording; keyboard and screen-reader labels; browser tests, none skipped | browser suite green in Chromium and Firefox; full suite green |
@@ -454,27 +454,27 @@ At each season rollover, after the final tables and before any budget is set:
 
 A tier 2 or tier 3 winner is also promoted, so it receives both: 4,500k. The tier 1 champion receives 3,000k. A relegated club receives 1,500k plus its one-season cushion (section 13.4). A runner-up promoted receives 1,500k. In all, 21,000k is paid into the game each season (9,000k of bonuses and 12,000k of fees), against 50,800k of wage budgets across the 24 clubs (8 x 2,500k + 8 x 2,100k + 8 x 1,750k): about 41%. Every club starts a career with a balance of 0.
 
-#### 13.9.2 How cash is spent (open question N1)
+#### 13.9.2 How cash is spent (decided 9 December, N1 and N5)
 
-Cash means nothing unless it can be spent, and the only thing money buys in the code today is wage space. The recommended use is the smallest one that fits:
+Cash means nothing unless it can be spent, and the only thing money buys in the code today is wage space. The use decided is the smallest one that fits:
 
-- **Wage top-up (recommended).** At each rollover a club may move cash into that season's wage budget. The budget becomes tier figure + cushion (if any) + top-up. The top-up is spent at once and is not returned if unused. Cash can never go below 0 and there is no borrowing.
-- **Wages owed above the budget are paid from cash (recommended, open question N5).** A contract can run for up to three seasons (contracts `:66`), so a top-up in one season can fund wages that are still owed in the next. When the budget floor (section 13.4) would hold a budget above tier figure + cushion + top-up, the difference is charged to cash first, as far as the balance goes; only what cash cannot cover is held at wages owed as before. Without this, one season's top-up would buy up to three seasons of extra wages for free.
+- **Wage top-up (N1).** Cash is spent only this way. At each rollover a club may move cash into that season's wage budget. The budget becomes tier figure + cushion (if any) + top-up. The top-up is spent at once and is not returned if unused. Cash can never go below 0 and there is no borrowing.
+- **Wages owed above the budget are paid from cash (N5).** A contract can run for up to three seasons (contracts `:66`), so a top-up in one season can fund wages that are still owed in the next. When the budget floor (section 13.4) would hold a budget above tier figure + cushion + top-up, the difference is charged to cash first, as far as the balance goes; only what cash cannot cover is held at wages owed as before. Without this, one season's top-up would buy up to three seasons of extra wages for free.
 
 The order at rollover is: final tables; tier moves; payments credited; for each club, the base budget (tier figure plus cushion), the top-up (the smallest of the club's balance, the per-season limit in N2 and the club's setting in N4), then any wages owed above that charged to cash; the budget is the larger of that total and the wages owed; then the existing season-close steps (renewals, youth, free agents, top-ups) run on that budget as today. Every step is a pure function of the state, with ties by team id, so it is repeatable.
 
-Alternatives for N1: cash may be spent only on new free-agent signings (each signing's wages above the budget charged to cash), which needs every offer and renewal check to know where its money came from; or cash is shown but cannot be spent, which makes the payments meaningless.
+Alternatives not taken for N1: cash spent only on new free-agent signings (each signing's wages above the budget charged to cash), which needs every offer and renewal check to know where its money came from; or cash is shown but cannot be spent, which makes the payments meaningless.
 
-#### 13.9.3 Computer clubs and the user (open questions N3 and N4)
+#### 13.9.3 Computer clubs and the user (decided 9 December, N3 and N4)
 
-- **Computer clubs (N3), recommended:** every computer club tops up by the most it may each season (the smallest of its balance and the N2 limit). One fixed rule, no randomness, and the same opportunities as the user, as the existing economy's "symmetrical club wage budgets" (simulation `:107`) intend.
-- **The user (N4), recommended:** a standing setting on the contracts screen, "Cash into the wage budget each season": "as much as allowed" (the default, the same as computer clubs), a fixed amount, or none. It is applied at each rollover and can be changed at any time for the next one. A setting rather than a prompt keeps the rollover a single step that needs no input.
+- **Computer clubs (N3):** every computer club tops up by the most it may each season (the smallest of its balance and the N2 limit). One fixed rule, no randomness, and the same opportunities as the user, as the existing economy's "symmetrical club wage budgets" (simulation `:107`) intend.
+- **The user (N4):** a standing setting on the contracts screen, "Cash into the wage budget each season": "as much as allowed" (the default, the same as computer clubs), a fixed amount, or none. It is applied at each rollover and can be changed at any time for the next one. A setting rather than a prompt keeps the rollover a single step that needs no input.
 
-#### 13.9.4 Balance: does it snowball? (estimates; open questions N2 and N6)
+#### 13.9.4 Balance: does it snowball? (estimates; decided 9 December, N2 and N6)
 
 With the M1 budgets and the cushion, under three choices for the per-season limit on cash spent (N2). "Seasons" is how long the balance lasts at the limit, ignoring later payments.
 
-| Club and cash | Tier budget | No limit | Limit 50% of tier figure | **Limit 25% of tier figure (recommended)** |
+| Club and cash | Tier budget | No limit | Limit 50% of tier figure | **Limit 25% of tier figure (decided)** |
 | --- | --- | --- | --- | --- |
 | Tier 3 winner, promoted: 4,500k | tier 2, 2,100k | 6,600k in its first tier 2 season (264% of a tier 1 budget) | 3,150k for about 4.3 seasons | 2,625k for about 8.6 seasons (just above a tier 1 club's 2,500k) |
 | Tier 2 winner, promoted: 4,500k | tier 1, 2,500k | 7,000k in its first tier 1 season | 3,750k for 3.6 seasons | 3,125k for 7.2 seasons |
@@ -489,7 +489,7 @@ What the numbers say (assessment, not measurement):
 - **Relegated clubs may bounce straight back.** Cushion plus fee gives a relegated tier 1 club about 2,825k in its first tier 2 season and 2,625k in its second (25% limit), about a third and then a quarter more than its new rivals.
 - **Cash piles up for repeat champions.** Under any limit, a club that keeps winning receives more than it may spend, so its balance grows without bound (for example 2,375k a season at 25%). That is harmless while it is capped by the per-season limit, but it is a lever for later snowballing if the limit is ever lifted.
 
-**Recommendation (N2): a per-season limit of 25% of the club's tier figure** (625k in tier 1, 525k in tier 2, 437k in tier 3, rounded down to a whole 1k). It keeps a promoted club near the level of its new tier rather than above it, keeps a champion's edge to a quarter of a budget, and still makes every payment usable. **Recommendation (N6): no further cap on the payments or on the balance for now**; stage 3 measures title concentration and the owner revisits with numbers.
+**Decided (N2): a per-season limit of 25% of the club's tier figure** (625k in tier 1, 525k in tier 2, 437k in tier 3, rounded down to a whole 1k). It keeps a promoted club near the level of its new tier rather than above it, keeps a champion's edge to a quarter of a budget, and still makes every payment usable. **Decided (N6): no cap on the payments or on the balance, and no reduced payments for repeat winners, for now.** The owner accepted measuring first, knowing that a repeat champion's balance grows without bound (about 2,375k a season for a repeat tier 1 champion under the 25% limit, estimate). Stage 3 measures title concentration and cash growth by tier, and the owner then revisits with the numbers.
 
 #### 13.9.5 Persisted schemas (new; none widened)
 
@@ -503,16 +503,18 @@ Hashing: the cash state is inside the economy state, so `economySha256` and ther
 
 **The eight-team world has no cash.** `LC_SQUAD_ECONOMY_MODEL_FICTIONAL_V1` and economy state V1 gain nothing; world state V7 never holds a cash state, and economy state V1 refuses one. The byte-identity proof in section 13.6 covers it.
 
-#### 13.9.6 Open questions on cash (to the owner before this pull request merges)
+#### 13.9.6 Decided: cash (9 December 2026)
 
-| # | Question | Recommendation |
+The owner's words: "N1 to N6 as recommended" ([record](../decisions/OWNER_DECISIONS_2026-12-07.md), "Third answer, 9 December").
+
+| # | Question | Decided |
 | --- | --- | --- |
 | N1 | How can cash be spent? | **As a wage top-up at each rollover:** cash moves into that season's wage budget; never below 0; no borrowing |
 | N2 | A limit on cash spent in a season? | **Yes: 25% of the club's tier figure** (625k, 525k, 437k) |
 | N3 | Do computer clubs spend their cash? | **Yes: every season, as much as the limit allows** |
 | N4 | How does the user spend cash? | **A standing setting, default "as much as allowed", applied at each rollover** |
 | N5 | Are wages owed above the budget paid from cash? | **Yes, as far as cash goes, then held at wages owed as before**, so a top-up cannot buy three seasons of wages for one season's cash |
-| N6 | A cap on the payments or the balance, or less for repeat winners? | **Not now:** measure title concentration in stage 3 and revisit |
+| N6 | A cap on the payments or the balance, or less for repeat winners? | **Not now:** stage 3 measures title concentration and cash growth, then the owner revisits |
 
 ## Appendix A: provisional names (to be checked in stage 2)
 
