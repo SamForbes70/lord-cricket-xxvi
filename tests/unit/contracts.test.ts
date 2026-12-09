@@ -251,7 +251,13 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // entry, sheet-entry and applied-entry schemas, DirectiveSheetV2Schema.json, DirectiveSourceV2Schema.json and
   // DirectiveKindV2Schema.json), the two new order enums (DirectiveBowlingLineSchema.json, DirectiveDeathYorkersSchema.json)
   // and AnyDirectiveJournalSchema.json (V1 or V2). The V1 schemas are unchanged.
-  expect(files.length).toBe(472);
+  // Plan step 5, stage 2 (ADR 050, no game path) adds 59: the tiered world, nation pack, tiered competition, tier schedule,
+  // international calendar, call-ups, match completions, tier season projection, tiered day and season state, the
+  // international match archive, the tiered economy model, budget V2, cash state and ledger, economy state V2, the tiered
+  // season record, world identity V2, tiered career projection, rollover receipt, nationality ledger, world state V8 and the
+  // portable V9 manifest, with their parts. Every earlier schema file is byte-identical.
+  expect(files.length).toBe(531);
+  for (const name of ["TieredWorldManifestSchema.json", "NationPackSchema.json", "T20TieredLeagueCompetitionManifestSchema.json", "TieredSquadEconomyModelSchema.json", "PersistentWorldStateV8Schema.json"]) expect(files).toContain(name);
   for (const name of ["DirectiveJournalV2Schema.json", "DirectiveSheetV2Schema.json", "AnyDirectiveJournalSchema.json", "DirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["T20MatchSetupRequestV3Schema.json", "T20SuperOverRecordV3Schema.json"]) expect(files).toContain(name);
   for (const name of ["ExtraRulesRecordV3Schema.json", "ScenarioChallengeV3Schema.json", "ExtraRulesRecordV2Schema.json", "ScenarioChallengeV2Schema.json"]) expect(files).toContain(name);

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "windowIndex": {
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 1
+        },
+        {
+          "type": "number",
+          "const": 2
+        }
+      ]
+    },
+    "squadsNamedAfterRound": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14
+    },
+    "namingDayOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "clubRoundsMissed": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "unavailableFromDayOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "unavailableToDayOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "matchDayOffsets": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "returnRound": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14
+    }
+  },
+  "required": [
+    "windowIndex",
+    "squadsNamedAfterRound",
+    "namingDayOffset",
+    "clubRoundsMissed",
+    "unavailableFromDayOffset",
+    "unavailableToDayOffset",
+    "matchDayOffsets",
+    "returnRound"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:InternationalWindowRule:1",
+  "title": "InternationalWindowRule"
+}

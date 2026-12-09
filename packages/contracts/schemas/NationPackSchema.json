@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nationPackVersion": {
+      "type": "string",
+      "const": "LC_NATION_PACK_V1"
+    },
+    "nationPackId": {
+      "type": "string",
+      "const": "fictional-nations-08-01"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nations": {
+      "minItems": 8,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nationId": {
+            "type": "string",
+            "enum": [
+              "nation-01",
+              "nation-02",
+              "nation-03",
+              "nation-04",
+              "nation-05",
+              "nation-06",
+              "nation-07",
+              "nation-08"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "colours": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": false
+          }
+        },
+        "required": [
+          "nationId",
+          "name",
+          "colours"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "clubHomeNation": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "nation-01",
+          "nation-02",
+          "nation-03",
+          "nation-04",
+          "nation-05",
+          "nation-06",
+          "nation-07",
+          "nation-08"
+        ]
+      }
+    },
+    "nationality": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "nation-01",
+          "nation-02",
+          "nation-03",
+          "nation-04",
+          "nation-05",
+          "nation-06",
+          "nation-07",
+          "nation-08"
+        ]
+      }
+    }
+  },
+  "required": [
+    "nationPackVersion",
+    "nationPackId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "nations",
+    "clubHomeNation",
+    "nationality"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:NationPack:1",
+  "title": "NationPack"
+}

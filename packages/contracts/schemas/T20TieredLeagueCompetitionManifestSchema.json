@@ -1,0 +1,738 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "competitionVersion": {
+      "type": "string",
+      "const": "LC_T20_TIERED_LEAGUE_COMPETITION_V1"
+    },
+    "competitionId": {
+      "type": "string",
+      "const": "LC_T20_TIERED_LEAGUE_01"
+    },
+    "format": {
+      "type": "string",
+      "const": "T20"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nationPackId": {
+      "type": "string",
+      "const": "fictional-nations-08-01"
+    },
+    "nationPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "teamIds": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "groundIds": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "homeGroundIds": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "tierCount": {
+      "type": "number",
+      "const": 3
+    },
+    "initialTiers": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "tierLeague": {
+      "type": "object",
+      "properties": {
+        "sourceCompetitionId": {
+          "type": "string",
+          "const": "LC_T20_LEAGUE_01"
+        },
+        "teamCount": {
+          "type": "number",
+          "const": 8
+        },
+        "rounds": {
+          "type": "number",
+          "const": 14
+        },
+        "matchesPerRound": {
+          "type": "number",
+          "const": 4
+        },
+        "totalFixtures": {
+          "type": "number",
+          "const": 56
+        },
+        "roundSpacingDays": {
+          "type": "number",
+          "const": 3
+        },
+        "playoffs": {
+          "type": "boolean",
+          "const": false
+        },
+        "points": {
+          "type": "object",
+          "properties": {
+            "win": {
+              "type": "number",
+              "const": 2
+            },
+            "tie": {
+              "type": "number",
+              "const": 1
+            },
+            "noResult": {
+              "type": "number",
+              "const": 1
+            },
+            "loss": {
+              "type": "number",
+              "const": 0
+            }
+          },
+          "required": [
+            "win",
+            "tie",
+            "noResult",
+            "loss"
+          ],
+          "additionalProperties": false
+        },
+        "tableOrder": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "const": "POINTS"
+            },
+            {
+              "type": "string",
+              "const": "WINS"
+            },
+            {
+              "type": "string",
+              "const": "NET_RUN_RATE"
+            },
+            {
+              "type": "string",
+              "const": "HEAD_TO_HEAD_POINTS"
+            },
+            {
+              "type": "string",
+              "const": "TEAM_ID"
+            }
+          ],
+          "minItems": 5,
+          "maxItems": 5,
+          "items": false
+        },
+        "rainAdjustedNrr": {
+          "type": "boolean",
+          "const": false
+        },
+        "schedulerAlgorithm": {
+          "type": "string",
+          "const": "CIRCLE_REVERSE_VENUES_V1"
+        }
+      },
+      "required": [
+        "sourceCompetitionId",
+        "teamCount",
+        "rounds",
+        "matchesPerRound",
+        "totalFixtures",
+        "roundSpacingDays",
+        "playoffs",
+        "points",
+        "tableOrder",
+        "rainAdjustedNrr",
+        "schedulerAlgorithm"
+      ],
+      "additionalProperties": false
+    },
+    "totalLeagueFixtures": {
+      "type": "number",
+      "const": 168
+    },
+    "sharedMatchDays": {
+      "type": "boolean",
+      "const": true
+    },
+    "matchDayTierOrder": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "const": "tier-1"
+        },
+        {
+          "type": "string",
+          "const": "tier-2"
+        },
+        {
+          "type": "string",
+          "const": "tier-3"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "championTierId": {
+      "type": "string",
+      "const": "tier-1"
+    },
+    "movement": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string",
+          "const": "TWO_UP_TWO_DOWN_NO_PLAYOFF"
+        },
+        "promotedPerTier": {
+          "type": "number",
+          "const": 2
+        },
+        "relegatedPerTier": {
+          "type": "number",
+          "const": 2
+        },
+        "playoff": {
+          "type": "boolean",
+          "const": false
+        },
+        "appliedAt": {
+          "type": "string",
+          "const": "SEASON_ROLLOVER"
+        }
+      },
+      "required": [
+        "rule",
+        "promotedPerTier",
+        "relegatedPerTier",
+        "playoff",
+        "appliedAt"
+      ],
+      "additionalProperties": false
+    },
+    "internationals": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "T20"
+        },
+        "playedByUser": {
+          "type": "boolean",
+          "const": false
+        },
+        "nationCount": {
+          "type": "number",
+          "const": 8
+        },
+        "windowsPerSeason": {
+          "type": "number",
+          "const": 2
+        },
+        "seriesPerWindow": {
+          "type": "number",
+          "const": 4
+        },
+        "matchesPerSeries": {
+          "type": "number",
+          "const": 3
+        },
+        "matchesPerWindow": {
+          "type": "number",
+          "const": 12
+        },
+        "matchesPerSeason": {
+          "type": "number",
+          "const": 24
+        },
+        "pairingRule": {
+          "type": "string",
+          "const": "CIRCLE_METHOD_ONE_STEP_PER_WINDOW"
+        },
+        "hostRule": {
+          "type": "string",
+          "const": "ALTERNATE_BY_SEASON"
+        },
+        "venueRule": {
+          "type": "string",
+          "const": "HOST_NATION_CLUB_HOME_GROUNDS_TEAM_ID_ORDER"
+        },
+        "windows": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "windowIndex": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "const": 1
+                    },
+                    {
+                      "type": "number",
+                      "const": 2
+                    }
+                  ]
+                },
+                "squadsNamedAfterRound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                },
+                "namingDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "clubRoundsMissed": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 14
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 14
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": false
+                },
+                "unavailableFromDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "unavailableToDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "matchDayOffsets": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    }
+                  ],
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": false
+                },
+                "returnRound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                }
+              },
+              "required": [
+                "windowIndex",
+                "squadsNamedAfterRound",
+                "namingDayOffset",
+                "clubRoundsMissed",
+                "unavailableFromDayOffset",
+                "unavailableToDayOffset",
+                "matchDayOffsets",
+                "returnRound"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "windowIndex": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "const": 1
+                    },
+                    {
+                      "type": "number",
+                      "const": 2
+                    }
+                  ]
+                },
+                "squadsNamedAfterRound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                },
+                "namingDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "clubRoundsMissed": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 14
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 14
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": false
+                },
+                "unavailableFromDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "unavailableToDayOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "matchDayOffsets": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 60
+                    }
+                  ],
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": false
+                },
+                "returnRound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                }
+              },
+              "required": [
+                "windowIndex",
+                "squadsNamedAfterRound",
+                "namingDayOffset",
+                "clubRoundsMissed",
+                "unavailableFromDayOffset",
+                "unavailableToDayOffset",
+                "matchDayOffsets",
+                "returnRound"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        "squadSize": {
+          "type": "number",
+          "const": 13
+        },
+        "selectionPolicyId": {
+          "type": "string",
+          "const": "LC_SEASON_XI_BASELINE_V2"
+        },
+        "cover": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "const": "KEEPER"
+            },
+            {
+              "type": "string",
+              "const": "BOWLING_CAPABLE"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        "clubProtection": {
+          "type": "object",
+          "properties": {
+            "minAvailablePlayers": {
+              "type": "number",
+              "const": 14
+            },
+            "minAvailableKeepers": {
+              "type": "number",
+              "const": 1
+            },
+            "minBowlingCapable": {
+              "type": "number",
+              "const": 6
+            }
+          },
+          "required": [
+            "minAvailablePlayers",
+            "minAvailableKeepers",
+            "minBowlingCapable"
+          ],
+          "additionalProperties": false
+        },
+        "nationMinimum": {
+          "type": "object",
+          "properties": {
+            "players": {
+              "type": "number",
+              "const": 11
+            },
+            "keepers": {
+              "type": "number",
+              "const": 1
+            },
+            "bowlingCapable": {
+              "type": "number",
+              "const": 5
+            }
+          },
+          "required": [
+            "players",
+            "keepers",
+            "bowlingCapable"
+          ],
+          "additionalProperties": false
+        },
+        "processingOrder": {
+          "type": "string",
+          "const": "NATION_ID_THEN_POLICY_ORDER"
+        },
+        "captainPolicyId": {
+          "type": "string",
+          "const": "LC_FIXTURE_CAPTAIN_V2"
+        },
+        "userInfluence": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "format",
+        "playedByUser",
+        "nationCount",
+        "windowsPerSeason",
+        "seriesPerWindow",
+        "matchesPerSeries",
+        "matchesPerWindow",
+        "matchesPerSeason",
+        "pairingRule",
+        "hostRule",
+        "venueRule",
+        "windows",
+        "squadSize",
+        "selectionPolicyId",
+        "cover",
+        "clubProtection",
+        "nationMinimum",
+        "processingOrder",
+        "captainPolicyId",
+        "userInfluence"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "competitionVersion",
+    "competitionId",
+    "format",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "nationPackId",
+    "nationPackCanonicalSha256",
+    "teamIds",
+    "groundIds",
+    "homeGroundIds",
+    "tierCount",
+    "initialTiers",
+    "tierLeague",
+    "totalLeagueFixtures",
+    "sharedMatchDays",
+    "matchDayTierOrder",
+    "championTierId",
+    "movement",
+    "internationals"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:T20TieredLeagueCompetitionManifest:1",
+  "title": "T20TieredLeagueCompetitionManifest"
+}

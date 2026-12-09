@@ -29,6 +29,8 @@
     "probability:check": "python3 scripts/reference_probability.py",
     "generator:check": "python3 scripts/check-generator-vectors.py",
     "world:check": "python3 scripts/audit-fictional-world.py && node scripts/verify-world.mjs",
+    "world:check:tiers": "python3 scripts/audit-fictional-world-v2.py && python3 scripts/generate-fictional-world-v2.py --check",
+    "world:gradient:tiers": "node --import tsx scripts/step5/tier-gradient-round-robin.ts",
     "world:negative": "vitest run tests/unit/world.test.ts",
     "t20:setup": "vitest run tests/unit/t20-setup.test.ts",
     "world:smoke": "playwright test tests/smoke/world.spec.ts",

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "tierId": {
+      "type": "string",
+      "enum": [
+        "tier-1",
+        "tier-2",
+        "tier-3"
+      ]
+    },
+    "annualWageBudgetK": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 20000
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "TIER",
+        "TIER_WITH_CUSHION",
+        "TIER_WITH_CASH",
+        "HELD_AT_WAGES_OWED"
+      ]
+    },
+    "committedWagesK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "titleBonusK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "assistingFeeK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "cashBalanceK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "teamId",
+    "tierId",
+    "annualWageBudgetK",
+    "basis",
+    "committedWagesK",
+    "titleBonusK",
+    "assistingFeeK",
+    "cashBalanceK"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:ClubSeasonFinance:1",
+  "title": "ClubSeasonFinance"
+}

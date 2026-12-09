@@ -195,7 +195,11 @@ it("accounts for all exported schema definitions", () => {
   // (LC_T20_SUPER_OVER_RECORD_V3).
   // ADR 049: the LC_DIRECTIVE_JOURNAL_V2 schemas (journal, entry, sheet entry, applied entry, sheet, source, kind), the
   // two new order enums and AnyDirectiveJournalSchema.
-  expect(names).toHaveLength(468);
+  // Plan step 5, stage 2 (ADR 050, no game path): 59 more for the tiered world, nations, internationals, tiered economy
+  // and cash, and tiered world state V8 with its portable V9 manifest.
+  expect(names).toHaveLength(527);
+  expect(names).toContain("TieredWorldManifestSchema");
+  expect(names).toContain("PersistentWorldStateV8Schema");
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tierId": {
+      "type": "string",
+      "enum": [
+        "tier-1",
+        "tier-2",
+        "tier-3"
+      ]
+    },
+    "tierNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "teamIds": {
+      "minItems": 8,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    }
+  },
+  "required": [
+    "tierId",
+    "tierNumber",
+    "teamIds"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredWorldInitialTier:1",
+  "title": "TieredWorldInitialTier"
+}

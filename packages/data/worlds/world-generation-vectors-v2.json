@@ -1,0 +1,139 @@
+{
+  "randomVersion": "SHA256_COUNTER_V1",
+  "generatorVersion": "LC_FICTIONAL_WORLD_GENERATOR_V2",
+  "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+  "vectors": [
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p161",
+        "eventOrdinal": 0,
+        "stageName": "GIVEN_NAME",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2820303847
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p161",
+        "eventOrdinal": 0,
+        "stageName": "SKILL_DEFENCE",
+        "drawIndex": 0
+      },
+      "expectedUint32": 1316319614
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p161",
+        "eventOrdinal": 2,
+        "stageName": "SKILL_KEEPING",
+        "drawIndex": 0
+      },
+      "expectedUint32": 3906126046
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p240",
+        "eventOrdinal": 0,
+        "stageName": "GIVEN_NAME",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2415861541
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p240",
+        "eventOrdinal": 0,
+        "stageName": "SKILL_DEFENCE",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2797835306
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p240",
+        "eventOrdinal": 2,
+        "stageName": "SKILL_KEEPING",
+        "drawIndex": 0
+      },
+      "expectedUint32": 1335502223
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p321",
+        "eventOrdinal": 0,
+        "stageName": "GIVEN_NAME",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2482873260
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p321",
+        "eventOrdinal": 0,
+        "stageName": "SKILL_DEFENCE",
+        "drawIndex": 0
+      },
+      "expectedUint32": 3402963894
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p321",
+        "eventOrdinal": 2,
+        "stageName": "SKILL_KEEPING",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2533288728
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p480",
+        "eventOrdinal": 0,
+        "stageName": "GIVEN_NAME",
+        "drawIndex": 0
+      },
+      "expectedUint32": 2895150855
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p480",
+        "eventOrdinal": 0,
+        "stageName": "SKILL_DEFENCE",
+        "drawIndex": 0
+      },
+      "expectedUint32": 3554812504
+    },
+    {
+      "address": {
+        "seed": "lcxxvi-fictional-tiers-24-v2-20261209",
+        "domain": "WORLD_GENERATION",
+        "entityId": "p480",
+        "eventOrdinal": 2,
+        "stageName": "SKILL_KEEPING",
+        "drawIndex": 0
+      },
+      "expectedUint32": 1984630789
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "reportVersion": "LC_STEP5_TIER_GRADIENT_ROUND_ROBIN_V1",
+  "roundRobinSeed": "lcxxvi-step5-tier-gradient-v1",
+  "seedRule": "`${roundRobinSeed}:${homeTeamId}:${awayTeamId}`",
+  "worldCanonicalSha256": "0a108f101d6f48b2d985caec76e4ae0c5b02e42c9b523795c9236da9a609bcc4",
+  "tierSkillOffsets": [
+    {
+      "tierId": "tier-1",
+      "skillOffset": 0
+    },
+    {
+      "tierId": "tier-2",
+      "skillOffset": 1
+    },
+    {
+      "tierId": "tier-3",
+      "skillOffset": 3
+    }
+  ],
+  "modelId": "calibrated-t20-03",
+  "modelHash": "520d635a602fff7ba01eb43469d2dc6d14ef9e455bfde312277ba179bca56ca6",
+  "selectionPolicy": "LC_SEASON_XI_BASELINE_V2 (fatigue 0, readiness 0)",
+  "autopilot": "fixtureAutopilotStepV2",
+  "matchesPerPairing": 128,
+  "results": [
+    {
+      "upperTier": "tier-1",
+      "lowerTier": "tier-2",
+      "matches": 128,
+      "upperWins": 77,
+      "lowerWins": 50,
+      "ties": 1,
+      "noResults": 0,
+      "upperWinsPer100Decided": 60.6,
+      "upperWinRate95Interval": [
+        51.9,
+        68.7
+      ],
+      "upperHomeWins": 38,
+      "upperHomeMatches": 64
+    },
+    {
+      "upperTier": "tier-1",
+      "lowerTier": "tier-3",
+      "matches": 128,
+      "upperWins": 82,
+      "lowerWins": 46,
+      "ties": 0,
+      "noResults": 0,
+      "upperWinsPer100Decided": 64.1,
+      "upperWinRate95Interval": [
+        55.5,
+        71.9
+      ],
+      "upperHomeWins": 45,
+      "upperHomeMatches": 64
+    },
+    {
+      "upperTier": "tier-2",
+      "lowerTier": "tier-3",
+      "matches": 128,
+      "upperWins": 66,
+      "lowerWins": 60,
+      "ties": 2,
+      "noResults": 0,
+      "upperWinsPer100Decided": 52.4,
+      "upperWinRate95Interval": [
+        43.7,
+        60.9
+      ],
+      "upperHomeWins": 34,
+      "upperHomeMatches": 64
+    }
+  ]
+}

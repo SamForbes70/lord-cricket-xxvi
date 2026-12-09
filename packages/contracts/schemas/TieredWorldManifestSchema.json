@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "worldGeneratorVersion": {
+      "type": "string",
+      "const": "LC_FICTIONAL_WORLD_GENERATOR_V2"
+    },
+    "worldSeed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "generatorSourceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "provenanceSourceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "worldFileSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "worldByteLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25000000
+    },
+    "rulesIds": {
+      "minItems": 3,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "modelId": {
+      "type": "string",
+      "const": "synthetic-alpha-01"
+    },
+    "modelHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "stagePackId": {
+      "type": "string",
+      "const": "synthetic-alpha-01-delivery-v1"
+    },
+    "stagePackHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "randomId": {
+      "type": "string",
+      "const": "SHA256_COUNTER_V1"
+    },
+    "variationIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "provenance": {
+      "type": "string",
+      "const": "FICTIONAL"
+    },
+    "modelStatus": {
+      "type": "string",
+      "const": "SYNTHETIC_ALPHA"
+    },
+    "teamIds": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "groundIds": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "homeGroundIds": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "sourceWorldPackId": {
+      "type": "string",
+      "const": "fictional-eight-01"
+    },
+    "sourceWorldFileSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "carriedTeamIds": {
+      "minItems": 8,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "initialTiers": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "enum": [
+                "tier-1",
+                "tier-2",
+                "tier-3"
+              ]
+            },
+            "tierNumber": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "teamIds": {
+              "minItems": 8,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              }
+            }
+          },
+          "required": [
+            "tierId",
+            "tierNumber",
+            "teamIds"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "tierSkillOffsets": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "const": "tier-1"
+            },
+            "skillOffset": {
+              "type": "number",
+              "const": 0
+            }
+          },
+          "required": [
+            "tierId",
+            "skillOffset"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "const": "tier-2"
+            },
+            "skillOffset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            }
+          },
+          "required": [
+            "tierId",
+            "skillOffset"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tierId": {
+              "type": "string",
+              "const": "tier-3"
+            },
+            "skillOffset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            }
+          },
+          "required": [
+            "tierId",
+            "skillOffset"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "nationPackVersion": {
+      "type": "string",
+      "const": "LC_NATION_PACK_V1"
+    },
+    "nationPackId": {
+      "type": "string",
+      "const": "fictional-nations-08-01"
+    },
+    "nationPackFileSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nationPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nationPackByteLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25000000
+    },
+    "homePlayersPerClub": {
+      "type": "number",
+      "const": 14
+    },
+    "foreignPlayersPerClub": {
+      "type": "number",
+      "const": 6
+    },
+    "playersPerNation": {
+      "type": "number",
+      "const": 60
+    }
+  },
+  "required": [
+    "worldPackId",
+    "schemaVersion",
+    "worldGeneratorVersion",
+    "worldSeed",
+    "generatorSourceSha256",
+    "provenanceSourceSha256",
+    "worldFileSha256",
+    "worldCanonicalSha256",
+    "worldByteLength",
+    "rulesIds",
+    "modelId",
+    "modelHash",
+    "stagePackId",
+    "stagePackHash",
+    "randomId",
+    "variationIds",
+    "provenance",
+    "modelStatus",
+    "teamIds",
+    "groundIds",
+    "homeGroundIds",
+    "sourceWorldPackId",
+    "sourceWorldFileSha256",
+    "carriedTeamIds",
+    "initialTiers",
+    "tierSkillOffsets",
+    "nationPackVersion",
+    "nationPackId",
+    "nationPackFileSha256",
+    "nationPackCanonicalSha256",
+    "nationPackByteLength",
+    "homePlayersPerClub",
+    "foreignPlayersPerClub",
+    "playersPerNation"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredWorldManifest:1",
+  "title": "TieredWorldManifest"
+}

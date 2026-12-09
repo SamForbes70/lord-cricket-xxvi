@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "worldIdentityVersion": {
+      "type": "string",
+      "const": "LC_PERSISTENT_WORLD_IDENTITY_V2"
+    },
+    "worldId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nationPackId": {
+      "type": "string",
+      "const": "fictional-nations-08-01"
+    },
+    "nationPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "competitionId": {
+      "type": "string",
+      "const": "LC_T20_TIERED_LEAGUE_01"
+    },
+    "baseSeed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "originKind": {
+      "type": "string",
+      "const": "NEW_PERSISTENT_CAREER"
+    }
+  },
+  "required": [
+    "worldIdentityVersion",
+    "worldId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "nationPackId",
+    "nationPackCanonicalSha256",
+    "competitionId",
+    "baseSeed",
+    "originKind"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:PersistentWorldIdentityV2:1",
+  "title": "PersistentWorldIdentityV2"
+}
