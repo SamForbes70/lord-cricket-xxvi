@@ -242,7 +242,17 @@ Revisions: the code at `cd352cf`; the report commit adds only this file.
 | Five-season run, seed 2 | `... --seasons 5 --seed lcxxvi-step5-stage3b-run-v2` | PASS, exit 0, 5 seasons |
 | Five-season run, seed 3 | `... --seasons 5 --seed lcxxvi-step5-stage3b-run-v3` | PASS, exit 0, 5 seasons |
 | Round robin after season 5 | `node --import tsx scripts/step5/tier-gradient-round-robin.ts --world <world>` | PASS, exit 0, 384 matches |
-| Hosted verify | `gh workflow run verify.yml --ref step5/simulation-b2` | See the pull request |
+| Hosted `pr-gate` | on `94d24fe` | PASS: run 48308340934 |
+| Hosted full suite | `gh workflow run verify.yml --ref step5/simulation-b2`, on `94d24fe` | PASS after one re-run of one job: run 48308331589. First attempt: `pass07a`, Windows core and Windows Firefox passed; Windows Chromium (job 148318524215) failed one test. Re-run of that job only (job 148381961233) passed, and so did `windows-browser-acceptance` (job 148434605349). See "The Windows Chromium failure" below. |
+
+### The Windows Chromium failure
+
+On the first attempt of run 48308331589, `tests/m6g/settings-scale.spec.ts:3` ("115 percent career text persists across navigation and roster careers") timed out at 120 s waiting for the Aster Harbour career button. The other 185 match-ui tests and 11 career tests passed. It was judged not to be this branch's, and that one job was re-run once, as the reviewer agreed:
+
+1. **The web build is byte-identical to `main`.** `npm run build` on `main` at `2c93f71` and on this branch at `cd352cf` (later commits are docs only), each in a clean worktree, gave the same SHA-256 for all 30 files under `apps/web/dist`. The career suite serves that build (`scripts/ui-preview-server.mjs`). The branch changes no web or user-interface file.
+2. **Hosted Windows Chromium is intermittently red elsewhere.** Of the last 60 completed `verify.yml` runs, 9 had a failed or cancelled Chromium leg, including `main` runs 48208186728, 47990736796, 47807662110, 47501267844 and 47472926008 (mostly `tests/ui/directives-bowling-line-yorkers.spec.ts`, once `net::ERR_CONNECTION_FAILED` in `tests/ui/career-copy.spec.ts`). This spec was not among them, so it has not been shown to fail on `main` before.
+
+The re-run (job 148381961233) passed. The test was not skipped or changed. The evidence is also in a comment on the pull request.
 
 ## Deviations
 
