@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "seasonId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "managedTierId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "tier-1",
+            "tier-2",
+            "tier-3"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "keptFixtureIds": {
+      "maxItems": 80,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "digestCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 192
+    },
+    "digestSetSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "seasonId",
+    "managedTierId",
+    "keptFixtureIds",
+    "digestCount",
+    "digestSetSha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredSeasonArchiveIndexEntry:1",
+  "title": "TieredSeasonArchiveIndexEntry"
+}

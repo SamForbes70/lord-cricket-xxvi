@@ -174,7 +174,8 @@ function safePath(name: string): boolean {
 type Entry = { name: string; data: Uint8Array };
 /** An entry whose data is held as parts (a streamed payload), written exactly as one joined `data` would be. */
 type PartsEntry = { name: string; parts: readonly Uint8Array[] };
-function makeZip(entries: readonly Entry[]): Uint8Array {
+/** Stage 3 part C: also used by the tiered export (`tiered-world.ts`). */
+export function makeZip(entries: readonly Entry[]): Uint8Array {
   return makeZipFromParts(entries.map((e) => ({ name: e.name, parts: [e.data] })));
 }
 function makeZipFromParts(entries: readonly PartsEntry[]): Uint8Array {
@@ -237,7 +238,8 @@ function makeZipFromParts(entries: readonly PartsEntry[]): Uint8Array {
   return concat([...locals, central, end]);
 }
 
-function parseZip(
+/** Stage 3 part C: also used by the tiered import (`tiered-world.ts`). */
+export function parseZip(
   input: Uint8Array,
   maxArchiveBytes = MAX_ARCHIVE_BYTES,
   maxExpandedBytes = MAX_EXPANDED_BYTES,

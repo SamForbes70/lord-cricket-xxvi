@@ -258,8 +258,11 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // portable V9 manifest, with their parts. Every earlier schema file is byte-identical.
   // Plan step 5, stage 3 part B adds 3: RetiredPlayerRecordV2Schema (up to 24 career clubs) and player lifecycle state V3
   // (PlayerLifecycleStateV3CoreSchema, PlayerLifecycleStateV3Schema), which carries it.
-  expect(files.length).toBe(534);
+  // Plan step 5, stage 3 part C adds 4: world state V8 with lifecycle V3 (PersistentWorldStateV8Lifecycle3CoreSchema,
+  // PersistentWorldStateV8Lifecycle3Schema), its season archive index entry and the tiered match digest set.
+  expect(files.length).toBe(538);
   for (const name of ["RetiredPlayerRecordV2Schema.json", "PlayerLifecycleStateV3CoreSchema.json", "PlayerLifecycleStateV3Schema.json"]) expect(files).toContain(name);
+  for (const name of ["PersistentWorldStateV8Lifecycle3CoreSchema.json", "PersistentWorldStateV8Lifecycle3Schema.json", "TieredSeasonArchiveIndexEntrySchema.json", "TieredMatchDigestSetSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWorldManifestSchema.json", "NationPackSchema.json", "T20TieredLeagueCompetitionManifestSchema.json", "TieredSquadEconomyModelSchema.json", "PersistentWorldStateV8Schema.json"]) expect(files).toContain(name);
   for (const name of ["DirectiveJournalV2Schema.json", "DirectiveSheetV2Schema.json", "AnyDirectiveJournalSchema.json", "DirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["T20MatchSetupRequestV3Schema.json", "T20SuperOverRecordV3Schema.json"]) expect(files).toContain(name);

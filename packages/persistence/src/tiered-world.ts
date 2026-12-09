@@ -1,0 +1,918 @@
+import {
+  canonicalJson, CareerMatchDigestSchema, CompletedLifecycleModelMatchEventArchiveSchema, LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+  MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES, StagedRosterPackSchema, type CareerMatchDigest, type CompletedLifecycleModelMatchEventArchive, type StagedRosterPack,
+} from "@lcxxvi/contracts";
+import {
+  CLUB_CASH_LEDGER_ENTRY_VERSION, COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, CompletedInternationalMatchEventArchiveCoreSchema,
+  CompletedInternationalMatchEventArchiveSchema, CompletedTieredSeasonRecordCoreSchema, CompletedTieredSeasonRecordSchema,
+  INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION,
+  PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, PersistentWorldPortableV9ManifestSchema, PersistentWorldStateV8Lifecycle3CoreSchema,
+  PersistentWorldStateV8Lifecycle3Schema, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, TieredCareerProjectionCoreSchema, TieredMatchDigestSetSchema,
+  TieredSeasonStateCoreSchema, TieredWorldSaveSummarySchema, type CompletedInternationalMatchEventArchive, type CompletedTieredSeasonRecord,
+  type PersistentWorldPortableV9Manifest, type PersistentWorldStateV8Lifecycle3, type T20InternationalMatchCompletion,
+  type T20TierMatchCompletion, type TieredMatchDigestSet, type TieredWorldSaveSummary,
+} from "@lcxxvi/contracts/tiered";
+import { makeZip, parseZip } from "./archive.js";
+import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED, assertPersistentWorldArchiveStoredTotal, assertStoredArchiveRowsWithinLimit } from "./persistent-world.js";
+import { CAREER_MATCH_EVENTS_GZIP_SCOPE, SEASON_WRITER_LEASE_MS, gunzipBase64ToText, gunzipBytes, gzipBytes, gzipToBase64, seasonSha256Text } from "./season.js";
+
+/**
+ * Plan step 5, stage 3 part C (docs/pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md): persistence of the 24-club
+ * career (`LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3`), its finished seasons, kept archives, digests and roster packs,
+ * and export V9 (`LC_PERSISTENT_WORLD_PORTABLE_V9_WORLD_V8`) with import.
+ *
+ * The patterns are world state V7's (`IndexedDbPersistentWorldRepository`): every payload and hash is prepared before
+ * one read-write transaction opens; three checkpoint generations in a ring (serial modulo 3); a writer lease; a stale
+ * revision is refused; finished seasons are rows bound by hash; a load tries the newest checkpoint first and falls back
+ * to an older one when a checkpoint or a row it needs is damaged. The repository runs on a small store interface, so the
+ * same code runs on IndexedDB in the browser and in memory in the headless tests and runs.
+ *
+ * The game record's `recordType` is `PERSISTENT_TIERED_WORLD`, so the eight-team repository (which reads only
+ * `PERSISTENT_WORLD` records) never lists or loads a 24-club career, and this repository never loads an eight-team one.
+ */
+export const TIERED_WORLD_RECORD_TYPE = "PERSISTENT_TIERED_WORLD" as const;
+export const TIERED_WORLD_CHECKPOINT_GENERATIONS = 3;
+const MAX_PORTABLE_V9_BYTES = 160 * 1024 * 1024;
+const MAX_PORTABLE_V9_EXPANDED_BYTES = 1024 * 1024 * 1024;
+const MAX_ROW_TEXT_BYTES = 64 * 1024 * 1024;
+const TIER_IDS = ["tier-1", "tier-2", "tier-3"] as const;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+function assertTiered(condition: unknown, code: string): asserts condition {
+  if (!condition) throw new Error(`LC_TIERED_WORLD_${code}`);
+}
+
+const sha256Of = (value: unknown) => seasonSha256Text(canonicalJson(value));
+
+// ----- Validation ----------------------------------------------------------------------------------------------------
+
+const VERIFIED_STATES = new WeakSet<object>();
+const VERIFIED_RECORDS = new WeakSet<object>();
+
+/** The season id and game id of a season (`<worldId>-s001`, `<careerId>-game-s001`), as the simulation names them. */
+export function tieredSeasonIdsOf(worldId: string, careerId: string, seasonNumber: number) {
+  const suffix = `s${String(seasonNumber).padStart(3, "0")}`;
+  return { seasonId: `${worldId}-${suffix}`, gameId: `${careerId}-game-${suffix}` };
+}
+
+/**
+ * Validates a 24-club world state: its schema and hash, the hashes of the season state, lifecycle, economy, career
+ * projection and cash ledger, and the bindings between them. A state is accepted only at a season opening (no match of
+ * the current season played): the persisted career saves at each season boundary (stage 3 part C deviation 2).
+ */
+export async function validateTieredWorldState(raw: unknown): Promise<PersistentWorldStateV8Lifecycle3> {
+  if (typeof raw === "object" && raw !== null && VERIFIED_STATES.has(raw)) return raw as PersistentWorldStateV8Lifecycle3;
+  const version = typeof raw === "object" && raw !== null ? (raw as { worldStateVersion?: unknown }).worldStateVersion : undefined;
+  assertTiered(version === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, `STATE_VERSION_UNSUPPORTED:${String(version)}`);
+  const state = PersistentWorldStateV8Lifecycle3Schema.parse(raw);
+  const { stateSha256, ...core } = state;
+  assertTiered((await sha256Of(PersistentWorldStateV8Lifecycle3CoreSchema.parse(core))) === stateSha256, "STATE_HASH_MISMATCH");
+  const worldId = state.worldIdentity.worldId;
+
+  // The current season: hash, ids, and the opening of a season.
+  const season = state.currentSeason;
+  const { stateSha256: seasonSha, ...seasonCore } = season;
+  assertTiered((await sha256Of(TieredSeasonStateCoreSchema.parse(seasonCore))) === seasonSha, "SEASON_STATE_HASH_MISMATCH");
+  const ids = tieredSeasonIdsOf(worldId, state.careerId, state.currentSeasonNumber);
+  assertTiered(season.seasonId === ids.seasonId && season.gameId === ids.gameId, "SEASON_ID_BINDING");
+  assertTiered(season.careerId === state.careerId && season.controlledTeamId === state.controlledTeamId, "SEASON_CAREER_BINDING");
+  assertTiered(season.careerState.startDate.slice(0, 4) === String(state.currentCalendarYear).padStart(4, "0"), "SEASON_CALENDAR_YEAR");
+  assertTiered(
+    season.phase === "ACTIVE" && season.revision === 0 && season.internationalCompletions.length === 0 && season.tiers.every((t) => t.completedMatches.length === 0),
+    "MID_SEASON_STATE_NOT_SUPPORTED",
+  );
+  const seasonTeams = season.tiers.flatMap((t) => t.teamIds);
+  assertTiered(new Set(seasonTeams).size === 24, "SEASON_TIERS_NOT_A_PARTITION");
+  season.tiers.forEach((t, i) => assertTiered(t.tierId === TIER_IDS[i] && t.schedule.tierId === t.tierId && t.projection.tierId === t.tierId, `SEASON_TIER_ORDER:${i}`));
+  assertTiered(state.controlledTeamId === null || seasonTeams.includes(state.controlledTeamId), "CONTROLLED_TEAM_NOT_IN_WORLD");
+
+  // Lifecycle: hash and squads of the 24 clubs.
+  const { lifecycleSha256, ...lifecycleCore } = state.lifecycle;
+  assertTiered((await sha256Of(lifecycleCore)) === lifecycleSha256, "LIFECYCLE_HASH_MISMATCH");
+  const lifecycleTeams = state.lifecycle.activeWorld.teams.map((t) => t.teamId);
+  assertTiered(lifecycleTeams.length === 24 && seasonTeams.every((t) => lifecycleTeams.includes(t)), "LIFECYCLE_TEAMS");
+  const activePlayerIds = new Set(state.lifecycle.activeWorld.players.map((p) => p.playerId));
+
+  // Economy: hash, cash ledger chain and balances, budgets bound to the season, one contract per active player.
+  const { economySha256, ...economyCore } = state.economy;
+  assertTiered((await sha256Of(economyCore)) === economySha256, "ECONOMY_HASH_MISMATCH");
+  const cash = state.economy.cash;
+  const balances = new Map<string, number>(cash.balances.map((b) => [b.teamId, 0]));
+  let prev: string | null = null;
+  for (const [i, entry] of cash.ledger.entries()) {
+    const { entrySha256, ...entryCore } = entry;
+    assertTiered(entry.ledgerEntryVersion === CLUB_CASH_LEDGER_ENTRY_VERSION && entry.sequence === i + 1 && entry.prevEntrySha256 === prev, `CASH_LEDGER_CHAIN:${i}`);
+    assertTiered((await sha256Of(entryCore)) === entrySha256, `CASH_LEDGER_HASH:${i}`);
+    const before = balances.get(entry.teamId);
+    assertTiered(before !== undefined && before + entry.creditK - entry.debitK === entry.balanceAfterK && entry.balanceAfterK >= 0, `CASH_LEDGER_BALANCE:${i}`);
+    balances.set(entry.teamId, entry.balanceAfterK);
+    prev = entrySha256;
+  }
+  for (const b of cash.balances) assertTiered(balances.get(b.teamId) === b.balanceK, `CASH_BALANCE:${b.teamId}`);
+  const tierOf = new Map(season.tiers.flatMap((t) => t.teamIds.map((id) => [id, t.tierId] as const)));
+  for (const b of state.economy.clubBudgets) {
+    assertTiered(b.seasonNumber === state.currentSeasonNumber && b.tierId === tierOf.get(b.teamId), `ECONOMY_BUDGET_BINDING:${b.teamId}`);
+    assertTiered(
+      b.committedWagesK + b.deadCapWagesK + b.pendingOfferReservedWagesK <= b.annualWageBudgetK &&
+        b.availableWageSpaceK === b.annualWageBudgetK - b.committedWagesK - b.deadCapWagesK - b.pendingOfferReservedWagesK,
+      `ECONOMY_BUDGET_INVARIANT:${b.teamId}`,
+    );
+  }
+  assertTiered(state.economy.negotiationWindow.seasonNumber === state.currentSeasonNumber, "ECONOMY_SEASON_BINDING");
+  assertTiered(state.economy.contracts.length === activePlayerIds.size && state.economy.contracts.every((c) => activePlayerIds.has(c.playerId)), "ECONOMY_CONTRACTS");
+
+  // Career projection, finished seasons and their archive index.
+  const { projectionSha256, ...projectionCore } = state.careerProjection;
+  assertTiered((await sha256Of(TieredCareerProjectionCoreSchema.parse(projectionCore))) === projectionSha256, "CAREER_PROJECTION_HASH_MISMATCH");
+  const completed = state.completedSeasons.length;
+  assertTiered(completed === state.currentSeasonNumber - 1 && state.seasonArchiveIndex.length === completed, "COMPLETED_SEASON_COUNT");
+  assertTiered(state.careerProjection.worldId === worldId && state.careerProjection.completedSeasonCount === completed && state.careerProjection.activeSeasonNumber === state.currentSeasonNumber, "CAREER_PROJECTION_BINDING");
+  state.completedSeasons.forEach((ref, i) => {
+    const expected = tieredSeasonIdsOf(worldId, state.careerId, i + 1).seasonId;
+    assertTiered(ref.seasonId === expected && state.seasonArchiveIndex[i]!.seasonId === expected, `COMPLETED_SEASON_ORDER:${i + 1}`);
+    assertTiered(state.careerProjection.rollOfHonour[i]?.seasonId === expected, `ROLL_OF_HONOUR:${i + 1}`);
+  });
+  for (const entry of state.seasonArchiveIndex) {
+    assertTiered(new Set(entry.keptFixtureIds).size === entry.keptFixtureIds.length && entry.keptFixtureIds.length + entry.digestCount === 192, `ARCHIVE_INDEX_COUNTS:${entry.seasonId}`);
+    assertTiered((entry.managedTierId === null) === (state.controlledTeamId === null), `ARCHIVE_INDEX_MANAGED_TIER:${entry.seasonId}`);
+  }
+
+  // Nationality ledger: an append-only sequence, one entry a player.
+  const seen = new Set<string>();
+  state.nationalityLedger.forEach((e, i) => {
+    assertTiered(e.sequence === i + 1 && !seen.has(e.playerId) && e.seasonNumber <= state.currentSeasonNumber, `NATIONALITY_LEDGER:${i}`);
+    seen.add(e.playerId);
+  });
+
+  // The receipt of the last rollover names this season's opening and the last finished season.
+  const receipt = state.lastRolloverReceipt;
+  if (completed === 0) assertTiered(receipt === null && state.revision === 0, "FIRST_SEASON_RECEIPT");
+  else {
+    assertTiered(receipt !== null, "ROLLOVER_RECEIPT_MISSING");
+    const last = state.completedSeasons[completed - 1]!;
+    assertTiered(
+      receipt.toSeasonNumber === state.currentSeasonNumber && receipt.closedSeasonId === last.seasonId && receipt.closedSeasonRecordSha256 === last.recordSha256 &&
+        receipt.nextSeasonId === season.seasonId && receipt.nextStartDate === season.careerState.startDate && receipt.nextCalendarSha256 === season.calendar.calendarSha256 &&
+        receipt.nextTierScheduleSha256s.every((sha, i) => sha === season.tiers[i]!.schedule.scheduleSha256),
+      "ROLLOVER_RECEIPT_BINDING",
+    );
+  }
+  VERIFIED_STATES.add(state);
+  return state;
+}
+
+/** Validates a finished season's record: schema, hash, three full tiers and the season's 24 internationals. */
+export async function validateCompletedTieredSeasonRecord(raw: unknown, expectedSha256?: string): Promise<CompletedTieredSeasonRecord> {
+  if (typeof raw === "object" && raw !== null && VERIFIED_RECORDS.has(raw)) {
+    assertTiered(expectedSha256 === undefined || (raw as CompletedTieredSeasonRecord).recordSha256 === expectedSha256, "RECORD_REFERENCE_MISMATCH");
+    return raw as CompletedTieredSeasonRecord;
+  }
+  const record = CompletedTieredSeasonRecordSchema.parse(raw);
+  const { recordSha256, ...core } = record;
+  assertTiered((await sha256Of(CompletedTieredSeasonRecordCoreSchema.parse(core))) === recordSha256, "RECORD_HASH_MISMATCH");
+  assertTiered(expectedSha256 === undefined || recordSha256 === expectedSha256, "RECORD_REFERENCE_MISMATCH");
+  const fixtureIds = new Set<string>();
+  record.tiers.forEach((tier, i) => {
+    assertTiered(tier.tierId === TIER_IDS[i] && tier.championTeamId === tier.table[0]!.teamId && tier.runnerUpTeamId === tier.table[1]!.teamId, `RECORD_TIER:${i}`);
+    for (const c of tier.completedMatches) {
+      assertTiered(c.tierId === tier.tierId && c.seasonId === record.seasonId && c.scheduleSha256 === tier.scheduleSha256 && !fixtureIds.has(c.fixtureId), `RECORD_COMPLETION:${c.fixtureId}`);
+      fixtureIds.add(c.fixtureId);
+    }
+  });
+  for (const c of record.internationalCompletions) {
+    assertTiered(c.seasonId === record.seasonId && c.calendarSha256 === record.calendarSha256 && !fixtureIds.has(c.internationalFixtureId), `RECORD_INTERNATIONAL:${c.internationalFixtureId}`);
+    fixtureIds.add(c.internationalFixtureId);
+  }
+  assertTiered(record.championTeamId === record.tiers[0].championTeamId, "RECORD_CHAMPION");
+  VERIFIED_RECORDS.add(record);
+  return record;
+}
+
+/** A tiered season's kept archive: a club fixture's lifecycle archive V3 or an international's archive V4. */
+export type TieredMatchEventArchive = CompletedLifecycleModelMatchEventArchive | CompletedInternationalMatchEventArchive;
+
+export function tieredArchiveFixtureId(archive: { archiveVersion: string; fixtureId?: string; internationalFixtureId?: string }): string {
+  return archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION ? archive.internationalFixtureId! : archive.fixtureId!;
+}
+
+/** Every completion of a finished season, by fixture id (club fixtures and internationals). */
+export function completionsOfRecord(record: CompletedTieredSeasonRecord): Map<string, T20TierMatchCompletion | T20InternationalMatchCompletion> {
+  const out = new Map<string, T20TierMatchCompletion | T20InternationalMatchCompletion>();
+  for (const tier of record.tiers) for (const c of tier.completedMatches) out.set(c.fixtureId, c);
+  for (const c of record.internationalCompletions) out.set(c.internationalFixtureId, c);
+  return out;
+}
+
+/**
+ * Validates a kept archive: its schema, hash and event chain, its model, and its binding to the completion it records
+ * (fixture, match, source completion and scorecard hashes). The roster pack it names is checked by the caller.
+ */
+export async function validateTieredMatchEventArchive(raw: unknown, completion: T20TierMatchCompletion | T20InternationalMatchCompletion, modelHash: string): Promise<TieredMatchEventArchive> {
+  const version = typeof raw === "object" && raw !== null ? (raw as { archiveVersion?: unknown }).archiveVersion : undefined;
+  const archive: TieredMatchEventArchive = version === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION
+    ? CompletedInternationalMatchEventArchiveSchema.parse(raw)
+    : version === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION ? CompletedLifecycleModelMatchEventArchiveSchema.parse(raw) : (() => { throw new Error(`LC_TIERED_WORLD_ARCHIVE_VERSION:${String(version)}`); })();
+  const { archiveSha256, ...core } = archive;
+  const canonicalCore = canonicalJson(archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION ? CompletedInternationalMatchEventArchiveCoreSchema.parse(core) : core);
+  assertTiered(encoder.encode(canonicalJson(archive)).byteLength <= MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES, "ARCHIVE_TOO_LARGE");
+  assertTiered((await seasonSha256Text(canonicalCore)) === archiveSha256, "ARCHIVE_HASH_MISMATCH");
+  for (let i = 0; i < archive.events.length; i += 1) {
+    const ev = archive.events[i]!;
+    assertTiered(ev.sequence === i + 1 && (i === 0 || ev.previousHash === archive.events[i - 1]!.eventHash), `ARCHIVE_CHAIN:${i}`);
+    const expected = await seasonSha256Text(canonicalJson([ev.version, ev.sequence, ev.commandId, ev.type, ev.payload, ev.previousHash, ev.stateHash]));
+    assertTiered(ev.eventHash === expected, `ARCHIVE_EVENT_HASH:${i}`);
+  }
+  assertTiered(archive.eventChain.eventCount === archive.events.length && archive.eventChain.finalEventHash === archive.events.at(-1)!.eventHash, "ARCHIVE_FINAL_HASH");
+  assertTiered(archive.modelId === "calibrated-t20-03" && archive.modelHash === modelHash, "ARCHIVE_MODEL");
+  const fixtureId = tieredArchiveFixtureId(archive);
+  if (archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION) {
+    const c = completion as T20InternationalMatchCompletion;
+    assertTiered(
+      c.completionVersion === "LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1" && c.internationalFixtureId === fixtureId && c.matchId === archive.matchId &&
+        c.seasonId === archive.seasonId && c.calendarSha256 === archive.calendarSha256 && c.matchDate === archive.matchDate &&
+        c.sourceCompletionSha256 === archive.sourceCompletionSha256 && c.scorecardSha256 === archive.scorecardSha256,
+      `ARCHIVE_COMPLETION_BINDING:${fixtureId}`,
+    );
+  } else {
+    const c = completion as T20TierMatchCompletion;
+    assertTiered(
+      c.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V1" && c.fixtureId === fixtureId && c.matchId === archive.matchId && c.seasonId === archive.seasonId &&
+        c.scheduleSha256 === archive.scheduleSha256 && c.fixtureOrdinal === archive.fixtureOrdinal && c.roundNumber === archive.roundNumber &&
+        c.matchDayDate === archive.matchDayDate && c.source === archive.source && c.sourceCompletionSha256 === archive.sourceCompletionSha256 &&
+        c.scorecardSha256 === archive.scorecardSha256,
+      `ARCHIVE_COMPLETION_BINDING:${fixtureId}`,
+    );
+  }
+  const teams = archive.preparation.selection.teams.map((t) => canonicalJson([t.teamId, t.playerIds]));
+  const selected = completion.selectedTeams.map((t) => canonicalJson([t.teamId, t.playerIds]));
+  assertTiered(canonicalJson(teams) === canonicalJson(selected), `ARCHIVE_ELEVENS:${fixtureId}`);
+  return archive;
+}
+
+/** Validates a season's digest set against its archive index entry and record: the digests of exactly the matches with no kept archive. */
+export async function validateTieredDigestSet(raw: unknown, entry: PersistentWorldStateV8Lifecycle3["seasonArchiveIndex"][number], record?: CompletedTieredSeasonRecord): Promise<TieredMatchDigestSet> {
+  const set = TieredMatchDigestSetSchema.parse(raw);
+  assertTiered(set.seasonId === entry.seasonId && set.digests.length === entry.digestCount && (await sha256Of(set)) === entry.digestSetSha256, `DIGEST_SET_BINDING:${entry.seasonId}`);
+  if (record) {
+    const kept = new Set(entry.keptFixtureIds);
+    const all = [...completionsOfRecord(record).keys()];
+    assertTiered(entry.keptFixtureIds.every((id) => all.includes(id)), `ARCHIVE_INDEX_UNKNOWN_FIXTURE:${entry.seasonId}`);
+    const expected = new Set(all.filter((id) => !kept.has(id)));
+    assertTiered(set.digests.length === expected.size && set.digests.every((d) => expected.has(d.fixtureId)), `DIGEST_SET_FIXTURES:${entry.seasonId}`);
+    // The keep rule: every club fixture of the managed tier, and no other club fixture.
+    if (entry.managedTierId !== null) {
+      const tier = record.tiers.find((t) => t.tierId === entry.managedTierId)!;
+      const clubKept = new Set(tier.completedMatches.map((c) => c.fixtureId));
+      const allClub = record.tiers.flatMap((t) => t.completedMatches.map((c) => c.fixtureId));
+      assertTiered(allClub.every((id) => kept.has(id) === clubKept.has(id)), `ARCHIVE_KEEP_RULE:${entry.seasonId}`);
+    } else assertTiered(kept.size === 0, `ARCHIVE_KEEP_RULE:${entry.seasonId}`);
+  }
+  return set;
+}
+
+// ----- Store ---------------------------------------------------------------------------------------------------------
+
+export type TieredStoreName = "games" | "snapshots" | "projections" | "settings";
+export type TieredProjectionRow = { saveId: string; scope: string; key: string; payload: string; sha256: string };
+type CheckpointRow = { saveId: string; generation: number; checkpointSerial: number; revision: number; payload: string; sha256: string; createdAt: string };
+type LeaseRow = { key: string; saveId: string; ownerId: string; expiresAt: number };
+export type TieredGameRecord = TieredWorldSaveSummary & {
+  recordType: typeof TIERED_WORLD_RECORD_TYPE;
+  schemaVersion: typeof PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION;
+  checkpointSerial: number;
+  checkpointGeneration: number;
+};
+
+/** One transaction of a store: reads are awaited, writes are queued and land together when the transaction commits. */
+export interface TieredStoreTransaction {
+  get(store: TieredStoreName, key: IDBValidKey): Promise<unknown>;
+  put(store: TieredStoreName, value: unknown): void;
+  delete(store: TieredStoreName, key: IDBValidKey): void;
+  projectionRows(saveId: string, scope: string): Promise<TieredProjectionRow[]>;
+}
+
+/**
+ * The storage the repository runs on: IndexedDB in the browser (`IndexedDbTieredWorldStore`), memory in tests and
+ * headless runs (`MemoryTieredWorldStore`). `readWrite` is atomic: if `run` throws, no write of the transaction lands.
+ */
+export interface TieredWorldStore {
+  readWrite<T>(stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T>;
+  readOnly<T>(stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T>;
+}
+
+const KEY_PATHS: Record<TieredStoreName, readonly string[]> = {
+  games: ["saveId"], snapshots: ["saveId", "generation"], projections: ["saveId", "scope", "key"], settings: ["key"],
+};
+const keyString = (key: IDBValidKey): string => JSON.stringify(key);
+const keyOf = (store: TieredStoreName, value: Record<string, unknown>): string => {
+  const path = KEY_PATHS[store];
+  return keyString(path.length === 1 ? (value[path[0]!] as IDBValidKey) : path.map((p) => value[p] as IDBValidKey));
+};
+
+/**
+ * A store in memory with IndexedDB's semantics: values are copied in and out, and a read-write transaction applies its
+ * writes only when its function returns. For tests it can damage a stored value (`tamper`) and report row sizes.
+ */
+export class MemoryTieredWorldStore implements TieredWorldStore {
+  private readonly data: Record<TieredStoreName, Map<string, unknown>> = { games: new Map(), snapshots: new Map(), projections: new Map(), settings: new Map() };
+
+  private transaction(pending: Map<string, { store: TieredStoreName; key: string; value: unknown | undefined }> | null): TieredStoreTransaction {
+    const read = (store: TieredStoreName, key: string) => {
+      const staged = pending?.get(`${store}\u0000${key}`);
+      if (staged) return staged.value === undefined ? undefined : structuredClone(staged.value);
+      const value = this.data[store].get(key);
+      return value === undefined ? undefined : structuredClone(value);
+    };
+    return {
+      get: async (store, key) => read(store, keyString(key)),
+      put: (store, value) => {
+        assertTiered(pending, "READ_ONLY_TRANSACTION");
+        const key = keyOf(store, value as Record<string, unknown>);
+        pending.set(`${store}\u0000${key}`, { store, key, value: structuredClone(value) });
+      },
+      delete: (store, key) => {
+        assertTiered(pending, "READ_ONLY_TRANSACTION");
+        pending.set(`${store}\u0000${keyString(key)}`, { store, key: keyString(key), value: undefined });
+      },
+      projectionRows: async (saveId, scope) => {
+        const keys = new Set<string>();
+        for (const [key, value] of this.data.projections) { const row = value as TieredProjectionRow; if (row.saveId === saveId && row.scope === scope) keys.add(key); }
+        for (const p of pending?.values() ?? []) if (p.store === "projections") keys.add(p.key);
+        const rows: TieredProjectionRow[] = [];
+        for (const key of [...keys].sort()) {
+          const row = read("projections", key) as TieredProjectionRow | undefined;
+          if (row && row.saveId === saveId && row.scope === scope) rows.push(row);
+        }
+        return rows;
+      },
+    };
+  }
+
+  async readWrite<T>(_stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T> {
+    const pending = new Map<string, { store: TieredStoreName; key: string; value: unknown | undefined }>();
+    const result = await run(this.transaction(pending));
+    for (const { store, key, value } of pending.values()) {
+      if (value === undefined) this.data[store].delete(key);
+      else this.data[store].set(key, value);
+    }
+    return result;
+  }
+
+  async readOnly<T>(_stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T> {
+    return run(this.transaction(null));
+  }
+
+  /** Test hook: replaces a stored value as damage on the device would. */
+  tamper(store: TieredStoreName, key: IDBValidKey, change: (value: Record<string, unknown>) => Record<string, unknown> | undefined): void {
+    const k = keyString(key);
+    const value = this.data[store].get(k) as Record<string, unknown> | undefined;
+    assertTiered(value, `TAMPER_NO_VALUE:${k}`);
+    const next = change(structuredClone(value));
+    if (next === undefined) this.data[store].delete(k);
+    else this.data[store].set(k, next);
+  }
+
+  /** Bytes stored (UTF-8 length of payloads) by store and projection scope, for the measurements. */
+  sizeReport(saveId: string): Record<string, { rows: number; bytes: number }> {
+    const out: Record<string, { rows: number; bytes: number }> = {};
+    const add = (name: string, text: string) => { const e = (out[name] ??= { rows: 0, bytes: 0 }); e.rows += 1; e.bytes += encoder.encode(text).byteLength; };
+    for (const v of this.data.snapshots.values()) { const row = v as CheckpointRow; if (row.saveId === saveId) add("snapshots", row.payload); }
+    for (const v of this.data.projections.values()) { const row = v as TieredProjectionRow; if (row.saveId === saveId) add(row.scope, row.payload); }
+    for (const v of this.data.games.values()) { const row = v as TieredGameRecord; if (row.saveId === saveId) add("games", JSON.stringify(row)); }
+    return out;
+  }
+}
+
+function idbRequest<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
+  });
+}
+
+function idbDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+  });
+}
+
+/**
+ * The browser store: the game's IndexedDB database (`lord-cricket-xxvi`, version 1), the same object stores the
+ * eight-team repository uses. Opening creates them exactly as `IndexedDbPersistentWorldRepository` does when the
+ * database is new. Not run by the unit tests (no IndexedDB in Node); stage 4 drives it from the browser.
+ */
+export class IndexedDbTieredWorldStore implements TieredWorldStore {
+  private dbPromise: Promise<IDBDatabase> | null = null;
+  constructor(private readonly databaseName = "lord-cricket-xxvi") {}
+
+  private open(): Promise<IDBDatabase> {
+    if (this.dbPromise) return this.dbPromise;
+    this.dbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(this.databaseName, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        const games = db.createObjectStore("games", { keyPath: "saveId" });
+        games.createIndex("updatedAt", "updatedAt");
+        games.createIndex("matchGameId", "matchGameId");
+        const snapshots = db.createObjectStore("snapshots", { keyPath: ["saveId", "generation"] });
+        snapshots.createIndex("saveId", "saveId");
+        const events = db.createObjectStore("events", { keyPath: ["saveId", "sequence"] });
+        events.createIndex("saveId", "saveId");
+        const commands = db.createObjectStore("commands", { keyPath: ["saveId", "commandId"] });
+        commands.createIndex("saveId", "saveId");
+        db.createObjectStore("worldPacks", { keyPath: "hash" });
+        db.createObjectStore("modelPacks", { keyPath: "hash" });
+        db.createObjectStore("rulePacks", { keyPath: "hash" });
+        db.createObjectStore("projections", { keyPath: ["saveId", "scope", "key"] });
+        db.createObjectStore("settings", { keyPath: "key" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Unable to open IndexedDB"));
+    });
+    return this.dbPromise;
+  }
+
+  private wrap(tx: IDBTransaction): TieredStoreTransaction {
+    return {
+      get: (store, key) => idbRequest(tx.objectStore(store).get(key)),
+      put: (store, value) => { tx.objectStore(store).put(value); },
+      delete: (store, key) => { tx.objectStore(store).delete(key); },
+      projectionRows: (saveId, scope) => idbRequest(tx.objectStore("projections").getAll(IDBKeyRange.bound([saveId, scope], [saveId, scope, []]))) as Promise<TieredProjectionRow[]>,
+    };
+  }
+
+  async readWrite<T>(stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T> {
+    const db = await this.open();
+    const tx = db.transaction([...stores], "readwrite");
+    const done = idbDone(tx);
+    let result: T;
+    try {
+      result = await run(this.wrap(tx));
+    } catch (error) {
+      try { tx.abort(); } catch { /* already finished */ }
+      try { await done; } catch { /* expected abort */ }
+      throw error;
+    }
+    await done;
+    return result;
+  }
+
+  async readOnly<T>(stores: readonly TieredStoreName[], run: (tx: TieredStoreTransaction) => Promise<T>): Promise<T> {
+    const db = await this.open();
+    const tx = db.transaction([...stores], "readonly");
+    const done = idbDone(tx);
+    const result = await run(this.wrap(tx));
+    await done;
+    return result;
+  }
+}
+
+// ----- Repository ----------------------------------------------------------------------------------------------------
+
+const leaseKey = (saveId: string) => `lease:${saveId}`;
+
+export type TieredWorldCommit = {
+  saveId: string;
+  kind: "AUTO" | "MANUAL" | "IMPORTED";
+  title: string;
+  /** The revision this commit expects to replace; null for a new save. */
+  expectedRevision: number | null;
+  state: PersistentWorldStateV8Lifecycle3;
+  ownerId: string;
+  now: number;
+  updatedAt: string;
+  /** Finished seasons not yet stored; every reference in the state must have a stored or supplied row. */
+  completedRecords?: readonly CompletedTieredSeasonRecord[];
+  digestSets?: readonly TieredMatchDigestSet[];
+  archives?: readonly TieredMatchEventArchive[];
+  rosterPacks?: readonly StagedRosterPack[];
+  setActive?: boolean;
+  /** Test hook: every write is queued, then the transaction aborts (an interrupted write). */
+  testAbortAfterWrites?: boolean;
+};
+
+export type TieredWorldLoadResult = {
+  summary: TieredWorldSaveSummary;
+  state: PersistentWorldStateV8Lifecycle3;
+  recovered: boolean;
+  recoveredFromGeneration: number | null;
+  corruptedGenerations: readonly number[];
+};
+
+function summaryFor(input: { saveId: string; kind: TieredWorldCommit["kind"]; title: string; updatedAt: string }, state: PersistentWorldStateV8Lifecycle3): TieredWorldSaveSummary {
+  const season = state.currentSeason;
+  return TieredWorldSaveSummarySchema.parse({
+    saveId: input.saveId, kind: input.kind, title: input.title, worldId: state.worldIdentity.worldId, careerId: state.careerId,
+    controlledTeamId: state.controlledTeamId, currentSeasonNumber: state.currentSeasonNumber, currentCalendarYear: state.currentCalendarYear,
+    completedSeasonCount: state.completedSeasons.length, seasonId: season.seasonId, currentDate: season.careerState.currentDate, revision: state.revision,
+    completedFixtures: season.tiers.reduce((n, t) => n + t.completedMatches.length, 0), phase: season.phase, stateSha256: state.stateSha256,
+    updatedAt: input.updatedAt, completedInternationals: season.internationalCompletions.length,
+    controlledTeamTierId: state.controlledTeamId === null ? null : season.tiers.find((t) => t.teamIds.includes(state.controlledTeamId!))!.tierId,
+  });
+}
+
+/**
+ * The record hash a stored finished-season row carries. The row's `sha256` is the hash of its payload text (as for
+ * every row); the record's own `recordSha256` (the hash of its core, which the state references) is read from the
+ * payload. No hashing: this runs inside the commit's transaction.
+ */
+function storedRecordSha256(row: TieredProjectionRow): string | null {
+  try {
+    const value = (JSON.parse(row.payload) as { recordSha256?: unknown }).recordSha256;
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+type PreparedRow = { scope: string; key: string; payload: string; sha256: string };
+
+/** Prepares an archive's stored row: base64 of gzip of its canonical JSON (`CAREER_MATCH_EVENTS_GZIP_V1`). */
+async function archiveRow(archive: TieredMatchEventArchive): Promise<PreparedRow> {
+  const text = canonicalJson(archive);
+  return { scope: CAREER_MATCH_EVENTS_GZIP_SCOPE, key: tieredArchiveFixtureId(archive), payload: await gzipToBase64(text), sha256: await seasonSha256Text(text) };
+}
+
+/** Prepares a digest set's stored row (compressed as the archives are; the hash is of the canonical JSON). */
+async function digestRow(set: TieredMatchDigestSet): Promise<PreparedRow> {
+  const text = canonicalJson(set);
+  return { scope: TIERED_MATCH_DIGEST_SET_ROW_SCOPE, key: set.seasonId, payload: await gzipToBase64(text), sha256: await seasonSha256Text(text) };
+}
+
+export class TieredWorldRepository {
+  constructor(readonly store: TieredWorldStore) {}
+
+  async acquireLease(saveId: string, ownerId: string, now: number): Promise<boolean> {
+    return this.store.readWrite(["settings"], async (tx) => {
+      const current = (await tx.get("settings", leaseKey(saveId))) as LeaseRow | undefined;
+      if (current && current.ownerId !== ownerId && current.expiresAt > now) return false;
+      tx.put("settings", { key: leaseKey(saveId), saveId, ownerId, expiresAt: now + SEASON_WRITER_LEASE_MS } satisfies LeaseRow);
+      return true;
+    });
+  }
+
+  async releaseLease(saveId: string, ownerId: string): Promise<void> {
+    await this.store.readWrite(["settings"], async (tx) => {
+      const current = (await tx.get("settings", leaseKey(saveId))) as LeaseRow | undefined;
+      if (current?.ownerId === ownerId) tx.delete("settings", leaseKey(saveId));
+    });
+  }
+
+  /**
+   * Commits a state and the rows it needs, atomically. Everything is validated and every payload prepared before the
+   * transaction opens; inside it the save's record type, lease and revision are checked, the checkpoint is written to
+   * the next generation of the ring, and the rows and the game record follow.
+   */
+  async commit(input: TieredWorldCommit): Promise<{ summary: TieredWorldSaveSummary }> {
+    const state = await validateTieredWorldState(input.state);
+    assertTiered(input.updatedAt.length > 0 && !Number.isNaN(Date.parse(input.updatedAt)), "UPDATED_AT_INVALID");
+    const refs = new Map(state.completedSeasons.map((r) => [r.seasonId, r.recordSha256]));
+    const indexOf = new Map(state.seasonArchiveIndex.map((e) => [e.seasonId, e]));
+    const payload = canonicalJson(state);
+    const snapshotSha = await seasonSha256Text(payload);
+
+    const rows: PreparedRow[] = [];
+    const suppliedRecords = new Map<string, CompletedTieredSeasonRecord>();
+    for (const raw of input.completedRecords ?? []) {
+      const ref = refs.get((raw as CompletedTieredSeasonRecord).seasonId);
+      assertTiered(ref, `RECORD_NOT_IN_STATE:${(raw as CompletedTieredSeasonRecord).seasonId}`);
+      const record = await validateCompletedTieredSeasonRecord(raw, ref);
+      const text = canonicalJson(record);
+      rows.push({ scope: COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, key: record.seasonId, payload: text, sha256: await seasonSha256Text(text) });
+      suppliedRecords.set(record.seasonId, record);
+    }
+    for (const raw of input.digestSets ?? []) {
+      const entry = indexOf.get((raw as TieredMatchDigestSet).seasonId);
+      assertTiered(entry, `DIGEST_SET_NOT_IN_STATE:${(raw as TieredMatchDigestSet).seasonId}`);
+      const set = await validateTieredDigestSet(raw, entry, suppliedRecords.get(entry.seasonId));
+      rows.push(await digestRow(set));
+    }
+    const packShas = new Set<string>();
+    for (const raw of input.rosterPacks ?? []) {
+      const pack = StagedRosterPackSchema.parse(raw);
+      const text = canonicalJson(pack);
+      const sha = await seasonSha256Text(text);
+      packShas.add(sha);
+      rows.push({ scope: PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, key: sha, payload: text, sha256: sha });
+    }
+    // Archives: each one a kept match of a finished season, bound to its completion, on a stored or supplied pack.
+    // Checked and compressed before the transaction opens (no hashing inside an IndexedDB transaction).
+    const modelHash = state.currentSeason.modelHash;
+    const neededRecordSeasons = new Set<string>();
+    for (const raw of input.archives ?? []) {
+      const seasonId = (raw as { seasonId?: string }).seasonId ?? "";
+      const fixtureId = tieredArchiveFixtureId(raw as TieredMatchEventArchive);
+      assertTiered(indexOf.get(seasonId)?.keptFixtureIds.includes(fixtureId), `ARCHIVE_NOT_KEPT:${fixtureId}`);
+      if (!suppliedRecords.has(seasonId)) neededRecordSeasons.add(seasonId);
+    }
+    const storedRecords = new Map<string, CompletedTieredSeasonRecord>();
+    for (const seasonId of neededRecordSeasons) storedRecords.set(seasonId, await this.loadCompletedSeason(input.saveId, seasonId, refs.get(seasonId)!));
+    const packsToFind = new Set<string>();
+    for (const raw of input.archives ?? []) {
+      const seasonId = (raw as { seasonId: string }).seasonId;
+      const record = suppliedRecords.get(seasonId) ?? storedRecords.get(seasonId)!;
+      const fixtureId = tieredArchiveFixtureId(raw as TieredMatchEventArchive);
+      const completion = completionsOfRecord(record).get(fixtureId);
+      assertTiered(completion, `ARCHIVE_UNKNOWN_FIXTURE:${fixtureId}`);
+      const valid = await validateTieredMatchEventArchive(raw, completion, modelHash);
+      if (!packShas.has(valid.rosterPackSha256)) packsToFind.add(valid.rosterPackSha256);
+      rows.push(await archiveRow(valid));
+    }
+    const suppliedDigestSeasons = new Set((input.digestSets ?? []).map((d) => d.seasonId));
+
+    return this.store.readWrite(["games", "snapshots", "projections", "settings"], async (tx) => {
+      const existing = (await tx.get("games", input.saveId)) as (TieredGameRecord | { recordType?: string }) | undefined;
+      assertTiered(!existing || existing.recordType === TIERED_WORLD_RECORD_TYPE, "SAVE_ID_CONFLICT");
+      const game = existing as TieredGameRecord | undefined;
+      const lease = (await tx.get("settings", leaseKey(input.saveId))) as LeaseRow | undefined;
+      assertTiered(lease && lease.ownerId === input.ownerId && lease.expiresAt > input.now, "SAVE_READ_ONLY");
+      const durableRevision = game?.revision ?? 0;
+      if (input.expectedRevision === null) assertTiered(!game, "SAVE_ALREADY_EXISTS");
+      else assertTiered(game && durableRevision === input.expectedRevision, `SAVE_STALE_REVISION:${input.expectedRevision}:${durableRevision}`);
+      assertTiered(!game || state.revision >= game.revision, "SAVE_REVISION_DOWNGRADE");
+
+      // Every row the state names is supplied or already stored with the hash it names.
+      for (const [seasonId, sha] of refs) {
+        if (suppliedRecords.has(seasonId)) continue;
+        const row = (await tx.get("projections", [input.saveId, COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, seasonId])) as TieredProjectionRow | undefined;
+        assertTiered(row && storedRecordSha256(row) === sha, `RECORD_ROW_MISSING:${seasonId}`);
+      }
+      for (const entry of state.seasonArchiveIndex) {
+        if (suppliedDigestSeasons.has(entry.seasonId)) continue;
+        const row = (await tx.get("projections", [input.saveId, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, entry.seasonId])) as TieredProjectionRow | undefined;
+        assertTiered(row && row.sha256 === entry.digestSetSha256, `DIGEST_ROW_MISSING:${entry.seasonId}`);
+      }
+      for (const sha of packsToFind) {
+        const packRow = (await tx.get("projections", [input.saveId, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, sha])) as TieredProjectionRow | undefined;
+        assertTiered(packRow && packRow.sha256 === sha, `ARCHIVE_ROSTER_PACK_MISSING:${sha}`);
+      }
+      // The archive ceiling (ADR 042) on every stored archive row of this save, old and new.
+      const archiveRows = new Map((await tx.projectionRows(input.saveId, CAREER_MATCH_EVENTS_GZIP_SCOPE)).map((r) => [r.key, r.payload]));
+      for (const row of rows) if (row.scope === CAREER_MATCH_EVENTS_GZIP_SCOPE) archiveRows.set(row.key, row.payload);
+      try { assertStoredArchiveRowsWithinLimit([...archiveRows.values()].map((p) => ({ payload: p }))); } catch { throw new Error(PERSISTENT_WORLD_ARCHIVE_TOTAL_SIZE_EXCEEDED); }
+
+      const serial = (game?.checkpointSerial ?? -1) + 1;
+      const generation = serial % TIERED_WORLD_CHECKPOINT_GENERATIONS;
+      tx.put("snapshots", { saveId: input.saveId, generation, checkpointSerial: serial, revision: state.revision, payload, sha256: snapshotSha, createdAt: input.updatedAt } satisfies CheckpointRow);
+      for (const row of rows) tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
+      const summary = summaryFor(input, state);
+      tx.put("games", { ...summary, recordType: TIERED_WORLD_RECORD_TYPE, schemaVersion: PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION, checkpointSerial: serial, checkpointGeneration: generation } satisfies TieredGameRecord);
+      if (input.setActive !== false) tx.put("settings", { key: "activeTieredWorldSaveId", value: input.saveId });
+      tx.put("settings", { ...lease, expiresAt: input.now + SEASON_WRITER_LEASE_MS } satisfies LeaseRow);
+      if (input.testAbortAfterWrites) throw new Error("SEASON_SAVE_INJECTED_ABORT");
+      return { summary };
+    });
+  }
+
+  /**
+   * Loads the newest checkpoint that is whole: its payload matches its hash, the state validates, and every finished
+   * season and digest row it references is present with the hash it names. Finished seasons stay rows (read them with
+   * `loadCompletedSeason`); only their hashes are checked here.
+   */
+  async load(saveId: string): Promise<TieredWorldLoadResult | null> {
+    // Read every row a candidate checkpoint names inside one read-only transaction, then check them after it.
+    type Candidate = { row: CheckpointRow; parsed: unknown; records: Map<string, TieredProjectionRow | undefined>; digests: Map<string, TieredProjectionRow | undefined> };
+    const read = await this.store.readOnly(["games", "snapshots", "projections"], async (tx) => {
+      const game = (await tx.get("games", saveId)) as TieredGameRecord | { recordType?: string } | undefined;
+      if (!game) return null;
+      assertTiered(game.recordType === TIERED_WORLD_RECORD_TYPE, "SAVE_RECORD_TYPE");
+      const record = game as TieredGameRecord;
+      const candidates: Candidate[] = [];
+      for (let generation = 0; generation < TIERED_WORLD_CHECKPOINT_GENERATIONS; generation += 1) {
+        const row = (await tx.get("snapshots", [saveId, generation])) as CheckpointRow | undefined;
+        if (!row || row.checkpointSerial > record.checkpointSerial) continue;
+        let parsed: unknown = null;
+        try { parsed = JSON.parse(row.payload); } catch { parsed = null; }
+        const refs = (parsed as { completedSeasons?: { seasonId?: unknown }[] } | null)?.completedSeasons ?? [];
+        const index = (parsed as { seasonArchiveIndex?: { seasonId?: unknown }[] } | null)?.seasonArchiveIndex ?? [];
+        const records = new Map<string, TieredProjectionRow | undefined>();
+        const digests = new Map<string, TieredProjectionRow | undefined>();
+        for (const ref of Array.isArray(refs) ? refs : []) if (typeof ref?.seasonId === "string") records.set(ref.seasonId, (await tx.get("projections", [saveId, COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, ref.seasonId])) as TieredProjectionRow | undefined);
+        for (const e of Array.isArray(index) ? index : []) if (typeof e?.seasonId === "string") digests.set(e.seasonId, (await tx.get("projections", [saveId, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, e.seasonId])) as TieredProjectionRow | undefined);
+        candidates.push({ row, parsed, records, digests });
+      }
+      return { record, candidates: candidates.sort((a, b) => b.row.checkpointSerial - a.row.checkpointSerial) };
+    });
+    if (read === null) return null;
+    const { record, candidates } = read;
+    const corrupted: number[] = [];
+    for (const { row, parsed, records, digests } of candidates) {
+      try {
+        assertTiered(parsed !== null && (await seasonSha256Text(row.payload)) === row.sha256, "CHECKPOINT_HASH");
+        const state = await validateTieredWorldState(parsed);
+        assertTiered(state.revision === row.revision, "CHECKPOINT_REVISION");
+        for (const ref of state.completedSeasons) {
+          const r = records.get(ref.seasonId);
+          assertTiered(r && (await seasonSha256Text(r.payload)) === r.sha256, `RECORD_ROW:${ref.seasonId}`);
+          await validateCompletedTieredSeasonRecord(JSON.parse(r.payload), ref.recordSha256);
+        }
+        for (const entry of state.seasonArchiveIndex) {
+          const r = digests.get(entry.seasonId);
+          assertTiered(r && r.sha256 === entry.digestSetSha256, `DIGEST_ROW:${entry.seasonId}`);
+          assertTiered((await seasonSha256Text(await gunzipBase64ToText(r.payload, MAX_ROW_TEXT_BYTES))) === r.sha256, `DIGEST_ROW_HASH:${entry.seasonId}`);
+        }
+        const recovered = row.checkpointSerial !== record.checkpointSerial;
+        const summary = summaryFor({ saveId, kind: record.kind, title: record.title, updatedAt: recovered ? row.createdAt : record.updatedAt }, state);
+        return { summary, state, recovered, recoveredFromGeneration: recovered ? row.generation : null, corruptedGenerations: corrupted };
+      } catch {
+        corrupted.push(row.generation);
+      }
+    }
+    throw new Error("SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT");
+  }
+
+  /** A finished season's record, read from its row on demand and checked against the hash the state names. */
+  async loadCompletedSeason(saveId: string, seasonId: string, recordSha256: string): Promise<CompletedTieredSeasonRecord> {
+    const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, seasonId])) as TieredProjectionRow | undefined;
+    assertTiered(row && storedRecordSha256(row) === recordSha256, `RECORD_ROW_MISSING:${seasonId}`);
+    assertTiered((await seasonSha256Text(row.payload)) === row.sha256, `RECORD_ROW_HASH:${seasonId}`);
+    return validateCompletedTieredSeasonRecord(JSON.parse(row.payload), recordSha256);
+  }
+
+  /** A finished season's digests (the matches with no kept archive), checked against the state's index entry. */
+  async loadDigestSet(saveId: string, entry: PersistentWorldStateV8Lifecycle3["seasonArchiveIndex"][number]): Promise<TieredMatchDigestSet> {
+    const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, entry.seasonId])) as TieredProjectionRow | undefined;
+    assertTiered(row && row.sha256 === entry.digestSetSha256, `DIGEST_ROW_MISSING:${entry.seasonId}`);
+    const text = await gunzipBase64ToText(row.payload, MAX_ROW_TEXT_BYTES);
+    assertTiered((await seasonSha256Text(text)) === row.sha256, `DIGEST_ROW_HASH:${entry.seasonId}`);
+    return validateTieredDigestSet(JSON.parse(text), entry);
+  }
+
+  /** One kept archive, decompressed and checked on demand (null if the match kept none). */
+  async loadMatchEventArchive(saveId: string, fixtureId: string, completion: T20TierMatchCompletion | T20InternationalMatchCompletion, modelHash: string): Promise<TieredMatchEventArchive | null> {
+    const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, CAREER_MATCH_EVENTS_GZIP_SCOPE, fixtureId])) as TieredProjectionRow | undefined;
+    if (!row) return null;
+    const text = await gunzipBase64ToText(row.payload, MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES);
+    assertTiered((await seasonSha256Text(text)) === row.sha256, `ARCHIVE_ROW_HASH:${fixtureId}`);
+    return validateTieredMatchEventArchive(JSON.parse(text), completion, modelHash);
+  }
+
+  /** A stored roster pack by hash. */
+  async loadRosterPack(saveId: string, sha256: string): Promise<StagedRosterPack | null> {
+    const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, sha256])) as TieredProjectionRow | undefined;
+    if (!row) return null;
+    assertTiered((await seasonSha256Text(row.payload)) === sha256, `ROSTER_PACK_ROW:${sha256}`);
+    return StagedRosterPackSchema.parse(JSON.parse(row.payload));
+  }
+
+  async listRows(saveId: string, scope: string): Promise<TieredProjectionRow[]> {
+    return this.store.readOnly(["projections"], (tx) => tx.projectionRows(saveId, scope));
+  }
+
+  // ----- Export V9 and import ----------------------------------------------------------------------------------------
+
+  /**
+   * Export V9 of a save: `manifest.json` and gzip entries `game.json.gz` (the state, finished seasons by reference),
+   * `completed-seasons.ndjson.gz`, `match-digests.ndjson.gz`, `lifecycle-roster-packs.ndjson.gz` and
+   * `match-events.ndjson.gz` (the kept archives). Every row is checked as it is read. With the same `exportedAt` the
+   * same save gives the same bytes.
+   */
+  async exportPortableV9(saveId: string, exportedAt: string): Promise<Uint8Array> {
+    const loaded = await this.load(saveId);
+    assertTiered(loaded, "EXPORT_SAVE_NOT_FOUND");
+    assertTiered(!loaded.recovered, "EXPORT_REQUIRES_CURRENT_CHECKPOINT");
+    const { state } = loaded;
+    const records: CompletedTieredSeasonRecord[] = [];
+    for (const ref of state.completedSeasons) records.push(await this.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256));
+    const digestSets: TieredMatchDigestSet[] = [];
+    for (const entry of state.seasonArchiveIndex) digestSets.push(await this.loadDigestSet(saveId, entry));
+    const archiveLines: string[] = [];
+    const packShas = new Set<string>();
+    for (const [i, entry] of state.seasonArchiveIndex.entries()) {
+      const completions = completionsOfRecord(records[i]!);
+      for (const fixtureId of entry.keptFixtureIds) {
+        const archive = await this.loadMatchEventArchive(saveId, fixtureId, completions.get(fixtureId)!, state.currentSeason.modelHash);
+        assertTiered(archive, `EXPORT_ARCHIVE_MISSING:${fixtureId}`);
+        packShas.add(archive.rosterPackSha256);
+        archiveLines.push(canonicalJson(archive));
+      }
+    }
+    const packs: { sha256: string; rosterPack: StagedRosterPack }[] = [];
+    for (const sha of [...packShas].sort()) {
+      const pack = await this.loadRosterPack(saveId, sha);
+      assertTiered(pack, `EXPORT_ROSTER_PACK_MISSING:${sha}`);
+      packs.push({ sha256: sha, rosterPack: pack });
+    }
+    const ndjson = (lines: readonly string[]) => lines.map((l) => `${l}\n`).join("");
+    const payloads: { name: string; text: string }[] = [
+      { name: "game.json", text: canonicalJson(state) },
+      { name: "completed-seasons.ndjson", text: ndjson(records.map((r) => canonicalJson(r))) },
+      { name: "match-digests.ndjson", text: ndjson(digestSets.map((d) => canonicalJson(d))) },
+      { name: "lifecycle-roster-packs.ndjson", text: ndjson(packs.map((p) => canonicalJson(p))) },
+      { name: "match-events.ndjson", text: ndjson(archiveLines) },
+    ];
+    const files: Record<string, { bytes: number; sha256: string }> = {};
+    const entries: { name: string; data: Uint8Array }[] = [];
+    for (const p of payloads) {
+      const data = encoder.encode(p.text);
+      files[p.name] = { bytes: data.byteLength, sha256: await seasonSha256Text(p.text) };
+      entries.push({ name: `${p.name}.gz`, data: await gzipBytes(data) });
+    }
+    const manifest: PersistentWorldPortableV9Manifest = PersistentWorldPortableV9ManifestSchema.parse({
+      archiveVersion: PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, compression: "gzip", saveSchema: PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION, exportedAt,
+      summary: { ...loaded.summary, kind: loaded.summary.kind }, careerProjectionSha256: state.careerProjection.projectionSha256,
+      lifecycleSha256: state.lifecycle.lifecycleSha256, economySha256: state.economy.economySha256, rosterPackHashes: packs.map((p) => p.sha256),
+      matchEventArchiveCount: archiveLines.length, files, nationPackCanonicalSha256: state.worldIdentity.nationPackCanonicalSha256,
+    });
+    return makeZip([{ name: "manifest.json", data: encoder.encode(canonicalJson(manifest)) }, ...entries]);
+  }
+
+  /**
+   * Reads and fully validates an export V9 without writing anything: the file set, each file's size and hash, the
+   * state, every finished season against its reference, every digest set against the index, every archive against its
+   * completion and the keep rule, and every roster pack an archive names. Any difference refuses the whole file.
+   */
+  static async readPortableV9(bytes: Uint8Array): Promise<{
+    manifest: PersistentWorldPortableV9Manifest; state: PersistentWorldStateV8Lifecycle3; records: CompletedTieredSeasonRecord[];
+    digestSets: TieredMatchDigestSet[]; archives: TieredMatchEventArchive[]; rosterPacks: StagedRosterPack[];
+  }> {
+    const zip = parseZip(bytes, MAX_PORTABLE_V9_BYTES, MAX_PORTABLE_V9_BYTES);
+    const manifestBytes = zip.get("manifest.json");
+    assertTiered(manifestBytes, "IMPORT_MANIFEST_MISSING");
+    const manifestRaw = JSON.parse(decoder.decode(manifestBytes)) as { archiveVersion?: unknown };
+    assertTiered(manifestRaw.archiveVersion === PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, `IMPORT_ARCHIVE_VERSION:${String(manifestRaw.archiveVersion)}`);
+    const manifest = PersistentWorldPortableV9ManifestSchema.parse(manifestRaw);
+    const names = ["game.json", "completed-seasons.ndjson", "match-digests.ndjson", "lifecycle-roster-packs.ndjson", "match-events.ndjson"];
+    assertTiered(canonicalJson(Object.keys(manifest.files).sort()) === canonicalJson([...names].sort()), "IMPORT_FILE_SET");
+    assertTiered(canonicalJson([...zip.keys()].sort()) === canonicalJson(["manifest.json", ...names.map((n) => `${n}.gz`)].sort()), "IMPORT_ZIP_ENTRIES");
+    const texts = new Map<string, string>();
+    let expanded = 0;
+    for (const name of names) {
+      const data = await gunzipBytes(zip.get(`${name}.gz`)!, MAX_PORTABLE_V9_EXPANDED_BYTES - expanded);
+      expanded += data.byteLength;
+      const text = decoder.decode(data);
+      assertTiered(data.byteLength === manifest.files[name]!.bytes && (await seasonSha256Text(text)) === manifest.files[name]!.sha256, `IMPORT_FILE_HASH:${name}`);
+      texts.set(name, text);
+    }
+    const lines = (name: string): unknown[] => {
+      const text = texts.get(name)!;
+      if (text.length === 0) return [];
+      assertTiered(text.endsWith("\n"), `IMPORT_NDJSON_END:${name}`);
+      return text.slice(0, -1).split("\n").map((l) => { assertTiered(l.length > 0, `IMPORT_BLANK_LINE:${name}`); return JSON.parse(l) as unknown; });
+    };
+    const state = await validateTieredWorldState(JSON.parse(texts.get("game.json")!));
+    assertTiered(
+      manifest.summary.stateSha256 === state.stateSha256 && manifest.summary.revision === state.revision && manifest.summary.worldId === state.worldIdentity.worldId &&
+        manifest.summary.careerId === state.careerId && manifest.summary.currentSeasonNumber === state.currentSeasonNumber &&
+        manifest.summary.completedSeasonCount === state.completedSeasons.length && manifest.careerProjectionSha256 === state.careerProjection.projectionSha256 &&
+        manifest.lifecycleSha256 === state.lifecycle.lifecycleSha256 && manifest.economySha256 === state.economy.economySha256 &&
+        manifest.nationPackCanonicalSha256 === state.worldIdentity.nationPackCanonicalSha256,
+      "IMPORT_MANIFEST_STATE_BINDING",
+    );
+    const recordsRaw = lines("completed-seasons.ndjson");
+    assertTiered(recordsRaw.length === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
+    const records: CompletedTieredSeasonRecord[] = [];
+    for (const [i, raw] of recordsRaw.entries()) records.push(await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[i]!.recordSha256));
+    const digestRaw = lines("match-digests.ndjson");
+    assertTiered(digestRaw.length === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
+    const digestSets: TieredMatchDigestSet[] = [];
+    for (const [i, raw] of digestRaw.entries()) {
+      const set = await validateTieredDigestSet(raw, state.seasonArchiveIndex[i]!, records[i]!);
+      for (const d of set.digests) CareerMatchDigestSchema.parse(d satisfies CareerMatchDigest);
+      digestSets.push(set);
+    }
+    const packsRaw = lines("lifecycle-roster-packs.ndjson") as { sha256?: unknown; rosterPack?: unknown }[];
+    const rosterPacks: StagedRosterPack[] = [];
+    const packShas = new Set<string>();
+    for (const item of packsRaw) {
+      assertTiered(typeof item === "object" && item !== null && Object.keys(item).sort().join() === "rosterPack,sha256", "IMPORT_ROSTER_PACK_LINE");
+      const pack = StagedRosterPackSchema.parse(item.rosterPack);
+      const sha = await seasonSha256Text(canonicalJson(pack));
+      assertTiered(sha === item.sha256 && !packShas.has(sha), "IMPORT_ROSTER_PACK_HASH");
+      packShas.add(sha);
+      rosterPacks.push(pack);
+    }
+    assertTiered(canonicalJson([...packShas].sort()) === canonicalJson(manifest.rosterPackHashes), "IMPORT_ROSTER_PACK_SET");
+    const archivesRaw = lines("match-events.ndjson");
+    const expected = state.seasonArchiveIndex.flatMap((e, i) => e.keptFixtureIds.map((id) => ({ id, season: i })));
+    assertTiered(archivesRaw.length === expected.length && manifest.matchEventArchiveCount === expected.length, "IMPORT_ARCHIVE_COUNT");
+    const archives: TieredMatchEventArchive[] = [];
+    let storedBytes = 0;
+    const usedPacks = new Set<string>();
+    for (const [i, raw] of archivesRaw.entries()) {
+      const { id, season } = expected[i]!;
+      assertTiered(tieredArchiveFixtureId(raw as TieredMatchEventArchive) === id, `IMPORT_ARCHIVE_ORDER:${id}`);
+      const archive = await validateTieredMatchEventArchive(raw, completionsOfRecord(records[season]!).get(id)!, state.currentSeason.modelHash);
+      assertTiered(packShas.has(archive.rosterPackSha256), `IMPORT_ARCHIVE_ROSTER_PACK:${id}`);
+      usedPacks.add(archive.rosterPackSha256);
+      storedBytes += encoder.encode(await gzipToBase64(canonicalJson(archive))).byteLength;
+      archives.push(archive);
+    }
+    assertTiered(usedPacks.size === packShas.size, "IMPORT_UNUSED_ROSTER_PACK");
+    assertPersistentWorldArchiveStoredTotal(storedBytes);
+    return { manifest, state, records, digestSets, archives, rosterPacks };
+  }
+
+  /** Imports an export V9 as a new save (kind IMPORTED). Nothing is written unless the whole file validates. */
+  async importPortableV9(bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }): Promise<{ summary: TieredWorldSaveSummary }> {
+    const read = await TieredWorldRepository.readPortableV9(bytes);
+    assertTiered(await this.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
+    return this.commit({
+      saveId: input.saveId, kind: "IMPORTED", title: input.title, expectedRevision: null, state: read.state, ownerId: input.ownerId, now: input.now,
+      updatedAt: input.updatedAt, completedRecords: read.records, digestSets: read.digestSets, archives: read.archives, rosterPacks: read.rosterPacks,
+    });
+  }
+}
