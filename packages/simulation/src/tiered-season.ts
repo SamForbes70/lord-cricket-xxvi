@@ -58,6 +58,8 @@ export type TieredSeasonInput = Readonly<{
   /** The manual availability entries (the tiered world has no manual pack yet: empty by default). */
   manualEntries?: readonly ManualUnavailability[];
   model?: RosterGameplayModel;
+  /** Stage 3 part B: the nationality ledger's players (created during the career), for call-ups. Not part of the result. */
+  ledgerNationality?: Readonly<Record<string, string>>;
 }>;
 
 export type MatchKeepRecord = Readonly<{ fixtureId: string; kind: "CLUB" | "INTERNATIONAL"; tierId: TierId | null; keepsArchive: boolean; digestWritten: boolean }>;
@@ -161,7 +163,10 @@ export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSe
     }
     const intlWindow = calendar.windows.find((w) => w.namingDate === date);
     if (intlWindow) {
-      const named = nameWindowSquads({ world: pack.world, nationPack: input.nationPack, calendar, windowIndex: intlWindow.windowIndex, careerState, manualEntries: manual });
+      const named = nameWindowSquads({
+        world: pack.world, nationPack: input.nationPack, calendar, windowIndex: intlWindow.windowIndex, careerState, manualEntries: manual,
+        ...(input.ledgerNationality ? { ledgerNationality: input.ledgerNationality } : {}),
+      });
       callUps = withNamedWindow(callUps, named);
       squads.push(...named.squads);
       hits.push(...named.protectionHits);

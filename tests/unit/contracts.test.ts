@@ -256,7 +256,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // international match archive, the tiered economy model, budget V2, cash state and ledger, economy state V2, the tiered
   // season record, world identity V2, tiered career projection, rollover receipt, nationality ledger, world state V8 and the
   // portable V9 manifest, with their parts. Every earlier schema file is byte-identical.
-  expect(files.length).toBe(531);
+  // Plan step 5, stage 3 part B adds 3: RetiredPlayerRecordV2Schema (up to 24 career clubs) and player lifecycle state V3
+  // (PlayerLifecycleStateV3CoreSchema, PlayerLifecycleStateV3Schema), which carries it.
+  expect(files.length).toBe(534);
+  for (const name of ["RetiredPlayerRecordV2Schema.json", "PlayerLifecycleStateV3CoreSchema.json", "PlayerLifecycleStateV3Schema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWorldManifestSchema.json", "NationPackSchema.json", "T20TieredLeagueCompetitionManifestSchema.json", "TieredSquadEconomyModelSchema.json", "PersistentWorldStateV8Schema.json"]) expect(files).toContain(name);
   for (const name of ["DirectiveJournalV2Schema.json", "DirectiveSheetV2Schema.json", "AnyDirectiveJournalSchema.json", "DirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["T20MatchSetupRequestV3Schema.json", "T20SuperOverRecordV3Schema.json"]) expect(files).toContain(name);

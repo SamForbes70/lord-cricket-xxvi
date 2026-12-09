@@ -203,7 +203,8 @@ it("accounts for all exported schema definitions", () => {
   const tieredNames = Object.entries(tieredContracts)
     .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
     .map(([name]) => name);
-  expect(tieredNames).toHaveLength(59);
+  // Stage 3 part B adds 3 there: RetiredPlayerRecordV2Schema and the player lifecycle state V3 core and sealed schemas.
+  expect(tieredNames).toHaveLength(62);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

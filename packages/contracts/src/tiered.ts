@@ -5,3 +5,4 @@
 export * from "./tiered-world.js";
 export * from "./tiered-economy.js";
 export * from "./tiered-world-state.js";
+export * from "./tiered-lifecycle.js";
