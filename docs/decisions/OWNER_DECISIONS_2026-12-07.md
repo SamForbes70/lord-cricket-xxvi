@@ -118,7 +118,22 @@ Each accepted choice, written out:
 
 The design leaves some details open, for example the weighting of the nationality lean, the search method, tie-breaks, and what happens if even 11 cannot be named. The building session chooses the smallest consistent option for each and lists it as a numbered deviation in its report. If even 11 cannot be named, the season stops with a clear error and the case goes back to the owner; no forfeit rule is invented. Everything stays deterministic from the seed.
 
+## Fifth answer, 9 December
+
+Recorded by the reviewing AI session after stage 3B part 2's five-season report ([report](../pavilion/step5/STAGE3B2_DEPTH_AND_FIVE_SEASONS.md), pull request #271). The reviewing AI session put two questions to the owner, each with options. The owner chose these options:
+
+| Question | Owner's choice |
+| --- | --- |
+| N6 caps and tier 1 title concentration | "Measure in 20-season soak (Recommended)" |
+| Free-agent pool | "Keep as is (Recommended)" |
+
+Each accepted choice, written out:
+
+27. **N6 caps and tier 1 title concentration: measure in the 20-season soak.** There is no cap and no change to the payments now. In the five-season run, team-01 and team-05 won 13 of the 15 tier 1 titles across three seeds, and a repeat tier 1 champion gains about 2,375k a season. The stage 5 20-season soak measures three things again: title concentration, cash growth, and whether the 625k top-up limit stops cash becoming strength. Then the owner decides.
+28. **Free-agent pool: keep as is.** The pool floor stays at 48, and the pool is topped up each season with generated players.
+29. **A short squad of fewer than 11.** This case (stage 3B part 2, owner question 4) never occurred in the five-season run. It stays an open question only if a longer run hits it.
+
 ## Still with the owner
 
-- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with stage 3's measurements.
+- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
