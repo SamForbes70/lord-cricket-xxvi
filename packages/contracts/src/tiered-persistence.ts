@@ -18,7 +18,7 @@ import { TIERED_SEASON_MATCHES, TieredSeasonStateSchema, TierIdSchema } from "./
  * Plan step 5, stage 3 part C (docs/pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md): the world state the 24-club
  * career persists. Stage 2's `LC_PERSISTENT_WORLD_STATE_V8` names lifecycle V2, whose retired records keep at most 8
  * clubs; stage 3 part B moved the 24-club career to lifecycle V3 (`LC_PLAYER_LIFECYCLE_STATE_V3_TIERED`). A schema is
- * never widened, so this is a new version of world state V8 with three changes:
+ * never widened, so this is a new version of world state V8 with four changes:
  *
  * - `lifecycle` is lifecycle V3.
  * - `currentSeasonSeed` keeps the current season's seed, so a loaded career plays the same season (the season state
