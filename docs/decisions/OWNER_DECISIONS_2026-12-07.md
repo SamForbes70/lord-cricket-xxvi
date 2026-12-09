@@ -98,6 +98,26 @@ Each accepted choice, written out:
 
 With this answer every owner question in the design is answered; none remains open for stage 2.
 
+## Fourth answer, 9 December
+
+Recorded by the reviewing AI session. Stage 3B's five-season run stopped in season 2 because a nation could not name a legal international side under club protection ([report](../pavilion/step5/STAGE3B_ECONOMY_AND_LIFECYCLE.md), owner questions 1 and 3). The reviewing AI session put two questions to the owner, each with options. The owner chose these options:
+
+| Question | Owner's choice |
+| --- | --- |
+| Nation depth under club protection | "Layered fix (Recommended)" |
+| Free-agent pick order in the 24-club world | "Weakest club first (Recommended)" |
+
+Each accepted choice, written out:
+
+25. **Nation depth: a layered fix.** The protection rule is unchanged: 14 available players, a keeper and 6 bowling-capable players. The fix has four layers:
+    1. In the 24-club world only, computer clubs sign free agents up to 20, the size clubs start at. The eight-team world keeps 19.
+    2. The call-up picker searches properly for a legal squad, instead of just passing over a violating player and taking the next.
+    3. Nationality for new youth and generated players leans toward nations short of players, so pools stay near 60.
+    4. As a last resort, a nation names a short squad, down to a minimum of 11.
+26. **Free-agent pick order in the 24-club world: weakest club first.** The bottom club of tier 3 picks first and the tier 1 champion picks last, following the final tables just finished (tier, then table position). The eight-team world keeps its order.
+
+The design leaves some details open, for example the weighting of the nationality lean, the search method, tie-breaks, and what happens if even 11 cannot be named. The building session chooses the smallest consistent option for each and lists it as a numbered deviation in its report. If even 11 cannot be named, the season stops with a clear error and the case goes back to the owner; no forfeit rule is invented. Everything stays deterministic from the seed.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with stage 3's measurements.
