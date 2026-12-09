@@ -37,19 +37,55 @@ export function generatedPlayerNation(baseSeed: string, seasonNumber: number, pl
   return NATION_IDS[draw % NATION_IDS.length]!;
 }
 
-/** Appends an entry for each created player not already in the pack or the ledger, in player id order. */
+/** Owner decision 25, layer 3 (9 December 2026): the size each nation's pool is held near (each starts at 60). */
+export const NATION_POOL_TARGET = 60;
+
+/**
+ * Owner decision 25, layer 3: the lean toward nations short of players. A created player keeps the nation the design
+ * gives it (`designNation`: the academy club's home nation, or the seeded draw) unless that nation already has
+ * `NATION_POOL_TARGET` players or more while some nation has fewer. Then it takes a seeded draw among the nations below
+ * the target, each weighted by how many players it is short. `counts` are the nations' pool sizes as the caller counts
+ * them. One draw of the SHA-256 counter stream, addressed by the player id; no other randomness.
+ */
+export function leanedPlayerNation(
+  designNation: NationId, counts: Readonly<Record<string, number>>, baseSeed: string, seasonNumber: number, playerId: string,
+): NationId {
+  const short = NATION_IDS.filter((n) => (counts[n] ?? 0) < NATION_POOL_TARGET);
+  if ((counts[designNation] ?? 0) < NATION_POOL_TARGET || short.length === 0) return designNation;
+  const weights = short.map((n) => NATION_POOL_TARGET - (counts[n] ?? 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let draw = createRandomService().uint32({
+    seed: `${baseSeed}:nationality-lean`.slice(0, 256), domain: "WORLD_GENERATION", entityId: playerId, eventOrdinal: seasonNumber, stageName: "nationality-lean", drawIndex: 0,
+  }) % total;
+  for (let i = 0; i < short.length; i += 1) {
+    if (draw < weights[i]!) return short[i]!;
+    draw -= weights[i]!;
+  }
+  return short.at(-1)!;
+}
+
+/**
+ * Appends an entry for each created player not already in the pack or the ledger, in player id order.
+ *
+ * With `poolCounts` (each nation's pool at the rollover), each player's nation leans toward nations short of players
+ * (`leanedPlayerNation`), and each player given a nation adds one to that nation's count before the next player is
+ * drawn. Without it, the stage 3B rule: youth take their club's home nation, generated players the seeded draw.
+ */
 export function appendNationalityEntries(
   ledger: readonly NationalityLedgerEntry[],
   created: readonly CreatedPlayer[],
-  context: Readonly<{ nationPack: NationPack; baseSeed: string; seasonNumber: number }>,
+  context: Readonly<{ nationPack: NationPack; baseSeed: string; seasonNumber: number; poolCounts?: Readonly<Record<string, number>> }>,
 ): NationalityLedgerEntry[] {
   const next = [...ledger];
   const known = new Set([...Object.keys(context.nationPack.nationality), ...ledger.map((e) => e.playerId)]);
+  const counts: Record<string, number> | null = context.poolCounts ? { ...context.poolCounts } : null;
   for (const player of [...created].sort((a, b) => compareCodePoints(a.playerId, b.playerId))) {
     if (known.has(player.playerId)) continue;
     const youth = player.source === "YOUTH_PROSPECT" || player.source === "EMERGENCY_YOUTH";
-    const nationId = youth ? context.nationPack.clubHomeNation[player.teamId!] : generatedPlayerNation(context.baseSeed, context.seasonNumber, player.playerId);
-    assertNationality(nationId !== undefined, `NO_HOME_NATION:${player.teamId}`);
+    const designNation = youth ? context.nationPack.clubHomeNation[player.teamId!] : generatedPlayerNation(context.baseSeed, context.seasonNumber, player.playerId);
+    assertNationality(designNation !== undefined, `NO_HOME_NATION:${player.teamId}`);
+    const nationId = counts ? leanedPlayerNation(designNation, counts, context.baseSeed, context.seasonNumber, player.playerId) : designNation;
+    if (counts) counts[nationId] = (counts[nationId] ?? 0) + 1;
     next.push(NationalityLedgerEntrySchema.parse({
       ledgerEntryVersion: NATIONALITY_LEDGER_ENTRY_VERSION, sequence: next.length + 1, playerId: player.playerId, nationId, seasonNumber: context.seasonNumber,
       reason: youth ? "YOUTH_PROSPECT" : "GENERATED_FREE_AGENT", sourceTeamId: player.teamId,
@@ -57,6 +93,19 @@ export function appendNationalityEntries(
     known.add(player.playerId);
   }
   return next;
+}
+
+/**
+ * Each nation's pool: the club players whose nation is known (nation pack, then ledger), counted by nation. Players with
+ * no nation yet (created at this rollover) are left out; they are counted as they are given one.
+ */
+export function nationPoolCounts(players: readonly Readonly<{ playerId: string }>[], nationPack: NationPack, ledger: Readonly<Record<string, string>>): Record<NationId, number> {
+  const out = Object.fromEntries(NATION_IDS.map((n) => [n, 0])) as Record<NationId, number>;
+  for (const p of players) {
+    const nationId = (nationPack.nationality[p.playerId] ?? ledger[p.playerId]) as NationId | undefined;
+    if (nationId !== undefined) out[nationId] += 1;
+  }
+  return out;
 }
 
 /** The ledger's nationalities (the players created during the career), for selection alongside the nation pack. */

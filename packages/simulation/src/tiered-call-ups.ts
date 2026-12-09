@@ -55,7 +55,18 @@ export type ProtectionReason = "MIN_AVAILABLE_PLAYERS" | "NO_AVAILABLE_KEEPER" |
 /** A player the protection rule passed over. */
 export type ProtectionHit = Readonly<{ windowIndex: 1 | 2; nationId: NationId; playerId: string; clubTeamId: string; reason: ProtectionReason; stage: "ELEVEN" | "KEEPER_COVER" | "BOWLER_COVER" }>;
 
-export type NationalSquad = Readonly<{ nationId: NationId; windowIndex: 1 | 2; playerIds: readonly string[]; keeperCoverId: string | null; bowlerCoverId: string | null }>;
+export type NationalSquad = Readonly<{
+  nationId: NationId; windowIndex: 1 | 2; playerIds: readonly string[]; keeperCoverId: string | null; bowlerCoverId: string | null;
+  /**
+   * Present only when the pass-over rule could not name a legal eleven and the fuller search did (owner decision 25,
+   * layer 2): how many elevens the search tried. Absent otherwise, so a season the pass-over rule names alone keeps its
+   * bytes.
+   */
+  fullerSearch?: Readonly<{ elevensTried: number }>;
+}>;
+
+/** Owner decision 25, layer 2: the most elevens the fuller search tries for one nation before it stops with an error. */
+export const FULLER_SEARCH_ELEVEN_LIMIT = 20_000;
 
 export type WindowCallUpResult = Readonly<{
   windowIndex: 1 | 2;
@@ -115,29 +126,81 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
     const pool = [...clubOf.keys()]
       .filter((id) => (input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]) === nationId && !unavailableOnNaming.has(id))
       .sort(codePointOrder);
-    const excluded = new Set<string>();
+    const selectEleven = (left: ReadonlySet<string>): string[] | null => {
+      try {
+        return [...selectSeasonXIV2(nationId, pool.filter((id) => !left.has(id)).map(candidate)).playerIds];
+      } catch {
+        return null;
+      }
+    };
+    /**
+     * The first player of the XI whose call-up breaks their club's floor, judged with the earlier players of this XI
+     * already taken from their clubs; and the conflict: that player with the earlier XI players of the same club. A
+     * legal squad cannot hold the whole conflict, since the club cannot release all of it.
+     */
+    const firstViolation = (xi: readonly string[]) => {
+      const taken: string[] = [];
+      let bad: { id: string; reason: ProtectionReason } | null = null;
+      for (const id of xi) {
+        const reason = protectionFailure(id);
+        if (reason !== null) { bad = { id, reason }; break; }
+        clubAvailable.get(clubOf.get(id)!)!.delete(id);
+        taken.push(id);
+      }
+      // Undo the tentative removals; they are made for good only once the whole XI passes.
+      for (const id of taken) clubAvailable.get(clubOf.get(id)!)!.add(id);
+      if (!bad) return null;
+      const club = clubOf.get(bad.id);
+      return { ...bad, conflict: [...taken.filter((id) => clubOf.get(id) === club), bad.id] };
+    };
+    const hit = (playerId: string, reason: ProtectionReason): ProtectionHit =>
+      ({ windowIndex: input.windowIndex, nationId, playerId, clubTeamId: clubOf.get(playerId)!, reason, stage: "ELEVEN" });
+
+    // The pass-over rule (stage 3A): leave out the first violator and pick the eleven again.
+    let excluded = new Set<string>();
+    let elevenHits: ProtectionHit[] = [];
     let eleven: string[] | null = null;
     for (let attempt = 0; attempt <= pool.length; attempt += 1) {
-      let xi: string[];
-      try {
-        xi = [...selectSeasonXIV2(nationId, pool.filter((id) => !excluded.has(id)).map(candidate)).playerIds];
-      } catch {
-        break;
-      }
-      const violator = xi.map((id) => {
-        // A violator is judged with the earlier players of this XI already taken from their clubs.
-        const reason = protectionFailure(id);
-        if (reason === null) clubAvailable.get(clubOf.get(id)!)!.delete(id);
-        return { id, reason };
-      });
-      const firstBad = violator.find((v) => v.reason !== null);
-      // Undo the tentative removals; they are made for good only once the whole XI passes.
-      for (const v of violator) if (v.reason === null) clubAvailable.get(clubOf.get(v.id)!)!.add(v.id);
+      const xi = selectEleven(excluded);
+      if (xi === null) break;
+      const firstBad = firstViolation(xi);
       if (!firstBad) { eleven = xi; break; }
       excluded.add(firstBad.id);
-      hits.push({ windowIndex: input.windowIndex, nationId, playerId: firstBad.id, clubTeamId: clubOf.get(firstBad.id)!, reason: firstBad.reason!, stage: "ELEVEN" });
+      elevenHits.push(hit(firstBad.id, firstBad.reason));
     }
-    if (!eleven) throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${nationId}:window-${input.windowIndex}`);
+    let fullerSearch: NationalSquad["fullerSearch"];
+    if (!eleven) {
+      // Owner decision 25, layer 2: the fuller search, only where the pass-over rule fails. Breadth first over the sets
+      // of players left out, fewest first: a set whose eleven breaks a floor branches on each member of the conflict.
+      // It tries every way out of every conflict, so if any legal eleven exists it finds one, closest to policy V2's.
+      type Node = { left: string[]; hits: ProtectionHit[] };
+      const queue: Node[] = [{ left: [], hits: [] }];
+      const seen = new Set<string>([""]);
+      let tried = 0;
+      while (queue.length > 0 && eleven === null) {
+        const node = queue.shift()!;
+        tried += 1;
+        if (tried > FULLER_SEARCH_ELEVEN_LIMIT) {
+          throw new Error(`INTERNATIONAL_SQUAD_SEARCH_LIMIT:${nationId}:window-${input.windowIndex}: no legal eleven within ${FULLER_SEARCH_ELEVEN_LIMIT} elevens tried`);
+        }
+        const xi = selectEleven(new Set(node.left));
+        if (xi === null) continue;
+        const bad = firstViolation(xi);
+        if (!bad) { eleven = xi; excluded = new Set(node.left); elevenHits = node.hits; fullerSearch = { elevensTried: tried }; break; }
+        for (const id of bad.conflict) {
+          const left = [...node.left, id];
+          const key = [...left].sort(codePointOrder).join(",");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          queue.push({ left, hits: [...node.hits, hit(id, bad.reason)] });
+        }
+      }
+      if (!eleven) {
+        // Owner decision 25, layer 4 ends at 11: below a legal eleven there is no squad, and no forfeit rule exists.
+        throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${nationId}:window-${input.windowIndex}: no legal eleven under club protection (fuller search tried ${tried} elevens)`);
+      }
+    }
+    hits.push(...elevenHits);
     for (const id of eleven) clubAvailable.get(clubOf.get(id)!)!.delete(id);
     const chosen = new Set(eleven);
     const tie = (a: string, b: string) => (condition.get(a) ?? 0) - (condition.get(b) ?? 0) || codePointOrder(a, b);
@@ -158,7 +221,7 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
     const squadPlayers = playerIds.map((id) => byId.get(id)!);
     assertCallUps(squadPlayers.length >= RULES.nationMinimum.players && squadPlayers.some((p) => p.role === "KEEPER") &&
       squadPlayers.filter(isBowlingCapable).length >= RULES.nationMinimum.bowlingCapable, `NATION_MINIMUM:${nationId}`);
-    squads.push({ nationId, windowIndex: input.windowIndex, playerIds, keeperCoverId, bowlerCoverId });
+    squads.push({ nationId, windowIndex: input.windowIndex, playerIds, keeperCoverId, bowlerCoverId, ...(fullerSearch ? { fullerSearch } : {}) });
     for (const playerId of playerIds) {
       entries.push({
         playerId, startDate: intlWindow.unavailableFromDate, endDate: intlWindow.unavailableToDate,

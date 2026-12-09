@@ -8,7 +8,7 @@ import {
   type TieredTiers,
 } from "./tiered-economy.js";
 import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
-import { appendNationalityEntries, ledgerNationality } from "./tiered-nationality.js";
+import { appendNationalityEntries, ledgerNationality, nationPoolCounts } from "./tiered-nationality.js";
 import { deriveTieredSeasonSeed, tieredSeasonSteps, type TieredSeasonProgress, type TieredSeasonResult } from "./tiered-season.js";
 
 /**
@@ -113,10 +113,13 @@ export function* tieredCareerRunSteps(input: TieredCareerRunInput): Generator<Ti
     lifecycle = recordTieredSeasonTraining(lifecycle, daysBetween(startDate, season.careerState.finalScheduledDate));
     const rollover = advanceTieredCareerAtRollover({
       lifecycle, economy, worldIdentity: identity, fromSeasonNumber: seasonNumber, toSeasonNumber: seasonNumber + 1, closedCalendarYear: calendarYear,
-      nextCalendarYear: calendarYear + 1, rolloverDate: nextYear(startDate), seasonTiers: tiers, end: season.end, seasonPlayerStats: tieredSeasonPlayerStats(season),
+      nextCalendarYear: calendarYear + 1, rolloverDate: nextYear(startDate), seasonTiers: tiers, end: season.end,
+      finalTables: season.tables.map((table) => table.map((row) => row.teamId)) as unknown as TieredTiers, seasonPlayerStats: tieredSeasonPlayerStats(season),
       managedTeamId: input.managedTeamId,
     });
-    nationalityLedger = appendNationalityEntries(nationalityLedger, rollover.createdPlayers, { nationPack: input.nationPack, baseSeed: input.baseSeed, seasonNumber: seasonNumber + 1 });
+    // Owner decision 25, layer 3: created players lean toward nations short of players, counted on the new squads.
+    const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, input.nationPack, ledgerNationality(nationalityLedger));
+    nationalityLedger = appendNationalityEntries(nationalityLedger, rollover.createdPlayers, { nationPack: input.nationPack, baseSeed: input.baseSeed, seasonNumber: seasonNumber + 1, poolCounts });
     lifecycle = rollover.lifecycle;
     economy = rollover.economy;
     const core = {
