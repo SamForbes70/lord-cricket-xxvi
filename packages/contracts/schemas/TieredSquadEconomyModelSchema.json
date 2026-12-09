@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "modelVersion": {
+      "type": "string",
+      "const": "LC_SQUAD_ECONOMY_MODEL_TIERED_V1"
+    },
+    "calibrationStatus": {
+      "type": "string",
+      "const": "FICTIONAL_PLACEHOLDER"
+    },
+    "disclaimer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "tierBudgetsK": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 20000
+        },
+        {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 20000
+        },
+        {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 20000
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "relegationCushionPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "relegationCushionSeasons": {
+      "type": "number",
+      "const": 1
+    },
+    "budgetFloorRule": {
+      "type": "string",
+      "const": "WAGES_OWED"
+    },
+    "minAnnualWageK": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 100
+    },
+    "maxAnnualWageK": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 1000
+    },
+    "youthRookieAnnualWageK": {
+      "type": "integer",
+      "minimum": 25,
+      "maximum": 100
+    },
+    "minContractTermSeasons": {
+      "type": "number",
+      "const": 1
+    },
+    "maxContractTermSeasons": {
+      "type": "number",
+      "const": 3
+    },
+    "maxNegotiationRounds": {
+      "type": "number",
+      "const": 3
+    },
+    "releaseBuyoutPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "minFreeAgentPoolSize": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 64
+    },
+    "maxFreeAgentPoolSize": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 128
+    },
+    "titleBonusK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "assistingFeeK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "cashTopUpLimitPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "cashTopUpRounding": {
+      "type": "string",
+      "const": "FLOOR_WHOLE_K"
+    },
+    "computerClubTopUpRule": {
+      "type": "string",
+      "const": "MAXIMUM_ALLOWED"
+    },
+    "wagesOwedAboveBudget": {
+      "type": "string",
+      "const": "CHARGE_CASH_THEN_HOLD"
+    }
+  },
+  "required": [
+    "modelVersion",
+    "calibrationStatus",
+    "disclaimer",
+    "tierBudgetsK",
+    "relegationCushionPercent",
+    "relegationCushionSeasons",
+    "budgetFloorRule",
+    "minAnnualWageK",
+    "maxAnnualWageK",
+    "youthRookieAnnualWageK",
+    "minContractTermSeasons",
+    "maxContractTermSeasons",
+    "maxNegotiationRounds",
+    "releaseBuyoutPercent",
+    "minFreeAgentPoolSize",
+    "maxFreeAgentPoolSize",
+    "titleBonusK",
+    "assistingFeeK",
+    "cashTopUpLimitPercent",
+    "cashTopUpRounding",
+    "computerClubTopUpRule",
+    "wagesOwedAboveBudget"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredSquadEconomyModel:1",
+  "title": "TieredSquadEconomyModel"
+}

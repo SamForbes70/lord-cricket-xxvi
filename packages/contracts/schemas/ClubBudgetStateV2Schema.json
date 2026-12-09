@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "budgetStateVersion": {
+      "type": "string",
+      "const": "LC_CLUB_BUDGET_STATE_V2"
+    },
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "annualWageBudgetK": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 20000
+    },
+    "committedWagesK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "deadCapWagesK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "pendingOfferReservedWagesK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "availableWageSpaceK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "tierId": {
+      "type": "string",
+      "enum": [
+        "tier-1",
+        "tier-2",
+        "tier-3"
+      ]
+    },
+    "tierBudgetK": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 20000
+    },
+    "cushionK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "cashTopUpK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "cashChargedK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "TIER",
+        "TIER_WITH_CUSHION",
+        "TIER_WITH_CASH",
+        "HELD_AT_WAGES_OWED"
+      ]
+    }
+  },
+  "required": [
+    "budgetStateVersion",
+    "teamId",
+    "seasonNumber",
+    "annualWageBudgetK",
+    "committedWagesK",
+    "deadCapWagesK",
+    "pendingOfferReservedWagesK",
+    "availableWageSpaceK",
+    "tierId",
+    "tierBudgetK",
+    "cushionK",
+    "cashTopUpK",
+    "cashChargedK",
+    "basis"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:ClubBudgetStateV2:1",
+  "title": "ClubBudgetStateV2"
+}

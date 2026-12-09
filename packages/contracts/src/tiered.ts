@@ -1,0 +1,7 @@
+/**
+ * Plan step 5, stage 2: the three-tier world's contracts, kept off the package entry (`@lcxxvi/contracts`) so the web
+ * app's first-load bundle does not carry them before a game path uses them. Import them from `@lcxxvi/contracts/tiered`.
+ */
+export * from "./tiered-world.js";
+export * from "./tiered-economy.js";
+export * from "./tiered-world-state.js";

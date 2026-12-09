@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "TITLE_BONUS",
+    "ASSISTING_FEE",
+    "WAGE_BUDGET_TOP_UP",
+    "WAGES_OWED_CHARGE"
+  ],
+  "$id": "urn:lcxxvi:ClubCashTransactionType:1",
+  "title": "ClubCashTransactionType"
+}

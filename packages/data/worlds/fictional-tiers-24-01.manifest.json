@@ -1,0 +1,182 @@
+{
+  "worldPackId": "fictional-tiers-24-01",
+  "schemaVersion": "1.0.0",
+  "worldGeneratorVersion": "LC_FICTIONAL_WORLD_GENERATOR_V2",
+  "worldSeed": "lcxxvi-fictional-tiers-24-v2-20261209",
+  "generatorSourceSha256": "b89f217776ac970cf66e6c0fd4f7886356761d60f2b348d688709c3903978725",
+  "provenanceSourceSha256": "3dd7f381c08ef82c04f39a25b85f1bf1297a2b47c77bee35da3fbbc34092a122",
+  "worldFileSha256": "f82b127659d96e29b7fced36c511f055e1bd540180644e52c62235bf821753b5",
+  "worldCanonicalSha256": "0a108f101d6f48b2d985caec76e4ae0c5b02e42c9b523795c9236da9a609bcc4",
+  "worldByteLength": 930394,
+  "rulesIds": [
+    "LC_T20_01",
+    "LC_ODI_01",
+    "LC_RED5_01"
+  ],
+  "modelId": "synthetic-alpha-01",
+  "modelHash": "d47d5caca955b7a374b0052d712b1674bca6d855e222194ce9f0587d8580b7ab",
+  "stagePackId": "synthetic-alpha-01-delivery-v1",
+  "stagePackHash": "34efa3037702e44a134ea38b414eab3e97c6f79f10b3e5458bc2ab05412e5d7a",
+  "randomId": "SHA256_COUNTER_V1",
+  "variationIds": [
+    "stock"
+  ],
+  "provenance": "FICTIONAL",
+  "modelStatus": "SYNTHETIC_ALPHA",
+  "teamIds": [
+    "team-01",
+    "team-02",
+    "team-03",
+    "team-04",
+    "team-05",
+    "team-06",
+    "team-07",
+    "team-08",
+    "team-09",
+    "team-10",
+    "team-11",
+    "team-12",
+    "team-13",
+    "team-14",
+    "team-15",
+    "team-16",
+    "team-17",
+    "team-18",
+    "team-19",
+    "team-20",
+    "team-21",
+    "team-22",
+    "team-23",
+    "team-24"
+  ],
+  "groundIds": [
+    "ground-01",
+    "ground-02",
+    "ground-03",
+    "ground-04",
+    "ground-05",
+    "ground-06",
+    "ground-07",
+    "ground-08",
+    "ground-09",
+    "ground-10",
+    "ground-11",
+    "ground-12",
+    "ground-13",
+    "ground-14",
+    "ground-15",
+    "ground-16",
+    "ground-17",
+    "ground-18",
+    "ground-19",
+    "ground-20",
+    "ground-21",
+    "ground-22",
+    "ground-23",
+    "ground-24"
+  ],
+  "homeGroundIds": {
+    "team-01": "ground-01",
+    "team-02": "ground-02",
+    "team-03": "ground-03",
+    "team-04": "ground-04",
+    "team-05": "ground-05",
+    "team-06": "ground-06",
+    "team-07": "ground-07",
+    "team-08": "ground-08",
+    "team-09": "ground-09",
+    "team-10": "ground-10",
+    "team-11": "ground-11",
+    "team-12": "ground-12",
+    "team-13": "ground-13",
+    "team-14": "ground-14",
+    "team-15": "ground-15",
+    "team-16": "ground-16",
+    "team-17": "ground-17",
+    "team-18": "ground-18",
+    "team-19": "ground-19",
+    "team-20": "ground-20",
+    "team-21": "ground-21",
+    "team-22": "ground-22",
+    "team-23": "ground-23",
+    "team-24": "ground-24"
+  },
+  "sourceWorldPackId": "fictional-eight-01",
+  "sourceWorldFileSha256": "0136173903ba42a199c84a17407cf711c2caf1b57c52472abb52e9be7a6d8257",
+  "carriedTeamIds": [
+    "team-01",
+    "team-02",
+    "team-03",
+    "team-04",
+    "team-05",
+    "team-06",
+    "team-07",
+    "team-08"
+  ],
+  "initialTiers": [
+    {
+      "tierId": "tier-1",
+      "tierNumber": 1,
+      "teamIds": [
+        "team-01",
+        "team-02",
+        "team-03",
+        "team-04",
+        "team-05",
+        "team-06",
+        "team-07",
+        "team-08"
+      ]
+    },
+    {
+      "tierId": "tier-2",
+      "tierNumber": 2,
+      "teamIds": [
+        "team-09",
+        "team-10",
+        "team-11",
+        "team-12",
+        "team-13",
+        "team-14",
+        "team-15",
+        "team-16"
+      ]
+    },
+    {
+      "tierId": "tier-3",
+      "tierNumber": 3,
+      "teamIds": [
+        "team-17",
+        "team-18",
+        "team-19",
+        "team-20",
+        "team-21",
+        "team-22",
+        "team-23",
+        "team-24"
+      ]
+    }
+  ],
+  "tierSkillOffsets": [
+    {
+      "tierId": "tier-1",
+      "skillOffset": 0
+    },
+    {
+      "tierId": "tier-2",
+      "skillOffset": 1
+    },
+    {
+      "tierId": "tier-3",
+      "skillOffset": 3
+    }
+  ],
+  "nationPackVersion": "LC_NATION_PACK_V1",
+  "nationPackId": "fictional-nations-08-01",
+  "nationPackFileSha256": "99bc17567a2a2fc30411c7d3f2084d8b468acfaa4dd65cacfb9f8835493543c7",
+  "nationPackCanonicalSha256": "3657ebf06ba38cbde36ff9049992d8e14dfa99b50dd1ea485f4365fba30e32a4",
+  "nationPackByteLength": 14039,
+  "homePlayersPerClub": 14,
+  "foreignPlayersPerClub": 6,
+  "playersPerNation": 60
+}

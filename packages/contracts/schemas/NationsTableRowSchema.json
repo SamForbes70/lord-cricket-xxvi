@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "nationId": {
+      "type": "string",
+      "enum": [
+        "nation-01",
+        "nation-02",
+        "nation-03",
+        "nation-04",
+        "nation-05",
+        "nation-06",
+        "nation-07",
+        "nation-08"
+      ]
+    },
+    "played": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "won": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "lost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "tied": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "noResults": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "runsFor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ballsFor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "runsAgainst": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ballsAgainst": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "nrrX1000": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "rank",
+    "nationId",
+    "played",
+    "won",
+    "lost",
+    "tied",
+    "noResults",
+    "runsFor",
+    "ballsFor",
+    "runsAgainst",
+    "ballsAgainst",
+    "nrrX1000"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:NationsTableRow:1",
+  "title": "NationsTableRow"
+}

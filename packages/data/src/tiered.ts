@@ -1,0 +1,8 @@
+/**
+ * Plan step 5, stage 2: the three-tier world's data (pins, validation, competition and economy constants), kept off the
+ * package entry so the web app's first-load bundle does not carry them. Import them from `@lcxxvi/data/tiered`.
+ */
+export { TIERED_WORLD_PINS } from "./world-pins.js";
+export * from "./tiered-world.js";
+export * from "./tiered-competition.js";
+export * from "./tiered-economy.js";

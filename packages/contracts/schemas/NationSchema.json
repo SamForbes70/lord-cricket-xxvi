@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nationId": {
+      "type": "string",
+      "enum": [
+        "nation-01",
+        "nation-02",
+        "nation-03",
+        "nation-04",
+        "nation-05",
+        "nation-06",
+        "nation-07",
+        "nation-08"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "colours": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    }
+  },
+  "required": [
+    "nationId",
+    "name",
+    "colours"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:Nation:1",
+  "title": "Nation"
+}

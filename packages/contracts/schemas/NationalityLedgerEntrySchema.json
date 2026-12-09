@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ledgerEntryVersion": {
+      "type": "string",
+      "const": "LC_NATIONALITY_LEDGER_ENTRY_V1"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "nationId": {
+      "type": "string",
+      "enum": [
+        "nation-01",
+        "nation-02",
+        "nation-03",
+        "nation-04",
+        "nation-05",
+        "nation-06",
+        "nation-07",
+        "nation-08"
+      ]
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "YOUTH_PROSPECT",
+        "GENERATED_FREE_AGENT"
+      ]
+    },
+    "sourceTeamId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "ledgerEntryVersion",
+    "sequence",
+    "playerId",
+    "nationId",
+    "seasonNumber",
+    "reason",
+    "sourceTeamId"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:NationalityLedgerEntry:1",
+  "title": "NationalityLedgerEntry"
+}

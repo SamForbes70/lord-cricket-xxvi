@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "TIER",
+    "TIER_WITH_CUSHION",
+    "TIER_WITH_CASH",
+    "HELD_AT_WAGES_OWED"
+  ],
+  "$id": "urn:lcxxvi:ClubBudgetBasis:1",
+  "title": "ClubBudgetBasis"
+}
