@@ -72,6 +72,11 @@ export type NameWindowInput = Readonly<{
   windowIndex: 1 | 2;
   careerState: Pick<TieredCareerDayState, "currentDate" | "playerConditions" | "playerReadiness">;
   manualEntries?: readonly ManualUnavailability[];
+  /**
+   * Stage 3 part B: the nationalities of players created during the career (the nationality ledger), read where the
+   * nation pack has no entry. Absent, only the pack is read (part A).
+   */
+  ledgerNationality?: Readonly<Record<string, string>>;
 }>;
 
 /** Names every nation's squad for one window, in nation id order, under club protection. */
@@ -108,7 +113,7 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
   const nationName = new Map(input.nationPack.nations.map((n) => [n.nationId, n.name]));
   for (const nationId of NATION_IDS) {
     const pool = [...clubOf.keys()]
-      .filter((id) => input.nationPack.nationality[id] === nationId && !unavailableOnNaming.has(id))
+      .filter((id) => (input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]) === nationId && !unavailableOnNaming.has(id))
       .sort(codePointOrder);
     const excluded = new Set<string>();
     let eleven: string[] | null = null;

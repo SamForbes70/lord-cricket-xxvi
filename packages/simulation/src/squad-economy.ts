@@ -280,7 +280,8 @@ export function computeClubBudgets(input: {
   });
 }
 
-function appendLedgerEntry(
+/** Exported unchanged for the tiered economy (plan step 5, stage 3 part B). */
+export function appendLedgerEntry(
   ledger: EconomyTransactionLedgerEntry[],
   input: {
     seasonNumber: number;
@@ -460,7 +461,8 @@ export function validateSquadEconomyState(
   return parsed;
 }
 
-function generateUnattachedFreeAgent(
+/** Exported unchanged for the tiered economy (plan step 5, stage 3 part B). */
+export function generateUnattachedFreeAgent(
   worldIdentity: PersistentWorldIdentity,
   seasonNumber: number,
   calendarYear: number,
@@ -613,7 +615,8 @@ function generateUnattachedFreeAgent(
   });
 }
 
-function buildBalancedFreeAgentAdditions(
+/** Exported unchanged for the tiered economy (plan step 5, stage 3 part B). */
+export function buildBalancedFreeAgentAdditions(
   worldIdentity: PersistentWorldIdentity,
   seasonNumber: number,
   calendarYear: number,
@@ -786,7 +789,8 @@ export function createInitialSquadEconomyState(input: {
   });
 }
 
-function syncLifecycleWithWorldRosterMutation(input: {
+/** Exported unchanged for the tiered economy (plan step 5, stage 3 part B). */
+export function syncLifecycleWithWorldRosterMutation(input: {
   lifecycle: PlayerLifecycleState;
   worldId: string;
   seasonNumber: number;
