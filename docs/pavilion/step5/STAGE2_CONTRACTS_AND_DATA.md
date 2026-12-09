@@ -55,6 +55,10 @@ Tier 1 beats tier 3 in 64 of 100, inside the 60 to 70 target. Offsets tried on t
 * `npm run season:fixtures` and `npm run career:fixtures` both exit 0 and leave `git status` clean.
 * `npm run world:check` still passes with the eight-team hash `f4cbe33f…a252`.
 
+**Line endings.** The new JSON packs, manifest, vectors and name list are covered by the existing `*.json text eol=lf` rule. The generator's source hash is pinned too, so `.gitattributes` now gives `scripts/generate-fictional-world-v2.py` `text eol=lf`. Without that rule the Windows acceptance job (verify run 48238668334, head `adeac7c`) checked the generator out with CRLF endings and its source hash failed. The test was not weakened.
+
+The tier 2 against tier 3 result (52.4 per 100) is noted for the owner; the offsets are not changed.
+
 ## Checks
 
 See the pull request for the table of commands, revisions and results.

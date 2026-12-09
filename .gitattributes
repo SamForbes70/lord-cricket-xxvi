@@ -3,3 +3,5 @@
 # Portable match archives are zip files: never convert their bytes.
 *.lcxxvi binary
 *.gz binary
+# The tiered world generator's source hash is pinned in its manifest and TIERED_WORLD_PINS (plan step 5, stage 2).
+scripts/generate-fictional-world-v2.py text eol=lf
