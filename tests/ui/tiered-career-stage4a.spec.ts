@@ -57,5 +57,5 @@ test("the eight-team career starts as before and loads nothing of the three-tier
   await expect(cards.first()).toBeEnabled({ timeout: 30_000 });
   await cards.first().click();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible({ timeout: 30_000 });
-  expect(requested.filter((url) => /tiered/i.test(url))).toEqual([]);
+  expect(requested.filter((url) => /tiered|fictional-tiers/i.test(url))).toEqual([]);
 });

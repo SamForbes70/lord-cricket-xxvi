@@ -1,4 +1,4 @@
-import worldText from "../../../../packages/data/worlds/fictional-tiers-24-01.json?raw";
+import worldUrl from "../../../../packages/data/worlds/fictional-tiers-24-01.json?url";
 import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
@@ -23,9 +23,12 @@ export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: Tie
 const post = (message: TieredWorkerResponse, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(message, transfer);
 let runtime: TieredRuntime | null = null;
 const realSetTimeout = globalThis.setTimeout;
-function getRuntime(): TieredRuntime {
-  runtime ??= createTieredRuntime({
-    worldBytes: new TextEncoder().encode(worldText), manifest: worldManifest, nationBytes: new TextEncoder().encode(nationsText),
+async function getRuntime(): Promise<TieredRuntime> {
+  if (runtime) return runtime;
+  const response = await fetch(worldUrl);
+  if (!response.ok) throw new Error("The three-tier world could not be loaded.");
+  runtime = createTieredRuntime({
+    worldBytes: new Uint8Array(await response.arrayBuffer()), manifest: worldManifest, nationBytes: new TextEncoder().encode(nationsText),
     store: new IndexedDbTieredWorldStore(), ownerId: self.name || "tiered-worker",
     now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
@@ -40,7 +43,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
   queue = queue.then(async () => {
     const progress = (p: TieredProgress | { done: number; total: number }) => post({ id: request.id, kind: "PROGRESS", progress: p });
     try {
-      const rt = getRuntime();
+      const rt = await getRuntime();
       if (request.type === "OPEN") post({ id: request.id, kind: "DONE", view: await rt.current(), clubs: rt.clubs(), error: null });
       else if (request.type === "CREATE") post({ id: request.id, kind: "DONE", view: await rt.create(request.teamId), error: null });
       else if (request.type === "ADVANCE") post({ id: request.id, kind: "DONE", view: await rt.advance(progress), error: null });
