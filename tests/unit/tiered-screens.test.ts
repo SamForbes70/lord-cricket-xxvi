@@ -10,10 +10,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { TieredSeasonProgressRecord } from "@lcxxvi/contracts/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { advanceTieredWorldSeasonAsync, createNewTieredWorldState, verifyTieredWorldBytes, type TieredWorldSeasonAdvance } from "@lcxxvi/simulation/tiered";
-import { createTieredRuntime, type TieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.ts";
+import { createTieredRuntime, type TieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import {
   finishedSeasonInternationals, historyRow, internationalsView, moneyView, movementPlace, resultsView, tierTablesView, type ViewContext,
-} from "../../apps/web/src/tiered/tiered-views.ts";
+} from "../../apps/web/src/tiered/tiered-views.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const worldBytes = new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json"));

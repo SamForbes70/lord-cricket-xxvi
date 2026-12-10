@@ -147,8 +147,27 @@ Later on 10 December, after stage 4A's bundle budget report ([report](../pavilio
 
 33. **Raise the bundle budgets and keep offline play complete.** Every three-tier file stays in the offline precache, and the offline test is unchanged. The budgets rise for the new three-tier files and the totals they affect (worker, precache, other).
 
+## Seventh answer, 10 December
+
+Recorded by the reviewing AI session after stage 4A's report ([report](../pavilion/step5/STAGE4A_PLAY_AND_SAVING.md), pull request #273). The reviewing AI session put four questions to the owner, each with options. The owner chose these options:
+
+| Question | Owner's choice |
+| --- | --- |
+| Own matches | "Merge, add play next (Recommended)" |
+| Mid-season export | "Yes, with play (Recommended)" |
+| Match-day save size | "Measure in 20-season run (Recommended)" |
+| Import peak memory | "Measure in browser at 20 seasons (Recommended)" |
+
+Each accepted choice, written out:
+
+34. **Own matches: merge, add play next.** Stage 4A merged with the user's club played automatically and the XI picked by the computer. A stage 4C, before stage 5, adds playing the user's own tier matches and picking the XI. It needs new versions: a tier match completion that allows `USER_MATCH`, a new finished-season record version and export V10.
+35. **Mid-season export: yes, with play.** It is built in stage 4C, in the same new export version.
+36. **Match-day save size: measure in the 20-season run.** Stage 5 measures save size and time over 20 seasons. Then the owner decides on a per-day progress version.
+37. **Import peak memory: measure in the browser at 20 seasons.** Stage 5 measures import memory in the browser at 20 seasons against the 768 MiB budget. If it is over, memory is reduced then.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
 - Where history kept inside the save lives, after the stage 5 20-season soak measures it (item 32).
+- A per-day progress version, after stage 5 measures match-day save size (item 36), and any memory reduction after stage 5 measures import memory (item 37).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
