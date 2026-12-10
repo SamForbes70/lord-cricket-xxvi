@@ -206,7 +206,9 @@ it("accounts for all exported schema definitions", () => {
   // Stage 3 part B adds 3 there: RetiredPlayerRecordV2Schema and the player lifecycle state V3 core and sealed schemas.
   // Stage 3 part C adds 4: world state V8 with lifecycle V3 (core and sealed), its season archive index entry and the
   // tiered match digest set.
-  expect(tieredNames).toHaveLength(66);
+  // Stage 4A adds 6: the match-day save (core and sealed), the season progress it holds and its parts (national squad,
+  // protection hit, match keep record).
+  expect(tieredNames).toHaveLength(72);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

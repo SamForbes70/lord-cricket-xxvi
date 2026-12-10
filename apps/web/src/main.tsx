@@ -119,6 +119,9 @@ import { takeNewMatchRequest } from "./new-match-request.js";
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
+// Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
+// screen and the other modes never load the 24-club world, its simulation or its worker.
+const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
 
 type Body = Request extends infer R
   ? R extends Request
@@ -3336,7 +3339,9 @@ function RootApp() {
           // The career screens have their own masthead, so their way out is a slim strip above them.
           <LeaveControlElsewhere.Provider value={true}>
             <LeaveToTitle variant="strip" />
-            {hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />}
+            {hash === "#tiered-career"
+              ? <TieredCareerApp />
+              : hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />}
           </LeaveControlElsewhere.Provider>
         )}
       </Suspense>

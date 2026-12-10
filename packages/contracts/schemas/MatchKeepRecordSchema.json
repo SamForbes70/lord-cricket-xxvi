@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "fixtureId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "CLUB",
+        "INTERNATIONAL"
+      ]
+    },
+    "tierId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "tier-1",
+            "tier-2",
+            "tier-3"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "keepsArchive": {
+      "type": "boolean"
+    },
+    "digestWritten": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "fixtureId",
+    "kind",
+    "tierId",
+    "keepsArchive",
+    "digestWritten"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MatchKeepRecord:1",
+  "title": "MatchKeepRecord"
+}

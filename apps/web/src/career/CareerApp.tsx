@@ -207,6 +207,9 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [stagedWorld, setStagedWorld] = useState<NewGameWorldCopy | null>(null);
   const [editingWorld, setEditingWorld] = useState(false);
+  // Plan step 5, stage 4A: the world a new career is played in. The eight-team league is the default and starts exactly
+  // today's career; the three-tier world opens its own screen (loaded only then) to choose any of its 24 clubs.
+  const [newCareerWorld, setNewCareerWorld] = useState<"EIGHT" | "TIERED">("EIGHT");
   const [restoreEditorFocus, setRestoreEditorFocus] = useState(false);
   const editWorldButton = useRef<HTMLButtonElement>(null);
   const [playerOrigin, setPlayerOrigin] = useState<
@@ -1383,6 +1386,22 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         )}
         <section>
           <h2>New career</h2>
+          <fieldset className="new-career-world" data-testid="new-career-world">
+            <legend>World</legend>
+            <label>
+              <input type="radio" name="new-career-world" value="EIGHT" checked={newCareerWorld === "EIGHT"} disabled={busy || inspectionOnly} onChange={() => setNewCareerWorld("EIGHT")} />{" "}
+              Eight-team league
+            </label>{" "}
+            <label>
+              <input type="radio" name="new-career-world" value="TIERED" checked={newCareerWorld === "TIERED"} disabled={busy || inspectionOnly} onChange={() => setNewCareerWorld("TIERED")} />{" "}
+              Three-tier world (24 clubs, promotion and relegation, internationals)
+            </label>
+          </fieldset>
+          {newCareerWorld === "TIERED" ? (
+            <div className="action-row">
+              <a className="button-link" href="#tiered-career" data-testid="open-tiered-career">Choose a club in the three-tier world</a>
+            </div>
+          ) : (<>
           <p>
             Choose the team you will manage across consecutive 14-round, 56-match T20 seasons in a
             persistent world.
@@ -1447,6 +1466,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               </button>
             ))}
           </div>
+          </>)}
         </section>
         <section className="career-disclosure" aria-label="Product status">
           <strong>Playable alpha.</strong> Eight fictional clubs · multi-season T20 careers with youth

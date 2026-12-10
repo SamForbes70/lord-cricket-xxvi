@@ -178,7 +178,8 @@ type PartsEntry = { name: string; parts: readonly Uint8Array[] };
 export function makeZip(entries: readonly Entry[]): Uint8Array {
   return makeZipFromParts(entries.map((e) => ({ name: e.name, parts: [e.data] })));
 }
-function makeZipFromParts(entries: readonly PartsEntry[]): Uint8Array {
+/** Stage 4A: also used by the tiered streamed export (`tiered-world.ts`). */
+export function makeZipFromParts(entries: readonly PartsEntry[]): Uint8Array {
   const locals: Uint8Array[] = [],
     centrals: Uint8Array[] = [];
   let offset = 0;
