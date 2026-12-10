@@ -119,7 +119,42 @@ export function tieredSeasonIds(worldId: string, careerId: string, seasonNumber:
   return { seasonId: `${worldId}-${suffix}`, gameId: `${careerId}-game-${suffix}` };
 }
 
-export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSeasonProgress, TieredSeasonResult, void> {
+/**
+ * Stage 4A (docs/pavilion/step5/STAGE4A_PLAY_AND_SAVING.md): the season between two days, so a career can be saved at a
+ * match day and continued. `lastPlayedDate` is the day whose matches (and, on a naming day, the squads) are done; the
+ * condition state is at the end of that day and has not yet advanced. Everything the rest of the season and its result
+ * need is here; the roster packs are rebuilt from the season's world and the named squads.
+ */
+export type TieredSeasonCursor = Readonly<{
+  seasonId: string;
+  lastPlayedDate: string;
+  dayOffset: number;
+  careerState: TieredCareerDayState;
+  callUps: InternationalCallUps;
+  squads: readonly NationalSquad[];
+  protectionHits: readonly ProtectionHit[];
+  tierCompletions: readonly [readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[]];
+  internationalCompletions: readonly T20InternationalMatchCompletion[];
+  digests: readonly CareerMatchDigest[];
+  keepRecords: readonly MatchKeepRecord[];
+  minimumAvailableByClub: Readonly<Record<string, number>>;
+}>;
+
+/** What a season is played from: its input and everything derived from the input alone. */
+type TieredSeasonContext = Readonly<{
+  input: TieredSeasonInput;
+  model: RosterGameplayModel;
+  manual: readonly ManualUnavailability[];
+  seasonId: string;
+  gameId: string;
+  pack: StagedRosterPack;
+  schedules: readonly [TierSeasonSchedule, TierSeasonSchedule, TierSeasonSchedule];
+  calendar: InternationalT20Calendar;
+  managedTierId: TierId | null;
+  internationalPacks: Map<number, StagedRosterPack>;
+}>;
+
+function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   const model = input.model ?? DEFAULT_TIERED_GAMEPLAY_MODEL;
   const manual = input.manualEntries ?? [];
   const { seasonId, gameId } = tieredSeasonIds(input.worldId, input.careerId, input.seasonNumber);
@@ -132,63 +167,89 @@ export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSe
   const managedTierIndex = input.managedTeamId === null ? -1 : input.tiers.findIndex((t) => t.includes(input.managedTeamId!));
   assertSeason(input.managedTeamId === null || managedTierIndex >= 0, "MANAGED_CLUB_NOT_IN_A_TIER");
   const managedTierId: TierId | null = managedTierIndex < 0 ? null : TIER_IDS[managedTierIndex]!;
+  return { input, model, manual, seasonId, gameId, pack, schedules, calendar, managedTierId, internationalPacks: new Map() };
+}
 
-  let careerState = createTieredCareerDayState({ careerId: input.careerId, pack, schedules, calendar });
-  let callUps = emptyInternationalCallUps(seasonId, calendar);
-  const squads: NationalSquad[] = [];
-  const hits: ProtectionHit[] = [];
-  const internationalPacks = new Map<number, StagedRosterPack>();
-  const tierCompletions: T20TierMatchCompletion[][] = [[], [], []];
-  const internationalCompletions: T20InternationalMatchCompletion[] = [];
-  const digests: CareerMatchDigest[] = [];
-  const keepRecords: MatchKeepRecord[] = [];
-  const minimumAvailableByClub: Record<string, number> = {};
+/** The window's national roster pack, built once from the squads named for it. */
+function internationalPackFor(ctx: TieredSeasonContext, squads: readonly NationalSquad[], windowIndex: 1 | 2): StagedRosterPack {
+  const cached = ctx.internationalPacks.get(windowIndex);
+  if (cached) return cached;
+  const named = squads.filter((s) => s.windowIndex === windowIndex);
+  assertSeason(named.length > 0, "SQUADS_NOT_NAMED_BEFORE_INTERNATIONAL");
+  const pack = buildInternationalRosterPack({ seasonPack: ctx.pack, nationPack: ctx.input.nationPack, squads: named, gameId: ctx.gameId, windowIndex });
+  ctx.internationalPacks.set(windowIndex, pack);
+  return pack;
+}
+
+/** Plays one day from the condition state of that day: the club fixtures by tier, the internationals, then naming. */
+function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCursor | null, dayState: TieredCareerDayState): TieredSeasonCursor {
+  const { input, pack, schedules, calendar, manual, model } = ctx;
+  let careerState = dayState;
+  let callUps = before?.callUps ?? emptyInternationalCallUps(ctx.seasonId, calendar);
+  const squads: NationalSquad[] = [...(before?.squads ?? [])];
+  const hits: ProtectionHit[] = [...(before?.protectionHits ?? [])];
+  const tierCompletions: T20TierMatchCompletion[][] = [0, 1, 2].map((i) => [...(before?.tierCompletions[i] ?? [])]);
+  const internationalCompletions: T20InternationalMatchCompletion[] = [...(before?.internationalCompletions ?? [])];
+  const digests: CareerMatchDigest[] = [...(before?.digests ?? [])];
+  const keepRecords: MatchKeepRecord[] = [...(before?.keepRecords ?? [])];
+  const minimumAvailableByClub: Record<string, number> = { ...(before?.minimumAvailableByClub ?? {}) };
   const noteAvailable = (teamId: string, count: number) => { minimumAvailableByClub[teamId] = Math.min(minimumAvailableByClub[teamId] ?? count, count); };
-
-  for (let dayOffset = 0; ; dayOffset += 1) {
-    const date = careerState.currentDate;
-    assertSeason(date === addCalendarDays(input.startDate, dayOffset), "DATE_SEQUENCE");
-    schedules.forEach((schedule, tierIndex) => {
-      const tierId = TIER_IDS[tierIndex]!;
-      for (const fixture of schedule.fixtures.filter((f) => f.matchDayDate === date)) {
-        const played = simulateTierFixture({ pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries });
-        careerState = played.careerState;
-        tierCompletions[tierIndex]!.push(played.completion);
-        noteAvailable(fixture.homeTeamId, played.availableCounts[0]);
-        noteAvailable(fixture.awayTeamId, played.availableCounts[1]);
-        const keepsArchive = keepsTierFixtureArchive(tierId, managedTierId);
-        if (!keepsArchive) digests.push(played.digest);
-        else input.onKeptMatch?.({ kind: "CLUB", tierId, completion: played.completion, session: played.session, pack });
-        keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive, digestWritten: !keepsArchive });
-      }
-    });
-    for (const fixture of calendar.fixtures.filter((f) => f.matchDate === date)) {
-      const internationalPack = internationalPacks.get(fixture.windowIndex);
-      assertSeason(internationalPack, "SQUADS_NOT_NAMED_BEFORE_INTERNATIONAL");
-      const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId });
+  const dayOffset = before === null ? 0 : before.dayOffset + 1;
+  const date = careerState.currentDate;
+  assertSeason(date === addCalendarDays(input.startDate, dayOffset), "DATE_SEQUENCE");
+  schedules.forEach((schedule, tierIndex) => {
+    const tierId = TIER_IDS[tierIndex]!;
+    for (const fixture of schedule.fixtures.filter((f) => f.matchDayDate === date)) {
+      const played = simulateTierFixture({ pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries });
       careerState = played.careerState;
-      internationalCompletions.push(played.completion);
-      const keepsArchive = keepsInternationalArchive(fixture, callUps.entries, input.managedTeamId);
+      tierCompletions[tierIndex]!.push(played.completion);
+      noteAvailable(fixture.homeTeamId, played.availableCounts[0]);
+      noteAvailable(fixture.awayTeamId, played.availableCounts[1]);
+      const keepsArchive = keepsTierFixtureArchive(tierId, ctx.managedTierId);
       if (!keepsArchive) digests.push(played.digest);
-      else input.onKeptMatch?.({ kind: "INTERNATIONAL", completion: played.completion, session: played.session, pack: internationalPack });
-      keepRecords.push({ fixtureId: fixture.internationalFixtureId, kind: "INTERNATIONAL", tierId: null, keepsArchive, digestWritten: !keepsArchive });
+      else input.onKeptMatch?.({ kind: "CLUB", tierId, completion: played.completion, session: played.session, pack });
+      keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive, digestWritten: !keepsArchive });
     }
-    const intlWindow = calendar.windows.find((w) => w.namingDate === date);
-    if (intlWindow) {
-      const named = nameWindowSquads({
-        world: pack.world, nationPack: input.nationPack, calendar, windowIndex: intlWindow.windowIndex, careerState, manualEntries: manual,
-        ...(input.ledgerNationality ? { ledgerNationality: input.ledgerNationality } : {}),
-      });
-      callUps = withNamedWindow(callUps, named);
-      squads.push(...named.squads);
-      hits.push(...named.protectionHits);
-      internationalPacks.set(intlWindow.windowIndex, buildInternationalRosterPack({ seasonPack: pack, nationPack: input.nationPack, squads: named.squads, gameId, windowIndex: intlWindow.windowIndex }));
-    }
-    yield { date, dayOffset, clubMatchesPlayed: tierCompletions.flat().length, internationalsPlayed: internationalCompletions.length, careerStateSha256: careerState.stateSha256, callUpsSha256: callUps.callUpsSha256 };
-    if (date >= careerState.finalScheduledDate) break;
-    careerState = advanceTieredCareerDay(careerState);
+  });
+  for (const fixture of calendar.fixtures.filter((f) => f.matchDate === date)) {
+    const internationalPack = internationalPackFor(ctx, squads, fixture.windowIndex);
+    const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId });
+    careerState = played.careerState;
+    internationalCompletions.push(played.completion);
+    const keepsArchive = keepsInternationalArchive(fixture, callUps.entries, input.managedTeamId);
+    if (!keepsArchive) digests.push(played.digest);
+    else input.onKeptMatch?.({ kind: "INTERNATIONAL", completion: played.completion, session: played.session, pack: internationalPack });
+    keepRecords.push({ fixtureId: fixture.internationalFixtureId, kind: "INTERNATIONAL", tierId: null, keepsArchive, digestWritten: !keepsArchive });
   }
+  const intlWindow = calendar.windows.find((w) => w.namingDate === date);
+  if (intlWindow) {
+    const named = nameWindowSquads({
+      world: pack.world, nationPack: input.nationPack, calendar, windowIndex: intlWindow.windowIndex, careerState, manualEntries: manual,
+      ...(input.ledgerNationality ? { ledgerNationality: input.ledgerNationality } : {}),
+    });
+    callUps = withNamedWindow(callUps, named);
+    squads.push(...named.squads);
+    hits.push(...named.protectionHits);
+    ctx.internationalPacks.set(intlWindow.windowIndex, buildInternationalRosterPack({ seasonPack: pack, nationPack: input.nationPack, squads: named.squads, gameId: ctx.gameId, windowIndex: intlWindow.windowIndex }));
+  }
+  return {
+    seasonId: ctx.seasonId, lastPlayedDate: date, dayOffset, careerState, callUps, squads, protectionHits: hits,
+    tierCompletions: tierCompletions as unknown as TieredSeasonCursor["tierCompletions"], internationalCompletions, digests, keepRecords, minimumAvailableByClub,
+  };
+}
 
+function progressOf(cursor: TieredSeasonCursor): TieredSeasonProgress {
+  return {
+    date: cursor.lastPlayedDate, dayOffset: cursor.dayOffset, clubMatchesPlayed: cursor.tierCompletions.flat().length,
+    internationalsPlayed: cursor.internationalCompletions.length, careerStateSha256: cursor.careerState.stateSha256, callUpsSha256: cursor.callUps.callUpsSha256,
+  };
+}
+
+/** The season's result from the cursor after its last day. */
+function finishTieredSeason(ctx: TieredSeasonContext, cursor: TieredSeasonCursor): TieredSeasonResult {
+  const { input, schedules, calendar, model } = ctx;
+  const { careerState, callUps, tierCompletions, internationalCompletions, minimumAvailableByClub } = cursor;
+  assertSeason(cursor.lastPlayedDate >= careerState.finalScheduledDate, "SEASON_NOT_FINISHED");
   validateTieredCareerDayState(careerState, schedules, calendar);
   validateInternationalCallUps(callUps, calendar);
   assertSeason(tierCompletions.every((list) => list.length === 56) && internationalCompletions.length === 24, "MATCH_COUNT");
@@ -202,15 +263,85 @@ export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSe
   const minimumAvailableForAnyFixture = Math.min(...Object.values(minimumAvailableByClub));
   assertSeason(minimumAvailableForAnyFixture >= 11, "CLUB_BELOW_ELEVEN");
   const core: Omit<TieredSeasonResult, "resultSha256"> = {
-    resultVersion: TIERED_SEASON_RESULT_VERSION, seasonId, gameId, seasonNumber: input.seasonNumber, seasonSeedHash: hash({ seasonSeed: input.seasonSeed }),
-    startDate: input.startDate, managedTeamId: input.managedTeamId, managedTierId, modelId: model.modelId, modelHash: model.modelHash,
-    rosterPackSha256: hash(pack), tiers: input.tiers.map((t) => [...t]) as unknown as TieredSeasonResult["tiers"], schedules, calendar, callUps, squads, protectionHits: hits,
-    tierCompletions: tierCompletions as unknown as TieredSeasonResult["tierCompletions"], internationalCompletions, digests, keepRecords, careerState, tables,
-    nationsTable: nationsTable(NATION_IDS, internationalCompletions),
+    resultVersion: TIERED_SEASON_RESULT_VERSION, seasonId: ctx.seasonId, gameId: ctx.gameId, seasonNumber: input.seasonNumber, seasonSeedHash: hash({ seasonSeed: input.seasonSeed }),
+    startDate: input.startDate, managedTeamId: input.managedTeamId, managedTierId: ctx.managedTierId, modelId: model.modelId, modelHash: model.modelHash,
+    rosterPackSha256: hash(ctx.pack), tiers: input.tiers.map((t) => [...t]) as unknown as TieredSeasonResult["tiers"], schedules, calendar, callUps,
+    squads: cursor.squads, protectionHits: cursor.protectionHits, tierCompletions, internationalCompletions, digests: cursor.digests,
+    keepRecords: cursor.keepRecords, careerState, tables, nationsTable: nationsTable(NATION_IDS, internationalCompletions),
     clubStatistics: playerStatistics(tierCompletions.flat()), internationalStatistics: playerStatistics(internationalCompletions),
     end, minimumAvailableForAnyFixture, minimumAvailableByClub, callUpsByClub,
   };
   return { ...core, resultSha256: hash(core) };
+}
+
+/**
+ * Checks that a saved cursor is a point of this season: its season, a day of the season, the condition state on that
+ * day, the call-ups and squads of the windows named by then, and exactly the matches due by then, in play order, with
+ * a keep record for each and a digest for each that keeps no archive. Results themselves are bound by their hashes.
+ */
+function checkResumeCursor(ctx: TieredSeasonContext, cursor: TieredSeasonCursor): void {
+  const { schedules, calendar, input } = ctx;
+  assertSeason(cursor.seasonId === ctx.seasonId, "RESUME_SEASON");
+  assertSeason(Number.isInteger(cursor.dayOffset) && cursor.dayOffset >= 0 && cursor.lastPlayedDate === addCalendarDays(input.startDate, cursor.dayOffset), "RESUME_DAY");
+  assertSeason(cursor.careerState.currentDate === cursor.lastPlayedDate && cursor.lastPlayedDate <= cursor.careerState.finalScheduledDate, "RESUME_CONDITION_DATE");
+  const opening = createTieredCareerDayState({ careerId: input.careerId, pack: ctx.pack, schedules, calendar });
+  assertSeason(cursor.careerState.careerId === opening.careerId && cursor.careerState.startDate === opening.startDate && cursor.careerState.finalScheduledDate === opening.finalScheduledDate, "RESUME_CONDITION_BINDING");
+  validateInternationalCallUps(cursor.callUps, calendar);
+  const named = calendar.windows.filter((w) => w.namingDate <= cursor.lastPlayedDate).map((w) => w.windowIndex);
+  assertSeason(canonicalJson(cursor.callUps.windowsNamed) === canonicalJson(named), "RESUME_WINDOWS_NAMED");
+  assertSeason(cursor.squads.every((s) => named.includes(s.windowIndex)) && named.every((w) => cursor.squads.some((s) => s.windowIndex === w)), "RESUME_SQUADS");
+  for (const squad of cursor.squads) {
+    const called = new Set(cursor.callUps.entries.filter((e) => e.windowIndex === squad.windowIndex && e.nationId === squad.nationId).map((e) => e.playerId));
+    assertSeason(squad.playerIds.every((id) => called.has(id)), `RESUME_SQUAD_CALL_UPS:${squad.nationId}`);
+  }
+  const dueClub = schedules.map((s) => s.fixtures.filter((f) => f.matchDayDate <= cursor.lastPlayedDate));
+  cursor.tierCompletions.forEach((list, i) => {
+    // Play order: day by day, and within a day the schedule's own order (a stable sort by date).
+    const due = dueClub[i]!.slice().sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0));
+    assertSeason(canonicalJson(list.map((c) => c.fixtureId)) === canonicalJson(due.map((f) => f.fixtureId)), `RESUME_TIER_COMPLETIONS:${TIER_IDS[i]}`);
+  });
+  const dueIntl = calendar.fixtures.filter((f) => f.matchDate <= cursor.lastPlayedDate);
+  assertSeason(canonicalJson(cursor.internationalCompletions.map((c) => c.internationalFixtureId)) === canonicalJson(dueIntl.map((f) => f.internationalFixtureId)), "RESUME_INTERNATIONAL_COMPLETIONS");
+  const played = cursor.tierCompletions.flat().length + cursor.internationalCompletions.length;
+  assertSeason(cursor.keepRecords.length === played && cursor.careerState.appliedMatchConditions.length === played, "RESUME_MATCH_COUNT");
+  const unkept = cursor.keepRecords.filter((r) => !r.keepsArchive).map((r) => r.fixtureId);
+  assertSeason(canonicalJson(cursor.digests.map((d) => d.fixtureId)) === canonicalJson(unkept), "RESUME_DIGESTS");
+}
+
+/** One day of a season played: the progress (what `tieredSeasonSteps` yields) and the cursor to save. */
+export type TieredSeasonDay = Readonly<{ progress: TieredSeasonProgress; cursor: TieredSeasonCursor }>;
+
+/**
+ * The season day by day, from its opening or from a saved cursor. Yields after each day; returns the result after the
+ * last. Continuing from a cursor gives the same days and the same result as playing from the opening.
+ */
+export function* tieredSeasonDaySteps(input: TieredSeasonInput, resume: TieredSeasonCursor | null = null): Generator<TieredSeasonDay, TieredSeasonResult, void> {
+  const ctx = tieredSeasonContext(input);
+  let cursor: TieredSeasonCursor | null = null;
+  if (resume !== null) {
+    checkResumeCursor(ctx, resume);
+    cursor = resume;
+  }
+  for (;;) {
+    if (cursor !== null && cursor.lastPlayedDate >= cursor.careerState.finalScheduledDate) break;
+    const dayState = cursor === null ? createTieredCareerDayState({ careerId: input.careerId, pack: ctx.pack, schedules: ctx.schedules, calendar: ctx.calendar }) : advanceTieredCareerDay(cursor.careerState);
+    cursor = playTieredSeasonDay(ctx, cursor, dayState);
+    yield { progress: progressOf(cursor), cursor };
+  }
+  return finishTieredSeason(ctx, cursor);
+}
+
+export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSeasonProgress, TieredSeasonResult, void> {
+  const steps = tieredSeasonDaySteps(input);
+  for (let step = steps.next(); ; step = steps.next()) {
+    if (step.done) return step.value;
+    yield step.value.progress;
+  }
+}
+
+/** Whether a day has a club fixture or an international: the days a career saves on. */
+export function isTieredMatchDay(schedules: readonly TierSeasonSchedule[], calendar: InternationalT20Calendar, date: string): boolean {
+  return schedules[0]!.rounds.some((r) => r.matchDayDate === date) || calendar.fixtures.some((f) => f.matchDate === date);
 }
 
 /** Plays a whole multi-tier season synchronously. */

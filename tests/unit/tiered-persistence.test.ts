@@ -15,7 +15,7 @@ import {
 import { applyCompletionToPersistentCareerProjectionCore, createEmptyPersistentCareerProjectionCore } from "@lcxxvi/projections";
 import { parseZip, makeZip, readPersistentWorldPortableArchiveV8 } from "@lcxxvi/persistence";
 import {
-  completionsOfRecord, MemoryTieredWorldStore, TIERED_WORLD_RECORD_TYPE, TieredWorldRepository, validateCompletedTieredSeasonRecord, validateTieredWorldState,
+  completionsOfRecord, MemoryTieredWorldStore, TIERED_WORLD_RECORD_TYPE, TieredWorldRepository, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredWorldState,
 } from "@lcxxvi/persistence/tiered";
 import {
   advanceTieredWorldSeasonAsync, createNewTieredWorldState, seasonLeaders, tierSeasonPlayers, verifyTieredWorldBytes, type TieredWorldSeasonAdvance,
@@ -151,9 +151,10 @@ describe("commit, load and recovery", () => {
     expect(loaded.recovered).toBe(false);
     expect(canonicalJson(loaded.state)).toBe(canonicalJson(advance.state));
     expect(loaded.summary).toMatchObject({ revision: 1, currentSeasonNumber: 2, completedSeasonCount: 1, completedFixtures: 0, phase: "ACTIVE" });
-    const record = await repo.loadCompletedSeason(SAVE_ID, "world-step5-stage3b-s001", loaded.state.completedSeasons[0]!.recordSha256);
+    const opening = tieredSaveOpening(loaded.state);
+    const record = await repo.loadCompletedSeason(SAVE_ID, "world-step5-stage3b-s001", opening.completedSeasons[0]!.recordSha256);
     expect(canonicalJson(record)).toBe(canonicalJson(advance.completedRecord));
-    const digests = await repo.loadDigestSet(SAVE_ID, loaded.state.seasonArchiveIndex[0]!);
+    const digests = await repo.loadDigestSet(SAVE_ID, opening.seasonArchiveIndex[0]!);
     expect(canonicalJson(digests)).toBe(canonicalJson(advance.digestSet));
   }, 120_000);
 

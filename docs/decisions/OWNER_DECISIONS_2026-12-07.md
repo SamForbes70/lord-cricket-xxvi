@@ -133,7 +133,18 @@ Each accepted choice, written out:
 28. **Free-agent pool: keep as is.** The pool floor stays at 48, and the pool is topped up each season with generated players.
 29. **A short squad of fewer than 11.** This case (stage 3B part 2, owner question 4) never occurred in the five-season run. It stays an open question only if a longer run hits it.
 
+## Sixth answer, 10 December
+
+Recorded by the reviewing AI session after stage 3C's persistence report ([report](../pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md), pull request #272). The report asked the owner three questions. The owner answered "1 yes 2 yes 3 yes".
+
+Each answer, written out:
+
+30. **Stream the tiered export and run the import checks in a worker.** Stage 3C measured 61.8 s to import a season 10 export, and an export of 35 MB. Stage 4 streams the export in the ADR 044 manner and moves the import checks off the main thread.
+31. **Save at each match day in the multi-tier career**, not only at season start.
+32. **History kept inside the save stays where it is for now.** This is the retired players and the old ledger entries, about 0.5 MB a season. The stage 5 20-season soak measures it. Then the owner decides whether it moves into finished-season rows.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
+- Where history kept inside the save lives, after the stage 5 20-season soak measures it (item 32).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.

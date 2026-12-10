@@ -1,0 +1,205 @@
+/**
+ * Plan step 5, stage 4A (docs/pavilion/step5/STAGE4A_PLAY_AND_SAVING.md): the three-tier career, run inside a worker.
+ *
+ * The runtime holds the 24-club world, the simulation and the save store. The page sends it one command at a time and
+ * gets back a plain view. Every command that changes the career commits a save first: the season's opening, then a
+ * match-day save after every day with a club fixture or an international (the owner's item 31), then the next season's
+ * opening after the rollover. The export and import run here too, streamed (item 30), so their checks never hold up
+ * the page.
+ *
+ * In stage 4A the user's club plays its fixtures automatically, by the same policy as every other club (deviation 1 in
+ * the report): a user-played tier match would need a new completion source and so a new season record and export.
+ */
+import { canonicalJson } from "@lcxxvi/contracts";
+import type { NationPack, PersistentWorldStateV8Lifecycle3, T20TierMatchCompletion, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
+import {
+  TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
+} from "@lcxxvi/persistence/tiered";
+import {
+  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, playTieredWorldToNextMatchDayAsync, tierTable,
+  verifyTieredWorldBytes,
+} from "@lcxxvi/simulation/tiered";
+
+export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
+/** Every three-tier career starts on this date, as the stage 3 runs do; each later season a year on. */
+export const TIERED_CAREER_START_DATE = "2027-03-01";
+
+export type TieredClubChoice = { teamId: string; name: string; tierNumber: number; colours: readonly string[]; nation: string };
+
+export type TieredView = {
+  saveId: string;
+  clubId: string;
+  clubName: string;
+  tierNumber: number;
+  seasonNumber: number;
+  calendarYear: number;
+  /** OPENING: the season has not started. MATCH_DAY: saved after a match day. SEASON_FINISHED: the rollover is next. */
+  stage: "OPENING" | "MATCH_DAY" | "SEASON_FINISHED";
+  date: string;
+  revision: number;
+  clubMatchesPlayed: number;
+  internationalsPlayed: number;
+  completedSeasons: number;
+  table: { rank: number; teamId: string; name: string; played: number; wins: number; losses: number; ties: number; noResults: number; points: number; isUser: boolean }[];
+  lastResults: string[];
+  nextFixture: { date: string; roundNumber: number; opponent: string; home: boolean } | null;
+  squad: { playerId: string; name: string; status: string }[];
+  canExport: boolean;
+};
+
+export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
+
+export type TieredRuntime = ReturnType<typeof createTieredRuntime>;
+
+export function createTieredRuntime(input: {
+  worldBytes: Uint8Array; manifest: unknown; nationBytes: Uint8Array; store: TieredWorldStore; ownerId: string;
+  now: () => number; isoNow: () => string; newId: () => string; turn: () => Promise<void>;
+}) {
+  const { world, nationPack } = verifyTieredWorldBytes(input.worldBytes, input.manifest, input.nationBytes);
+  const repo = new TieredWorldRepository(input.store);
+
+  const nationName = (pack: NationPack, nationId: string) => pack.nations.find((n) => n.nationId === nationId)?.name ?? nationId;
+
+  function clubs(): TieredClubChoice[] {
+    return T20_TIERED_LEAGUE_COMPETITION.initialTiers.flatMap((tier) =>
+      tier.teamIds.map((teamId) => {
+        const team = world.teams.find((t) => t.teamId === teamId)!;
+        return { teamId, name: team.name, tierNumber: tier.tierNumber, colours: team.colours, nation: nationName(nationPack, nationPack.clubHomeNation[teamId]!) };
+      }),
+    );
+  }
+
+  async function activeSaveId(): Promise<string | null> {
+    const row = await input.store.readOnly(["settings"], (tx) => tx.get("settings", TIERED_ACTIVE_SAVE_KEY)) as { value?: unknown } | undefined;
+    return typeof row?.value === "string" ? row.value : null;
+  }
+
+  function viewOf(saveId: string, saved: TieredCareerSaveState, summary: TieredWorldSaveSummary): TieredView {
+    const opening: PersistentWorldStateV8Lifecycle3 = tieredSaveOpening(saved);
+    const season = opening.currentSeason;
+    const clubId = opening.controlledTeamId!;
+    const activeWorld = opening.lifecycle.activeWorld;
+    const teamName = (id: string) => activeWorld.teams.find((t) => t.teamId === id)?.name ?? id;
+    const tierIndex = season.tiers.findIndex((t) => t.teamIds.includes(clubId));
+    const tier = season.tiers[tierIndex]!;
+    const progress = isTieredMatchDaySave(saved) ? saved.progress : null;
+    const completions: readonly T20TierMatchCompletion[] = progress ? progress.tierCompletions[tierIndex]! : [];
+    const lastPlayed = progress?.lastPlayedDate ?? null;
+    const table = tierTable(tier.teamIds, completions).map((row) => ({
+      rank: row.rank, teamId: row.teamId, name: teamName(row.teamId), played: row.played, wins: row.wins, losses: row.losses, ties: row.ties,
+      noResults: row.noResults, points: row.points, isUser: row.teamId === clubId,
+    }));
+    const lastResults = completions.filter((c) => c.homeTeamId === clubId || c.awayTeamId === clubId).slice(-3).reverse().map((c) => {
+      const applied = appliedMatchFromResult(c);
+      const opponent = teamName(c.homeTeamId === clubId ? c.awayTeamId : c.homeTeamId);
+      const outcome = applied.resultKind === "TIE" ? "tied with" : applied.resultKind === "NO_RESULT" ? "no result against" : applied.winnerTeamId === clubId ? "beat" : "lost to";
+      return `Round ${c.roundNumber}: ${teamName(clubId)} ${outcome} ${opponent}`;
+    });
+    const next = tier.schedule.fixtures
+      .filter((f) => (f.homeTeamId === clubId || f.awayTeamId === clubId) && (lastPlayed === null || f.matchDayDate > lastPlayed))
+      .sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0))[0] ?? null;
+    const callUps = progress?.callUps.entries ?? [];
+    const squadIds = activeWorld.teams.find((t) => t.teamId === clubId)?.squadIds ?? [];
+    const squad = squadIds.map((playerId) => {
+      const name = activeWorld.players.find((p) => p.playerId === playerId)?.name ?? playerId;
+      const duty = next ? callUps.find((e) => e.playerId === playerId && e.startDate <= next.matchDayDate && next.matchDayDate <= e.endDate) : undefined;
+      const status = duty
+        ? `On international duty (${nationName(nationPack, duty.nationId)}), back for round ${season.calendar.windows.find((w) => w.windowIndex === duty.windowIndex)!.returnRound}`
+        : "Available";
+      return { playerId, name, status };
+    });
+    const finished = isTieredSeasonFinished(saved);
+    return {
+      saveId, clubId, clubName: teamName(clubId), tierNumber: tierIndex + 1, seasonNumber: opening.currentSeasonNumber, calendarYear: opening.currentCalendarYear,
+      stage: finished ? "SEASON_FINISHED" : progress ? "MATCH_DAY" : "OPENING", date: lastPlayed ?? season.careerState.startDate, revision: saved.revision,
+      clubMatchesPlayed: summary.completedFixtures, internationalsPlayed: summary.completedInternationals, completedSeasons: opening.completedSeasons.length,
+      table, lastResults,
+      nextFixture: next ? { date: next.matchDayDate, roundNumber: next.roundNumber, opponent: teamName(next.homeTeamId === clubId ? next.awayTeamId : next.homeTeamId), home: next.homeTeamId === clubId } : null,
+      squad, canExport: !progress,
+    };
+  }
+
+  async function lease(saveId: string) {
+    if (!(await repo.acquireLease(saveId, input.ownerId, input.now()))) throw new Error("This career is open in another tab. Close it there to continue here.");
+  }
+
+  async function current(): Promise<TieredView | null> {
+    const saveId = await activeSaveId();
+    if (saveId === null) return null;
+    const loaded = await repo.load(saveId);
+    return loaded ? viewOf(saveId, loaded.state, loaded.summary) : null;
+  }
+
+  return {
+    clubs,
+    current,
+
+    async create(teamId: string): Promise<TieredView> {
+      const id = input.newId();
+      const saveId = `tiered-${id}`;
+      const created = createNewTieredWorldState({
+        worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
+      });
+      await lease(saveId);
+      const { summary } = await repo.commit({
+        saveId, kind: "AUTO", title: `Three-tier career: ${world.teams.find((t) => t.teamId === teamId)?.name ?? teamId}`, expectedRevision: null,
+        state: created.state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(), rosterPacks: [created.seasonPack],
+      });
+      return viewOf(saveId, created.state, summary);
+    },
+
+    /** Plays to the next match day and saves it, or, after the season's last day, runs the rollover and saves the next opening. */
+    async advance(onProgress: (progress: TieredProgress) => void): Promise<TieredView> {
+      const saveId = await activeSaveId();
+      if (saveId === null) throw new Error("No three-tier career is open.");
+      await lease(saveId);
+      const loaded = await repo.load(saveId);
+      if (!loaded) throw new Error("The three-tier career could not be found.");
+      const saved = loaded.state;
+      if (isTieredSeasonFinished(saved) && isTieredMatchDaySave(saved)) {
+        const closed = closeTieredWorldSeason({ state: saved, nationPack });
+        const { summary } = await repo.commit({
+          saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
+          updatedAt: input.isoNow(), completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
+        });
+        return viewOf(saveId, closed.state, summary);
+      }
+      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack }, async (p) => {
+        onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
+        await input.turn();
+      });
+      await lease(saveId);
+      const { summary } = await repo.commit({
+        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: step.state, ownerId: input.ownerId, now: input.now(),
+        updatedAt: input.isoNow(), archives: step.archives, rosterPacks: step.rosterPacks,
+      });
+      return viewOf(saveId, step.state, summary);
+    },
+
+    async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
+      const saveId = await activeSaveId();
+      if (saveId === null) throw new Error("No three-tier career is open.");
+      const bytes = await repo.exportPortableV9Streamed(saveId, input.isoNow(), { onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); } });
+      return { fileName: `${saveId}.lcxxvi-world`, bytes };
+    },
+
+    async importCareer(bytes: Uint8Array, onProgress: (done: number, total: number) => void): Promise<TieredView> {
+      const id = input.newId();
+      const saveId = `tiered-${id}`;
+      const { summary } = await repo.importPortableV9Streamed(bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
+        onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
+      });
+      const loaded = (await repo.load(saveId))!;
+      return viewOf(saveId, loaded.state, summary);
+    },
+
+    /** A stable fingerprint of the open save, for the browser tests' reload check. */
+    async fingerprint(): Promise<string | null> {
+      const saveId = await activeSaveId();
+      if (saveId === null) return null;
+      const loaded = await repo.load(saveId);
+      return loaded ? canonicalJson([loaded.summary.stateSha256, loaded.summary.revision]) : null;
+    },
+  };
+}

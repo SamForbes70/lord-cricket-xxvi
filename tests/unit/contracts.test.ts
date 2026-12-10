@@ -260,7 +260,12 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // (PlayerLifecycleStateV3CoreSchema, PlayerLifecycleStateV3Schema), which carries it.
   // Plan step 5, stage 3 part C adds 4: world state V8 with lifecycle V3 (PersistentWorldStateV8Lifecycle3CoreSchema,
   // PersistentWorldStateV8Lifecycle3Schema), its season archive index entry and the tiered match digest set.
-  expect(files.length).toBe(538);
+  // Plan step 5, stage 4A adds 6: the match-day save (LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_MATCH_DAY:
+  // PersistentWorldStateV8MatchDayCoreSchema, PersistentWorldStateV8MatchDaySchema), the season progress it holds
+  // (LC_TIERED_SEASON_PROGRESS_V1: TieredSeasonProgressSchema) and its parts (NationalSquadSchema, ProtectionHitSchema,
+  // MatchKeepRecordSchema). World state V8 with lifecycle V3 is unchanged.
+  expect(files.length).toBe(544);
+  for (const name of ["PersistentWorldStateV8MatchDayCoreSchema.json", "PersistentWorldStateV8MatchDaySchema.json", "TieredSeasonProgressSchema.json", "NationalSquadSchema.json", "ProtectionHitSchema.json", "MatchKeepRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["RetiredPlayerRecordV2Schema.json", "PlayerLifecycleStateV3CoreSchema.json", "PlayerLifecycleStateV3Schema.json"]) expect(files).toContain(name);
   for (const name of ["PersistentWorldStateV8Lifecycle3CoreSchema.json", "PersistentWorldStateV8Lifecycle3Schema.json", "TieredSeasonArchiveIndexEntrySchema.json", "TieredMatchDigestSetSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWorldManifestSchema.json", "NationPackSchema.json", "T20TieredLeagueCompetitionManifestSchema.json", "TieredSquadEconomyModelSchema.json", "PersistentWorldStateV8Schema.json"]) expect(files).toContain(name);

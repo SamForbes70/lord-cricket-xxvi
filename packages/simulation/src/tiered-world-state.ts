@@ -16,6 +16,8 @@ import {
   type T20TierMatchCompletion, type TieredCareerProjection, type TieredCareerProjectionCore, type TieredMatchDigestSet,
   type TieredRollOfHonourEntry, type TieredSeasonArchiveIndexEntry, type TieredSeasonState, type TieredSeasonStateCore,
   type TieredTeamHistoryRow, type TierId, type TierSeasonBlock, type TierSeasonProjection,
+  PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION, PersistentWorldStateV8MatchDayCoreSchema, PersistentWorldStateV8MatchDaySchema, TIERED_SEASON_PROGRESS_VERSION,
+  TieredSeasonProgressSchema, type PersistentWorldStateV8MatchDay, type PersistentWorldStateV8MatchDayCore, type TieredSeasonProgressRecord,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, createStateHasher, sha256Hex } from "./determinism.js";
@@ -31,7 +33,10 @@ import {
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
 import { appendNationalityEntries, ledgerNationality, nationPoolCounts } from "./tiered-nationality.js";
-import { DEFAULT_TIERED_GAMEPLAY_MODEL, deriveTieredSeasonSeed, tieredSeasonIds, tieredSeasonSteps, type KeptMatch, type TieredSeasonProgress, type TieredSeasonResult } from "./tiered-season.js";
+import {
+  DEFAULT_TIERED_GAMEPLAY_MODEL, deriveTieredSeasonSeed, isTieredMatchDay, tieredSeasonDaySteps, tieredSeasonIds, tieredSeasonSteps, type KeptMatch,
+  type TieredSeasonCursor, type TieredSeasonInput, type TieredSeasonProgress, type TieredSeasonResult,
+} from "./tiered-season.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { appliedMatchFromResult, rankLeagueTable } from "./tiered-tables.js";
 
@@ -559,24 +564,29 @@ export type TieredWorldSeasonAdvance = Readonly<{
 }>;
 
 /**
- * Plays the current season of a world state at a season boundary and runs the rollover: the same steps, in the same
- * order, as one season of `tieredCareerRunSteps`. Yields after each day.
+ * A season of a world state at its opening, checked and ready to play: the season's input (without a keep callback),
+ * the economy in force once the negotiation window closes, and the lifecycle the season is played with. The same for
+ * a season played in one go and for one played match day by match day (stage 4A).
  */
-export function* advanceTieredWorldSeasonSteps(input: Readonly<{
-  state: PersistentWorldStateV8Lifecycle3; nationPack: NationPack; model?: RosterGameplayModel;
-}>): Generator<TieredSeasonProgress, TieredWorldSeasonAdvance, void> {
+type TieredWorldSeasonPlan = Readonly<{
+  state: PersistentWorldStateV8Lifecycle3;
+  nationPack: NationPack;
+  model?: RosterGameplayModel;
+  seasonInput: TieredSeasonInput;
+  economyDuring: ReturnType<typeof closeTieredNegotiationWindow>;
+  lifecycleDuring: PersistentWorldStateV8Lifecycle3["lifecycle"];
+}>;
+
+function planTieredWorldSeason(input: Readonly<{ state: PersistentWorldStateV8Lifecycle3; nationPack: NationPack; model?: RosterGameplayModel }>): TieredWorldSeasonPlan {
   const state = input.state;
   const seasonNumber = state.currentSeasonNumber;
   const opening = state.currentSeason;
   assertWorld(opening.phase === "ACTIVE" && opening.revision === 0 && opening.internationalCompletions.length === 0 && opening.tiers.every((t) => t.completedMatches.length === 0), "NOT_AT_SEASON_OPENING");
   assertWorld(canonicalJson(state.economy.model) === canonicalJson(TIERED_SQUAD_ECONOMY_MODEL_V1), "ECONOMY_MODEL_CHANGED");
-  const identity = lifecycleIdentityOf(state.worldIdentity);
   const worldId = state.worldIdentity.worldId;
-  const baseSeed = state.worldIdentity.baseSeed;
   const tiers = tiersOfSeasonState(opening);
   const startDate = opening.careerState.startDate;
-  const calendarYear = state.currentCalendarYear;
-  let lifecycle = state.lifecycle;
+  const lifecycle = state.lifecycle;
   // The opening state must be the one this season's seed and squads give.
   const expectedOpening = openTieredSeason({
     worldId, careerId: state.careerId, controlledTeamId: state.controlledTeamId, seasonNumber, seasonSeed: state.currentSeasonSeed, startDate,
@@ -587,28 +597,34 @@ export function* advanceTieredWorldSeasonSteps(input: Readonly<{
   const economy = closeTieredNegotiationWindow(state.economy, lifecycle, seasonNumber);
   const nationality = ledgerNationality(state.nationalityLedger);
   for (const p of lifecycle.activeWorld.players) assertWorld(input.nationPack.nationality[p.playerId] !== undefined || nationality[p.playerId] !== undefined, `NO_NATIONALITY:${p.playerId}`);
-  const economyDuring = economy;
-  const lifecycleDuring = lifecycle;
-  const archives: TieredMatchEventArchive[] = [];
-  const packs = new Map<string, StagedRosterPack>();
-  const keep = (kept: KeptMatch) => {
-    const packSha = hash(kept.pack);
-    if (!packs.has(packSha)) packs.set(packSha, kept.pack);
-    archives.push(kept.kind === "CLUB" ? tierFixtureArchive(kept) : internationalArchive(kept));
-  };
-  const season: TieredSeasonResult = yield* tieredSeasonSteps({
+  const seasonInput: TieredSeasonInput = {
     worldId, careerId: state.careerId, seasonNumber, seasonSeed: state.currentSeasonSeed, startDate, world: lifecycle.activeWorld, nationPack: input.nationPack,
-    tiers, managedTeamId: state.controlledTeamId, ledgerNationality: nationality, ...(input.model ? { model: input.model } : {}), onKeptMatch: keep,
-  });
-  lifecycle = recordTieredSeasonTraining(lifecycle, daysBetween(startDate, season.careerState.finalScheduledDate));
+    tiers, managedTeamId: state.controlledTeamId, ledgerNationality: nationality, ...(input.model ? { model: input.model } : {}),
+  };
+  return { state, nationPack: input.nationPack, ...(input.model ? { model: input.model } : {}), seasonInput, economyDuring: economy, lifecycleDuring: lifecycle };
+}
+
+/** The finished season of a plan: the rollover, the record, the digests and the next season's opening at `nextRevision`. */
+function finishTieredWorldSeason(plan: TieredWorldSeasonPlan, season: TieredSeasonResult, nextRevision: number): Omit<TieredWorldSeasonAdvance, "archives" | "rosterPacks"> {
+  const { state, economyDuring, lifecycleDuring } = plan;
+  const seasonNumber = state.currentSeasonNumber;
+  const opening = state.currentSeason;
+  const identity = lifecycleIdentityOf(state.worldIdentity);
+  const worldId = state.worldIdentity.worldId;
+  const baseSeed = state.worldIdentity.baseSeed;
+  const tiers = tiersOfSeasonState(opening);
+  const startDate = opening.careerState.startDate;
+  const calendarYear = state.currentCalendarYear;
+  const economy = economyDuring;
+  const lifecycle = recordTieredSeasonTraining(lifecycleDuring, daysBetween(startDate, season.careerState.finalScheduledDate));
   const rollover = advanceTieredCareerAtRollover({
     lifecycle, economy, worldIdentity: identity, fromSeasonNumber: seasonNumber, toSeasonNumber: seasonNumber + 1, closedCalendarYear: calendarYear,
     nextCalendarYear: calendarYear + 1, rolloverDate: nextYear(startDate), seasonTiers: tiers, end: season.end,
     finalTables: season.tables.map((table) => table.map((row) => row.teamId)) as unknown as TieredTiers, seasonPlayerStats: tieredSeasonPlayerStats(season),
     managedTeamId: state.controlledTeamId,
   });
-  const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, input.nationPack, ledgerNationality(state.nationalityLedger));
-  const nationalityLedger = appendNationalityEntries(state.nationalityLedger, rollover.createdPlayers, { nationPack: input.nationPack, baseSeed, seasonNumber: seasonNumber + 1, poolCounts });
+  const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, plan.nationPack, ledgerNationality(state.nationalityLedger));
+  const nationalityLedger = appendNationalityEntries(state.nationalityLedger, rollover.createdPlayers, { nationPack: plan.nationPack, baseSeed, seasonNumber: seasonNumber + 1, poolCounts });
   const careerSeasonCore = {
     careerSeasonVersion: TIERED_CAREER_SEASON_VERSION, seasonNumber, season, economyDuring, lifecycleDuring, rollover, nationalityLedger,
   };
@@ -623,7 +639,6 @@ export function* advanceTieredWorldSeasonSteps(input: Readonly<{
   const completedRecord = buildCompletedTieredSeasonRecord({ seasonNumber, calendarYear, completeState, result: season, economyDuring, money: rollover.money });
   const careerProjection = applyTieredSeasonToCareerProjection(state.careerProjection, completedRecord);
   const keptFixtureIds = season.keepRecords.filter((r) => r.keepsArchive).map((r) => r.fixtureId);
-  assertWorld(canonicalJson(keptFixtureIds) === canonicalJson(archives.map(tieredArchiveFixtureId)), "KEPT_ARCHIVES_ORDER");
   const digestSet = tieredMatchDigestSet(season.seasonId, season.digests);
   const indexEntry: TieredSeasonArchiveIndexEntry = {
     seasonId: season.seasonId, managedTierId: season.managedTierId, keptFixtureIds, digestCount: season.digests.length, digestSetSha256: hash(digestSet),
@@ -634,8 +649,8 @@ export function* advanceTieredWorldSeasonSteps(input: Readonly<{
   const nextSeasonSeed = deriveTieredSeasonSeed({ baseSeed, worldId, seasonNumber: nextSeasonNumber, priorSeasonResultSha256: season.resultSha256 });
   const nextOpening = openTieredSeason({
     worldId, careerId: state.careerId, controlledTeamId: state.controlledTeamId, seasonNumber: nextSeasonNumber, seasonSeed: nextSeasonSeed,
-    startDate: nextYear(startDate), world: rollover.lifecycle.activeWorld, nationPack: input.nationPack, tiers: season.end.nextTiers as TieredTiers,
-    ...(input.model ? { model: input.model } : {}),
+    startDate: nextYear(startDate), world: rollover.lifecycle.activeWorld, nationPack: plan.nationPack, tiers: season.end.nextTiers as TieredTiers,
+    ...(plan.model ? { model: plan.model } : {}),
   });
   const next = nextOpening.seasonState;
   const nextState = sealTieredWorldState({
@@ -652,9 +667,137 @@ export function* advanceTieredWorldSeasonSteps(input: Readonly<{
       promotedTeamIds: season.end.movements.filter((m) => m.direction === "PROMOTED").map((m) => m.teamId),
       relegatedTeamIds: season.end.movements.filter((m) => m.direction === "RELEGATED").map((m) => m.teamId),
     },
-    revision: state.revision + 1,
+    revision: nextRevision,
   });
-  return { state: nextState, completedRecord, archives, digestSet, rosterPacks: [...packs.values()], careerSeason };
+  return { state: nextState, completedRecord, digestSet, careerSeason };
+}
+
+/** A keep callback that turns each kept match into its archive and remembers the roster packs, each once. */
+function archiveCollector() {
+  const archives: TieredMatchEventArchive[] = [];
+  const packs = new Map<string, StagedRosterPack>();
+  const keep = (kept: KeptMatch) => {
+    const packSha = hash(kept.pack);
+    if (!packs.has(packSha)) packs.set(packSha, kept.pack);
+    archives.push(kept.kind === "CLUB" ? tierFixtureArchive(kept) : internationalArchive(kept));
+  };
+  return { archives, packs, keep };
+}
+
+/**
+ * Plays the current season of a world state at a season boundary and runs the rollover: the same steps, in the same
+ * order, as one season of `tieredCareerRunSteps`. Yields after each day.
+ */
+export function* advanceTieredWorldSeasonSteps(input: Readonly<{
+  state: PersistentWorldStateV8Lifecycle3; nationPack: NationPack; model?: RosterGameplayModel;
+}>): Generator<TieredSeasonProgress, TieredWorldSeasonAdvance, void> {
+  const plan = planTieredWorldSeason(input);
+  const collected = archiveCollector();
+  const season: TieredSeasonResult = yield* tieredSeasonSteps({ ...plan.seasonInput, onKeptMatch: collected.keep });
+  const finished = finishTieredWorldSeason(plan, season, input.state.revision + 1);
+  assertWorld(canonicalJson(finished.state.seasonArchiveIndex.at(-1)!.keptFixtureIds) === canonicalJson(collected.archives.map(tieredArchiveFixtureId)), "KEPT_ARCHIVES_ORDER");
+  return { ...finished, archives: collected.archives, rosterPacks: [...collected.packs.values()] };
+}
+
+// ----- Match-day saves (stage 4A) -------------------------------------------------------------------------------------
+
+/** A 24-club career as saved: at a season's opening (world state V8 with lifecycle V3) or after a match day. */
+export type TieredCareerSaveState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV8MatchDay;
+
+export function isTieredMatchDayState(state: TieredCareerSaveState): state is PersistentWorldStateV8MatchDay {
+  return state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION;
+}
+
+/** The season-opening state a save belongs to. */
+export function openingOfTieredSave(state: TieredCareerSaveState): PersistentWorldStateV8Lifecycle3 {
+  return isTieredMatchDayState(state) ? state.opening : state;
+}
+
+export function sealTieredMatchDayState(core: PersistentWorldStateV8MatchDayCore): PersistentWorldStateV8MatchDay {
+  const parsed = PersistentWorldStateV8MatchDayCoreSchema.parse(core);
+  return PersistentWorldStateV8MatchDaySchema.parse({ ...parsed, stateSha256: hash(parsed) });
+}
+
+/** The persisted form of a season cursor (`LC_TIERED_SEASON_PROGRESS_V1`). */
+export function tieredSeasonProgressRecord(cursor: TieredSeasonCursor): TieredSeasonProgressRecord {
+  return TieredSeasonProgressSchema.parse({ progressVersion: TIERED_SEASON_PROGRESS_VERSION, ...cursor });
+}
+
+/** The season cursor a persisted progress record holds. */
+export function tieredSeasonCursorOf(progress: TieredSeasonProgressRecord): TieredSeasonCursor {
+  const { progressVersion: _v, ...cursor } = progress;
+  void _v;
+  return cursor as TieredSeasonCursor;
+}
+
+/** Whether a match-day save's season has played its last day (the next step is the rollover). */
+export function isTieredSeasonFinished(state: TieredCareerSaveState): boolean {
+  return isTieredMatchDayState(state) && state.progress.lastPlayedDate >= state.progress.careerState.finalScheduledDate;
+}
+
+export type TieredMatchDayAdvance = Readonly<{
+  /** The career after the match day, revision + 1. */
+  state: PersistentWorldStateV8MatchDay;
+  /** The full archives the keep rule kept for the matches played in this step, in play order. */
+  archives: readonly TieredMatchEventArchive[];
+  /** The roster packs those archives were played on, each once. */
+  rosterPacks: readonly StagedRosterPack[];
+  /** Whether the season's last day is now played. */
+  seasonFinished: boolean;
+}>;
+
+/**
+ * Plays from a save (a season's opening or a match day) through the next day with a match (club fixtures or
+ * internationals), and returns the match-day state to save. Days with no match are played on the way. Yields after
+ * each day. The season it plays is exactly the season `advanceTieredWorldSeasonSteps` plays, day for day.
+ */
+export function* playTieredWorldToNextMatchDaySteps(input: Readonly<{
+  state: TieredCareerSaveState; nationPack: NationPack; model?: RosterGameplayModel;
+}>): Generator<TieredSeasonProgress, TieredMatchDayAdvance, void> {
+  const opening = openingOfTieredSave(input.state);
+  assertWorld(!isTieredSeasonFinished(input.state), "SEASON_FINISHED_CLOSE_IT_FIRST");
+  const plan = planTieredWorldSeason({ state: opening, nationPack: input.nationPack, ...(input.model ? { model: input.model } : {}) });
+  const resume = isTieredMatchDayState(input.state) ? tieredSeasonCursorOf(input.state.progress) : null;
+  const collected = archiveCollector();
+  const steps = tieredSeasonDaySteps({ ...plan.seasonInput, onKeptMatch: collected.keep }, resume);
+  const schedules = opening.currentSeason.tiers.map((t) => t.schedule);
+  for (let step = steps.next(); !step.done; step = steps.next()) {
+    yield step.value.progress;
+    const cursor = step.value.cursor;
+    if (!isTieredMatchDay(schedules, opening.currentSeason.calendar, cursor.lastPlayedDate)) continue;
+    const state = sealTieredMatchDayState({
+      worldStateVersion: PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION, opening, progress: tieredSeasonProgressRecord(cursor), revision: input.state.revision + 1,
+    });
+    return { state, archives: collected.archives, rosterPacks: [...collected.packs.values()], seasonFinished: cursor.lastPlayedDate >= cursor.careerState.finalScheduledDate };
+  }
+  throw new Error("TIERED_WORLD_STATE_NO_MATCH_DAY_LEFT");
+}
+
+/** Plays to the next match day, awaiting `yieldControl` after each day. */
+export async function playTieredWorldToNextMatchDayAsync(
+  input: Readonly<{ state: TieredCareerSaveState; nationPack: NationPack; model?: RosterGameplayModel }>,
+  yieldControl: (progress: TieredSeasonProgress) => Promise<void>,
+): Promise<TieredMatchDayAdvance> {
+  const steps = playTieredWorldToNextMatchDaySteps(input);
+  for (let step = steps.next(); ; step = steps.next()) {
+    if (step.done) return step.value;
+    await yieldControl(step.value);
+  }
+}
+
+/**
+ * The rollover after a season played match day by match day: the same rollover, record, digests and next opening as
+ * `advanceTieredWorldSeasonSteps` gives, at revision + 1. The season's kept archives were saved at its match days, so
+ * none is returned here.
+ */
+export function closeTieredWorldSeason(input: Readonly<{ state: PersistentWorldStateV8MatchDay; nationPack: NationPack; model?: RosterGameplayModel }>): TieredWorldSeasonAdvance {
+  assertWorld(isTieredSeasonFinished(input.state), "SEASON_NOT_FINISHED");
+  const plan = planTieredWorldSeason({ state: input.state.opening, nationPack: input.nationPack, ...(input.model ? { model: input.model } : {}) });
+  const steps = tieredSeasonDaySteps(plan.seasonInput, tieredSeasonCursorOf(input.state.progress));
+  const step = steps.next();
+  assertWorld(step.done === true, "SEASON_NOT_FINISHED");
+  const finished = finishTieredWorldSeason(plan, step.value, input.state.revision + 1);
+  return { ...finished, archives: [], rosterPacks: [] };
 }
 
 /** One season, awaiting `yieldControl` after each day. */

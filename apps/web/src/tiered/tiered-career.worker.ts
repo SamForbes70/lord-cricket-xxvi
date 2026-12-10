@@ -1,0 +1,55 @@
+import worldText from "../../../../packages/data/worlds/fictional-tiers-24-01.json?raw";
+import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
+import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
+import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
+import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
+
+/**
+ * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
+ * import run here, off the page's main thread (the owner's item 30). The worker's name is the tab's writer owner, as
+ * for the match worker, so a second tab cannot write the same career.
+ */
+export type TieredWorkerRequest =
+  | { id: number; type: "OPEN" }
+  | { id: number; type: "CREATE"; teamId: string }
+  | { id: number; type: "ADVANCE" }
+  | { id: number; type: "EXPORT" }
+  | { id: number; type: "IMPORT"; bytes: Uint8Array };
+export type TieredWorkerDone = {
+  id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
+};
+export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
+
+const post = (message: TieredWorkerResponse, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(message, transfer);
+let runtime: TieredRuntime | null = null;
+const realSetTimeout = globalThis.setTimeout;
+function getRuntime(): TieredRuntime {
+  runtime ??= createTieredRuntime({
+    worldBytes: new TextEncoder().encode(worldText), manifest: worldManifest, nationBytes: new TextEncoder().encode(nationsText),
+    store: new IndexedDbTieredWorldStore(), ownerId: self.name || "tiered-worker",
+    now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
+    turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
+  });
+  return runtime;
+}
+
+// One command at a time, in the order sent.
+let queue: Promise<void> = Promise.resolve();
+self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
+  const request = event.data;
+  queue = queue.then(async () => {
+    const progress = (p: TieredProgress | { done: number; total: number }) => post({ id: request.id, kind: "PROGRESS", progress: p });
+    try {
+      const rt = getRuntime();
+      if (request.type === "OPEN") post({ id: request.id, kind: "DONE", view: await rt.current(), clubs: rt.clubs(), error: null });
+      else if (request.type === "CREATE") post({ id: request.id, kind: "DONE", view: await rt.create(request.teamId), error: null });
+      else if (request.type === "ADVANCE") post({ id: request.id, kind: "DONE", view: await rt.advance(progress), error: null });
+      else if (request.type === "EXPORT") {
+        const file = await rt.exportCareer((done, total) => progress({ done, total }));
+        post({ id: request.id, kind: "DONE", view: await rt.current(), file, error: null }, [file.bytes.buffer]);
+      } else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
+    } catch (error) {
+      post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });
+    }
+  });
+};
