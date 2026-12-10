@@ -3,6 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
+import type { HistoryRowView, PlayerProfileView } from "./tiered-views.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -14,9 +15,12 @@ export type TieredWorkerRequest =
   | { id: number; type: "CREATE"; teamId: string }
   | { id: number; type: "ADVANCE" }
   | { id: number; type: "EXPORT" }
-  | { id: number; type: "IMPORT"; bytes: Uint8Array };
+  | { id: number; type: "IMPORT"; bytes: Uint8Array }
+  | { id: number; type: "PLAYER"; playerId: string }
+  | { id: number; type: "HISTORY" };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
+  player?: PlayerProfileView; history?: HistoryRowView[];
 };
 export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
 
@@ -50,6 +54,10 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (request.type === "EXPORT") {
         const file = await rt.exportCareer((done, total) => progress({ done, total }));
         post({ id: request.id, kind: "DONE", view: await rt.current(), file, error: null }, [file.bytes.buffer]);
+      } else if (request.type === "PLAYER") {
+        post({ id: request.id, kind: "DONE", view: null, player: await rt.player(request.playerId, (done, total) => progress({ done, total })), error: null });
+      } else if (request.type === "HISTORY") {
+        post({ id: request.id, kind: "DONE", view: null, history: await rt.history((done, total) => progress({ done, total })), error: null });
       } else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
     } catch (error) {
       post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });

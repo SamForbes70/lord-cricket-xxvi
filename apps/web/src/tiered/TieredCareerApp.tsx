@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
+import type { DutyView, HistoryRowView, PlayerProfileView, StatLineView, TierTableView } from "./tiered-views.js";
 
 /**
- * Plan step 5, stage 4A: the three-tier career's screen. Plain and temporary: the styled tier tables, the international
- * page and the rest of the display are stage 4B. Everything runs in the worker; this screen only sends commands and
- * shows the view that comes back. Loaded only when the route is opened, so the eight-team career never loads it.
+ * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
+ * runs in the worker; this page only sends commands and lays out the view that comes back. Loaded only when its route
+ * is opened, so the eight-team career never loads it. It uses the career screens' classes and the design tokens and
+ * adds no stylesheet of its own.
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "HISTORY";
+const SCREENS: [Screen, string][] = [
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["HISTORY", "History"],
+];
+const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
+const NOT_KEPT = "Ball-by-ball not kept for this match";
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -20,10 +28,89 @@ function writerOwner(): string {
   return owner;
 }
 
+/** Money in the economy's thousands, as the contracts screen writes it. */
+const money = (k: number) => `$${k.toLocaleString("en-AU")}k`;
+
+/** The design system's pill, with the words that say what it means (never colour alone). */
+function Duty({ duty }: { duty: DutyView | null }) {
+  return duty
+    ? <span className="badge" data-testid="international-duty" style={{ padding: "0.15em 0.6em", whiteSpace: "normal" }}>On international duty ({duty.nation}), back for round {duty.returnRound}</span>
+    : <>Available</>;
+}
+
+const YourClub = () => <> <span className="badge" style={{ padding: "0.1em 0.5em", fontSize: "var(--type-xs)" }}>Your club</span></>;
+
+function Num({ children }: { children: ReactNode }) {
+  return <td className="num">{children}</td>;
+}
+
+const PLACE = { PROMOTION: ["Promotion place", "var(--colour-positive)"], RELEGATION: ["Relegation place", "var(--colour-negative)"] } as const;
+
+function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: string; finished: boolean }) {
+  const up = tier.tierNumber > 1 ? `Places 1 and 2 go up to tier ${tier.tierNumber - 1}.` : "";
+  const down = tier.tierNumber < 3 ? ` Places 7 and 8 go down to tier ${tier.tierNumber + 1}.` : "";
+  return (
+    <div className="table-wrap">
+      <table className="data-table" data-testid={testId ?? `tier-table-${tier.tierNumber}`}>
+        <caption>Tier {tier.tierNumber} table{finished ? ", final" : ""}. {up}{down}</caption>
+        <thead>
+          <tr>
+            <th scope="col"><abbr title="Position">Pos</abbr></th><th scope="col">Club</th><th scope="col" className="num"><abbr title="Played">P</abbr></th>
+            <th scope="col" className="num"><abbr title="Won">W</abbr></th><th scope="col" className="num"><abbr title="Lost">L</abbr></th>
+            <th scope="col" className="num"><abbr title="Tied">T</abbr></th><th scope="col" className="num"><abbr title="No result">NR</abbr></th>
+            <th scope="col" className="num"><abbr title="Points">Pts</abbr></th><th scope="col" className="num"><abbr title="Net run rate">NRR</abbr></th><th scope="col">Place</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tier.rows.map((row) => {
+            const place = row.place ? PLACE[row.place] : null;
+            const label = [row.isChampion ? "Champions" : null, place?.[0]].filter(Boolean).join(", ");
+            return (
+              <tr key={row.teamId} className={row.isUser ? "managed-fixture" : undefined} data-place={row.place ?? undefined} data-user={row.isUser || undefined}>
+                <Num>{row.rank}</Num>
+                <th scope="row">{row.name}{row.isUser && <YourClub />}</th>
+                <Num>{row.played}</Num><Num>{row.wins}</Num><Num>{row.losses}</Num><Num>{row.ties}</Num><Num>{row.noResults}</Num><Num>{row.points}</Num><Num>{row.nrr}</Num>
+                <td style={place ? { borderLeft: `4px solid ${place[1]}` } : undefined}>{label}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function StatTable({ caption, lines, testId }: { caption: string; lines: StatLineView[]; testId: string }) {
+  return (
+    <div className="table-wrap">
+      <table className="data-table lead-1" data-testid={testId}>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Span</th><th scope="col"><abbr title="Matches">M</abbr></th><th scope="col">Runs</th><th scope="col"><abbr title="Batting average">Ave</abbr></th>
+            <th scope="col"><abbr title="Strike rate">SR</abbr></th><th scope="col"><abbr title="Wickets">Wkts</abbr></th>
+            <th scope="col"><abbr title="Bowling average">Bowl ave</abbr></th><th scope="col"><abbr title="Economy rate">Econ</abbr></th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.label}>
+              <th scope="row">{l.label}</th><td>{l.matches}</td><td>{l.runs}</td><td>{l.average}</td><td>{l.strikeRate}</td><td>{l.wickets}</td><td>{l.bowlingAverage}</td><td>{l.economy}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function TieredCareerApp() {
   const worker = useRef<Worker | null>(null);
   const pending = useRef(new Map<number, Pending>());
   const nextId = useRef(1);
+  const running = useRef<Command["type"] | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const restoreFocus = useRef<string | null>(null);
   const [view, setView] = useState<TieredView | null>(null);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
   const [opened, setOpened] = useState(false);
@@ -32,6 +119,13 @@ export function TieredCareerApp() {
   const [progress, setProgress] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [download, setDownload] = useState<{ url: string; fileName: string } | null>(null);
+  const [screen, setScreen] = useState<Screen>("HOME");
+  const [profile, setProfile] = useState<PlayerProfileView | null>(null);
+  const [history, setHistory] = useState<HistoryRowView[] | null>(null);
+  const [resultsTier, setResultsTier] = useState<number | null>(null);
+  const [moved, setMoved] = useState(0);
+  // Open squads stay open when the page comes back from a player, so the link that was used can take the focus again.
+  const [openSquads, setOpenSquads] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     const w = new Worker(new URL("./tiered-career.worker.ts", import.meta.url), { type: "module", name: writerOwner() });
@@ -40,7 +134,10 @@ export function TieredCareerApp() {
       const r = event.data;
       if (r.kind === "PROGRESS") {
         const p = r.progress;
-        setProgress("date" in p ? `Playing ${(p as TieredProgress).date}: ${p.clubMatchesPlayed} club matches and ${p.internationalsPlayed} internationals played this season.` : `Checking match records: ${p.done} of ${p.total}.`);
+        const reading = running.current === "PLAYER" || running.current === "HISTORY";
+        setProgress("date" in p
+          ? `Playing ${(p as TieredProgress).date}: ${p.clubMatchesPlayed} club matches and ${p.internationalsPlayed} internationals played this season.`
+          : reading ? `Reading finished seasons: ${p.done} of ${p.total}.` : `Checking match records: ${p.done} of ${p.total}.`);
         return;
       }
       pending.current.get(r.id)?.resolve(r);
@@ -53,29 +150,75 @@ export function TieredCareerApp() {
     return () => w.terminate();
   }, []);
 
+  // A screen or player page the user opened takes the focus at its heading; going back returns it to the link used.
+  useEffect(() => {
+    if (moved === 0) return;
+    if (restoreFocus.current && !profile) {
+      document.getElementById(restoreFocus.current)?.focus();
+      restoreFocus.current = null;
+    } else heading.current?.focus();
+  }, [moved]);
+
   async function run(command: Command): Promise<TieredWorkerDone | null> {
     const w = worker.current;
     if (!w) return null;
     setBusy(true);
     setProblem(null);
+    running.current = command.type;
     const id = nextId.current++;
     const reply = await new Promise<TieredWorkerDone>((resolve) => {
       pending.current.set(id, { resolve });
       w.postMessage({ ...command, id } as TieredWorkerRequest, command.type === "IMPORT" ? [command.bytes.buffer] : []);
     });
+    running.current = null;
     setBusy(false);
     setProgress(null);
     if (reply.error !== null) {
       setProblem(reply.error);
       return null;
     }
-    if (reply.view) setView(reply.view);
+    if (reply.view) {
+      setView(reply.view);
+      setHistory(null);
+    }
     return reply;
+  }
+
+  function go(next: Screen) {
+    setProfile(null);
+    restoreFocus.current = null;
+    setScreen(next);
+    setMoved((n) => n + 1);
+    if (next === "HISTORY") void run({ type: "HISTORY" }).then((r) => { if (r?.history) setHistory(r.history); });
+  }
+
+  async function openPlayer(playerId: string, linkId: string) {
+    const r = await run({ type: "PLAYER", playerId });
+    if (r?.player) {
+      restoreFocus.current = linkId;
+      setProfile(r.player);
+      setMoved((n) => n + 1);
+    }
+  }
+
+  function closePlayer() {
+    setProfile(null);
+    setMoved((n) => n + 1);
+  }
+
+  /** A player's name as a link to the profile (a function, not a component, so a redraw keeps the focus on it). */
+  function playerLink(id: string, name: string, origin: string) {
+    const linkId = `tiered-player-link-${origin}-${id}`;
+    return <button type="button" id={linkId} className="player-link" disabled={busy} onClick={() => void openPlayer(id, linkId)}>{name}</button>;
   }
 
   async function create(teamId: string) {
     const r = await run({ type: "CREATE", teamId });
-    if (r) setChoosing(false);
+    if (r) {
+      setChoosing(false);
+      setScreen("HOME");
+      setProfile(null);
+    }
   }
 
   async function exportCareer() {
@@ -92,19 +235,406 @@ export function TieredCareerApp() {
   }
 
   const showPicker = opened && (choosing || view === null);
+  const finished = view?.stage === "SEASON_FINISHED";
+  const h2 = (text: string) => <h2 ref={heading} tabIndex={-1}>{text}</h2>;
+
+  function home(v: TieredView) {
+    const m = v.money;
+    return (
+      <>
+        {h2("Home")}
+        <section className="career-panel emphasis" aria-labelledby="tiered-season-heading">
+          <h3 id="tiered-season-heading">Season {v.seasonNumber}</h3>
+          <p data-testid="tiered-status">
+            Season {v.seasonNumber} ({v.calendarYear}), tier {v.tierNumber}.{" "}
+            {v.stage === "OPENING" ? `The season starts on ${v.date}.` : finished ? `The season ended on ${v.date}.` : `Saved after the matches of ${v.date}.`}
+          </p>
+          <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.completedSeasons}.</p>
+          {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+          <div className="action-row">
+            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => void run({ type: "ADVANCE" })}>
+              {finished ? "Close the season and start the next" : "Play to the next match day"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
+          </div>
+          <p>Your club's matches are played automatically in this version.</p>
+        </section>
+        <div className="dashboard-grid">
+          <section className="career-panel" aria-labelledby="tiered-next-heading">
+            <h3 id="tiered-next-heading">Next fixture</h3>
+            <p data-testid="tiered-next-fixture">
+              {v.nextFixture
+                ? `Round ${v.nextFixture.roundNumber} on ${v.nextFixture.date}: ${v.nextFixture.home ? "home to" : "away to"} ${v.nextFixture.opponent}.`
+                : "No club fixture left this season."}
+            </p>
+            {v.lastResults.length > 0 && (
+              <>
+                <h4>Recent results</h4>
+                <ul>{v.lastResults.map((line) => <li key={line}>{line}</li>)}</ul>
+              </>
+            )}
+          </section>
+          <section className="career-panel" aria-labelledby="tiered-home-money-heading" data-testid="tiered-home-money">
+            <h3 id="tiered-home-money-heading">Wage budget</h3>
+            <p className="big-stat">{money(m.budgetK)}</p>
+            <p>Tier {m.tierNumber} wage budget: {money(m.tierBudgetK)}.{m.cushionK > 0 && ` Relegation cushion: ${money(m.cushionK)}, for one season.`}{m.cashTopUpK > 0 && ` Cash top-up: ${money(m.cashTopUpK)}.`}</p>
+            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held">Budget held at wages owed until contracts end.</p>}
+            <p>Committed: {money(m.committedK)}. Club cash: {money(m.balanceK)}. Wage top-up limit: {money(m.topUpLimitK)} a season.</p>
+            <button type="button" onClick={() => go("CONTRACTS")}>Contracts and money</button>
+          </section>
+        </div>
+        <section className="career-panel" aria-labelledby="tiered-selection-heading">
+          <h3 id="tiered-selection-heading">Selection room{v.nextFixture ? `, round ${v.nextFixture.roundNumber}` : ""}</h3>
+          <p>Availability for the next fixture. The XI is picked for you in this version.</p>
+          <ul data-testid="tiered-squad" style={{ listStyle: "none", padding: 0, display: "grid", gap: "var(--space-2)" }}>
+            {v.players.map((p) => (
+              <li key={p.playerId} data-testid={`tiered-squad-${p.playerId}`}>
+                {playerLink(p.playerId, p.name, "home")}, {p.role}: <Duty duty={p.duty} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-your-tier-heading">
+          <h3 id="tiered-your-tier-heading">Tier {v.tierNumber}</h3>
+          <TierTable tier={v.tiers[v.tierNumber - 1]!} testId="tiered-table" finished={finished} />
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-export-heading">
+          <h3 id="tiered-export-heading">Export and import</h3>
+          {v.canExport
+            ? <button type="button" disabled={busy} data-testid="tiered-export" onClick={() => void exportCareer()}>Export this career</button>
+            : <p>A career can be exported at the start of a season. This one can be exported when the next season starts.</p>}
+          {download && <p><a href={download.url} download={download.fileName}>Download {download.fileName}</a></p>}
+          <label>
+            Import a three-tier career{" "}
+            <input type="file" disabled={busy} data-testid="tiered-import" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void importCareer(f); }} />
+          </label>
+        </section>
+      </>
+    );
+  }
+
+  function tables(v: TieredView) {
+    const order = [v.tierNumber, ...[1, 2, 3].filter((n) => n !== v.tierNumber)];
+    return (
+      <>
+        {h2("Tables")}
+        <p>Two clubs go up and two go down at each boundary, with no play-off. The tier 1 winner is the champion. Your tier is first.</p>
+        {finished && <p data-testid="tiered-champions-tables">This season's champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+        {v.lastChampions && v.stage === "OPENING" && (
+          <p data-testid="tiered-last-champions">Season {v.lastChampions.seasonNumber} champions: tier 1 {v.lastChampions.champions[0]}, tier 2 {v.lastChampions.champions[1]}, tier 3 {v.lastChampions.champions[2]}.</p>
+        )}
+        {order.map((n) => (
+          <section key={n} className="career-panel" aria-labelledby={`tiered-tier-${n}-heading`}>
+            <h3 id={`tiered-tier-${n}-heading`}>Tier {n}{n === v.tierNumber ? ", your tier" : ""}</h3>
+            <TierTable tier={v.tiers[n - 1]!} finished={finished} />
+          </section>
+        ))}
+      </>
+    );
+  }
+
+  function results(v: TieredView) {
+    const tier = resultsTier ?? v.tierNumber;
+    const lines = v.results[tier - 1]!;
+    return (
+      <>
+        {h2("Results")}
+        <p>Every match keeps its scorecard. Full ball-by-ball records are kept for your tier and for internationals with your players.</p>
+        <div className="action-row" role="group" aria-label="Tier">
+          {[1, 2, 3].map((n) => (
+            <button key={n} type="button" aria-pressed={n === tier} onClick={() => setResultsTier(n)}>Tier {n}{n === v.tierNumber ? " (yours)" : ""}</button>
+          ))}
+        </div>
+        {lines.length === 0
+          ? <p>No tier {tier} matches played yet this season.</p>
+          : (
+            <div className="table-wrap">
+              <table className="data-table" data-testid="tiered-results">
+                <caption>Tier {tier} results this season, {lines.length} of 56 played</caption>
+                <thead><tr><th scope="col">Round</th><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Ball-by-ball</th></tr></thead>
+                <tbody>
+                  {lines.map((r) => (
+                    <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
+                      <td className="num">{r.round}</td><td>{r.date}</td><td>{r.text}</td><td>{r.kept ? "Kept in this save" : NOT_KEPT}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </>
+    );
+  }
+
+  function internationals(v: TieredView) {
+    const i = v.internationals;
+    return (
+      <>
+        {h2("Internationals")}
+        <p>The computer plays every international. There are two windows a season. In each window the eight nations play four series of three T20 matches. A called-up player misses two club rounds.</p>
+        {i.windows.map((w) => (
+          <section key={w.windowIndex} className="career-panel" aria-labelledby={`tiered-window-${w.windowIndex}-heading`} data-testid={`tiered-window-${w.windowIndex}`}>
+            <h3 id={`tiered-window-${w.windowIndex}-heading`}>Window {w.windowIndex}</h3>
+            <p>Squads {w.named ? "were named" : "are named"} on {w.namingDate}. Players called up miss club rounds {w.roundsMissed} ({w.awayFrom} to {w.awayTo}) and are back for round {w.returnRound}.</p>
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption>Window {w.windowIndex} matches</caption>
+                <thead><tr><th scope="col">Series</th><th scope="col">Date</th><th scope="col">Ground</th><th scope="col">Result</th><th scope="col">Ball-by-ball</th></tr></thead>
+                <tbody>
+                  {w.series.flatMap((s) => s.matches.map((m) => (
+                    <tr key={m.fixtureId}>
+                      <th scope="row">{s.host} v {s.away}, match {m.matchNumber}</th><td>{m.date}</td><td>{m.venue}</td>
+                      <td>{m.result ?? "To be played"}</td><td>{m.kept === null ? "" : m.kept ? "Kept in this save" : NOT_KEPT}</td>
+                    </tr>
+                  )))}
+                </tbody>
+              </table>
+            </div>
+            {w.series.some((s) => s.score) && (
+              <ul>{w.series.filter((s) => s.score).map((s) => <li key={s.seriesIndex}>Series {s.seriesIndex}: {s.score}</li>)}</ul>
+            )}
+          </section>
+        ))}
+        <section className="career-panel" aria-labelledby="tiered-squads-heading" data-testid="tiered-squads">
+          <h3 id="tiered-squads-heading">Named squads</h3>
+          {i.squads.length === 0
+            ? <p>No squads named yet. Window 1 squads are named on {i.windows[0]!.namingDate}.</p>
+            : (
+              <>
+                <p>Each nation names 13 players: an eleven, a spare keeper and a spare bowler. A nation that cannot name 13 without leaving a club short names a short squad.</p>
+                {i.squads.map((sq) => {
+                  const key = `${sq.windowIndex}-${sq.nation}`;
+                  return (
+                  <details key={key} data-testid="tiered-squad-nation" open={openSquads.has(key)} onToggle={(e) => {
+                    const isOpen = e.currentTarget.open;
+                    setOpenSquads((prev) => { const next = new Set(prev); if (isOpen) next.add(key); else next.delete(key); return next; });
+                  }}>
+                    <summary>{sq.nation}, window {sq.windowIndex}: {sq.players.length} players{sq.short ? " (short squad)" : ""}{sq.players.some((p) => p.isUserClub) ? ", with your players" : ""}</summary>
+                    <ul>
+                      {sq.players.map((p) => (
+                        <li key={p.playerId}>
+                          {playerLink(p.playerId, p.name, `squad-${sq.windowIndex}`)} ({p.club}){p.cover ? `, ${p.cover.toLowerCase()}` : ""}{p.isUserClub && <YourClub />}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                  );
+                })}
+              </>
+            )}
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-nations-heading">
+          <h3 id="tiered-nations-heading">Nations table</h3>
+          <div className="table-wrap">
+            <table className="data-table" data-testid="tiered-nations-table">
+              <caption>Nations table this season, {i.played} of 24 internationals played. For display only.</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><abbr title="Position">Pos</abbr></th><th scope="col">Nation</th><th scope="col" className="num"><abbr title="Played">P</abbr></th>
+                  <th scope="col" className="num"><abbr title="Won">W</abbr></th><th scope="col" className="num"><abbr title="Lost">L</abbr></th>
+                  <th scope="col" className="num"><abbr title="Tied">T</abbr></th><th scope="col" className="num"><abbr title="No result">NR</abbr></th>
+                  <th scope="col" className="num"><abbr title="Net run rate">NRR</abbr></th>
+                </tr>
+              </thead>
+              <tbody>
+                {i.table.map((r) => (
+                  <tr key={r.nation}>
+                    <Num>{r.rank}</Num><th scope="row">{r.nation}{r.hasUserPlayer ? ", with your players" : ""}</th><Num>{r.played}</Num><Num>{r.won}</Num><Num>{r.lost}</Num>
+                    <Num>{r.tied}</Num><Num>{r.noResults}</Num><Num>{r.nrr}</Num>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  function squad(v: TieredView) {
+    return (
+      <>
+        {h2("Squad")}
+        <div className="table-wrap">
+          <table className="data-table" data-testid="tiered-squad-table">
+            <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
+            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Availability</th></tr></thead>
+            <tbody>
+              {v.players.map((p) => (
+                <tr key={p.playerId}>
+                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Duty duty={p.away} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+
+  function contracts(v: TieredView) {
+    const m = v.money;
+    return (
+      <>
+        {h2("Contracts and money")}
+        <div className="dashboard-grid">
+          <section className="career-panel emphasis" aria-labelledby="tiered-budget-heading" data-testid="tiered-money">
+            <h3 id="tiered-budget-heading">{v.clubName} wage budget</h3>
+            <p className="big-stat">{money(m.spaceK)} available</p>
+            <dl className="player-details">
+              <dt>Tier {m.tierNumber} wage budget</dt><dd>{money(m.tierBudgetK)}</dd>
+              {m.cushionK > 0 && <><dt>Relegation cushion, for one season</dt><dd>{money(m.cushionK)}</dd></>}
+              {m.cashTopUpK > 0 && <><dt>Cash top-up this season</dt><dd>{money(m.cashTopUpK)}</dd></>}
+              {m.cashChargedK > 0 && <><dt>Wages owed paid from cash</dt><dd>{money(m.cashChargedK)}</dd></>}
+              <dt>Budget this season</dt><dd>{money(m.budgetK)}</dd>
+              <dt>Committed wages</dt><dd>{money(m.committedK)}</dd>
+              <dt>Dead cap</dt><dd>{money(m.deadCapK)}</dd>
+            </dl>
+            {m.cushionK > 0 && <p data-testid="tiered-cushion">Relegated last season: the budget is the tier figure plus half the gap to the tier above, for one season.</p>}
+            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held-contracts">Budget held at wages owed until contracts end. Contracts are honoured in full, so the club cannot add wages until some end.</p>}
+          </section>
+          <section className="career-panel" aria-labelledby="tiered-cash-heading" data-testid="tiered-cash">
+            <h3 id="tiered-cash-heading">Club cash</h3>
+            <p className="big-stat">{money(m.balanceK)}</p>
+            <p data-testid="tiered-top-up-limit">Wage top-up limit: {money(m.topUpLimitK)} a season ({m.topUpLimitPercent}% of the tier {m.tierNumber} figure). Cash moves into the wage budget only at a season rollover.</p>
+            <p>Your setting: {m.topUpSetting}. It applies at each rollover.</p>
+            <p>Title bonus: {money(m.titleBonusK)} to the winner of each tier. Assisting fee: {money(m.assistingFeeK)} to each promoted or relegated club.</p>
+          </section>
+        </div>
+        <section className="career-panel" aria-labelledby="tiered-cash-lines-heading">
+          <h3 id="tiered-cash-lines-heading">Cash entries</h3>
+          {m.cashLines.length === 0
+            ? <p data-testid="tiered-cash-lines">No cash entries yet. Payments are made at the end of a season.</p>
+            : (
+              <div className="table-wrap">
+                <table className="data-table" data-testid="tiered-cash-lines">
+                  <caption>{v.clubName} cash entries</caption>
+                  <thead><tr><th scope="col">Season</th><th scope="col">Date</th><th scope="col">Entry</th><th scope="col" className="num">In</th><th scope="col" className="num">Out</th><th scope="col" className="num">Balance</th></tr></thead>
+                  <tbody>
+                    {m.cashLines.map((l, n) => (
+                      <tr key={n}><td className="num">{l.seasonNumber}</td><td>{l.date}</td><td>{l.label}</td><Num>{l.creditK ? money(l.creditK) : ""}</Num><Num>{l.debitK ? money(l.debitK) : ""}</Num><Num>{money(l.balanceAfterK)}</Num></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-contracts-heading">
+          <h3 id="tiered-contracts-heading">Contracts</h3>
+          <div className="table-wrap">
+            <table className="data-table" data-testid="tiered-contracts">
+              <caption>{v.clubName} contracts, {v.contracts.length} players</caption>
+              <thead><tr><th scope="col">Player</th><th scope="col" className="num">Wage a season</th><th scope="col" className="num">Ends after season</th></tr></thead>
+              <tbody>
+                {v.contracts.map((c) => (
+                  <tr key={c.playerId}><th scope="row">{playerLink(c.playerId, c.name, "contracts")}</th><Num>{money(c.wageK)}</Num><Num>{c.expiresAfterSeason}</Num></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-budgets-heading">
+          <h3 id="tiered-budgets-heading">Every club's budget</h3>
+          <div className="table-wrap">
+            <table className="data-table" data-testid="tiered-club-budgets">
+              <caption>Wage budgets by tier this season</caption>
+              <thead><tr><th scope="col">Club</th><th scope="col" className="num">Tier</th><th scope="col" className="num">Budget</th><th scope="col">Basis</th><th scope="col" className="num">Committed</th><th scope="col" className="num">Cash</th></tr></thead>
+              <tbody>
+                {v.clubBudgets.map((b) => (
+                  <tr key={b.teamId} className={b.isUser ? "managed-fixture" : undefined}>
+                    <th scope="row">{b.name}{b.isUser && <YourClub />}</th><Num>{b.tierNumber}</Num><Num>{money(b.budgetK)}</Num><td>{b.basis}</td><Num>{money(b.committedK)}</Num><Num>{money(b.balanceK)}</Num>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  function historyScreen() {
+    return (
+      <>
+        {h2("History")}
+        {history === null
+          ? <p>Reading finished seasons.</p>
+          : history.length === 0
+            ? <p data-testid="tiered-history-empty">No finished seasons yet. A season finishes after its last match day and the rollover.</p>
+            : (
+              <div className="table-wrap">
+                <table className="data-table" data-testid="tiered-history">
+                  <caption>Finished seasons</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Season</th><th scope="col">Your tier</th><th scope="col" className="num">Final position</th><th scope="col">Movement</th>
+                      <th scope="col">Tier 1 champion</th><th scope="col">Tier 2 champion</th><th scope="col">Tier 3 champion</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((r) => (
+                      <tr key={r.seasonNumber}>
+                        <th scope="row">{r.seasonNumber} ({r.calendarYear})</th><td>{r.tierNumber ?? "none"}</td><Num>{r.position ?? "none"}</Num>
+                        <td>{r.movement}{r.userWonTier ? ", tier winners" : ""}</td><td>{r.champions[0]}</td><td>{r.champions[1]}</td><td>{r.champions[2]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+      </>
+    );
+  }
+
+  function player(p: PlayerProfileView) {
+    return (
+      <section aria-labelledby="tiered-player-heading" data-testid="tiered-player">
+        <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
+        <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>Player: {p.name}</h2>
+        <p>{p.role}. {p.batting}. {p.bowling}. Age {p.age}.</p>
+        <section className="career-panel" aria-labelledby="tiered-player-details">
+          <h3 id="tiered-player-details">Details</h3>
+          <dl className="player-details" data-testid="tiered-player-details" style={{ maxWidth: "520px" }}>
+            <dt>Club</dt><dd>{p.club}</dd>
+            <dt>Nationality</dt><dd>{p.nation}</dd>
+            <dt>International caps</dt><dd>{p.caps}</dd>
+            <dt>Availability</dt><dd><Duty duty={p.duty} /></dd>
+          </dl>
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-player-club">
+          <h3 id="tiered-player-club">Club statistics</h3>
+          <StatTable caption="Club matches only" lines={p.club_lines} testId="tiered-player-club-stats" />
+        </section>
+        <section className="career-panel" aria-labelledby="tiered-player-international">
+          <h3 id="tiered-player-international">International statistics</h3>
+          <StatTable caption={`International matches only, ${p.caps} caps`} lines={p.international_lines} testId="tiered-player-international-stats" />
+        </section>
+      </section>
+    );
+  }
+
+  const screens: Record<Screen, (v: TieredView) => ReactNode> = {
+    HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, HISTORY: historyScreen,
+  };
   return (
-    <main className="career-shell" data-testid="tiered-career">
-      <h1>Three-tier career</h1>
+    <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>
+      <header className="career-masthead">
+        <div>
+          <p className="eyebrow">LORD CRICKET XXVI · THREE-TIER CAREER</p>
+          <h1>{view && !showPicker ? view.clubName : "Three-tier career"}</h1>
+          {view && !showPicker && <p data-testid="tiered-masthead">Season {view.seasonNumber} ({view.calendarYear}) · Tier {view.tierNumber}</p>}
+        </div>
+      </header>
       {!opened && <p role="status">Opening the three-tier world...</p>}
-      {problem && <p role="alert" data-testid="tiered-problem">{problem}</p>}
+      {problem && <p role="alert" className="career-error" data-testid="tiered-problem">{problem}</p>}
       {progress && <p role="status" data-testid="tiered-progress">{progress}</p>}
       {showPicker && (
-        <section className="panel">
+        <section className="career-panel">
           <h2>New three-tier career</h2>
           <p>Choose any of the 24 clubs. The top tier is tier 1. Two clubs go up and two go down between tiers each season.</p>
           {[1, 2, 3].map((tierNumber) => (
-            <div key={tierNumber}>
-              <h3>Tier {tierNumber}</h3>
+            <div key={tierNumber} role="group" aria-labelledby={`tiered-pick-${tierNumber}`}>
+              <h3 id={`tiered-pick-${tierNumber}`}>Tier {tierNumber}</h3>
               <div className="team-picker">
                 {clubs.filter((c) => c.tierNumber === tierNumber).map((c) => (
                   <button key={c.teamId} type="button" className="team-card" disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
@@ -118,70 +648,15 @@ export function TieredCareerApp() {
           {view && <button type="button" disabled={busy} onClick={() => setChoosing(false)}>Back to {view.clubName}</button>}
         </section>
       )}
-      {view && !choosing && (
+      {view && !showPicker && (
         <>
-          <section className="panel">
-            <h2>{view.clubName}</h2>
-            <p data-testid="tiered-status">
-              Season {view.seasonNumber} ({view.calendarYear}), tier {view.tierNumber}.{" "}
-              {view.stage === "OPENING" ? `The season starts on ${view.date}.` : view.stage === "SEASON_FINISHED" ? `The season ended on ${view.date}.` : `Saved after the matches of ${view.date}.`}
-            </p>
-            <p>
-              {view.clubMatchesPlayed} club matches and {view.internationalsPlayed} internationals played this season. Finished seasons: {view.completedSeasons}.
-            </p>
-            <div className="action-row">
-              <button type="button" disabled={busy} data-testid="tiered-advance" onClick={() => void run({ type: "ADVANCE" })}>
-                {view.stage === "SEASON_FINISHED" ? "Close the season and start the next" : "Play to the next match day"}
-              </button>
-              <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
-            </div>
-            <p>Your club's matches are played automatically in this version.</p>
-          </section>
-          <section className="panel">
-            <h2>Next fixture</h2>
-            <p data-testid="tiered-next-fixture">
-              {view.nextFixture
-                ? `Round ${view.nextFixture.roundNumber} on ${view.nextFixture.date}: ${view.nextFixture.home ? "home to" : "away to"} ${view.nextFixture.opponent}.`
-                : "No club fixture left this season."}
-            </p>
-            {view.lastResults.length > 0 && (
-              <>
-                <h3>Recent results</h3>
-                <ul>{view.lastResults.map((line) => <li key={line}>{line}</li>)}</ul>
-              </>
-            )}
-          </section>
-          <section className="panel">
-            <h2>Tier {view.tierNumber} table</h2>
-            <table data-testid="tiered-table">
-              <thead><tr><th scope="col">Rank</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Tied</th><th scope="col">No result</th><th scope="col">Points</th></tr></thead>
-              <tbody>
-                {view.table.map((row) => (
-                  <tr key={row.teamId}>
-                    <td>{row.rank}</td><td>{row.isUser ? <strong>{row.name}</strong> : row.name}</td><td>{row.played}</td><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.noResults}</td><td>{row.points}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <section className="panel">
-            <h2>Selection room</h2>
-            <p>Availability for the next fixture. The XI is picked for you in this version.</p>
-            <ul data-testid="tiered-squad">
-              {view.squad.map((p) => <li key={p.playerId}>{p.name}: {p.status}</li>)}
-            </ul>
-          </section>
-          <section className="panel">
-            <h2>Export and import</h2>
-            {view.canExport
-              ? <button type="button" disabled={busy} data-testid="tiered-export" onClick={() => void exportCareer()}>Export this career</button>
-              : <p>A career can be exported at the start of a season. This one can be exported when the next season starts.</p>}
-            {download && <p><a href={download.url} download={download.fileName}>Download {download.fileName}</a></p>}
-            <label>
-              Import a three-tier career{" "}
-              <input type="file" disabled={busy} data-testid="tiered-import" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void importCareer(f); }} />
-            </label>
-          </section>
+          <nav className="career-nav" aria-label="Three-tier career navigation">
+            {SCREENS.map(([id, label]) => (
+              <button key={id} type="button" aria-current={screen === id && !profile ? "page" : undefined} data-testid={`tiered-nav-${id.toLowerCase()}`} onClick={() => go(id)}>{label}</button>
+            ))}
+            <a href="#title">Title screen</a>
+          </nav>
+          {profile ? player(profile) : screens[screen](view)}
         </>
       )}
     </main>
