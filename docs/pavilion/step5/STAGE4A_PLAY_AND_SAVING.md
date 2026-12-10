@@ -2,7 +2,7 @@
 
 Branch `step5/interface-a`, from `main` at `74581c9`. Inputs: the design (`docs/design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md`, sections 4.4, 6.4, 7, 8, 10 and 13), ADR 044, ADR 050, the stage reports in this folder (especially stage 3C), and the owner's decisions (`docs/decisions/OWNER_DECISIONS_2026-12-07.md`, now including the sixth answer, items 30 to 32).
 
-**Headline.** A three-tier career can now be started from the new-career screen, played match day by match day in the web app, saved after every match day, reloaded and continued. Playing a season match day by match day gives exactly the season played in one go: the pinned season 1 `careerSeasonSha256` (`c3e4f917…`), and the same ten season hashes over a ten-season run. The export is streamed and gives the same bytes. At season 10 the streamed export took 12.0 s against 47.2 s, and the streamed import 51.0 s against 89.4 s, with the import's sampled peak heap down from 2,100 MB to 829 MB. The eight-team career is unchanged. **Bundle budgets need the owner's decision before the pull request gate can pass** (see "Bundle budgets").
+**Headline.** A three-tier career can now be started from the new-career screen, played match day by match day in the web app, saved after every match day, reloaded and continued. Playing a season match day by match day gives exactly the season played in one go: the pinned season 1 `careerSeasonSha256` (`c3e4f917…`), and the same ten season hashes over a ten-season run. The export is streamed and gives the same bytes. At season 10 the streamed export took 12.0 s against 47.2 s, and the streamed import 51.0 s against 89.4 s, with the import's sampled peak heap down from 2,100 MB to 829 MB. The eight-team career is unchanged. The owner raised the bundle budgets for the new three-tier files on 10 December, keeping offline play complete (see "Bundle budgets").
 
 This is stage 4A: playing and saving. The display work (tier tables with movement places, the international page, nationality and international statistics on player profiles, budget and cushion wording, "ball-by-ball not kept" wording) is stage 4B. The temporary display listed below is plain on purpose.
 
@@ -106,15 +106,32 @@ A match-day checkpoint holds the whole season opening plus the progress, so it i
 
 ## Bundle budgets
 
-`npm run build`, then `node scripts/bundle-budgets.mjs` without `--update`: **FAIL, 12 problems.** The tiered code loads lazily and off the eight-team path, but every new file needs a budget, and the worker and precache totals grow. Budgets were not changed.
+**Owner's choice, 10 December:** "Raise limits, keep offline (Recommended)". Recorded as item 33 in `docs/decisions/OWNER_DECISIONS_2026-12-07.md`. Every three-tier file stays in the offline precache, and `tests/ui/offline-assets.spec.ts` is unchanged.
 
-**What the worker held.** Before commit `3ab347a` the worker was 1,418,688 bytes. Measured from its source map (parsed locally; `npx source-map-explorer` was refused by the permission system): the 24-club world JSON inlined as text 892,390 (63%), simulation 172,865, contracts 102,800, data 67,547, zod 56,931, persistence 41,302, domain 18,509, nations JSON 13,465, noble 4,969, the runtime 4,877. The world file is pretty-printed and its bytes are pinned by the manifest hash, so it cannot be minified. About 30 to 50 KB of eight-team code comes in through package barrel imports (scenario pack 14,503, probability pack 18,943, ODI pack 3,574, custom competitions, the directive journal, tactical briefings). Removing it means changing package-internal imports; not done here.
+**Reason for the change.** The three-tier mode adds a lazy screen, a worker and the 24-club world file. They load only on the three-tier path, but every new file needs a budget, and the worker, precache and other totals grow by their size. The first load and the eight-team files are unchanged.
+
+**Budgets changed** in `docs/BUNDLE_BUDGETS.json` (bytes; before, after):
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| `assets/TieredCareerApp.js` raw / gzip | none | 6,900 / 2,500 |
+| `assets/tiered-career.worker.js` raw / gzip | none | 540,000 / 160,000 |
+| `assets/fictional-tiers-24-01.json` raw / gzip | none | 1,030,000 / 82,000 |
+| `total:worker` raw / gzip / files | 2,860,000 / 620,000 / 4 | 3,470,000 / 795,000 / 5 |
+| `total:precache` raw / gzip / files | 5,840,000 / 1,820,000 / 33 | 7,540,000 / 2,100,000 / 37 |
+| `total:other` raw / gzip / files | 1,700 / 700 / 2 | 1,030,000 / 82,000 / 3 |
+
+The new values are what `node scripts/bundle-budgets.mjs --update` gave (about 10% above the measurement). The file was edited by hand to change only these. The baseline block gains six entries for the three new files at their measured sizes, because `tests/unit/bundle-budgets.test.ts` requires a baseline for every budget; no existing baseline value, `measuredOn` or `revision` changed. A full re-base was not done. After the edit, `npm run build` then `node scripts/bundle-budgets.mjs`: **PASS, exit 0, 77 metrics.**
+
+**Possible follow-up: `main` has grown since the `6c2265c` baseline (2 December).** A full `--update` would also have raised `main.js`, `CareerApp.js` gzip, `managed-match.js`, `match.worker.js`, `rain.worker.js`, `reviews.js`, `tournament.worker.js`, `sw.js`, `offline-manifest.json` and `total:script`. All are within their current budgets today.
+
+**What the worker held.** Before commit `3ab347a` the worker was 1,418,688 bytes. Measured from its source map (parsed locally; `npx source-map-explorer` was refused by the permission system): the 24-club world JSON inlined as text 892,390 (63%), simulation 172,865, contracts 102,800, data 67,547, zod 56,931, persistence 41,302, domain 18,509, nations JSON 13,465, noble 4,969, the runtime 4,877. The world file is pretty-printed and its bytes are pinned by the manifest hash, so it cannot be minified. About 30 to 50 KB of eight-team code comes in through package barrel imports (scenario pack 14,503, probability pack 18,943, ODI pack 3,574, custom competitions, the directive journal, tactical briefings). Removing it means changing package-internal imports. Possible follow-up work, not done in this pull request; the 30 to 50 KB figure is an estimate from the source map, unmeasured as a saving.
 
 **Change made.** The worker now fetches the world as a separate built asset and checks it against the manifest hash as before. The worker drops to 488,407 bytes raw. The world file is still precached, so offline play is unchanged.
 
-**Leaving tiered files out of the precache.** Possible in the offline plugin (`apps/web/vite.config.ts` precaches every built file; the service worker also caches `/assets/` files on first fetch). The desktop launcher serves the built files from disk, so desktop play offline would still work. The installed web app with no server would not open the three-tier mode offline until it had been used once online in that build. That changes the offline guarantee tested by `tests/ui/offline-assets.spec.ts`, so it was not done (owner question 3).
+**Leaving tiered files out of the precache.** Possible in the offline plugin (`apps/web/vite.config.ts` precaches every built file; the service worker also caches `/assets/` files on first fetch). The desktop launcher serves the built files from disk, so desktop play offline would still work. The installed web app with no server would not open the three-tier mode offline until it had been used once online in that build. The owner chose to keep offline play complete, so it was not done.
 
-Figures (bytes), `main` at `74581c9` against this branch at `3ab347a`:
+Measured sizes (bytes), `main` at `74581c9` against this branch at `3ab347a`, with the budgets before the change:
 
 | Metric | `main` | Branch | Budget |
 | --- | ---: | ---: | ---: |
@@ -130,7 +147,7 @@ Figures (bytes), `main` at `74581c9` against this branch at `3ab347a`:
 | `assets/main.js` raw / gzip | 1,354,509 / 329,257 | 1,354,742 / 329,338 | 1,440,000 / 350,000 (within) |
 | `assets/CareerApp.js` raw / gzip | 306,120 / 77,619 | 306,939 / 77,816 | 340,000 / 85,000 (within) |
 
-If the tiered files also left the precache, `total:precache` would return to about `main` plus 1 KB and pass. The first load of the title screen is unchanged (`tests/ui/first-load-budget.spec.ts` passes). Until the budgets are decided, the `static-checks` job of `pr-gate` fails at its last step, `budgets:check`.
+The first load of the title screen is unchanged (`tests/ui/first-load-budget.spec.ts` passes).
 
 ## Checks
 
@@ -150,13 +167,13 @@ Revisions: the code at `5866d86` plus the CI weights; the report commit adds thi
 | Vectors | `npm run vectors:check`, `npm run probability:check`, `npm run generator:check` | PASS, exit 0 |
 | World | `npm run world:check`, `npm run world:check:tiers` | PASS, exit 0 |
 | Season and career fixtures | `npm run season:fixtures`, `npm run career:fixtures` | PASS, exit 0, tree clean |
-| Bundle budgets | `npm run build && node scripts/bundle-budgets.mjs` | FAIL, 12 problems, all from the new lazy tiered files (above); not changed |
+| Bundle budgets | `npm run build && node scripts/bundle-budgets.mjs` | PASS, exit 0, 77 metrics, after the owner's budget change (before it: FAIL, 12 problems, all from the new tiered files); `npx vitest run tests/unit/bundle-budgets.test.ts` PASS, 9 tests |
 | T20 inventory | `npm run t20:inventory` | FAIL, as on `main`: the same first drifted file (`AnyExhibitionRulesRecordSchema.json`); no tracked schema file changed, none added to the inventory |
 | Browser, new spec | `npx playwright test -c playwright.ui.config.ts tests/ui/tiered-career-stage4a.spec.ts` | PASS, 4 tests (2 in Chromium, 2 in Firefox); rerun at `3ab347a` with `tests/ui/offline-assets.spec.ts`: PASS, 6 tests, 1.5 min |
 | Browser, career screens | `npx playwright test -c playwright.ui.config.ts --project=chromium` with `career-copy`, `display-text-scan`, `accessibility-release-audit`, `edited-world`, `persistent-world-stage2`, `first-load-budget` and `career-boot-status` | PASS, 12 tests |
 | Measurements | the command under "Measurements" | PASS, exit 0 |
 | Eight-team first save | throwaway test, `main` and branch | PASS, same hashes |
-| Hosted `pr-gate` and `verify.yml` | on the final head | see the pull request description; `static-checks` cannot pass until the budgets are decided |
+| Hosted `pr-gate` and `verify.yml` | on the final head | see the pull request description |
 
 No browser test is skipped or quarantined.
 
@@ -173,11 +190,12 @@ No browser test is skipped or quarantined.
 9. **Game record schema label.** The game record keeps `LC_PERSISTENT_WORLD_SAVE_V8`; only the checkpoint's state version tells a match-day save from an opening.
 10. **The disk store moved.** `scripts/step5/tiered-persisted-run.ts` now imports it from `scripts/step5/disk-tiered-store.ts`; its behaviour is unchanged.
 11. **The world file is fetched, not inlined.** The tiered worker loads the 24-club world as a separate built asset and checks its hash against the manifest, to keep the worker small. The eight-team browser test also checks that this file is not requested.
+12. **Budget baseline entries.** The owner's change raised budgets only, but the budget file's own test needs a baseline entry for each budget, so six baseline entries were added for the three new files. No existing entry changed.
 
 ## Owner questions
 
 1. **Playing the user's own tier matches.** Should the user play their club's fixtures on the match screen, as in the eight-team career? That needs a tier match completion that allows `USER_MATCH`, and so a new finished-season record version and a new export version (V10). (Recommended: yes, in a later stage, with those new versions.)
 2. **Export in mid-season.** Export V9 holds season openings only, so a three-tier career can be exported only at a season's start. Should a later stage add an export version for match-day saves? (Recommended: yes, with the version in question 1.)
-3. **Bundle budgets.** The new lazy files need budgets, and the worker, precache and other totals must rise (figures above): `assets/TieredCareerApp.js`, `assets/tiered-career.worker.js` and `assets/fictional-tiers-24-01.json` new; `total:worker` to about 3.15 MB raw and 0.72 MB gzip; `total:precache` to about 6.85 MB raw and 1.90 MB gzip; `total:other` to about 0.93 MB raw and 74 KB gzip. Or keep the tiered files out of the precache, which keeps `total:precache` within budget but means the installed web app cannot open the three-tier mode offline until it has been used online. May the budget file be updated with `--update` on this branch? (Recommended: yes, keeping the precache, so offline play is complete; the first load and the eight-team files are unchanged.)
+3. **Bundle budgets.** Answered on 10 December: "Raise limits, keep offline (Recommended)" (item 33). Budgets changed as listed under "Bundle budgets".
 4. **Match-day save size.** Every match-day save rewrites the whole season opening (10 to 11 MB at season 10, about 2 s), 20 times a season. Should a later stage save the opening once a season and only the progress at each match day? That would be another persisted version. (Recommended: measure in the stage 5 20-season soak first.)
 5. **Import peak memory.** The streamed import's sampled peak heap was 829 MB headless at season 10, against 2,100 MB before. It is sampled without forcing collections, so the live set is lower, but it is above the 768 MiB application budget stage 3C quoted. Should stage 5's soak measure it in the browser at 20 seasons? (Recommended: yes.)

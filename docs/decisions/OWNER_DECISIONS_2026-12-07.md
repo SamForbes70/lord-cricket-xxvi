@@ -143,6 +143,10 @@ Each answer, written out:
 31. **Save at each match day in the multi-tier career**, not only at season start.
 32. **History kept inside the save stays where it is for now.** This is the retired players and the old ledger entries, about 0.5 MB a season. The stage 5 20-season soak measures it. Then the owner decides whether it moves into finished-season rows.
 
+Later on 10 December, after stage 4A's bundle budget report ([report](../pavilion/step5/STAGE4A_PLAY_AND_SAVING.md), pull request #273), the owner chose "Raise limits, keep offline (Recommended)".
+
+33. **Raise the bundle budgets and keep offline play complete.** Every three-tier file stays in the offline precache, and the offline test is unchanged. The budgets rise for the new three-tier files and the totals they affect (worker, precache, other).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
