@@ -7,7 +7,7 @@ import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/t
 import { createStateHasher } from "./determinism.js";
 import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID } from "./model-registry.js";
 import { buildLifecycleRosterPack } from "./player-lifecycle.js";
-import type { RosterGameplayModel } from "./roster-t20-match.js";
+import type { RosterGameplayModel, RosterT20Session } from "./roster-t20-match.js";
 import { addCalendarDays } from "./season-scheduler.js";
 import { emptyInternationalCallUps, nameWindowSquads, validateInternationalCallUps, withNamedWindow, type NationalSquad, type ProtectionHit } from "./tiered-call-ups.js";
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
@@ -60,7 +60,17 @@ export type TieredSeasonInput = Readonly<{
   model?: RosterGameplayModel;
   /** Stage 3 part B: the nationality ledger's players (created during the career), for call-ups. Not part of the result. */
   ledgerNationality?: Readonly<Record<string, string>>;
+  /**
+   * Stage 3 part C: called for each match that keeps its full archive (the keep rule), with what the archive is made
+   * from. Not part of the result, and it cannot change it: the result hashes only what the season produced.
+   */
+  onKeptMatch?: (kept: KeptMatch) => void;
 }>;
+
+/** A match that keeps its full archive: its completion, the completed session and the roster pack it was played on. */
+export type KeptMatch =
+  | Readonly<{ kind: "CLUB"; tierId: TierId; completion: T20TierMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }>
+  | Readonly<{ kind: "INTERNATIONAL"; completion: T20InternationalMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }>;
 
 export type MatchKeepRecord = Readonly<{ fixtureId: string; kind: "CLUB" | "INTERNATIONAL"; tierId: TierId | null; keepsArchive: boolean; digestWritten: boolean }>;
 
@@ -148,6 +158,7 @@ export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSe
         noteAvailable(fixture.awayTeamId, played.availableCounts[1]);
         const keepsArchive = keepsTierFixtureArchive(tierId, managedTierId);
         if (!keepsArchive) digests.push(played.digest);
+        else input.onKeptMatch?.({ kind: "CLUB", tierId, completion: played.completion, session: played.session, pack });
         keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive, digestWritten: !keepsArchive });
       }
     });
@@ -159,6 +170,7 @@ export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSe
       internationalCompletions.push(played.completion);
       const keepsArchive = keepsInternationalArchive(fixture, callUps.entries, input.managedTeamId);
       if (!keepsArchive) digests.push(played.digest);
+      else input.onKeptMatch?.({ kind: "INTERNATIONAL", completion: played.completion, session: played.session, pack: internationalPack });
       keepRecords.push({ fixtureId: fixture.internationalFixtureId, kind: "INTERNATIONAL", tierId: null, keepsArchive, digestWritten: !keepsArchive });
     }
     const intlWindow = calendar.windows.find((w) => w.namingDate === date);

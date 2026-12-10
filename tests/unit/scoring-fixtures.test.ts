@@ -204,7 +204,9 @@ it("accounts for all exported schema definitions", () => {
     .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
     .map(([name]) => name);
   // Stage 3 part B adds 3 there: RetiredPlayerRecordV2Schema and the player lifecycle state V3 core and sealed schemas.
-  expect(tieredNames).toHaveLength(62);
+  // Stage 3 part C adds 4: world state V8 with lifecycle V3 (core and sealed), its season archive index entry and the
+  // tiered match digest set.
+  expect(tieredNames).toHaveLength(66);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

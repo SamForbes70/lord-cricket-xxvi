@@ -1,0 +1,670 @@
+import {
+  canonicalJson, compareCodePoints, PERSISTENT_WORLD_IDENTITY_VERSION, RosterMatchPreparationSchema, type AppliedSeasonMatch, type CareerMatchDigest,
+  type CompletedLifecycleModelMatchEventArchive, type PersistentCareerPlayerStats, type PersistentWorldIdentity, type SeasonLeaderboards,
+  type SeasonPlayerStats, type StagedRosterPack, type T20SeasonMatchCompletion, type T20TeamSelection, type WorldPack,
+} from "@lcxxvi/contracts";
+import {
+  COMPLETED_TIERED_SEASON_RECORD_VERSION, CompletedInternationalMatchEventArchiveCoreSchema, CompletedInternationalMatchEventArchiveSchema,
+  CompletedTieredSeasonRecordCoreSchema, CompletedTieredSeasonRecordSchema, INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION,
+  PERSISTENT_CAREER_PROJECTION_TIERED_VERSION, PERSISTENT_WORLD_IDENTITY_V2_VERSION, PERSISTENT_WORLD_ROLLOVER_RECEIPT_TIERED_VERSION,
+  PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, PersistentWorldStateV8Lifecycle3CoreSchema, PersistentWorldStateV8Lifecycle3Schema,
+  TIER_SEASON_PROJECTION_VERSION, TIERED_MATCH_DIGEST_SET_VERSION, TIERED_SEASON_STATE_VERSION, TieredCareerProjectionCoreSchema,
+  TieredCareerProjectionSchema, TieredMatchDigestSetSchema, TieredSeasonStateCoreSchema, TieredSeasonStateSchema,
+  type CashTopUpSetting, type ClubSeasonFinance, type CompletedInternationalMatchEventArchive, type CompletedTieredSeasonRecord,
+  type CompletedTierRecord, type InternationalPlayerSeasonStats, type NationPack, type NationsTableRow, type PersistentWorldIdentityV2,
+  type PersistentWorldStateV8Lifecycle3, type PersistentWorldStateV8Lifecycle3Core, type T20InternationalMatchCompletion,
+  type T20TierMatchCompletion, type TieredCareerProjection, type TieredCareerProjectionCore, type TieredMatchDigestSet,
+  type TieredRollOfHonourEntry, type TieredSeasonArchiveIndexEntry, type TieredSeasonState, type TieredSeasonStateCore,
+  type TieredTeamHistoryRow, type TierId, type TierSeasonBlock, type TierSeasonProjection,
+} from "@lcxxvi/contracts/tiered";
+import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
+import { canonicalStateBytes, createStateHasher, sha256Hex } from "./determinism.js";
+import { buildLifecycleRosterPack, createCompletedLifecycleMatchEventArchive } from "./player-lifecycle.js";
+import { rosterSetupGameplayModel, type RosterGameplayModel, type RosterT20Session } from "./roster-t20-match.js";
+import { eventChainManifest, projectT20Scorecard, type T20Session } from "./t20-match.js";
+import { emptyInternationalCallUps } from "./tiered-call-ups.js";
+import { TIERED_CAREER_SEASON_VERSION, tieredSeasonPlayerStats, type TieredCareerSeason } from "./tiered-career.js";
+import { createTieredCareerDayState } from "./tiered-career-condition.js";
+import {
+  advanceTieredCareerAtRollover, closeTieredNegotiationWindow, createInitialTieredEconomyState, type TieredClubMoney, type TieredTiers,
+} from "./tiered-economy.js";
+import { generateInternationalCalendar } from "./tiered-international-calendar.js";
+import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
+import { appendNationalityEntries, ledgerNationality, nationPoolCounts } from "./tiered-nationality.js";
+import { DEFAULT_TIERED_GAMEPLAY_MODEL, deriveTieredSeasonSeed, tieredSeasonIds, tieredSeasonSteps, type KeptMatch, type TieredSeasonProgress, type TieredSeasonResult } from "./tiered-season.js";
+import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
+import { appliedMatchFromResult, rankLeagueTable } from "./tiered-tables.js";
+
+/**
+ * Plan step 5, stage 3 part C: the 24-club career as a persisted world state (`LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3`).
+ *
+ * A career is saved at each season boundary: after the rollover, with the next season's opening state (phase ACTIVE,
+ * no match played) as the current season. `advanceTieredWorldSeasonSteps` plays that season from the state alone, runs
+ * the rollover exactly as stage 3 part B's `tieredCareerRunSteps` does, and returns the next state, the finished
+ * season's record, the full archives the keep rule keeps, the digests of the other matches and the roster packs the
+ * archives were played on. A career saved, loaded and continued therefore plays the same seasons, byte for byte, as one
+ * run in memory (`careerSeasonSha256` is computed exactly as part B computes it).
+ *
+ * The season projections, the finished season's statistics and the career projection follow the projections package's
+ * rules (`updatePlayers`, `leaders`, `cursor` in season.ts; the career rules in persistent-world.ts). They are copies,
+ * as `rankLeagueTable` is, because simulation may not import projections; tests check they agree.
+ */
+const hash = createStateHasher().hash;
+const COMPETITION = T20_TIERED_LEAGUE_COMPETITION;
+const TIER_IDS = ["tier-1", "tier-2", "tier-3"] as const;
+
+function assertWorld(condition: unknown, code: string): asserts condition {
+  if (!condition) throw new Error(`TIERED_WORLD_STATE_${code}`);
+}
+
+const nextYear = (date: string) => `${String(Number(date.slice(0, 4)) + 1).padStart(4, "0")}${date.slice(4)}`;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+// ----- Identity ------------------------------------------------------------------------------------------------------
+
+export function tieredWorldIdentityV2(worldId: string, baseSeed: string): PersistentWorldIdentityV2 {
+  return {
+    worldIdentityVersion: PERSISTENT_WORLD_IDENTITY_V2_VERSION, worldId, worldPackId: TIERED_WORLD_PINS.worldPackId as "fictional-tiers-24-01",
+    worldCanonicalSha256: TIERED_WORLD_PINS.worldCanonicalSha256, nationPackId: TIERED_WORLD_PINS.nationPackId as "fictional-nations-08-01",
+    nationPackCanonicalSha256: TIERED_WORLD_PINS.nationPackCanonicalSha256, competitionId: COMPETITION.competitionId, baseSeed, originKind: "NEW_PERSISTENT_CAREER",
+  };
+}
+
+/** The V1 identity the existing lifecycle and economy functions read; the same object `tieredWorldIdentity` builds. */
+export function lifecycleIdentityOf(identity: PersistentWorldIdentityV2): PersistentWorldIdentity {
+  return {
+    worldIdentityVersion: PERSISTENT_WORLD_IDENTITY_VERSION, worldId: identity.worldId, worldPackId: identity.worldPackId,
+    worldCanonicalSha256: identity.worldCanonicalSha256, baseSeed: identity.baseSeed, originKind: "NEW_PERSISTENT_CAREER",
+    sourceSingleSeasonSaveId: null, sourceSingleSeasonFinalStateSha256: null,
+  };
+}
+
+// ----- Projection rules (copies of the projections package's; see the file comment) ------------------------------------
+
+function roundPositiveRatio(numerator: bigint, denominator: bigint): number {
+  assertWorld(denominator > 0n && numerator >= 0n, "INVALID_POSITIVE_RATIO");
+  return Number((numerator * 2n + denominator) / (denominator * 2n));
+}
+
+type RawSeasonPlayer = Omit<SeasonPlayerStats, "battingAverageX100" | "strikeRateX100" | "bowlingAverageX100" | "economyX100" | "bowlingStrikeRateX100">;
+
+function deriveSeasonPlayer(raw: RawSeasonPlayer): SeasonPlayerStats {
+  return {
+    ...raw,
+    battingAverageX100: raw.dismissals === 0 ? null : roundPositiveRatio(BigInt(raw.runs) * 100n, BigInt(raw.dismissals)),
+    strikeRateX100: raw.ballsFaced === 0 ? null : roundPositiveRatio(BigInt(raw.runs) * 10000n, BigInt(raw.ballsFaced)),
+    bowlingAverageX100: raw.bowlingWickets === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingRunsConceded) * 100n, BigInt(raw.bowlingWickets)),
+    economyX100: raw.bowlingLegalBalls === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingRunsConceded) * 600n, BigInt(raw.bowlingLegalBalls)),
+    bowlingStrikeRateX100: raw.bowlingWickets === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingLegalBalls) * 100n, BigInt(raw.bowlingWickets)),
+  };
+}
+
+/** Season statistics after the given club completions, in order (projections `updatePlayers`, applied match by match). */
+export function tierSeasonPlayers(completions: readonly { selectedTeams: readonly T20TeamSelection[]; scorecard: T20SeasonMatchCompletion["scorecard"] }[]): SeasonPlayerStats[] {
+  const players = new Map<string, RawSeasonPlayer>();
+  for (const completion of completions) {
+    const selected = new Map<string, string>();
+    for (const team of completion.selectedTeams) {
+      for (const playerId of team.playerIds) {
+        assertWorld(!selected.has(playerId), `PLAYER_SELECTED_TWICE:${playerId}`);
+        selected.set(playerId, team.teamId);
+        const existing = players.get(playerId);
+        if (existing) assertWorld(existing.teamId === team.teamId, `PLAYER_TEAM_CHANGED:${playerId}`);
+        else players.set(playerId, { playerId, teamId: team.teamId, matches: 0, runs: 0, dismissals: 0, ballsFaced: 0, fours: 0, sixes: 0, bowlingRunsConceded: 0, bowlingLegalBalls: 0, bowlingWickets: 0, maidens: 0 });
+      }
+    }
+    for (const team of completion.selectedTeams) for (const playerId of team.playerIds) players.get(playerId)!.matches += 1;
+    for (const innings of completion.scorecard.innings) {
+      for (const [playerId, line] of Object.entries(innings.batting)) {
+        assertWorld(selected.get(playerId) === innings.battingTeamId, `BATTING_PLAYER_NOT_SELECTED:${playerId}`);
+        const stat = players.get(playerId)!;
+        stat.runs += line.runs; stat.dismissals += line.dismissed ? 1 : 0; stat.ballsFaced += line.ballsFaced; stat.fours += line.fours; stat.sixes += line.sixes;
+      }
+      for (const [playerId, line] of Object.entries(innings.bowling)) {
+        assertWorld(selected.get(playerId) === innings.bowlingTeamId, `BOWLING_PLAYER_NOT_SELECTED:${playerId}`);
+        const stat = players.get(playerId)!;
+        stat.bowlingRunsConceded += line.runsConceded; stat.bowlingLegalBalls += line.legalBalls; stat.bowlingWickets += line.wickets; stat.maidens += line.maidens;
+      }
+    }
+  }
+  return [...players.values()].map(deriveSeasonPlayer).sort((a, b) => a.playerId.localeCompare(b.playerId));
+}
+
+/** Projections `leaders`: the top ten by runs and by wickets, ties by player id. */
+export function seasonLeaders(players: readonly SeasonPlayerStats[]): SeasonLeaderboards {
+  const list = (field: "runs" | "bowlingWickets") => players
+    .filter((player) => player[field] > 0)
+    .sort((a, b) => b[field] - a[field] || a.playerId.localeCompare(b.playerId))
+    .slice(0, 10)
+    .map((player) => ({ playerId: player.playerId, teamId: player.teamId, value: player[field] }));
+  return { runs: list("runs"), wickets: list("bowlingWickets") };
+}
+
+function projectionCursor(applied: readonly AppliedSeasonMatch[]) {
+  if (applied.length === 0) return { appliedCount: 0, highestAppliedFixtureOrdinal: null, missingFixtureOrdinals: [] };
+  const ordinals = new Set(applied.map((match) => match.fixtureOrdinal));
+  const highest = Math.max(...ordinals);
+  const missing: number[] = [];
+  for (let ordinal = 0; ordinal <= highest; ordinal += 1) if (!ordinals.has(ordinal)) missing.push(ordinal);
+  return { appliedCount: applied.length, highestAppliedFixtureOrdinal: highest, missingFixtureOrdinals: missing };
+}
+
+/** A tier's season projection after its completions, in the order they were played. */
+export function tierSeasonProjection(input: { seasonId: string; scheduleSha256: string; tierId: TierId; teamIds: readonly string[]; completions: readonly T20TierMatchCompletion[] }): TierSeasonProjection {
+  const appliedMatches = input.completions.map(appliedMatchFromResult);
+  const players = tierSeasonPlayers(input.completions);
+  return {
+    projectionVersion: TIER_SEASON_PROJECTION_VERSION, seasonId: input.seasonId, scheduleSha256: input.scheduleSha256, competitionId: COMPETITION.competitionId,
+    revision: appliedMatches.length, cursor: projectionCursor(appliedMatches), appliedMatches, table: rankLeagueTable(input.teamIds, appliedMatches),
+    players, leaders: seasonLeaders(players), tierId: input.tierId,
+  };
+}
+
+// ----- Season state --------------------------------------------------------------------------------------------------
+
+function sealSeasonState(core: TieredSeasonStateCore): TieredSeasonState {
+  const parsed = TieredSeasonStateCoreSchema.parse(core);
+  return TieredSeasonStateSchema.parse({ ...parsed, stateSha256: hash(parsed) });
+}
+
+export type TieredSeasonOpening = Readonly<{ seasonState: TieredSeasonState; seasonPack: StagedRosterPack }>;
+
+/** A season's opening state: three tier schedules and the calendar from the season seed, no match played. */
+export function openTieredSeason(input: Readonly<{
+  worldId: string; careerId: string; controlledTeamId: string | null; seasonNumber: number; seasonSeed: string; startDate: string;
+  world: WorldPack; nationPack: NationPack; tiers: TieredTiers; model?: RosterGameplayModel;
+}>): TieredSeasonOpening {
+  const model = input.model ?? DEFAULT_TIERED_GAMEPLAY_MODEL;
+  const { seasonId, gameId } = tieredSeasonIds(input.worldId, input.careerId, input.seasonNumber);
+  const pack = buildLifecycleRosterPack(input.world, input.worldId, input.seasonNumber, 0);
+  const schedules = generateTieredSeasonSchedules({ seasonId, gameId, seasonSeed: input.seasonSeed, startDate: input.startDate, tiers: input.tiers });
+  const calendar = generateInternationalCalendar({ seasonId, gameId, seasonNumber: input.seasonNumber, seasonSeed: input.seasonSeed, startDate: input.startDate, nationPack: input.nationPack });
+  const careerState = createTieredCareerDayState({ careerId: input.careerId, pack, schedules, calendar });
+  const tiers = schedules.map((schedule, i): TierSeasonBlock => ({
+    tierId: TIER_IDS[i]!, teamIds: [...input.tiers[i]!], schedule,
+    projection: tierSeasonProjection({ seasonId, scheduleSha256: schedule.scheduleSha256, tierId: TIER_IDS[i]!, teamIds: input.tiers[i]!, completions: [] }),
+    completedMatches: [],
+  })) as unknown as TieredSeasonStateCore["tiers"];
+  const seasonState = sealSeasonState({
+    seasonStateVersion: TIERED_SEASON_STATE_VERSION, seasonId, gameId, careerId: input.careerId, controlledTeamId: input.controlledTeamId,
+    competitionId: COMPETITION.competitionId, rosterPackSha256: hash(pack), modelId: model.modelId as "calibrated-t20-03", modelHash: model.modelHash,
+    tiers, careerState, calendar, callUps: emptyInternationalCallUps(seasonId, calendar), internationalCompletions: [], revision: 0, phase: "ACTIVE",
+  });
+  return { seasonState, seasonPack: pack };
+}
+
+/** The season state at its end (phase COMPLETE): every completion, the final condition state and call-ups. */
+export function completeTieredSeasonState(opening: TieredSeasonState, result: TieredSeasonResult): TieredSeasonState {
+  assertWorld(opening.seasonId === result.seasonId && opening.rosterPackSha256 === result.rosterPackSha256, "COMPLETE_SEASON_MISMATCH");
+  const tiers = opening.tiers.map((block, i): TierSeasonBlock => {
+    assertWorld(block.schedule.scheduleSha256 === result.schedules[i]!.scheduleSha256, `COMPLETE_SCHEDULE:${block.tierId}`);
+    const completions = result.tierCompletions[i]!;
+    return {
+      ...block,
+      projection: tierSeasonProjection({ seasonId: opening.seasonId, scheduleSha256: block.schedule.scheduleSha256, tierId: block.tierId, teamIds: block.teamIds, completions }),
+      completedMatches: [...completions],
+    };
+  }) as unknown as TieredSeasonStateCore["tiers"];
+  assertWorld(opening.calendar.calendarSha256 === result.calendar.calendarSha256, "COMPLETE_CALENDAR");
+  const { stateSha256: _h, ...core } = opening;
+  void _h;
+  return sealSeasonState({
+    ...core, tiers, careerState: result.careerState, callUps: result.callUps, internationalCompletions: [...result.internationalCompletions],
+    revision: result.tierCompletions.flat().length + result.internationalCompletions.length, phase: "COMPLETE",
+  });
+}
+
+// ----- Archives ------------------------------------------------------------------------------------------------------
+
+/** A tiered season's full archive: a club fixture's lifecycle archive V3, or an international's archive V4. */
+export type TieredMatchEventArchive = CompletedLifecycleModelMatchEventArchive | CompletedInternationalMatchEventArchive;
+
+/** The completion V1 view of a tier completion (the fields a lifecycle archive binds; `tierId` is not one of them). */
+function completionV1View(completion: T20TierMatchCompletion): T20SeasonMatchCompletion {
+  const { tierId: _t, ...rest } = completion;
+  void _t;
+  return { ...rest, completionVersion: "LC_T20_SEASON_MATCH_COMPLETION_V1" };
+}
+
+export function tierFixtureArchive(input: { completion: T20TierMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }): CompletedLifecycleModelMatchEventArchive {
+  const archive = createCompletedLifecycleMatchEventArchive({ completion: completionV1View(input.completion), session: input.session, rosterPackSha256: hash(input.pack) });
+  assertWorld(archive.archiveVersion === "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL", "CLUB_ARCHIVE_NOT_MODEL");
+  return archive as CompletedLifecycleModelMatchEventArchive;
+}
+
+export function internationalArchive(input: { completion: T20InternationalMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }): CompletedInternationalMatchEventArchive {
+  const { completion, session } = input;
+  assertWorld(session.core.phase === "COMPLETE" && session.setup.matchId === completion.matchId, "INTERNATIONAL_ARCHIVE_SESSION");
+  const scorecardSha256 = hash(projectT20Scorecard(session as unknown as T20Session));
+  assertWorld(scorecardSha256 === completion.scorecardSha256, "INTERNATIONAL_ARCHIVE_SCORECARD");
+  const model = rosterSetupGameplayModel(session.setup);
+  assertWorld(model, "INTERNATIONAL_ARCHIVE_MODEL");
+  const team = (i: 0 | 1) => ({ teamId: session.setup.teams[i].teamId, playerIds: [...session.setup.teams[i].playerIds], captainId: session.setup.teams[i].captainId, keeperId: session.setup.teams[i].keeperId });
+  const core = CompletedInternationalMatchEventArchiveCoreSchema.parse({
+    archiveVersion: INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION, seasonId: completion.seasonId, calendarSha256: completion.calendarSha256,
+    internationalFixtureId: completion.internationalFixtureId, matchId: completion.matchId, windowIndex: completion.windowIndex,
+    seriesIndex: completion.seriesIndex, matchNumber: completion.matchNumber, matchDate: completion.matchDate, hostNationId: completion.hostNationId,
+    awayNationId: completion.awayNationId, source: "OFFSCREEN", sourceCompletionSha256: completion.sourceCompletionSha256, rosterPackSha256: hash(input.pack),
+    preparation: RosterMatchPreparationSchema.parse({ gameId: session.setup.gameId, matchId: session.setup.matchId, seed: session.setup.seed, format: "T20",
+      selection: { groundId: session.setup.ground.groundId, teams: [team(0), team(1)] } }),
+    eventChain: eventChainManifest(session as unknown as T20Session), events: session.events, scorecardSha256, modelId: model.modelId, modelHash: model.modelHash,
+  });
+  return CompletedInternationalMatchEventArchiveSchema.parse({ ...core, archiveSha256: sha256Hex(canonicalStateBytes(core)) });
+}
+
+/** The fixture id an archive belongs to (club fixture id or international fixture id). */
+export function tieredArchiveFixtureId(archive: TieredMatchEventArchive): string {
+  return archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION ? archive.internationalFixtureId : archive.fixtureId;
+}
+
+// ----- Finished season record and career projection ------------------------------------------------------------------
+
+function nationsTableRows(result: TieredSeasonResult): NationsTableRow[] {
+  return result.nationsTable.map((row) => ({
+    rank: row.rank, nationId: row.teamId as NationsTableRow["nationId"], played: row.played, won: row.wins, lost: row.losses, tied: row.ties,
+    noResults: row.noResults, runsFor: row.runsFor, ballsFor: row.ballsFor, runsAgainst: row.runsAgainst, ballsAgainst: row.ballsAgainst, nrrX1000: row.nrrX1000,
+  }));
+}
+
+function internationalPlayerRows(completions: readonly T20InternationalMatchCompletion[]): InternationalPlayerSeasonStats[] {
+  const rows = new Map<string, InternationalPlayerSeasonStats>();
+  for (const c of completions) {
+    for (const team of c.selectedTeams) for (const id of team.playerIds) {
+      const row = rows.get(id) ?? { playerId: id, nationId: team.teamId as InternationalPlayerSeasonStats["nationId"], matches: 0, runs: 0, wickets: 0 };
+      assertWorld(row.nationId === team.teamId, `INTERNATIONAL_PLAYER_NATION:${id}`);
+      row.matches += 1;
+      rows.set(id, row);
+    }
+    for (const innings of c.scorecard.innings) {
+      for (const [id, line] of Object.entries(innings.batting)) rows.get(id)!.runs += line.runs;
+      for (const [id, line] of Object.entries(innings.bowling)) rows.get(id)!.wickets += line.wickets;
+    }
+  }
+  return [...rows.values()].sort((a, b) => compareCodePoints(a.playerId, b.playerId));
+}
+
+function sealRecord(core: Omit<CompletedTieredSeasonRecord, "recordSha256">): CompletedTieredSeasonRecord {
+  const parsed = CompletedTieredSeasonRecordCoreSchema.parse(core);
+  return CompletedTieredSeasonRecordSchema.parse({ ...parsed, recordSha256: hash(parsed) });
+}
+
+/** A finished season's record (`LC_COMPLETED_TIERED_SEASON_RECORD_V1`). Club money is each club's after the season's payments. */
+export function buildCompletedTieredSeasonRecord(input: {
+  seasonNumber: number; calendarYear: number; completeState: TieredSeasonState; result: TieredSeasonResult;
+  economyDuring: { clubBudgets: readonly { teamId: string; tierId: TierId; annualWageBudgetK: number; basis: ClubSeasonFinance["basis"]; committedWagesK: number }[] };
+  money: readonly TieredClubMoney[];
+}): CompletedTieredSeasonRecord {
+  const { completeState: state, result } = input;
+  assertWorld(state.phase === "COMPLETE", "RECORD_SEASON_NOT_COMPLETE");
+  const tiers = state.tiers.map((block, i): CompletedTierRecord => {
+    const table = block.projection.table;
+    return {
+      tierId: block.tierId, scheduleSha256: block.schedule.scheduleSha256, championTeamId: table[0]!.teamId, runnerUpTeamId: table[1]!.teamId,
+      table, leaders: block.projection.leaders,
+      promotedTeamIds: result.end.movements.filter((m) => m.fromTierId === TIER_IDS[i] && m.direction === "PROMOTED").map((m) => m.teamId),
+      relegatedTeamIds: result.end.movements.filter((m) => m.fromTierId === TIER_IDS[i] && m.direction === "RELEGATED").map((m) => m.teamId),
+      completedMatches: block.completedMatches,
+    };
+  }) as unknown as CompletedTieredSeasonRecord["tiers"];
+  const moneyOf = new Map(input.money.map((m) => [m.teamId, m]));
+  const clubFinances = [...input.economyDuring.clubBudgets].sort((a, b) => compareCodePoints(a.teamId, b.teamId)).map((b): ClubSeasonFinance => {
+    const money = moneyOf.get(b.teamId);
+    assertWorld(money && money.fromTierId === b.tierId, `RECORD_MONEY:${b.teamId}`);
+    return {
+      teamId: b.teamId, tierId: b.tierId, annualWageBudgetK: b.annualWageBudgetK, basis: b.basis, committedWagesK: b.committedWagesK,
+      titleBonusK: money.titleBonusK, assistingFeeK: money.assistingFeeK, cashBalanceK: money.balanceBeforeK + money.titleBonusK + money.assistingFeeK,
+    };
+  });
+  return sealRecord({
+    completedSeasonVersion: COMPLETED_TIERED_SEASON_RECORD_VERSION, seasonNumber: input.seasonNumber, calendarYear: input.calendarYear,
+    seasonId: state.seasonId, gameId: state.gameId, competitionId: COMPETITION.competitionId, startDate: state.careerState.startDate,
+    endDate: state.careerState.finalScheduledDate, finalSeasonStateSha256: state.stateSha256, championTeamId: result.end.championTeamId, tiers,
+    players: state.tiers.flatMap((block) => block.projection.players).sort((a, b) => a.playerId.localeCompare(b.playerId)),
+    calendarSha256: state.calendar.calendarSha256, internationalCompletions: state.internationalCompletions, nationsTable: nationsTableRows(result),
+    internationalPlayers: internationalPlayerRows(state.internationalCompletions), clubFinances,
+  });
+}
+
+type RawCareerPlayer = Omit<PersistentCareerPlayerStats, "battingAverageX100" | "strikeRateX100" | "bowlingAverageX100" | "economyX100" | "bowlingStrikeRateX100">;
+
+function stripCareerPlayer(stat: PersistentCareerPlayerStats): RawCareerPlayer {
+  const { battingAverageX100: _a, strikeRateX100: _b, bowlingAverageX100: _c, economyX100: _d, bowlingStrikeRateX100: _e, ...raw } = stat;
+  void _a; void _b; void _c; void _d; void _e;
+  return { ...raw };
+}
+
+function deriveCareerPlayer(raw: RawCareerPlayer): PersistentCareerPlayerStats {
+  return {
+    ...raw,
+    battingAverageX100: raw.dismissals === 0 ? null : roundPositiveRatio(BigInt(raw.runs) * 100n, BigInt(raw.dismissals)),
+    strikeRateX100: raw.ballsFaced === 0 ? null : roundPositiveRatio(BigInt(raw.runs) * 10000n, BigInt(raw.ballsFaced)),
+    bowlingAverageX100: raw.bowlingWickets === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingRunsConceded) * 100n, BigInt(raw.bowlingWickets)),
+    economyX100: raw.bowlingLegalBalls === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingRunsConceded) * 600n, BigInt(raw.bowlingLegalBalls)),
+    bowlingStrikeRateX100: raw.bowlingWickets === 0 ? null : roundPositiveRatio(BigInt(raw.bowlingLegalBalls) * 100n, BigInt(raw.bowlingWickets)),
+  };
+}
+
+/** Projections `applyCompletionToPlayerMap`: one club completion into career statistics. */
+function applyCareerPlayers(players: Map<string, RawCareerPlayer>, seenThisSeason: Set<string>, completion: T20TierMatchCompletion): void {
+  const selected = new Map<string, string>();
+  for (const team of completion.selectedTeams) {
+    for (const playerId of team.playerIds) {
+      assertWorld(!selected.has(playerId), `CAREER_PLAYER_SELECTED_TWICE:${playerId}`);
+      selected.set(playerId, team.teamId);
+      const existing = players.get(playerId);
+      if (existing) {
+        if (seenThisSeason.has(playerId)) assertWorld(existing.teamId === team.teamId, `CAREER_PLAYER_TEAM_MISMATCH:${playerId}`);
+        else existing.teamId = team.teamId;
+      } else {
+        players.set(playerId, {
+          playerId, teamId: team.teamId, seasonsPlayed: 0, matches: 0, battingInnings: 0, notOuts: 0, runs: 0, dismissals: 0, ballsFaced: 0, fours: 0, sixes: 0,
+          fifties: 0, hundreds: 0, ducks: 0, highScoreRuns: 0, highScoreNotOut: false, bowlingInnings: 0, bowlingRunsConceded: 0, bowlingLegalBalls: 0,
+          bowlingWickets: 0, maidens: 0, bestBowlingWickets: 0, bestBowlingRuns: null,
+        });
+      }
+      if (!seenThisSeason.has(playerId)) { seenThisSeason.add(playerId); players.get(playerId)!.seasonsPlayed += 1; }
+      players.get(playerId)!.matches += 1;
+    }
+  }
+  for (const innings of completion.scorecard.innings) {
+    for (const [playerId, line] of Object.entries(innings.batting)) {
+      assertWorld(selected.get(playerId) === innings.battingTeamId, `CAREER_BATTING_NOT_SELECTED:${playerId}`);
+      const stat = players.get(playerId)!;
+      if (line.ballsFaced > 0 || line.dismissed || line.runs > 0) {
+        const hadPrevious = stat.battingInnings > 0;
+        const notOut = !line.dismissed;
+        stat.battingInnings += 1;
+        if (notOut) stat.notOuts += 1;
+        if (line.runs === 0 && line.dismissed) stat.ducks += 1;
+        if (line.runs >= 100) stat.hundreds += 1;
+        else if (line.runs >= 50) stat.fifties += 1;
+        const better = !hadPrevious || (line.runs !== stat.highScoreRuns ? line.runs > stat.highScoreRuns : notOut && !stat.highScoreNotOut);
+        if (better) { stat.highScoreRuns = line.runs; stat.highScoreNotOut = notOut; }
+      }
+      stat.runs += line.runs; stat.dismissals += line.dismissed ? 1 : 0; stat.ballsFaced += line.ballsFaced; stat.fours += line.fours; stat.sixes += line.sixes;
+    }
+    for (const [playerId, line] of Object.entries(innings.bowling)) {
+      assertWorld(selected.get(playerId) === innings.bowlingTeamId, `CAREER_BOWLING_NOT_SELECTED:${playerId}`);
+      const stat = players.get(playerId)!;
+      if (line.legalBalls > 0 || line.runsConceded > 0 || line.wickets > 0) {
+        stat.bowlingInnings += 1;
+        const better = stat.bestBowlingRuns === null || (line.wickets !== stat.bestBowlingWickets ? line.wickets > stat.bestBowlingWickets : line.runsConceded < stat.bestBowlingRuns);
+        if (better) { stat.bestBowlingWickets = line.wickets; stat.bestBowlingRuns = line.runsConceded; }
+      }
+      stat.bowlingRunsConceded += line.runsConceded; stat.bowlingLegalBalls += line.legalBalls; stat.bowlingWickets += line.wickets; stat.maidens += line.maidens;
+    }
+  }
+}
+
+/** Projections `applyMatchToTeamHistory`: one club completion into the clubs' career rows. */
+function applyTeamHistory(teams: Map<string, TieredTeamHistoryRow>, completion: T20TierMatchCompletion): void {
+  const home = teams.get(completion.homeTeamId), away = teams.get(completion.awayTeamId);
+  assertWorld(home && away, `CAREER_UNKNOWN_TEAM:${completion.fixtureId}`);
+  home.played += 1; away.played += 1;
+  const result = completion.scorecard.result;
+  if (result.kind === "WIN") {
+    if (result.winnerTeamId === completion.homeTeamId) { home.wins += 1; home.points += 2; away.losses += 1; }
+    else { assertWorld(result.winnerTeamId === completion.awayTeamId, `CAREER_INVALID_WINNER:${completion.fixtureId}`); away.wins += 1; away.points += 2; home.losses += 1; }
+  } else if (result.kind === "TIE") { home.ties += 1; away.ties += 1; home.points += 1; away.points += 1; }
+  else { home.noResults += 1; away.noResults += 1; home.points += 1; away.points += 1; }
+  if (result.kind !== "NO_RESULT") {
+    const hi = completion.scorecard.innings.find((inn) => inn.battingTeamId === completion.homeTeamId);
+    const ai = completion.scorecard.innings.find((inn) => inn.battingTeamId === completion.awayTeamId);
+    assertWorld(hi && ai, `CAREER_INNINGS_TEAM:${completion.fixtureId}`);
+    const hb = hi.wickets >= 10 ? 120 : hi.legalBalls, ab = ai.wickets >= 10 ? 120 : ai.legalBalls;
+    if (hb > 0 && ab > 0) {
+      home.runsFor += hi.runs; home.ballsFor += hb; home.runsAgainst += ai.runs; home.ballsAgainst += ab;
+      away.runsFor += ai.runs; away.ballsFor += ab; away.runsAgainst += hi.runs; away.ballsAgainst += hb;
+    }
+  }
+}
+
+function careerLeaders(players: readonly PersistentCareerPlayerStats[]): SeasonLeaderboards {
+  const top = (entries: { playerId: string; teamId: string; value: number }[]) =>
+    entries.filter((e) => e.value > 0).sort((a, b) => b.value - a.value || compareCodePoints(a.playerId, b.playerId)).slice(0, 10);
+  return {
+    runs: top(players.map((p) => ({ playerId: p.playerId, teamId: p.teamId, value: p.runs }))),
+    wickets: top(players.map((p) => ({ playerId: p.playerId, teamId: p.teamId, value: p.bowlingWickets }))),
+  };
+}
+
+function sealCareerProjection(core: TieredCareerProjectionCore): TieredCareerProjection {
+  const parsed = TieredCareerProjectionCoreSchema.parse(core);
+  return TieredCareerProjectionSchema.parse({ ...parsed, projectionSha256: hash(parsed) });
+}
+
+export function emptyTieredCareerProjection(worldId: string): TieredCareerProjection {
+  const teamIds = [...COMPETITION.teamIds].sort(compareCodePoints);
+  return sealCareerProjection({
+    careerProjectionVersion: PERSISTENT_CAREER_PROJECTION_TIERED_VERSION, worldId, completedSeasonCount: 0, activeSeasonNumber: 1,
+    activeSeasonMatchesApplied: 0, activeSeasonInternationalsApplied: 0, totalMatchesApplied: 0, totalInternationalsApplied: 0, rollOfHonour: [],
+    teamHistory: teamIds.map((teamId) => ({
+      teamId, seasonsCompleted: 0, titles: 0, runnerUpFinishes: 0, played: 0, wins: 0, losses: 0, ties: 0, noResults: 0, points: 0, runsFor: 0, ballsFor: 0,
+      runsAgainst: 0, ballsAgainst: 0, tierTitles: [0, 0, 0], seasonsInTier: [0, 0, 0], promotions: 0, relegations: 0,
+    })),
+    players: [], leaders: { runs: [], wickets: [] },
+  });
+}
+
+/** The career projection with one more finished season applied (club matches only; internationals are counted). */
+export function applyTieredSeasonToCareerProjection(previous: TieredCareerProjection, record: CompletedTieredSeasonRecord): TieredCareerProjection {
+  assertWorld(record.seasonNumber === previous.completedSeasonCount + 1 && previous.activeSeasonNumber === record.seasonNumber, "CAREER_SEASON_ORDER");
+  const teams = new Map(previous.teamHistory.map((row) => [row.teamId, { ...row, tierTitles: [...row.tierTitles], seasonsInTier: [...row.seasonsInTier] } as TieredTeamHistoryRow]));
+  const players = new Map(previous.players.map((p) => [p.playerId, stripCareerPlayer(p)]));
+  const seen = new Set<string>();
+  record.tiers.forEach((tier, i) => {
+    for (const row of tier.table) {
+      const team = teams.get(row.teamId)!;
+      team.seasonsCompleted += 1;
+      (team.seasonsInTier as number[])[i]! += 1;
+    }
+    (teams.get(tier.championTeamId)!.tierTitles as number[])[i]! += 1;
+    for (const id of tier.promotedTeamIds) teams.get(id)!.promotions += 1;
+    for (const id of tier.relegatedTeamIds) teams.get(id)!.relegations += 1;
+  });
+  teams.get(record.tiers[0].championTeamId)!.titles += 1;
+  teams.get(record.tiers[0].runnerUpTeamId)!.runnerUpFinishes += 1;
+  const ordered = record.tiers.flatMap((tier) => tier.completedMatches)
+    .sort((a, b) => a.fixtureOrdinal - b.fixtureOrdinal || compareCodePoints(a.fixtureId, b.fixtureId));
+  for (const completion of ordered) {
+    applyTeamHistory(teams, completion);
+    applyCareerPlayers(players, seen, completion);
+  }
+  const careerPlayers = [...players.values()].map(deriveCareerPlayer).sort((a, b) => compareCodePoints(a.playerId, b.playerId));
+  const seasonLeaderboards = seasonLeaders(record.players);
+  const roll: TieredRollOfHonourEntry = {
+    seasonNumber: record.seasonNumber, calendarYear: record.calendarYear, seasonId: record.seasonId, championTeamId: record.championTeamId,
+    runnerUpTeamId: record.tiers[0].runnerUpTeamId, tierChampionTeamIds: [record.tiers[0].championTeamId, record.tiers[1].championTeamId, record.tiers[2].championTeamId],
+    promotedTeamIds: record.tiers.flatMap((t) => t.promotedTeamIds), relegatedTeamIds: record.tiers.flatMap((t) => t.relegatedTeamIds),
+    leadingRunScorer: seasonLeaderboards.runs[0] ?? null, leadingWicketTaker: seasonLeaderboards.wickets[0] ?? null, finalSeasonStateSha256: record.finalSeasonStateSha256,
+  };
+  return sealCareerProjection({
+    careerProjectionVersion: PERSISTENT_CAREER_PROJECTION_TIERED_VERSION, worldId: previous.worldId, completedSeasonCount: previous.completedSeasonCount + 1,
+    activeSeasonNumber: previous.activeSeasonNumber + 1, activeSeasonMatchesApplied: 0, activeSeasonInternationalsApplied: 0,
+    totalMatchesApplied: previous.totalMatchesApplied + ordered.length, totalInternationalsApplied: previous.totalInternationalsApplied + record.internationalCompletions.length,
+    rollOfHonour: [...previous.rollOfHonour, roll], teamHistory: [...teams.values()].sort((a, b) => compareCodePoints(a.teamId, b.teamId)),
+    players: careerPlayers, leaders: careerLeaders(careerPlayers),
+  });
+}
+
+// ----- World state ---------------------------------------------------------------------------------------------------
+
+export function sealTieredWorldState(core: PersistentWorldStateV8Lifecycle3Core): PersistentWorldStateV8Lifecycle3 {
+  const parsed = PersistentWorldStateV8Lifecycle3CoreSchema.parse(core);
+  return PersistentWorldStateV8Lifecycle3Schema.parse({ ...parsed, stateSha256: hash(parsed) });
+}
+
+export function tieredMatchDigestSet(seasonId: string, digests: readonly CareerMatchDigest[]): TieredMatchDigestSet {
+  return TieredMatchDigestSetSchema.parse({ digestSetVersion: TIERED_MATCH_DIGEST_SET_VERSION, seasonId, digests });
+}
+
+export type NewTieredCareerInput = Readonly<{
+  worldId: string;
+  careerId: string;
+  baseSeed: string;
+  /** Season 1's start date; each later season starts on the same day of the next year. */
+  startDate: string;
+  world: WorldPack;
+  nationPack: NationPack;
+  controlledTeamId: string | null;
+  userTopUpSetting?: CashTopUpSetting;
+  model?: RosterGameplayModel;
+}>;
+
+export type NewTieredCareer = Readonly<{ state: PersistentWorldStateV8Lifecycle3; seasonPack: StagedRosterPack }>;
+
+/** A new 24-club career at season 1's opening (revision 0): the same starting point as `tieredCareerRunSteps`. */
+export function createNewTieredWorldState(input: NewTieredCareerInput): NewTieredCareer {
+  const identity = tieredWorldIdentityV2(input.worldId, input.baseSeed);
+  assertWorld(input.world.packId === TIERED_WORLD_PINS.worldPackId, "WORLD_PACK");
+  const v1 = lifecycleIdentityOf(identity);
+  const calendarYear = Number(input.startDate.slice(0, 4));
+  const lifecycle = createInitialTieredLifecycleState({ worldIdentity: v1, baseWorld: input.world, calendarYear });
+  const tiers = COMPETITION.initialTiers.map((t) => [...t.teamIds]) as unknown as TieredTiers;
+  const economy = createInitialTieredEconomyState({
+    worldIdentity: v1, lifecycle, tiers, calendarYear, currentDate: input.startDate, ...(input.userTopUpSetting ? { userTopUpSetting: input.userTopUpSetting } : {}),
+  });
+  const nationalityLedger = appendNationalityEntries([], [
+    ...lifecycle.youthAcademy.map((y) => ({ playerId: y.player.playerId, source: "YOUTH_PROSPECT" as const, teamId: y.teamId })),
+    ...economy.freeAgents.map((f) => ({ playerId: f.playerId, source: "GENERATED_FREE_AGENT" as const, teamId: null })),
+  ], { nationPack: input.nationPack, baseSeed: input.baseSeed, seasonNumber: 1 });
+  const seasonSeed = deriveTieredSeasonSeed({ baseSeed: input.baseSeed, worldId: input.worldId, seasonNumber: 1, priorSeasonResultSha256: null });
+  const opening = openTieredSeason({
+    worldId: input.worldId, careerId: input.careerId, controlledTeamId: input.controlledTeamId, seasonNumber: 1, seasonSeed, startDate: input.startDate,
+    world: lifecycle.activeWorld, nationPack: input.nationPack, tiers, ...(input.model ? { model: input.model } : {}),
+  });
+  const state = sealTieredWorldState({
+    worldStateVersion: PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, worldIdentity: identity, careerId: input.careerId, controlledTeamId: input.controlledTeamId,
+    currentSeasonNumber: 1, currentCalendarYear: calendarYear, currentSeasonSeed: seasonSeed, currentSeason: opening.seasonState, completedSeasons: [],
+    seasonArchiveIndex: [], careerProjection: emptyTieredCareerProjection(input.worldId), lifecycle, economy, nationalityLedger, lastRolloverReceipt: null, revision: 0,
+  });
+  return { state, seasonPack: opening.seasonPack };
+}
+
+/** The season's three tiers as the opening state lists them. */
+export function tiersOfSeasonState(season: TieredSeasonState): TieredTiers {
+  return season.tiers.map((block) => [...block.teamIds]) as unknown as TieredTiers;
+}
+
+export type TieredWorldSeasonAdvance = Readonly<{
+  /** The next season's opening, revision + 1. */
+  state: PersistentWorldStateV8Lifecycle3;
+  completedRecord: CompletedTieredSeasonRecord;
+  archives: readonly TieredMatchEventArchive[];
+  digestSet: TieredMatchDigestSet;
+  /** The roster packs the season's kept archives were played on (the season pack and the window packs), by first use. */
+  rosterPacks: readonly StagedRosterPack[];
+  /** Stage 3 part B's record of the season, with the same `careerSeasonSha256`. */
+  careerSeason: TieredCareerSeason;
+}>;
+
+/**
+ * Plays the current season of a world state at a season boundary and runs the rollover: the same steps, in the same
+ * order, as one season of `tieredCareerRunSteps`. Yields after each day.
+ */
+export function* advanceTieredWorldSeasonSteps(input: Readonly<{
+  state: PersistentWorldStateV8Lifecycle3; nationPack: NationPack; model?: RosterGameplayModel;
+}>): Generator<TieredSeasonProgress, TieredWorldSeasonAdvance, void> {
+  const state = input.state;
+  const seasonNumber = state.currentSeasonNumber;
+  const opening = state.currentSeason;
+  assertWorld(opening.phase === "ACTIVE" && opening.revision === 0 && opening.internationalCompletions.length === 0 && opening.tiers.every((t) => t.completedMatches.length === 0), "NOT_AT_SEASON_OPENING");
+  assertWorld(canonicalJson(state.economy.model) === canonicalJson(TIERED_SQUAD_ECONOMY_MODEL_V1), "ECONOMY_MODEL_CHANGED");
+  const identity = lifecycleIdentityOf(state.worldIdentity);
+  const worldId = state.worldIdentity.worldId;
+  const baseSeed = state.worldIdentity.baseSeed;
+  const tiers = tiersOfSeasonState(opening);
+  const startDate = opening.careerState.startDate;
+  const calendarYear = state.currentCalendarYear;
+  let lifecycle = state.lifecycle;
+  // The opening state must be the one this season's seed and squads give.
+  const expectedOpening = openTieredSeason({
+    worldId, careerId: state.careerId, controlledTeamId: state.controlledTeamId, seasonNumber, seasonSeed: state.currentSeasonSeed, startDate,
+    world: lifecycle.activeWorld, nationPack: input.nationPack, tiers, ...(input.model ? { model: input.model } : {}),
+  });
+  assertWorld(expectedOpening.seasonState.stateSha256 === opening.stateSha256, "OPENING_STATE_MISMATCH");
+
+  const economy = closeTieredNegotiationWindow(state.economy, lifecycle, seasonNumber);
+  const nationality = ledgerNationality(state.nationalityLedger);
+  for (const p of lifecycle.activeWorld.players) assertWorld(input.nationPack.nationality[p.playerId] !== undefined || nationality[p.playerId] !== undefined, `NO_NATIONALITY:${p.playerId}`);
+  const economyDuring = economy;
+  const lifecycleDuring = lifecycle;
+  const archives: TieredMatchEventArchive[] = [];
+  const packs = new Map<string, StagedRosterPack>();
+  const keep = (kept: KeptMatch) => {
+    const packSha = hash(kept.pack);
+    if (!packs.has(packSha)) packs.set(packSha, kept.pack);
+    archives.push(kept.kind === "CLUB" ? tierFixtureArchive(kept) : internationalArchive(kept));
+  };
+  const season: TieredSeasonResult = yield* tieredSeasonSteps({
+    worldId, careerId: state.careerId, seasonNumber, seasonSeed: state.currentSeasonSeed, startDate, world: lifecycle.activeWorld, nationPack: input.nationPack,
+    tiers, managedTeamId: state.controlledTeamId, ledgerNationality: nationality, ...(input.model ? { model: input.model } : {}), onKeptMatch: keep,
+  });
+  lifecycle = recordTieredSeasonTraining(lifecycle, daysBetween(startDate, season.careerState.finalScheduledDate));
+  const rollover = advanceTieredCareerAtRollover({
+    lifecycle, economy, worldIdentity: identity, fromSeasonNumber: seasonNumber, toSeasonNumber: seasonNumber + 1, closedCalendarYear: calendarYear,
+    nextCalendarYear: calendarYear + 1, rolloverDate: nextYear(startDate), seasonTiers: tiers, end: season.end,
+    finalTables: season.tables.map((table) => table.map((row) => row.teamId)) as unknown as TieredTiers, seasonPlayerStats: tieredSeasonPlayerStats(season),
+    managedTeamId: state.controlledTeamId,
+  });
+  const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, input.nationPack, ledgerNationality(state.nationalityLedger));
+  const nationalityLedger = appendNationalityEntries(state.nationalityLedger, rollover.createdPlayers, { nationPack: input.nationPack, baseSeed, seasonNumber: seasonNumber + 1, poolCounts });
+  const careerSeasonCore = {
+    careerSeasonVersion: TIERED_CAREER_SEASON_VERSION, seasonNumber, season, economyDuring, lifecycleDuring, rollover, nationalityLedger,
+  };
+  const careerSeason: TieredCareerSeason = {
+    ...careerSeasonCore,
+    careerSeasonSha256: hash({ resultSha256: season.resultSha256, economyDuring: economyDuring.economySha256, lifecycleDuring: lifecycleDuring.lifecycleSha256,
+      economyAfter: rollover.economy.economySha256, lifecycleAfter: rollover.lifecycle.lifecycleSha256, money: rollover.money, nationalityLedger }),
+  };
+
+  // The finished season: its complete state, its record and the career projection.
+  const completeState = completeTieredSeasonState(opening, season);
+  const completedRecord = buildCompletedTieredSeasonRecord({ seasonNumber, calendarYear, completeState, result: season, economyDuring, money: rollover.money });
+  const careerProjection = applyTieredSeasonToCareerProjection(state.careerProjection, completedRecord);
+  const keptFixtureIds = season.keepRecords.filter((r) => r.keepsArchive).map((r) => r.fixtureId);
+  assertWorld(canonicalJson(keptFixtureIds) === canonicalJson(archives.map(tieredArchiveFixtureId)), "KEPT_ARCHIVES_ORDER");
+  const digestSet = tieredMatchDigestSet(season.seasonId, season.digests);
+  const indexEntry: TieredSeasonArchiveIndexEntry = {
+    seasonId: season.seasonId, managedTierId: season.managedTierId, keptFixtureIds, digestCount: season.digests.length, digestSetSha256: hash(digestSet),
+  };
+
+  // The next season's opening.
+  const nextSeasonNumber = seasonNumber + 1;
+  const nextSeasonSeed = deriveTieredSeasonSeed({ baseSeed, worldId, seasonNumber: nextSeasonNumber, priorSeasonResultSha256: season.resultSha256 });
+  const nextOpening = openTieredSeason({
+    worldId, careerId: state.careerId, controlledTeamId: state.controlledTeamId, seasonNumber: nextSeasonNumber, seasonSeed: nextSeasonSeed,
+    startDate: nextYear(startDate), world: rollover.lifecycle.activeWorld, nationPack: input.nationPack, tiers: season.end.nextTiers as TieredTiers,
+    ...(input.model ? { model: input.model } : {}),
+  });
+  const next = nextOpening.seasonState;
+  const nextState = sealTieredWorldState({
+    worldStateVersion: PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, worldIdentity: state.worldIdentity, careerId: state.careerId,
+    controlledTeamId: state.controlledTeamId, currentSeasonNumber: nextSeasonNumber, currentCalendarYear: calendarYear + 1, currentSeasonSeed: nextSeasonSeed,
+    currentSeason: next, completedSeasons: [...state.completedSeasons, { seasonId: completedRecord.seasonId, recordSha256: completedRecord.recordSha256 }],
+    seasonArchiveIndex: [...state.seasonArchiveIndex, indexEntry], careerProjection, lifecycle: rollover.lifecycle, economy: rollover.economy, nationalityLedger,
+    lastRolloverReceipt: {
+      receiptVersion: PERSISTENT_WORLD_ROLLOVER_RECEIPT_TIERED_VERSION, fromSeasonNumber: seasonNumber, toSeasonNumber: nextSeasonNumber,
+      closedSeasonId: completeState.seasonId, closedSeasonStateSha256: completeState.stateSha256, closedSeasonRecordSha256: completedRecord.recordSha256,
+      nextSeasonId: next.seasonId, nextStartDate: next.careerState.startDate,
+      nextTierScheduleSha256s: [next.tiers[0].schedule.scheduleSha256, next.tiers[1].schedule.scheduleSha256, next.tiers[2].schedule.scheduleSha256],
+      nextCalendarSha256: next.calendar.calendarSha256,
+      promotedTeamIds: season.end.movements.filter((m) => m.direction === "PROMOTED").map((m) => m.teamId),
+      relegatedTeamIds: season.end.movements.filter((m) => m.direction === "RELEGATED").map((m) => m.teamId),
+    },
+    revision: state.revision + 1,
+  });
+  return { state: nextState, completedRecord, archives, digestSet, rosterPacks: [...packs.values()], careerSeason };
+}
+
+/** One season, awaiting `yieldControl` after each day. */
+export async function advanceTieredWorldSeasonAsync(
+  input: Readonly<{ state: PersistentWorldStateV8Lifecycle3; nationPack: NationPack; model?: RosterGameplayModel }>,
+  yieldControl: (progress: TieredSeasonProgress) => Promise<void>,
+): Promise<TieredWorldSeasonAdvance> {
+  const steps = advanceTieredWorldSeasonSteps(input);
+  for (let step = steps.next(); ; step = steps.next()) {
+    if (step.done) return step.value;
+    await yieldControl(step.value);
+  }
+}
