@@ -88,7 +88,7 @@ A first run of the script reported its re-export check as failed at mid-season. 
 | First save | A throwaway test (not committed) created a new eight-team career with `createInitialPersistentWorldCareerStateV3` and stage 4A's inputs (seed `stage4a-proof-seed`, ids `world-stage4a-proof` and `career-stage4a-proof`, date 2027-04-03, the third team, world state V7). Branch: revision 0, `stateSha256` `ff02d9e4…0fb5`, canonical state hash `e89ba50e…f5b0`. These are the values 4A recorded on `main`. |
 | Fixtures | `npm run season:fixtures` and `npm run career:fixtures`: PASS, exit 0, tree clean afterwards. |
 | Built files | `main` (`cd792f4`) and this branch built and compared with hashed names normalised. 22 files identical, including `CareerApp.js` and `RosterCareerApp.js`. `RainApp.js` and `reviews.js` differ only in minified import names. `main.js` (+268 bytes), `managed-match.js` (+682) and the match, tournament and rain workers (+221 each) differ because they hold the launch schema, which gains the tiered launch, and the return route. `TieredCareerApp.js` and `tiered-career.worker.js` are the tiered files. |
-| Browser | BROWSER_RESULT |
+| Browser | The eight-team specs (career copy, release accessibility audit, first-load budget, offline assets, squad economy, persistent world, roster career, clubhouse navigation, display text, managed match recovery and match navigation) pass unchanged in Chromium and Firefox, including 4A's "the eight-team career starts as before and loads nothing of the three-tier world". |
 
 ## Bundle budgets
 
@@ -103,7 +103,7 @@ A first run of the script reported its re-export check as failed at mid-season. 
 
 ## Checks
 
-Commands run in `/home/user/lcxxvi-interface-c`, Linux container, 4 CPUs, Node 22.23.4. Code revision `ea2517e`; the report commit adds this file and the measurement script's import fix.
+Commands run in `/home/user/lcxxvi-interface-c`, Linux container, 4 CPUs, Node 22.23.4. Code revision `ea2517e`; the later commits add this file and the measurement script's import fix. The session's container was replaced after `ea2517e` was pushed: the report, the script fix and the browser run were redone from the pushed branch.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ Commands run in `/home/user/lcxxvi-interface-c`, Linux container, 4 CPUs, Node 2
 | Season and career fixtures | `npm run season:fixtures`, `npm run career:fixtures` | PASS, exit 0, tree clean |
 | Measurements | the command under "Export and import" | PASS, exit 0 (second run) |
 | Browser, new spec | `npx playwright test -c playwright.ui.config.ts tests/ui/tiered-career-stage4c.spec.ts` | PASS in Chromium (1.9 min) and Firefox (2.9 min) |
-| Browser, tiered and eight-team | BROWSER_COMMAND | BROWSER_RESULT |
+| Browser, tiered and eight-team | `npx playwright test -c playwright.ui.config.ts` with the 4A, 4B and 4C tiered specs and the eight-team specs career-copy, accessibility-release-audit, first-load-budget, offline-assets, squad-economy-stage4, persistent-world-stage2, roster-career, clubhouse-navigation, display-text-scan, managed-recovery and match-navigation | PASS, 64 of 64 (32 in each browser), none skipped or flaky, 39.6 minutes |
 | T20 inventory | `npm run t20:inventory` | NOT RUN: it fails on `main`, and this branch adds nothing to it |
 | Hosted `pr-gate` | on `ea2517e` | PASS, run 48749936844; final head in the pull request |
 | Hosted `verify.yml` | on the final head | see the pull request |
