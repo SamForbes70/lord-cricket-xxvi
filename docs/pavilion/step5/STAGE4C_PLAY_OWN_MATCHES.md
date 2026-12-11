@@ -13,7 +13,7 @@ Branch `step5/interface-c`, from `main` at `cd792f4`. Inputs: the owner's items 
 | Persistence | `packages/persistence/src/tiered-world.ts`: V9 saves and record V2 rows; export V10 (`exportPortableV10Streamed`) and `importPortableStreamed`, which reads V9 or V10. Export V9 is unchanged and still only takes a world state V8 opening. |
 | Web | `apps/web/src/tiered/TieredCareerApp.tsx`: the XI picker, "Play match", "Pick for me", the match settings, export at any time and import from the club picker. `tiered-runtime.ts` and `tiered-career.worker.ts`: `PREPARE` (the match launch) and `APPLY` (the finished match). `apps/web/src/match/protocol.ts`: launch `LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED`. `apps/web/src/main.tsx`: the match screen returns a tiered launch to `#tiered-career`. `apps/web/src/career/managed-match.ts`: `settleTieredMatches`, which applies a finished match through the durable match link. |
 | Schemas | 13 new files under `packages/contracts/schemas/`. |
-| Tests | `tests/unit/tiered-user-match.test.ts` (new, 10 tests, about 550 s); `tests/ui/tiered-career-stage4c.spec.ts` (new, Chromium and Firefox); `tests/ui/tiered-career-stage4a.spec.ts` (one line: export is now offered at a match day); `tests/unit/contracts.test.ts` and `tests/unit/scoring-fixtures.test.ts` (pinned counts). |
+| Tests | `tests/unit/tiered-user-match.test.ts` (new, 10 tests, about 210 s); `tests/ui/tiered-career-stage4c.spec.ts` (new, Chromium and Firefox); `tests/ui/tiered-career-stage4a.spec.ts` (one line: export is now offered at a match day); `tests/unit/contracts.test.ts` and `tests/unit/scoring-fixtures.test.ts` (pinned counts). |
 | Scripts | `scripts/step5/tiered-stage4c-measure.ts` (new); `scripts/step5/tiered-persisted-run.ts` (one type cast, as that run is world state V8); `scripts/ci-unit-weights.json` (540 s for the new test, measured locally). |
 
 ### How a user match is played
@@ -50,13 +50,14 @@ Decision: **old saves stay on their version** (deviation 1). A world state V8 op
 Proof:
 
 - `tests/unit/tiered-match-day.test.ts` (stage 4A's test, unchanged) passes on this branch: a V8 career played match day by match day from the store gives the pinned season 1, and its export V9 and import are byte-stable.
-- `tests/unit/tiered-user-match.test.ts`, "stage 4A saves load and play on": a V8 opening is exported as V9, imported with `importPortableStreamed`, and played one match day. The result is a V8 match-day save, every completion V1 OFFSCREEN, the same save as played directly. It is exported as V10, imported byte-stable and played another match day: still V8, the same state as played from the source. A user match on that save is refused (`USER_MATCHES_NOT_IN_THIS_SAVE`).
+- `tests/unit/tiered-user-match.test.ts`, "stage 4A saves load and play on": a V8 opening is exported as V9, imported with `importPortableStreamed`, and played one match day. The result is a V8 match-day save, every completion V1 OFFSCREEN, with the same progress as the V9 career's auto match day 1. It is exported as V10, imported byte-stable and played another match day: still V8, with the same progress as the V9 career's match day 2. A user match on that save is refused (`USER_MATCHES_NOT_IN_THIS_SAVE`).
 - The V8 saves this branch writes are stage 4A's saves: the V8 code paths are unchanged, and the stage 4A test's pinned season 1 still holds.
 
 ## Determinism
 
-- **All on auto.** `tests/unit/tiered-user-match.test.ts`: a new V9 career's season 1 in one go gives `c3e4f917…` (the full pinned hash), record V2 with every completion V1 OFFSCREEN, and a V9 next opening. The measurement run below plays ten seasons of a V9 career and gives all ten pinned `careerSeasonSha256` values. The economy constant `8c3dda70…fb94b` and the stage 3 pins are unchanged (the `tiered-economy`, `tiered-season-run`, `tiered-persistence` and `tiered-depth` tests pass).
-- **With user matches.** The unit test plays season 1 match day by match day from the store, with the user playing rounds 1, 2 and 5: a changed XI with the second keeper, the policy's XI, and an XI without the five players on international duty. The same save and match applied twice give the same state. A V10 export after round 2, imported into a fresh store and continued with the same inputs (round 5 is still the user's), gives the same state at every match day, the same `careerSeasonSha256`, the same next opening and the same finished-season record.
+- **All on auto.** `tests/unit/tiered-user-match.test.ts`: a new V9 career's season 1, played match day by match day in memory, gives `c3e4f917…` (the full pinned hash), record V2 with every completion V1 OFFSCREEN, and a V9 next opening. This is the file's only full season. The measurement run below plays ten seasons of a V9 career and gives all ten pinned `careerSeasonSha256` values. The economy constant `8c3dda70…fb94b` and the stage 3 pins are unchanged (the `tiered-economy`, `tiered-season-run`, `tiered-persistence` and `tiered-depth` tests pass).
+- **With user matches.** The unit test plays rounds 1 to 5 match day by match day from the store, with the user playing rounds 1, 2 and 5: a changed XI with the second keeper, the policy's XI, and an XI without the five players on international duty. The same save and match applied again give the same state. A V10 export after round 2, imported into a fresh store and continued with the same inputs (round 5 is still the user's), gives the same state at every match day. On match day 1, tiers 1 and 2 (played before the user's tier) match the auto season exactly.
+- **Closing a season with a user match.** The auto season's last save, with round 1's result replaced by the user's V2 completion and re-sealed, closes on record V2 holding that one `USER_MATCH` completion and a V9 next opening. The later results in that save are not replayed, so this checks the closing step, not a played season. A full season with user matches was played in the browser run and in the first version of the unit test (see deviation 12).
 
 ## Export and import
 
@@ -113,7 +114,7 @@ Commands run in `/home/user/lcxxvi-interface-c`, Linux container, 4 CPUs, Node 2
 | Schemas | `npm run schemas:check` | PASS, 557 schemas |
 | Web build | `npm run build` | PASS, exit 0 |
 | Bundle budgets | `node scripts/bundle-budgets.mjs` | PASS, 77 metrics |
-| New unit tests | `npx vitest run tests/unit/tiered-user-match.test.ts` | PASS, 10 tests, 549 s (a first run had two test-side faults, fixed before commit: a tamper case that is a no-op in season 1, and a title mismatch) |
+| New unit tests | `npx vitest run tests/unit/tiered-user-match.test.ts` | PASS, 10 tests, 212 s (the first version took 549 s; see deviation 12) |
 | Tiered and pinned tests | `npx vitest run` with `tiered-match-day`, `tiered-persistence`, `tiered-screens`, `tiered-season-run`, `tiered-world-contracts`, `tiered-economy`, `tiered-depth`, `tiered-season-components`, `tiered-world-names`, `tiered-world-pack`, `contracts` and `scoring-fixtures` | PASS, 12 files, 435 tests, 467 s |
 | Season and career fixtures | `npm run season:fixtures`, `npm run career:fixtures` | PASS, exit 0, tree clean |
 | Measurements | the command under "Export and import" | PASS, exit 0 (second run) |
@@ -138,6 +139,7 @@ No browser test is skipped or quarantined.
 9. **No replay viewer on the tiered screens.** See "Archives and the replay viewer".
 10. **`sealTieredMatchDayState` keeps its 4A signature.** It now also seals a V9 match-day core. Two overloads keep the V8 types for 4A's callers (`createNewTieredWorldState` without `userMatches`, and `playTieredWorldToNextMatchDayAsync` from a V8 save).
 11. **The 4A comparison uses 4A's own figures.** The 4A measurement was not rerun on this machine.
+12. **The new unit test was cut from 549 s to 212 s.** Its first version ran two auto seasons and a full user season with a resume to season end. Hosted `pass07a` on `1092362` (verify run 48766139317) then hit its 2,400,000 ms unit limit; on `pr-gate` the file took 357 s. The test now plays one auto season, shared by the file, and five match days with user matches. What it no longer does: play a user season to its end and compare the resumed season's `careerSeasonSha256` and record. Equal saves at every match day through round 5 still show the resume is exact, and the closing step is checked on a re-sealed save. The time limit was not changed and no test was skipped.
 
 ## Owner questions
 

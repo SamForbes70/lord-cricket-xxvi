@@ -2,19 +2,20 @@
  * Plan step 5, stage 4C (docs/pavilion/step5/STAGE4C_PLAY_OWN_MATCHES.md): the user plays the managed club's tier
  * fixtures (the owner's items 34 and 35).
  *
- * 1. A new career (world state V9) played with every match on auto gives stage 3 part B's pinned season 1
- *    (`c3e4f917…`): the new versions change no auto-played result.
- * 2. Season 1 played match day by match day from the store, with the user playing three club fixtures (a changed
- *    eleven, the policy's eleven and an eleven without the players on international duty). Those three complete as
- *    `USER_MATCH` (completion V2); every other match stays as it was. The same save applied twice gives the same
- *    state. A mid-season export V10, imported into a fresh store and continued with the same inputs, ends the season
- *    on the same hashes.
- * 3. The eleven the user may pick, and the user matches refused.
- * 4. Saves of the stage 4A format (world state V8 openings and match days, export V9) still load and play on, on
- *    their own version and with every match on auto.
+ * 1. A new career (world state V9) played with every match on auto, match day by match day in memory, gives stage 3
+ *    part B's pinned season 1 (`c3e4f917…`): the new versions change no auto-played result. This is the file's only
+ *    full season; the other tests branch from its saves.
+ * 2. The user plays rounds 1, 2 and 5 from the store (a changed eleven, the policy's eleven and an eleven without the
+ *    players on international duty). Those three complete as `USER_MATCH` (completion V2); every other match stays
+ *    as it was. The same save and match applied again give the same state. A mid-season export V10 after round 2,
+ *    imported into a fresh store and continued with the same inputs, gives the same state at every match day.
+ * 3. Closing a season that holds a user match writes record V2 and season state V2.
+ * 4. The eleven the user may pick, and the user matches refused.
+ * 5. Saves of the stage 4A format (world state V8 openings and match days, export V9) still load and play on, on
+ *    their own version and with every match on auto, giving the same match days as the V9 career.
  *
- * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 520 s
- * on a Linux container, most of it the season played day by day and its second half played again from the import.
+ * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 210 s
+ * on a Linux container, most of it the one season.
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -28,8 +29,8 @@ import { makeZip, parseZip } from "@lcxxvi/persistence";
 import { MemoryTieredWorldStore, TieredWorldRepository, type TieredCareerSaveState, type TieredMatchEventArchive } from "@lcxxvi/persistence/tiered";
 import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2 } from "@lcxxvi/simulation";
 import {
-  advanceTieredWorldSeasonAsync, closeTieredWorldSeason, createNewTieredWorldState, isTieredMatchDayState, isTieredSeasonFinished,
-  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
+  closeTieredWorldSeason, createNewTieredWorldState,
+  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
   type TieredUserMatchSetup, type TieredWorldSeasonAdvance,
 } from "@lcxxvi/simulation/tiered";
 
@@ -94,17 +95,6 @@ async function playDay(repo: TieredWorldRepository, saveId: string, now: number,
   return step;
 }
 
-async function closeSeason(repo: TieredWorldRepository, saveId: string, now: number) {
-  const loaded = (await repo.load(saveId))!;
-  expect(isTieredMatchDayState(loaded.state) && isTieredSeasonFinished(loaded.state)).toBe(true);
-  const closed = closeTieredWorldSeason({ state: loaded.state as TieredMatchDayState, nationPack });
-  await repo.commit({
-    saveId, kind: "AUTO", title: "Stage 4C", expectedRevision: loaded.state.revision, state: closed.state, ownerId: OWNER, now,
-    updatedAt: "2027-09-01T00:00:00.000Z", completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
-  });
-  return closed;
-}
-
 const strip = (bytes: Uint8Array) => {
   const zip = parseZip(bytes, BIG, BIG);
   const manifest = JSON.parse(new TextDecoder().decode(zip.get("manifest.json")!));
@@ -112,26 +102,36 @@ const strip = (bytes: Uint8Array) => {
 };
 
 let initial: ReturnType<typeof createNewTieredWorldState>;
+/** Season 1 of the V9 career on auto: the save after each match day, in memory. */
+const autoDays: TieredMatchDayState[] = [];
+let autoClosed: TieredWorldSeasonAdvance;
 
-beforeAll(() => {
+beforeAll(async () => {
   initial = createNewTieredWorldState({ ...CAREER, userMatches: true });
-});
+  let state: TieredCareerSaveState = initial.state;
+  for (;;) {
+    const step: { state: TieredMatchDayState; seasonFinished: boolean } = await playTieredWorldToNextMatchDayAsync({ state, nationPack }, async () => { await turn(); });
+    autoDays.push(step.state);
+    state = step.state;
+    if (step.seasonFinished) break;
+  }
+  autoClosed = closeTieredWorldSeason({ state: autoDays.at(-1)!, nationPack });
+}, 600_000);
 
 describe("a new career with every match on auto (stage 4C)", () => {
-  it("starts on world state V9 and gives the pinned season 1, ending on record V2 and a V9 opening", async () => {
+  it("starts on world state V9 and gives the pinned season 1, ending on record V2 and a V9 opening", () => {
     expect(initial.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
     expect(tieredSaveAllowsUserMatches(initial.state)).toBe(true);
-    const advance = await advanceTieredWorldSeasonAsync({ state: initial.state, nationPack }, async () => { await turn(); });
-    expect(advance.careerSeason.careerSeasonSha256).toBe(SEASON_1_CAREER_SHA256);
-    expect(advance.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
+    expect(autoDays.every((d) => d.worldStateVersion === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION)).toBe(true);
+    expect(autoClosed.careerSeason.careerSeasonSha256).toBe(SEASON_1_CAREER_SHA256);
+    expect(autoClosed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
     // No user match: every completion is V1 OFFSCREEN (and the finished season state, hashed in the record, stays V1).
-    expect(advance.completedRecord.tiers.flatMap((t) => t.completedMatches).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
-    expect(advance.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
-    expect(advance.state.revision).toBe(1);
-  }, 600_000);
+    expect(autoClosed.completedRecord.tiers.flatMap((t) => t.completedMatches).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
+    expect(autoClosed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
+  });
 });
 
-describe("a season with user matches, saved and loaded each match day (stage 4C)", () => {
+describe("user matches, saved and loaded each match day (stage 4C)", () => {
   const SAVE_ID = "tiered-user-match";
   const sessions = new Map<string, unknown>();
   const setups: TieredUserMatchSetup[] = [];
@@ -140,16 +140,14 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
   let repo: TieredWorldRepository;
   let exported: Uint8Array;
   let exportedRevision = 0;
-  let closed: TieredWorldSeasonAdvance;
-  let twice: [string, string];
+  let again = "";
 
   beforeAll(async () => {
     repo = await newRepo(SAVE_ID, initial.state, [initial.seasonPack]);
-    // The user plays rounds 1, 2 and 5: a changed eleven, "pick for me", and an eleven without the called-up players.
+    // Rounds 1 to 5 (match days 1 to 5): the user plays rounds 1, 2 and 5.
     const picks: Record<string, readonly string[] | undefined> = { r01: CHANGED_XI, r02: undefined, r05: ROUND_5_XI };
-    for (let now = 2_000; ; now += 1) {
+    for (let now = 2_000; saves.length < 5; now += 1) {
       const loaded = (await repo.load(SAVE_ID))!;
-      if (isTieredSeasonFinished(loaded.state)) break;
       const fixtureId = tieredUserMatchFixtureId(loaded.state);
       const round = fixtureId?.match(/-(r\d\d)-/)?.[1];
       if (round !== undefined && round in picks) {
@@ -157,24 +155,22 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
         const setup = prepareTieredUserMatch({ state: loaded.state, nationPack, ...(playerIds ? { playerIds } : {}) })!;
         setups.push(setup);
         sessions.set(setup.fixtureId, playUserSession(setup));
-        if (round === "r01") {
-          // The same save and the same match, applied twice, give the same state.
-          const a = await playTieredWorldToNextMatchDayAsync({ state: loaded.state, nationPack, userMatch: { fixtureId: setup.fixtureId, session: sessions.get(setup.fixtureId) } }, async () => { await turn(); });
-          const b = await playTieredWorldToNextMatchDayAsync({ state: loaded.state, nationPack, userMatch: { fixtureId: setup.fixtureId, session: sessions.get(setup.fixtureId) } }, async () => { await turn(); });
-          twice = [a.state.stateSha256, b.state.stateSha256];
-        }
       }
       const step = await playDay(repo, SAVE_ID, now, sessions);
       saves.push(step.state);
       archives.push(...step.archives);
+      if (round === "r01") {
+        // The same save and match, applied again, give the state that was saved.
+        const b = await playTieredWorldToNextMatchDayAsync({ state: loaded.state, nationPack, userMatch: { fixtureId: setups[0]!.fixtureId, session: sessions.get(setups[0]!.fixtureId) } }, async () => { await turn(); });
+        again = b.state.stateSha256;
+      }
       // Export mid-season after round 2, so the import has a user match still to play.
       if (round === "r02") {
         exported = await repo.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT);
         exportedRevision = step.state.revision;
       }
     }
-    closed = await closeSeason(repo, SAVE_ID, 9_000);
-  }, 900_000);
+  }, 600_000);
 
   it("picks the user's eleven: the players picked, ordered by the policy, and the other side's policy eleven", () => {
     expect(setups.map((s) => s.fixtureId.slice(-7))).toEqual(["r01-m01", "r02-m01", "r05-m01"]);
@@ -185,23 +181,27 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
     expect([...r05.unavailableIds].sort()).toEqual(ROUND_5_CALLED_UP);
     expect([...r05.selections[userIndex(r05)]!.playerIds].sort()).toEqual([...ROUND_5_XI].sort());
     expect(r05.suggested.playerIds.some((id) => ROUND_5_CALLED_UP.includes(id))).toBe(false);
+    // The other side's eleven is the policy's, as on auto.
+    expect(canonicalJson(r01.selections[1 - userIndex(r01)])).toBe(canonicalJson(prepareTieredUserMatch({ state: initial.state, nationPack })!.selections[1 - userIndex(r01)]));
   });
 
   it("applies the same save and match to the same state", () => {
-    expect(twice[0]).toBe(twice[1]);
-    expect(twice[0]).toBe(saves[0]!.stateSha256);
+    expect(again).toBe(saves[0]!.stateSha256);
   });
 
   it("completes the user's three fixtures as USER_MATCH and leaves every other match as it was", () => {
     const last = saves.at(-1)!;
     expect(last.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION);
     const all = completions(last);
-    expect(all).toHaveLength(168);
+    expect(all).toHaveLength(60);
     const user = all.filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
     expect(user.map((c) => c.fixtureId)).toEqual(setups.map((s) => s.fixtureId));
     expect(user.every((c) => c.source === "USER_MATCH" && "tierId" in c && c.tierId === "tier-3")).toBe(true);
     expect(all.filter((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION).every((c) => c.source === "OFFSCREEN")).toBe(true);
-    expect(last.progress.internationalCompletions).toHaveLength(24);
+    // Matches in which the user's club does not play are the auto season's, while no user match has touched them:
+    // tiers 1 and 2 on match day 1 are played before tier 3.
+    const auto1 = completions(autoDays[0]!);
+    expect(canonicalJson(completions(saves[0]!).filter((c) => !c.fixtureId.includes("-t3-")))).toBe(canonicalJson(auto1.filter((c) => !c.fixtureId.includes("-t3-"))));
     // The user's matches keep their full archive under the keep rule.
     for (const setup of setups) {
       expect(last.progress.keepRecords.find((r) => r.fixtureId === setup.fixtureId)?.keepsArchive).toBe(true);
@@ -209,33 +209,19 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
     }
   });
 
-  it("ends the season on a finished-season record V2 and a V9 opening", () => {
-    expect(closed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
-    // The finished season state (season state V2, hashed in the record) holds the three user matches.
-    const user = closed.completedRecord.tiers.flatMap((t) => t.completedMatches).filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
-    expect(user.map((c) => c.fixtureId)).toEqual(setups.map((s) => s.fixtureId));
-    expect(closed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
-    expect(closed.careerSeason.careerSeasonSha256).not.toBe(SEASON_1_CAREER_SHA256);
-  });
-
-  it("exports mid-season (V10), imports byte-stable, and the import ends the season on the same hashes", async () => {
+  it("exports mid-season (V10), imports byte-stable, and the import plays on to the same saves", async () => {
     expect(TieredWorldRepository.portableArchiveVersion(exported)).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
-    expect(await repo.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT).then(() => true)).toBe(true);
     const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
     const m = JSON.parse(new TextDecoder().decode(parseZip(exported, BIG, BIG).get("manifest.json")!)) as { summary: { title: string; updatedAt: string } };
     const imported = await fresh.importPortableStreamed(exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
     expect(imported.summary.revision).toBe(exportedRevision);
     expect(strip(await fresh.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT))).toEqual(strip(exported));
-    // Continue from the import with the same inputs: round 5 is still the user's.
-    for (let now = 6_000; !isTieredSeasonFinished((await fresh.load(SAVE_ID))!.state); now += 1) {
+    // Continue from the import with the same inputs: rounds 3 and 4 on auto, round 5 the user's.
+    for (let now = 6_000; (await fresh.load(SAVE_ID))!.state.revision < saves.at(-1)!.revision; now += 1) {
       const step = await playDay(fresh, SAVE_ID, now, sessions);
       expect(step.state.stateSha256).toBe(saves.find((s) => s.revision === step.state.revision)!.stateSha256);
     }
-    const again = await closeSeason(fresh, SAVE_ID, 9_000);
-    expect(again.careerSeason.careerSeasonSha256).toBe(closed.careerSeason.careerSeasonSha256);
-    expect(canonicalJson(again.state)).toBe(canonicalJson(closed.state));
-    expect(canonicalJson(again.completedRecord)).toBe(canonicalJson(closed.completedRecord));
-  }, 900_000);
+  }, 300_000);
 
   it("refuses a changed V10 file, writing nothing", async () => {
     const zip = parseZip(exported, BIG, BIG);
@@ -262,10 +248,10 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
     }
     // A V10 file is not a V9 file.
     await expect(TieredWorldRepository.readPortableV9Prepared(exported)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
-  }, 600_000);
+  }, 300_000);
 
   it("refuses a user match that was changed, is not the club's next fixture, or plays a called-up player", async () => {
-    const before = saves[saves.findIndex((s) => completions(s).some((c) => c.fixtureId === setups[2]!.fixtureId)) - 1]!;
+    const before = saves.at(-2)!;
     const r05 = setups[2]!;
     const session = sessions.get(r05.fixtureId) as { revision: number };
     const play = (state: TieredCareerSaveState, fixtureId: string, raw: unknown) =>
@@ -276,6 +262,23 @@ describe("a season with user matches, saved and loaded each match day (stage 4C)
     // The same fixture played with p321, who is on international duty that day.
     const withCalledUp = r05.selections.map((s, i) => (i === userIndex(r05) ? { ...s, playerIds: s.playerIds.map((id) => (id === "p322" ? "p321" : id)), keeperId: "p321", captainId: "p321" } : s)) as unknown as [T20TeamSelection, T20TeamSelection];
     await expect(play(before, r05.fixtureId, playUserSession(r05, withCalledUp))).rejects.toThrow(/USER_XI_PLAYER_UNAVAILABLE:p321/);
+  }, 300_000);
+
+  it("closes a season holding a user match on record V2 and season state V2", () => {
+    // The auto season's last save with round 1's result replaced by the user's (completion V2), re-sealed. The
+    // later results are not replayed: this checks the closing step, not a played season.
+    const final = autoDays.at(-1)!;
+    const user = completions(saves[0]!).find((c) => c.fixtureId === setups[0]!.fixtureId)!;
+    const tier3 = final.progress.tierCompletions[2].map((c) => (c.fixtureId === user.fixtureId ? user : c));
+    const { stateSha256: _h, ...core } = final as Extract<TieredMatchDayState, { worldStateVersion: typeof PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION }>;
+    void _h;
+    const forged = sealTieredMatchDayState({ ...core, progress: { ...core.progress, tierCompletions: [core.progress.tierCompletions[0], core.progress.tierCompletions[1], tier3] } } as never) as TieredMatchDayState;
+    const closed = closeTieredWorldSeason({ state: forged, nationPack });
+    expect(closed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
+    const v2 = closed.completedRecord.tiers.flatMap((t) => t.completedMatches).filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
+    expect(v2.map((c) => [c.fixtureId, c.source])).toEqual([[user.fixtureId, "USER_MATCH"]]);
+    expect(closed.completedRecord.finalSeasonStateSha256).not.toBe(autoClosed.completedRecord.finalSeasonStateSha256);
+    expect(closed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
   }, 300_000);
 });
 
@@ -298,6 +301,9 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     expect(tieredSaveAllowsUserMatches(v8.state)).toBe(false);
     expect(tieredUserMatchFixtureId(v8.state)).toBeNull();
     expect(prepareTieredUserMatch({ state: v8.state, nationPack })).toBeNull();
+    // The V9 opening is the V8 opening with a new version id.
+    const body = (state: { worldStateVersion: string; stateSha256: string }) => { const { worldStateVersion: _v, stateSha256: _h, ...rest } = state; void _v; void _h; return canonicalJson(rest); };
+    expect(body(initial.state)).toBe(body(v8.state));
     const source = await newRepo("v8", v8.state, [v8.seasonPack]);
     const v9 = await source.exportPortableV9Streamed("v8", EXPORTED_AT);
     const imported = new TieredWorldRepository(new MemoryTieredWorldStore());
@@ -306,9 +312,8 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     const first = await playDay(imported, "v8", 3_000, new Map());
     expect(first.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
     expect(completions(first.state).every((c) => c.source === "OFFSCREEN" && c.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V1")).toBe(true);
-    // The same day played from the opening in memory is the same save.
-    const direct = await playTieredWorldToNextMatchDayAsync({ state: v8.state, nationPack }, async () => { await turn(); });
-    expect(canonicalJson(first.state)).toBe(canonicalJson(direct.state));
+    // The V8 match day is the V9 career's auto match day: the same progress.
+    expect(canonicalJson(first.state.progress)).toBe(canonicalJson({ ...autoDays[0]!.progress, progressVersion: first.state.progress.progressVersion }));
     // A user match on a stage 4A save is refused.
     const v9Setup = prepareTieredUserMatch({ state: initial.state, nationPack })!;
     await expect(playTieredWorldToNextMatchDayAsync({ state: first.state, nationPack, userMatch: { fixtureId: v9Setup.fixtureId, session: {} } }, async () => undefined)).rejects.toThrow(/USER_MATCHES_NOT_IN_THIS_SAVE/);
@@ -319,7 +324,6 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     expect(strip(await again.exportPortableV10Streamed("v8", EXPORTED_AT))).toEqual(strip(v10));
     const second = await playDay(again, "v8", 5_000, new Map());
     expect(second.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
-    const fromSource = await playTieredWorldToNextMatchDayAsync({ state: first.state, nationPack }, async () => { await turn(); });
-    expect(second.state.stateSha256).toBe(fromSource.state.stateSha256);
+    expect(canonicalJson(second.state.progress)).toBe(canonicalJson({ ...autoDays[1]!.progress, progressVersion: second.state.progress.progressVersion }));
   }, 300_000);
 });

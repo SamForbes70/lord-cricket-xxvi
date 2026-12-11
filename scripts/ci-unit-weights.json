@@ -60,7 +60,7 @@
     "tests/unit/tiered-screens.test.ts": 152,
     "tests/unit/tiered-season-components.test.ts": 4,
     "tests/unit/tiered-season-run.test.ts": 126,
-    "tests/unit/tiered-user-match.test.ts": 540,
+    "tests/unit/tiered-user-match.test.ts": 212,
     "tests/unit/tournament-stage15.test.ts": 25,
     "tests/unit/unified-advance-red-ball.test.ts": 94,
     "tests/unit/unified-advance.test.ts": 55,
