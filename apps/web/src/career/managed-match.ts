@@ -119,3 +119,28 @@ export async function settleManagedMatches(options: {
   }
   return outcome;
 }
+
+/**
+ * Plan step 5, stage 4C: settles a three-tier career's pending matches. A finished match is handed to `apply`, which
+ * answers whether the career took it (false: the fixture was already played, so the match is set aside). An unfinished
+ * match is kept for "Play match" to resume while its fixture is still the one to play, and set aside once it is not.
+ * Returns the problems, in plain words; a binding that fails stays pending.
+ */
+export async function settleTieredMatches(
+  careerSaveId: string, playableFixtureId: string | null, apply: (launch: CareerFixtureLaunch, session: unknown) => Promise<boolean>,
+): Promise<string[]> {
+  const errors: string[] = [];
+  const { bindings } = await managedBindings.pendingForCareer(careerSaveId);
+  for (const binding of bindings) {
+    try {
+      const launch = CareerFixtureLaunchSchema.parse(binding.launch);
+      const loaded = await loadMatchFor(binding);
+      const result = loaded ? regenerateManagedResult(loaded, launch, worldBytes, worldManifest) : { complete: false as const };
+      const applied = result.complete ? await apply(launch, result.careerResult?.completedSession) : binding.fixtureId === playableFixtureId ? null : false;
+      if (applied !== null) await managedBindings.resolve(binding.matchGameId, applied ? "APPLIED" : "ABANDONED", applied ? "RESULT_APPLIED" : "FIXTURE_COMPLETED_ELSEWHERE");
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : `The match for ${binding.fixtureId} could not be applied.`);
+    }
+  }
+  return errors;
+}

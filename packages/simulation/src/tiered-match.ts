@@ -3,7 +3,8 @@ import {
   type StagedRosterPack, type T20TeamSelection, type WorldPack,
 } from "@lcxxvi/contracts";
 import {
-  INTERNATIONAL_MATCH_COMPLETION_VERSION, T20InternationalMatchCompletionSchema, T20TierMatchCompletionSchema, TIER_MATCH_COMPLETION_VERSION,
+  INTERNATIONAL_MATCH_COMPLETION_VERSION, T20InternationalMatchCompletionSchema, T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema,
+  TIER_MATCH_COMPLETION_V2_VERSION, TIER_MATCH_COMPLETION_VERSION,
   type InternationalCallUpEntry, type InternationalFixture, type InternationalT20Calendar, type NationPack,
   type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredCareerDayState, type TierId, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
@@ -12,7 +13,9 @@ import { createStateHasher } from "./determinism.js";
 import { conditionDeltaFromCompletedT20Session } from "./offscreen-fixture.js";
 import { fixtureAutopilotStepV2, selectSeasonXIV2 } from "./fixture-policy-v2.js";
 import { createStagedRosterPack } from "./roster-import.js";
-import { createRosterT20Session, executeRosterT20Command, type RosterGameplayModel, type RosterT20Session } from "./roster-t20-match.js";
+import {
+  createRosterT20Session, executeRosterT20Command, rehydrateRosterT20Session, rosterSetupGameplayModel, type RosterGameplayModel, type RosterT20Session,
+} from "./roster-t20-match.js";
 import { eventChainManifest, projectT20Scorecard, type T20Session } from "./t20-match.js";
 import { applyTieredMatchCondition } from "./tiered-career-condition.js";
 import { unavailablePlayerIds } from "./tiered-call-ups.js";
@@ -103,6 +106,48 @@ export function selectTieredEleven(input: Readonly<{
   return { selection: selectSeasonXIV2(input.teamId, candidates), availableCount };
 }
 
+/**
+ * Stage 4C: the eleven the user picked for a tier fixture. The user chooses which 11 available squad players play;
+ * policy V2 (`selectSeasonXIV2`) run on exactly those 11 sets the batting order, the keeper and the captain, and
+ * refuses an eleven without a keeper or with fewer than five bowling-capable players besides the keeper. A player
+ * unavailable on the match day (international duty or a manual entry) cannot be picked.
+ */
+export function tieredUserEleven(input: Readonly<{
+  teamId: string; squadIds: readonly string[]; pack: StagedRosterPack; careerState: TieredCareerDayState; unavailable: ReadonlySet<string>; playerIds: readonly string[];
+}>): T20TeamSelection {
+  const picked = new Set(input.playerIds);
+  assertMatch(picked.size === 11 && input.playerIds.length === 11, "USER_XI_NOT_ELEVEN");
+  for (const id of picked) {
+    assertMatch(input.squadIds.includes(id), `USER_XI_NOT_IN_SQUAD:${id}`);
+    assertMatch(!input.unavailable.has(id), `USER_XI_PLAYER_UNAVAILABLE:${id}`);
+  }
+  const unpicked = new Set(input.squadIds.filter((id) => !picked.has(id)));
+  try {
+    return selectTieredEleven({ ...input, unavailable: unpicked }).selection;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    throw new Error(message.includes("KEEPER") ? "TIERED_MATCH_USER_XI_NO_KEEPER" : message.includes("BOWLERS") ? "TIERED_MATCH_USER_XI_TOO_FEW_BOWLERS" : `TIERED_MATCH_USER_XI_INVALID:${message}`);
+  }
+}
+
+/** Stage 4C: the setup of a user-played tier fixture: the policy eleven of the other side and the ids the match is played under. */
+export function tierUserFixtureSetup(input: Readonly<{
+  pack: StagedRosterPack; fixture: SeasonFixture; careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[];
+  callUpEntries: readonly InternationalCallUpEntry[]; managedTeamId: string;
+}>): { unavailable: ReadonlySet<string>; squadIds: readonly string[]; opponent: T20TeamSelection; userIsHome: boolean } {
+  const { pack, fixture } = input;
+  const userIsHome = fixture.homeTeamId === input.managedTeamId;
+  assertMatch(userIsHome || fixture.awayTeamId === input.managedTeamId, "USER_FIXTURE_NOT_MANAGED_CLUB");
+  const unavailable = unavailablePlayerIds(fixture.matchDayDate, input.manualEntries, input.callUpEntries);
+  const squad = (teamId: string) => pack.world.teams.find((t) => t.teamId === teamId)!.squadIds;
+  const opponentId = userIsHome ? fixture.awayTeamId : fixture.homeTeamId;
+  const opponent = selectTieredEleven({ teamId: opponentId, squadIds: squad(opponentId), pack, careerState: input.careerState, unavailable }).selection;
+  return { unavailable, squadIds: squad(input.managedTeamId), opponent, userIsHome };
+}
+
+export const TIER_USER_FIXTURE_EXECUTION_VERSION = "LC_T20_TIER_USER_FIXTURE_V1" as const;
+export const TIER_USER_XI_POLICY_ID = "LC_TIER_USER_XI_V1" as const;
+
 export type TierFixtureResult = Readonly<{
   completion: T20TierMatchCompletion;
   careerState: TieredCareerDayState;
@@ -151,6 +196,65 @@ export function simulateTierFixture(input: Readonly<{
     sourceCompletionSha256: hash(outcomeCore), selectedTeams, scorecard, scorecardSha256: hash(scorecard), tierId: input.tierId,
   });
   return { completion, careerState, digest: matchDigestFromSession(fixture.fixtureId, session, selectedTeams), availableCounts: [home.availableCount, away.availableCount], session };
+}
+
+/**
+ * Stage 4C: one tier fixture the user played on the match screen, applied as the computer-run fixture would be at the
+ * same point of the day. The completed session is replayed from its commands against the season pack and checked: the
+ * fixture's match, seed, ground and model, the expected game id, the other side's policy eleven and an eleven the user
+ * could pick (`tieredUserEleven`). Its fatigue is applied to the season's condition state as a computer-run match's
+ * is. The completion is `LC_T20_TIER_MATCH_COMPLETION_V2` with source `USER_MATCH`.
+ */
+export function playUserTierFixture(input: Readonly<{
+  pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
+  careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
+  managedTeamId: string; gameId: string; session: unknown;
+}>): TierFixtureResult {
+  const { pack, schedule, fixture } = input;
+  const before = input.careerState;
+  assertMatch(fixture.matchDayDate === before.currentDate, "FIXTURE_NOT_TODAY");
+  const setup = tierUserFixtureSetup({ ...input });
+  const session = rehydrateRosterT20Session(input.session, pack);
+  assertMatch(session.core.phase === "COMPLETE", "USER_MATCH_NOT_COMPLETE");
+  const s = session.setup;
+  const model = rosterSetupGameplayModel(s);
+  assertMatch(s.gameId === input.gameId && s.matchId === fixture.matchId && s.seed === fixture.matchSeed && s.ground.groundId === fixture.groundId, "USER_MATCH_IDENTITY");
+  assertMatch(model !== null && model.modelId === input.model.modelId && model.modelHash === input.model.modelHash, "USER_MATCH_MODEL");
+  const teams = s.teams.map((t) => ({ teamId: t.teamId, playerIds: [...t.playerIds], captainId: t.captainId, keeperId: t.keeperId }));
+  assertMatch(teams[0]!.teamId === fixture.homeTeamId && teams[1]!.teamId === fixture.awayTeamId, "USER_MATCH_TEAMS");
+  const userTeam = teams[setup.userIsHome ? 0 : 1]!;
+  const expectedUser = tieredUserEleven({ teamId: input.managedTeamId, squadIds: setup.squadIds, pack, careerState: before, unavailable: setup.unavailable, playerIds: userTeam.playerIds });
+  assertMatch(canonicalJson(expectedUser) === canonicalJson(userTeam), "USER_MATCH_USER_XI");
+  assertMatch(canonicalJson(setup.opponent) === canonicalJson(teams[setup.userIsHome ? 1 : 0]), "USER_MATCH_OPPONENT_XI");
+  const selectedTeams = [teams[0]!, teams[1]!] as const;
+  const baseline = session as unknown as T20Session;
+  const scorecard = projectT20Scorecard(baseline);
+  const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
+  const squad = (teamId: string) => pack.world.teams.find((t) => t.teamId === teamId)!.squadIds;
+  const allowed = new Set([...squad(fixture.homeTeamId), ...squad(fixture.awayTeamId)]);
+  const careerState = applyTieredMatchCondition(before, conditionDelta, { matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, allowedPlayerIds: allowed });
+  const outcomeCore = {
+    executionVersion: TIER_USER_FIXTURE_EXECUTION_VERSION, tierId: input.tierId, fixtureId: fixture.fixtureId, matchId: fixture.matchId,
+    roundNumber: fixture.roundNumber, roundFixtureIndex: fixture.roundFixtureIndex, matchDayDate: fixture.matchDayDate,
+    homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, groundId: fixture.groundId, scheduleSha256: schedule.scheduleSha256,
+    matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
+    unavailablePlayerIds: [...setup.unavailable].filter((id) => allowed.has(id)).sort(), userTeamId: input.managedTeamId, gameId: input.gameId,
+    selectionPolicyId: TIER_USER_XI_POLICY_ID, opponentSelectionPolicyId: "LC_SEASON_XI_BASELINE_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
+    scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: s.versions.model, modelHash: s.versions.modelHash,
+    engineManifestSha256: hash(session.executionManifest),
+  };
+  const completion = T20TierMatchCompletionV2Schema.parse({
+    completionVersion: TIER_MATCH_COMPLETION_V2_VERSION, seasonId: schedule.seasonId, scheduleSha256: schedule.scheduleSha256,
+    fixtureId: fixture.fixtureId, matchId: fixture.matchId, fixtureOrdinal: fixture.ordinal, roundNumber: fixture.roundNumber,
+    matchDayDate: fixture.matchDayDate, homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, source: "USER_MATCH",
+    sourceCompletionSha256: hash(outcomeCore), selectedTeams, scorecard, scorecardSha256: hash(scorecard), tierId: input.tierId,
+  });
+  const counts = (teamId: string) => squad(teamId).filter((id) => !setup.unavailable.has(id)).length;
+  return {
+    completion, careerState, digest: matchDigestFromSession(fixture.fixtureId, session, selectedTeams),
+    availableCounts: [counts(fixture.homeTeamId), counts(fixture.awayTeamId)], session,
+  };
 }
 
 /**

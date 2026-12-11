@@ -18,6 +18,7 @@ import {
   NATION_PACK_ID,
   NationIdSchema,
   T20InternationalMatchCompletionSchema,
+  T20TierMatchCompletionV2Schema,
   T20TierMatchCompletionSchema,
   TEAMS_PER_TIER,
   TIERED_LEAGUE_COMPETITION_ID,
@@ -37,6 +38,9 @@ import {
 export const COMPLETED_TIERED_SEASON_RECORD_VERSION = "LC_COMPLETED_TIERED_SEASON_RECORD_V1" as const;
 /** The row scope a finished tiered season is stored in, beside COMPLETED_SEASON_RECORD_V1 (design, section 7.3). */
 export const COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE = "COMPLETED_TIERED_SEASON_RECORD_V1" as const;
+/** Stage 4C: a finished season whose tiers may hold user-played completions, in its own row scope. */
+export const COMPLETED_TIERED_SEASON_RECORD_V2_VERSION = "LC_COMPLETED_TIERED_SEASON_RECORD_V2" as const;
+export const COMPLETED_TIERED_SEASON_RECORD_V2_ROW_SCOPE = "COMPLETED_TIERED_SEASON_RECORD_V2" as const;
 /** Stage 2 deviation: the world identity binds the nation pack too (design, section 7.3). */
 export const PERSISTENT_WORLD_IDENTITY_V2_VERSION = "LC_PERSISTENT_WORLD_IDENTITY_V2" as const;
 /** Stage 2 deviation: the career projection of 24 clubs; V1 fixes eight team rows and 56 matches a season. */
@@ -127,6 +131,23 @@ export const CompletedTieredSeasonRecordCoreSchema = z.strictObject({
  * nations table and each club's money. Stored once in its own row and referenced by `recordSha256` (V5 pattern).
  */
 export const CompletedTieredSeasonRecordSchema = z.strictObject({ ...CompletedTieredSeasonRecordCoreSchema.shape, recordSha256: HashSchema });
+
+/** Stage 4C: a tier's record whose completions may be user-played (V2). */
+export const CompletedTierRecordV2Schema = CompletedTierRecordSchema.extend({
+  completedMatches: z.array(z.discriminatedUnion("completionVersion", [T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema])).length(FIXTURES_PER_TIER),
+});
+
+export const CompletedTieredSeasonRecordV2CoreSchema = CompletedTieredSeasonRecordCoreSchema.extend({
+  completedSeasonVersion: z.literal(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION),
+  tiers: z.tuple([CompletedTierRecordV2Schema, CompletedTierRecordV2Schema, CompletedTierRecordV2Schema]),
+});
+
+/**
+ * `LC_COMPLETED_TIERED_SEASON_RECORD_V2` (stage 4C): V1's fields with tier records that may hold user-played completions
+ * (`LC_T20_TIER_MATCH_COMPLETION_V2`). Written for every season a world state V9 finishes, in the row scope
+ * `COMPLETED_TIERED_SEASON_RECORD_V2`; V1 rows are never rewritten.
+ */
+export const CompletedTieredSeasonRecordV2Schema = z.strictObject({ ...CompletedTieredSeasonRecordV2CoreSchema.shape, recordSha256: HashSchema });
 
 // ----- World identity, career projection, rollover receipt, nationality ledger --------------------------------------
 
@@ -265,7 +286,11 @@ export type NationsTableRow = z.infer<typeof NationsTableRowSchema>;
 export type InternationalPlayerSeasonStats = z.infer<typeof InternationalPlayerSeasonStatsSchema>;
 export type ClubSeasonFinance = z.infer<typeof ClubSeasonFinanceSchema>;
 export type CompletedTieredSeasonRecordCore = z.infer<typeof CompletedTieredSeasonRecordCoreSchema>;
-export type CompletedTieredSeasonRecord = z.infer<typeof CompletedTieredSeasonRecordSchema>;
+export type CompletedTieredSeasonRecordV1 = z.infer<typeof CompletedTieredSeasonRecordSchema>;
+export type CompletedTieredSeasonRecordV2Core = z.infer<typeof CompletedTieredSeasonRecordV2CoreSchema>;
+export type CompletedTieredSeasonRecordV2 = z.infer<typeof CompletedTieredSeasonRecordV2Schema>;
+/** A finished season's record: V1 (world state V8) or V2 (world state V9, stage 4C). */
+export type CompletedTieredSeasonRecord = CompletedTieredSeasonRecordV1 | CompletedTieredSeasonRecordV2;
 export type PersistentWorldIdentityV2 = z.infer<typeof PersistentWorldIdentityV2Schema>;
 export type TieredRollOfHonourEntry = z.infer<typeof TieredRollOfHonourEntrySchema>;
 export type TieredTeamHistoryRow = z.infer<typeof TieredTeamHistoryRowSchema>;

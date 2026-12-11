@@ -156,6 +156,8 @@ const careerFixtureShape = {
   managedTeamId: z.string().min(1).max(128).optional(),
 };
 export const CAREER_LAUNCH_V5_LIFECYCLE_MODEL = "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL" as const;
+/** Plan step 5, stage 4C: a tier fixture of a three-tier career (world state V9). */
+export const CAREER_LAUNCH_V6_TIERED = "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" as const;
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V2"), worldCopy: NewGameWorldCopySchema }),
@@ -178,11 +180,20 @@ export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
     modelId: CareerGameplayModelIdSchema,
     modelHash: z.string().regex(/^[a-f0-9]{64}$/),
   }),
+  /** Stage 4C: V5's fields (no world copy) plus the tier; the three-tier career checks the finished match itself. */
+  z.strictObject({
+    ...careerFixtureShape,
+    launchVersion: z.literal(CAREER_LAUNCH_V6_TIERED),
+    rosterPack: StagedRosterPackSchema,
+    modelId: CareerGameplayModelIdSchema,
+    modelHash: z.string().regex(/^[a-f0-9]{64}$/),
+    tierId: z.enum(["tier-1", "tier-2", "tier-3"]),
+  }),
 ]);
 /** A launch whose match is a roster match (an imported-roster career V3, a lifecycle career V4 or V5). */
 export function careerLaunchRosterPack(launch: CareerFixtureLaunch | null | undefined): StagedRosterPack | null {
   return launch && (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" || launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" ||
-    launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL) ? launch.rosterPack : null;
+    launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch.launchVersion === CAREER_LAUNCH_V6_TIERED) ? launch.rosterPack : null;
 }
 /** The world copy whose names a launch shows: V2's, or a lifecycle launch's optional one. */
 export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undefined): NewGameWorldCopy | null {
@@ -193,7 +204,11 @@ export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undef
 }
 /** The gameplay model a launch names (V5 only); null means synthetic-alpha-01. */
 export function careerLaunchGameplayModel(launch: CareerFixtureLaunch | null | undefined): { modelId: string; modelHash: string } | null {
-  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
+  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch?.launchVersion === CAREER_LAUNCH_V6_TIERED ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
+}
+/** The career screen a launch returns to (stage 4C adds the three-tier career). */
+export function careerLaunchRoute(launch: CareerFixtureLaunch | null | undefined): "#career" | "#roster-career" | "#tiered-career" {
+  return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED ? "#tiered-career" : "#career";
 }
 
 export const ADVANCE_WITH_CAPTAINS_VERSION = "LC_ADVANCE_WITH_CAPTAINS_V1" as const;

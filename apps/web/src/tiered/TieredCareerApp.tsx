@@ -17,6 +17,7 @@ const SCREENS: [Screen, string][] = [
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
+const managed = () => import("../career/managed-match.js");
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -126,6 +127,9 @@ export function TieredCareerApp() {
   const [moved, setMoved] = useState(0);
   // Open squads stay open when the page comes back from a player, so the link that was used can take the focus again.
   const [openSquads, setOpenSquads] = useState<ReadonlySet<string>>(new Set());
+  // Stage 4C: the XI being picked for the club's next tier fixture, the policy's XI until the user changes it.
+  const [xi, setXi] = useState<string[]>([]);
+  useEffect(() => setXi(view?.userMatch?.suggested ?? []), [view?.userMatch?.fixtureId]);
 
   useEffect(() => {
     const w = new Worker(new URL("./tiered-career.worker.ts", import.meta.url), { type: "module", name: writerOwner() });
@@ -143,9 +147,10 @@ export function TieredCareerApp() {
       pending.current.get(r.id)?.resolve(r);
       pending.current.delete(r.id);
     };
-    void run({ type: "OPEN" }).then((r) => {
+    void run({ type: "OPEN" }).then(async (r) => {
       if (r?.clubs) setClubs(r.clubs);
       setOpened(true);
+      await settle(r?.view);
     });
     return () => w.terminate();
   }, []);
@@ -212,6 +217,30 @@ export function TieredCareerApp() {
     return <button type="button" id={linkId} className="player-link" disabled={busy} onClick={() => void openPlayer(id, linkId)}>{name}</button>;
   }
 
+  /** Stage 4C: applies a match finished on the match screen, and sets aside one whose fixture was played without it. */
+  async function settle(v: TieredView | null | undefined) {
+    if (!v?.userMatches) return;
+    const errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, session) => {
+      const r = await run({ type: "APPLY", launch, session });
+      if (!r) throw new Error("The finished match could not be added to the career.");
+      return r.applied === true;
+    });
+    if (errors.length) setProblem(errors.join(" "));
+  }
+
+  async function advance() {
+    await settle(view);
+    await settle((await run({ type: "ADVANCE" }))?.view);
+  }
+
+  /** Stage 4C: the picked XI goes to the match screen through the eight-team career's durable match link. */
+  async function play() {
+    const r = await run({ type: "PREPARE", playerIds: xi });
+    if (!r?.launch) return;
+    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(await (await managed()).recordManagedLaunch(r.launch)));
+    window.location.hash = "#exhibition";
+  }
+
   async function create(teamId: string) {
     const r = await run({ type: "CREATE", teamId });
     if (r) {
@@ -231,15 +260,23 @@ export function TieredCareerApp() {
 
   async function importCareer(file: File) {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await run({ type: "IMPORT", bytes });
+    if (await run({ type: "IMPORT", bytes })) setChoosing(false);
   }
 
   const showPicker = opened && (choosing || view === null);
+  // Stage 4C: an export can be imported from the club picker too, so a fresh profile can take a career in.
+  const importer = (
+    <label>
+      Import a three-tier career{" "}
+      <input type="file" disabled={busy} data-testid="tiered-import" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void importCareer(f); }} />
+    </label>
+  );
   const finished = view?.stage === "SEASON_FINISHED";
   const h2 = (text: string) => <h2 ref={heading} tabIndex={-1}>{text}</h2>;
 
   function home(v: TieredView) {
     const m = v.money;
+    const um = v.userMatch;
     return (
       <>
         {h2("Home")}
@@ -252,12 +289,12 @@ export function TieredCareerApp() {
           <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.completedSeasons}.</p>
           {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
           <div className="action-row">
-            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => void run({ type: "ADVANCE" })}>
+            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => void advance()}>
               {finished ? "Close the season and start the next" : "Play to the next match day"}
             </button>
             <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
           </div>
-          <p>Your club's matches are played automatically in this version.</p>
+          <p>{v.notes[0]}</p>
         </section>
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
@@ -285,14 +322,37 @@ export function TieredCareerApp() {
         </div>
         <section className="career-panel" aria-labelledby="tiered-selection-heading">
           <h3 id="tiered-selection-heading">Selection room{v.nextFixture ? `, round ${v.nextFixture.roundNumber}` : ""}</h3>
-          <p>Availability for the next fixture. The XI is picked for you in this version.</p>
+          <p data-testid="tiered-xi-count">
+            {v.notes[1]}{um && ` ${xi.length} of 11 picked.`}
+          </p>
           <ul data-testid="tiered-squad" style={{ listStyle: "none", padding: 0, display: "grid", gap: "var(--space-2)" }}>
             {v.players.map((p) => (
               <li key={p.playerId} data-testid={`tiered-squad-${p.playerId}`}>
+                {um && <input type="checkbox" aria-label={`Pick ${p.name}`} data-testid={`tiered-pick-${p.playerId}`} checked={xi.includes(p.playerId)}
+                  disabled={busy || um.unavailable.includes(p.playerId)} onChange={() => setXi((x) => x.includes(p.playerId) ? x.filter((id) => id !== p.playerId) : [...x, p.playerId])} />}{" "}
                 {playerLink(p.playerId, p.name, "home")}, {p.role}: <Duty duty={p.duty} />
               </li>
             ))}
           </ul>
+          {um && (
+            <>
+              <div className="action-row">
+                <button type="button" className="primary" disabled={busy} data-testid="tiered-play-match" onClick={() => void play()}>Play match</button>
+                <button type="button" disabled={busy} data-testid="tiered-pick-for-me" onClick={() => setXi(um.suggested)}>Pick for me</button>
+              </div>
+              <fieldset data-testid="tiered-match-settings">
+                <legend>Match settings</legend>
+                {v.matchSettings.map(([key, label, values, names]) => (
+                  <label key={key}>
+                    {label}{" "}
+                    <select defaultValue={localStorage.getItem(key) ?? values[0]} onChange={(e) => localStorage.setItem(key, e.currentTarget.value)}>
+                      {values.map((value, i) => <option key={value} value={value}>{names[i]}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          )}
         </section>
         <section className="career-panel" aria-labelledby="tiered-your-tier-heading">
           <h3 id="tiered-your-tier-heading">Tier {v.tierNumber}</h3>
@@ -300,14 +360,9 @@ export function TieredCareerApp() {
         </section>
         <section className="career-panel" aria-labelledby="tiered-export-heading">
           <h3 id="tiered-export-heading">Export and import</h3>
-          {v.canExport
-            ? <button type="button" disabled={busy} data-testid="tiered-export" onClick={() => void exportCareer()}>Export this career</button>
-            : <p>A career can be exported at the start of a season. This one can be exported when the next season starts.</p>}
+          <button type="button" disabled={busy} data-testid="tiered-export" onClick={() => void exportCareer()}>Export this career</button>
           {download && <p><a href={download.url} download={download.fileName}>Download {download.fileName}</a></p>}
-          <label>
-            Import a three-tier career{" "}
-            <input type="file" disabled={busy} data-testid="tiered-import" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void importCareer(f); }} />
-          </label>
+          {importer}
         </section>
       </>
     );
@@ -646,6 +701,7 @@ export function TieredCareerApp() {
             </div>
           ))}
           {view && <button type="button" disabled={busy} onClick={() => setChoosing(false)}>Back to {view.clubName}</button>}
+          <p>{importer}</p>
         </section>
       )}
       {view && !showPicker && (

@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
 import { CareerMatchDigestSchema } from "./match-digest.js";
-import { PersistentWorldStateV8Lifecycle3Schema } from "./tiered-persistence.js";
+import {
+  PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, PersistentWorldStateV8Lifecycle3Schema, PersistentWorldStateV9Schema,
+} from "./tiered-persistence.js";
+import { PersistentWorldPortableV9ManifestSchema } from "./tiered-world-state.js";
 import {
   FIXTURES_PER_TIER, INTERNATIONAL_MATCHES_PER_SEASON, INTERNATIONAL_WINDOWS_PER_SEASON, InternationalCallUpsSchema, InternationalWindowIndexSchema,
-  NATION_COUNT, NATIONAL_SQUAD_SIZE, NationIdSchema, T20InternationalMatchCompletionSchema, T20TierMatchCompletionSchema, TIERED_SEASON_MATCHES,
+  NATION_COUNT, NATIONAL_SQUAD_SIZE, NationIdSchema, T20InternationalMatchCompletionSchema, T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema, TIERED_SEASON_MATCHES,
   TIERED_WORLD_TEAM_COUNT, TieredCareerDayStateSchema, TierIdSchema,
 } from "./tiered-world.js";
 
@@ -30,6 +33,11 @@ import {
  */
 export const PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION = "LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_MATCH_DAY" as const;
 export const TIERED_SEASON_PROGRESS_VERSION = "LC_TIERED_SEASON_PROGRESS_V1" as const;
+/** Stage 4C: the season progress of a world state V9 match-day save (tier completions may be user-played). */
+export const TIERED_SEASON_PROGRESS_V2_VERSION = "LC_TIERED_SEASON_PROGRESS_V2" as const;
+export const PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION = "LC_PERSISTENT_WORLD_STATE_V9_USER_MATCHES_MATCH_DAY" as const;
+/** Stage 4C: export V10 holds any 24-club save, at a season opening or after a match day. */
+export const PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION = "LC_PERSISTENT_WORLD_PORTABLE_V10_WORLD_V9" as const;
 /** A season's last day is 39 days after its first (round 14); a little room above it. */
 export const MAX_TIERED_SEASON_DAY_OFFSET = 60 as const;
 /** The most players the protection rule can pass over in a season: every player of the world, in each window. */
@@ -103,9 +111,52 @@ export const PersistentWorldStateV8MatchDaySchema = z.strictObject({
   stateSha256: HashSchema,
 });
 
+const AnyTierCompletions = z.array(z.discriminatedUnion("completionVersion", [T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema])).max(FIXTURES_PER_TIER);
+
+/** `LC_TIERED_SEASON_PROGRESS_V2` (stage 4C): V1's fields with tier completions that may be user-played (V2). */
+export const TieredSeasonProgressV2Schema = TieredSeasonProgressSchema.extend({
+  progressVersion: z.literal(TIERED_SEASON_PROGRESS_V2_VERSION),
+  tierCompletions: z.tuple([AnyTierCompletions, AnyTierCompletions, AnyTierCompletions]),
+});
+
+export const PersistentWorldStateV9MatchDayCoreSchema = z.strictObject({
+  worldStateVersion: z.literal(PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION),
+  opening: PersistentWorldStateV9Schema,
+  progress: TieredSeasonProgressV2Schema,
+  revision: CounterSchema,
+});
+
+/**
+ * `LC_PERSISTENT_WORLD_STATE_V9_USER_MATCHES_MATCH_DAY` (stage 4C): a world state V9 career after a match day. The V8
+ * match-day save's layout, holding a world state V9 opening and season progress V2.
+ */
+export const PersistentWorldStateV9MatchDaySchema = z.strictObject({
+  ...PersistentWorldStateV9MatchDayCoreSchema.shape,
+  stateSha256: HashSchema,
+});
+
+/**
+ * `LC_PERSISTENT_WORLD_PORTABLE_V10_WORLD_V9` (stage 4C): export V9's layout and manifest fields for any 24-club save:
+ * world state V8 with lifecycle V3 or V9, at a season opening or after a match day. `stateVersion` names the save's
+ * state. A match-day save's kept archives of the season under way follow the finished seasons' in `match-events.ndjson`.
+ */
+export const PersistentWorldPortableV10ManifestSchema = PersistentWorldPortableV9ManifestSchema.extend({
+  archiveVersion: z.literal(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION),
+  stateVersion: z.enum([
+    PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION,
+    PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION,
+  ]),
+});
+
 export type NationalSquadRecord = z.infer<typeof NationalSquadSchema>;
 export type ProtectionHitRecord = z.infer<typeof ProtectionHitSchema>;
 export type MatchKeepRecordEntry = z.infer<typeof MatchKeepRecordSchema>;
 export type TieredSeasonProgressRecord = z.infer<typeof TieredSeasonProgressSchema>;
 export type PersistentWorldStateV8MatchDayCore = z.infer<typeof PersistentWorldStateV8MatchDayCoreSchema>;
 export type PersistentWorldStateV8MatchDay = z.infer<typeof PersistentWorldStateV8MatchDaySchema>;
+export type TieredSeasonProgressV2Record = z.infer<typeof TieredSeasonProgressV2Schema>;
+export type PersistentWorldStateV9MatchDayCore = z.infer<typeof PersistentWorldStateV9MatchDayCoreSchema>;
+export type PersistentWorldStateV9MatchDay = z.infer<typeof PersistentWorldStateV9MatchDaySchema>;
+/** A match-day save: V8 (stage 4A) or V9 (stage 4C). */
+export type TieredMatchDayState = PersistentWorldStateV8MatchDay | PersistentWorldStateV9MatchDay;
+export type PersistentWorldPortableV10Manifest = z.infer<typeof PersistentWorldPortableV10ManifestSchema>;

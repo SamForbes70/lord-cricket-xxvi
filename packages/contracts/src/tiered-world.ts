@@ -24,12 +24,16 @@ export const TIER_SEASON_SCHEDULE_VERSION = "LC_T20_TIER_SEASON_SCHEDULE_V1" as 
 export const INTERNATIONAL_T20_CALENDAR_VERSION = "LC_INTERNATIONAL_T20_CALENDAR_V1" as const;
 export const INTERNATIONAL_CALL_UPS_VERSION = "LC_INTERNATIONAL_CALL_UPS_V1" as const;
 export const TIER_MATCH_COMPLETION_VERSION = "LC_T20_TIER_MATCH_COMPLETION_V1" as const;
+/** Stage 4C (owner decision 34): a tier fixture the user played on the match screen. */
+export const TIER_MATCH_COMPLETION_V2_VERSION = "LC_T20_TIER_MATCH_COMPLETION_V2" as const;
 export const INTERNATIONAL_MATCH_COMPLETION_VERSION = "LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1" as const;
 /** Stage 2 deviation (docs/pavilion/step5/STAGE2_CONTRACTS_AND_DATA.md): a tier's table; the eight-team projection fixes its competition. */
 export const TIER_SEASON_PROJECTION_VERSION = "LC_T20_TIER_SEASON_PROJECTION_V1" as const;
 /** Stage 2 deviation: the season's player condition over three tier schedules and the calendar (192 matches). */
 export const TIERED_CAREER_DAY_STATE_VERSION = "LC_T20_TIERED_CAREER_DAY_V1" as const;
 export const TIERED_SEASON_STATE_VERSION = "LC_T20_TIERED_SEASON_STATE_V1" as const;
+/** Stage 4C: a finished season whose tiers may hold user-played completions (V2). */
+export const TIERED_SEASON_STATE_V2_VERSION = "LC_T20_TIERED_SEASON_STATE_V2" as const;
 export const INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION = "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V4_INTERNATIONAL" as const;
 
 export const TIER_COUNT = 3 as const;
@@ -318,6 +322,20 @@ export const T20TierMatchCompletionSchema = T20SeasonMatchCompletionSchema.exten
   tierId: TierIdSchema,
 });
 
+/**
+ * `LC_T20_TIER_MATCH_COMPLETION_V2` (stage 4C): a tier fixture the user played on the match screen. V1's fields, with the
+ * source always `USER_MATCH`. A computer-run fixture stays V1, so a season the user leaves to the computer keeps its
+ * hashes. V1 is not widened.
+ */
+export const T20TierMatchCompletionV2Schema = T20SeasonMatchCompletionSchema.extend({
+  completionVersion: z.literal(TIER_MATCH_COMPLETION_V2_VERSION),
+  source: z.literal("USER_MATCH"),
+  tierId: TierIdSchema,
+});
+
+/** Either tier completion; only the stage 4C containers (season state V2, record V2, progress V2) hold V2. */
+const T20TierMatchCompletionV1OrV2 = z.discriminatedUnion("completionVersion", [T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema]);
+
 /** `LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1`: nations, window, series and scorecard. Internationals are never user matches. */
 export const T20InternationalMatchCompletionSchema = z.strictObject({
   completionVersion: z.literal(INTERNATIONAL_MATCH_COMPLETION_VERSION),
@@ -369,6 +387,11 @@ export const TierSeasonBlockSchema = z.strictObject({
   completedMatches: z.array(T20TierMatchCompletionSchema).max(FIXTURES_PER_TIER),
 });
 
+/** Stage 4C: a tier block whose completions may be user-played (V2). Used only by season state V2. */
+export const TierSeasonBlockV2Schema = TierSeasonBlockSchema.extend({
+  completedMatches: z.array(T20TierMatchCompletionV1OrV2).max(FIXTURES_PER_TIER),
+});
+
 const TieredSeasonStateCoreShape = {
   seasonStateVersion: z.literal(TIERED_SEASON_STATE_VERSION),
   seasonId: IDSchema,
@@ -395,6 +418,19 @@ const TieredSeasonStateCoreShape = {
  */
 export const TieredSeasonStateCoreSchema = z.strictObject(TieredSeasonStateCoreShape);
 export const TieredSeasonStateSchema = z.strictObject({ ...TieredSeasonStateCoreShape, stateSha256: HashSchema });
+
+/**
+ * `LC_T20_TIERED_SEASON_STATE_V2` (stage 4C): V1's fields with tier blocks that may hold user-played completions. Only a
+ * finished season with at least one user-played match is sealed as V2 (its hash is the record's `finalSeasonStateSha256`);
+ * every opening stays V1.
+ */
+const TieredSeasonStateV2CoreShape = {
+  ...TieredSeasonStateCoreShape,
+  seasonStateVersion: z.literal(TIERED_SEASON_STATE_V2_VERSION),
+  tiers: z.tuple([TierSeasonBlockV2Schema, TierSeasonBlockV2Schema, TierSeasonBlockV2Schema]),
+} as const;
+export const TieredSeasonStateV2CoreSchema = z.strictObject(TieredSeasonStateV2CoreShape);
+export const TieredSeasonStateV2Schema = z.strictObject({ ...TieredSeasonStateV2CoreShape, stateSha256: HashSchema });
 
 // ----- Match event archive for internationals (section 7.2) --------------------------------------------------------
 
@@ -447,12 +483,19 @@ export type InternationalT20Calendar = z.infer<typeof InternationalT20CalendarSc
 export type InternationalCallUpEntry = z.infer<typeof InternationalCallUpEntrySchema>;
 export type InternationalCallUpsCore = z.infer<typeof InternationalCallUpsCoreSchema>;
 export type InternationalCallUps = z.infer<typeof InternationalCallUpsSchema>;
-export type T20TierMatchCompletion = z.infer<typeof T20TierMatchCompletionSchema>;
+/** A computer-run tier completion (V1). */
+export type T20TierMatchCompletionV1 = z.infer<typeof T20TierMatchCompletionSchema>;
+export type T20TierMatchCompletionV2 = z.infer<typeof T20TierMatchCompletionV2Schema>;
+/** Any tier completion: V1 (computer-run) or V2 (user-played, stage 4C). */
+export type T20TierMatchCompletion = T20TierMatchCompletionV1 | T20TierMatchCompletionV2;
 export type T20InternationalMatchCompletion = z.infer<typeof T20InternationalMatchCompletionSchema>;
 export type TierSeasonProjection = z.infer<typeof TierSeasonProjectionSchema>;
 export type TieredCareerDayState = z.infer<typeof TieredCareerDayStateSchema>;
 export type TierSeasonBlock = z.infer<typeof TierSeasonBlockSchema>;
 export type TieredSeasonStateCore = z.infer<typeof TieredSeasonStateCoreSchema>;
 export type TieredSeasonState = z.infer<typeof TieredSeasonStateSchema>;
+export type TierSeasonBlockV2 = z.infer<typeof TierSeasonBlockV2Schema>;
+export type TieredSeasonStateV2Core = z.infer<typeof TieredSeasonStateV2CoreSchema>;
+export type TieredSeasonStateV2 = z.infer<typeof TieredSeasonStateV2Schema>;
 export type CompletedInternationalMatchEventArchiveCore = z.infer<typeof CompletedInternationalMatchEventArchiveCoreSchema>;
 export type CompletedInternationalMatchEventArchive = z.infer<typeof CompletedInternationalMatchEventArchiveSchema>;

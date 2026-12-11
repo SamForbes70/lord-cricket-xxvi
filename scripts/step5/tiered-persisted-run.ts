@@ -104,7 +104,7 @@ for (let season = 1; season <= seasons; season += 1) {
   const loaded = await repo.load(SAVE_ID);
   const loadMs = ms(t);
   check(loaded !== null && !loaded.recovered && loaded.state.stateSha256 === expectedSha, `season ${season}: the loaded state is not the committed one`);
-  state = tieredSaveOpening(loaded!.state);
+  state = tieredSaveOpening(loaded!.state) as PersistentWorldStateV8Lifecycle3; // this run is a world state V8 career
   const heapAfterLoadMb = heapMb();
   const sizes = store.sizeReport();
   const total = Object.values(sizes).reduce((n, e) => n + e.bytes, 0);

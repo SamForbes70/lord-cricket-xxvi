@@ -1,6 +1,6 @@
-import { canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
+import { canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
 import type {
-  InternationalCallUps, InternationalT20Calendar, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
+  InternationalCallUpEntry, InternationalCallUps, InternationalT20Calendar, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
   TieredCareerDayState, TierId, TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
@@ -13,7 +13,7 @@ import { emptyInternationalCallUps, nameWindowSquads, validateInternationalCallU
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import {
-  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture,
+  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult,
 } from "./tiered-match.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { nationsTable, playerStatistics, seasonEnd, tierTable, type SeasonEndResult, type TieredPlayerStats } from "./tiered-tables.js";
@@ -65,6 +65,19 @@ export type TieredSeasonInput = Readonly<{
    * from. Not part of the result, and it cannot change it: the result hashes only what the season produced.
    */
   onKeptMatch?: (kept: KeptMatch) => void;
+  /**
+   * Stage 4C: one tier fixture played by `play` instead of by the computer, at the same point of its day and with the
+   * same inputs (`playUserTierFixture` applies a match the user played). Every other match is played as before.
+   */
+  userMatch?: Readonly<{ fixtureId: string; play: (ctx: TierFixtureContext) => TierFixtureResult }>;
+  /** Stage 4C: called at the start of each day played, before its first match, with the day's inputs. Read-only. */
+  onDayStart?: (day: Readonly<{ date: string; careerState: TieredCareerDayState; callUps: InternationalCallUps; pack: StagedRosterPack; model: RosterGameplayModel; manualEntries: readonly ManualUnavailability[] }>) => void;
+}>;
+
+/** The inputs a tier fixture is played with on its day. */
+export type TierFixtureContext = Readonly<{
+  pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
+  careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
 }>;
 
 /** A match that keeps its full archive: its completion, the completed session and the roster pack it was played on. */
@@ -197,10 +210,12 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   const dayOffset = before === null ? 0 : before.dayOffset + 1;
   const date = careerState.currentDate;
   assertSeason(date === addCalendarDays(input.startDate, dayOffset), "DATE_SEQUENCE");
+  input.onDayStart?.({ date, careerState, callUps, pack, model, manualEntries: manual });
   schedules.forEach((schedule, tierIndex) => {
     const tierId = TIER_IDS[tierIndex]!;
     for (const fixture of schedule.fixtures.filter((f) => f.matchDayDate === date)) {
-      const played = simulateTierFixture({ pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries });
+      const fixtureInput: TierFixtureContext = { pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries };
+      const played = input.userMatch?.fixtureId === fixture.fixtureId ? input.userMatch.play(fixtureInput) : simulateTierFixture(fixtureInput);
       careerState = played.careerState;
       tierCompletions[tierIndex]!.push(played.completion);
       noteAvailable(fixture.homeTeamId, played.availableCounts[0]);

@@ -31,7 +31,8 @@ test("a three-tier career starts, saves at its first match day, and continues af
   await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 180_000 });
   await expect(page.getByTestId("tiered-table").locator("tbody tr")).toHaveCount(8);
   await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
-  await expect(page.getByTestId("tiered-export")).toHaveCount(0);
+  // Stage 4C (owner's item 35): a match-day save can be exported too, as export V10.
+  await expect(page.getByTestId("tiered-export")).toBeVisible();
   const tableBefore = await page.getByTestId("tiered-table").innerText();
 
   await page.reload();

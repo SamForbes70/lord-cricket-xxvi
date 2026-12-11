@@ -33,6 +33,8 @@ import { TIERED_SEASON_MATCHES, TieredSeasonStateSchema, TierIdSchema } from "./
  */
 export const PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION = "LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3" as const;
 /** The row scope that holds one finished season's match digests (one row a season). */
+/** Stage 4C: a 24-club career whose user plays the club's own tier fixtures. */
+export const PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION = "LC_PERSISTENT_WORLD_STATE_V9_USER_MATCHES" as const;
 export const TIERED_MATCH_DIGEST_SET_ROW_SCOPE = "TIERED_MATCH_DIGEST_SET_V1" as const;
 export const TIERED_MATCH_DIGEST_SET_VERSION = "LC_TIERED_MATCH_DIGEST_SET_V1" as const;
 
@@ -80,7 +82,21 @@ export const PersistentWorldStateV8Lifecycle3Schema = z.strictObject({
   stateSha256: HashSchema,
 });
 
+/**
+ * `LC_PERSISTENT_WORLD_STATE_V9_USER_MATCHES` (stage 4C, owner decisions 34 and 35): world state V8 with lifecycle V3's
+ * fields, at a season opening. Its finished seasons are references to `LC_COMPLETED_TIERED_SEASON_RECORD_V2` rows (scope
+ * `COMPLETED_TIERED_SEASON_RECORD_V2`), whose completions may be user-played. A V8 save stays V8 (no migration).
+ */
+export const PersistentWorldStateV9CoreSchema = PersistentWorldStateV8Lifecycle3CoreSchema.extend({
+  worldStateVersion: z.literal(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION),
+});
+export const PersistentWorldStateV9Schema = z.strictObject({ ...PersistentWorldStateV9CoreSchema.shape, stateSha256: HashSchema });
+
 export type TieredSeasonArchiveIndexEntry = z.infer<typeof TieredSeasonArchiveIndexEntrySchema>;
 export type TieredMatchDigestSet = z.infer<typeof TieredMatchDigestSetSchema>;
 export type PersistentWorldStateV8Lifecycle3Core = z.infer<typeof PersistentWorldStateV8Lifecycle3CoreSchema>;
 export type PersistentWorldStateV8Lifecycle3 = z.infer<typeof PersistentWorldStateV8Lifecycle3Schema>;
+export type PersistentWorldStateV9Core = z.infer<typeof PersistentWorldStateV9CoreSchema>;
+export type PersistentWorldStateV9 = z.infer<typeof PersistentWorldStateV9Schema>;
+/** A 24-club career's season opening: world state V8 with lifecycle V3 (stages 3C to 4B) or V9 (stage 4C). */
+export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9;

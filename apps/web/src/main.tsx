@@ -53,6 +53,7 @@ import {
   type AnalyticsProgress,
   type ScenarioStatus,
   type SuperOverView,
+  careerLaunchRoute,
 } from "./match/protocol.js";
 import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
@@ -253,7 +254,7 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
   );
 }
 
-export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?: (roster: boolean) => void; onReturnCareer?: (roster: boolean) => void } = {}) {
+export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?: (roster: boolean) => void; onReturnCareer?: (route: string) => void } = {}) {
   const worker = useRef<Worker | null>(null),
     serial = useRef(0),
     inflight = useRef<string | null>(null),
@@ -942,7 +943,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // which keeps this match mounted and unchanged. Standard careers only (a roster career has no player page link).
   const chipOpener = (id: string): (() => void) | undefined => {
     const launch = careerLaunch.current;
-    if (!launch || !onInspectCareer || launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" || !view || view.resultText) return undefined;
+    if (!launch || !onInspectCareer || careerLaunchRoute(launch) !== "#career" || !view || view.resultText) return undefined;
     const managed = view.teams.find((team) => team.id === launch.managedTeamId);
     return () => {
       if (busy || fatal || batchState !== "idle") return;
@@ -1362,8 +1363,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const tn = (id: string) => view?.teams.find((t) => t.id === id)?.name ?? id;
   /** Records a finished career match and goes back to the career (the banner's button and the result card's Continue). */
   function returnToCareer() {
-    const roster = careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER";
-    if (onReturnCareer) onReturnCareer(roster); else window.location.hash = roster ? "#roster-career" : "#career";
+    const route = careerLaunchRoute(careerLaunch.current);
+    if (onReturnCareer) onReturnCareer(route); else window.location.hash = route;
   }
   const striker =
     i?.strikerEnd === "NORTH" ? i.northBatterId : i?.southBatterId;
@@ -2181,7 +2182,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </nav>
           <span id="dugout-captain" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Captain: pace and briefings" />
           {!highlights && pacePanel}
-        {careerLaunch.current && !view.resultText && onInspectCareer && <button type="button" disabled={busy || fatal} onClick={() => onInspectCareer(careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER")}>Inspect career</button>}
+        {careerLaunch.current && careerLaunchRoute(careerLaunch.current) !== "#tiered-career" && !view.resultText && onInspectCareer && <button type="button" disabled={busy || fatal} onClick={() => onInspectCareer(careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER")}>Inspect career</button>}
           {view.format === "RED_BALL" && view.redBall && (
             <details className="career-panel" data-testid="redball-conditions-panel">
               <summary>Red-ball pitch wear and weather controls</summary>
@@ -3304,7 +3305,7 @@ function RootApp() {
     };
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
-  const finish = (roster: boolean) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = roster ? "#roster-career" : "#career"; };
+  const finish = (route: string) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = route; };
   const careerRoute = hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain";
   return <>
     {offlineState.waitingWorkerPresent && (
