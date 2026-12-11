@@ -1,0 +1,335 @@
+/**
+ * Plan step 5, stage 4B (docs/pavilion/step5/STAGE4B_SCREENS.md): the three-tier career's display data, built in the
+ * worker from what the save already holds. Read only: nothing here changes the career, the simulation or a persisted
+ * format. The page gets plain text and numbers and only lays them out.
+ */
+import type {
+  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, PersistentWorldStateV8Lifecycle3, T20InternationalMatchCompletion, T20TierMatchCompletion,
+  TieredSeasonProgressRecord,
+} from "@lcxxvi/contracts/tiered";
+import type { SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
+import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
+import { ledgerNationality, nationsTable, tierSeasonPlayers, tierTable } from "@lcxxvi/simulation/tiered";
+
+export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
+export type TableRowView = {
+  rank: number; teamId: string; name: string; played: number; wins: number; losses: number; ties: number; noResults: number; points: number; nrr: string;
+  place: MovementPlace; isUser: boolean; isChampion: boolean;
+};
+export type TierTableView = { tierNumber: number; rows: TableRowView[]; champion: string | null };
+export type ResultLineView = { fixtureId: string; round: number; date: string; text: string; involvesUser: boolean; kept: boolean };
+export type InternationalMatchView = { fixtureId: string; matchNumber: number; date: string; venue: string; result: string | null; kept: boolean | null };
+export type InternationalSeriesView = { seriesIndex: number; host: string; away: string; score: string | null; matches: InternationalMatchView[] };
+export type InternationalWindowView = {
+  windowIndex: number; namingDate: string; awayFrom: string; awayTo: string; roundsMissed: string; returnRound: number; named: boolean; series: InternationalSeriesView[];
+};
+export type SquadPlayerView = { playerId: string; name: string; club: string; isUserClub: boolean; cover: "Keeper cover" | "Bowling cover" | null };
+export type NationalSquadView = { nation: string; windowIndex: number; players: SquadPlayerView[]; short: boolean };
+export type NationRowView = { rank: number; nation: string; played: number; won: number; lost: number; tied: number; noResults: number; nrr: string; hasUserPlayer: boolean };
+export type InternationalsView = { windows: InternationalWindowView[]; squads: NationalSquadView[]; table: NationRowView[]; played: number };
+export type DutyView = { nation: string; returnRound: number };
+/** `duty`: away for the next club fixture (the selection room). `away`: away now or for the next fixture (the squad list). */
+export type ClubPlayerView = { playerId: string; name: string; role: string; nation: string; age: number; duty: DutyView | null; away: DutyView | null };
+export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
+export type MoneyView = {
+  tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
+  spaceK: number; basis: ClubBudgetBasis; balanceK: number; topUpLimitK: number; topUpLimitPercent: number; topUpSetting: string;
+  titleBonusK: number; assistingFeeK: number; cashLines: CashLineView[];
+};
+export type ContractView = { playerId: string; name: string; wageK: number; expiresAfterSeason: number };
+export type ClubBudgetRowView = { teamId: string; name: string; tierNumber: number; budgetK: number; basis: string; committedK: number; balanceK: number; isUser: boolean };
+export type LastChampionsView = { seasonNumber: number; champions: [string, string, string] } | null;
+
+export type StatLineView = { label: string; matches: number; runs: number; average: string; strikeRate: string; wickets: number; bowlingAverage: string; economy: string };
+export type PlayerProfileView = {
+  playerId: string; name: string; role: string; batting: string; bowling: string; age: number; club: string; nation: string; caps: number;
+  duty: DutyView | null; club_lines: StatLineView[]; international_lines: StatLineView[];
+};
+export type HistoryRowView = {
+  seasonNumber: number; calendarYear: number; tierNumber: number | null; position: number | null; movement: string; champions: [string, string, string]; userWonTier: boolean;
+};
+
+const TIER_IDS = ["tier-1", "tier-2", "tier-3"] as const;
+
+export const ROLE_LABEL: Record<string, string> = { BATTER: "Batter", BOWLER: "Bowler", ALLROUNDER: "All-rounder", KEEPER: "Wicketkeeper" };
+const BASIS_LABEL: Record<ClubBudgetBasis, string> = {
+  TIER: "Tier figure", TIER_WITH_CUSHION: "Tier figure with relegation cushion", TIER_WITH_CASH: "Tier figure with cash", HELD_AT_WAGES_OWED: "Held at wages owed",
+};
+const CASH_LABEL: Record<string, string> = {
+  TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash",
+};
+
+const BOWLING_LABEL: Record<string, string> = {
+  FAST: "fast", MEDIUM: "medium pace", OFF_SPIN: "off spin", LEG_SPIN: "leg spin", SLOW_LEFT_ARM: "slow left-arm", LEFT_ARM_WRIST: "left-arm wrist spin",
+};
+function bowlingText(style: string, hand: string): string {
+  const label = BOWLING_LABEL[style] ?? style;
+  return style.startsWith("SLOW_LEFT") || style.startsWith("LEFT_ARM") ? `Bowls ${label}` : `Bowls ${hand === "L" ? "left" : "right"}-arm ${label}`;
+}
+
+export function settingLabel(setting: CashTopUpSetting): string {
+  return setting.mode === "AS_MUCH_AS_ALLOWED" ? "As much as allowed" : setting.mode === "NONE" ? "None" : `A fixed ${setting.amountK.toLocaleString("en-AU")}k a season`;
+}
+
+/** Net run rate to three places with a sign, from the exact table figure; "none" before a team has batted. */
+export function nrrText(nrrX1000: number | null): string {
+  if (nrrX1000 === null) return "none";
+  const sign = nrrX1000 > 0 ? "+" : nrrX1000 < 0 ? "-" : "";
+  const abs = Math.abs(nrrX1000);
+  return `${sign}${Math.floor(abs / 1000)}.${String(abs % 1000).padStart(3, "0")}`;
+}
+
+/** A one-line result, for example "Aster Harbour 165/6 beat Bramble Vale 150/8 by 15 runs". */
+export function resultText(scorecard: T20Scorecard, homeId: string, awayId: string, name: (id: string) => string): string {
+  const score = (id: string) => {
+    const innings = scorecard.innings.find((i) => i.battingTeamId === id);
+    return innings ? `${innings.runs}/${innings.wickets} (${innings.overs})` : "did not bat";
+  };
+  const r = scorecard.result;
+  if (r.kind === "WIN") {
+    const loser = r.winnerTeamId === homeId ? awayId : homeId;
+    const margin = r.marginType === "RUNS" ? `${r.marginRuns} run${r.marginRuns === 1 ? "" : "s"}` : `${r.marginWickets} wicket${r.marginWickets === 1 ? "" : "s"}`;
+    return `${name(r.winnerTeamId)} ${score(r.winnerTeamId)} beat ${name(loser)} ${score(loser)} by ${margin}`;
+  }
+  if (r.kind === "TIE") return `${name(homeId)} ${score(homeId)} tied with ${name(awayId)} ${score(awayId)}`;
+  return `${name(homeId)} ${score(homeId)} and ${name(awayId)} ${score(awayId)}: no result`;
+}
+
+/** The place a final rank earns (owner Q1: two up, two down, no play-off). Tier 1 has no promotion; tier 3 no relegation. */
+export function movementPlace(tierNumber: number, rank: number): MovementPlace {
+  if (tierNumber > 1 && rank <= 2) return "PROMOTION";
+  if (tierNumber < 3 && rank >= 7) return "RELEGATION";
+  return null;
+}
+
+function tableRows(tierNumber: number, rows: readonly SeasonTeamTableRow[], name: (id: string) => string, userId: string | null, finished: boolean): TableRowView[] {
+  return rows.map((row) => ({
+    rank: row.rank, teamId: row.teamId, name: name(row.teamId), played: row.played, wins: row.wins, losses: row.losses, ties: row.ties, noResults: row.noResults,
+    points: row.points, nrr: nrrText(row.nrrX1000), place: movementPlace(tierNumber, row.rank), isUser: row.teamId === userId, isChampion: finished && row.rank === 1,
+  }));
+}
+
+function ageOn(birthDate: string, date: string): number {
+  const [by, bm, bd] = birthDate.split("-").map(Number) as [number, number, number];
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}
+
+type Stats = { matches: number; runs: number; dismissals: number; ballsFaced: number; wickets: number; legalBalls: number; runsConceded: number };
+const emptyStats = (): Stats => ({ matches: 0, runs: 0, dismissals: 0, ballsFaced: 0, wickets: 0, legalBalls: 0, runsConceded: 0 });
+function addSeason(total: Stats, s: SeasonPlayerStats | undefined): Stats {
+  if (!s) return total;
+  return {
+    matches: total.matches + s.matches, runs: total.runs + s.runs, dismissals: total.dismissals + s.dismissals, ballsFaced: total.ballsFaced + s.ballsFaced,
+    wickets: total.wickets + s.bowlingWickets, legalBalls: total.legalBalls + s.bowlingLegalBalls, runsConceded: total.runsConceded + s.bowlingRunsConceded,
+  };
+}
+const ratio = (n: number, d: number, scale = 1) => (d === 0 ? "none" : ((n * scale) / d).toFixed(2));
+export function statLine(label: string, s: Stats): StatLineView {
+  return {
+    label, matches: s.matches, runs: s.runs, average: ratio(s.runs, s.dismissals), strikeRate: ratio(s.runs, s.ballsFaced, 100), wickets: s.wickets,
+    bowlingAverage: ratio(s.runsConceded, s.wickets), economy: ratio(s.runsConceded, s.legalBalls, 6),
+  };
+}
+
+export type ViewContext = {
+  opening: PersistentWorldStateV8Lifecycle3;
+  progress: TieredSeasonProgressRecord | null;
+  nationPack: NationPack;
+  finished: boolean;
+};
+
+/** Names and lookups shared by every view of one save. */
+export function contextHelpers(ctx: ViewContext) {
+  const { opening, nationPack } = ctx;
+  const world = opening.lifecycle.activeWorld;
+  const teams = new Map(world.teams.map((t) => [t.teamId, t]));
+  const players = new Map(world.players.map((p) => [p.playerId, p]));
+  const grounds = new Map(world.grounds.map((g) => [g.groundId, g.name]));
+  const nations = new Map(nationPack.nations.map((n) => [n.nationId as string, n.name]));
+  const ledger = ledgerNationality(opening.nationalityLedger);
+  const clubOf = new Map<string, string>();
+  for (const t of world.teams) for (const id of t.squadIds) clubOf.set(id, t.teamId);
+  const teamName = (id: string) => teams.get(id)?.name ?? id;
+  const nationName = (id: string) => nations.get(id) ?? id;
+  const playerName = (id: string) => players.get(id)?.name ?? id;
+  const nationOf = (playerId: string): string | null => nationPack.nationality[playerId] ?? ledger[playerId] ?? null;
+  const season = opening.currentSeason;
+  const returnRound = (windowIndex: number) => season.calendar.windows.find((w) => w.windowIndex === windowIndex)!.returnRound;
+  /** A call-up covering any of `dates` (null dates are skipped), as the selection room shows it. */
+  const dutyOn = (playerId: string, ...dates: (string | null)[]): DutyView | null => {
+    if (!ctx.progress) return null;
+    const entry = ctx.progress.callUps.entries.find((e) => e.playerId === playerId && dates.some((date) => date !== null && e.startDate <= date && date <= e.endDate));
+    return entry ? { nation: nationName(entry.nationId), returnRound: returnRound(entry.windowIndex) } : null;
+  };
+  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season };
+}
+
+export function tierTablesView(ctx: ViewContext, userId: string | null): TierTableView[] {
+  const h = contextHelpers(ctx);
+  return h.season.tiers.map((tier, i) => {
+    const completions: readonly T20TierMatchCompletion[] = ctx.progress ? ctx.progress.tierCompletions[i]! : [];
+    const rows = tableRows(i + 1, tierTable(tier.teamIds, completions), h.teamName, userId, ctx.finished);
+    return { tierNumber: i + 1, rows, champion: ctx.finished ? rows[0]!.name : null };
+  });
+}
+
+export function resultsView(ctx: ViewContext, userId: string | null): ResultLineView[][] {
+  const h = contextHelpers(ctx);
+  const kept = new Map((ctx.progress?.keepRecords ?? []).map((r) => [r.fixtureId, r.keepsArchive]));
+  return h.season.tiers.map((_, i) => (ctx.progress ? ctx.progress.tierCompletions[i]! : []).map((c) => ({
+    fixtureId: c.fixtureId, round: c.roundNumber, date: c.matchDayDate, text: resultText(c.scorecard, c.homeTeamId, c.awayTeamId, h.teamName),
+    involvesUser: c.homeTeamId === userId || c.awayTeamId === userId, kept: kept.get(c.fixtureId) ?? false,
+  })));
+}
+
+export function internationalsView(ctx: ViewContext, userId: string | null): InternationalsView {
+  const h = contextHelpers(ctx);
+  const calendar = h.season.calendar;
+  const completions: readonly T20InternationalMatchCompletion[] = ctx.progress?.internationalCompletions ?? [];
+  const byFixture = new Map(completions.map((c) => [c.internationalFixtureId, c]));
+  const kept = new Map((ctx.progress?.keepRecords ?? []).map((r) => [r.fixtureId, r.keepsArchive]));
+  const fixtures = new Map(calendar.fixtures.map((f) => [f.internationalFixtureId, f]));
+  const named = new Set<number>(ctx.progress?.callUps.windowsNamed ?? []);
+  const windows = calendar.windows.map((w): InternationalWindowView => ({
+    windowIndex: w.windowIndex, namingDate: w.namingDate, awayFrom: w.unavailableFromDate, awayTo: w.unavailableToDate,
+    roundsMissed: `${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]}`, returnRound: w.returnRound, named: named.has(w.windowIndex),
+    series: w.series.map((s) => {
+      let hostWins = 0, awayWins = 0, played = 0;
+      const matches = s.fixtureIds.map((id) => {
+        const f = fixtures.get(id)!;
+        const c = byFixture.get(id);
+        if (c) {
+          played += 1;
+          if (c.scorecard.result.kind === "WIN") { if (c.scorecard.result.winnerTeamId === s.hostNationId) hostWins += 1; else awayWins += 1; }
+        }
+        return {
+          fixtureId: id, matchNumber: f.matchNumber, date: f.matchDate, venue: h.grounds.get(f.groundId) ?? f.groundId,
+          result: c ? resultText(c.scorecard, c.hostNationId, c.awayNationId, h.nationName) : null, kept: c ? (kept.get(id) ?? false) : null,
+        };
+      });
+      return {
+        seriesIndex: s.seriesIndex, host: h.nationName(s.hostNationId), away: h.nationName(s.awayNationId), matches,
+        score: played === 0 ? null : `${h.nationName(s.hostNationId)} ${hostWins}, ${h.nationName(s.awayNationId)} ${awayWins}${played < 3 ? `, after ${played} of 3` : ""}`,
+      };
+    }),
+  }));
+  const squads = (ctx.progress?.squads ?? []).map((sq): NationalSquadView => ({
+    nation: h.nationName(sq.nationId), windowIndex: sq.windowIndex, short: sq.playerIds.length < 13,
+    players: sq.playerIds.map((id) => {
+      const club = h.clubOf.get(id) ?? "";
+      return {
+        playerId: id, name: h.playerName(id), club: h.teamName(club), isUserClub: club === userId,
+        cover: id === sq.keeperCoverId ? "Keeper cover" : id === sq.bowlerCoverId ? "Bowling cover" : null,
+      };
+    }),
+  }));
+  const userNations = new Set((ctx.progress?.callUps.entries ?? []).filter((e) => e.clubTeamId === userId).map((e) => h.nationName(e.nationId)));
+  const table = nationsTable(ctx.nationPack.nations.map((n) => n.nationId), completions).map((row) => ({
+    rank: row.rank, nation: h.nationName(row.teamId), played: row.played, won: row.wins, lost: row.losses, tied: row.ties, noResults: row.noResults,
+    nrr: nrrText(row.nrrX1000), hasUserPlayer: userNations.has(h.nationName(row.teamId)),
+  }));
+  return { windows, squads, table, played: completions.length };
+}
+
+export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null): ClubPlayerView[] {
+  const h = contextHelpers(ctx);
+  const date = h.season.careerState.startDate;
+  return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
+    const p = h.players.get(id);
+    const nation = h.nationOf(id);
+    return {
+      playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
+      age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
+    };
+  });
+}
+
+export function moneyView(ctx: ViewContext, clubId: string): MoneyView {
+  const economy = ctx.opening.economy;
+  const budget = economy.clubBudgets.find((b) => b.teamId === clubId)!;
+  const tierNumber = TIER_IDS.indexOf(budget.tierId) + 1;
+  return {
+    tierNumber, tierBudgetK: budget.tierBudgetK, cushionK: budget.cushionK, cashTopUpK: budget.cashTopUpK, cashChargedK: budget.cashChargedK,
+    budgetK: budget.annualWageBudgetK, committedK: budget.committedWagesK, deadCapK: budget.deadCapWagesK, spaceK: budget.availableWageSpaceK, basis: budget.basis,
+    balanceK: economy.cash.balances.find((b) => b.teamId === clubId)?.balanceK ?? 0,
+    topUpLimitK: cashTopUpLimitK(tierNumber, economy.model), topUpLimitPercent: economy.model.cashTopUpLimitPercent,
+    topUpSetting: settingLabel(economy.cash.userTopUpSetting), titleBonusK: economy.model.titleBonusK, assistingFeeK: economy.model.assistingFeeK,
+    cashLines: economy.cash.ledger.filter((e) => e.teamId === clubId).map((e) => ({
+      seasonNumber: e.seasonNumber, date: e.date, label: CASH_LABEL[e.type] ?? e.type, creditK: e.creditK, debitK: e.debitK, balanceAfterK: e.balanceAfterK,
+    })),
+  };
+}
+
+export function contractsView(ctx: ViewContext, clubId: string): ContractView[] {
+  const h = contextHelpers(ctx);
+  return ctx.opening.economy.contracts.filter((c) => c.teamId === clubId)
+    .map((c) => ({ playerId: c.playerId, name: h.playerName(c.playerId), wageK: c.annualWageK, expiresAfterSeason: c.expiresAfterSeasonNumber }))
+    .sort((a, b) => b.wageK - a.wageK || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+export function clubBudgetsView(ctx: ViewContext, clubId: string): ClubBudgetRowView[] {
+  const h = contextHelpers(ctx);
+  const economy = ctx.opening.economy;
+  const balance = new Map(economy.cash.balances.map((b) => [b.teamId, b.balanceK]));
+  return economy.clubBudgets.map((b) => ({
+    teamId: b.teamId, name: h.teamName(b.teamId), tierNumber: TIER_IDS.indexOf(b.tierId) + 1, budgetK: b.annualWageBudgetK, basis: BASIS_LABEL[b.basis],
+    committedK: b.committedWagesK, balanceK: balance.get(b.teamId) ?? 0, isUser: b.teamId === clubId,
+  })).sort((a, b) => a.tierNumber - b.tierNumber || b.budgetK - a.budgetK || (a.name < b.name ? -1 : 1));
+}
+
+export function lastChampionsView(ctx: ViewContext): LastChampionsView {
+  const last = ctx.opening.careerProjection.rollOfHonour.at(-1);
+  if (!last) return null;
+  const h = contextHelpers(ctx);
+  return { seasonNumber: last.seasonNumber, champions: last.tierChampionTeamIds.map(h.teamName) as [string, string, string] };
+}
+
+/**
+ * A player's profile: club statistics (this season, and every finished season from the career projection) kept apart
+ * from international statistics (this season, and each finished season read from its record when the page asks).
+ */
+export function playerProfileView(ctx: ViewContext, playerId: string, finishedInternationals: readonly (readonly SeasonPlayerStats[])[], nextDate: string | null): PlayerProfileView {
+  const h = contextHelpers(ctx);
+  const p = h.players.get(playerId);
+  if (!p) throw new Error("This player is not with a club in this career.");
+  const clubThis = tierSeasonPlayers((ctx.progress?.tierCompletions ?? []).flat()).find((s) => s.playerId === playerId);
+  const career = ctx.opening.careerProjection.players.find((s) => s.playerId === playerId);
+  const clubCareerFinished: Stats = career
+    ? { matches: career.matches, runs: career.runs, dismissals: career.dismissals, ballsFaced: career.ballsFaced, wickets: career.bowlingWickets, legalBalls: career.bowlingLegalBalls, runsConceded: career.bowlingRunsConceded }
+    : emptyStats();
+  const intlThis = tierSeasonPlayers(ctx.progress?.internationalCompletions ?? []).find((s) => s.playerId === playerId);
+  const intlFinished = finishedInternationals.reduce((total, season) => addSeason(total, season.find((s) => s.playerId === playerId)), emptyStats());
+  const intlCareer = addSeason(intlFinished, intlThis);
+  const nation = h.nationOf(playerId);
+  const club = h.clubOf.get(playerId) ?? "";
+  return {
+    playerId, name: p.name, role: ROLE_LABEL[p.role] ?? p.role, batting: p.batHand === "L" ? "Left-hand batter" : "Right-hand batter",
+    bowling: p.bowlingStyle ? bowlingText(p.bowlingStyle, p.bowlHand) : "Does not bowl",
+    age: ageOn(p.birthDate, h.season.careerState.startDate), club: h.teamName(club), nation: nation ? h.nationName(nation) : "none", caps: intlCareer.matches,
+    duty: h.dutyOn(playerId, ctx.progress?.lastPlayedDate ?? null, nextDate),
+    club_lines: [statLine("This season", addSeason(emptyStats(), clubThis)), statLine("Career", addSeason(clubCareerFinished, clubThis))],
+    international_lines: [statLine("This season", addSeason(emptyStats(), intlThis)), statLine("Career", intlCareer)],
+  };
+}
+
+/** International statistics of one finished season, from its record's completions. */
+export function finishedSeasonInternationals(record: CompletedTieredSeasonRecord): SeasonPlayerStats[] {
+  return tierSeasonPlayers(record.internationalCompletions);
+}
+
+/** One finished season for the history screen: the user's tier, final place and movement, and each tier's champion. */
+export function historyRow(ctx: ViewContext, record: CompletedTieredSeasonRecord, userId: string | null): HistoryRowView {
+  const h = contextHelpers(ctx);
+  const tierIndex = userId === null ? -1 : record.tiers.findIndex((t) => t.table.some((r) => r.teamId === userId));
+  const tier = tierIndex >= 0 ? record.tiers[tierIndex]! : null;
+  const position = tier ? tier.table.find((r) => r.teamId === userId)!.rank : null;
+  const movement = !tier || userId === null ? "none"
+    : tier.promotedTeamIds.includes(userId) ? `Promoted to tier ${tierIndex}`
+    : tier.relegatedTeamIds.includes(userId) ? `Relegated to tier ${tierIndex + 2}`
+    : `Stayed in tier ${tierIndex + 1}`;
+  return {
+    seasonNumber: record.seasonNumber, calendarYear: record.calendarYear, tierNumber: tier ? tierIndex + 1 : null, position, movement,
+    champions: record.tiers.map((t) => h.teamName(t.championTeamId)) as [string, string, string], userWonTier: tier !== null && tier.championTeamId === userId,
+  };
+}

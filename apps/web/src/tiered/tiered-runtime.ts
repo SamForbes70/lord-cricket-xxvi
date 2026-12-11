@@ -11,7 +11,7 @@
  * the report): a user-played tier match would need a new completion source and so a new season record and export.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
-import type { NationPack, PersistentWorldStateV8Lifecycle3, T20TierMatchCompletion, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import type { CompletedTieredSeasonRecord, NationPack, PersistentWorldStateV8Lifecycle3, T20TierMatchCompletion, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
@@ -20,6 +20,12 @@ import {
   appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, playTieredWorldToNextMatchDayAsync, tierTable,
   verifyTieredWorldBytes,
 } from "@lcxxvi/simulation/tiered";
+import type { SeasonPlayerStats } from "@lcxxvi/contracts";
+import {
+  clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
+  resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
+  type MoneyView, type PlayerProfileView, type ResultLineView, type TierTableView, type ViewContext,
+} from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
 /** Every three-tier career starts on this date, as the stage 3 runs do; each later season a year on. */
@@ -46,6 +52,15 @@ export type TieredView = {
   nextFixture: { date: string; roundNumber: number; opponent: string; home: boolean } | null;
   squad: { playerId: string; name: string; status: string }[];
   canExport: boolean;
+  /** Stage 4B: the display screens' data, all read from the save. */
+  tiers: TierTableView[];
+  results: ResultLineView[][];
+  internationals: InternationalsView;
+  players: ClubPlayerView[];
+  money: MoneyView;
+  contracts: ContractView[];
+  clubBudgets: ClubBudgetRowView[];
+  lastChampions: LastChampionsView;
 };
 
 export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
@@ -76,7 +91,8 @@ export function createTieredRuntime(input: {
   }
 
   function viewOf(saveId: string, saved: TieredCareerSaveState, summary: TieredWorldSaveSummary): TieredView {
-    const opening: PersistentWorldStateV8Lifecycle3 = tieredSaveOpening(saved);
+    const ctx = contextOf(saved);
+    const opening: PersistentWorldStateV8Lifecycle3 = ctx.opening;
     const season = opening.currentSeason;
     const clubId = opening.controlledTeamId!;
     const activeWorld = opening.lifecycle.activeWorld;
@@ -117,7 +133,38 @@ export function createTieredRuntime(input: {
       table, lastResults,
       nextFixture: next ? { date: next.matchDayDate, roundNumber: next.roundNumber, opponent: teamName(next.homeTeamId === clubId ? next.awayTeamId : next.homeTeamId), home: next.homeTeamId === clubId } : null,
       squad, canExport: !progress,
+      tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
+      players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
+      clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
     };
+  }
+
+  function contextOf(saved: TieredCareerSaveState): ViewContext {
+    return { opening: tieredSaveOpening(saved), progress: isTieredMatchDaySave(saved) ? saved.progress : null, nationPack, finished: isTieredSeasonFinished(saved) };
+  }
+
+  function nextClubDate(ctx: ViewContext): string | null {
+    const clubId = ctx.opening.controlledTeamId;
+    const last = ctx.progress?.lastPlayedDate ?? null;
+    const dates = ctx.opening.currentSeason.tiers.flatMap((t) => t.schedule.fixtures)
+      .filter((f) => (f.homeTeamId === clubId || f.awayTeamId === clubId) && (last === null || f.matchDayDate > last)).map((f) => f.matchDayDate).sort();
+    return dates[0] ?? null;
+  }
+
+  /**
+   * Finished seasons are read from their rows only when a screen asks (stage 3C keeps them out of the loaded state).
+   * Only what a screen shows from them is kept, not the records, so memory does not grow with the career.
+   */
+  const internationalCache = new Map<string, SeasonPlayerStats[]>();
+  const historyCache = new Map<string, HistoryRowView>();
+  const finishedRecord = (saveId: string, ref: { seasonId: string; recordSha256: string }): Promise<CompletedTieredSeasonRecord> =>
+    repo.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256);
+  async function openSave(): Promise<{ saveId: string; saved: TieredCareerSaveState }> {
+    const saveId = await activeSaveId();
+    if (saveId === null) throw new Error("No three-tier career is open.");
+    const loaded = await repo.load(saveId);
+    if (!loaded) throw new Error("The three-tier career could not be found.");
+    return { saveId, saved: loaded.state };
   }
 
   async function lease(saveId: string) {
@@ -192,6 +239,45 @@ export function createTieredRuntime(input: {
       });
       const loaded = (await repo.load(saveId))!;
       return viewOf(saveId, loaded.state, summary);
+    },
+
+    /** Stage 4B: a player's profile. Each finished season's internationals are read from its record, once a session. */
+    async player(playerId: string, onProgress: (done: number, total: number) => void): Promise<PlayerProfileView> {
+      const { saveId, saved } = await openSave();
+      const ctx = contextOf(saved);
+      const refs = ctx.opening.completedSeasons;
+      const finished: SeasonPlayerStats[][] = [];
+      for (const [i, ref] of refs.entries()) {
+        const key = `${saveId}:${ref.recordSha256}`;
+        let stats = internationalCache.get(key);
+        if (!stats) {
+          onProgress(i, refs.length);
+          stats = finishedSeasonInternationals(await finishedRecord(saveId, ref));
+          internationalCache.set(key, stats);
+          await input.turn();
+        }
+        finished.push(stats);
+      }
+      return playerProfileView(ctx, playerId, finished, nextClubDate(ctx));
+    },
+
+    /** Stage 4B: the finished seasons, each read from its record when the history screen opens. */
+    async history(onProgress: (done: number, total: number) => void): Promise<HistoryRowView[]> {
+      const { saveId, saved } = await openSave();
+      const ctx = contextOf(saved);
+      const rows: HistoryRowView[] = [];
+      for (const [i, ref] of ctx.opening.completedSeasons.entries()) {
+        const key = `${saveId}:${ref.recordSha256}`;
+        let row = historyCache.get(key);
+        if (!row) {
+          onProgress(i, ctx.opening.completedSeasons.length);
+          row = historyRow(ctx, await finishedRecord(saveId, ref), ctx.opening.controlledTeamId);
+          historyCache.set(key, row);
+          await input.turn();
+        }
+        rows.push(row);
+      }
+      return rows;
     },
 
     /** A stable fingerprint of the open save, for the browser tests' reload check. */
