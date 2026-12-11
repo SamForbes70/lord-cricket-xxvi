@@ -165,6 +165,16 @@ Each accepted choice, written out:
 36. **Match-day save size: measure in the 20-season run.** Stage 5 measures save size and time over 20 seasons. Then the owner decides on a per-day progress version.
 37. **Import peak memory: measure in the browser at 20 seasons.** Stage 5 measures import memory in the browser at 20 seasons against the 768 MiB budget. If it is over, memory is reduced then.
 
+## Eighth answer, 11 December
+
+Recorded by the reviewing AI session after stage 4B's report ([report](../pavilion/step5/STAGE4B_SCREENS.md), pull request #274). Stage 4B's screens made `assets/TieredCareerApp.js` 29,127 bytes raw and 7,307 bytes gzip, against budgets of 6,900 and 2,500. The reviewing AI session put one question to the owner, with options. The owner chose this option:
+
+| Question | Owner's choice |
+| --- | --- |
+| Three-tier screen chunk budget | "Raise to 32 KB / 8 KB (Recommended)" |
+
+38. **Raise the three-tier screen chunk budget.** The budget for `assets/TieredCareerApp.js` rises from 6,900 to 32,000 bytes raw and from 2,500 to 8,000 bytes gzip. No other budget and no baseline entry changes. The chunk loads only when a three-tier career is opened, so the first load and the eight-team screens are unchanged. Stage 4C may need a further small rise, which comes back to the owner.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
