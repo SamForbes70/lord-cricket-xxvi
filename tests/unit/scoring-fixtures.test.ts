@@ -208,7 +208,10 @@ it("accounts for all exported schema definitions", () => {
   // tiered match digest set.
   // Stage 4A adds 6: the match-day save (core and sealed), the season progress it holds and its parts (national squad,
   // protection hit, match keep record).
-  expect(tieredNames).toHaveLength(72);
+  // Stage 4C adds 13: the user-played tier completion V2, season state V2 (block, core, sealed), the finished-season record
+  // V2 (tier, core, sealed), world state V9 (core, sealed), season progress V2, the V9 match-day save (core, sealed) and
+  // the export V10 manifest.
+  expect(tieredNames).toHaveLength(85);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

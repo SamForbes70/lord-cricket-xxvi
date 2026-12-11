@@ -4,8 +4,8 @@
  * format. The page gets plain text and numbers and only lays them out.
  */
 import type {
-  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, PersistentWorldStateV8Lifecycle3, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredSeasonProgressRecord,
+  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
+  TieredOpeningState, TieredSeasonProgressRecord, TieredSeasonProgressV2Record,
 } from "@lcxxvi/contracts/tiered";
 import type { SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
@@ -133,8 +133,8 @@ export function statLine(label: string, s: Stats): StatLineView {
 }
 
 export type ViewContext = {
-  opening: PersistentWorldStateV8Lifecycle3;
-  progress: TieredSeasonProgressRecord | null;
+  opening: TieredOpeningState;
+  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | null;
   nationPack: NationPack;
   finished: boolean;
 };

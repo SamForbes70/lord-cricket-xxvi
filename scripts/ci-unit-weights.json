@@ -1,6 +1,6 @@
 {
   "version": "LC_CI_UNIT_WEIGHTS_V1",
-  "source": "pr-gate unit shard logs of run 46907773279 (b616b73, on e8b7404): seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; the two tests/unit/tiered-season-*.test.ts files were measured in a Linux container (step 5 stage 3 part A), one file at a time; tests/unit/tiered-economy.test.ts likewise (step 5 stage 3 part B), tests/unit/tiered-depth.test.ts (step 5 stage 3 part B2) tests/unit/tiered-persistence.test.ts (step 5 stage 3 part C) tests/unit/tiered-match-day.test.ts (step 5 stage 4A) and tests/unit/tiered-screens.test.ts (step 5 stage 4B)",
+  "source": "pr-gate unit shard logs of run 46907773279 (b616b73, on e8b7404): seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; the two tests/unit/tiered-season-*.test.ts files were measured in a Linux container (step 5 stage 3 part A), one file at a time; tests/unit/tiered-economy.test.ts likewise (step 5 stage 3 part B), tests/unit/tiered-depth.test.ts (step 5 stage 3 part B2) tests/unit/tiered-persistence.test.ts (step 5 stage 3 part C) tests/unit/tiered-match-day.test.ts (step 5 stage 4A) tests/unit/tiered-screens.test.ts (step 5 stage 4B) and tests/unit/tiered-user-match.test.ts (step 5 stage 4C)",
   "defaultSeconds": 2,
   "seconds": {
     "tests/unit/audio-cp09.test.ts": 4,
@@ -60,6 +60,7 @@
     "tests/unit/tiered-screens.test.ts": 152,
     "tests/unit/tiered-season-components.test.ts": 4,
     "tests/unit/tiered-season-run.test.ts": 126,
+    "tests/unit/tiered-user-match.test.ts": 540,
     "tests/unit/tournament-stage15.test.ts": 25,
     "tests/unit/unified-advance-red-ball.test.ts": 94,
     "tests/unit/unified-advance.test.ts": 55,

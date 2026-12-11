@@ -17,10 +17,12 @@ export type TieredWorkerRequest =
   | { id: number; type: "EXPORT" }
   | { id: number; type: "IMPORT"; bytes: Uint8Array }
   | { id: number; type: "PLAYER"; playerId: string }
-  | { id: number; type: "HISTORY" };
+  | { id: number; type: "HISTORY" }
+  | { id: number; type: "PREPARE"; playerIds: string[] }
+  | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session: unknown };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
-  player?: PlayerProfileView; history?: HistoryRowView[];
+  player?: PlayerProfileView; history?: HistoryRowView[]; launch?: Record<string, unknown>; applied?: boolean;
 };
 export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
 
@@ -58,7 +60,9 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
         post({ id: request.id, kind: "DONE", view: null, player: await rt.player(request.playerId, (done, total) => progress({ done, total })), error: null });
       } else if (request.type === "HISTORY") {
         post({ id: request.id, kind: "DONE", view: null, history: await rt.history((done, total) => progress({ done, total })), error: null });
-      } else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
+      } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, launch: await rt.prepareMatch(request.playerIds), error: null });
+      else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
+      else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
     } catch (error) {
       post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });
     }
