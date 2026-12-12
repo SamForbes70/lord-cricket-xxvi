@@ -1,0 +1,507 @@
+{
+ "summaryVersion": "LC_STEP5_STAGE5B_PROOF_SUMMARY_V1",
+ "codeRevision": "934a35aec6ca9cf19f150e4807d01b28fda13766",
+ "base": "323bfbdd0abc2ae0015341aa63f81fc9319ba595",
+ "proofRun": {
+  "summaryVersion": "LC_STEP5_STAGE5B_PROOF_SUMMARY_V1",
+  "run": [
+   {
+    "startedAt": "2026-12-12T03:33:26.775Z",
+    "machine": {
+     "platform": "linux",
+     "release": "6.18.44-fc-v1607",
+     "cpus": 4,
+     "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+     "totalMemoryGb": 17,
+     "node": "v22.23.5",
+     "gcExposed": true
+    },
+    "seed": "lcxxvi-step5-proof-v1",
+    "managed": "team-12",
+    "seasons": 20,
+    "userSeasons": [
+     3,
+     8,
+     14,
+     20
+    ],
+    "midDay": 10,
+    "openingStateSha256": "5073c515cfc3f9f64befc2093b9863eecc9195c3ebadd7c83e85066841cdac07"
+   },
+   {
+    "finishedAt": "2026-12-12T03:39:20.202Z",
+    "totalMs": 355169,
+    "stoppedBy": {
+     "season": 2,
+     "message": "INTERNATIONAL_SQUAD_SEARCH_LIMIT:nation-08:window-1: no legal eleven within 20000 elevens tried"
+    },
+    "failures": [
+     "season 2: run stopped: INTERNATIONAL_SQUAD_SEARCH_LIMIT:nation-08:window-1: no legal eleven within 20000 elevens tried"
+    ]
+   }
+  ],
+  "seasonsCompleted": 1,
+  "matchDays": 23,
+  "failures": [],
+  "stoppedBy": "INTERNATIONAL_SQUAD_SEARCH_LIMIT:nation-08:window-1: no legal eleven within 20000 elevens tried",
+  "seasons": [
+   {
+    "season": 1,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "78565400e7ddbdfde866884f6f528c45ef4658639e1910a5db6df1582b1626f7",
+    "recordSha256": "d0a3649e828ed44f4028bceb1a40bfa24cb6983825c6007905c836e67173f42e",
+    "nextOpeningStateSha256": "4e04313275336602104e3e3e26e7ea67468286537d0cfb4e4b7bb15165101ac5",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-03",
+     "team-15",
+     "team-21"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     2500,
+     2100,
+     1750
+    ],
+    "meanCommittedK": [
+     1623.9,
+     1530.1,
+     1389.3
+    ],
+    "meanXiIndex": [
+     63.9,
+     63.3,
+     61.5
+    ],
+    "cashAfterByTierK": [
+     7125,
+     6900,
+     2126
+    ],
+    "maxCashK": 3975,
+    "checkpointBytesMax": 4970848,
+    "saveMsMean": 738,
+    "saveMsMax": 931,
+    "openingStateBytes": 5711815,
+    "exportBytes": 3911706,
+    "exportMs": 1651,
+    "importMs": 5316,
+    "importPeakHeapMb": 203,
+    "storedBytes": 22093883,
+    "heapAfterOpeningLoadMb": 108,
+    "wallMs": 292042
+   }
+  ],
+  "titleConcentration": {
+   "tier-1": {
+    "winners": [
+     "team-03"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-03": 1
+    },
+    "mostTitles": [
+     "team-03",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-03",
+     "seasons": 1
+    }
+   },
+   "tier-2": {
+    "winners": [
+     "team-15"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-15": 1
+    },
+    "mostTitles": [
+     "team-15",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-15",
+     "seasons": 1
+    }
+   },
+   "tier-3": {
+    "winners": [
+     "team-21"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-21": 1
+    },
+    "mostTitles": [
+     "team-21",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-21",
+     "seasons": 1
+    }
+   }
+  },
+  "tier3WinnerWonTier2Next": [],
+  "tier2WinnerWonTier1Next": [],
+  "browserImport": null
+ },
+ "userSeasonRun": {
+  "summaryVersion": "LC_STEP5_STAGE5B_PROOF_SUMMARY_V1",
+  "run": [
+   {
+    "startedAt": "2026-12-12T03:58:31.515Z",
+    "machine": {
+     "platform": "linux",
+     "release": "6.18.44-fc-v1607",
+     "cpus": 4,
+     "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+     "totalMemoryGb": 17,
+     "node": "v22.23.5",
+     "gcExposed": true
+    },
+    "seed": "lcxxvi-step5-proof-v1",
+    "managed": "team-12",
+    "seasons": 1,
+    "userSeasons": [
+     1
+    ],
+    "midDay": 10,
+    "openingStateSha256": "5073c515cfc3f9f64befc2093b9863eecc9195c3ebadd7c83e85066841cdac07"
+   },
+   {
+    "finishedAt": "2026-12-12T04:05:22.909Z",
+    "totalMs": 412801,
+    "stoppedBy": null,
+    "failures": []
+   }
+  ],
+  "seasonsCompleted": 1,
+  "matchDays": 20,
+  "failures": [],
+  "stoppedBy": null,
+  "seasons": [
+   {
+    "season": 1,
+    "userSeason": true,
+    "recordUserMatches": 14,
+    "careerSeasonSha256": "0d48029195fd6c661b152fd5714f98e7aaef7e64b72567d2d778d2962cad0cce",
+    "recordSha256": "f39c866d714f214657bcea9314e6a1a4c4fb182fdb1185a75533b5f25790c3cc",
+    "nextOpeningStateSha256": "d7db4bcdb0d01514c96a07b068b25b4812f629e2d94d4b2d2356256fd6f6c38a",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": true,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-03",
+     "team-09",
+     "team-21"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     2500,
+     2100,
+     1750
+    ],
+    "meanCommittedK": [
+     1623.9,
+     1530.1,
+     1389.3
+    ],
+    "meanXiIndex": [
+     63.9,
+     63.3,
+     61.5
+    ],
+    "cashAfterByTierK": [
+     7125,
+     6900,
+     2126
+    ],
+    "maxCashK": 3975,
+    "checkpointBytesMax": 4970848,
+    "saveMsMean": 726,
+    "saveMsMax": 867,
+    "openingStateBytes": 5712316,
+    "exportBytes": 3903222,
+    "exportMs": 1794,
+    "importMs": 4904,
+    "importPeakHeapMb": 299,
+    "storedBytes": 22082959,
+    "heapAfterOpeningLoadMb": 128,
+    "wallMs": 411147
+   }
+  ],
+  "titleConcentration": {
+   "tier-1": {
+    "winners": [
+     "team-03"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-03": 1
+    },
+    "mostTitles": [
+     "team-03",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-03",
+     "seasons": 1
+    }
+   },
+   "tier-2": {
+    "winners": [
+     "team-09"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-09": 1
+    },
+    "mostTitles": [
+     "team-09",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-09",
+     "seasons": 1
+    }
+   },
+   "tier-3": {
+    "winners": [
+     "team-21"
+    ],
+    "distinct": 1,
+    "counts": {
+     "team-21": 1
+    },
+    "mostTitles": [
+     "team-21",
+     1
+    ],
+    "longestStreak": {
+     "team": "team-21",
+     "seasons": 1
+    }
+   }
+  },
+  "tier3WinnerWonTier2Next": [],
+  "tier2WinnerWonTier1Next": [],
+  "browserImport": {
+   "exportBytes": 3903222,
+   "browserVersion": "141.0.7390.37",
+   "importMs": 5884,
+   "beforePssMiB": 357,
+   "peakPssMiB": 566,
+   "peakRssMiB": 803,
+   "afterPssMiB": 498,
+   "peakPageJsHeapMiB": 18,
+   "budgetMiB": 768,
+   "verdict": "PASS",
+   "error": null
+  }
+ },
+ "stage3bDriverSeeds": {
+  "lcxxvi-step5-proof-v1": {
+   "command": "node --import tsx scripts/step5/tiered-career-run.ts --seasons 2 --seed lcxxvi-step5-proof-v1 --managed team-12",
+   "seasonsCompleted": 1,
+   "invariantsPassed": false,
+   "stoppedBy": "INTERNATIONAL_SQUAD_SEARCH_LIMIT:nation-08:window-1: no legal eleven within 20000 elevens tried",
+   "careerSeasonSha256": [
+    "516b0e9190d763a74069fcd25f730a67f6b38f47178c6bc855dc38d8abd8cdc1"
+   ]
+  },
+  "lcxxvi-step5-proof-v2": {
+   "command": "node --import tsx scripts/step5/tiered-career-run.ts --seasons 3 --seed lcxxvi-step5-proof-v2 --managed team-12",
+   "seasonsCompleted": 3,
+   "invariantsPassed": true,
+   "stoppedBy": null,
+   "careerSeasonSha256": [
+    "370e0ca740521c4ad9d6900640bc63c101dd71a1f517fab6bb376c45ccbd25ed",
+    "ddfb45fb9a4339f23d5da14b48cb1f4a1900a2d7575a0c6d6f205b23eb88d9ba",
+    "890242d6de76962285996aae874d62e3195715235aa144f3a0003dd3e98c5dba"
+   ]
+  },
+  "lcxxvi-step5-proof-v3": {
+   "command": "node --import tsx scripts/step5/tiered-career-run.ts --seasons 3 --seed lcxxvi-step5-proof-v3 --managed team-12",
+   "seasonsCompleted": 3,
+   "invariantsPassed": true,
+   "stoppedBy": null,
+   "careerSeasonSha256": [
+    "2ebe0408de611dcab519dab9b539019bf13119bb5f8e4c98b861b1b8e85c7e49",
+    "c9fd8464881d3ed3e3011778d3ee3da454a02a571a7895880b6f4fa8d8b3d06c",
+    "e5643ddce073327c34c6f688efa72993034a21315e8dc723f1ab4f39e4027aa3"
+   ]
+  },
+  "lcxxvi-step5-proof-v4": {
+   "command": "node --import tsx scripts/step5/tiered-career-run.ts --seasons 3 --seed lcxxvi-step5-proof-v4 --managed team-12",
+   "seasonsCompleted": 3,
+   "invariantsPassed": true,
+   "stoppedBy": null,
+   "careerSeasonSha256": [
+    "2133e723174f41588569072805930f72d180ddb3e5fc620aa9e1353b83e802f2",
+    "585a86f0df1eb31ede1e5cbbb9b6183b56667733b6ed7a29e96d01b7bc898d2b",
+    "92ff60f931a783d40f33b365203bdbd0dd33303a8bfc70a8049ef6e1f046559c"
+   ]
+  },
+  "lcxxvi-step5-proof-v5": {
+   "command": "node --import tsx scripts/step5/tiered-career-run.ts --seasons 3 --seed lcxxvi-step5-proof-v5 --managed team-12",
+   "seasonsCompleted": 3,
+   "invariantsPassed": true,
+   "stoppedBy": null,
+   "careerSeasonSha256": [
+    "6116352daf1fba4ab2d85bae6c58cac14365a781bd37defb27785b8f83fb926c",
+    "0d9179495db6cd2692da887f87674ddb39e84538fcb2b6333ed296abfc28beba",
+    "d4e6986e98fcca22e2ead93072bcf734a617cfcab73296b4da252ce2b966229b"
+   ]
+  }
+ },
+ "nation08Season2Window1Pool": {
+  "pool": 57,
+  "keepers": 5,
+  "bowlingCapable": 23,
+  "clubs": 15,
+  "releasableUpperBound": 36,
+  "releasableKeepersUpperBound": 5,
+  "releasableBowlersUpperBound": 15,
+  "byClub": {
+   "team-02": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 9
+   },
+   "team-03": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 2,
+    "clubBowlers": 7
+   },
+   "team-05": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 7
+   },
+   "team-06": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 0,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 7
+   },
+   "team-08": {
+    "n": 13,
+    "keepers": 2,
+    "bowlers": 4,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 8
+   },
+   "team-09": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 0,
+    "clubSquad": 20,
+    "clubKeepers": 5,
+    "clubBowlers": 10
+   },
+   "team-10": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 2,
+    "clubBowlers": 8
+   },
+   "team-12": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 2,
+    "clubBowlers": 7
+   },
+   "team-13": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 4,
+    "clubBowlers": 7
+   },
+   "team-15": {
+    "n": 14,
+    "keepers": 2,
+    "bowlers": 4,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 7
+   },
+   "team-18": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 0,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 8
+   },
+   "team-19": {
+    "n": 2,
+    "keepers": 0,
+    "bowlers": 2,
+    "clubSquad": 20,
+    "clubKeepers": 4,
+    "clubBowlers": 10
+   },
+   "team-21": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 0,
+    "clubSquad": 20,
+    "clubKeepers": 3,
+    "clubBowlers": 9
+   },
+   "team-23": {
+    "n": 12,
+    "keepers": 1,
+    "bowlers": 6,
+    "clubSquad": 20,
+    "clubKeepers": 2,
+    "clubBowlers": 9
+   },
+   "team-24": {
+    "n": 1,
+    "keepers": 0,
+    "bowlers": 1,
+    "clubSquad": 20,
+    "clubKeepers": 2,
+    "clubBowlers": 12
+   }
+  }
+ }
+}
