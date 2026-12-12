@@ -23,10 +23,11 @@ import {
   tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes,
 } from "@lcxxvi/simulation/tiered";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
+import { replayCompletedLifecycleMatchEventArchive } from "@lcxxvi/simulation";
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
-  type MoneyView, type PlayerProfileView, type ResultLineView, type TierTableView, type ViewContext,
+  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type TierTableView, type ViewContext, replayView,
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
@@ -44,6 +45,22 @@ export const TIERED_MATCH_SETTINGS: [string, string, string[], string[]][] = [
   ["lcxxvi-highlight-motion", "Highlight motion", ["AUTO", "REDUCED"], ["System default", "Reduced motion"]],
   ["lcxxvi-tactical-briefings", "Tactical briefings and assistant", ["shown", "hidden"], ["Shown", "Hidden"]],
 ];
+
+/**
+ * Stage 5A: the screens' fixed prose, sent with the view (as stage 4C sends the match settings) so the page chunk stays
+ * within its budget. The page reads each by its index.
+ */
+export const TIERED_WORDS = [
+  "Two clubs go up and two go down at each boundary, with no play-off. The tier 1 winner is the champion. Your tier is first.", // 0 tables
+  "Every match keeps its scorecard. Full ball-by-ball records are kept for your tier and for internationals with your players. A kept match of your tier can be opened in the replay viewer.", // 1 results
+  "The computer plays every international. There are two windows a season. In each window the eight nations play four series of three T20 matches. A called-up player misses two club rounds.", // 2 internationals
+  "Each nation names 13 players: an eleven, a spare keeper and a spare bowler. A nation that cannot name 13 without leaving a club short names a short squad.", // 3 squads
+  "Relegated last season: the budget is the tier figure plus half the gap to the tier above, for one season.", // 4 cushion
+  "Budget held at wages owed until contracts end.", // 5 held
+  "No cash entries yet. Payments are made at the end of a season.", // 6 noCash
+  "No finished seasons yet. A season finishes after its last match day and the rollover.", // 7 noHistory
+  "Contracts are honoured in full, so the club cannot add wages until some end.", // 8 held, on Contracts
+] as const;
 
 export type TieredClubChoice = { teamId: string; name: string; tierNumber: number; colours: readonly string[]; nation: string };
 
@@ -74,6 +91,8 @@ export type TieredView = {
   matchSettings: typeof TIERED_MATCH_SETTINGS;
   /** Stage 4C: the home screen's note on who plays the club's matches, and the selection room's note. */
   notes: [string, string];
+  /** Stage 5A: the screens' fixed prose, `TIERED_WORDS`. */
+  words: typeof TIERED_WORDS;
   /** Stage 4B: the display screens' data, all read from the save. */
   tiers: TierTableView[];
   results: ResultLineView[][];
@@ -161,7 +180,7 @@ export function createTieredRuntime(input: {
         userMatches ? "Playing to the next match day leaves your club's match to the computer, with the XI it picks." : "This career was saved before you could play your own matches, so they are played automatically.",
         userMatch ? "Pick 11 for the next match: a wicketkeeper and at least five others who can bowl." : "Availability for the next fixture.",
       ],
-      tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
+      words: TIERED_WORDS, tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
       players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
     };
@@ -209,6 +228,27 @@ export function createTieredRuntime(input: {
     const loaded = await repo.load(saveId);
     if (!loaded) throw new Error("The three-tier career could not be found.");
     return { saveId, saved: loaded.state };
+  }
+
+  /**
+   * Stage 5A: a kept tier match of the current season, replayed from its archive row with the eight-team career's
+   * checked replay. Read only: no lease is taken and nothing is written. The verified session goes to the page, whose
+   * delivery inspector works on it as the eight-team viewer's does.
+   */
+  async function replay(fixtureId: string): Promise<ReplayView> {
+    const { saveId, saved } = await openSave();
+    const ctx = contextOf(saved);
+    const completion = ctx.progress?.tierCompletions.flat().find((c) => c.fixtureId === fixtureId);
+    if (!completion || !ctx.progress!.keepRecords.some((r) => r.fixtureId === fixtureId && r.keepsArchive)) {
+      throw new Error("The ball-by-ball record of this match was not kept in this save.");
+    }
+    const archive = await repo.loadMatchEventArchive(saveId, fixtureId, completion, ctx.opening.currentSeason.modelHash);
+    const pack = archive && "rosterPackSha256" in archive ? await repo.loadRosterPack(saveId, archive.rosterPackSha256) : null;
+    if (!archive || !pack) throw new Error("The ball-by-ball record of this match could not be read from the save.");
+    const summary = replayCompletedLifecycleMatchEventArchive(archive, pack, completion as unknown as Parameters<typeof replayCompletedLifecycleMatchEventArchive>[2]);
+    const names: Record<string, string> = {};
+    for (const p of [...pack.world.players, ...pack.world.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
+    return replayView(completion, summary, names);
   }
 
   async function lease(saveId: string) {
@@ -372,6 +412,8 @@ export function createTieredRuntime(input: {
       }
       return rows;
     },
+
+    replay,
 
     /** A stable fingerprint of the open save, for the browser tests' reload check. */
     async fingerprint(): Promise<string | null> {

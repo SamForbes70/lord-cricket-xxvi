@@ -10,6 +10,7 @@ import type {
 import type { SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import { ledgerNationality, nationsTable, tierSeasonPlayers, tierTable } from "@lcxxvi/simulation/tiered";
+import type { T20Session } from "@lcxxvi/simulation";
 
 export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
 export type TableRowView = {
@@ -22,6 +23,8 @@ export type InternationalMatchView = { fixtureId: string; matchNumber: number; d
 export type InternationalSeriesView = { seriesIndex: number; host: string; away: string; score: string | null; matches: InternationalMatchView[] };
 export type InternationalWindowView = {
   windowIndex: number; namingDate: string; awayFrom: string; awayTo: string; roundsMissed: string; returnRound: number; named: boolean; series: InternationalSeriesView[];
+  /** Stage 5A: the window's line for the page, built here so the page chunk stays within its budget. */
+  note: string;
 };
 export type SquadPlayerView = { playerId: string; name: string; club: string; isUserClub: boolean; cover: "Keeper cover" | "Bowling cover" | null };
 export type NationalSquadView = { nation: string; windowIndex: number; players: SquadPlayerView[]; short: boolean };
@@ -194,6 +197,7 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
   const windows = calendar.windows.map((w): InternationalWindowView => ({
     windowIndex: w.windowIndex, namingDate: w.namingDate, awayFrom: w.unavailableFromDate, awayTo: w.unavailableToDate,
     roundsMissed: `${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]}`, returnRound: w.returnRound, named: named.has(w.windowIndex),
+    note: `Squads ${named.has(w.windowIndex) ? "were named" : "are named"} on ${w.namingDate}. Players called up miss club rounds ${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]} (${w.unavailableFromDate} to ${w.unavailableToDate}) and are back for round ${w.returnRound}.`,
     series: w.series.map((s) => {
       let hostWins = 0, awayWins = 0, played = 0;
       const matches = s.fixtureIds.map((id) => {
@@ -331,5 +335,37 @@ export function historyRow(ctx: ViewContext, record: CompletedTieredSeasonRecord
   return {
     seasonNumber: record.seasonNumber, calendarYear: record.calendarYear, tierNumber: tier ? tierIndex + 1 : null, position, movement,
     champions: record.tiers.map((t) => h.teamName(t.championTeamId)) as [string, string, string], userWonTier: tier !== null && tier.championTeamId === userId,
+  };
+}
+
+/**
+ * Plan step 5, stage 5A (docs/pavilion/step5/STAGE5A_REPLAY_VIEWER.md): a kept tier match, replayed from its saved
+ * archive by the eight-team career's checked replay (`replayCompletedLifecycleMatchEventArchive`), as plain text for the
+ * page. Each ball is [event sequence, ball, striker, bowler, runs, wicket]. Read only: nothing is written.
+ */
+export type ReplayBall = [number, string, string, string, number, string];
+export type ReplayView = { title: string; lines: string[]; innings: { caption: string; balls: ReplayBall[] }[]; names: Record<string, string>; session: T20Session };
+
+export function replayView(
+  completion: T20TierMatchCompletion,
+  replay: { session: T20Session; scorecard: T20Scorecard; eventCount: number; finalEventHash: string; deliveries: readonly { sequence: number; inningsIndex: number; over: number; ballInOver: number; bowlerId: string; strikerId: string; totalRuns: number; wicketKind: string | null }[] },
+  names: Record<string, string>,
+): ReplayView {
+  const name = (id: string) => names[id] ?? id;
+  return {
+    title: `Match replay: round ${completion.roundNumber}, ${name(completion.homeTeamId)} v ${name(completion.awayTeamId)}`,
+    lines: [
+      `${completion.matchDayDate}. ${resultText(replay.scorecard, completion.homeTeamId, completion.awayTeamId, name)}.`,
+      completion.source === "USER_MATCH" ? "You played this match." : "The computer played this match.",
+      `Replayed from this save: ${replay.eventCount} events, ${replay.deliveries.length} deliveries, final event hash ${replay.finalEventHash.slice(0, 16)}. Viewing it changes nothing in the career.`,
+    ],
+    innings: replay.scorecard.innings.map((inn, i) => ({
+      caption: `Innings ${i + 1}: ${name(inn.battingTeamId)} ${inn.runs}/${inn.wickets} (${inn.overs} overs)`,
+      balls: replay.deliveries.filter((d) => d.inningsIndex === i).map((d): ReplayBall => [
+        d.sequence, `${d.over}.${d.ballInOver}`, name(d.strikerId), name(d.bowlerId), d.totalRuns, d.wicketKind === null ? "" : d.wicketKind.toLowerCase().replaceAll("_", " "),
+      ]),
+    })),
+    names,
+    session: replay.session,
   };
 }
