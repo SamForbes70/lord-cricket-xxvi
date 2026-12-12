@@ -1,0 +1,1545 @@
+{
+ "summaryVersion": "LC_STEP5_STAGE5D_PROOF_SUMMARY_V1",
+ "codeRevision": "61a459eb48d50933dfc6cffb04ade97ad2bc4f2e",
+ "base": "61a459eb48d50933dfc6cffb04ade97ad2bc4f2e",
+ "command": "NODE_OPTIONS=--max-old-space-size=6144 node --expose-gc --import tsx scripts/step5/tiered-proof-soak.ts --work-dir <dir> --seasons 20 --seed lcxxvi-step5-proof-v1 --managed team-12 --user-seasons 3,8,14,20 --mid-day 10 --keep-export-season 20",
+ "exitCode": 0,
+ "wallSeconds": 13365,
+ "soakPeakRssKiB": 2341100,
+ "soakPeakRssMethod": "VmHWM of the soak process from /proc/<pid>/status, read every 15 s",
+ "verdicts": {
+  "overall": "FAIL",
+  "soakInvariants20Seasons": "PASS",
+  "item27TitleConcentrationAndCash": "MEASURED",
+  "item32HistoryInsideSave": "MEASURED",
+  "item36MatchDaySaveSizeAndTime": "MEASURED",
+  "item37BrowserImportPeakMemory": "FAIL",
+  "item42UserSeasonResume": "PASS"
+ },
+ "proofRun": {
+  "summaryVersion": "LC_STEP5_STAGE5D_PROOF_SUMMARY_V1",
+  "run": [
+   {
+    "startedAt": "2026-12-12T10:02:01.539Z",
+    "machine": {
+     "platform": "linux",
+     "release": "6.18.44-fc-v1607",
+     "cpus": 4,
+     "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+     "totalMemoryGb": 17,
+     "node": "v22.23.5",
+     "gcExposed": true
+    },
+    "seed": "lcxxvi-step5-proof-v1",
+    "managed": "team-12",
+    "seasons": 20,
+    "userSeasons": [
+     3,
+     8,
+     14,
+     20
+    ],
+    "midDay": 10,
+    "openingStateSha256": "5073c515cfc3f9f64befc2093b9863eecc9195c3ebadd7c83e85066841cdac07"
+   },
+   {
+    "finishedAt": "2026-12-12T13:44:44.822Z",
+    "totalMs": 13364973,
+    "stoppedBy": null,
+    "failures": []
+   }
+  ],
+  "seasonsCompleted": 20,
+  "matchDays": 400,
+  "failures": [],
+  "stoppedBy": null,
+  "seasons": [
+   {
+    "season": 1,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "78565400e7ddbdfde866884f6f528c45ef4658639e1910a5db6df1582b1626f7",
+    "recordSha256": "d0a3649e828ed44f4028bceb1a40bfa24cb6983825c6007905c836e67173f42e",
+    "nextOpeningStateSha256": "4e04313275336602104e3e3e26e7ea67468286537d0cfb4e4b7bb15165101ac5",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-03",
+     "team-15",
+     "team-21"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     2500,
+     2100,
+     1750
+    ],
+    "meanCommittedK": [
+     1623.9,
+     1530.1,
+     1389.3
+    ],
+    "meanXiIndex": [
+     63.9,
+     63.3,
+     61.5
+    ],
+    "cashAfterByTierK": [
+     7125,
+     6900,
+     2126
+    ],
+    "maxCashK": 3975,
+    "checkpointBytesMax": 4970848,
+    "saveMsMean": 804,
+    "saveMsMax": 946,
+    "openingStateBytes": 5711815,
+    "exportBytes": 3911706,
+    "exportMs": 1756,
+    "importMs": 5239,
+    "importPeakHeapMb": 249,
+    "storedBytes": 22093883,
+    "heapAfterOpeningLoadMb": 108,
+    "wallMs": 318989,
+    "recordCanonicalSha256": "3229dc6857cefcab0f02b5a5eb9ca5225ad8628b30d66506706525c54bb1bc70",
+    "digestSetSha256": "4105841923a12af5140ed09b540f6e2634df0b804784d133fc72b998b94452b8",
+    "totalCashAfterK": 16151,
+    "nationalSquadSizes": [
+     12,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 45,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 2,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "b598740e0e5eeab6e52edebc98f0ca628d76810dad2f75bbffbbf65f85d20b78",
+    "recordSha256": "b3c9831afa191133b14275093eb0de096037a320f20d7579dada92951129ae7f",
+    "nextOpeningStateSha256": "748c2bcb84595e1549dde103671daf2224241fba20e603122bf781351fd631eb",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-01",
+     "team-23",
+     "team-19"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     2734.4,
+     2412.5,
+     1903
+    ],
+    "meanCommittedK": [
+     1498.5,
+     1456.3,
+     1491.3
+    ],
+    "meanXiIndex": [
+     63.6,
+     62.5,
+     63.2
+    ],
+    "cashAfterByTierK": [
+     17325,
+     7350,
+     4353
+    ],
+    "maxCashK": 4850,
+    "checkpointBytesMax": 7043903,
+    "saveMsMean": 1099,
+    "saveMsMax": 1247,
+    "openingStateBytes": 6259927,
+    "exportBytes": 7348528,
+    "exportMs": 2738,
+    "importMs": 9886,
+    "importPeakHeapMb": 275,
+    "storedBytes": 33561291,
+    "heapAfterOpeningLoadMb": 118,
+    "wallMs": 367274,
+    "recordCanonicalSha256": "102150beaf9e1390f2143e42bb02dac42303404bb0b02cc44de3cb40518e5079",
+    "digestSetSha256": "bb55da21f6b98e9c062376281e3c463a15793b157ee5c69354794b3aec8e8d8e",
+    "totalCashAfterK": 29028,
+    "nationalSquadSizes": [
+     11,
+     13
+    ],
+    "fullerSearches": 16,
+    "protectionHits": 80,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 3,
+    "userSeason": true,
+    "recordUserMatches": 14,
+    "careerSeasonSha256": "70ed1d31db5d6a0744db730950def4ac715f530a0d8bd338cac07a8388f03323",
+    "recordSha256": "60bda51e4b7c9b1ed8d8d25d74a33f0ef956ada6ed18620956e9a9d5566c78cb",
+    "nextOpeningStateSha256": "6f5719340db217cfbc5d87275f9014dd3ad9781343be97cf0cc0fb2bf23785fe",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": true,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-01",
+     "team-19",
+     "team-17"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     2968.8,
+     2478.1,
+     2012.3
+    ],
+    "meanCommittedK": [
+     1473.9,
+     1521.3,
+     1487.6
+    ],
+    "meanXiIndex": [
+     64.1,
+     64.5,
+     63.3
+    ],
+    "cashAfterByTierK": [
+     26650,
+     8050,
+     4731
+    ],
+    "maxCashK": 7850,
+    "checkpointBytesMax": 7626376,
+    "saveMsMean": 1161,
+    "saveMsMax": 1382,
+    "openingStateBytes": 6798201,
+    "exportBytes": 10518775,
+    "exportMs": 3838,
+    "importMs": 14537,
+    "importPeakHeapMb": 306,
+    "storedBytes": 41712368,
+    "heapAfterOpeningLoadMb": 149,
+    "wallMs": 538391,
+    "recordCanonicalSha256": "63be714ad98ebf7c107d678a9cc9aad69bf6552b93cddbaebc277c057c454642",
+    "digestSetSha256": "2ef3565da15e2a46cfcd47edfc28358b9f92882db8a0452513d59436d1f65e49",
+    "totalCashAfterK": 39431,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 23,
+    "midSeasonExportBytes": 8983136
+   },
+   {
+    "season": 4,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "00e42c07678ec6dc6849ef4e315308bdcbaeb39a438c05a6857d070b9d24cbc6",
+    "recordSha256": "77568e119fd688e0610d61a44e7d156a745047c16ab9b82e9fbfda79350e1f1e",
+    "nextOpeningStateSha256": "ca0b9d07da76151df1c06ce2071c0e14d9d4217e6b6f80bd35dd59e1b1f693e0",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-05",
+     "team-17",
+     "team-14"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3046.9,
+     2600,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1614.8,
+     1626.1,
+     1671.9
+    ],
+    "meanXiIndex": [
+     64.8,
+     64.7,
+     64.3
+    ],
+    "cashAfterByTierK": [
+     31325,
+     12352,
+     6305
+    ],
+    "maxCashK": 7850,
+    "checkpointBytesMax": 8180268,
+    "saveMsMean": 1282,
+    "saveMsMax": 1498,
+    "openingStateBytes": 7301311,
+    "exportBytes": 13953340,
+    "exportMs": 5018,
+    "importMs": 19202,
+    "importPeakHeapMb": 304,
+    "storedBytes": 50152883,
+    "heapAfterOpeningLoadMb": 152,
+    "wallMs": 412290,
+    "recordCanonicalSha256": "4a134e67fd2d530dc81223b9a7240b35444cd1db1696589d0cbec0579bfa47f4",
+    "digestSetSha256": "634987bad9a4ca78951e49c60889484081e850c2e5fc0752ed12976b1addcf91",
+    "totalCashAfterK": 49982,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 58,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 5,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "0562bec5f543bcb3811633e21ef4b0c86fb16dfecb3285375dbdb92eebbb66f2",
+    "recordSha256": "fc951e3f38f0453383d6643c6c31456433d89899636bb9f4bddffebe3e8f062e",
+    "nextOpeningStateSha256": "15d1dfa92d36e1a1f83763c11ceaaddf5b9b18e0a5e07956e62e44cc1765b3cb",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-01",
+     "team-02",
+     "team-20"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2534.4,
+     2090.5
+    ],
+    "meanCommittedK": [
+     1730.3,
+     1643.3,
+     1690.6
+    ],
+    "meanXiIndex": [
+     66.1,
+     65.4,
+     65.1
+    ],
+    "cashAfterByTierK": [
+     30950,
+     18452,
+     10094
+    ],
+    "maxCashK": 7225,
+    "checkpointBytesMax": 8692288,
+    "saveMsMean": 1485,
+    "saveMsMax": 1906,
+    "openingStateBytes": 7778927,
+    "exportBytes": 17640905,
+    "exportMs": 6728,
+    "importMs": 26521,
+    "importPeakHeapMb": 314,
+    "storedBytes": 58842539,
+    "heapAfterOpeningLoadMb": 155,
+    "wallMs": 452590,
+    "recordCanonicalSha256": "671023b21f5093e255f624bb49fc73c9e302b00b36ab807f969e9a7b640c5bde",
+    "digestSetSha256": "d89bf443e2f221bf08560f6ffa6158a8c9e285ef36c734483fa66af058a168fd",
+    "totalCashAfterK": 59496,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 58,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 6,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "f2018f8a7df2ded58dcb13a863601e61d4ed4e0cee4d06e42bcb2b27bbb1ce39",
+    "recordSha256": "9d8113c4ee51012133ac3f43a4c5f4f2da9bb9456c258084e9c5215dd236d5be",
+    "nextOpeningStateSha256": "ccf7a4f46d93ec89eb4fb4d4dc5327dd27facf4cc4cbcd6543ece50f34dea1c1",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-05",
+     "team-14",
+     "team-06"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2609.4,
+     2145.1
+    ],
+    "meanCommittedK": [
+     1725.1,
+     1701.1,
+     1670.1
+    ],
+    "meanXiIndex": [
+     67.1,
+     66.5,
+     65.7
+    ],
+    "cashAfterByTierK": [
+     39763,
+     19254,
+     9657
+    ],
+    "maxCashK": 8388,
+    "checkpointBytesMax": 9171127,
+    "saveMsMean": 1575,
+    "saveMsMax": 1840,
+    "openingStateBytes": 8317965,
+    "exportBytes": 21462778,
+    "exportMs": 7916,
+    "importMs": 31121,
+    "importPeakHeapMb": 348,
+    "storedBytes": 67707567,
+    "heapAfterOpeningLoadMb": 159,
+    "wallMs": 475231,
+    "recordCanonicalSha256": "d36cee1b652bca99bbf3dbdb644eb1ef43fcbe71229b0e1befcc577256c75a00",
+    "digestSetSha256": "6248f336eff53f4ae92f4ec660d69f8af194ee108267a179e673cb3bed5335c5",
+    "totalCashAfterK": 68674,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 32,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 7,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "51ec01dc9c0d2686445d22af9c927169a881095ce85bb023f0706209a6cfd4ea",
+    "recordSha256": "61b89d2d0ccca8c618106148a4e9fa44b73762aabe45ebd93c9e41399d40a9bb",
+    "nextOpeningStateSha256": "ae7aade0451a6f119ae9ce6c336e10ca013bac6230992fa53e35892fdbbc0090",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-02",
+     "team-03",
+     "team-07"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1805.3,
+     1805.4,
+     1761.9
+    ],
+    "meanXiIndex": [
+     67.9,
+     66.7,
+     66.2
+    ],
+    "cashAfterByTierK": [
+     43213,
+     22280,
+     12770
+    ],
+    "maxCashK": 7763,
+    "checkpointBytesMax": 9737804,
+    "saveMsMean": 1743,
+    "saveMsMax": 1910,
+    "openingStateBytes": 8822503,
+    "exportBytes": 25017563,
+    "exportMs": 9673,
+    "importMs": 38186,
+    "importPeakHeapMb": 389,
+    "storedBytes": 76379532,
+    "heapAfterOpeningLoadMb": 163,
+    "wallMs": 512383,
+    "recordCanonicalSha256": "3ecc3f1fdf8036762d2b543ffdfd4f76750e311b250b8b4ee54bf887a9872382",
+    "digestSetSha256": "29e49deb23ae5344bdbac895e2f3a9f412d95e3a818b3c8e4828ab5fa3b3d48d",
+    "totalCashAfterK": 78263,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 14,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 8,
+    "userSeason": true,
+    "recordUserMatches": 14,
+    "careerSeasonSha256": "0f27e8751feea16efac6a4b000ec136f9d7a189a4bc983f8b49b799dbb2f3d6a",
+    "recordSha256": "94e199422339b211e32186466d825372dc801954a23e07b115c2c4de5187eb15",
+    "nextOpeningStateSha256": "98ada1c8675683d643295020b5d66dcff5cd466ddb5354a20a98fc9e548edf97",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": true,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-03",
+     "team-20",
+     "team-18"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     3125,
+     2623.6,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1828,
+     1857.4,
+     1819.3
+    ],
+    "meanXiIndex": [
+     68.3,
+     67.3,
+     67.4
+    ],
+    "cashAfterByTierK": [
+     47128,
+     24428,
+     16658
+    ],
+    "maxCashK": 9700,
+    "checkpointBytesMax": 10247467,
+    "saveMsMean": 1771,
+    "saveMsMax": 2088,
+    "openingStateBytes": 9304618,
+    "exportBytes": 28224192,
+    "exportMs": 9489,
+    "importMs": 37540,
+    "importPeakHeapMb": 400,
+    "storedBytes": 84451036,
+    "heapAfterOpeningLoadMb": 176,
+    "wallMs": 754570,
+    "recordCanonicalSha256": "03b66320c996503bfc8abd3b48b7ef7ea82cf48cd6b557d99cc720740df0b574",
+    "digestSetSha256": "383f4cdc075be090b7e57fad146ac62c42bd254be46f33f1bb04c971ebe185b0",
+    "totalCashAfterK": 88214,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 26,
+    "midSeasonExportBytes": 26668213
+   },
+   {
+    "season": 9,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "b4451f8b6e59e4942dfc4b4bf8b62e1fb057025efccc3383d03be696c9e39728",
+    "recordSha256": "1b2316eb295d01e9e4b768cae9d961d7d05c5022945b2c3dbf5fa49087805334",
+    "nextOpeningStateSha256": "18a8be3ec48c643af2cbb96d68bd4a7291d23a9878b04ab127d91d3cdf89a231",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-02",
+     "team-24",
+     "team-06"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2609.4,
+     2090.5
+    ],
+    "meanCommittedK": [
+     1907.6,
+     1825.3,
+     1842.5
+    ],
+    "meanXiIndex": [
+     69.1,
+     67.3,
+     67.8
+    ],
+    "cashAfterByTierK": [
+     38865,
+     45157,
+     14580
+    ],
+    "maxCashK": 10675,
+    "checkpointBytesMax": 10748732,
+    "saveMsMean": 1833,
+    "saveMsMax": 2018,
+    "openingStateBytes": 9806212,
+    "exportBytes": 31360259,
+    "exportMs": 11227,
+    "importMs": 46122,
+    "importPeakHeapMb": 448,
+    "storedBytes": 92447398,
+    "heapAfterOpeningLoadMb": 179,
+    "wallMs": 550814,
+    "recordCanonicalSha256": "6f30cba5e137fb03ae298a5b8219ed1e2fa20e10b9456e24e87557a45e2c4500",
+    "digestSetSha256": "122355ab0ccda0dd17e83638a36cf5d10e00daf3a04e43d49a0b619dd2ad358c",
+    "totalCashAfterK": 98602,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 14,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 10,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "f81e501fa9672770b94c5c17696e6cde06e39d7dcdbffff59d414f4bfca04e2c",
+    "recordSha256": "77b0b660c9072f0934a51301006e932ff45089d1ea6f3976d109c84102f48c8a",
+    "nextOpeningStateSha256": "6fc19483f5c4c4320e7437f35fd8ba83d816f455dd68f68af1aedfc741409a09",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-14",
+     "team-20",
+     "team-08"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2609.4,
+     2035.9
+    ],
+    "meanCommittedK": [
+     1961.9,
+     1948.8,
+     1846.6
+    ],
+    "meanXiIndex": [
+     69.2,
+     68.3,
+     68.1
+    ],
+    "cashAfterByTierK": [
+     52317,
+     34290,
+     21698
+    ],
+    "maxCashK": 14550,
+    "checkpointBytesMax": 11250570,
+    "saveMsMean": 2059,
+    "saveMsMax": 2437,
+    "openingStateBytes": 10327195,
+    "exportBytes": 34893749,
+    "exportMs": 12194,
+    "importMs": 51761,
+    "importPeakHeapMb": 455,
+    "storedBytes": 100992631,
+    "heapAfterOpeningLoadMb": 183,
+    "wallMs": 586222,
+    "recordCanonicalSha256": "2e75fcfdcb307459a0db470c0d21839dc548b7b24b81b7296632d5490d891804",
+    "digestSetSha256": "d8805eac8f717898cbcc7d322a5c382113499998271a03177d2f64daa0e039a9",
+    "totalCashAfterK": 108305,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 34,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 11,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "fa8add5a2b35315b977354713de98ae8b8c1c777e068e1c6334ad8f8ae315135",
+    "recordSha256": "300d14b0ef92a592e3db6e222c9cd9b68366a005dede992fd2e5c5206c15954a",
+    "nextOpeningStateSha256": "64cc51b0ce88c2685fc1f0ab52f21f046a7da0154f975efeb458a631f9c61980",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-05",
+     "team-03",
+     "team-10"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2609.4,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1976.3,
+     1958.4,
+     1904.9
+    ],
+    "meanXiIndex": [
+     69.4,
+     68.7,
+     68.5
+    ],
+    "cashAfterByTierK": [
+     47215,
+     46317,
+     23514
+    ],
+    "maxCashK": 15525,
+    "checkpointBytesMax": 11779154,
+    "saveMsMean": 2150,
+    "saveMsMax": 2468,
+    "openingStateBytes": 10842782,
+    "exportBytes": 38492652,
+    "exportMs": 13973,
+    "importMs": 54827,
+    "importPeakHeapMb": 468,
+    "storedBytes": 109692854,
+    "heapAfterOpeningLoadMb": 186,
+    "wallMs": 625813,
+    "recordCanonicalSha256": "5706ddbe2361546a7e60698beb3e0f1ce4bf2bc604a52bf908b77e398f6ec7e2",
+    "digestSetSha256": "ea28861885b4ab5c93bf9e35c8c471fac27c674b3dcc79ac0dcd0f95cf6cd64d",
+    "totalCashAfterK": 117046,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 20,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 12,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "f36937d3096ef1641e8216a67cf11f3350d7970bbc50ab776899f14e7aebf50b",
+    "recordSha256": "1d63e73bf1f0c69ec15042fb3e61228f38b8ad66c55c78d71a3e1418c6ad279b",
+    "nextOpeningStateSha256": "b255a81b64eb9b066d3938e759170742b9e3ed0ab774f0f0b5755c3bfd01cd21",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-24",
+     "team-20",
+     "team-19"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2176.1
+    ],
+    "meanCommittedK": [
+     1945.3,
+     1960.3,
+     1968.6
+    ],
+    "meanXiIndex": [
+     69.6,
+     69.6,
+     68.3
+    ],
+    "cashAfterByTierK": [
+     63190,
+     43571,
+     19072
+    ],
+    "maxCashK": 19400,
+    "checkpointBytesMax": 12309788,
+    "saveMsMean": 2219,
+    "saveMsMax": 2788,
+    "openingStateBytes": 11346119,
+    "exportBytes": 41940842,
+    "exportMs": 17151,
+    "importMs": 66330,
+    "importPeakHeapMb": 458,
+    "storedBytes": 118193115,
+    "heapAfterOpeningLoadMb": 190,
+    "wallMs": 656679,
+    "recordCanonicalSha256": "80c062b338cd4865e2cf91b2d47e02eaf49c0c7ef101ece57815b8e2e6073f39",
+    "digestSetSha256": "4028a85578347da20d30df6b4377718e6a91785adbbac0241a5a5f4905783d6c",
+    "totalCashAfterK": 125833,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 14,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 13,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "c5c815af60f66a5b6e6129e6284b74f89aca07e2d118446e4c2058546d7cfbdc",
+    "recordSha256": "fea1ba3daebe0e88360b89bad3d1751eec772024d8b5c5c5975d2c0c70cf694c",
+    "nextOpeningStateSha256": "596edd1cdf07ba695f1f98f8fe17e8112d1140690c32e2edfb3a8c7ca20ba3be",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-01",
+     "team-15",
+     "team-23"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2170.4
+    ],
+    "meanCommittedK": [
+     1965.6,
+     2016.8,
+     1988.1
+    ],
+    "meanXiIndex": [
+     69.7,
+     69.8,
+     69
+    ],
+    "cashAfterByTierK": [
+     67004,
+     36193,
+     31814
+    ],
+    "maxCashK": 18775,
+    "checkpointBytesMax": 12825535,
+    "saveMsMean": 2507,
+    "saveMsMax": 3016,
+    "openingStateBytes": 11859588,
+    "exportBytes": 45060052,
+    "exportMs": 16935,
+    "importMs": 69938,
+    "importPeakHeapMb": 501,
+    "storedBytes": 126235238,
+    "heapAfterOpeningLoadMb": 194,
+    "wallMs": 696794,
+    "recordCanonicalSha256": "f520c39b63623ba2889db6ac47497ee73640deadad5b160a46001744961ada3c",
+    "digestSetSha256": "08e964085ffb7ab602c2919070b1397db194936a33c98944e0245602f216ffa5",
+    "totalCashAfterK": 135011,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 28,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 14,
+    "userSeason": true,
+    "recordUserMatches": 14,
+    "careerSeasonSha256": "25d87a50119e7336834a6a11d3db53589f4feea7c324a3b01eff79b09a90d5d9",
+    "recordSha256": "39a46caab03b54e659b848080a7cf1dd9566a074daf97de2430ef0206619651d",
+    "nextOpeningStateSha256": "b19cbc65180efee7d7e1b00c493f53c0a1266be18c4c3aaf645f785440973efa",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": true,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-03",
+     "team-08",
+     "team-18"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2121.5
+    ],
+    "meanCommittedK": [
+     2015.5,
+     2035.3,
+     1984.1
+    ],
+    "meanXiIndex": [
+     70.4,
+     70.1,
+     68.7
+    ],
+    "cashAfterByTierK": [
+     71504,
+     45512,
+     27233
+    ],
+    "maxCashK": 18150,
+    "checkpointBytesMax": 13358688,
+    "saveMsMean": 2565,
+    "saveMsMax": 3362,
+    "openingStateBytes": 12421576,
+    "exportBytes": 47926484,
+    "exportMs": 17893,
+    "importMs": 70925,
+    "importPeakHeapMb": 527,
+    "storedBytes": 133645315,
+    "heapAfterOpeningLoadMb": 208,
+    "wallMs": 1050053,
+    "recordCanonicalSha256": "cbceed90155adb46150604d451651f7979843b72e1d69d968500539aac99bea2",
+    "digestSetSha256": "e2aabdc75c7814c6295b1a6d2055b8b8ceab422669d571dde16c88f02cfd7c75",
+    "totalCashAfterK": 144249,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 24,
+    "midSeasonExportBytes": 46538113
+   },
+   {
+    "season": 15,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "5c53d543a4d4ce08820b3714ed697201e0e5dd58a226294c8572b14a26ea93eb",
+    "recordSha256": "29bcd09dac275c58707c035a9e50911c5eea08df7904f3251ceb0728b8924637",
+    "nextOpeningStateSha256": "37031559d98b7182c194275f13d0d998ffdc3c75a76a47fb589d10f66bac0254",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-15",
+     "team-23",
+     "team-17"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2114
+    ],
+    "meanCommittedK": [
+     1970,
+     1979.6,
+     1952
+    ],
+    "meanXiIndex": [
+     70.3,
+     70,
+     68.9
+    ],
+    "cashAfterByTierK": [
+     68267,
+     58123,
+     27474
+    ],
+    "maxCashK": 19125,
+    "checkpointBytesMax": 13929836,
+    "saveMsMean": 2611,
+    "saveMsMax": 2980,
+    "openingStateBytes": 12914227,
+    "exportBytes": 51194111,
+    "exportMs": 17544,
+    "importMs": 78914,
+    "importPeakHeapMb": 547,
+    "storedBytes": 142009165,
+    "heapAfterOpeningLoadMb": 211,
+    "wallMs": 749316,
+    "recordCanonicalSha256": "d77b989f13b16c74a953bbd92a2842a42f173a2e1756b4ad32faf9dcef5777a7",
+    "digestSetSha256": "f742a33fa1228f0d34b20ba905e77df64c2cfe70b345d756f63bedaf5524257a",
+    "totalCashAfterK": 153864,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 32,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 16,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "520a275795ed2b17180a39f4c06da5b93df56785fd82f3ed133463176bcd85d9",
+    "recordSha256": "1bc2f278d4264d642ca85e7d0d3a7ddb0651fc432b385146e082fdf95f6e7428",
+    "nextOpeningStateSha256": "92f671a34aeaf9ea729b5e2f59b0b663b992f2653f1c0261c2a292f3ddd70a4a",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-10",
+     "team-17",
+     "team-07"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2066.9
+    ],
+    "meanCommittedK": [
+     1996.8,
+     2007.3,
+     1883.4
+    ],
+    "meanXiIndex": [
+     70.5,
+     70.4,
+     68.9
+    ],
+    "cashAfterByTierK": [
+     69819,
+     63220,
+     30197
+    ],
+    "maxCashK": 18600,
+    "checkpointBytesMax": 14427456,
+    "saveMsMean": 2742,
+    "saveMsMax": 3558,
+    "openingStateBytes": 13497514,
+    "exportBytes": 54619526,
+    "exportMs": 22209,
+    "importMs": 84399,
+    "importPeakHeapMb": 566,
+    "storedBytes": 150516372,
+    "heapAfterOpeningLoadMb": 215,
+    "wallMs": 767663,
+    "recordCanonicalSha256": "47145292702fd42330b2b409b79d33d5ad866bd1e31fedd8093f8f653b823ca7",
+    "digestSetSha256": "27ea5cf20be0123c4b358c63e024085d75a1bea454ae785513406370f3ee3a29",
+    "totalCashAfterK": 163236,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 34,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 17,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "2df359de69ce93b3de2a1a5e06df9d05a4f70c05ca86a7dd61c6d50af1d4030c",
+    "recordSha256": "93f2e1e9a23997705f323cefad4a28281f8b6bf1482c976180fe9f1b6b41d575",
+    "nextOpeningStateSha256": "32a921260772abee94a09ab1806067a317835e4fa044e9d7120948d70b84f65e",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-06",
+     "team-14",
+     "team-01"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     3125,
+     2669.1,
+     2103.1
+    ],
+    "meanCommittedK": [
+     1965.8,
+     2000.4,
+     1919.3
+    ],
+    "meanXiIndex": [
+     70.4,
+     70,
+     69.3
+    ],
+    "cashAfterByTierK": [
+     78182,
+     47403,
+     47354
+    ],
+    "maxCashK": 18075,
+    "checkpointBytesMax": 15022973,
+    "saveMsMean": 2880,
+    "saveMsMax": 3600,
+    "openingStateBytes": 14085919,
+    "exportBytes": 58029273,
+    "exportMs": 21786,
+    "importMs": 87206,
+    "importPeakHeapMb": 601,
+    "storedBytes": 159222112,
+    "heapAfterOpeningLoadMb": 221,
+    "wallMs": 806956,
+    "recordCanonicalSha256": "e303841e5c7ac07973aa9e3399b65a45a65ecdb97ecd6b814da0713591b7c5d7",
+    "digestSetSha256": "b1d0e45258d5bcd7517a7f6ae9fc49f2e5ec4f64113ffbb9ab7a11a9a64f0f64",
+    "totalCashAfterK": 172939,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 22,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 18,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "b502b12b841b0e75c22163685e7eb358d02180b374ec23571b45df0e99d21bce",
+    "recordSha256": "105f4cd6d76be048d21a5f4433e77971572aabc3ed0e5ab47b2a563ffb9cd434",
+    "nextOpeningStateSha256": "b2104c26f3bd15428865c42f9ca123151a6bd221c4be0dfd247f93999f4ecddc",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-06",
+     "team-11",
+     "team-07"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     3125,
+     2609.4,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1945.3,
+     1900.3,
+     1899
+    ],
+    "meanXiIndex": [
+     70.6,
+     69.6,
+     68.5
+    ],
+    "cashAfterByTierK": [
+     72932,
+     80960,
+     28225
+    ],
+    "maxCashK": 19830,
+    "checkpointBytesMax": 15592981,
+    "saveMsMean": 3061,
+    "saveMsMax": 3740,
+    "openingStateBytes": 14690176,
+    "exportBytes": 61848809,
+    "exportMs": 23384,
+    "importMs": 94875,
+    "importPeakHeapMb": 668,
+    "storedBytes": 168440342,
+    "heapAfterOpeningLoadMb": 225,
+    "wallMs": 830236,
+    "recordCanonicalSha256": "e45fe9834738a9acb79835c08630480a1ee1b2170c78710fb93e3f19b930034d",
+    "digestSetSha256": "17cf8e470683b8e2ec7df57623bcc94a423a48f2ad8824ab895fc29bcf3dfc5e",
+    "totalCashAfterK": 182117,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 18,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 19,
+    "userSeason": false,
+    "recordUserMatches": 0,
+    "careerSeasonSha256": "a019e3c0c5d66bef2df9423f6f7442508f390b56c46e58906fab6d6372b78d47",
+    "recordSha256": "ef11f48f80ea760644d003f05cb9efa04ae533fd57b8fe1fd862e65bfa5f8591",
+    "nextOpeningStateSha256": "c4a6eb24bec270613a8472de44d3b59228d8dfccca4f8dfcb5f86f7b5381aa8e",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": null,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-11",
+     "team-13",
+     "team-12"
+    ],
+    "managedTier": "tier-3",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1898.1,
+     1858.4,
+     1924.9
+    ],
+    "meanXiIndex": [
+     70,
+     69.3,
+     68.6
+    ],
+    "cashAfterByTierK": [
+     78206,
+     73412,
+     39677
+    ],
+    "maxCashK": 19305,
+    "checkpointBytesMax": 16208400,
+    "saveMsMean": 3043,
+    "saveMsMax": 3259,
+    "openingStateBytes": 15234586,
+    "exportBytes": 65828642,
+    "exportMs": 24912,
+    "importMs": 98759,
+    "importPeakHeapMb": 636,
+    "storedBytes": 177917379,
+    "heapAfterOpeningLoadMb": 229,
+    "wallMs": 870796,
+    "recordCanonicalSha256": "37909aaf20d3fbd756fbd621b4e4645571411fe3fa734a2641faeb4971d67549",
+    "digestSetSha256": "5fa7fa2c1096d716a1831f2efc3ff947abfa53a8bb7fe246948495f4e14200ab",
+    "totalCashAfterK": 191295,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 42,
+    "midSeasonExportBytes": null
+   },
+   {
+    "season": 20,
+    "userSeason": true,
+    "recordUserMatches": 14,
+    "careerSeasonSha256": "4f0b43dee04d6af580a67be781e6f13ff1a98c8bf902b9f397bf1adcdd02ce4b",
+    "recordSha256": "eaf13027b4abf91fed3449743a49705e6f86521c33dd23b3cf85cfead5ce7f61",
+    "nextOpeningStateSha256": "242da583281ffdb5ea70a9c111ace137c935e38bc9337519362b9c7a3d52a355",
+    "hashesEqual": true,
+    "midSeasonResumedEqual": true,
+    "invariants": {
+     "callUpProtection": true,
+     "legalNationalSquads": true,
+     "tierSizes": true,
+     "economyAndCash": true,
+     "stage3bDriverChecks": true
+    },
+    "tierWinners": [
+     "team-11",
+     "team-05",
+     "team-18"
+    ],
+    "managedTier": "tier-2",
+    "meanBudgetK": [
+     3125,
+     2675,
+     2121.5
+    ],
+    "meanCommittedK": [
+     1917,
+     1920.5,
+     1875.4
+    ],
+    "meanXiIndex": [
+     70.1,
+     69.2,
+     69
+    ],
+    "cashAfterByTierK": [
+     78330,
+     88143,
+     34000
+    ],
+    "maxCashK": 18780,
+    "checkpointBytesMax": 16745834,
+    "saveMsMean": 3380,
+    "saveMsMax": 3909,
+    "openingStateBytes": 15747948,
+    "exportBytes": 69483971,
+    "exportMs": 25666,
+    "importMs": 106661,
+    "importPeakHeapMb": 726,
+    "storedBytes": 186769428,
+    "heapAfterOpeningLoadMb": 243,
+    "wallMs": 1331463,
+    "recordCanonicalSha256": "2f37b148f4349229079419100014041b8be5a8f7717ad12e59ed17dac2afc915",
+    "digestSetSha256": "2d297517c1fdc7c774fc8dc3f1859f9be24f8aedcca37f7eeffe260e9e42c64b",
+    "totalCashAfterK": 200473,
+    "nationalSquadSizes": [
+     13,
+     13
+    ],
+    "fullerSearches": 0,
+    "protectionHits": 32,
+    "midSeasonExportBytes": 67702101
+   }
+  ],
+  "titleConcentration": {
+   "tier-1": {
+    "winners": [
+     "team-03",
+     "team-01",
+     "team-01",
+     "team-05",
+     "team-01",
+     "team-05",
+     "team-02",
+     "team-03",
+     "team-02",
+     "team-14",
+     "team-05",
+     "team-24",
+     "team-01",
+     "team-03",
+     "team-15",
+     "team-10",
+     "team-06",
+     "team-06",
+     "team-11",
+     "team-11"
+    ],
+    "distinct": 10,
+    "counts": {
+     "team-01": 4,
+     "team-03": 3,
+     "team-05": 3,
+     "team-02": 2,
+     "team-06": 2,
+     "team-11": 2,
+     "team-10": 1,
+     "team-14": 1,
+     "team-15": 1,
+     "team-24": 1
+    },
+    "mostTitles": [
+     "team-01",
+     4
+    ],
+    "longestStreak": {
+     "team": "team-01",
+     "seasons": 2
+    }
+   },
+   "tier-2": {
+    "winners": [
+     "team-15",
+     "team-23",
+     "team-19",
+     "team-17",
+     "team-02",
+     "team-14",
+     "team-03",
+     "team-20",
+     "team-24",
+     "team-20",
+     "team-03",
+     "team-20",
+     "team-15",
+     "team-08",
+     "team-23",
+     "team-17",
+     "team-14",
+     "team-11",
+     "team-13",
+     "team-05"
+    ],
+    "distinct": 13,
+    "counts": {
+     "team-20": 3,
+     "team-03": 2,
+     "team-14": 2,
+     "team-15": 2,
+     "team-17": 2,
+     "team-23": 2,
+     "team-02": 1,
+     "team-05": 1,
+     "team-08": 1,
+     "team-11": 1,
+     "team-13": 1,
+     "team-19": 1,
+     "team-24": 1
+    },
+    "mostTitles": [
+     "team-20",
+     3
+    ],
+    "longestStreak": {
+     "team": "team-15",
+     "seasons": 1
+    }
+   },
+   "tier-3": {
+    "winners": [
+     "team-21",
+     "team-19",
+     "team-17",
+     "team-14",
+     "team-20",
+     "team-06",
+     "team-07",
+     "team-18",
+     "team-06",
+     "team-08",
+     "team-10",
+     "team-19",
+     "team-23",
+     "team-18",
+     "team-17",
+     "team-07",
+     "team-01",
+     "team-07",
+     "team-12",
+     "team-18"
+    ],
+    "distinct": 13,
+    "counts": {
+     "team-07": 3,
+     "team-18": 3,
+     "team-06": 2,
+     "team-17": 2,
+     "team-19": 2,
+     "team-01": 1,
+     "team-08": 1,
+     "team-10": 1,
+     "team-12": 1,
+     "team-14": 1,
+     "team-20": 1,
+     "team-21": 1,
+     "team-23": 1
+    },
+    "mostTitles": [
+     "team-07",
+     3
+    ],
+    "longestStreak": {
+     "team": "team-21",
+     "seasons": 1
+    }
+   }
+  },
+  "tier3WinnerWonTier2Next": [
+   3,
+   4,
+   16
+  ],
+  "tier2WinnerWonTier1Next": [
+   8,
+   19
+  ]
+ },
+ "browserImport": [
+  {
+   "run": 1,
+   "exportBytes": 69483971,
+   "browserVersion": "141.0.7390.37",
+   "importMs": 89792,
+   "statusText": "Season 21 (2047), tier 2. The season starts on 2047-03-01.",
+   "pageErrors": [],
+   "beforePssMiB": 355,
+   "peakPssMiB": 955,
+   "peakPssAtMs": 82318,
+   "peakRssMiB": 1161,
+   "afterPssMiB": 613,
+   "peakPageJsHeapMiB": 17,
+   "budgetMiB": 768,
+   "verdict": "FAIL"
+  },
+  {
+   "run": 2,
+   "exportBytes": 69483971,
+   "browserVersion": "141.0.7390.37",
+   "importMs": 91751,
+   "statusText": "Season 21 (2047), tier 2. The season starts on 2047-03-01.",
+   "pageErrors": [],
+   "beforePssMiB": 360,
+   "peakPssMiB": 967,
+   "peakPssAtMs": 85780,
+   "peakRssMiB": 1187,
+   "afterPssMiB": 764,
+   "peakPageJsHeapMiB": 17,
+   "budgetMiB": 768,
+   "verdict": "FAIL"
+  }
+ ]
+}
