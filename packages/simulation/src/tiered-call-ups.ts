@@ -26,6 +26,14 @@ import {
  * pass-over rule succeeds its squad is kept, byte for byte. The covers stay optional, so a squad can be short, down to
  * 11; a nation with no legal eleven stops the season with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`.
  *
+ * Stage 5C (docs/pavilion/step5/STAGE5C_CALLUP_FIX.md): naming finishes whenever a legal naming of the window exists.
+ * Everything above runs first, unchanged, so every window it names keeps its bytes. Only where it would stop:
+ * - if the nation still has a legal eleven given the nations named before it (an exact check over the clubs' room,
+ *   `legalElevensExist`), a guided search finds one in a bounded number of steps (`guidedEleven`);
+ * - if it has none, the whole window is named again, in nation id order, with each nation's eleven and covers chosen
+ *   so that every later nation can still name a legal eleven (the joint naming);
+ * - if no legal naming of the window exists at all, it stops with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`, as before.
+ *
  * The availability pack `LC_T20_AVAILABILITY_PACK_V1` is not touched: selection reads one combined list, the manual
  * entries (shape `ManualUnavailability`) and the call-up entries, by `unavailablePlayerIds`.
  */
@@ -65,7 +73,8 @@ export type NationalSquad = Readonly<{
   /**
    * Present only when the pass-over rule could not name a legal eleven and the fuller search did (owner decision 25,
    * layer 2): how many elevens the search tried. Absent otherwise, so a season the pass-over rule names alone keeps its
-   * bytes.
+   * bytes. Stage 5C: where the fuller search reached its limit, the elevens it tried plus those of the guided search;
+   * in a window named jointly, present on every squad, with the elevens the guided search tried for that nation.
    */
   fullerSearch?: Readonly<{ elevensTried: number }>;
 }>;
@@ -93,10 +102,126 @@ export type NameWindowInput = Readonly<{
    * nation pack has no entry. Absent, only the pack is read (part A).
    */
   ledgerNationality?: Readonly<Record<string, string>>;
+  /** Tests only: a lower limit for the fuller search, to reach the stage 5C guided search cheaply. The game never sets it. */
+  fullerSearchElevenLimit?: number;
 }>;
 
-/** Names every nation's squad for one window, in nation id order, under club protection. */
+/** Stage 5C: a nation has no legal eleven given the nations named before it; the window is named jointly instead. */
+class NoLegalElevenAfterEarlierNations extends Error {}
+
+/**
+ * Names every nation's squad for one window, in nation id order, under club protection.
+ *
+ * Stage 5C: the stage 3 naming runs first. Only if one nation has no legal eleven left after the nations before it is
+ * the window named again jointly (each choice keeping every later nation able to name a legal eleven); and only if no
+ * joint naming exists does it stop, with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`.
+ */
 export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
+  try {
+    return nameWindow(input, false);
+  } catch (error) {
+    if (!(error instanceof NoLegalElevenAfterEarlierNations)) throw error;
+    return nameWindow(input, true);
+  }
+}
+
+/** Stage 5C: how a player counts towards the protection floors and a nation's minimum (the kinds are disjoint). */
+export type RoomKind = 0 | 1 | 2;
+const KIND_KEEPER: RoomKind = 0;
+const KIND_BOWLER: RoomKind = 1;
+const KIND_OTHER: RoomKind = 2;
+export const roomKind = (p: Readonly<Pick<Player, "role" | "bowlingStyle">>): RoomKind => (p.role === "KEEPER" ? KIND_KEEPER : isBowlingCapable(p) ? KIND_BOWLER : KIND_OTHER);
+
+/** Stage 5C: a club's players available for the window, by kind (after the call-ups made so far). */
+export type ClubRoom = Readonly<{ teamId: string; available: number; keepers: number; bowlingCapable: number }>;
+/** Stage 5C: one nation's candidates: the club each is at (null if already unavailable to it for the window) and kind. */
+export type NationCandidates = readonly Readonly<{ clubTeamId: string | null; kind: RoomKind }>[];
+
+/**
+ * Stage 5C: whether every listed nation can name a legal eleven at once (11 players, a keeper and five bowling-capable
+ * players), every club keeping its protection floors. Exact: the floors and the eleven's needs depend only on how many
+ * players of each kind leave each club, so this is a flow problem (each nation sends 11 units: one through its
+ * keepers, five through its bowling-capable players, five through any; each club passes at most its spare players,
+ * spare keepers and spare bowling-capable players). It is integral, so the maximum flow reaches 11 a nation exactly
+ * when such elevens exist. A candidate who is already unavailable to the club for the window uses none of its room.
+ * Edmonds-Karp over a fixed node order: deterministic, at most 11 augmenting paths a nation.
+ */
+export function legalElevensExist(clubs: readonly ClubRoom[], nations: readonly NationCandidates[]): boolean {
+  const need = RULES.nationMinimum;
+  const free = need.players - need.keepers - need.bowlingCapable;
+  // Edges in pairs: edge e runs to head[e] with room left[e]; e ^ 1 is its reverse.
+  const head: number[] = [];
+  const left: number[] = [];
+  const adjacency: number[][] = [];
+  const node = () => { adjacency.push([]); return adjacency.length - 1; };
+  const edge = (from: number, to: number, cap: number) => {
+    if (cap <= 0) return;
+    adjacency[from]!.push(head.length); head.push(to); left.push(cap);
+    adjacency[to]!.push(head.length); head.push(from); left.push(0);
+  };
+  const UNBOUNDED = need.players * Math.max(1, nations.length);
+  const source = node();
+  const sink = node();
+  const clubNode = new Map<string, { total: number; kinds: number[] }>();
+  for (const club of clubs) {
+    const total = node();
+    const kinds = [node(), node(), node()];
+    edge(kinds[KIND_KEEPER]!, total, club.keepers - RULES.clubProtection.minAvailableKeepers);
+    edge(kinds[KIND_BOWLER]!, total, club.bowlingCapable - RULES.clubProtection.minBowlingCapable);
+    edge(kinds[KIND_OTHER]!, total, UNBOUNDED);
+    edge(total, sink, club.available - RULES.clubProtection.minAvailablePlayers);
+    clubNode.set(club.teamId, { total, kinds });
+  }
+  for (const candidates of nations) {
+    const demand = [node(), node(), node()];
+    const any = node();
+    edge(source, demand[KIND_KEEPER]!, need.keepers);
+    edge(source, demand[KIND_BOWLER]!, need.bowlingCapable);
+    edge(source, any, free);
+    // Supply: count the candidates by (club, kind); unavailable ones go straight to the sink.
+    const counts = new Map<string, number>();
+    for (const c of candidates) {
+      const key = `${c.clubTeamId ?? ""}\u0000${c.kind}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    for (const key of [...counts.keys()].sort(codePointOrder)) {
+      const [clubTeamId, kindText] = key.split("\u0000") as [string, string];
+      const kind = Number(kindText) as RoomKind;
+      const supply = node();
+      const club = clubTeamId === "" ? undefined : clubNode.get(clubTeamId);
+      if (clubTeamId !== "" && !club) continue;
+      edge(supply, club ? club.kinds[kind]! : sink, counts.get(key)!);
+      if (kind !== KIND_OTHER) edge(demand[kind]!, supply, UNBOUNDED);
+      edge(any, supply, UNBOUNDED);
+    }
+  }
+  const target = need.players * nations.length;
+  let flow = 0;
+  while (flow < target) {
+    const via = new Array<number>(adjacency.length).fill(-1);
+    const seen = new Array<boolean>(adjacency.length).fill(false);
+    seen[source] = true;
+    const queue = [source];
+    for (let q = 0; q < queue.length && !seen[sink]; q += 1) {
+      const at = queue[q]!;
+      for (const e of adjacency[at]!) {
+        const to = head[e]!;
+        if (left[e]! > 0 && !seen[to]) { seen[to] = true; via[to] = e; queue.push(to); }
+      }
+    }
+    if (!seen[sink]) break;
+    let push = Number.MAX_SAFE_INTEGER;
+    for (let at = sink; at !== source; at = head[via[at]! ^ 1]!) push = Math.min(push, left[via[at]!]!);
+    for (let at = sink; at !== source; at = head[via[at]! ^ 1]!) { left[via[at]!] = left[via[at]!]! - push; left[via[at]! ^ 1] = left[via[at]! ^ 1]! + push; }
+    flow += push;
+  }
+  return flow >= target;
+}
+
+/** Stage 5C: the most steps the guided search can take for one nation (one more player left out each step). */
+export const GUIDED_SEARCH_STEP_LIMIT = 500;
+
+function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult {
   const intlWindow: InternationalWindow = input.calendar.windows[input.windowIndex - 1]!;
   assertCallUps(intlWindow.windowIndex === input.windowIndex, "WINDOW_INDEX");
   assertCallUps(input.careerState.currentDate === intlWindow.namingDate, "SQUADS_NAMED_ON_NAMING_DAY_ONLY");
@@ -127,10 +252,44 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
   const entries: InternationalCallUpEntry[] = [];
   const hits: ProtectionHit[] = [];
   const nationName = new Map(input.nationPack.nations.map((n) => [n.nationId, n.name]));
+  const pools = new Map<NationId, string[]>();
+  const poolOf = (nationId: NationId) => {
+    let pool = pools.get(nationId);
+    if (!pool) {
+      pool = [...clubOf.keys()]
+        .filter((id) => (input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]) === nationId && !unavailableOnNaming.has(id))
+        .sort(codePointOrder);
+      pools.set(nationId, pool);
+    }
+    return pool;
+  };
+  // Stage 5C: the exact check over the clubs' room as it stands (after the call-ups made so far).
+  const clubRooms = (): ClubRoom[] => input.world.teams.map((team) => {
+    const ids = [...clubAvailable.get(team.teamId)!].map((id) => byId.get(id)!);
+    return { teamId: team.teamId, available: ids.length, keepers: ids.filter((p) => roomKind(p) === KIND_KEEPER).length, bowlingCapable: ids.filter((p) => roomKind(p) === KIND_BOWLER).length };
+  });
+  const candidatesOf = (ids: readonly string[]): NationCandidates => ids.map((id) => {
+    const clubTeamId = clubOf.get(id)!;
+    return { clubTeamId: clubAvailable.get(clubTeamId)!.has(id) ? clubTeamId : null, kind: roomKind(byId.get(id)!) };
+  });
+  const legalNamingExists = (current: readonly string[] | null, later: readonly NationId[]) =>
+    legalElevensExist(clubRooms(), [...(current ? [candidatesOf(current)] : []), ...later.map((n) => candidatesOf(poolOf(n)))]);
+  /** Whether the later nations can still name legal elevens once `ids` are called up (they are put back after). */
+  const laterStillLegal = (ids: readonly string[], later: readonly NationId[]) => {
+    if (later.length === 0) return true;
+    const taken = ids.filter((id) => clubAvailable.get(clubOf.get(id)!)!.delete(id));
+    const ok = legalNamingExists(null, later);
+    for (const id of taken) clubAvailable.get(clubOf.get(id)!)!.add(id);
+    return ok;
+  };
+  if (joint && !legalNamingExists(null, NATION_IDS)) {
+    // No joint naming exists: name the first nation that cannot join the nations before it (owner decision 25 ends at 11).
+    const first = NATION_IDS.find((_, i) => !legalNamingExists(null, NATION_IDS.slice(0, i + 1)))!;
+    throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${first}:window-${input.windowIndex}: no legal eleven under club protection (no joint naming of nations ${NATION_IDS[0]} to ${first} exists)`);
+  }
   for (const nationId of NATION_IDS) {
-    const pool = [...clubOf.keys()]
-      .filter((id) => (input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]) === nationId && !unavailableOnNaming.has(id))
-      .sort(codePointOrder);
+    const pool = poolOf(nationId);
+    const later = joint ? NATION_IDS.slice(NATION_IDS.indexOf(nationId) + 1) : [];
     const selectEleven = (left: ReadonlySet<string>): string[] | null => {
       try {
         return [...selectSeasonXIV2(nationId, pool.filter((id) => !left.has(id)).map(candidate)).playerIds];
@@ -160,12 +319,50 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
     };
     const hit = (playerId: string, reason: ProtectionReason): ProtectionHit =>
       ({ windowIndex: input.windowIndex, nationId, playerId, clubTeamId: clubOf.get(playerId)!, reason, stage: "ELEVEN" });
+    /**
+     * Stage 5C, the guided search: policy V2's eleven of the players not left out; if it breaks a club's floor, one
+     * member of the conflict is left out (the violator first, as the pass-over rule does, then the others in order);
+     * if it is legal but would leave a later nation with no legal eleven (joint naming only), one of its players is
+     * left out (last in its order first). Each step takes the first way out after which a legal naming still exists
+     * (`legalNamingExists`). One always does: a legal eleven of the remaining players cannot hold the whole conflict,
+     * nor be this very eleven, so it lacks one of them. Each step leaves out one more player, so the search ends within
+     * `pool.length - 10` elevens, with no dead ends and no randomness. Called only where a legal naming exists.
+     */
+    const guidedEleven = (laterNations: readonly NationId[]) => {
+      const left: string[] = [];
+      const pathHits: ProtectionHit[] = [];
+      for (let tried = 1; tried <= GUIDED_SEARCH_STEP_LIMIT; tried += 1) {
+        const leftSet = new Set(left);
+        const xi = selectEleven(leftSet);
+        assertCallUps(xi !== null, `GUIDED_SEARCH_NO_ELEVEN:${nationId}`);
+        const bad = firstViolation(xi);
+        if (!bad && laterStillLegal(xi, laterNations)) return { eleven: xi, left, hits: pathHits, tried };
+        const ways = bad
+          ? [bad.id, ...bad.conflict.filter((id) => id !== bad.id)].map((id) => ({ id, hit: hit(id, bad.reason) as ProtectionHit | null }))
+          : [...xi].reverse().map((id) => ({ id, hit: null }));
+        const way = ways.find((w) => legalNamingExists(pool.filter((id) => !leftSet.has(id) && id !== w.id), laterNations));
+        assertCallUps(way !== undefined, `GUIDED_SEARCH_DEAD_END:${nationId}`);
+        left.push(way.id);
+        if (way.hit) pathHits.push(way.hit);
+      }
+      throw new Error(`INVALID_INTERNATIONAL_CALL_UPS: GUIDED_SEARCH_STEP_LIMIT:${nationId}`);
+    };
 
     // The pass-over rule (stage 3A): leave out the first violator and pick the eleven again.
     let excluded = new Set<string>();
     let elevenHits: ProtectionHit[] = [];
     let eleven: string[] | null = null;
-    for (let attempt = 0; attempt <= pool.length; attempt += 1) {
+    let fullerSearch: NationalSquad["fullerSearch"];
+    if (joint) {
+      // Stage 5C, joint naming: every nation by the guided search, keeping the later nations able to name an eleven.
+      // Every squad of a jointly named window records the search, so such a window can be told from the saved squads.
+      const found = guidedEleven(later);
+      eleven = found.eleven;
+      excluded = new Set(found.left);
+      elevenHits = found.hits;
+      fullerSearch = { elevensTried: found.tried };
+    }
+    for (let attempt = 0; !joint && attempt <= pool.length; attempt += 1) {
       const xi = selectEleven(excluded);
       if (xi === null) break;
       const firstBad = firstViolation(xi);
@@ -173,7 +370,6 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
       excluded.add(firstBad.id);
       elevenHits.push(hit(firstBad.id, firstBad.reason));
     }
-    let fullerSearch: NationalSquad["fullerSearch"];
     if (!eleven) {
       // Owner decision 25, layer 2: the fuller search, only where the pass-over rule fails. Breadth first over the sets
       // of players left out, fewest first: a set whose eleven breaks a floor branches on each member of the conflict.
@@ -184,10 +380,10 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
       let tried = 0;
       while (queue.length > 0 && eleven === null) {
         const node = queue.shift()!;
+        // Stage 5C: at the limit the search stops and the guided search below takes over (before, the season stopped
+        // here with INTERNATIONAL_SQUAD_SEARCH_LIMIT).
+        if (tried >= (input.fullerSearchElevenLimit ?? FULLER_SEARCH_ELEVEN_LIMIT)) break;
         tried += 1;
-        if (tried > FULLER_SEARCH_ELEVEN_LIMIT) {
-          throw new Error(`INTERNATIONAL_SQUAD_SEARCH_LIMIT:${nationId}:window-${input.windowIndex}: no legal eleven within ${FULLER_SEARCH_ELEVEN_LIMIT} elevens tried`);
-        }
         const xi = selectEleven(new Set(node.left));
         if (xi === null) continue;
         const bad = firstViolation(xi);
@@ -201,8 +397,15 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
         }
       }
       if (!eleven) {
-        // Owner decision 25, layer 4 ends at 11: below a legal eleven there is no squad, and no forfeit rule exists.
-        throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${nationId}:window-${input.windowIndex}: no legal eleven under club protection (fuller search tried ${tried} elevens)`);
+        // Stage 5C: no legal eleven within the limit, or none at all. With none left after the earlier nations the
+        // window is named jointly (owner decision 25, layer 4 still ends at 11: no forfeit rule exists); otherwise the
+        // guided search finds one in a bounded number of steps.
+        if (!legalNamingExists(pool, [])) throw new NoLegalElevenAfterEarlierNations(nationId);
+        const found = guidedEleven([]);
+        eleven = found.eleven;
+        excluded = new Set(found.left);
+        elevenHits = found.hits;
+        fullerSearch = { elevensTried: tried + found.tried };
       }
     }
     hits.push(...elevenHits);
@@ -214,6 +417,8 @@ export function nameWindowSquads(input: NameWindowInput): WindowCallUpResult {
         .sort((a, b) => score(candidate(b)) - score(candidate(a)) || tie(a, b));
       for (const id of ordered) {
         const reason = protectionFailure(id);
+        // Stage 5C, joint naming: a cover that would leave a later nation with no legal eleven is not taken.
+        if (reason === null && joint && !laterStillLegal([id], later)) continue;
         if (reason === null) { chosen.add(id); clubAvailable.get(clubOf.get(id)!)!.delete(id); return id; }
         excluded.add(id);
         hits.push({ windowIndex: input.windowIndex, nationId, playerId: id, clubTeamId: clubOf.get(id)!, reason, stage });
