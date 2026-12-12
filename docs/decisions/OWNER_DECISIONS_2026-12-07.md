@@ -175,6 +175,24 @@ Recorded by the reviewing AI session after stage 4B's report ([report](../pavili
 
 38. **Raise the three-tier screen chunk budget.** The budget for `assets/TieredCareerApp.js` rises from 6,900 to 32,000 bytes raw and from 2,500 to 8,000 bytes gzip. No other budget and no baseline entry changes. The chunk loads only when a three-tier career is opened, so the first load and the eight-team screens are unchanged. Stage 4C may need a further small rise, which comes back to the owner.
 
+## Ninth answer, 12 December
+
+Recorded by the reviewing AI session after stage 4C's report ([report](../pavilion/step5/STAGE4C_PLAY_OWN_MATCHES.md), pull request #275, merged). The reviewing AI session put four questions to the owner, with options. The owner chose these options:
+
+| Question | Owner's choice |
+| --- | --- |
+| Old saves | "Yes, in a later stage (Recommended)" |
+| Batting order and captain | "Yes, in a later stage (Recommended)" |
+| Replay viewer | "Yes, in stage 5 (Recommended)" |
+| Full-season resume check removed from the unit test | "Add it to the stage 5 long run (Recommended)" |
+
+Each accepted choice, written out:
+
+39. **Old saves can switch, later.** A career saved as world state V8 may move to V9, so its user can play their own matches from the next season. The move is one-way, made only by the user at a season opening, and never silent. It is built in a stage after stage 5. Until then V8 saves keep playing every match on auto.
+40. **Batting order, keeper and captain, later.** The user will also set the batting order, keeper and captain for a tier match, reusing the eight-team XI screen. It is built in a stage after stage 5. Until then the policy sets them.
+41. **Replay viewer in stage 5.** The three-tier Results screen opens the eight-team replay viewer for kept matches. It is built in stage 5 and needs no new persisted data.
+42. **Full-season resume check in the stage 5 long run.** To stay inside the `pass07a` unit time limit, stage 4C's unit test no longer plays a season holding user matches to its end and compares the resumed season's `careerSeasonSha256` and record (stage 4C deviation 12). The stage 5 20-season run adds this check: seasons holding user matches, played to their end, reloaded, and compared for identical season hashes and records.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
