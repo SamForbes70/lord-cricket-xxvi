@@ -7,7 +7,7 @@ import { expectCareerOpponentLocked } from "./computer-opponent-helpers.js";
  * (the owner's items 34 and 35). A tier 3 club picks a changed eleven, plays round 1 on the match screen to the end and
  * returns the result; the result shows as kept. Three match days later the selection room for round 5 cannot pick the
  * players on international duty, and "Pick for me" leaves them out. The career is exported mid-season, imported into
- * a fresh profile and continued there.
+ * a fresh profile and continued there. Stage 5A: the user's match opens in the replay viewer, before and after the import.
  */
 
 /** Plays the user's side with the match screen's own controls ("Finish match" when the user has no decision). */
@@ -77,6 +77,11 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   const results = page.getByTestId("tiered-results");
   await expect(results.locator("caption")).toHaveText("Tier 3 results this season, 4 of 56 played");
   await expect(results.locator("tbody tr td:last-child")).toHaveText(Array(4).fill("Kept in this save"));
+  // Stage 5A: the user's own match opens in the replay viewer, and Back returns to Results.
+  await results.locator("tbody tr.managed-fixture").getByRole("button", { name: /^View replay, round 1: / }).click();
+  await expect(page.getByTestId("tiered-replay")).toContainText("You played this match.", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Back to Results", exact: true }).click();
+  await expect(results).toBeVisible();
   await page.getByTestId("tiered-nav-home").click();
 
   // Rounds 2 to 4 on auto: the club's matches play as before when the user does not play them.
@@ -120,6 +125,11 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(otherStatus).toContainText("Saved after the matches of 2027-03-10.", { timeout: 240_000 });
   await expect(other.getByTestId("tiered-next-fixture")).toContainText("Round 5 on 2027-03-13");
   for (const id of awayIds) await expect(other.getByTestId(`tiered-pick-${id}`)).toBeDisabled();
+  // Stage 5A: the imported career's kept user match replays too.
+  await other.getByTestId("tiered-nav-results").click();
+  await other.getByTestId("tiered-results").locator("tbody tr.managed-fixture").getByRole("button", { name: /^View replay, round 1: / }).click();
+  await expect(other.getByTestId("tiered-replay")).toContainText("You played this match.", { timeout: 60_000 });
+  await other.getByTestId("tiered-nav-home").click();
   await other.getByTestId("tiered-advance").click();
   await expect(otherStatus).toContainText("Saved after the matches of 2027-03-13.", { timeout: 240_000 });
   await expect(other.getByTestId("tiered-problem")).toHaveCount(0);

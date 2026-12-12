@@ -3,7 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
-import type { HistoryRowView, PlayerProfileView } from "./tiered-views.js";
+import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -19,10 +19,12 @@ export type TieredWorkerRequest =
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
   | { id: number; type: "PREPARE"; playerIds: string[] }
-  | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session: unknown };
+  | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session: unknown }
+  | { id: number; type: "REPLAY"; fixtureId: string };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
   player?: PlayerProfileView; history?: HistoryRowView[]; launch?: Record<string, unknown>; applied?: boolean;
+  replay?: ReplayView;
 };
 export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
 
@@ -62,6 +64,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
         post({ id: request.id, kind: "DONE", view: null, history: await rt.history((done, total) => progress({ done, total })), error: null });
       } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, launch: await rt.prepareMatch(request.playerIds), error: null });
       else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
+      else if (request.type === "REPLAY") post({ id: request.id, kind: "DONE", view: null, replay: await rt.replay(request.fixtureId), error: null });
       else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
     } catch (error) {
       post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });

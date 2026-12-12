@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
-import type { DutyView, HistoryRowView, PlayerProfileView, StatLineView, TierTableView } from "./tiered-views.js";
+import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
+import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DeliveryInspector } from "../match/DeliveryInspector.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -122,6 +124,9 @@ export function TieredCareerApp() {
   const [download, setDownload] = useState<{ url: string; fileName: string } | null>(null);
   const [screen, setScreen] = useState<Screen>("HOME");
   const [profile, setProfile] = useState<PlayerProfileView | null>(null);
+  // Stage 5A: a kept match opened from Results in the replay viewer, and the ball its inspector explains.
+  const [replay, setReplay] = useState<ReplayView | null>(null);
+  const [why, setWhy] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
@@ -158,7 +163,7 @@ export function TieredCareerApp() {
   // A screen or player page the user opened takes the focus at its heading; going back returns it to the link used.
   useEffect(() => {
     if (moved === 0) return;
-    if (restoreFocus.current && !profile) {
+    if (restoreFocus.current && !profile && !replay) {
       document.getElementById(restoreFocus.current)?.focus();
       restoreFocus.current = null;
     } else heading.current?.focus();
@@ -191,6 +196,7 @@ export function TieredCareerApp() {
 
   function go(next: Screen) {
     setProfile(null);
+    setReplay(null);
     restoreFocus.current = null;
     setScreen(next);
     setMoved((n) => n + 1);
@@ -206,8 +212,24 @@ export function TieredCareerApp() {
     }
   }
 
+  async function openReplay(fixtureId: string, linkId: string) {
+    const r = await run({ type: "REPLAY", fixtureId });
+    if (r?.replay) {
+      restoreFocus.current = linkId;
+      setReplay(r.replay);
+      setMoved((n) => n + 1);
+    }
+  }
+
+  /** The eight-team viewer's "Why?": the dialog opens first, then the ball is worked out from the verified replay. */
+  function explain(r: ReplayView, sequence: number) {
+    setWhy({ sequence, inspection: null });
+    setTimeout(() => setWhy((w) => (w?.sequence === sequence ? { sequence, inspection: inspectDelivery(r.session, sequence) } : w)), 0);
+  }
+
   function closePlayer() {
     setProfile(null);
+    setReplay(null);
     setMoved((n) => n + 1);
   }
 
@@ -315,7 +337,7 @@ export function TieredCareerApp() {
             <h3 id="tiered-home-money-heading">Wage budget</h3>
             <p className="big-stat">{money(m.budgetK)}</p>
             <p>Tier {m.tierNumber} wage budget: {money(m.tierBudgetK)}.{m.cushionK > 0 && ` Relegation cushion: ${money(m.cushionK)}, for one season.`}{m.cashTopUpK > 0 && ` Cash top-up: ${money(m.cashTopUpK)}.`}</p>
-            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held">Budget held at wages owed until contracts end.</p>}
+            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held">{v.words[5]}</p>}
             <p>Committed: {money(m.committedK)}. Club cash: {money(m.balanceK)}. Wage top-up limit: {money(m.topUpLimitK)} a season.</p>
             <button type="button" onClick={() => go("CONTRACTS")}>Contracts and money</button>
           </section>
@@ -373,7 +395,7 @@ export function TieredCareerApp() {
     return (
       <>
         {h2("Tables")}
-        <p>Two clubs go up and two go down at each boundary, with no play-off. The tier 1 winner is the champion. Your tier is first.</p>
+        <p>{v.words[0]}</p>
         {finished && <p data-testid="tiered-champions-tables">This season's champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
         {v.lastChampions && v.stage === "OPENING" && (
           <p data-testid="tiered-last-champions">Season {v.lastChampions.seasonNumber} champions: tier 1 {v.lastChampions.champions[0]}, tier 2 {v.lastChampions.champions[1]}, tier 3 {v.lastChampions.champions[2]}.</p>
@@ -394,7 +416,7 @@ export function TieredCareerApp() {
     return (
       <>
         {h2("Results")}
-        <p>Every match keeps its scorecard. Full ball-by-ball records are kept for your tier and for internationals with your players.</p>
+        <p>{v.words[1]}</p>
         <div className="action-row" role="group" aria-label="Tier">
           {[1, 2, 3].map((n) => (
             <button key={n} type="button" aria-pressed={n === tier} onClick={() => setResultsTier(n)}>Tier {n}{n === v.tierNumber ? " (yours)" : ""}</button>
@@ -406,11 +428,13 @@ export function TieredCareerApp() {
             <div className="table-wrap">
               <table className="data-table" data-testid="tiered-results">
                 <caption>Tier {tier} results this season, {lines.length} of 56 played</caption>
-                <thead><tr><th scope="col">Round</th><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Ball-by-ball</th></tr></thead>
+                <thead><tr><th scope="col">Round</th><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Replay</th><th scope="col">Ball-by-ball</th></tr></thead>
                 <tbody>
                   {lines.map((r) => (
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
-                      <td className="num">{r.round}</td><td>{r.date}</td><td>{r.text}</td><td>{r.kept ? "Kept in this save" : NOT_KEPT}</td>
+                      <td className="num">{r.round}</td><td>{r.date}</td><td>{r.text}</td>
+                      <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
+                      <td>{r.kept ? "Kept in this save" : NOT_KEPT}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -426,11 +450,11 @@ export function TieredCareerApp() {
     return (
       <>
         {h2("Internationals")}
-        <p>The computer plays every international. There are two windows a season. In each window the eight nations play four series of three T20 matches. A called-up player misses two club rounds.</p>
+        <p>{v.words[2]}</p>
         {i.windows.map((w) => (
           <section key={w.windowIndex} className="career-panel" aria-labelledby={`tiered-window-${w.windowIndex}-heading`} data-testid={`tiered-window-${w.windowIndex}`}>
             <h3 id={`tiered-window-${w.windowIndex}-heading`}>Window {w.windowIndex}</h3>
-            <p>Squads {w.named ? "were named" : "are named"} on {w.namingDate}. Players called up miss club rounds {w.roundsMissed} ({w.awayFrom} to {w.awayTo}) and are back for round {w.returnRound}.</p>
+            <p>{w.note}</p>
             <div className="table-wrap">
               <table className="data-table">
                 <caption>Window {w.windowIndex} matches</caption>
@@ -456,7 +480,7 @@ export function TieredCareerApp() {
             ? <p>No squads named yet. Window 1 squads are named on {i.windows[0]!.namingDate}.</p>
             : (
               <>
-                <p>Each nation names 13 players: an eleven, a spare keeper and a spare bowler. A nation that cannot name 13 without leaving a club short names a short squad.</p>
+                <p>{v.words[3]}</p>
                 {i.squads.map((sq) => {
                   const key = `${sq.windowIndex}-${sq.nation}`;
                   return (
@@ -545,8 +569,8 @@ export function TieredCareerApp() {
               <dt>Committed wages</dt><dd>{money(m.committedK)}</dd>
               <dt>Dead cap</dt><dd>{money(m.deadCapK)}</dd>
             </dl>
-            {m.cushionK > 0 && <p data-testid="tiered-cushion">Relegated last season: the budget is the tier figure plus half the gap to the tier above, for one season.</p>}
-            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held-contracts">Budget held at wages owed until contracts end. Contracts are honoured in full, so the club cannot add wages until some end.</p>}
+            {m.cushionK > 0 && <p data-testid="tiered-cushion">{v.words[4]}</p>}
+            {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held-contracts">{v.words[5]} {v.words[8]}</p>}
           </section>
           <section className="career-panel" aria-labelledby="tiered-cash-heading" data-testid="tiered-cash">
             <h3 id="tiered-cash-heading">Club cash</h3>
@@ -559,7 +583,7 @@ export function TieredCareerApp() {
         <section className="career-panel" aria-labelledby="tiered-cash-lines-heading">
           <h3 id="tiered-cash-lines-heading">Cash entries</h3>
           {m.cashLines.length === 0
-            ? <p data-testid="tiered-cash-lines">No cash entries yet. Payments are made at the end of a season.</p>
+            ? <p data-testid="tiered-cash-lines">{v.words[6]}</p>
             : (
               <div className="table-wrap">
                 <table className="data-table" data-testid="tiered-cash-lines">
@@ -608,14 +632,14 @@ export function TieredCareerApp() {
     );
   }
 
-  function historyScreen() {
+  function historyScreen(v: TieredView) {
     return (
       <>
         {h2("History")}
         {history === null
           ? <p>Reading finished seasons.</p>
           : history.length === 0
-            ? <p data-testid="tiered-history-empty">No finished seasons yet. A season finishes after its last match day and the rollover.</p>
+            ? <p data-testid="tiered-history-empty">{v.words[7]}</p>
             : (
               <div className="table-wrap">
                 <table className="data-table" data-testid="tiered-history">
@@ -668,6 +692,34 @@ export function TieredCareerApp() {
     );
   }
 
+  /** Stage 5A: the replay viewer, read only, opened from Results; Back returns there. */
+  function replayPage(r: ReplayView) {
+    return (
+      <section aria-labelledby="tiered-player-heading" data-testid="tiered-replay">
+        <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
+        <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>{r.title}</h2>
+        {r.lines.map((l) => <p key={l}>{l}</p>)}
+        {r.innings.map((inn) => (
+          <div key={inn.caption} className="table-wrap">
+            <table className="data-table" data-testid="tiered-replay-innings">
+              <caption>{inn.caption}</caption>
+              <thead><tr>{["Ball", "Striker", "Bowler", "Runs", "Wicket", "Explain"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+              <tbody>
+                {inn.balls.map(([seq, ...cells]) => (
+                  <tr key={seq}>
+                    {cells.map((c, n) => <td key={n}>{c}</td>)}
+                    <td><button type="button" className="secondary" data-testid="tiered-replay-why" aria-label={`Why? Explain ball ${cells[0]}, ${inn.caption}`} onClick={() => explain(r, seq)}>Why?</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        <DeliveryInspector open={why !== null} inspection={why?.inspection ?? null} names={(id) => r.names[id] ?? id} onClose={() => setWhy(null)} />
+      </section>
+    );
+  }
+
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
     HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, HISTORY: historyScreen,
   };
@@ -712,7 +764,7 @@ export function TieredCareerApp() {
             ))}
             <a href="#title">Title screen</a>
           </nav>
-          {profile ? player(profile) : screens[screen](view)}
+          {profile ? player(profile) : replay ? replayPage(replay) : screens[screen](view)}
         </>
       )}
     </main>
