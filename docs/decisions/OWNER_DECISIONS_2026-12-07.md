@@ -223,6 +223,15 @@ Recorded by the reviewing AI session. Stage 5E left `assets/TieredCareerApp.js` 
 
 57. **Raise the three-tier screen chunk budget again.** The budget for `assets/TieredCareerApp.js` rises from 32,000 to 35,000 bytes raw and from 8,000 to 9,000 bytes gzip. No other budget and no baseline entry changes. The chunk still loads only when a three-tier career is opened, so the first load and the eight-team screens are unchanged. This answers stage 5A's question 1.
 
+## Thirteenth answer, 13 December: how scouted estimates work (item 54)
+
+Recorded by the reviewing AI session. Item 54 set the principle (every club bids on scouted estimates; better-scouted clubs see more accurately) but not the rules. The session put four questions with options and recommendations to the owner, who chose the recommended option each time: "Paid from cash (Recommended)", "A range (Recommended)", "Yes, from matches seen (Recommended)", "Yes, true ratings (Recommended)". The owner also said: "start the scouted estimates stage after import memory merges".
+
+58. **Scouting level is paid from club cash.** Each club buys a scouting level each pre-season (for example basic, good or elite) from club cash. A higher level gives more accurate estimates. Computer-run clubs choose their level under the same rules. This is a further use of cash under items 45 and 51.
+59. **Estimates are shown as ranges.** A rating is shown as a range (for example "batting 62 to 74"), and better scouting narrows it. The true value is never shown for another club's player or a free agent.
+60. **Knowledge improves from matches seen.** Players who play against a club, or in its league, get narrower estimates for that club over the seasons, on top of its scouting level.
+61. **A club knows its own squad exactly.** The player sees their own players' true ratings; computer-run clubs likewise know their own players. Only other clubs' players and free agents are estimates.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
