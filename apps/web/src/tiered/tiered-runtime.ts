@@ -367,14 +367,15 @@ export function createTieredRuntime(input: {
       return { fileName: `${saveId}.lcxxvi-world`, bytes };
     },
 
-    async importCareer(bytes: Uint8Array, onProgress: (done: number, total: number) => void): Promise<TieredView> {
+    async importCareer(bytes: Uint8Array | Blob, onProgress: (done: number, total: number) => void): Promise<TieredView> {
       const id = input.newId();
       const saveId = `tiered-${id}`;
-      const { summary } = await repo.importPortableStreamed(bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
+      const { summary, state } = await repo.importPortableStreamed(bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
         onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
       });
-      const loaded = (await repo.load(saveId))!;
-      return viewOf(saveId, loaded.state, summary);
+      // Stage 5F: the view is of the state the import checked and stored; loading it straight back would only add a
+      // second copy of the career while the import's own memory is still being freed.
+      return viewOf(saveId, state, summary);
     },
 
     /** Stage 4B: a player's profile. Each finished season's internationals are read from its record, once a session. */

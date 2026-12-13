@@ -285,6 +285,54 @@ export function parseZip(
   return files;
 }
 
+/** Stage 5F: a stored zip read in pieces, from bytes (views, no copy) or from a file (`Blob`, read from disk as needed). */
+export type ZipSource = { size: number; read(start: number, end: number): Promise<Uint8Array>; stream(start: number, end: number): ReadableStream<Uint8Array> };
+export function zipSourceOf(input: Uint8Array | Blob): ZipSource {
+  if (input instanceof Uint8Array) return {
+    size: input.length, read: async (s, e) => input.subarray(s, e),
+    // Views of 1 MiB, so the decompressor never needs a copy of the whole entry.
+    stream: (s, e) => new ReadableStream({ start(c) { for (let i = s; i < e; i += 1 << 20) c.enqueue(input.subarray(i, Math.min(e, i + (1 << 20)))); c.close(); } }),
+  };
+  if (!(input instanceof Blob)) throw new Error("ARCHIVE_SIZE_INVALID");
+  return { size: input.size, read: async (s, e) => new Uint8Array(await input.slice(s, e).arrayBuffer()), stream: (s, e) => input.slice(s, e).stream() };
+}
+
+/**
+ * Stage 5F: where each entry of a stored zip lies, with every check of `parseZip` in the same order and with the same
+ * refusal codes, but without copying any entry (its CRC is checked as it streams past).
+ */
+export async function indexZip(source: ZipSource, maxArchiveBytes: number, maxExpandedBytes: number): Promise<Map<string, { start: number; size: number }>> {
+  const length = source.size;
+  if (length < 22 || length > maxArchiveBytes) throw new Error("ARCHIVE_SIZE_INVALID");
+  const files = new Map<string, { start: number; size: number }>();
+  let offset = 0,
+    expanded = 0;
+  for (;;) {
+    const h = await source.read(offset, Math.min(length, offset + 30));
+    if (h.length < 4 || read32(h, 0) !== 0x04034b50) break;
+    if (files.size >= MAX_FILES) throw new Error("ARCHIVE_TOO_MANY_FILES");
+    if (h.length < 30) throw new Error("ARCHIVE_TRUNCATED");
+    const size = read32(h, 22),
+      nameLen = read16(h, 26),
+      dataStart = offset + 30 + nameLen + read16(h, 28),
+      dataEnd = dataStart + size;
+    if (read16(h, 6) !== 0 || read16(h, 8) !== 0 || read32(h, 18) !== size) throw new Error("ARCHIVE_COMPRESSION_UNSUPPORTED");
+    if (dataEnd > length) throw new Error("ARCHIVE_TRUNCATED");
+    const name = decoder.decode(await source.read(offset + 30, offset + 30 + nameLen));
+    if (!safePath(name) || files.has(name)) throw new Error("ARCHIVE_PATH_INVALID");
+    expanded += size;
+    if (expanded > maxExpandedBytes) throw new Error("ARCHIVE_EXPANDED_SIZE_INVALID");
+    let c = 0xffffffff;
+    const reader = source.stream(dataStart, dataEnd).getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) for (let i = 0; i < r.value.length; i++) c = CRC_TABLE[(c ^ r.value[i]!) & 0xff]! ^ (c >>> 8);
+    if (((c ^ 0xffffffff) >>> 0) !== read32(h, 14)) throw new Error("ARCHIVE_CRC_MISMATCH");
+    files.set(name, { start: dataStart, size });
+    offset = dataEnd;
+  }
+  if (files.size === 0) throw new Error("ARCHIVE_EMPTY");
+  return files;
+}
+
 export type ArchivePins = {
   engine: string;
   eventChain: string;

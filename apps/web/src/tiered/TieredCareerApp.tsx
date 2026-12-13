@@ -178,7 +178,7 @@ export function TieredCareerApp() {
     const id = nextId.current++;
     const reply = await new Promise<TieredWorkerDone>((resolve) => {
       pending.current.set(id, { resolve });
-      w.postMessage({ ...command, id } as TieredWorkerRequest, command.type === "IMPORT" ? [command.bytes.buffer] : []);
+      w.postMessage({ ...command, id } as TieredWorkerRequest);
     });
     running.current = null;
     setBusy(false);
@@ -281,8 +281,7 @@ export function TieredCareerApp() {
   }
 
   async function importCareer(file: File) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (await run({ type: "IMPORT", bytes })) setChoosing(false);
+    if (await run({ type: "IMPORT", file })) setChoosing(false);
   }
 
   const showPicker = opened && (choosing || view === null);

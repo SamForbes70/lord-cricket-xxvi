@@ -15,7 +15,7 @@ export type TieredWorkerRequest =
   | { id: number; type: "CREATE"; teamId: string }
   | { id: number; type: "ADVANCE" }
   | { id: number; type: "EXPORT" }
-  | { id: number; type: "IMPORT"; bytes: Uint8Array }
+  | { id: number; type: "IMPORT"; file: Blob }
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
   | { id: number; type: "PREPARE"; playerIds: string[] }
@@ -65,7 +65,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, launch: await rt.prepareMatch(request.playerIds), error: null });
       else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
       else if (request.type === "REPLAY") post({ id: request.id, kind: "DONE", view: null, replay: await rt.replay(request.fixtureId), error: null });
-      else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.bytes, (done, total) => progress({ done, total })), error: null });
+      else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.file, (done, total) => progress({ done, total })), error: null });
     } catch (error) {
       post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });
     }
