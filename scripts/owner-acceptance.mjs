@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { arch, availableParallelism, cpus, hostname, platform, release, totalmem } from "node:os";
 import { playwrightEvidence, vitestEvidence, npmInvocation } from "./acceptance-evidence.mjs";
 import { summariseNetLogDirectory } from "./chromium-netlog-summary.mjs";
+import { compareShardFiles } from "./ci-pr-gate.mjs";
 
 // --scope=core|chromium|firefox runs one leg of the hosted Windows split (scripts/acceptance-scope.mjs); the default is all.
 const { flags, scope } = parseAcceptanceArguments(process.argv.slice(2));
@@ -23,6 +24,8 @@ const steps = [
   // 1,800 s of work for two workers by its per-file times. 45 minutes is about 1.5 times the slowest expected run with the files now
   // started longest first (vitest.config.ts); the core leg still ends well before the Firefox leg
   // (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md). Two workers: see that record before raising it.
+  // Hosted Windows CI runs this step in four unit legs, one shard each under this same limit (owner decision 70,
+  // docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md); a full run, as on the owner's PC, runs it whole.
   { name: "unit", timeoutMs: 2_700_000, args: ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit.json`], report: "unit.json" },
   // networkDiagnostics on the three browser suites with their own Vite server (port as in each Playwright config): see
   // docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md. Diagnostics only.
@@ -122,10 +125,15 @@ if (flags.has("--plan")) {
       try {
         const payload = JSON.parse(readFileSync(join(directory, step.report), "utf8"));
         evidence = step.name === "unit" ? vitestEvidence(payload, started) : playwrightEvidence(payload);
+        if (step.shardFiles) {
+          // Vitest's file filters match by substring: a unit leg passes only if it ran exactly its shard's files.
+          const { missing, extra } = compareShardFiles(payload, step.shardFiles);
+          if (missing.length || extra.length) throw new Error(`UNIT_SHARD_FILES missing [${missing}] extra [${extra}]`);
+        }
       } catch (error) { evidenceError = error.message; }
     }
     const status = result.error?.code === "ETIMEDOUT" ? "BLOCKED" : result.status === 0 && !evidenceError ? "PASS" : "FAIL";
-    report.commands.push({ name: step.name, executable: invocation.executable, args: invocation.args, startedAtUtc: new Date(started).toISOString(), elapsedMs: Date.now() - started, exitCode: result.status, signal: result.signal, status, evidence, evidenceError, log: logPath, sha256: createHash("sha256").update(log).digest("hex") });
+    report.commands.push({ name: step.name, ...step.shardFiles ? { plannedFiles: step.shardFiles.length } : {}, executable: invocation.executable, args: invocation.args, startedAtUtc: new Date(started).toISOString(), elapsedMs: Date.now() - started, exitCode: result.status, signal: result.signal, status, evidence, evidenceError, log: logPath, sha256: createHash("sha256").update(log).digest("hex") });
     save(); console.log(`${step.name}: ${status}`);
     if (status !== "PASS") { console.error(log.slice(-24_000)); report.status = status; process.exitCode = 1; break; }
   }

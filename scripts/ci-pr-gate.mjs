@@ -10,7 +10,7 @@
  *                                                                          unit shards together ran every unit test file
  */
 import { appendFileSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playwrightEvidence, vitestEvidence } from "./acceptance-evidence.mjs";
 
@@ -61,6 +61,23 @@ export function partitionUnitFiles(files, weights, shards = UNIT_SHARDS) {
     lightest.seconds += seconds(file);
   }
   return groups.map(group => ({ seconds: group.seconds, files: group.files.sort() }));
+}
+
+/** The unit files of shard <shard> (1-based), in name order: the same groups on every workflow that shards the suite. */
+export function unitShardFiles(shard, weights, files = unitTestFiles(), shards = UNIT_SHARDS) {
+  if (!Number.isSafeInteger(shard) || shard < 1 || shard > shards) throw new Error("CI_PR_GATE_SHARD");
+  return partitionUnitFiles(files, weights, shards)[shard - 1].files;
+}
+
+/**
+ * Compares the files a Vitest JSON report ran with the files a shard planned. Vitest's file filters match by substring,
+ * so this is the check that a shard ran exactly its own files: none missing, none extra.
+ */
+export function compareShardFiles(report, planned, root = process.cwd()) {
+  const ran = (Array.isArray(report?.testResults) ? report.testResults : [])
+    .map(result => relative(root, String(result.name)).replace(/\\/g, "/")).sort();
+  const want = [...planned].sort();
+  return { ran, missing: want.filter(file => !ran.includes(file)), extra: ran.filter(file => !want.includes(file)) };
 }
 
 /** Fails unless every gate job succeeded and the shards' file counts add up to the whole unit suite. */
