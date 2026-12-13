@@ -1,0 +1,607 @@
+import {
+  canonicalJson, CareerMatchDigestSchema, MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES, StagedRosterPackSchema, type CareerMatchDigest, type StagedRosterPack,
+} from "@lcxxvi/contracts";
+import {
+  PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION,
+  PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION, PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, PERSISTENT_WORLD_STATE_V10_VERSION,
+  PersistentWorldPortableV9ManifestSchema, PersistentWorldPortableV10ManifestSchema, PersistentWorldPortableV11ManifestSchema,
+  type CompletedTieredSeasonRecord, type PersistentWorldPortableV9Manifest, type PersistentWorldPortableV10Manifest,
+  type PersistentWorldPortableV11Manifest, type PersistentWorldStateV8Lifecycle3, type TieredMatchDigestSet, type TieredWorldSaveSummary,
+} from "@lcxxvi/contracts/tiered";
+import { indexZip, makeZip, makeZipFromParts, parseZip, zipSourceOf, type ZipSource } from "./zip.js";
+import { createGzipCollector, createIncrementalSha256, gunzipStreamChunks, ndjsonLines } from "./streaming.js";
+import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, assertPersistentWorldArchiveStoredTotal } from "./persistent-world.js";
+import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gunzipBase64ToText, gunzipBytes, gzipBytes, gzipToBase64, seasonSha256Text } from "./season.js";
+import {
+  PREPARED_ARCHIVES, PREPARED_IMPORTS, archiveRow, assertTiered, digestRow, openingShaOfCheckpoint, tieredArchiveFixtureId,
+  type CheckpointRow, type PreparedRow, type PreparedTieredArchives, type PreparedTieredImport,
+} from "./tiered-internal.js";
+import {
+  TIERED_EXPORT_REQUIRES_SEASON_OPENING, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9,
+  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, tieredRecordScopeOf, tieredSaveOpening,
+  validateCompletedTieredSeasonRecord, validateTieredCareerSaveState, validateTieredDigestSet, validateTieredMatchEventArchive, validateTieredWorldState,
+  type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
+} from "./tiered-world.js";
+
+/**
+ * Stage 7A.0 (owner decision 62 of 7 December 2026, docs/pavilion/step7/STAGE7A0_SAVE_CHUNK.md): the 24-club career's
+ * portable export (V9, V10, V11) and import, moved unchanged out of `TieredWorldRepository` in tiered-world.ts so the
+ * three-tier career's worker loads this code, with the zip and streaming gzip code only it uses, only when the player
+ * exports or imports. The repository's methods of the same names load this module and call these functions; the bytes
+ * an export writes, the checks an import makes, their refusal codes and the rows an import stores are those of the
+ * methods before the move.
+ */
+const MAX_PORTABLE_V9_BYTES = 160 * 1024 * 1024;
+const MAX_PORTABLE_V9_EXPANDED_BYTES = 1024 * 1024 * 1024;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+/**
+ * Export V9 of a save: `manifest.json` and gzip entries `game.json.gz` (the state, finished seasons by reference),
+ * `completed-seasons.ndjson.gz`, `match-digests.ndjson.gz`, `lifecycle-roster-packs.ndjson.gz` and
+ * `match-events.ndjson.gz` (the kept archives). Every row is checked as it is read. With the same `exportedAt` the
+ * same save gives the same bytes.
+ */
+export async function exportPortableV9(repo: TieredWorldRepository, saveId: string, exportedAt: string): Promise<Uint8Array> {
+  const loaded = await repo.load(saveId);
+  assertTiered(loaded, "EXPORT_SAVE_NOT_FOUND");
+  assertTiered(!loaded.recovered, "EXPORT_REQUIRES_CURRENT_CHECKPOINT");
+  assertTiered(!isTieredMatchDaySave(loaded.state), TIERED_EXPORT_REQUIRES_SEASON_OPENING);
+  assertTiered(loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8);
+  const state = loaded.state;
+  const records: CompletedTieredSeasonRecord[] = [];
+  for (const ref of state.completedSeasons) records.push(await repo.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256));
+  const digestSets: TieredMatchDigestSet[] = [];
+  for (const entry of state.seasonArchiveIndex) digestSets.push(await repo.loadDigestSet(saveId, entry));
+  const archiveLines: string[] = [];
+  const packShas = new Set<string>();
+  for (const [i, entry] of state.seasonArchiveIndex.entries()) {
+    const completions = completionsOfRecord(records[i]!);
+    for (const fixtureId of entry.keptFixtureIds) {
+      const archive = await repo.loadMatchEventArchive(saveId, fixtureId, completions.get(fixtureId)!, state.currentSeason.modelHash);
+      assertTiered(archive, `EXPORT_ARCHIVE_MISSING:${fixtureId}`);
+      packShas.add(archive.rosterPackSha256);
+      archiveLines.push(canonicalJson(archive));
+    }
+  }
+  const packs: { sha256: string; rosterPack: StagedRosterPack }[] = [];
+  for (const sha of [...packShas].sort()) {
+    const pack = await repo.loadRosterPack(saveId, sha);
+    assertTiered(pack, `EXPORT_ROSTER_PACK_MISSING:${sha}`);
+    packs.push({ sha256: sha, rosterPack: pack });
+  }
+  const ndjson = (lines: readonly string[]) => lines.map((l) => `${l}\n`).join("");
+  const payloads: { name: string; text: string }[] = [
+    { name: "game.json", text: canonicalJson(state) },
+    { name: "completed-seasons.ndjson", text: ndjson(records.map((r) => canonicalJson(r))) },
+    { name: "match-digests.ndjson", text: ndjson(digestSets.map((d) => canonicalJson(d))) },
+    { name: "lifecycle-roster-packs.ndjson", text: ndjson(packs.map((p) => canonicalJson(p))) },
+    { name: "match-events.ndjson", text: ndjson(archiveLines) },
+  ];
+  const files: Record<string, { bytes: number; sha256: string }> = {};
+  const entries: { name: string; data: Uint8Array }[] = [];
+  for (const p of payloads) {
+    const data = encoder.encode(p.text);
+    files[p.name] = { bytes: data.byteLength, sha256: await seasonSha256Text(p.text) };
+    entries.push({ name: `${p.name}.gz`, data: await gzipBytes(data) });
+  }
+  const manifest: PersistentWorldPortableV9Manifest = PersistentWorldPortableV9ManifestSchema.parse({
+    archiveVersion: PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, compression: "gzip", saveSchema: PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION, exportedAt,
+    summary: { ...loaded.summary, kind: loaded.summary.kind }, careerProjectionSha256: state.careerProjection.projectionSha256,
+    lifecycleSha256: state.lifecycle.lifecycleSha256, economySha256: state.economy.economySha256, rosterPackHashes: packs.map((p) => p.sha256),
+    matchEventArchiveCount: archiveLines.length, files, nationPackCanonicalSha256: state.worldIdentity.nationPackCanonicalSha256,
+  });
+  return makeZip([{ name: "manifest.json", data: encoder.encode(canonicalJson(manifest)) }, ...entries]);
+}
+
+/**
+ * Reads and fully validates an export V9 without writing anything: the file set, each file's size and hash, the
+ * state, every finished season against its reference, every digest set against the index, every archive against its
+ * completion and the keep rule, and every roster pack an archive names. Any difference refuses the whole file.
+ */
+export async function readPortableV9(bytes: Uint8Array): Promise<{
+  manifest: PersistentWorldPortableV9Manifest; state: PersistentWorldStateV8Lifecycle3; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; archives: TieredMatchEventArchive[]; rosterPacks: StagedRosterPack[];
+}> {
+  const zip = parseZip(bytes, MAX_PORTABLE_V9_BYTES, MAX_PORTABLE_V9_BYTES);
+  const manifestBytes = zip.get("manifest.json");
+  assertTiered(manifestBytes, "IMPORT_MANIFEST_MISSING");
+  const manifestRaw = JSON.parse(decoder.decode(manifestBytes)) as { archiveVersion?: unknown };
+  assertTiered(manifestRaw.archiveVersion === PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, `IMPORT_ARCHIVE_VERSION:${String(manifestRaw.archiveVersion)}`);
+  const manifest = PersistentWorldPortableV9ManifestSchema.parse(manifestRaw);
+  const names = ["game.json", "completed-seasons.ndjson", "match-digests.ndjson", "lifecycle-roster-packs.ndjson", "match-events.ndjson"];
+  assertTiered(canonicalJson(Object.keys(manifest.files).sort()) === canonicalJson([...names].sort()), "IMPORT_FILE_SET");
+  assertTiered(canonicalJson([...zip.keys()].sort()) === canonicalJson(["manifest.json", ...names.map((n) => `${n}.gz`)].sort()), "IMPORT_ZIP_ENTRIES");
+  const texts = new Map<string, string>();
+  let expanded = 0;
+  for (const name of names) {
+    const data = await gunzipBytes(zip.get(`${name}.gz`)!, MAX_PORTABLE_V9_EXPANDED_BYTES - expanded);
+    expanded += data.byteLength;
+    const text = decoder.decode(data);
+    assertTiered(data.byteLength === manifest.files[name]!.bytes && (await seasonSha256Text(text)) === manifest.files[name]!.sha256, `IMPORT_FILE_HASH:${name}`);
+    texts.set(name, text);
+  }
+  const lines = (name: string): unknown[] => {
+    const text = texts.get(name)!;
+    if (text.length === 0) return [];
+    assertTiered(text.endsWith("\n"), `IMPORT_NDJSON_END:${name}`);
+    return text.slice(0, -1).split("\n").map((l) => { assertTiered(l.length > 0, `IMPORT_BLANK_LINE:${name}`); return JSON.parse(l) as unknown; });
+  };
+  const read = await validateTieredWorldState(JSON.parse(texts.get("game.json")!));
+  assertTiered(read.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, `IMPORT_STATE_VERSION:${read.worldStateVersion}`);
+  const state = read;
+  assertTiered(
+    manifest.summary.stateSha256 === state.stateSha256 && manifest.summary.revision === state.revision && manifest.summary.worldId === state.worldIdentity.worldId &&
+      manifest.summary.careerId === state.careerId && manifest.summary.currentSeasonNumber === state.currentSeasonNumber &&
+      manifest.summary.completedSeasonCount === state.completedSeasons.length && manifest.careerProjectionSha256 === state.careerProjection.projectionSha256 &&
+      manifest.lifecycleSha256 === state.lifecycle.lifecycleSha256 && manifest.economySha256 === state.economy.economySha256 &&
+      manifest.nationPackCanonicalSha256 === state.worldIdentity.nationPackCanonicalSha256,
+    "IMPORT_MANIFEST_STATE_BINDING",
+  );
+  const recordsRaw = lines("completed-seasons.ndjson");
+  assertTiered(recordsRaw.length === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
+  const records: CompletedTieredSeasonRecord[] = [];
+  for (const [i, raw] of recordsRaw.entries()) records.push(await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[i]!.recordSha256));
+  const digestRaw = lines("match-digests.ndjson");
+  assertTiered(digestRaw.length === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
+  const digestSets: TieredMatchDigestSet[] = [];
+  for (const [i, raw] of digestRaw.entries()) {
+    const set = await validateTieredDigestSet(raw, state.seasonArchiveIndex[i]!, records[i]!);
+    for (const d of set.digests) CareerMatchDigestSchema.parse(d satisfies CareerMatchDigest);
+    digestSets.push(set);
+  }
+  const packsRaw = lines("lifecycle-roster-packs.ndjson") as { sha256?: unknown; rosterPack?: unknown }[];
+  const rosterPacks: StagedRosterPack[] = [];
+  const packShas = new Set<string>();
+  for (const item of packsRaw) {
+    assertTiered(typeof item === "object" && item !== null && Object.keys(item).sort().join() === "rosterPack,sha256", "IMPORT_ROSTER_PACK_LINE");
+    const pack = StagedRosterPackSchema.parse(item.rosterPack);
+    const sha = await seasonSha256Text(canonicalJson(pack));
+    assertTiered(sha === item.sha256 && !packShas.has(sha), "IMPORT_ROSTER_PACK_HASH");
+    packShas.add(sha);
+    rosterPacks.push(pack);
+  }
+  assertTiered(canonicalJson([...packShas].sort()) === canonicalJson(manifest.rosterPackHashes), "IMPORT_ROSTER_PACK_SET");
+  const archivesRaw = lines("match-events.ndjson");
+  const expected = state.seasonArchiveIndex.flatMap((e, i) => e.keptFixtureIds.map((id) => ({ id, season: i })));
+  assertTiered(archivesRaw.length === expected.length && manifest.matchEventArchiveCount === expected.length, "IMPORT_ARCHIVE_COUNT");
+  const archives: TieredMatchEventArchive[] = [];
+  let storedBytes = 0;
+  const usedPacks = new Set<string>();
+  for (const [i, raw] of archivesRaw.entries()) {
+    const { id, season } = expected[i]!;
+    assertTiered(tieredArchiveFixtureId(raw as TieredMatchEventArchive) === id, `IMPORT_ARCHIVE_ORDER:${id}`);
+    const archive = await validateTieredMatchEventArchive(raw, completionsOfRecord(records[season]!).get(id)!, state.currentSeason.modelHash);
+    assertTiered(packShas.has(archive.rosterPackSha256), `IMPORT_ARCHIVE_ROSTER_PACK:${id}`);
+    usedPacks.add(archive.rosterPackSha256);
+    storedBytes += encoder.encode(await gzipToBase64(canonicalJson(archive))).byteLength;
+    archives.push(archive);
+  }
+  assertTiered(usedPacks.size === packShas.size, "IMPORT_UNUSED_ROSTER_PACK");
+  assertPersistentWorldArchiveStoredTotal(storedBytes);
+  return { manifest, state, records, digestSets, archives, rosterPacks };
+}
+
+/**
+ * Export V9 streamed (stage 4A, item 30; the ADR 044 manner): the same bytes as `exportPortableV9`, but the kept
+ * archives are read one at a time, appended to a gzip stream and an incremental SHA-256, and released before the
+ * next is read. Each stored row is checked by its hash and its binding to the kept fixture as it is read; its event
+ * chain was checked when it was committed and is checked again by every import.
+ */
+export async function exportPortableV9Streamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+  return exportStreamed(repo, saveId, exportedAt, options, "V9");
+}
+
+/**
+ * Export V10 streamed (stage 4C): export V9's layout and manner for any 24-club save, at a season opening or after a
+ * match day, world state V8 or V9. A match-day save's kept archives of the season under way follow the finished
+ * seasons' archives, in play order. With the same `exportedAt` the same save gives the same bytes.
+ */
+export async function exportPortableV10Streamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+  return exportStreamed(repo, saveId, exportedAt, options, "V10");
+}
+
+/**
+ * Export V11 streamed (stage 5E): export V10's layout and manner for a world state V10 career. `game.json` holds the
+ * whole state (a match-day save with its whole opening), so the file does not depend on how the save stores it.
+ */
+export async function exportPortableV11Streamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+  return exportStreamed(repo, saveId, exportedAt, options, "V11");
+}
+
+/** Stage 5E: a save's export in the version its world state takes: V11 for world state V10, V10 otherwise. */
+export async function exportPortableCurrentStreamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+  const game = await repo.store.readOnly(["games"], (tx) => tx.get("games", saveId)) as TieredGameRecord | undefined;
+  assertTiered(game, "EXPORT_SAVE_NOT_FOUND");
+  const latest = await repo.store.readOnly(["snapshots"], (tx) => tx.get("snapshots", [saveId, game.checkpointGeneration])) as CheckpointRow | undefined;
+  const v11 = latest !== undefined && openingShaOfCheckpoint(latest.payload) !== null;
+  return exportStreamed(repo, saveId, exportedAt, options, v11 ? "V11" : "V10");
+}
+
+async function exportStreamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions, format: "V9" | "V10" | "V11"): Promise<Uint8Array> {
+  options.signal?.throwIfAborted();
+  const loaded = await repo.load(saveId);
+  assertTiered(loaded, "EXPORT_SAVE_NOT_FOUND");
+  assertTiered(!loaded.recovered, "EXPORT_REQUIRES_CURRENT_CHECKPOINT");
+  if (format === "V9") {
+    assertTiered(!isTieredMatchDaySave(loaded.state), TIERED_EXPORT_REQUIRES_SEASON_OPENING);
+    assertTiered(loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8);
+  }
+  const isV10State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION;
+  if (format === "V10") assertTiered(!isV10State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+  if (format === "V11") assertTiered(isV10State, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
+  const saved = loaded.state;
+  const state = tieredSaveOpening(saved);
+  // The kept archives in file order: each finished season's, then (V10) those the season under way has kept so far.
+  const kept = [
+    ...state.seasonArchiveIndex.flatMap((entry) => entry.keptFixtureIds.map((fixtureId) => ({ seasonId: entry.seasonId, fixtureId }))),
+    ...(isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).map((r) => ({ seasonId: saved.progress.seasonId, fixtureId: r.fixtureId })) : []),
+  ];
+  const records: CompletedTieredSeasonRecord[] = [];
+  for (const ref of state.completedSeasons) records.push(await repo.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256));
+  const digestSets: TieredMatchDigestSet[] = [];
+  for (const entry of state.seasonArchiveIndex) digestSets.push(await repo.loadDigestSet(saveId, entry));
+  const hash = createIncrementalSha256();
+  const gzip = createGzipCollector();
+  const newline = encoder.encode("\n");
+  const packShas = new Set<string>();
+  let archiveCount = 0;
+  let eventBytes = 0;
+  let eventParts: Uint8Array[];
+  const total = kept.length;
+  try {
+    for (const entry of kept) {
+      {
+        const fixtureId = entry.fixtureId;
+        options.signal?.throwIfAborted();
+        const row = await repo.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, CAREER_MATCH_EVENTS_GZIP_SCOPE, fixtureId])) as TieredProjectionRow | undefined;
+        assertTiered(row, `EXPORT_ARCHIVE_MISSING:${fixtureId}`);
+        const text = await gunzipBase64ToText(row.payload, MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES);
+        assertTiered((await seasonSha256Text(text)) === row.sha256, `ARCHIVE_ROW_HASH:${fixtureId}`);
+        const head = JSON.parse(text) as { seasonId?: unknown; rosterPackSha256?: unknown; archiveVersion: string; fixtureId?: string; internationalFixtureId?: string };
+        assertTiered(head.seasonId === entry.seasonId && tieredArchiveFixtureId(head) === fixtureId && typeof head.rosterPackSha256 === "string", `EXPORT_ARCHIVE_BINDING:${fixtureId}`);
+        packShas.add(head.rosterPackSha256 as string);
+        const bytes = encoder.encode(text);
+        hash.update(bytes);
+        hash.update(newline);
+        eventBytes += bytes.byteLength + newline.byteLength;
+        await gzip.write(bytes);
+        await gzip.write(newline);
+        archiveCount += 1;
+        await options.onArchive?.(archiveCount, total);
+      }
+    }
+    options.signal?.throwIfAborted();
+    eventParts = (await gzip.close()).parts;
+  } catch (error) {
+    await gzip.abort(error);
+    throw error;
+  }
+  const packs: { sha256: string; rosterPack: StagedRosterPack }[] = [];
+  for (const sha of [...packShas].sort()) {
+    const pack = await repo.loadRosterPack(saveId, sha);
+    assertTiered(pack, `EXPORT_ROSTER_PACK_MISSING:${sha}`);
+    packs.push({ sha256: sha, rosterPack: pack });
+  }
+  const ndjson = (lines: readonly string[]) => lines.map((l) => `${l}\n`).join("");
+  const payloads: { name: string; text: string }[] = [
+    { name: "game.json", text: canonicalJson(saved) },
+    { name: "completed-seasons.ndjson", text: ndjson(records.map((r) => canonicalJson(r))) },
+    { name: "match-digests.ndjson", text: ndjson(digestSets.map((d) => canonicalJson(d))) },
+    { name: "lifecycle-roster-packs.ndjson", text: ndjson(packs.map((p) => canonicalJson(p))) },
+  ];
+  const files: Record<string, { bytes: number; sha256: string }> = {};
+  const entries: { name: string; parts: Uint8Array[] }[] = [];
+  for (const p of payloads) {
+    const data = encoder.encode(p.text);
+    files[p.name] = { bytes: data.byteLength, sha256: await seasonSha256Text(p.text) };
+    entries.push({ name: `${p.name}.gz`, parts: [await gzipBytes(data)] });
+  }
+  files["match-events.ndjson"] = { bytes: eventBytes, sha256: hash.hex() };
+  entries.push({ name: "match-events.ndjson.gz", parts: eventParts });
+  const manifestFields = {
+    compression: "gzip", saveSchema: PERSISTENT_WORLD_SAVE_V8_SCHEMA_VERSION, exportedAt,
+    summary: { ...loaded.summary, kind: loaded.summary.kind }, careerProjectionSha256: state.careerProjection.projectionSha256,
+    lifecycleSha256: state.lifecycle.lifecycleSha256, economySha256: state.economy.economySha256, rosterPackHashes: packs.map((p) => p.sha256),
+    matchEventArchiveCount: archiveCount, files, nationPackCanonicalSha256: state.worldIdentity.nationPackCanonicalSha256,
+  };
+  const manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest = format === "V9"
+    ? PersistentWorldPortableV9ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, ...manifestFields })
+    : format === "V10"
+      ? PersistentWorldPortableV10ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, ...manifestFields, stateVersion: saved.worldStateVersion })
+      : PersistentWorldPortableV11ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, ...manifestFields, stateVersion: saved.worldStateVersion });
+  options.signal?.throwIfAborted();
+  return makeZipFromParts([{ name: "manifest.json", parts: [encoder.encode(canonicalJson(manifest))] }, ...entries]);
+}
+
+/**
+ * Reads and fully validates an export V9 as `readPortableV9` does, with the same checks in the same order and the
+ * same refusal codes, but without holding every archive (stage 4A, item 30). The match-event payload is decompressed
+ * twice, chunk by chunk: first to check its size, hash and lines, then to check each archive in turn and prepare its
+ * stored row. The archives come back prepared for `commit`, bound to the state, not as objects.
+ */
+export async function readPortableV9Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): Promise<{
+  manifest: PersistentWorldPortableV9Manifest; state: PersistentWorldStateV8Lifecycle3; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+}> {
+  const read = await readPrepared(bytes, options, "V9");
+  assertTiered(read.state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, `IMPORT_STATE_VERSION:${read.state.worldStateVersion}`);
+  return { ...read, manifest: read.manifest as PersistentWorldPortableV9Manifest, state: read.state };
+}
+
+/**
+ * Reads and fully validates an export V10 (stage 4C) as `readPortableV9Prepared` reads a V9: the same checks and
+ * refusal codes, for any 24-club save state, with the kept archives of a match-day save's season under way checked
+ * against the save's own completions.
+ */
+export async function readPortableV10Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): Promise<{
+  manifest: PersistentWorldPortableV10Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+}> {
+  const read = await readPrepared(bytes, options, "V10");
+  return { ...read, manifest: read.manifest as PersistentWorldPortableV10Manifest };
+}
+
+/** Reads and fully validates an export V11 (stage 5E) as `readPortableV10Prepared` reads a V10, for a world state V10 save. */
+export async function readPortableV11Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): Promise<{
+  manifest: PersistentWorldPortableV11Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+}> {
+  const read = await readPrepared(bytes, options, "V11");
+  return { ...read, manifest: read.manifest as PersistentWorldPortableV11Manifest };
+}
+
+/** The archive version a portable file's manifest names, read without validating anything else. */
+export function portableArchiveVersion(bytes: Uint8Array): string {
+  const zip = parseZip(bytes, MAX_PORTABLE_V9_BYTES, MAX_PORTABLE_V9_BYTES);
+  const manifestBytes = zip.get("manifest.json");
+  assertTiered(manifestBytes, "IMPORT_MANIFEST_MISSING");
+  return String((JSON.parse(decoder.decode(manifestBytes)) as { archiveVersion?: unknown }).archiveVersion);
+}
+
+/** Stage 5F: a portable file's entry index and manifest, read from bytes or from the file itself, copying no entry. */
+async function openPortable(input: Uint8Array | Blob) {
+  const source = zipSourceOf(input);
+  const zip = await indexZip(source, MAX_PORTABLE_V9_BYTES, MAX_PORTABLE_V9_BYTES);
+  const at = zip.get("manifest.json");
+  assertTiered(at, "IMPORT_MANIFEST_MISSING");
+  const manifestRaw = JSON.parse(decoder.decode(await source.read(at.start, at.start + at.size))) as { archiveVersion?: unknown };
+  return { source, zip, manifestRaw };
+}
+
+async function readPrepared(bytes: Uint8Array, options: TieredStreamedOptions, format: "V9" | "V10" | "V11"): Promise<{
+  manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+}> {
+  options.signal?.throwIfAborted();
+  const { prepared: _prepared, archives, ...read } = await readPortable(await openPortable(bytes), options, format);
+  void _prepared;
+  return { ...read, preparedArchives: archives };
+}
+
+/**
+ * Reads and checks a portable file. Without `stage` it hands back the finished seasons, digest sets, roster packs and
+ * archives as checked objects and prepared archive rows. With `stage` (stage 5F, the streamed import) each item's
+ * stored row is prepared as `commit` would prepare it and handed to `stage` about 8 MiB at a time, and every
+ * decompressed text, parsed object and row is let go once it is checked and stored, so the import holds little more
+ * than the state.
+ */
+async function readPortable(opened: { source: ZipSource; zip: Map<string, { start: number; size: number }>; manifestRaw: { archiveVersion?: unknown } }, options: TieredStreamedOptions, format: "V9" | "V10" | "V11", stage?: (rows: PreparedRow[]) => Promise<void>): Promise<{
+  manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+  digestSets: TieredMatchDigestSet[]; prepared: PreparedTieredImport; archives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+}> {
+  const { source, zip, manifestRaw } = opened;
+  const keep = !stage;
+  const expectedVersion = format === "V9" ? PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION : format === "V10" ? PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION : PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION;
+  assertTiered(manifestRaw.archiveVersion === expectedVersion, `IMPORT_ARCHIVE_VERSION:${String(manifestRaw.archiveVersion)}`);
+  const manifest = format === "V9" ? PersistentWorldPortableV9ManifestSchema.parse(manifestRaw)
+    : format === "V10" ? PersistentWorldPortableV10ManifestSchema.parse(manifestRaw) : PersistentWorldPortableV11ManifestSchema.parse(manifestRaw);
+  const names = ["game.json", "completed-seasons.ndjson", "match-digests.ndjson", "lifecycle-roster-packs.ndjson", "match-events.ndjson"];
+  assertTiered(canonicalJson(Object.keys(manifest.files).sort()) === canonicalJson([...names].sort()), "IMPORT_FILE_SET");
+  assertTiered(canonicalJson([...zip.keys()].sort()) === canonicalJson(["manifest.json", ...names.map((n) => `${n}.gz`)].sort()), "IMPORT_ZIP_ENTRIES");
+  const entry = (name: string) => { const e = zip.get(`${name}.gz`)!; return [e.start, e.start + e.size] as const; };
+  // Each payload is checked first, then decompressed again when it is read (stage 5F), so no two are held at once.
+  const limits = new Map<string, number>();
+  const bytesOf = async (name: string) => gunzipBytes(await source.read(...entry(name)), limits.get(name)!);
+  let expanded = 0;
+  for (const name of names.slice(0, -1)) {
+    limits.set(name, MAX_PORTABLE_V9_EXPANDED_BYTES - expanded);
+    const data = await bytesOf(name);
+    expanded += data.byteLength;
+    assertTiered(data.byteLength === manifest.files[name]!.bytes && (await seasonSha256Text(decoder.decode(data))) === manifest.files[name]!.sha256, `IMPORT_FILE_HASH:${name}`);
+  }
+  // Pass 1 over the match events: size, hash, and the line rules of `readPortableV9` (ends with a newline, no blank line).
+  const eventsName = "match-events.ndjson";
+  const events = () => source.stream(...entry(eventsName));
+  const eventLimit = MAX_PORTABLE_V9_EXPANDED_BYTES - expanded;
+  const eventHash = createIncrementalSha256();
+  let eventBytes = 0;
+  let lineCount = 0;
+  let previousByte = 0x0a;
+  let blankLine = false;
+  const utf8 = new TextDecoder("utf-8", { fatal: true });
+  for await (const chunk of gunzipStreamChunks(events(), eventLimit)) {
+    eventHash.update(chunk);
+    utf8.decode(chunk, { stream: true });
+    for (let i = 0; i < chunk.byteLength; i += 1) {
+      const b = chunk[i]!;
+      if (b === 0x0a) {
+        if (previousByte === 0x0a) blankLine = true;
+        lineCount += 1;
+      }
+      previousByte = b;
+    }
+    eventBytes += chunk.byteLength;
+  }
+  utf8.decode();
+  assertTiered(eventBytes === manifest.files[eventsName]!.bytes && eventHash.hex() === manifest.files[eventsName]!.sha256, `IMPORT_FILE_HASH:${eventsName}`);
+  const lines = async (name: string): Promise<unknown[]> => {
+    const text = decoder.decode(await bytesOf(name));
+    if (text.length === 0) return [];
+    assertTiered(text.endsWith("\n"), `IMPORT_NDJSON_END:${name}`);
+    return text.slice(0, -1).split("\n").map((l) => { assertTiered(l.length > 0, `IMPORT_BLANK_LINE:${name}`); return JSON.parse(l) as unknown; });
+  };
+  const saved: TieredCareerSaveState = format === "V9"
+    ? await validateTieredWorldState(JSON.parse(decoder.decode(await bytesOf("game.json"))))
+    : await validateTieredCareerSaveState(JSON.parse(decoder.decode(await bytesOf("game.json"))));
+  if (format === "V9") assertTiered(saved.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, `IMPORT_STATE_VERSION:${saved.worldStateVersion}`);
+  else assertTiered((manifest as PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest).stateVersion === saved.worldStateVersion, "IMPORT_MANIFEST_STATE_BINDING");
+  const state = tieredSaveOpening(saved);
+  assertTiered(
+    manifest.summary.stateSha256 === saved.stateSha256 && manifest.summary.revision === saved.revision && manifest.summary.worldId === state.worldIdentity.worldId &&
+      manifest.summary.careerId === state.careerId && manifest.summary.currentSeasonNumber === state.currentSeasonNumber &&
+      manifest.summary.completedSeasonCount === state.completedSeasons.length && manifest.careerProjectionSha256 === state.careerProjection.projectionSha256 &&
+      manifest.lifecycleSha256 === state.lifecycle.lifecycleSha256 && manifest.economySha256 === state.economy.economySha256 &&
+      manifest.nationPackCanonicalSha256 === state.worldIdentity.nationPackCanonicalSha256,
+    "IMPORT_MANIFEST_STATE_BINDING",
+  );
+  // With `stage`, each item's stored row is prepared here, as `commit` would prepare it, and stored in batches.
+  const stored: PreparedRow[] = [];
+  let batch: PreparedRow[] = [];
+  let batchBytes = 0;
+  const store = async (row: PreparedRow | null) => {
+    if (row) { stored.push(row); batch.push(row); batchBytes += row.payload.length; }
+    if (batch.length === 0 || (row && batchBytes < 1 << 23)) return;
+    await stage!(batch);
+    for (const r of batch) r.payload = "";
+    batch = [];
+    batchBytes = 0;
+  };
+  const recordScope = tieredRecordScopeOf(state);
+  const recordsRaw = await lines("completed-seasons.ndjson");
+  assertTiered(recordsRaw.length === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
+  let records: CompletedTieredSeasonRecord[] = [];
+  for (const [i, raw] of recordsRaw.entries()) {
+    recordsRaw[i] = null;
+    const record = await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[i]!.recordSha256);
+    assertTiered(record.completedSeasonVersion === recordScope.version, `IMPORT_RECORD_VERSION:${record.seasonId}`);
+    records.push(record);
+    if (!keep) { const text = canonicalJson(record); await store({ scope: recordScope.scope, key: record.seasonId, payload: text, sha256: await seasonSha256Text(text) }); }
+  }
+  const digestRaw = await lines("match-digests.ndjson");
+  assertTiered(digestRaw.length === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
+  const digestSets: TieredMatchDigestSet[] = [];
+  for (const [i, raw] of digestRaw.entries()) {
+    const set = await validateTieredDigestSet(raw, state.seasonArchiveIndex[i]!, records[i]!);
+    for (const d of set.digests) CareerMatchDigestSchema.parse(d satisfies CareerMatchDigest);
+    if (keep) digestSets.push(set); else await store(await digestRow(set));
+  }
+  const packsRaw = (await lines("lifecycle-roster-packs.ndjson")) as ({ sha256?: unknown; rosterPack?: unknown } | null)[];
+  const rosterPacks: StagedRosterPack[] = [];
+  const packShas = new Set<string>();
+  for (const [i, item] of packsRaw.entries()) {
+    packsRaw[i] = null;
+    assertTiered(typeof item === "object" && item !== null && Object.keys(item).sort().join() === "rosterPack,sha256", "IMPORT_ROSTER_PACK_LINE");
+    const pack = StagedRosterPackSchema.parse(item.rosterPack);
+    const text = canonicalJson(pack);
+    const sha = await seasonSha256Text(text);
+    assertTiered(sha === item.sha256 && !packShas.has(sha), "IMPORT_ROSTER_PACK_HASH");
+    packShas.add(sha);
+    if (keep) rosterPacks.push(pack); else await store({ scope: PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, key: sha, payload: text, sha256: sha });
+  }
+  assertTiered(canonicalJson([...packShas].sort()) === canonicalJson(manifest.rosterPackHashes), "IMPORT_ROSTER_PACK_SET");
+  if (eventBytes > 0) {
+    assertTiered(previousByte === 0x0a, `IMPORT_NDJSON_END:${eventsName}`);
+    assertTiered(!blankLine, `IMPORT_BLANK_LINE:${eventsName}`);
+  }
+  // The kept archives: each finished season's, then (V10, a match-day save) those of the season under way, in play order.
+  const progressKept = isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).map((r) => ({ id: r.fixtureId, season: records.length })) : [];
+  const expected = [...state.seasonArchiveIndex.flatMap((e, i) => e.keptFixtureIds.map((id) => ({ id, season: i }))), ...progressKept];
+  assertTiered(lineCount === expected.length && manifest.matchEventArchiveCount === expected.length, "IMPORT_ARCHIVE_COUNT");
+  // Each kept archive's completion; without `keep`, the finished seasons themselves are let go here.
+  const completions = [...records.map((r) => completionsOfRecord(r)), ...(isTieredMatchDaySave(saved) ? [completionsOfProgress(saved)] : [])];
+  const completionOf = expected.map(({ id, season }) => completions[season]!.get(id)!);
+  completions.length = 0;
+  if (!keep) records = [];
+  // Pass 2: each archive in turn, checked as `readPortableV9` checks it, then its stored row prepared and the archive released.
+  const rows: PreparedRow[] = [];
+  const packs: string[] = [];
+  let storedBytes = 0;
+  const usedPacks = new Set<string>();
+  let i = 0;
+  for await (const line of ndjsonLines(gunzipStreamChunks(events(), eventLimit))) {
+    options.signal?.throwIfAborted();
+    const { id } = expected[i]!;
+    const raw = JSON.parse(decoder.decode(line)) as unknown;
+    assertTiered(tieredArchiveFixtureId(raw as TieredMatchEventArchive) === id, `IMPORT_ARCHIVE_ORDER:${id}`);
+    const archive = await validateTieredMatchEventArchive(raw, completionOf[i]!, state.currentSeason.modelHash);
+    assertTiered(packShas.has(archive.rosterPackSha256), `IMPORT_ARCHIVE_ROSTER_PACK:${id}`);
+    usedPacks.add(archive.rosterPackSha256);
+    const row = await archiveRow(archive);
+    storedBytes += row.payload.length; // base64: one byte a character
+    if (keep) rows.push(row); else await store(row);
+    packs.push(archive.rosterPackSha256);
+    i += 1;
+    await options.onArchive?.(i, expected.length);
+  }
+  assertTiered(i === expected.length, "IMPORT_ARCHIVE_COUNT");
+  assertTiered(usedPacks.size === packShas.size, "IMPORT_UNUSED_ROSTER_PACK");
+  assertPersistentWorldArchiveStoredTotal(storedBytes);
+  if (!keep) await store(null);
+  const archives: PreparedTieredArchives = { stateSha256: saved.stateSha256, rows: rows.map((r, k) => ({ fixtureId: r.key, payload: r.payload, sha256: r.sha256, rosterPackSha256: packs[k]! })) };
+  PREPARED_ARCHIVES.add(archives);
+  const prepared: PreparedTieredImport = { stateSha256: saved.stateSha256, rows: stored, packs };
+  PREPARED_IMPORTS.add(prepared);
+  return { manifest, state: saved, records, digestSets, prepared, archives, rosterPacks };
+}
+
+/**
+ * Imports an export V9, V10 (stage 4C) or V11 (stage 5E) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
+ * by the archive version its manifest names. No save exists unless the whole file validates. Stage 5F: the file may be
+ * a `Blob` (the browser's `File`), read in pieces; its rows are stored as it is read and checked, under a save id no
+ * save names until the commit writes the game record, and deleted again if any check or the commit fails.
+ */
+export async function importPortableStreamed(
+  repo: TieredWorldRepository, bytes: Uint8Array | Blob, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
+): Promise<{ summary: TieredWorldSaveSummary; state: TieredCareerSaveState }> {
+  const opened = await openPortable(bytes);
+  const archiveVersion = String(opened.manifestRaw.archiveVersion);
+  const format = archiveVersion === PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION ? "V11" : archiveVersion === PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION ? "V10" : "V9";
+  options.signal?.throwIfAborted();
+  // Stage 5F: the rows are stored as the file is read and checked, under a save id no save names until the commit
+  // writes its game record. If anything fails they are deleted again; a save already at this id is never touched.
+  const staged: PreparedRow[] = [];
+  try {
+    const read = await readPortable(opened, options, format, async (rows) => {
+      await repo.store.readWrite(["games", "projections"], async (tx) => {
+        assertTiered(!(await tx.get("games", input.saveId)), "SAVE_ALREADY_EXISTS");
+        for (const row of rows) tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
+      });
+      staged.push(...rows);
+    });
+    options.signal?.throwIfAborted();
+    assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
+    const { summary } = await repo.commit({
+      saveId: input.saveId, kind: "IMPORTED", title: input.title, expectedRevision: null, state: read.state, ownerId: input.ownerId, now: input.now,
+      updatedAt: input.updatedAt, preparedImport: read.prepared,
+    });
+    // The state the import checked and stored, so a caller need not load it straight back.
+    return { summary, state: read.state };
+  } catch (error) {
+    if (staged.length > 0) await repo.store.readWrite(["projections"], async (tx) => { for (const r of staged) tx.delete("projections", [input.saveId, r.scope, r.key]); }).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Imports an export V9 as `importPortableV9` does, reading it with `readPortableV9Prepared` (stage 4A, item 30). */
+export async function importPortableV9Streamed(
+  repo: TieredWorldRepository, bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
+): Promise<{ summary: TieredWorldSaveSummary }> {
+  const read = await readPortableV9Prepared(bytes, options);
+  options.signal?.throwIfAborted();
+  assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
+  return repo.commit({
+    saveId: input.saveId, kind: "IMPORTED", title: input.title, expectedRevision: null, state: read.state, ownerId: input.ownerId, now: input.now,
+    updatedAt: input.updatedAt, completedRecords: read.records, digestSets: read.digestSets, preparedArchives: read.preparedArchives, rosterPacks: read.rosterPacks,
+  });
+}
+
+/** Imports an export V9 as a new save (kind IMPORTED). Nothing is written unless the whole file validates. */
+export async function importPortableV9(repo: TieredWorldRepository, bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }): Promise<{ summary: TieredWorldSaveSummary }> {
+  const read = await readPortableV9(bytes);
+  assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
+  return repo.commit({
+    saveId: input.saveId, kind: "IMPORTED", title: input.title, expectedRevision: null, state: read.state, ownerId: input.ownerId, now: input.now,
+    updatedAt: input.updatedAt, completedRecords: read.records, digestSets: read.digestSets, archives: read.archives, rosterPacks: read.rosterPacks,
+  });
+}

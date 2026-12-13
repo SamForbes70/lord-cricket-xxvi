@@ -228,7 +228,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
   });
 
   it("exports mid-season (V10), imports byte-stable, and the import plays on to the same saves", async () => {
-    expect(TieredWorldRepository.portableArchiveVersion(exported)).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
+    expect(await TieredWorldRepository.portableArchiveVersion(exported)).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
     const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
     const m = JSON.parse(new TextDecoder().decode(parseZip(exported, BIG, BIG).get("manifest.json")!)) as { summary: { title: string; updatedAt: string } };
     const imported = await fresh.importPortableStreamed(exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
