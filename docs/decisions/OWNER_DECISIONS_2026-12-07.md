@@ -217,6 +217,12 @@ Recorded by the reviewing AI session. The session put six options with recommend
 55. **Fixed by earlier decisions.** T20 only; squad balance enforced as in B4a (a keeper and five bowling-capable players); new persisted versions only, no existing schema widened; each auction is recorded so that replaying it gives the same squads.
 56. **Order.** The auction stage starts after stage 5E (item 43) and the import-memory stage (item 44).
 
+## Twelfth answer, 13 December: the three-tier screen chunk budget
+
+Recorded by the reviewing AI session. Stage 5E left `assets/TieredCareerApp.js` at 31,682 bytes raw and 7,992 bytes gzip, against budgets of 32,000 and 8,000 (item 38). Stage 5A had asked the owner whether to move text to the worker, split the screens into a second lazy chunk, or raise the budget, and recommended a raise to 9,000 gzip and 35,000 raw. The owner's words, verbatim: "raise the TieredCareerApp budget to 9,000". Asked whether the raw budget should rise with it, the owner chose "Gzip 9,000, raw 35,000 (Recommended)".
+
+57. **Raise the three-tier screen chunk budget again.** The budget for `assets/TieredCareerApp.js` rises from 32,000 to 35,000 bytes raw and from 8,000 to 9,000 bytes gzip. No other budget and no baseline entry changes. The chunk still loads only when a three-tier career is opened, so the first load and the eight-team screens are unchanged. This answers stage 5A's question 1.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
