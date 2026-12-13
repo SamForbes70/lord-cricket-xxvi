@@ -41,7 +41,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { cpus, platform, release, totalmem } from "node:os";
 import { join } from "node:path";
 import { canonicalJson, type Player } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1 } from "@lcxxvi/data/tiered";
 import { parseZip } from "@lcxxvi/persistence";
@@ -67,6 +67,9 @@ const USER_SEASONS = new Set((argValue("--user-seasons") ?? "3,8,14,20").split("
 const MID_DAY = Number(argValue("--mid-day") ?? "10");
 const KEEP_EXPORT_SEASON = Number(argValue("--keep-export-season") ?? String(SEASONS));
 const RESUME = process.argv.includes("--resume");
+/** Stage 5E: the new career's world state, V9 (stages 5B and 5D) or V10 (the smaller save, as the app now starts). */
+const WORLD_STATE = argValue("--world-state") ?? "v9";
+if (WORLD_STATE !== "v9" && WORLD_STATE !== "v10") throw new Error("--world-state is v9 or v10");
 const SAVE_ID = "tiered-proof";
 const OWNER = "stage5b-proof";
 const TITLE = "Stage 5B proof";
@@ -386,9 +389,17 @@ function freshRepo(label: string) {
   return { dir, repo: new TieredWorldRepository(new DiskTieredWorldStore(dir)) };
 }
 
-/** Export V10 (streamed), import into a fresh store (streamed), load it there, and export it again. */
+/** The bytes the newest checkpoint stores (stage 5E: a V10 match day stores its progress, a V10 opening a reference). */
+async function storedCheckpointBytes(target: TieredWorldRepository): Promise<number> {
+  return target.store.readOnly(["games", "snapshots"], async (tx) => {
+    const game = (await tx.get("games", SAVE_ID)) as { checkpointGeneration: number };
+    return Buffer.byteLength(((await tx.get("snapshots", [SAVE_ID, game.checkpointGeneration])) as { payload: string }).payload);
+  });
+}
+
+/** Export V10 (V11 for world state V10, stage 5E; streamed), import into a fresh store (streamed), load it there, and export it again. */
 async function exportImportReload(repo: TieredWorldRepository, expected: TieredCareerSaveState, label: string, exportedAt: string, keep = false) {
-  const exported = await measured(() => repo.exportPortableV10Streamed(SAVE_ID, exportedAt));
+  const exported = await measured(() => repo.exportPortableCurrentStreamed(SAVE_ID, exportedAt));
   const { manifest } = zipParts(exported.value);
   const summary = manifest.summary as { title: string; updatedAt: string };
   const fresh = freshRepo(label);
@@ -397,7 +408,7 @@ async function exportImportReload(repo: TieredWorldRepository, expected: TieredC
   const reloadedState = reload.value?.state;
   const sameState = imported.value.summary.stateSha256 === expected.stateSha256 && reloadedState?.stateSha256 === expected.stateSha256 && reload.value?.recovered === false;
   check(sameState, `${label}: the imported and reloaded state is not the saved state`);
-  const again = await fresh.repo.exportPortableV10Streamed(SAVE_ID, exportedAt);
+  const again = await fresh.repo.exportPortableCurrentStreamed(SAVE_ID, exportedAt);
   const reExportSame = sameExceptKind(exported.value, again);
   check(reExportSame, `${label}: the import does not export the same file apart from its kind`);
   if (keep) writeFileSync(join(workDir!, `${label.replace(/[^a-z0-9]+/gi, "-")}.lcxxvi`), exported.value);
@@ -431,7 +442,7 @@ async function playPersistedDay(repo: TieredWorldRepository, userSeason: boolean
   const reloaded = (await repo.load(SAVE_ID))!;
   const reloadMs = ms(t);
   check(reloaded.state.stateSha256 === step.state.stateSha256 && !reloaded.recovered, `${label}: the reloaded match-day save is not the committed one`);
-  return { step, input, loadMs, playMs, saveMs, reloadMs };
+  return { step, input, loadMs, playMs, saveMs, reloadMs, storedBytes: await storedCheckpointBytes(repo) };
 }
 
 async function playTwinDay(state: TieredCareerSaveState, userSeason: boolean) {
@@ -494,15 +505,16 @@ const started = performance.now();
 
 if (!RESUME) {
   for (const f of [seasonsFile, daysFile, twinFile]) rmSync(f, { force: true });
-  const initial = createNewTieredWorldState({ ...CAREER_IDS, baseSeed: BASE_SEED, startDate: START_DATE, world, nationPack, controlledTeamId: MANAGED, userMatches: true });
-  check(initial.state.worldStateVersion === PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, "the new career is not world state V9");
+  const version = WORLD_STATE === "v10" ? PERSISTENT_WORLD_STATE_V10_VERSION : PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION;
+  const initial = createNewTieredWorldState({ ...CAREER_IDS, baseSeed: BASE_SEED, startDate: START_DATE, world, nationPack, controlledTeamId: MANAGED, worldStateVersion: version });
+  check(initial.state.worldStateVersion === version, `the new career is not ${version}`);
   await lease(repo);
   await repo.commit({ saveId: SAVE_ID, kind: "AUTO", title: TITLE, expectedRevision: null, state: initial.state, ownerId: OWNER, now, updatedAt: `${START_DATE}T00:00:00.000Z`, rosterPacks: [initial.seasonPack] });
   const reloaded = (await repo.load(SAVE_ID))!;
   check(reloaded.state.stateSha256 === initial.state.stateSha256, "the new career does not reload as committed");
   twin = initial.state;
   writeFileSync(twinFile, JSON.stringify(twin));
-  appendFileSync(join(workDir, "run.json"), `${JSON.stringify({ startedAt: new Date().toISOString(), machine, seed: BASE_SEED, managed: MANAGED, seasons: SEASONS, userSeasons: [...USER_SEASONS], midDay: MID_DAY, openingStateSha256: initial.state.stateSha256 })}\n`);
+  appendFileSync(join(workDir, "run.json"), `${JSON.stringify({ startedAt: new Date().toISOString(), machine, seed: BASE_SEED, managed: MANAGED, seasons: SEASONS, userSeasons: [...USER_SEASONS], midDay: MID_DAY, worldState: WORLD_STATE, openingStateSha256: initial.state.stateSha256 })}\n`);
   log(`new career ${initial.state.stateSha256.slice(0, 12)} seed ${BASE_SEED} club ${MANAGED}`);
 } else {
   const done = existsSync(seasonsFile) ? readFileSync(seasonsFile, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as { season: number }) : [];
@@ -547,13 +559,13 @@ for (let season = firstSeason; season <= SEASONS && stoppedBy === null; season +
     const dayRow = {
       season, day, date: p.step.state.progress.lastPlayedDate, dayOffset: p.step.state.progress.dayOffset, userMatch: p.input.pick?.fixtureId ?? null,
       checkpointBytes: Buffer.byteLength(canonicalJson(p.step.state)), progressBytes: Buffer.byteLength(canonicalJson(p.step.state.progress)),
-      openingBytes: Buffer.byteLength(canonicalJson((p.step.state as TieredMatchDayState).opening)),
+      openingBytes: Buffer.byteLength(canonicalJson((p.step.state as TieredMatchDayState).opening)), storedCheckpointBytes: p.storedBytes,
       playMs: p.playMs, saveMs: p.saveMs, loadMs: p.loadMs, reloadMs: p.reloadMs, keptArchives: p.step.archives.length, userCompletionsSoFar: userCompletions,
       stateSha256: p.step.state.stateSha256,
     };
     dayRows.push(dayRow);
     appendFileSync(daysFile, `${JSON.stringify(dayRow)}\n`);
-    log(`${label} ${dayRow.date}${dayRow.userMatch ? ` user ${dayRow.userMatch}` : ""}: play ${p.playMs} ms, save ${p.saveMs} ms, checkpoint ${(dayRow.checkpointBytes / 1e6).toFixed(2)} MB`);
+    log(`${label} ${dayRow.date}${dayRow.userMatch ? ` user ${dayRow.userMatch}` : ""}: play ${p.playMs} ms, save ${p.saveMs} ms, checkpoint ${(dayRow.checkpointBytes / 1e6).toFixed(2)} MB, stored ${(p.storedBytes / 1e6).toFixed(2)} MB`);
     if (userSeason && day === MID_DAY) {
       const x = await exportImportReload(repo, p.step.state, `season ${season} mid-season`, `${dayRow.date}T12:00:00.000Z`);
       log(`season ${season} mid-season export ${x.row.bytes} bytes, import ${x.row.importMs} ms`);
@@ -606,10 +618,12 @@ for (let season = firstSeason; season <= SEASONS && stoppedBy === null; season +
     matchDaySaves: {
       count: dayRows.length, checkpointBytesMin: Math.min(...dayRows.map((d) => d.checkpointBytes as number)), checkpointBytesMax: Math.max(...dayRows.map((d) => d.checkpointBytes as number)),
       progressBytesMax: Math.max(...dayRows.map((d) => d.progressBytes as number)),
+      storedCheckpointBytesMin: Math.min(...dayRows.map((d) => d.storedCheckpointBytes as number)), storedCheckpointBytesMax: Math.max(...dayRows.map((d) => d.storedCheckpointBytes as number)),
       saveMsMean: Math.round(mean(dayRows.map((d) => d.saveMs as number))), saveMsMax: Math.max(...dayRows.map((d) => d.saveMs as number)), saveMsTotal: sum(dayRows.map((d) => d.saveMs as number)),
       loadMsMean: Math.round(mean(dayRows.map((d) => d.reloadMs as number))), loadMsMax: Math.max(...dayRows.map((d) => d.reloadMs as number)),
     },
     openingState: stateParts(p.reloaded),
+    openingStoredCheckpointBytes: await storedCheckpointBytes(repo),
     stored: { totalBytes: storedTotal, byScope: sizes, diskBytes: store.diskBytes() },
     transfer: transfer.row,
     heapAfterOpeningLoadMb: heapMb(),

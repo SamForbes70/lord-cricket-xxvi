@@ -13,24 +13,35 @@
  * 4. The eleven the user may pick, and the user matches refused.
  * 5. Saves of the stage 4A format (world state V8 openings and match days, export V9) still load and play on, on
  *    their own version and with every match on auto, giving the same match days as the V9 career.
+ * 6. Stage 5E (docs/pavilion/step5/STAGE5E_SAVE_SIZE.md, owner decision 43): a world state V10 career plays as the V9
+ *    career (the same match days, the pinned season 1, the same record and next opening) and is stored smaller: a
+ *    match day stores only its progress, the opening is stored once a season and finished seasons' retired players
+ *    and economy ledger entries are history rows. Round trips, damaged rows, the opening row's clean-up and export
+ *    V11 are checked here, from the V9 season's own match days, so no second season is played.
  *
  * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 210 s
  * on a Linux container, most of it the one season.
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { canonicalJson, type T20TeamSelection } from "@lcxxvi/contracts";
+import { canonicalJson, type StagedRosterPack, type T20TeamSelection } from "@lcxxvi/contracts";
 import {
   COMPLETED_TIERED_SEASON_RECORD_V2_VERSION, PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION,
   PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION,
   TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState,
+  PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V10_VERSION,
+  PersistentWorldStateV10MatchDayStoredSchema, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TieredOpeningCheckpointSchema,
+  TieredSeasonHistorySchema, TieredStoredOpeningSchema, type PersistentWorldStateV10,
 } from "@lcxxvi/contracts/tiered";
 import { makeZip, parseZip } from "@lcxxvi/persistence";
-import { MemoryTieredWorldStore, TieredWorldRepository, type TieredCareerSaveState, type TieredMatchEventArchive } from "@lcxxvi/persistence/tiered";
+import {
+  MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
+  type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
+} from "@lcxxvi/persistence/tiered";
 import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2 } from "@lcxxvi/simulation";
 import {
   closeTieredWorldSeason, createNewTieredWorldState,
-  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
+  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, sealTieredMatchDayStateV10, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
   type TieredUserMatchSetup, type TieredWorldSeasonAdvance,
 } from "@lcxxvi/simulation/tiered";
 
@@ -104,14 +115,19 @@ const strip = (bytes: Uint8Array) => {
 let initial: ReturnType<typeof createNewTieredWorldState>;
 /** Season 1 of the V9 career on auto: the save after each match day, in memory. */
 const autoDays: TieredMatchDayState[] = [];
+/** The archives and roster packs those match days kept (stage 5E stores the same season as world state V10). */
+const autoArchives: TieredMatchEventArchive[] = [];
+const autoPacks: StagedRosterPack[] = [];
 let autoClosed: TieredWorldSeasonAdvance;
 
 beforeAll(async () => {
   initial = createNewTieredWorldState({ ...CAREER, userMatches: true });
   let state: TieredCareerSaveState = initial.state;
   for (;;) {
-    const step: { state: TieredMatchDayState; seasonFinished: boolean } = await playTieredWorldToNextMatchDayAsync({ state, nationPack }, async () => { await turn(); });
+    const step: { state: TieredMatchDayState; seasonFinished: boolean; archives: readonly TieredMatchEventArchive[]; rosterPacks: readonly StagedRosterPack[] } = await playTieredWorldToNextMatchDayAsync({ state, nationPack }, async () => { await turn(); });
     autoDays.push(step.state);
+    autoArchives.push(...step.archives);
+    autoPacks.push(...step.rosterPacks);
     state = step.state;
     if (step.seasonFinished) break;
   }
@@ -325,5 +341,131 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     const second = await playDay(again, "v8", 5_000, new Map());
     expect(second.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
     expect(canonicalJson(second.state.progress)).toBe(canonicalJson({ ...autoDays[1]!.progress, progressVersion: second.state.progress.progressVersion }));
+  }, 300_000);
+});
+
+describe("world state V10: the same game, stored smaller (stage 5E)", () => {
+  const SAVE_ID = "tiered-v10";
+  /** A state without its version id and hash: V10 holds V9's fields. */
+  const body = (state: { worldStateVersion: string; stateSha256: string }) => { const { worldStateVersion: _v, stateSha256: _h, ...rest } = state; void _v; void _h; return canonicalJson(rest); };
+  const rows = (store: MemoryTieredWorldStore, scope: string) => store.sizeReport(SAVE_ID)[scope]?.rows ?? 0;
+  const newest = (store: MemoryTieredWorldStore) => store.readOnly(["games", "snapshots"], async (tx) => {
+    const game = (await tx.get("games", SAVE_ID)) as { checkpointGeneration: number };
+    return ((await tx.get("snapshots", [SAVE_ID, game.checkpointGeneration])) as { payload: string; generation: number }).payload;
+  });
+  const commit = (repo: TieredWorldRepository, state: TieredCareerSaveState, expectedRevision: number | null, extra: Partial<Parameters<TieredWorldRepository["commit"]>[0]> = {}) =>
+    repo.commit({ saveId: SAVE_ID, kind: "AUTO", title: "Stage 5E", expectedRevision, state, ownerId: OWNER, now: 2_000, updatedAt: "2027-03-01T00:00:00.000Z", ...extra });
+  let v10: ReturnType<typeof createNewTieredWorldState>;
+  let v10Days: TieredMatchDayState[];
+  let v10Closed: TieredWorldSeasonAdvance;
+  let store: MemoryTieredWorldStore;
+  let repo: TieredWorldRepository;
+
+  beforeAll(() => {
+    v10 = createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V10_VERSION });
+    // The V9 season's match days as V10 saves: the same progress beside the V10 opening.
+    v10Days = autoDays.map((d) => sealTieredMatchDayStateV10({ opening: v10.state as PersistentWorldStateV10, progress: d.progress as never, revision: d.revision }));
+    v10Closed = closeTieredWorldSeason({ state: v10Days.at(-1)!, nationPack });
+  }, 300_000);
+
+  it("starts as the V9 career with a new version id and closes season 1 on the pinned hash, record and next opening", () => {
+    expect(v10.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V10_VERSION);
+    expect(tieredSaveAllowsUserMatches(v10.state)).toBe(true);
+    expect(body(v10.state)).toBe(body(initial.state));
+    expect(v10Closed.careerSeason.careerSeasonSha256).toBe(SEASON_1_CAREER_SHA256);
+    expect(canonicalJson(v10Closed.completedRecord)).toBe(canonicalJson(autoClosed.completedRecord));
+    expect(canonicalJson(v10Closed.digestSet)).toBe(canonicalJson(autoClosed.digestSet));
+    expect(v10Closed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V10_VERSION);
+    expect(body(v10Closed.state)).toBe(body(autoClosed.state));
+  });
+
+  it("plays match days from the store as the V9 career plays them, each stored as its progress and the opening's hash", async () => {
+    const days = new TieredWorldRepository(new MemoryTieredWorldStore());
+    const daysStore = days.store as MemoryTieredWorldStore;
+    expect(await days.acquireLease(SAVE_ID, OWNER, 1_000)).toBe(true);
+    await commit(days, v10.state, null, { rosterPacks: [v10.seasonPack] });
+    expect(TieredOpeningCheckpointSchema.parse(JSON.parse(await newest(daysStore))).openingStateSha256).toBe(v10.state.stateSha256);
+    for (let i = 0; i < 2; i += 1) {
+      const step = await playDay(days, SAVE_ID, 2_000 + i, new Map());
+      expect(step.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION);
+      expect(canonicalJson(step.state.progress)).toBe(canonicalJson(autoDays[i]!.progress));
+      expect(step.state.stateSha256).toBe(v10Days[i]!.stateSha256);
+      const stored = await newest(daysStore);
+      expect(Object.keys(PersistentWorldStateV10MatchDayStoredSchema.parse(JSON.parse(stored)))).not.toContain("opening");
+      expect(stored.length * 3).toBeLessThan(canonicalJson(autoDays[i]).length);
+    }
+    expect(rows(daysStore, TIERED_STORED_OPENING_ROW_SCOPE)).toBe(1);
+    expect(rows(daysStore, TIERED_SEASON_HISTORY_ROW_SCOPE)).toBe(0);
+  }, 300_000);
+
+  it("stores the next opening once, season 1's history as a row, loads it whole and plays on as the V9 career", async () => {
+    store = new MemoryTieredWorldStore();
+    repo = new TieredWorldRepository(store);
+    expect(await repo.acquireLease(SAVE_ID, OWNER, 1_000)).toBe(true);
+    await commit(repo, v10.state, null, { rosterPacks: [v10.seasonPack] });
+    const last = v10Days.at(-1)!;
+    await commit(repo, last, v10.state.revision, { archives: autoArchives, rosterPacks: autoPacks });
+    await commit(repo, v10Closed.state, last.revision, { completedRecords: [v10Closed.completedRecord], digestSets: [v10Closed.digestSet] });
+    const loaded = (await repo.load(SAVE_ID))!;
+    expect(loaded.recovered).toBe(false);
+    expect(canonicalJson(loaded.state)).toBe(canonicalJson(v10Closed.state));
+    // Season 1's retired players and ledger entries are its history row; the stored opening keeps season 2's entries only.
+    const opening = v10Closed.state as PersistentWorldStateV10;
+    const historyRow = (await repo.listRows(SAVE_ID, TIERED_SEASON_HISTORY_ROW_SCOPE))[0]!;
+    const history = TieredSeasonHistorySchema.parse(JSON.parse(historyRow.payload));
+    expect(history.seasonId).toBe(opening.completedSeasons[0]!.seasonId);
+    expect(canonicalJson(history.retiredPlayers)).toBe(canonicalJson(opening.lifecycle.retiredPlayers));
+    expect(canonicalJson(history.economyLedger)).toBe(canonicalJson(opening.economy.ledger.filter((e) => e.seasonNumber === 1)));
+    const storedOpening = TieredStoredOpeningSchema.parse(JSON.parse((await repo.listRows(SAVE_ID, TIERED_STORED_OPENING_ROW_SCOPE)).find((r) => r.key === opening.stateSha256)!.payload));
+    expect(storedOpening.state.economy.ledger.every((e) => e.seasonNumber === 2)).toBe(true);
+    expect("retiredPlayers" in storedOpening.state.lifecycle).toBe(false);
+    expect(storedOpening.seasonHistory.map((e) => e.historySha256)).toEqual([historyRow.sha256]);
+    // Season 2's first match day from the store, as the V9 career plays it in memory; then one more.
+    const day1 = await playDay(repo, SAVE_ID, 3_000, new Map());
+    const v9 = await playTieredWorldToNextMatchDayAsync({ state: autoClosed.state, nationPack }, async () => { await turn(); });
+    expect(canonicalJson(day1.state.progress)).toBe(canonicalJson(v9.state.progress));
+    await playDay(repo, SAVE_ID, 3_001, new Map());
+    // The ring now names only season 2's opening, so season 1's opening row is gone; the history row stays.
+    expect(rows(store, TIERED_STORED_OPENING_ROW_SCOPE)).toBe(1);
+    expect(rows(store, TIERED_SEASON_HISTORY_ROW_SCOPE)).toBe(1);
+  }, 300_000);
+
+  it("exports a V10 career as V11, imports it byte-stable, and keeps export V10 for V8 and V9", async () => {
+    const v11 = await repo.exportPortableCurrentStreamed(SAVE_ID, EXPORTED_AT);
+    expect(strip(v11).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION);
+    expect(strip(v11).manifest.stateVersion).toBe(PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION);
+    await expect(repo.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+    await expect(TieredWorldRepository.readPortableV10Prepared(v11)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
+    const imported = new TieredWorldRepository(new MemoryTieredWorldStore());
+    await imported.importPortableStreamed(v11, { saveId: SAVE_ID, title: "Stage 5E", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" });
+    expect(canonicalJson((await imported.load(SAVE_ID))!.state)).toBe(canonicalJson((await repo.load(SAVE_ID))!.state));
+    // The same file apart from the summary's kind, title and time (the import's own).
+    const unsaved = (bytes: Uint8Array) => { const x = strip(bytes); return { ...x, manifest: { ...x.manifest, summary: { ...x.manifest.summary, title: null, updatedAt: null } } }; };
+    expect(unsaved(await imported.exportPortableV11Streamed(SAVE_ID, EXPORTED_AT))).toEqual(unsaved(v11));
+    const v9 = await newRepo("v9", initial.state, [initial.seasonPack]);
+    await expect(v9.exportPortableV11Streamed("v9", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
+    expect(strip(await v9.exportPortableCurrentStreamed("v9", EXPORTED_AT)).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
+  }, 300_000);
+
+  it("recovers from a damaged checkpoint and refuses a damaged opening or history row", async () => {
+    const generation = (await store.readOnly(["games"], (tx) => tx.get("games", SAVE_ID)) as { checkpointGeneration: number }).checkpointGeneration;
+    store.tamper("snapshots", [SAVE_ID, generation], (row) => ({ ...row, payload: `${row.payload as string} ` }));
+    const recovered = (await repo.load(SAVE_ID))!;
+    expect(recovered.recovered).toBe(true);
+    expect(recovered.corruptedGenerations).toEqual([generation]);
+    const damage = (scope: string) => (row: Record<string, unknown>) => {
+      const r = row as TieredProjectionRow;
+      return r.scope === scope ? { ...r, payload: r.payload.replace(/"seasonNumber":2/, '"seasonNumber":1') } : r;
+    };
+    const key = (scope: string) => store.readOnly(["projections"], (tx) => tx.projectionRows(SAVE_ID, scope)).then((r) => r[0]!.key);
+    const openingKey = await key(TIERED_STORED_OPENING_ROW_SCOPE);
+    const saved = (await store.readOnly(["projections"], (tx) => tx.get("projections", [SAVE_ID, TIERED_STORED_OPENING_ROW_SCOPE, openingKey]))) as TieredProjectionRow;
+    store.tamper("projections", [SAVE_ID, TIERED_STORED_OPENING_ROW_SCOPE, openingKey], damage(TIERED_STORED_OPENING_ROW_SCOPE));
+    await expect(repo.load(SAVE_ID)).rejects.toThrow(/SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT/);
+    store.tamper("projections", [SAVE_ID, TIERED_STORED_OPENING_ROW_SCOPE, openingKey], () => saved);
+    expect((await repo.load(SAVE_ID))!.recovered).toBe(true);
+    const historyKey = await key(TIERED_SEASON_HISTORY_ROW_SCOPE);
+    store.tamper("projections", [SAVE_ID, TIERED_SEASON_HISTORY_ROW_SCOPE, historyKey], (row) => ({ ...row, payload: (row as TieredProjectionRow).payload.replace(/"seasonNumber":1,/, '"seasonNumber":1 ,') }));
+    await expect(repo.load(SAVE_ID)).rejects.toThrow(/SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT/);
   }, 300_000);
 });

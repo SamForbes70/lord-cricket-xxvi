@@ -8,3 +8,4 @@ export * from "./tiered-world-state.js";
 export * from "./tiered-lifecycle.js";
 export * from "./tiered-persistence.js";
 export * from "./tiered-match-day.js";
+export * from "./tiered-season-history.js";
