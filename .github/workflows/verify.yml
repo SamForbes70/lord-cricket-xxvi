@@ -110,8 +110,182 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File tools/windows/test-launcher-scripts.ps1
       - run: npm ci
+      # Owner decision 48 (docs/decisions/OWNER_DECISIONS_2026-12-07.md): measure the antivirus on the hosted Windows
+      # runner, then reduce its disk work on the Firefox leg. Diagnostics only: these steps catch their own errors and
+      # carry continue-on-error, so they never fail a leg or change what the legs run. The status is recorded on every
+      # leg, so the core and Chromium legs are a baseline for the Firefox leg. Windows PowerShell 5.1 is used because
+      # the Defender cmdlets are a Windows PowerShell module.
+      - name: Record Windows Defender status (${{ matrix.scope }})
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $scope = '${{ matrix.scope }}'
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'test-results/windows-ci-diagnostics'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $record = [ordered]@{ version = 'LC_WINDOWS_DEFENDER_STATUS_V1'; scope = $scope; recordedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+            purpose = 'Diagnostic only; owner decision 48'; service = $null; serviceError = $null; computerStatus = $null; computerStatusError = $null; preference = $null; preferenceError = $null }
+          try { $service = Get-Service -Name WinDefend -ErrorAction Stop; $record.service = [ordered]@{ status = [string]$service.Status; startType = [string]$service.StartType } } catch { $record.serviceError = $_.Exception.Message }
+          try {
+            $s = Get-MpComputerStatus -ErrorAction Stop
+            $record.computerStatus = [ordered]@{ amRunningMode = [string]$s.AMRunningMode; amServiceEnabled = $s.AMServiceEnabled; antivirusEnabled = $s.AntivirusEnabled
+              realTimeProtectionEnabled = $s.RealTimeProtectionEnabled; onAccessProtectionEnabled = $s.OnAccessProtectionEnabled; ioavProtectionEnabled = $s.IoavProtectionEnabled
+              behaviorMonitorEnabled = $s.BehaviorMonitorEnabled; isTamperProtected = $s.IsTamperProtected; amEngineVersion = $s.AMEngineVersion; amProductVersion = $s.AMProductVersion
+              antivirusSignatureVersion = $s.AntivirusSignatureVersion; antivirusSignatureLastUpdated = if ($s.AntivirusSignatureLastUpdated) { $s.AntivirusSignatureLastUpdated.ToUniversalTime().ToString('o') } else { $null } }
+          } catch { $record.computerStatusError = $_.Exception.Message }
+          try {
+            $p = Get-MpPreference -ErrorAction Stop
+            $record.preference = [ordered]@{ disableRealtimeMonitoring = $p.DisableRealtimeMonitoring; exclusionPath = @($p.ExclusionPath | Where-Object { $_ })
+              exclusionProcess = @($p.ExclusionProcess | Where-Object { $_ }); exclusionExtension = @($p.ExclusionExtension | Where-Object { $_ }) }
+          } catch { $record.preferenceError = $_.Exception.Message }
+          $json = $record | ConvertTo-Json -Depth 5
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          [IO.File]::WriteAllText((Join-Path $dir "$scope-defender-status.json"), $json + "`n", $utf8)
+          Write-Host $json
+          $cs = $record.computerStatus; $pref = $record.preference
+          $show = { param($value) if ($null -eq $value) { 'not available' } elseif ($value -is [array]) { if ($value.Count) { ($value -join '; ') -replace '\|', '\|' } else { 'none' } } else { ([string]$value) -replace '\|', '\|' } }
+          $rows = @(
+            @('WinDefend service', $(if ($record.service) { "$($record.service.status) ($($record.service.startType))" } else { "error: $($record.serviceError)" })),
+            @('Real-time protection enabled', $(if ($cs) { & $show $cs.realTimeProtectionEnabled } else { "error: $($record.computerStatusError)" })),
+            @('On-access protection enabled', $(if ($cs) { & $show $cs.onAccessProtectionEnabled } else { 'not available' })),
+            @('Running mode', $(if ($cs) { & $show $cs.amRunningMode } else { 'not available' })),
+            @('Engine version', $(if ($cs) { & $show $cs.amEngineVersion } else { 'not available' })),
+            @('Signature version', $(if ($cs) { & $show $cs.antivirusSignatureVersion } else { 'not available' })),
+            @('Signatures last updated (UTC)', $(if ($cs) { & $show $cs.antivirusSignatureLastUpdated } else { 'not available' })),
+            @('DisableRealtimeMonitoring preference', $(if ($pref) { & $show $pref.disableRealtimeMonitoring } else { "error: $($record.preferenceError)" })),
+            @('Existing path exclusions', $(if ($pref) { & $show $pref.exclusionPath } else { 'not available' })),
+            @('Existing process exclusions', $(if ($pref) { & $show $pref.exclusionProcess } else { 'not available' })))
+          $summary = "## Windows Defender status before the tests ($scope)`n`nDiagnostic only (owner decision 48).`n`n| Item | Value |`n| --- | --- |`n"
+          foreach ($row in $rows) { $summary += "| $($row[0]) | $($row[1]) |`n" }
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
+          exit 0
+      # Firefox leg only, so the core and Chromium legs stay unchanged controls. Playwright starts Firefox with a new
+      # profile (and its IndexedDB) under the temporary folder; the browsers live in the ms-playwright cache; the
+      # acceptance run writes its reports and traces under test-results.
+      - name: Exclude the Playwright profile and temporary folders from Defender scanning (firefox)
+        if: matrix.scope == 'firefox'
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'test-results/windows-ci-diagnostics'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $browsers = if ($env:PLAYWRIGHT_BROWSERS_PATH -and $env:PLAYWRIGHT_BROWSERS_PATH -ne '0') { $env:PLAYWRIGHT_BROWSERS_PATH } else { Join-Path $env:LOCALAPPDATA 'ms-playwright' }
+          # TEMP on hosted runners is an 8.3 short path (C:\Users\RUNNER~1\...), so its long form is excluded as well.
+          $paths = @($env:TEMP, (Join-Path $env:LOCALAPPDATA 'Temp'), $env:RUNNER_TEMP, $browsers, (Join-Path $env:GITHUB_WORKSPACE 'test-results')) | Where-Object { $_ } | Select-Object -Unique
+          $applied = @()
+          foreach ($path in $paths) {
+            try { Add-MpPreference -ExclusionPath $path -ErrorAction Stop; $applied += [ordered]@{ kind = 'path'; value = $path; applied = $true; error = $null } }
+            catch { $applied += [ordered]@{ kind = 'path'; value = $path; applied = $false; error = $_.Exception.Message } }
+          }
+          try { Add-MpPreference -ExclusionProcess 'firefox.exe' -ErrorAction Stop; $applied += [ordered]@{ kind = 'process'; value = 'firefox.exe'; applied = $true; error = $null } }
+          catch { $applied += [ordered]@{ kind = 'process'; value = 'firefox.exe'; applied = $false; error = $_.Exception.Message } }
+          # Read the preferences back, so the record shows what Defender holds rather than what was asked for.
+          $after = $null; $afterError = $null
+          try { $p = Get-MpPreference -ErrorAction Stop; $after = [ordered]@{ exclusionPath = @($p.ExclusionPath | Where-Object { $_ }); exclusionProcess = @($p.ExclusionProcess | Where-Object { $_ }) } }
+          catch { $afterError = $_.Exception.Message }
+          foreach ($entry in $applied) {
+            $list = if ($entry.kind -eq 'path') { $after.exclusionPath } else { $after.exclusionProcess }
+            $entry.confirmed = if ($after) { [bool](@($list) -contains $entry.value) } else { $null }
+          }
+          $record = [ordered]@{ version = 'LC_WINDOWS_DEFENDER_EXCLUSIONS_V1'; scope = 'firefox'; recordedAtUtc = (Get-Date).ToUniversalTime().ToString('o'); requested = $applied; preferenceAfter = $after; preferenceAfterError = $afterError }
+          $json = $record | ConvertTo-Json -Depth 5
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          [IO.File]::WriteAllText((Join-Path $dir 'firefox-defender-exclusions.json'), $json + "`n", $utf8)
+          Write-Host $json
+          $summary = "## Windows Defender exclusions (firefox)`n`nDiagnostic only (owner decision 48). Confirmed means Get-MpPreference lists it afterwards.`n`n| Kind | Value | Applied | Confirmed | Error |`n| --- | --- | --- | --- | --- |`n"
+          foreach ($entry in $applied) { $summary += "| $($entry.kind) | $($entry.value) | $($entry.applied) | $(if ($null -eq $entry.confirmed) { 'unknown' } else { $entry.confirmed }) | $(if ($entry.error) { ($entry.error -replace '\|', '\|') } else { '' }) |`n" }
+          if ($afterError) { $summary += "`nReading the preferences back failed: $afterError`n" }
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
+          exit 0
       - name: Collect hosted Windows build and browser evidence (${{ matrix.scope }})
         run: node scripts/owner-acceptance.mjs --skip-install --scope=${{ matrix.scope }}
+      # Owner decision 48: save durations from output the acceptance run already writes. The performance-observations
+      # step times 20 full-season IndexedDB saves and loads (<browser>-engine-performance.json); it runs last, so it is
+      # missing when an earlier step failed. The browser suite's own report gives each test's duration. Diagnostic only.
+      - name: Summarise save and test durations (${{ matrix.scope }})
+        if: always() && matrix.scope != 'core'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $scope = '${{ matrix.scope }}'
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'test-results/windows-ci-diagnostics'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          $md = { param($text) ([string]$text) -replace '\|', '\|' }
+          function Get-Stats($values) {
+            $s = @($values | Where-Object { $null -ne $_ } | ForEach-Object { [double]$_ } | Sort-Object)
+            if ($s.Count -eq 0) { return $null }
+            $median = if ($s.Count % 2) { $s[($s.Count - 1) / 2] } else { ($s[$s.Count / 2 - 1] + $s[$s.Count / 2]) / 2 }
+            [ordered]@{ samples = $s.Count; minMs = [math]::Round($s[0], 1); medianMs = [math]::Round($median, 1); p95Ms = [math]::Round($s[[math]::Ceiling($s.Count * 0.95) - 1], 1)
+              maxMs = [math]::Round($s[-1], 1); overOneSecond = @($s | Where-Object { $_ -gt 1000 }).Count; overTenSeconds = @($s | Where-Object { $_ -gt 10000 }).Count }
+          }
+          $record = [ordered]@{ version = 'LC_WINDOWS_SAVE_TIMINGS_V1'; scope = $scope; purpose = 'Diagnostic only; owner decision 48'; acceptanceDirectory = $null
+            steps = @(); engineObservations = $null; save = $null; load = $null; saveSamplesMs = @(); loadSamplesMs = @(); uiTests = $null; slowestUiTests = @(); failedUiTests = @(); notes = @() }
+          try {
+            $run = Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'test-results') -Directory -Filter 'owner-acceptance-*' -ErrorAction Stop | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $run) { throw 'No owner-acceptance directory was written.' }
+            $record.acceptanceDirectory = "test-results/$($run.Name)"
+            $acceptancePath = Join-Path $run.FullName 'acceptance.json'
+            if (Test-Path $acceptancePath) {
+              $acceptance = Get-Content -Raw $acceptancePath | ConvertFrom-Json
+              $record.steps = @($acceptance.commands | ForEach-Object { [ordered]@{ name = $_.name; status = $_.status; elapsedMs = $_.elapsedMs } })
+            } else { $record.notes += 'acceptance.json is missing.' }
+            $enginePath = Join-Path $run.FullName "$scope-engine-performance.json"
+            if (Test-Path $enginePath) {
+              $engine = Get-Content -Raw $enginePath | ConvertFrom-Json
+              $record.engineObservations = "test-results/$($run.Name)/$scope-engine-performance.json"
+              $record.saveSamplesMs = @($engine.observations.saveMs | ForEach-Object { [math]::Round([double]$_, 1) })
+              $record.loadSamplesMs = @($engine.observations.loadMs | ForEach-Object { [math]::Round([double]$_, 1) })
+              $record.save = Get-Stats $engine.observations.saveMs
+              $record.load = Get-Stats $engine.observations.loadMs
+            } else { $record.notes += "$scope-engine-performance.json is missing: the performance-observations step did not run or did not finish, so no save durations were timed on this leg." }
+            $uiPath = Join-Path $run.FullName 'match-ui.json'
+            if (Test-Path $uiPath) {
+              $results = New-Object System.Collections.Generic.List[object]
+              function Add-Suite($suite) {
+                foreach ($spec in @($suite.specs | Where-Object { $_ })) {
+                  foreach ($test in @($spec.tests | Where-Object { $_ })) {
+                    foreach ($result in @($test.results | Where-Object { $_ })) {
+                      $message = if ($result.error -and $result.error.message) { (($result.error.message -replace "`e\[[0-9;]*m", '') -split "`n")[0] } else { $null }
+                      if ($message -and $message.Length -gt 200) { $message = $message.Substring(0, 200) }
+                      $results.Add([ordered]@{ test = "$($spec.file):$($spec.line) $($spec.title)"; status = $result.status; retry = $result.retry; durationMs = $result.duration; error = $message })
+                    }
+                  }
+                }
+                foreach ($child in @($suite.suites | Where-Object { $_ })) { Add-Suite $child }
+              }
+              $ui = Get-Content -Raw $uiPath | ConvertFrom-Json
+              foreach ($suite in @($ui.suites | Where-Object { $_ })) { Add-Suite $suite }
+              $record.uiTests = [ordered]@{ results = $results.Count; durations = Get-Stats ($results | ForEach-Object { $_.durationMs }) }
+              $record.slowestUiTests = @($results | Sort-Object { [double]$_.durationMs } -Descending | Select-Object -First 10)
+              $record.failedUiTests = @($results | Where-Object { $_.status -notin @('passed', 'skipped') })
+            } else { $record.notes += 'match-ui.json is missing: the browser suite did not run or wrote no report.' }
+          } catch { $record.notes += "Summary error: $($_.Exception.Message)" }
+          $json = $record | ConvertTo-Json -Depth 6
+          [IO.File]::WriteAllText((Join-Path $dir "$scope-save-timings.json"), $json + "`n", $utf8)
+          Write-Host $json
+          $summary = "## Save and test durations ($scope)`n`nDiagnostic only (owner decision 48). Source: $(if ($record.acceptanceDirectory) { $record.acceptanceDirectory } else { 'none' }).`n`n"
+          if ($record.steps.Count) {
+            $summary += "| Acceptance step | Status | Elapsed (s) |`n| --- | --- | --- |`n"
+            foreach ($step in $record.steps) { $summary += "| $($step.name) | $($step.status) | $([math]::Round([double]$step.elapsedMs / 1000, 1)) |`n" }
+            $summary += "`n"
+          }
+          $summary += "| Measure | Samples | Min (ms) | Median (ms) | p95 (ms) | Max (ms) | Over 1 s | Over 10 s |`n| --- | --- | --- | --- | --- | --- | --- | --- |`n"
+          foreach ($pair in @(@('Full-season IndexedDB save', $record.save), @('Full-season IndexedDB load', $record.load), @('Browser suite test (match-ui)', $record.uiTests.durations))) {
+            $s = $pair[1]
+            if ($s) { $summary += "| $($pair[0]) | $($s.samples) | $($s.minMs) | $($s.medianMs) | $($s.p95Ms) | $($s.maxMs) | $($s.overOneSecond) | $($s.overTenSeconds) |`n" }
+            else { $summary += "| $($pair[0]) | not recorded | | | | | | |`n" }
+          }
+          if ($record.failedUiTests.Count) {
+            $summary += "`n| Failed browser test | Status | Retry | Duration (ms) | First error line |`n| --- | --- | --- | --- | --- |`n"
+            foreach ($t in $record.failedUiTests) { $summary += "| $(& $md $t.test) | $($t.status) | $($t.retry) | $($t.durationMs) | $(& $md $t.error) |`n" }
+          }
+          if ($record.slowestUiTests.Count) {
+            $summary += "`n| Slowest browser test | Status | Duration (ms) |`n| --- | --- | --- |`n"
+            foreach ($t in $record.slowestUiTests) { $summary += "| $(& $md $t.test) | $($t.status) | $($t.durationMs) |`n" }
+          }
+          foreach ($note in $record.notes) { $summary += "`n- $(& $md $note)" }
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary + "`n", $utf8)
+          exit 0
       - name: Build and smoke-test the Windows EXE launcher
         if: always() && matrix.scope == 'core'
         timeout-minutes: 10
@@ -170,6 +344,7 @@ jobs:
           name: windows-browser-acceptance-${{ matrix.scope }}
           path: |
             test-results/owner-acceptance-*/
+            test-results/windows-ci-diagnostics/
           if-no-files-found: warn
           retention-days: 7
   # Keeps the check name windows-browser-acceptance, which reports on main commits (it no longer runs on pull requests,
