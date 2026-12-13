@@ -7,9 +7,12 @@ import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
   TieredOpeningState, TieredSeasonProgressRecord, TieredSeasonProgressV2Record,
 } from "@lcxxvi/contracts/tiered";
-import type { SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
+import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
-import { ledgerNationality, nationsTable, tierSeasonPlayers, tierTable } from "@lcxxvi/simulation/tiered";
+import {
+  exactScoutedPlayer, ledgerNationality, matchesSeenOf, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
+} from "@lcxxvi/simulation/tiered";
+import { PERSISTENT_WORLD_STATE_V11_VERSION } from "@lcxxvi/contracts/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 
 export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
@@ -32,7 +35,11 @@ export type NationRowView = { rank: number; nation: string; played: number; won:
 export type InternationalsView = { windows: InternationalWindowView[]; squads: NationalSquadView[]; table: NationRowView[]; played: number };
 export type DutyView = { nation: string; returnRound: number };
 /** `duty`: away for the next club fixture (the selection room). `away`: away now or for the next fixture (the squad list). */
-export type ClubPlayerView = { playerId: string; name: string; role: string; nation: string; age: number; duty: DutyView | null; away: DutyView | null };
+export type ClubPlayerView = {
+  playerId: string; name: string; role: string; nation: string; age: number; duty: DutyView | null; away: DutyView | null;
+  /** Stage 7A: the club's own player, known exactly (item 61). */
+  ratings: string;
+};
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -47,6 +54,17 @@ export type StatLineView = { label: string; matches: number; runs: number; avera
 export type PlayerProfileView = {
   playerId: string; name: string; role: string; batting: string; bowling: string; age: number; club: string; nation: string; caps: number;
   duty: DutyView | null; club_lines: StatLineView[]; international_lines: StatLineView[];
+  /**
+   * Stage 7A: the ratings as the user's club knows them: exact for its own player, a range for anyone else in a career
+   * with scouting (item 59), and null for another club's player in a career saved before scouting.
+   */
+  ratings: string | null;
+};
+/** Stage 7A (items 58 to 61): the user's scouting. Every rating here is a range; no true value of another club's player. */
+export type ScoutingView = {
+  level: string; feeK: number; setting: string; settingLevel: string;
+  levels: { level: string; label: string; feeK: number; widths: string }[];
+  freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string }[];
 };
 export type HistoryRowView = {
   seasonNumber: number; calendarYear: number; tierNumber: number | null; position: number | null; movement: string; champions: [string, string, string]; userWonTier: boolean;
@@ -59,8 +77,18 @@ const BASIS_LABEL: Record<ClubBudgetBasis, string> = {
   TIER: "Tier figure", TIER_WITH_CUSHION: "Tier figure with relegation cushion", TIER_WITH_CASH: "Tier figure with cash", HELD_AT_WAGES_OWED: "Held at wages owed",
 };
 const CASH_LABEL: Record<string, string> = {
-  TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash",
+  TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash", SCOUTING_FEE: "Scouting",
 };
+
+/** Stage 7A: the scouting levels' names on the page. */
+export const SCOUTING_LABEL: Record<string, string> = { BASIC: "Basic", GOOD: "Good", ELITE: "Elite" };
+
+/** Stage 7A: a scouted player's ratings as one line, exact ("Batting 62, ...") or as ranges ("Batting 55 to 75, ..."). */
+export function ratingsText(scouted: ScoutedPlayer): string {
+  const one = (label: string, r: readonly [number, number]) => (scouted.exact ? `${label} ${r[0]}` : `${label} ${r[0]} to ${r[1]}`);
+  const { batting, bowling, fielding, keeping } = scouted.ratings;
+  return `${one("Batting", batting)}, ${one("bowling", bowling)}, ${one("fielding", fielding)}, ${one("keeping", keeping)}`;
+}
 
 const BOWLING_LABEL: Record<string, string> = {
   FAST: "fast", MEDIUM: "medium pace", OFF_SPIN: "off spin", LEG_SPIN: "leg spin", SLOW_LEFT_ARM: "slow left-arm", LEFT_ARM_WRIST: "left-arm wrist spin",
@@ -165,7 +193,21 @@ export function contextHelpers(ctx: ViewContext) {
     const entry = ctx.progress.callUps.entries.find((e) => e.playerId === playerId && dates.some((date) => date !== null && e.startDate <= date && date <= e.endDate));
     return entry ? { nation: nationName(entry.nationId), returnRound: returnRound(entry.windowIndex) } : null;
   };
-  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season };
+  /**
+   * Stage 7A: how the user's club sees a player: exactly for its own squad (item 61); for anyone else, its scouted
+   * ranges in a career with scouting, or null in a career saved before scouting.
+   */
+  const userClubId = opening.controlledTeamId;
+  const ownSquad = new Set(userClubId === null ? [] : teams.get(userClubId)?.squadIds ?? []);
+  const scouting = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION ? opening.scouting : null;
+  const userScouting = scouting && userClubId !== null ? scouting.clubs.find((c) => c.teamId === userClubId) ?? null : null;
+  const seen = userScouting ? matchesSeenOf(userScouting) : new Map<string, number>();
+  const scoutedBy = (player: Player): ScoutedPlayer | null => {
+    if (ownSquad.has(player.playerId)) return exactScoutedPlayer(player);
+    if (!scouting || userClubId === null) return null;
+    return scoutPlayerForClub({ scouting, baseSeed: opening.worldIdentity.baseSeed, teamId: userClubId, player, ownSquadIds: ownSquad, seen });
+  };
+  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season, scoutedBy, userScouting, seen };
 }
 
 export function tierTablesView(ctx: ViewContext, userId: string | null): TierTableView[] {
@@ -245,6 +287,7 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
     return {
       playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
+      ratings: p ? ratingsText(exactScoutedPlayer(p)) : "",
     };
   });
 }
@@ -314,6 +357,32 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
     duty: h.dutyOn(playerId, ctx.progress?.lastPlayedDate ?? null, nextDate),
     club_lines: [statLine("This season", addSeason(emptyStats(), clubThis)), statLine("Career", addSeason(clubCareerFinished, clubThis))],
     international_lines: [statLine("This season", addSeason(emptyStats(), intlThis)), statLine("Career", intlCareer)],
+    ratings: (() => { const scouted = h.scoutedBy(p); return scouted ? ratingsText(scouted) : null; })(),
+  };
+}
+
+/**
+ * Stage 7A: the user's scouting: this season's level, the standing order for the next pre-season, the levels on offer,
+ * and the free agents as ranges. Null for a career saved before scouting.
+ */
+export function scoutingView(ctx: ViewContext): ScoutingView | null {
+  const opening = ctx.opening;
+  if (opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION) return null;
+  const h = contextHelpers(ctx);
+  const club = h.userScouting;
+  if (!club) return null;
+  const config = opening.scouting.config;
+  const date = h.season.careerState.startDate;
+  return {
+    level: SCOUTING_LABEL[club.level]!, feeK: club.feeK, setting: SCOUTING_LABEL[opening.scouting.userLevelSetting]!, settingLevel: opening.scouting.userLevelSetting,
+    levels: config.levels.map((rule) => ({
+      level: rule.level, label: SCOUTING_LABEL[rule.level]!, feeK: rule.feeK,
+      widths: `${scoutingRangeWidth(config, rule.level, 0)} points wide unseen, down to ${rule.floorWidth}`,
+    })),
+    freeAgents: opening.economy.freeAgents.map((fa) => ({
+      playerId: fa.playerId, name: fa.player.name, role: ROLE_LABEL[fa.player.role] ?? fa.player.role, age: ageOn(fa.player.birthDate, date),
+      seen: h.seen.get(fa.playerId) ?? 0, ratings: ratingsText(h.scoutedBy(fa.player)!),
+    })),
   };
 }
 

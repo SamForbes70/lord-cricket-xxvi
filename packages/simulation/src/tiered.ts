@@ -15,3 +15,5 @@ export * from "./tiered-nationality.js";
 export * from "./tiered-career.js";
 /** Plan step 5, stage 3 part C: the 24-club career as a persisted world state, season by season. */
 export * from "./tiered-world-state.js";
+/** Plan step 7, stage 7A: scouted estimates (scouting levels, knowledge and ranges). */
+export * from "./tiered-scouting.js";

@@ -1,10 +1,10 @@
 import { canonicalJson, PERSISTENT_WORLD_IDENTITY_VERSION, type PersistentWorldIdentity, type WorldPack } from "@lcxxvi/contracts";
-import type { CashTopUpSetting, NationalityLedgerEntry, NationPack, PlayerLifecycleStateV3, SquadEconomyStateV2 } from "@lcxxvi/contracts/tiered";
+import type { CashTopUpSetting, NationalityLedgerEntry, NationPack, PlayerLifecycleStateV3 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
 import type { RosterGameplayModel } from "./roster-t20-match.js";
 import {
-  advanceTieredCareerAtRollover, closeTieredNegotiationWindow, createInitialTieredEconomyState, type TieredRolloverResult, type TieredSeasonPlayerStats,
+  advanceTieredCareerAtRollover, closeTieredNegotiationWindow, createInitialTieredEconomyState, type TieredEconomyState, type TieredRolloverResult, type TieredSeasonPlayerStats,
   type TieredTiers,
 } from "./tiered-economy.js";
 import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
@@ -49,7 +49,7 @@ export type TieredCareerSeason = Readonly<{
   seasonNumber: number;
   season: TieredSeasonResult;
   /** The economy in force during the season (budgets, cash) and the lifecycle the season was played with. */
-  economyDuring: SquadEconomyStateV2;
+  economyDuring: TieredEconomyState;
   lifecycleDuring: PlayerLifecycleStateV3;
   rollover: TieredRolloverResult;
   nationalityLedger: readonly NationalityLedgerEntry[];

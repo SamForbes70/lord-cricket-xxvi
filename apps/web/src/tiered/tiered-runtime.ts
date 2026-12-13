@@ -13,24 +13,26 @@
  * From stage 5E (docs/pavilion/step5/STAGE5E_SAVE_SIZE.md) a new career is a world state V10 career: it plays exactly as
  * V9 and is stored smaller (a match day saves only that day's progress). A career saved before stage 5E stays on its
  * version. A world state V10 save exports as V11, any other as V10; an export V9, V10 or V11 imports.
+ * From stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md) a new career is a world state V11 career, with
+ * scouting: it exports as V12. A world state V10 career stays V10 unless the user upgrades it at a season opening.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V10_VERSION } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, ScoutingLevelSchema, type PersistentWorldStateV10 } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
 import {
-  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch,
-  tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes,
+  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, playTieredWorldToNextMatchDayAsync,
+  prepareTieredUserMatch, tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes, withTieredUserScoutingSetting,
 } from "@lcxxvi/simulation/tiered";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
 import { replayCompletedLifecycleMatchEventArchive } from "@lcxxvi/simulation";
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
-  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type TierTableView, type ViewContext, replayView,
+  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, replayView, scoutingView,
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
@@ -105,6 +107,10 @@ export type TieredView = {
   contracts: ContractView[];
   clubBudgets: ClubBudgetRowView[];
   lastChampions: LastChampionsView;
+  /** Stage 7A: the user's scouting, with ranges only; null for a career saved before scouting. */
+  scouting: ScoutingView | null;
+  /** Stage 7A: a career saved before scouting, at a season opening, which the user may upgrade to scouting. */
+  canAddScouting: boolean;
 };
 
 export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
@@ -186,6 +192,7 @@ export function createTieredRuntime(input: {
       words: TIERED_WORDS, tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
       players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
+      scouting: scoutingView(ctx), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
     };
   }
 
@@ -274,7 +281,7 @@ export function createTieredRuntime(input: {
       const saveId = `tiered-${id}`;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V10_VERSION,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION,
       });
       await lease(saveId);
       const { summary } = await repo.commit({
@@ -358,6 +365,42 @@ export function createTieredRuntime(input: {
         updatedAt: input.isoNow(), archives: step.archives, rosterPacks: step.rosterPacks,
       });
       return { applied: true, view: viewOf(saveId, step.state, summary) };
+    },
+
+    /**
+     * Stage 7A: the user's standing scouting order (item 58), bought at the next pre-season if the cash covers it. Saved
+     * at once, at the same revision, as the cash top-up setting is.
+     */
+    async setScouting(level: string): Promise<TieredView> {
+      const { saveId, saved } = await openSave();
+      const parsed = ScoutingLevelSchema.safeParse(level);
+      if (!parsed.success) throw new Error("That is not a scouting level.");
+      if (tieredSaveOpening(saved).worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION) throw new Error("This career was saved before scouting.");
+      await lease(saveId);
+      const loaded = (await repo.load(saveId))!;
+      const state = withTieredUserScoutingSetting(saved, parsed.data);
+      const { summary } = await repo.commit({
+        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
+      });
+      return viewOf(saveId, state, summary);
+    },
+
+    /**
+     * Stage 7A: upgrades a career saved before scouting (world state V10) to scouting (V11), at a season opening, when
+     * the user asks. Every club starts at the cheapest level with nothing seen. Never done without the user asking.
+     */
+    async addScouting(): Promise<TieredView> {
+      const { saveId, saved } = await openSave();
+      if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V10_VERSION) {
+        throw new Error("Scouting can be added only to a career saved before it, at a season opening.");
+      }
+      await lease(saveId);
+      const loaded = (await repo.load(saveId))!;
+      const state = migrateTieredWorldStateV10ToV11(saved as PersistentWorldStateV10);
+      const { summary } = await repo.commit({
+        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
+      });
+      return viewOf(saveId, state, summary);
     },
 
     async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {

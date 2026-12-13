@@ -13,9 +13,9 @@ import { DeliveryInspector } from "../match/DeliveryInspector.js";
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
-type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "HISTORY";
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY";
 const SCREENS: [Screen, string][] = [
-  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["HISTORY", "History"],
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"],
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
@@ -536,11 +536,11 @@ export function TieredCareerApp() {
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Availability</th></tr></thead>
+            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th></tr></thead>
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Duty duty={p.away} /></td>
+                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td>{p.ratings}</td><td><Duty duty={p.away} /></td>
                 </tr>
               ))}
             </tbody>
@@ -631,6 +631,37 @@ export function TieredCareerApp() {
     );
   }
 
+  /** Stage 7A: the user's scouting. The worker sends ranges only; this page never sees another club's true ratings. */
+  function scouting(v: TieredView) {
+    const s = v.scouting;
+    return (
+      <>
+        {h2("Scouting")}
+        {!s
+          ? <section className="career-panel" data-testid="tiered-scouting">
+              <p>This career was saved before scouting. Other clubs' ratings are not shown.</p>
+              {v.canAddScouting && <button type="button" disabled={busy} data-testid="tiered-add-scouting" onClick={() => void run({ type: "ADD_SCOUTING" })}>Add scouting to this career</button>}
+            </section>
+          : <>
+              <section className="career-panel" data-testid="tiered-scouting">
+                <p>This season: {s.level} scouting ({money(s.feeK)}). Your own players are known exactly; anyone else is a range, narrower with better scouting and with each match of theirs seen in your tier.</p>
+                <label>Next season <select value={s.settingLevel} disabled={busy} data-testid="tiered-scouting-setting" onChange={(e) => void run({ type: "SCOUTING", level: e.target.value })}>
+                  {s.levels.map((l) => <option key={l.level} value={l.level}>{l.label}, {money(l.feeK)}, {l.widths}</option>)}
+                </select></label>
+                <p>Paid from club cash at the next rollover, if the cash covers it.</p>
+              </section>
+              <div className="table-wrap">
+                <table className="data-table" data-testid="tiered-free-agents">
+                  <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
+                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th></tr></thead>
+                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td>{f.ratings}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </>}
+      </>
+    );
+  }
+
   function historyScreen(v: TieredView) {
     return (
       <>
@@ -677,6 +708,7 @@ export function TieredCareerApp() {
             <dt>Nationality</dt><dd>{p.nation}</dd>
             <dt>International caps</dt><dd>{p.caps}</dd>
             <dt>Availability</dt><dd><Duty duty={p.duty} /></dd>
+            {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings">{p.ratings}</dd></>}
           </dl>
         </section>
         <section className="career-panel" aria-labelledby="tiered-player-club">
@@ -720,7 +752,7 @@ export function TieredCareerApp() {
   }
 
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
-    HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, HISTORY: historyScreen,
+    HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, SCOUTING: scouting, HISTORY: historyScreen,
   };
   return (
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>

@@ -6,3 +6,4 @@ export { TIERED_WORLD_PINS } from "./world-pins.js";
 export * from "./tiered-world.js";
 export * from "./tiered-competition.js";
 export * from "./tiered-economy.js";
+export * from "./tiered-scouting.js";
