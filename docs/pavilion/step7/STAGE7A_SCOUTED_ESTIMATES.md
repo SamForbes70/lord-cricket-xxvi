@@ -74,7 +74,7 @@ No existing format, version, schema or constant is wider; every earlier schema f
 
 ## 6. Results
 
-**Season 1 of a V11 career** (stage 3 part B's world, seed `lcxxvi-step5-stage3b-run-v1`, club `team-17`; unit test): at the season 2 pre-season 22 clubs bought Basic and 2 Good (two `SCOUTING_FEE` entries, 600k). Of the carried-forward ranges, 11,023 narrowed inside the previous range, 28,647 were kept and 1,130 were fresh because development moved the true value outside the old range; all held the true value.
+**Season 1 of a V11 career** (stage 3 part B's world, seed `lcxxvi-step5-stage3b-run-v1`, club `team-17`; `tests/unit/tiered-user-match.test.ts`, which closes the season it already plays with a V11 opening, as stage 5E does for V10): at the season 2 pre-season 22 clubs bought Basic and 2 Good (two `SCOUTING_FEE` entries, 600k). Of the carried-forward ranges, 11,023 narrowed inside the previous range, 28,647 were kept and 1,130 were fresh because development moved the true value outside the old range; all held the true value.
 
 **Soak, 6 seasons** (`scripts/step7/stage7a-scouting-soak.ts --seasons 6`, seed `lcxxvi-step7-stage7a-soak-v1`, club `team-12`, V11 beside its V10 twin, all matches on auto). Every opening's scouting state validated; no balance below 0.
 
@@ -112,7 +112,8 @@ Revisions: `1ae8451` is the code commit; the final head adds this report, the so
 | Lint | `npm run lint` | `1ae8451` and final head | PASS (exit 0) |
 | Schemas | `npm run schemas:check` | `1ae8451` | PASS (588 verified) |
 | Pinned schema counts | `npx vitest run tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts` | `1ae8451` | PASS (114 tests) |
-| Stage 7A unit test | `npx vitest run tests/unit/tiered-scouting.test.ts` | `1ae8451` | PASS (16 tests, 193 s) |
+| Stage 7A unit test (first version, a season of its own) | `npx vitest run tests/unit/tiered-scouting.test.ts` | `1ae8451` | PASS (16 tests, 193 s); then moved, see the next row and section 7.1 |
+| Stage 7A unit tests (final) | `npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts --maxWorkers=2` | final head | PASS (2 files, 32 tests; the pure rules in 6 s, the season checks about 15 s inside `tiered-user-match`) |
 | Tiered unit tests | `npx vitest run tests/unit/tiered-*.test.ts --maxWorkers=4` | WIP plus item 64 and 65 code, before the new test | PASS (12 files, 341 tests) |
 | Full unit suite | `npx vitest run --maxWorkers=3` | `1ae8451` code (with `main` at `678189e` merged) | PASS (227 files, 2,129 tests, exit 0, 2,434 s) |
 | Tiered UI specs, Chromium | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts` | `1ae8451` | PASS (6 tests) |
@@ -121,6 +122,10 @@ Revisions: `1ae8451` is the code commit; the final head adds this report, the so
 | Soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step7/stage7a-scouting-soak.ts --seasons 6` | `1ae8451` code | PASS (exit 0) |
 | Bundle budgets | `npm run budgets:check` (no `--update`) | `1ae8451` | FAIL, expected: `tiered-career.worker.js` (above) until `step7/save-chunk` merges |
 
+### 7.1 CI and the pass07a unit time limit
+
+The full workflow on `1da5a31` (`gh workflow run verify.yml --ref step7/scouted-estimates`, run 49119473400) failed `pass07a`: its unit gate (`npm test -- --maxWorkers=2`, timeout 2,400 s in `scripts/verify.mjs`) was stopped at 2,400 s (`spawnSync npm ETIMEDOUT`); the other 15 gates passed. `main` at `678189e` took 2,375 s for the same gate (run 49112701065; earlier `main` runs took 1,511 to 1,833 s), so it had 25 s to spare, and the first version of the stage 7A test played a season of its own (193 s). The timeout was not raised. The season checks now reuse the season `tests/unit/tiered-user-match.test.ts` already plays (about 15 s of added work, about 8 s at two workers [Inference]), and `tests/unit/tiered-scouting.test.ts` keeps only the pure rules (6 s). [Inference] On a runner as slow as the one `main` last ran on, the gate is still within a few seconds of its limit, with or without this stage; see owner question 4.
+
 What the tests cover: determinism and even placement of ranges; every range holds the true value; nesting and "intersection of every past range is the current one" over ten seasons of levels; two clubs hold different ranges; own squad exact; refusal of a range that misses the true value or is too wide; the V10 to V11 migration; the computer level and the 10% rule; the user's level; `SCOUTING_FEE` entries (V2) and each club's level from its cash; knowledge carried forward after a season; export V12 and import byte-stable, V11 export refusing a V11 career; no true rating of another club's player in the match worker's replies or the replay inspector (unit, on a kept match) and, in Chromium, none in the page's text or attributes, the inspector showing scouted ranges, and none in any worker message (batter choices, styles, inspections, completed session).
 
 ## 8. Owner questions
@@ -128,3 +133,4 @@ What the tests cover: determinism and even placement of ranges; every range hold
 1. **Worker budget after item 62.** If moving export and import out of the worker frees less than about 34 KB raw and 12 KB gzip, the worker stays over budget because of the delivery inspector added for the replay's "Why?". Should the inspector also be loaded on demand, or answered by the match worker?
 2. **Import memory.** The V12 import peaks about 100 MiB above V11 in the browser (685 to 688 MiB against 768). Look into it now, or accept it while it is within budget?
 3. **Development.** When a season's development moves a player's true value outside a club's old range, the club gets a fresh range (inside 0 to 100, holding the new value), not one inside the old range. Item 64 cannot hold there (the old range no longer holds the truth). Is that the intended reading?
+4. **The pass07a unit gate is at its limit.** `main` itself took 2,375 of 2,400 s on its last run. Any added unit test can stop the gate on a slow runner. Raise the limit, split the gate, or trim the suite (a decision for the owner; the limit was not changed here)?

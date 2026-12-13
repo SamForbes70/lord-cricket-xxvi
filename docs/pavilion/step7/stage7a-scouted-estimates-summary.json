@@ -348,6 +348,18 @@
    "files": 227,
    "tests": 2129
   },
-  "detail": "see STAGE7A_SCOUTED_ESTIMATES.md section 7"
+  "detail": "see STAGE7A_SCOUTED_ESTIMATES.md section 7",
+  "ciRun49119473400": {
+   "revision": "1da5a31",
+   "pass07a": "FAIL: unit gate stopped at its 2,400 s timeout (ETIMEDOUT); 15 of 16 gates PASS",
+   "mainLastUnitGateMs": 2374981,
+   "action": "stage 7A season checks moved into tests/unit/tiered-user-match.test.ts (no extra season); timeout not raised"
+  },
+  "stage7aUnitFinal": {
+   "command": "npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts --maxWorkers=2",
+   "result": "PASS",
+   "files": 2,
+   "tests": 32
+  }
  }
 }

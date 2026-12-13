@@ -18,6 +18,10 @@
  *    match day stores only its progress, the opening is stored once a season and finished seasons' retired players
  *    and economy ledger entries are history rows. Round trips, damaged rows, the opening row's clean-up and export
  *    V11 are checked here, from the V9 season's own match days, so no second season is played.
+ * 7. Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md, owner items 58 to 65): a world state V11
+ *    career closes the same season with scouting: fees as cash ledger entries V2 at the levels the rules give,
+ *    knowledge carried forward (nested ranges holding the true value), export V12 and import, and no true rating of
+ *    another club's player leaving the match worker or the replay inspector. Again from the V9 season's match days.
  *
  * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 210 s
  * on a Linux container, most of it the one season.
@@ -34,18 +38,25 @@ import {
   PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V10_VERSION,
   PersistentWorldStateV10MatchDayStoredSchema, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TieredOpeningCheckpointSchema,
   TieredSeasonHistorySchema, TieredStoredOpeningSchema, type PersistentWorldStateV10,
+  CLUB_CASH_LEDGER_ENTRY_V2_VERSION, PERSISTENT_WORLD_PORTABLE_V12_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, TieredScoutingStateV1Schema, type PersistentWorldStateV11,
 } from "@lcxxvi/contracts/tiered";
+import { TIERED_SCOUTING_CONFIG_V1 } from "@lcxxvi/data/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, makeZip, parseZip } from "@lcxxvi/persistence";
 import {
   MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
   type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
 } from "@lcxxvi/persistence/tiered";
-import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2 } from "@lcxxvi/simulation";
+import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2, inspectDelivery, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
 import {
   closeTieredWorldSeason, createNewTieredWorldState,
   playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, sealTieredMatchDayStateV10, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
   type TieredUserMatchSetup, type TieredWorldSeasonAdvance,
+  SCOUTED_RATINGS, computerScoutingLevel, knowledgeOf, livePlayersOf, rangesOfEntry, sealTieredMatchDayStateV11, trueScoutedRatings, userScoutingLevel,
+  validateTieredScoutingState, type RatingRange,
 } from "@lcxxvi/simulation/tiered";
+import { hideInspectionRatings } from "../../apps/web/src/match/scouted-inspection.js";
+import { scoutMatchReply, tieredHiddenPlayerIds } from "../../apps/web/src/match/scouted-match-view.js";
+import { CAREER_LAUNCH_V6_TIERED } from "../../apps/web/src/match/protocol.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const { world, nationPack } = verifyTieredWorldBytes(
@@ -530,4 +541,158 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     store.tamper("projections", [SAVE_ID, TIERED_SEASON_HISTORY_ROW_SCOPE, historyKey], (row) => ({ ...row, payload: (row as TieredProjectionRow).payload.replace(/"seasonNumber":1,/, '"seasonNumber":1 ,') }));
     await expect(repo.load(SAVE_ID)).rejects.toThrow(/SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT/);
   }, 300_000);
+});
+
+/**
+ * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md): world state V11 plays its season as V10 and
+ * V9 do (scouting changes only the rollover), so the V9 season's last match day is sealed beside a V11 opening and
+ * closed, as stage 5E does for V10: no second season is played. The pure rules are in tests/unit/tiered-scouting.test.ts.
+ */
+describe("world state V11: scouted estimates (stage 7A)", () => {
+  const CONFIG = TIERED_SCOUTING_CONFIG_V1;
+  const inside = (inner: RatingRange, outer: RatingRange) => outer[0] <= inner[0] && inner[1] <= outer[1];
+  const holds = (r: RatingRange, v: number) => r[0] <= v && v <= r[1];
+  let initial: ReturnType<typeof createNewTieredWorldState>;
+  let advance: TieredWorldSeasonAdvance;
+  beforeAll(() => {
+    initial = createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION });
+    const last = autoDays.at(-1)!;
+    advance = closeTieredWorldSeason({
+      state: sealTieredMatchDayStateV11({ opening: initial.state as PersistentWorldStateV11, progress: last.progress as never, revision: last.revision }), nationPack,
+    });
+  }, 300_000);
+
+  it("charges each club's scouting fee as a V2 cash entry, at the level the 10% rule gives a computer club", () => {
+    const s1 = initial.state as PersistentWorldStateV11;
+    const s2 = advance.state as PersistentWorldStateV11;
+    expect(s2.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V11_VERSION);
+    expect(s2.currentSeasonNumber).toBe(2);
+    expect(s1.scouting.clubs.every((c) => c.level === "BASIC" && c.basis === "CAREER_START")).toBe(true);
+    const scouting = s2.scouting;
+    expect(scouting.seasonNumber).toBe(2);
+    const fees = s2.economy.cash.ledger.filter((e) => e.type === "SCOUTING_FEE");
+    expect(fees.every((e) => e.ledgerEntryVersion === CLUB_CASH_LEDGER_ENTRY_V2_VERSION && e.seasonNumber === 2 && e.creditK === 0)).toBe(true);
+    const balance = new Map(s2.economy.cash.balances.map((b) => [b.teamId, b.balanceK]));
+    const levels: Record<string, number> = {};
+    for (const club of scouting.clubs) {
+      const charged = fees.filter((e) => e.teamId === club.teamId);
+      expect(charged.reduce((t, e) => t + e.debitK, 0)).toBe(club.feeK);
+      expect(charged.length).toBe(club.feeK > 0 ? 1 : 0);
+      const cashBefore = balance.get(club.teamId)! + club.feeK;
+      if (club.teamId === CAREER.controlledTeamId) {
+        expect(club.basis).toBe("USER_SETTING");
+        expect(club.level).toBe(userScoutingLevel(CONFIG, scouting.userLevelSetting, cashBefore));
+      } else {
+        expect(club.basis).toBe("COMPUTER_POLICY");
+        expect(club.level).toBe(computerScoutingLevel(CONFIG, cashBefore));
+      }
+      levels[club.level] = (levels[club.level] ?? 0) + 1;
+    }
+    // Reported in the stage report: how many clubs bought each level for season 2.
+    console.log(`stage 7A season 2 levels: ${JSON.stringify(levels)}; fees ${fees.length}, total ${fees.reduce((t, e) => t + e.debitK, 0)}k`);
+    // The V1 entries are kept as they were: the season 1 ledger is a prefix of the season 2 one.
+    const v1 = s1.economy.cash.ledger;
+    expect(canonicalJson(s2.economy.cash.ledger.slice(0, v1.length).filter((e) => e.seasonNumber === 1))).toBe(canonicalJson(v1.filter((e) => e.seasonNumber === 1)));
+  });
+
+  it("carries each club's knowledge forward: matches seen added, ranges nested inside the last or fresh where the true value moved", () => {
+    const s1 = initial.state as PersistentWorldStateV11;
+    const s2 = advance.state as PersistentWorldStateV11;
+    const players2 = livePlayersOf(s2.lifecycle, s2.economy);
+    expect(validateTieredScoutingState(s2.scouting, {
+      seasonNumber: 2, teamIds: s2.scouting.clubs.map((c) => c.teamId),
+      seasonFeesK: new Map(s2.scouting.clubs.map((c) => [c.teamId, c.feeK])), players: players2,
+    })).toEqual(s2.scouting);
+    const byId2 = new Map(players2.map((p) => [p.playerId, p]));
+    let nested = 0, fresh = 0, kept = 0, seenSome = 0;
+    for (const club of s2.scouting.clubs) {
+      const before = knowledgeOf(s1.scouting.clubs.find((c) => c.teamId === club.teamId)!);
+      for (const entry of club.known) {
+        const prev = before.get(entry[0]);
+        if (!prev) continue;
+        expect(entry[1]).toBeGreaterThanOrEqual(prev[1]);
+        if (entry[1] > 0) seenSome += 1;
+        const truth = trueScoutedRatings(byId2.get(entry[0])!);
+        const now = rangesOfEntry(entry), then = rangesOfEntry(prev);
+        for (const rating of SCOUTED_RATINGS) {
+          if (holds(then[rating], truth[rating])) {
+            expect(inside(now[rating], then[rating])).toBe(true);
+            if (canonicalJson(now[rating]) === canonicalJson(then[rating])) kept += 1; else nested += 1;
+          } else {
+            fresh += 1;
+          }
+        }
+      }
+    }
+    console.log(`stage 7A season 2 ranges: nested ${nested}, kept ${kept}, fresh (true value moved) ${fresh}; entries with matches seen ${seenSome}`);
+    expect(nested).toBeGreaterThan(0);
+    expect(seenSome).toBeGreaterThan(1_000);
+    // Size of the scouting state in the save.
+    console.log(`stage 7A scouting state: ${canonicalJson(s2.scouting).length} bytes canonical, ${s2.scouting.clubs[0]!.known.length} players a club`);
+    expect(TieredScoutingStateV1Schema.parse(s2.scouting)).toEqual(s2.scouting);
+  });
+
+  it("exports V12 and imports it byte-stable; V11 export refuses a V11 career", async () => {
+    // The season 1 opening (a mid-season V12 export and import in a fresh profile: tests/ui/tiered-career-stage4c.spec.ts).
+    const repo = await newRepo("v11", initial.state, [initial.seasonPack]);
+    const v12 = await repo.exportPortableCurrentStreamed("v11", EXPORTED_AT);
+    expect(strip(v12).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V12_ARCHIVE_VERSION);
+    expect(strip(v12).manifest.stateVersion).toBe(PERSISTENT_WORLD_STATE_V11_VERSION);
+    await expect(repo.exportPortableV11Streamed("v11", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
+    await expect(TieredWorldRepository.readPortableV11Prepared(v12)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
+    const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
+    const imported = await fresh.importPortableStreamed(v12, { saveId: "v11", title: "Stage 4C", ownerId: OWNER, now: 3_000, updatedAt: "2027-03-01T00:00:00.000Z" });
+    expect(imported.summary.stateSha256).toBe(initial.state.stateSha256);
+    expect(canonicalJson((await fresh.load("v11"))!.state)).toBe(canonicalJson(initial.state));
+    expect(strip(await fresh.exportPortableV12Streamed("v11", EXPORTED_AT)).entries).toEqual(strip(v12).entries);
+  }, 120_000);
+
+  it("item 65: no true rating of another club's player leaves the match worker or the replay's inspector", () => {
+    const archive = autoArchives.find((a) => "rosterPackSha256" in a)!;
+    let session: T20Session | null = null;
+    for (const pack of autoPacks) {
+      try { session = replayCompletedLifecycleMatchEventArchive(archive, pack).session as T20Session; break; } catch { /* another pack */ }
+    }
+    expect(session).not.toBeNull();
+    const teams = (session as unknown as { setup: { teams: { teamId: string; playerIds: string[] }[] } }).setup.teams;
+    const [own, other] = teams as unknown as { teamId: string; playerIds: string[] }[];
+    const fixture = { launchVersion: CAREER_LAUNCH_V6_TIERED, managedTeamId: own!.teamId, selections: [own, other] } as never;
+    const hidden = tieredHiddenPlayerIds(fixture)!;
+    expect([...hidden].sort()).toEqual([...other!.playerIds].sort());
+    const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
+    const deliveries = session!.events.filter((e) => e.type === "DELIVERY_RECORDED").map((e) => e.sequence);
+    expect(deliveries.length).toBeGreaterThan(200);
+    for (const sequence of deliveries.filter((_, i) => i % 10 === 0)) {
+      const raw = inspectDelivery(session!, sequence);
+      const reply = scoutMatchReply({ type: "INSPECTION", deliveryInspection: raw } as never, fixture) as { deliveryInspection: ReturnType<typeof hideInspectionRatings> };
+      const shown = reply.deliveryInspection;
+      if (shown.status !== "VERIFIED") continue;
+      const f = shown.factors as unknown as Record<string, Record<string, unknown>>;
+      const leaks = [
+        ...(hidden.has(String(f.batter!.playerId)) ? RATING_KEYS.filter((k) => k in f.batter!) : []),
+        ...(hidden.has(String(f.bowler!.playerId)) ? RATING_KEYS.filter((k) => k in f.bowler! || k in f.conditions!) : []),
+        ...(hidden.has(String(f.field!.keeperId)) ? RATING_KEYS.filter((k) => k in f.field!) : []),
+      ];
+      expect(leaks).toEqual([]);
+      // Every ball has a player of the other club in it, so every inspection is flagged.
+      expect(shown.hidden?.batter || shown.hidden?.bowler).toBe(true);
+      // The chances and draws the engine used stay, and so does the own side's ratings.
+      expect(canonicalJson((shown as { outcomes?: unknown }).outcomes)).toBe(canonicalJson((raw as { outcomes?: unknown }).outcomes));
+      if (!hidden.has(String(f.batter!.playerId))) expect("defence" in f.batter!).toBe(true);
+    }
+    // A view: the other club's batting ratings and styles go, the own side's stay; a finished match loses its session.
+    const view = {
+      candidates: [{ id: own!.playerIds[0], batting: { power: 1, rotation: 2, defence: 3 } }, { id: other!.playerIds[0], batting: { power: 4, rotation: 5, defence: 6 } }],
+      playingStyles: { [own!.playerIds[0]!]: { batting: "A" }, [other!.playerIds[0]!]: { batting: "B" } },
+    };
+    const out = scoutMatchReply({ type: "STATE", view, careerResult: { completedSession: { x: 1 }, other: 2 } } as never, fixture) as unknown as {
+      view: typeof view; careerResult: Record<string, unknown>;
+    };
+    expect(out.view.candidates[0]).toEqual(view.candidates[0]);
+    expect("batting" in out.view.candidates[1]!).toBe(false);
+    expect(Object.keys(out.view.playingStyles)).toEqual([own!.playerIds[0]]);
+    expect(out.careerResult).toEqual({ other: 2 });
+    // A match that is not a three-tier fixture passes unchanged.
+    expect(scoutMatchReply({ type: "STATE", view } as never, null)).toEqual({ type: "STATE", view });
+  });
 });
