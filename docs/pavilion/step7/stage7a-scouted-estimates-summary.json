@@ -340,5 +340,14 @@
   "inspector chances derived from true ratings [Inference]",
   "career exports V9 to V12"
  ],
- "checks": "see STAGE7A_SCOUTED_ESTIMATES.md section 7"
+ "checks": {
+  "fullUnitSuite": {
+   "command": "npx vitest run --maxWorkers=3",
+   "revision": "1ae8451 code with main 678189e merged",
+   "result": "PASS",
+   "files": 227,
+   "tests": 2129
+  },
+  "detail": "see STAGE7A_SCOUTED_ESTIMATES.md section 7"
+ }
 }

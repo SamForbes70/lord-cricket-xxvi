@@ -103,7 +103,7 @@ The V12 import peaks about 100 MiB higher than the V11 one, early (about 17 s in
 
 ## 7. Checks
 
-Revisions: `1ae8451` is the code commit; the final head adds this report, the soak script and a type-only change to the new UI spec (re-run on the final head).
+Revisions: `1ae8451` is the code commit; the final head adds this report, the soak script and a type-only change to the new UI spec (re-run at `1da5a31`).
 
 | Check | Command | Revision | Result |
 | --- | --- | --- | --- |
@@ -114,9 +114,10 @@ Revisions: `1ae8451` is the code commit; the final head adds this report, the so
 | Pinned schema counts | `npx vitest run tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts` | `1ae8451` | PASS (114 tests) |
 | Stage 7A unit test | `npx vitest run tests/unit/tiered-scouting.test.ts` | `1ae8451` | PASS (16 tests, 193 s) |
 | Tiered unit tests | `npx vitest run tests/unit/tiered-*.test.ts --maxWorkers=4` | WIP plus item 64 and 65 code, before the new test | PASS (12 files, 341 tests) |
-| Full unit suite | `npx vitest run --maxWorkers=3` | `1ae8451` code | see the summary JSON |
+| Full unit suite | `npx vitest run --maxWorkers=3` | `1ae8451` code (with `main` at `678189e` merged) | PASS (227 files, 2,129 tests, exit 0, 2,434 s) |
 | Tiered UI specs, Chromium | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts` | `1ae8451` | PASS (6 tests) |
 | Browser import, V12 twice, V11 once | `node --import tsx scripts/step5/tiered-proof-browser-import.ts --export <s21> --season 21 --output <json>` | `1ae8451` | PASS (688, 685, 583 MiB) |
+| Stage 7A UI spec after its type-only change | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage7a-scouting.spec.ts` | `1da5a31` | PASS (1 test) |
 | Soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step7/stage7a-scouting-soak.ts --seasons 6` | `1ae8451` code | PASS (exit 0) |
 | Bundle budgets | `npm run budgets:check` (no `--update`) | `1ae8451` | FAIL, expected: `tiered-career.worker.js` (above) until `step7/save-chunk` merges |
 
