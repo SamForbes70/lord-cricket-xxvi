@@ -1,5 +1,5 @@
 import type { T20Session } from "@lcxxvi/simulation";
-import { inspectDelivery } from "@lcxxvi/simulation/inspector";
+import { inspectT20Delivery } from "@lcxxvi/simulation/inspector";
 import { hideInspectionRatings, type ShownInspection } from "../match/scouted-inspection.js";
 
 /**
@@ -7,8 +7,9 @@ import { hideInspectionRatings, type ShownInspection } from "../match/scouted-in
  * The career worker loads this module with `import()` the first time the player opens "Why?", so the explainer's code
  * is not part of the worker's first load. It still runs inside the career worker, on the session the worker replayed,
  * and the true ratings of every player outside the user's squad are removed before the answer leaves the worker
- * (owner item 65).
+ * (owner item 65). A three-tier career plays T20 only, so it uses the T20 inspector, which leaves the one-day engine's
+ * replay out of the chunk and the worker.
  */
 export function explainTieredDelivery(session: T20Session, sequence: number, hidden: (playerId: string) => boolean): ShownInspection {
-  return hideInspectionRatings(inspectDelivery(session, sequence), hidden);
+  return hideInspectionRatings(inspectT20Delivery(session, sequence), hidden);
 }
