@@ -360,6 +360,27 @@
    "result": "PASS",
    "files": 2,
    "tests": 32
+  },
+  "ciRun49125939650": {
+   "revision": "946e409",
+   "attempt1": {
+    "pass07a": "16/16 gates PASS (unit 1,574 s); bundle budget step FAIL (expected)",
+    "windowsChromium": "PASS",
+    "windowsFirefox": "PASS",
+    "windowsCore": "BLOCKED: unit gate at its 2,700 s limit"
+   },
+   "attempt2": {
+    "windowsCore": "PASS (unit 1,642 s)",
+    "pass07a": "16/16 gates PASS (unit 2,353 s); bundle budget step FAIL (expected)"
+   }
+  },
+  "fullUnitSuiteTwoWorkers": {
+   "command": "npx vitest run --maxWorkers=2",
+   "revision": "946e409",
+   "result": "PASS",
+   "files": 227,
+   "tests": 2129,
+   "seconds": 2170
   }
  }
 }
