@@ -22,7 +22,9 @@
  * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 210 s
  * on a Linux container, most of it the one season.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, type StagedRosterPack, type T20TeamSelection } from "@lcxxvi/contracts";
 import {
@@ -33,7 +35,7 @@ import {
   PersistentWorldStateV10MatchDayStoredSchema, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TieredOpeningCheckpointSchema,
   TieredSeasonHistorySchema, TieredStoredOpeningSchema, type PersistentWorldStateV10,
 } from "@lcxxvi/contracts/tiered";
-import { makeZip, parseZip } from "@lcxxvi/persistence";
+import { CAREER_MATCH_EVENTS_GZIP_SCOPE, makeZip, parseZip } from "@lcxxvi/persistence";
 import {
   MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
   type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
@@ -445,6 +447,66 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     const v9 = await newRepo("v9", initial.state, [initial.seasonPack]);
     await expect(v9.exportPortableV11Streamed("v9", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
     expect(strip(await v9.exportPortableCurrentStreamed("v9", EXPORTED_AT)).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
+  }, 300_000);
+
+  it("imports from the file itself as from its bytes, storing rows as it reads them, and leaves nothing when refused (stage 5F)", async () => {
+    const v11 = await repo.exportPortableCurrentStreamed(SAVE_ID, EXPORTED_AT);
+    const input = { saveId: SAVE_ID, title: "Stage 5F", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" };
+    /** Every row a store holds for a save, apart from the writer lease. */
+    const contents = async (s: MemoryTieredWorldStore, saveId = SAVE_ID) => {
+      const data = (s as unknown as { data: Record<string, Map<string, { saveId?: string }>> }).data;
+      return (["games", "snapshots", "projections"] as const).map((name) =>
+        [...data[name]!].filter(([, v]) => v.saveId === saveId).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    };
+    const same = async (s: MemoryTieredWorldStore) => canonicalJson(JSON.parse(JSON.stringify(await contents(s))));
+    // Stage 5E's way: the file read whole, then one commit with every row.
+    const read = await TieredWorldRepository.readPortableV11Prepared(v11);
+    const before = new MemoryTieredWorldStore();
+    const beforeRepo = new TieredWorldRepository(before);
+    expect(await beforeRepo.acquireLease(SAVE_ID, OWNER, 4_000)).toBe(true);
+    await beforeRepo.commit({
+      ...input, kind: "IMPORTED", expectedRevision: null, state: read.state, completedRecords: read.records, digestSets: read.digestSets,
+      preparedArchives: read.preparedArchives, rosterPacks: read.rosterPacks,
+    });
+    const expected = await same(before);
+    expect(rows(before, CAREER_MATCH_EVENTS_GZIP_SCOPE)).toBeGreaterThan(10);
+    // Stage 5F: the same rows, from the bytes and from the file itself.
+    const fromBytes = new MemoryTieredWorldStore();
+    const fromFile = new MemoryTieredWorldStore();
+    const a = await new TieredWorldRepository(fromBytes).importPortableStreamed(v11, input);
+    const b = await new TieredWorldRepository(fromFile).importPortableStreamed(new Blob([v11 as BlobPart]), input);
+    expect(canonicalJson(a.state)).toBe(canonicalJson((await repo.load(SAVE_ID))!.state));
+    expect(b.summary).toEqual(a.summary);
+    expect(await same(fromBytes)).toBe(expected);
+    expect(await same(fromFile)).toBe(expected);
+    expect(canonicalJson((await new TieredWorldRepository(fromFile).load(SAVE_ID))!.state)).toBe(canonicalJson(b.state));
+    // A save already at the id is refused and left exactly as it was.
+    await expect(new TieredWorldRepository(fromBytes).importPortableStreamed(new Blob([v11 as BlobPart]), { ...input, now: 5_000 })).rejects.toThrow(/SAVE_ALREADY_EXISTS/);
+    expect(await same(fromBytes)).toBe(expected);
+    // A commit refused after every row was stored (another writer holds the lease): the rows are taken out again.
+    const target = new MemoryTieredWorldStore();
+    const readWrite = target.readWrite.bind(target);
+    let writes = 0;
+    target.readWrite = (stores, run) => { writes += 1; return readWrite(stores, run); };
+    const targetRepo = new TieredWorldRepository(target);
+    expect(await targetRepo.acquireLease("x", "owner-b", 4_000)).toBe(true);
+    await expect(targetRepo.importPortableStreamed(new Blob([v11 as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_LEASE/);
+    expect(writes).toBeGreaterThan(2);
+    expect(canonicalJson(target.sizeReport("x"))).toBe("{}");
+    // Archives out of order are refused as before, leaving nothing.
+    const zip = parseZip(v11, BIG, BIG);
+    const lines = gunzipSync(zip.get("match-events.ndjson.gz")!).toString("utf8").slice(0, -1).split("\n");
+    [lines[0], lines[1]] = [lines[1]!, lines[0]!];
+    const events = Buffer.from(`${lines.join("\n")}\n`, "utf8");
+    const manifest = JSON.parse(new TextDecoder().decode(zip.get("manifest.json")!));
+    manifest.files["match-events.ndjson"] = { bytes: events.byteLength, sha256: createHash("sha256").update(events).digest("hex") };
+    const files = new Map(zip);
+    files.set("manifest.json", new TextEncoder().encode(canonicalJson(manifest)));
+    files.set("match-events.ndjson.gz", new Uint8Array(gzipSync(events)));
+    const swapped = makeZip([...files].map(([name, data]) => ({ name, data })));
+    const refused = new MemoryTieredWorldStore();
+    await expect(new TieredWorldRepository(refused).importPortableStreamed(new Blob([swapped as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_ARCHIVE_ORDER/);
+    expect(canonicalJson(refused.sizeReport("x"))).toBe("{}");
   }, 300_000);
 
   it("recovers from a damaged checkpoint and refuses a damaged opening or history row", async () => {

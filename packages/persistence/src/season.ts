@@ -74,8 +74,18 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 /** gzip with the platform CompressionStream (browsers and Node 18+). */
 export async function gzipBytes(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([new Uint8Array(data)]).stream().pipeThrough(new CompressionStream("gzip"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  return new Uint8Array(await new Response(through(new CompressionStream("gzip"), data)).arrayBuffer());
+}
+
+/**
+ * Stage 5F: the bytes written straight into a (de)compression stream, not through a Blob: in a browser a Blob's bytes
+ * are copied to the browser process and stay there until the Blob is collected. Deflate output does not depend on how
+ * its input arrives (streaming.ts), so the bytes are the same.
+ */
+function through(stream: CompressionStream | DecompressionStream, data: Uint8Array): ReadableStream<Uint8Array> {
+  const writer = stream.writable.getWriter();
+  writer.write(data as Uint8Array<ArrayBuffer>).then(() => writer.close()).catch(() => undefined);
+  return stream.readable;
 }
 
 /**
@@ -83,7 +93,7 @@ export async function gzipBytes(data: Uint8Array): Promise<Uint8Array> {
  * cannot expand without bound.
  */
 export async function gunzipBytes(compressed: Uint8Array, maxBytes: number): Promise<Uint8Array> {
-  const reader = new Blob([new Uint8Array(compressed)]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const reader = through(new DecompressionStream("gzip"), compressed).getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {

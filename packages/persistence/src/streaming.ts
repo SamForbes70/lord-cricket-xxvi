@@ -171,10 +171,12 @@ export function createGzipCollector(): GzipCollector {
  */
 export async function* gunzipChunks(compressed: Uint8Array, maxBytes: number): AsyncGenerator<Uint8Array> {
   // The Blob takes its own copy of the compressed bytes (the file is already in memory; the output is what streams).
-  const reader = new Blob([compressed as Uint8Array<ArrayBuffer>])
-    .stream()
-    .pipeThrough(new DecompressionStream("gzip"))
-    .getReader();
+  yield* gunzipStreamChunks(new Blob([compressed as Uint8Array<ArrayBuffer>]).stream(), maxBytes);
+}
+
+/** `gunzipChunks` of a stream of compressed bytes (stage 5F: an import reads them from the file, not from a copy). */
+export async function* gunzipStreamChunks(compressed: ReadableStream<Uint8Array>, maxBytes: number): AsyncGenerator<Uint8Array> {
+  const reader = compressed.pipeThrough(new DecompressionStream("gzip") as unknown as TransformStream<Uint8Array, Uint8Array>).getReader();
   let total = 0;
   let completed = false;
   try {
