@@ -97,10 +97,10 @@ section("Match-day saves (owner item 36)", table(
 // Stage 5E: what a world state V10 save stores (only when the run stored V10).
 if (seasons.some((r) => r.matchDaySaves.storedCheckpointBytesMax !== undefined && r.stored.byScope.TIERED_STORED_OPENING_V1)) {
   section("What the save stores (stage 5E; MB)", table(
-    ["Season", "Match-day checkpoint stored, first to last", "Opening checkpoint stored", "Stored opening rows (rows, MB)", "History rows (rows, MB)", "Snapshots (MB)", "Finished-season records (MB)"],
+    ["Season", "Match-day checkpoint stored, first to last", "Opening checkpoint stored (bytes)", "Stored opening rows (rows, MB)", "History rows (rows, MB)", "Snapshots (MB)", "Finished-season records (MB)"],
     seasons.map((r) => {
       const scope = (name: string) => r.stored.byScope[name] ?? { rows: 0, bytes: 0 };
-      return [r.season, `${mb2(r.matchDaySaves.storedCheckpointBytesMin)} to ${mb2(r.matchDaySaves.storedCheckpointBytesMax)}`, mb2(r.openingStoredCheckpointBytes),
+      return [r.season, `${mb2(r.matchDaySaves.storedCheckpointBytesMin)} to ${mb2(r.matchDaySaves.storedCheckpointBytesMax)}`, k(r.openingStoredCheckpointBytes),
         `${scope("TIERED_STORED_OPENING_V1").rows}, ${mb2(scope("TIERED_STORED_OPENING_V1").bytes)}`, `${scope("TIERED_SEASON_HISTORY_V1").rows}, ${mb2(scope("TIERED_SEASON_HISTORY_V1").bytes)}`,
         mb2(scope("snapshots").bytes), mb2(scope("COMPLETED_TIERED_SEASON_RECORD_V2").bytes)];
     }),

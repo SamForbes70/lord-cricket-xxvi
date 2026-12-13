@@ -1019,7 +1019,7 @@ export class TieredWorldRepository {
       const serial = (game?.checkpointSerial ?? -1) + 1;
       const generation = serial % TIERED_WORLD_CHECKPOINT_GENERATIONS;
       if (v10Opening) {
-        // Stage 5E: history rows are written once and never change; the opening row is written once a opening.
+        // Stage 5E: history rows are written once and never change; the opening row is written once for each opening.
         if (openingRows) {
           for (const row of openingRows.history) {
             const stored = (await tx.get("projections", [input.saveId, row.scope, row.key])) as TieredProjectionRow | undefined;
