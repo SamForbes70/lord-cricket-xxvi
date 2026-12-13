@@ -10,7 +10,7 @@ import type {
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import {
-  exactScoutedPlayer, ledgerNationality, matchesSeenOf, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
+  exactScoutedPlayer, knowledgeOf, ledgerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
 import { PERSISTENT_WORLD_STATE_V11_VERSION } from "@lcxxvi/contracts/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
@@ -79,6 +79,25 @@ const BASIS_LABEL: Record<ClubBudgetBasis, string> = {
 const CASH_LABEL: Record<string, string> = {
   TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash", SCOUTING_FEE: "Scouting",
 };
+
+/** Stage 7A: what the page says for a player the user's club holds no range for. */
+export const NOT_SCOUTED = "Not known to your club";
+
+/**
+ * Stage 7A (owner item 65): the user's club's ratings of each of `players` it does not own, as one line of ranges (or
+ * that it does not know them), for the match screen, the replay's "Why?" and anything else that must not show another
+ * club's true ratings. The user's own players are left out: they are shown exactly.
+ */
+export function scoutedRatingsText(ctx: ViewContext, players: readonly Player[]): Record<string, string> {
+  const h = contextHelpers(ctx);
+  const out: Record<string, string> = {};
+  for (const p of players) {
+    if (h.ownSquad.has(p.playerId)) continue;
+    const scouted = h.scoutedBy(p);
+    out[p.playerId] = scouted ? ratingsText(scouted) : NOT_SCOUTED;
+  }
+  return out;
+}
 
 /** Stage 7A: the scouting levels' names on the page. */
 export const SCOUTING_LABEL: Record<string, string> = { BASIC: "Basic", GOOD: "Good", ELITE: "Elite" };
@@ -201,13 +220,14 @@ export function contextHelpers(ctx: ViewContext) {
   const ownSquad = new Set(userClubId === null ? [] : teams.get(userClubId)?.squadIds ?? []);
   const scouting = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION ? opening.scouting : null;
   const userScouting = scouting && userClubId !== null ? scouting.clubs.find((c) => c.teamId === userClubId) ?? null : null;
-  const seen = userScouting ? matchesSeenOf(userScouting) : new Map<string, number>();
+  const knowledge = userScouting ? knowledgeOf(userScouting) : null;
+  const seen = new Map([...(knowledge?.values() ?? [])].map((e) => [e[0], e[1]] as const));
   const scoutedBy = (player: Player): ScoutedPlayer | null => {
     if (ownSquad.has(player.playerId)) return exactScoutedPlayer(player);
-    if (!scouting || userClubId === null) return null;
-    return scoutPlayerForClub({ scouting, baseSeed: opening.worldIdentity.baseSeed, teamId: userClubId, player, ownSquadIds: ownSquad, seen });
+    if (!knowledge) return null;
+    return scoutPlayerForClub({ player, ownSquadIds: ownSquad, knowledge });
   };
-  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season, scoutedBy, userScouting, seen };
+  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season, scoutedBy, userScouting, seen, ownSquad };
 }
 
 export function tierTablesView(ctx: ViewContext, userId: string | null): TierTableView[] {
@@ -287,7 +307,7 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
     return {
       playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
-      ratings: p ? ratingsText(exactScoutedPlayer(p)) : "",
+      ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "",
     };
   });
 }
@@ -381,7 +401,7 @@ export function scoutingView(ctx: ViewContext): ScoutingView | null {
     })),
     freeAgents: opening.economy.freeAgents.map((fa) => ({
       playerId: fa.playerId, name: fa.player.name, role: ROLE_LABEL[fa.player.role] ?? fa.player.role, age: ageOn(fa.player.birthDate, date),
-      seen: h.seen.get(fa.playerId) ?? 0, ratings: ratingsText(h.scoutedBy(fa.player)!),
+      seen: h.seen.get(fa.playerId) ?? 0, ratings: ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(fa.player)),
     })),
   };
 }
@@ -413,15 +433,22 @@ export function historyRow(ctx: ViewContext, record: CompletedTieredSeasonRecord
  * page. Each ball is [event sequence, ball, striker, bowler, runs, wicket]. Read only: nothing is written.
  */
 export type ReplayBall = [number, string, string, string, number, string];
-export type ReplayView = { title: string; lines: string[]; innings: { caption: string; balls: ReplayBall[] }[]; names: Record<string, string>; session: T20Session };
+/**
+ * Stage 7A (owner item 65): the page gets no session (it holds every player's true ratings). The worker keeps it and
+ * answers each "Why?" itself, with the ratings of every player outside the user's squad removed; `scouted` holds the
+ * user's club's range text for those players, shown instead.
+ */
+export type ReplayView = { fixtureId: string; title: string; lines: string[]; innings: { caption: string; balls: ReplayBall[] }[]; names: Record<string, string>; scouted: Record<string, string> };
 
 export function replayView(
   completion: T20TierMatchCompletion,
   replay: { session: T20Session; scorecard: T20Scorecard; eventCount: number; finalEventHash: string; deliveries: readonly { sequence: number; inningsIndex: number; over: number; ballInOver: number; bowlerId: string; strikerId: string; totalRuns: number; wicketKind: string | null }[] },
   names: Record<string, string>,
+  scouted: Record<string, string>,
 ): ReplayView {
   const name = (id: string) => names[id] ?? id;
   return {
+    fixtureId: completion.fixtureId,
     title: `Match replay: round ${completion.roundNumber}, ${name(completion.homeTeamId)} v ${name(completion.awayTeamId)}`,
     lines: [
       `${completion.matchDayDate}. ${resultText(replay.scorecard, completion.homeTeamId, completion.awayTeamId, name)}.`,
@@ -435,6 +462,6 @@ export function replayView(
       ]),
     })),
     names,
-    session: replay.session,
+    scouted,
   };
 }

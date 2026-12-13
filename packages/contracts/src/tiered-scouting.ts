@@ -21,9 +21,11 @@ import { TIERED_WORLD_TEAM_COUNT } from "./tiered-world.js";
  *   (`LC_CLUB_CASH_STATE_V2`, whose ledger keeps every V1 entry as it was) and the economy (`LC_SQUAD_ECONOMY_STATE_V3`)
  *   take new versions.
  * - The scouting state (`LC_TIERED_SCOUTING_STATE_V1`) holds the scouting rules in force (`LC_TIERED_SCOUTING_CONFIG_V1`,
- *   whose numbers are PROPOSED to the owner), the user's standing level for the next pre-season, and for each club its
- *   level this season and the matches it has seen of each player (item 60). Ranges are not stored: each is a pure
- *   function of the career's seed, the club, the player, the true rating, the club's level and the matches seen.
+ *   whose numbers the owner approved under item 63 of 13 December 2026), the user's standing level for the next
+ *   pre-season, and for each club its level this season and, for every player in the game (at a club or a free agent),
+ *   the matches it has seen of them (item 60) and its current range for each of the four ratings. Ranges are stored,
+ *   not derived (item 64): each narrower range is drawn, seeded, inside the one before, so a club's earlier ranges add
+ *   nothing to its current one.
  * - World state V11 (`LC_PERSISTENT_WORLD_STATE_V11_SCOUTING`) is world state V10 with the economy V3 and the scouting
  *   state. It plays as V10 does and is stored as V10 is (an opening row a season, history rows, a match day by its
  *   progress), with its own match-day version, stored opening version and export V12.
@@ -68,14 +70,25 @@ export const TieredScoutingConfigSchema = z.strictObject({
 /** How a club's level for the season was set. */
 export const ScoutingLevelBasisSchema = z.enum(["CAREER_START", "MIGRATION", "USER_SETTING", "COMPUTER_POLICY"]);
 
-/** A club's scouting this season: its level, the fee paid for it and the matches it has seen of each player. */
+const RatingPointSchema = z.number().int().min(0).max(100);
+
+/**
+ * What a club knows of one player: [player id, matches seen, then the low and high of its range for batting, bowling,
+ * fielding and keeping]. Each range contains the player's true rating; the low is at most the high.
+ */
+export const ScoutingKnowledgeEntrySchema = z.tuple([
+  IDSchema, CounterSchema.max(200),
+  RatingPointSchema, RatingPointSchema, RatingPointSchema, RatingPointSchema, RatingPointSchema, RatingPointSchema, RatingPointSchema, RatingPointSchema,
+]);
+
+/** A club's scouting this season: its level, the fee paid for it and what it knows of every player in the game. */
 export const ClubScoutingSchema = z.strictObject({
   teamId: IDSchema,
   level: ScoutingLevelSchema,
   feeK: CounterSchema.max(20000),
   basis: ScoutingLevelBasisSchema,
-  /** [player id, matches seen], by player id; only players seen at least once. */
-  seen: z.array(z.tuple([IDSchema, PositiveCounterSchema.max(200)])).max(MAX_SCOUTING_KNOWLEDGE_ENTRIES),
+  /** One entry for each player at a club (its own included) or a free agent, by player id. */
+  known: z.array(ScoutingKnowledgeEntrySchema).max(MAX_SCOUTING_KNOWLEDGE_ENTRIES),
 });
 
 export const TieredScoutingStateV1CoreSchema = z.strictObject({
@@ -148,6 +161,7 @@ export type ScoutingLevel = z.infer<typeof ScoutingLevelSchema>;
 export type ScoutingLevelRule = z.infer<typeof ScoutingLevelRuleSchema>;
 export type TieredScoutingConfig = z.infer<typeof TieredScoutingConfigSchema>;
 export type ScoutingLevelBasis = z.infer<typeof ScoutingLevelBasisSchema>;
+export type ScoutingKnowledgeEntry = z.infer<typeof ScoutingKnowledgeEntrySchema>;
 export type ClubScouting = z.infer<typeof ClubScoutingSchema>;
 export type TieredScoutingStateV1Core = z.infer<typeof TieredScoutingStateV1CoreSchema>;
 export type TieredScoutingStateV1 = z.infer<typeof TieredScoutingStateV1Schema>;

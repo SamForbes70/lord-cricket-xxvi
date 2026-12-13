@@ -213,7 +213,11 @@ it("accounts for all exported schema definitions", () => {
   // the export V10 manifest.
   // Stage 5E adds 10: world state V10 (core, sealed), the V10 match-day save (core, stored, in memory), the stored opening,
   // the finished-season history and its index entry, the opening checkpoint and the export V11 manifest.
-  expect(tieredNames).toHaveLength(95);
+  // Plan step 7, stage 7A adds 21: the scouting level, basis, rule, config, knowledge entry, club scouting and state V1
+  // (core, sealed), the cash ledger entry V2 (core, sealed) and its types, cash state V2, economy state V3 (core, sealed),
+  // world state V11 (core, sealed), the V11 match-day save (core, stored, in memory), the stored opening V2 and the export
+  // V12 manifest.
+  expect(tieredNames).toHaveLength(116);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

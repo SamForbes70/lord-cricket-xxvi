@@ -4,6 +4,7 @@ import nationsText from "../../../../packages/data/worlds/fictional-nations-08-0
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
+import type { ShownInspection } from "../match/scouted-inspection.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -21,12 +22,17 @@ export type TieredWorkerRequest =
   | { id: number; type: "PREPARE"; playerIds: string[] }
   | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session: unknown }
   | { id: number; type: "REPLAY"; fixtureId: string }
+  | { id: number; type: "WHY"; fixtureId: string; sequence: number }
   | { id: number; type: "SCOUTING"; level: string }
   | { id: number; type: "ADD_SCOUTING" };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
   player?: PlayerProfileView; history?: HistoryRowView[]; launch?: Record<string, unknown>; applied?: boolean;
   replay?: ReplayView;
+  /** Stage 7A: with `launch`, the user's club's range text for the other eleven (never a true rating). */
+  scouted?: Record<string, string>;
+  /** Stage 7A: the answer to WHY, with the ratings of players outside the user's squad removed. */
+  inspection?: ShownInspection;
 };
 export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
 
@@ -64,11 +70,12 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
         post({ id: request.id, kind: "DONE", view: null, player: await rt.player(request.playerId, (done, total) => progress({ done, total })), error: null });
       } else if (request.type === "HISTORY") {
         post({ id: request.id, kind: "DONE", view: null, history: await rt.history((done, total) => progress({ done, total })), error: null });
-      } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, launch: await rt.prepareMatch(request.playerIds), error: null });
+      } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, ...(await rt.prepareMatch(request.playerIds)), error: null });
       else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
       else if (request.type === "SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.setScouting(request.level), error: null });
       else if (request.type === "ADD_SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.addScouting(), error: null });
       else if (request.type === "REPLAY") post({ id: request.id, kind: "DONE", view: null, replay: await rt.replay(request.fixtureId), error: null });
+      else if (request.type === "WHY") post({ id: request.id, kind: "DONE", view: null, inspection: await rt.why(request.fixtureId, request.sequence), error: null });
       else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.file, (done, total) => progress({ done, total })), error: null });
     } catch (error) {
       post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });

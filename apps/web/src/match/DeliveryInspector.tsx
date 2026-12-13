@@ -14,11 +14,12 @@ import {
 } from "./delivery-inspector-text.js";
 import "./delivery-inspector.css";
 import type { BallDirectives } from "./directive-runtime.js";
+import { NOT_KNOWN_TO_YOUR_CLUB, type ShownInspection } from "./scouted-inspection.js";
 import { DIRECTIVE_NAMES, directiveSourceText } from "./standing-orders-text.js";
 
 type Props = {
-  /** The inspection to show; null while the worker works it out. */
-  inspection: DeliveryInspection | null;
+  /** The inspection to show; null while the worker works it out. Stage 7A: it may come with some ratings removed. */
+  inspection: ShownInspection | DeliveryInspection | null;
   /** Shown while `inspection` is null. */
   open: boolean;
   names: Readonly<Record<string, string>> | ((id: string) => string);
@@ -33,6 +34,11 @@ type Props = {
    * Undefined or null when the match has no journal (every match from an older build), and nothing is shown.
    */
   directives?: BallDirectives | null;
+  /**
+   * Stage 7A (owner item 65): the user's club's scouted ratings of a player whose true ratings the worker removed, as
+   * one line of ranges; shown in their place. Without it, or for a player it does not know, the page says so.
+   */
+  scoutedText?: ((playerId: string) => string | null) | undefined;
 };
 
 function nameOf(names: Props["names"], id: string): string {
@@ -104,8 +110,10 @@ function Steps({ inspection }: { inspection: VerifiedInspection }) {
   );
 }
 
-function Factors({ inspection, names }: { inspection: VerifiedInspection; names: Props["names"] }) {
+function Factors({ inspection, names, scoutedText }: { inspection: VerifiedInspection & { hidden?: ShownInspection["hidden"] }; names: Props["names"]; scoutedText: Props["scoutedText"] }) {
   const f = inspection.factors;
+  const hidden = inspection.hidden ?? { batter: false, bowler: false, keeper: false };
+  const scouted = (id: string) => `Scouted: ${scoutedText?.(id) ?? NOT_KNOWN_TO_YOUR_CLUB}`;
   const s = f.situation;
   const overs = `${Math.floor(s.legalBalls / 6)}.${s.legalBalls % 6}`;
   const row = (term: string, value: string) => (
@@ -125,12 +133,14 @@ function Factors({ inspection, names }: { inspection: VerifiedInspection; names:
       <section aria-label="Batter">
         <h4>Batter: {nameOf(names, f.batter.playerId)}</h4>
         <dl>
-          {row("Defence", String(f.batter.defence))}
-          {row("Timing", String(f.batter.timing))}
-          {row("Power", String(f.batter.power))}
-          {row("Rotation", String(f.batter.rotation))}
-          {row(f.batter.matchupUsed === "vsPace" ? "Against pace (used for this ball)" : "Against spin (used for this ball)",
-            String(f.batter.matchupUsed === "vsPace" ? f.batter.vsPace : f.batter.vsSpin))}
+          {hidden.batter ? row("Ratings", scouted(f.batter.playerId)) : <>
+            {row("Defence", String(f.batter.defence))}
+            {row("Timing", String(f.batter.timing))}
+            {row("Power", String(f.batter.power))}
+            {row("Rotation", String(f.batter.rotation))}
+            {row(f.batter.matchupUsed === "vsPace" ? "Against pace (used for this ball)" : "Against spin (used for this ball)",
+              String(f.batter.matchupUsed === "vsPace" ? f.batter.vsPace : f.batter.vsSpin))}
+          </>}
           {row("Batting plan", `${AGGRESSION_LABELS[f.batter.aggression] ?? f.batter.aggression}, ${(INTENT_LABELS[f.batter.intent] ?? f.batter.intent).toLowerCase()}`)}
         </dl>
       </section>
@@ -138,9 +148,11 @@ function Factors({ inspection, names }: { inspection: VerifiedInspection; names:
         <h4>Bowler: {nameOf(names, f.bowler.playerId)}</h4>
         <dl>
           {row("Style", styleLabel(f.bowler.style))}
-          {row("Control", String(f.bowler.control))}
-          {row("Movement", String(f.bowler.movement))}
-          {f.bowler.variation !== null && row("Variation", String(f.bowler.variation))}
+          {hidden.bowler ? row("Ratings", scouted(f.bowler.playerId)) : <>
+            {row("Control", String(f.bowler.control))}
+            {row("Movement", String(f.bowler.movement))}
+            {f.bowler.variation !== null && row("Variation", String(f.bowler.variation))}
+          </>}
           {row("Fatigue", basisPoints(f.bowler.fatigueBp))}
           {row("Bowling plan", `${lengthLabel(f.bowler.intendedLength)}, ${(LINE_LABELS[f.bowler.line] ?? f.bowler.line).toLowerCase()}, ${(EFFORT_LABELS[f.bowler.effort] ?? f.bowler.effort).toLowerCase()} effort`)}
         </dl>
@@ -150,9 +162,9 @@ function Factors({ inspection, names }: { inspection: VerifiedInspection; names:
         <dl>
           {row("Pitch seam", basisPoints(f.conditions.seamBp))}
           {row("Pitch turn", basisPoints(f.conditions.turnBp))}
-          {row("Movement after pitch and fatigue", `${f.conditions.effectiveMovementBp > 0 ? "+" : ""}${basisPoints(f.conditions.effectiveMovementBp)}`)}
+          {!hidden.bowler && row("Movement after pitch and fatigue", `${f.conditions.effectiveMovementBp > 0 ? "+" : ""}${basisPoints(f.conditions.effectiveMovementBp)}`)}
           {row("Field", `${f.field.ring} in the ring, ${f.field.deep} on the boundary, ${f.field.slips} ${f.field.slips === 1 ? "slip" : "slips"}`)}
-          {row("Wicketkeeper", `${nameOf(names, f.field.keeperId)}, keeping ${f.field.keeping}`)}
+          {row("Wicketkeeper", hidden.keeper ? `${nameOf(names, f.field.keeperId)}, ${scouted(f.field.keeperId)}` : `${nameOf(names, f.field.keeperId)}, keeping ${f.field.keeping}`)}
         </dl>
       </section>
       <section aria-label="Model">
@@ -190,7 +202,7 @@ function Directives({ directives, names }: { directives: BallDirectives; names: 
   );
 }
 
-export function DeliveryInspector({ inspection, open, names, onClose, returnFocus, directives }: Props) {
+export function DeliveryInspector({ inspection, open, names, onClose, returnFocus, directives, scoutedText }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<Element | null>(null);
@@ -243,7 +255,7 @@ export function DeliveryInspector({ inspection, open, names, onClose, returnFocu
           <section aria-labelledby="delivery-inspector-factors">
             <h3 id="delivery-inspector-factors">What shaped the chances</h3>
             <p className="delivery-inspector-note">The inputs the engine read for this ball, as they stood just before it.</p>
-            <Factors inspection={verified} names={names} />
+            <Factors inspection={verified} names={names} scoutedText={scoutedText} />
           </section>
           {directives && <Directives directives={directives} names={names} />}
           <p className="delivery-inspector-note" data-testid="inspector-check">

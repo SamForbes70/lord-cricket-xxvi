@@ -1,7 +1,7 @@
 import {
   canonicalJson, compareCodePoints, PERSISTENT_WORLD_IDENTITY_VERSION, RosterMatchPreparationSchema, type AppliedSeasonMatch, type CareerMatchDigest,
   type CompletedLifecycleModelMatchEventArchive, type PersistentCareerPlayerStats, type PersistentWorldIdentity, type SeasonLeaderboards,
-  type SeasonPlayerStats, type StagedRosterPack, type T20SeasonMatchCompletion, type T20TeamSelection, type WorldPack,
+  type Player, type SeasonPlayerStats, type StagedRosterPack, type T20SeasonMatchCompletion, type T20TeamSelection, type WorldPack,
 } from "@lcxxvi/contracts";
 import {
   COMPLETED_TIERED_SEASON_RECORD_VERSION, CompletedInternationalMatchEventArchiveCoreSchema, CompletedInternationalMatchEventArchiveSchema,
@@ -42,7 +42,7 @@ import {
   type TieredTiers,
 } from "./tiered-economy.js";
 import {
-  addMatchesSeen, createInitialTieredScoutingState, matchesSeenInSeason, nextTieredScoutingState, validateTieredScoutingState, withUserScoutingSetting,
+  createInitialTieredScoutingState, matchesSeenInSeason, nextTieredScoutingState, validateTieredScoutingState, withUserScoutingSetting,
 } from "./tiered-scouting.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
@@ -631,7 +631,10 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
     worldIdentity: identity, careerId: input.careerId, controlledTeamId: input.controlledTeamId,
     currentSeasonNumber: 1, currentCalendarYear: calendarYear, currentSeasonSeed: seasonSeed, currentSeason: opening.seasonState, completedSeasons: [],
     seasonArchiveIndex: [], careerProjection: emptyTieredCareerProjection(input.worldId), lifecycle, economy, nationalityLedger, lastRolloverReceipt: null, revision: 0,
-    ...(v11 ? { scouting: createInitialTieredScoutingState({ teamIds: lifecycle.activeWorld.teams.map((t) => t.teamId), seasonNumber: 1, basis: "CAREER_START" }) } : {}),
+    ...(v11 ? { scouting: createInitialTieredScoutingState({
+      teamIds: lifecycle.activeWorld.teams.map((t) => t.teamId), seasonNumber: 1, basis: "CAREER_START", baseSeed: v1.baseSeed,
+      players: livePlayersOf(lifecycle, economy),
+    }) } : {}),
   });
   return { state, seasonPack: opening.seasonPack };
 }
@@ -700,7 +703,14 @@ function planTieredWorldSeason(input: Readonly<{ state: TieredOpeningState; nati
 function validateScoutingOf(state: PersistentWorldStateV11): TieredScoutingStateV1 {
   const fees = new Map<string, number>();
   for (const e of state.economy.cash.ledger) if (e.type === "SCOUTING_FEE" && e.seasonNumber === state.currentSeasonNumber) fees.set(e.teamId, (fees.get(e.teamId) ?? 0) + e.debitK);
-  return validateTieredScoutingState(state.scouting, { seasonNumber: state.currentSeasonNumber, teamIds: state.lifecycle.activeWorld.teams.map((t) => t.teamId), seasonFeesK: fees });
+  return validateTieredScoutingState(state.scouting, {
+    seasonNumber: state.currentSeasonNumber, teamIds: state.lifecycle.activeWorld.teams.map((t) => t.teamId), seasonFeesK: fees, players: livePlayersOf(state.lifecycle, state.economy),
+  });
+}
+
+/** Stage 7A: every player in the game a club can scout: those at a club and the free agents. */
+export function livePlayersOf(lifecycle: Readonly<{ activeWorld: Readonly<{ players: readonly Player[] }> }>, economy: Readonly<{ freeAgents: readonly Readonly<{ player: Player }>[] }>): Player[] {
+  return [...lifecycle.activeWorld.players, ...economy.freeAgents.map((f) => f.player)];
 }
 
 /** The finished season of a plan: the rollover, the record, the digests and the next season's opening at `nextRevision`. */
@@ -718,17 +728,17 @@ function finishTieredWorldSeason(plan: TieredWorldSeasonPlan, season: TieredSeas
   const lifecycle = recordTieredSeasonTraining(lifecycleDuring, daysBetween(startDate, season.careerState.finalScheduledDate));
   // Stage 7A: a V11 career's clubs saw this season's tier matches (owner item 60) before they buy and sign.
   const scoutingIn = state.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION ? state.scouting : null;
-  const seen = scoutingIn ? addMatchesSeen(scoutingIn, matchesSeenInSeason(season.tiers, season.tierCompletions)) : null;
+  const seasonSeen = scoutingIn ? matchesSeenInSeason(season.tiers, season.tierCompletions) : null;
   const rollover = advanceTieredCareerAtRollover({
     lifecycle, economy, worldIdentity: identity, fromSeasonNumber: seasonNumber, toSeasonNumber: seasonNumber + 1, closedCalendarYear: calendarYear,
     nextCalendarYear: calendarYear + 1, rolloverDate: nextYear(startDate), seasonTiers: tiers, end: season.end,
     finalTables: season.tables.map((table) => table.map((row) => row.teamId)) as unknown as TieredTiers, seasonPlayerStats: tieredSeasonPlayerStats(season),
-    managedTeamId: state.controlledTeamId, ...(scoutingIn && seen ? { scouting: { state: scoutingIn, seen } } : {}),
+    managedTeamId: state.controlledTeamId, ...(scoutingIn && seasonSeen ? { scouting: { state: scoutingIn, seasonSeen } } : {}),
   });
-  const scoutingAfter = scoutingIn && seen
+  const scoutingAfter = scoutingIn
     ? nextTieredScoutingState({
-      scouting: scoutingIn, seasonNumber: seasonNumber + 1, purchases: rollover.scoutingPurchases!, seen,
-      livePlayerIds: new Set([...rollover.lifecycle.activeWorld.players.map((p) => p.playerId), ...rollover.economy.freeAgents.map((f) => f.playerId)]),
+      scouting: scoutingIn, seasonNumber: seasonNumber + 1, purchases: rollover.scoutingPurchases!, knowledge: rollover.scoutingKnowledge!,
+      players: livePlayersOf(rollover.lifecycle, rollover.economy),
     })
     : null;
   const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, plan.nationPack, ledgerNationality(state.nationalityLedger));
@@ -1116,7 +1126,10 @@ export function migrateTieredWorldStateV10ToV11(state: PersistentWorldStateV10):
   });
   const { stateSha256: _s, worldStateVersion: _v, ...rest } = opening;
   void _s; void _v;
-  const scouting = createInitialTieredScoutingState({ teamIds: opening.lifecycle.activeWorld.teams.map((t) => t.teamId), seasonNumber: opening.currentSeasonNumber, basis: "MIGRATION" });
+  const scouting = createInitialTieredScoutingState({
+    teamIds: opening.lifecycle.activeWorld.teams.map((t) => t.teamId), seasonNumber: opening.currentSeasonNumber, basis: "MIGRATION",
+    baseSeed: opening.worldIdentity.baseSeed, players: livePlayersOf(opening.lifecycle, opening.economy),
+  });
   return sealTieredOpeningState({ ...rest, worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION, economy, scouting }) as PersistentWorldStateV11;
 }
 

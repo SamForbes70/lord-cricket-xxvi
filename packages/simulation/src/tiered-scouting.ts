@@ -1,23 +1,26 @@
 import { compareCodePoints, type Player } from "@lcxxvi/contracts";
 import {
-  TIERED_SCOUTING_STATE_VERSION, TieredScoutingStateV1CoreSchema, TieredScoutingStateV1Schema, type ClubScouting, type ScoutingLevel,
+  TIERED_SCOUTING_STATE_VERSION, TieredScoutingStateV1CoreSchema, TieredScoutingStateV1Schema, type ClubScouting, type ScoutingKnowledgeEntry, type ScoutingLevel,
   type ScoutingLevelBasis, type T20TierMatchCompletion, type TieredScoutingConfig, type TieredScoutingStateV1, type TieredScoutingStateV1Core,
 } from "@lcxxvi/contracts/tiered";
-import { TIERED_SCOUTING_CONFIG_PROPOSED_V1 } from "@lcxxvi/data/tiered";
+import { TIERED_SCOUTING_CONFIG_V1 } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { summarizeT20SkillAverages } from "./player-lifecycle.js";
 
 /**
- * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md; owner items 54 and 58 to 61): scouted
- * estimates for the three-tier career. Pure and deterministic: the same seed, club, player, rating, level and matches
- * seen give the same range, every time.
+ * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md; owner items 54 and 58 to 65): scouted
+ * estimates for the three-tier career. Pure and deterministic: the same career gives the same ranges, every time.
  *
  * - A club knows its own squad exactly (item 61). Every other player, at another club or a free agent, is a range for
  *   each of the four ratings the game summarises (batting, bowling, fielding, keeping).
- * - A range always contains the true value. Its width is the club's level's base width, narrowed for each match the
- *   club has seen the player play in its tier (item 60), never below the level's floor (item 59). Where the true value
- *   sits inside the range is fixed for each (career, club, player, rating) by the career's seed, so a range narrows
- *   around the same place as knowledge grows and cannot be averaged away by reloading.
+ * - A range always contains the true value. Its width target is the club's level's base width, narrowed for each match
+ *   the club has seen the player play in its tier (item 60), never below the level's floor (items 59 and 63).
+ * - Ranges are stored in the scouting state, one per club, player and rating, and change only at a season rollover
+ *   (item 64). A range that still holds the true value and is no wider than the target is kept. One wider than the
+ *   target is narrowed: the new range is drawn at random (seeded by the career, the season, the club and the player)
+ *   inside the old one, among the placements that still hold the true value, so the old range tells nothing the new
+ *   one does not. A player the club has no range for, or whose true value has moved outside it (a season's
+ *   development), gets a fresh range drawn the same way inside 0 to 100.
  * - Computer-run clubs decide from the middle of their own ranges, never from the true value (item 54).
  */
 export const SCOUTED_RATINGS = ["batting", "bowling", "fielding", "keeping"] as const;
@@ -27,6 +30,7 @@ export type RatingRange = readonly [low: number, high: number];
 export type ScoutedPlayer = Readonly<{ exact: boolean; ratings: Readonly<Record<ScoutedRating, RatingRange>> }>;
 
 const RATING_MAX = 100;
+const RANGE_DRAW_VERSION = "LC_TIERED_SCOUTED_RANGE_DRAW_V1";
 
 function assertScouting(condition: unknown, code: string): asserts condition {
   if (!condition) throw new Error(`LC_TIERED_SCOUTING_${code}`);
@@ -45,48 +49,74 @@ export function scoutingLevelRule(config: TieredScoutingConfig, level: ScoutingL
   return rule;
 }
 
-/** The width of a range at a level after `matchesSeen` matches: base width, narrowed, never below the floor. */
+/** The target width of a range at a level after `matchesSeen` matches: base width, narrowed, never below the floor. */
 export function scoutingRangeWidth(config: TieredScoutingConfig, level: ScoutingLevel, matchesSeen: number): number {
   const rule = scoutingLevelRule(config, level);
   const counted = Math.min(Math.max(0, Math.floor(matchesSeen)), config.matchesSeenCap);
   return Math.max(rule.floorWidth, rule.baseWidth - Math.floor((counted * config.narrowTenthsPerMatchSeen) / 10));
 }
 
+/** Four seeded draws in [0, 2^32) for one club's view of one player at one season, one for each rating. */
+function rangeDraws(baseSeed: string, seasonNumber: number, teamId: string, playerId: string): readonly number[] {
+  const digest = sha256Hex(canonicalStateBytes([RANGE_DRAW_VERSION, baseSeed, seasonNumber, teamId, playerId]));
+  return [0, 1, 2, 3].map((i) => Number.parseInt(digest.slice(i * 8, i * 8 + 8), 16));
+}
+
 /**
- * The range a club sees for one rating: `width` points wide, containing `trueValue`. How far below the true value it
- * starts is a fixed fraction of the width, from the career's seed, the club, the player and the rating. A range that
- * would leave 0 to 100 is moved back inside, keeping its width (so it still contains the true value).
+ * Item 64: the range for one rating, given the previous range (or none), the true value, the target width and one
+ * seeded draw in [0, 2^32).
+ *
+ * - The previous range holds the true value and is no wider than the target: it is kept.
+ * - The previous range holds the true value and is wider: the new range, `width` wide, is placed inside it, at a low
+ *   drawn evenly among the lows that keep the true value inside. The result is inside the old range and holds the
+ *   true value, so the intersection of every range so far is the current one.
+ * - Otherwise (no previous range, or the true value has moved outside it): a fresh range, `width` wide, inside 0 to
+ *   100, at a low drawn evenly among those that hold the true value.
  */
-export function scoutedRange(input: Readonly<{ baseSeed: string; teamId: string; playerId: string; rating: ScoutedRating; trueValue: number; width: number }>): RatingRange {
-  const { trueValue, width } = input;
+export function placeScoutedRange(previous: RatingRange | null, trueValue: number, width: number, draw: number): RatingRange {
   assertScouting(Number.isInteger(trueValue) && trueValue >= 0 && trueValue <= RATING_MAX, `TRUE_VALUE:${trueValue}`);
   assertScouting(Number.isInteger(width) && width >= 1 && width <= RATING_MAX, `WIDTH:${width}`);
-  const digest = sha256Hex(canonicalStateBytes(["LC_TIERED_SCOUTED_RANGE_V1", input.baseSeed, input.teamId, input.playerId, input.rating]));
-  const fraction = Number.parseInt(digest.slice(0, 8), 16);
-  const below = Math.floor((fraction * (width + 1)) / 0x1_0000_0000);
-  let low = trueValue - below;
-  if (low < 0) low = 0;
-  if (low + width > RATING_MAX) low = RATING_MAX - width;
+  assertScouting(Number.isInteger(draw) && draw >= 0 && draw < 0x1_0000_0000, `DRAW:${draw}`);
+  const holds = previous !== null && previous[0] <= trueValue && trueValue <= previous[1];
+  if (holds && previous[1] - previous[0] <= width) return previous;
+  const [outerLow, outerHigh] = holds ? previous : [0, RATING_MAX];
+  const lowMin = Math.max(outerLow, trueValue - width);
+  const lowMax = Math.min(outerHigh - width, trueValue);
+  assertScouting(lowMin <= lowMax, `NO_PLACEMENT:${trueValue}:${width}`);
+  const low = lowMin + Math.floor((draw * (lowMax - lowMin + 1)) / 0x1_0000_0000);
   return [low, low + width];
 }
 
-/** The matches a club has seen of each player, as a lookup. */
-export function matchesSeenOf(club: ClubScouting): ReadonlyMap<string, number> {
-  return new Map(club.seen);
+/** The ranges of a knowledge entry, by rating. */
+export function rangesOfEntry(entry: ScoutingKnowledgeEntry): Record<ScoutedRating, RatingRange> {
+  return { batting: [entry[2], entry[3]], bowling: [entry[4], entry[5]], fielding: [entry[6], entry[7]], keeping: [entry[8], entry[9]] };
+}
+
+/** Another club's player or a free agent as a knowledge entry says the club sees them. */
+export function scoutedFromEntry(entry: ScoutingKnowledgeEntry): ScoutedPlayer {
+  return { exact: false, ratings: rangesOfEntry(entry) };
 }
 
 /**
- * How a club sees a player: exactly when the player is in its own squad (item 61), otherwise a range for each rating at
- * the club's level and the matches it has seen of the player.
+ * One club's knowledge of one player for a season: the matches seen (the earlier count plus the season's, to the cap)
+ * and each rating's range placed from the earlier range (item 64) at the width the club's level and those matches give.
  */
-export function scoutPlayerForClub(input: Readonly<{
-  scouting: TieredScoutingStateV1; baseSeed: string; teamId: string; player: Player; ownSquadIds: ReadonlySet<string>; seen?: ReadonlyMap<string, number>;
-}>): ScoutedPlayer {
-  if (input.ownSquadIds.has(input.player.playerId)) return exactScoutedPlayer(input.player);
-  const club = input.scouting.clubs.find((c) => c.teamId === input.teamId);
-  assertScouting(club, `UNKNOWN_CLUB:${input.teamId}`);
-  const seen = (input.seen ?? matchesSeenOf(club)).get(input.player.playerId) ?? 0;
-  return scoutPlayerAtLevel({ config: input.scouting.config, level: club.level, matchesSeen: seen, baseSeed: input.baseSeed, teamId: input.teamId, player: input.player });
+export function nextKnowledgeEntry(input: Readonly<{
+  config: TieredScoutingConfig; baseSeed: string; seasonNumber: number; teamId: string; level: ScoutingLevel;
+  previous: ScoutingKnowledgeEntry | null; seenAdded: number; player: Player;
+}>): ScoutingKnowledgeEntry {
+  const seen = Math.min(input.config.matchesSeenCap, (input.previous?.[1] ?? 0) + input.seenAdded);
+  const width = scoutingRangeWidth(input.config, input.level, seen);
+  const truth = trueScoutedRatings(input.player);
+  const before = input.previous ? rangesOfEntry(input.previous) : null;
+  const draws = rangeDraws(input.baseSeed, input.seasonNumber, input.teamId, input.player.playerId);
+  const r = SCOUTED_RATINGS.map((rating, i) => placeScoutedRange(before ? before[rating] : null, truth[rating], width, draws[i]!));
+  return [input.player.playerId, seen, r[0]![0], r[0]![1], r[1]![0], r[1]![1], r[2]![0], r[2]![1], r[3]![0], r[3]![1]];
+}
+
+/** A club's knowledge, by player id. */
+export function knowledgeOf(club: ClubScouting): ReadonlyMap<string, ScoutingKnowledgeEntry> {
+  return new Map(club.known.map((e) => [e[0], e]));
 }
 
 /** A club's own player, known exactly (item 61): each range is the true value alone. */
@@ -95,14 +125,16 @@ export function exactScoutedPlayer(player: Player): ScoutedPlayer {
   return { exact: true, ratings: { batting: [truth.batting, truth.batting], bowling: [truth.bowling, truth.bowling], fielding: [truth.fielding, truth.fielding], keeping: [truth.keeping, truth.keeping] } };
 }
 
-/** Another club's player or a free agent as a club at `level` that has seen `matchesSeen` of their matches sees them. */
-export function scoutPlayerAtLevel(input: Readonly<{
-  config: TieredScoutingConfig; level: ScoutingLevel; matchesSeen: number; baseSeed: string; teamId: string; player: Player;
-}>): ScoutedPlayer {
-  const truth = trueScoutedRatings(input.player);
-  const width = scoutingRangeWidth(input.config, input.level, input.matchesSeen);
-  const range = (rating: ScoutedRating) => scoutedRange({ baseSeed: input.baseSeed, teamId: input.teamId, playerId: input.player.playerId, rating, trueValue: truth[rating], width });
-  return { exact: false, ratings: { batting: range("batting"), bowling: range("bowling"), fielding: range("fielding"), keeping: range("keeping") } };
+/**
+ * How a club sees a player: exactly when the player is in its own squad (item 61), otherwise its stored ranges; null
+ * for a player it holds no knowledge of (one who joined the game after the season opened).
+ */
+export function scoutPlayerForClub(input: Readonly<{
+  player: Player; ownSquadIds: ReadonlySet<string>; knowledge: ReadonlyMap<string, ScoutingKnowledgeEntry>;
+}>): ScoutedPlayer | null {
+  if (input.ownSquadIds.has(input.player.playerId)) return exactScoutedPlayer(input.player);
+  const entry = input.knowledge.get(input.player.playerId);
+  return entry ? scoutedFromEntry(entry) : null;
 }
 
 /**
@@ -123,8 +155,8 @@ export function estimatedRoleRating(role: Player["role"], scouted: ScoutedPlayer
 }
 
 /**
- * The level a computer-run club buys at a pre-season (item 58, the same rules as the user): the dearest level whose
- * fee is at most the config's share of its cash then. BASIC costs nothing, so a club with no cash keeps BASIC.
+ * The level a computer-run club buys at a pre-season (items 58 and 63, the same rules as the user): the dearest level
+ * whose fee is at most the config's share of its cash then. BASIC costs nothing, so a club with no cash keeps BASIC.
  */
 export function computerScoutingLevel(config: TieredScoutingConfig, cashK: number): ScoutingLevel {
   let chosen: ScoutingLevel = config.levels[0].level;
@@ -163,49 +195,80 @@ export function sealTieredScoutingState(core: TieredScoutingStateV1Core): Tiered
   return TieredScoutingStateV1Schema.parse({ ...parsed, scoutingSha256: sha256Hex(canonicalStateBytes(parsed)) });
 }
 
-/** A new scouting state: every club at the cheapest level, nothing seen. Used for a new career and the V10 migration. */
+const byPlayerId = (players: readonly Player[]) => [...players].sort((a, b) => compareCodePoints(a.playerId, b.playerId));
+
+/**
+ * A new scouting state: every club at the cheapest level, nothing seen, and a fresh range at that level's base width
+ * for every player in the game. Used for a new career and the V10 migration.
+ */
 export function createInitialTieredScoutingState(input: Readonly<{
-  teamIds: readonly string[]; seasonNumber: number; basis: Extract<ScoutingLevelBasis, "CAREER_START" | "MIGRATION">; config?: TieredScoutingConfig;
+  teamIds: readonly string[]; seasonNumber: number; basis: Extract<ScoutingLevelBasis, "CAREER_START" | "MIGRATION">; baseSeed: string;
+  players: readonly Player[]; config?: TieredScoutingConfig;
 }>): TieredScoutingStateV1 {
-  const config = input.config ?? TIERED_SCOUTING_CONFIG_PROPOSED_V1;
+  const config = input.config ?? TIERED_SCOUTING_CONFIG_V1;
   const basic = config.levels[0];
+  const players = byPlayerId(input.players);
   return sealTieredScoutingState({
     scoutingVersion: TIERED_SCOUTING_STATE_VERSION, config, seasonNumber: input.seasonNumber, userLevelSetting: basic.level,
-    clubs: [...input.teamIds].sort(compareCodePoints).map((teamId) => ({ teamId, level: basic.level, feeK: basic.feeK, basis: input.basis, seen: [] })),
+    clubs: [...input.teamIds].sort(compareCodePoints).map((teamId) => ({
+      teamId, level: basic.level, feeK: basic.feeK, basis: input.basis,
+      known: players.map((player) => nextKnowledgeEntry({
+        config, baseSeed: input.baseSeed, seasonNumber: input.seasonNumber, teamId, level: basic.level, previous: null, seenAdded: 0, player,
+      })),
+    })),
   });
-}
-
-/** The knowledge after a finished season: each club's matches seen, plus the season's, counted to the cap. */
-export function addMatchesSeen(scouting: TieredScoutingStateV1, season: ReturnType<typeof matchesSeenInSeason>): Map<string, Map<string, number>> {
-  const cap = scouting.config.matchesSeenCap;
-  const out = new Map<string, Map<string, number>>();
-  for (const club of scouting.clubs) {
-    const seen = new Map(club.seen);
-    for (const [playerId, n] of season.get(club.teamId) ?? []) seen.set(playerId, Math.min(cap, (seen.get(playerId) ?? 0) + n));
-    out.set(club.teamId, seen);
-  }
-  return out;
 }
 
 export type ClubScoutingPurchase = Readonly<{ teamId: string; level: ScoutingLevel; feeK: number; basis: Extract<ScoutingLevelBasis, "USER_SETTING" | "COMPUTER_POLICY"> }>;
 
 /**
- * The next season's scouting state: the levels bought at this pre-season and the knowledge after the finished season,
- * kept only for players still in the game (active at a club or a free agent), so the state does not grow with retired
- * players.
+ * The knowledge each club will hold for the new season, one player at a time: from its knowledge of the season just
+ * finished, the matches it saw then and the level it bought at this pre-season. The rollover's free-agent signings and
+ * the next scouting state both read it, so a club signs on exactly the ranges it then holds. Results are kept, so each
+ * (club, player) is placed once.
+ */
+export type ScoutingKnowledgeMaker = (teamId: string, player: Player) => ScoutingKnowledgeEntry;
+
+export function createScoutingKnowledgeMaker(input: Readonly<{
+  scouting: TieredScoutingStateV1; baseSeed: string; seasonNumber: number; levels: ReadonlyMap<string, ScoutingLevel>;
+  seasonSeen: ReadonlyMap<string, ReadonlyMap<string, number>>;
+}>): ScoutingKnowledgeMaker {
+  const prior = new Map(input.scouting.clubs.map((c) => [c.teamId, knowledgeOf(c)]));
+  const made = new Map<string, ScoutingKnowledgeEntry>();
+  return (teamId, player) => {
+    const key = `${teamId}\u0000${player.playerId}`;
+    let entry = made.get(key);
+    if (entry === undefined) {
+      const level = input.levels.get(teamId);
+      const knowledge = prior.get(teamId);
+      assertScouting(level !== undefined && knowledge !== undefined, `UNKNOWN_CLUB:${teamId}`);
+      entry = nextKnowledgeEntry({
+        config: input.scouting.config, baseSeed: input.baseSeed, seasonNumber: input.seasonNumber, teamId, level,
+        previous: knowledge.get(player.playerId) ?? null, seenAdded: input.seasonSeen.get(teamId)?.get(player.playerId) ?? 0, player,
+      });
+      made.set(key, entry);
+    }
+    return entry;
+  };
+}
+
+/**
+ * The next season's scouting state: the levels bought at this pre-season and each club's knowledge of every player
+ * then in the game (at a club or a free agent), placed by `knowledge`. Players who have left the game are dropped, so
+ * the state does not grow with retired players.
  */
 export function nextTieredScoutingState(input: Readonly<{
-  scouting: TieredScoutingStateV1; seasonNumber: number; purchases: readonly ClubScoutingPurchase[]; seen: ReadonlyMap<string, ReadonlyMap<string, number>>;
-  livePlayerIds: ReadonlySet<string>;
+  scouting: TieredScoutingStateV1; seasonNumber: number; purchases: readonly ClubScoutingPurchase[]; knowledge: ScoutingKnowledgeMaker;
+  players: readonly Player[];
 }>): TieredScoutingStateV1 {
   const bought = new Map(input.purchases.map((p) => [p.teamId, p]));
+  const players = byPlayerId(input.players);
   return sealTieredScoutingState({
     scoutingVersion: TIERED_SCOUTING_STATE_VERSION, config: input.scouting.config, seasonNumber: input.seasonNumber, userLevelSetting: input.scouting.userLevelSetting,
     clubs: input.scouting.clubs.map((club) => {
       const p = bought.get(club.teamId);
       assertScouting(p, `NO_PURCHASE:${club.teamId}`);
-      const seen = [...(input.seen.get(club.teamId) ?? new Map<string, number>())].filter(([id]) => input.livePlayerIds.has(id)).sort(([a], [b]) => compareCodePoints(a, b));
-      return { teamId: club.teamId, level: p.level, feeK: p.feeK, basis: p.basis, seen };
+      return { teamId: club.teamId, level: p.level, feeK: p.feeK, basis: p.basis, known: players.map((player) => input.knowledge(club.teamId, player)) };
     }),
   });
 }
@@ -220,25 +283,37 @@ export function withUserScoutingSetting(scouting: TieredScoutingStateV1, level: 
 
 /**
  * Checks a scouting state against the career it belongs to: its hash, the config in force, the season, one entry per
- * club in team id order, each fee the level's fee and equal to the season's scouting fees in the cash ledger, and the
- * knowledge sorted, unique and within the cap.
+ * club in team id order, each fee the level's fee and equal to the season's scouting fees in the cash ledger, and each
+ * club's knowledge: exactly one entry for every player in the game, by player id, matches seen within the cap, and
+ * every range inside 0 to 100, holding the player's true rating and no wider than the club's level and matches seen
+ * allow.
  */
 export function validateTieredScoutingState(raw: unknown, input: Readonly<{
-  seasonNumber: number; teamIds: readonly string[]; seasonFeesK: ReadonlyMap<string, number>; config?: TieredScoutingConfig;
+  seasonNumber: number; teamIds: readonly string[]; seasonFeesK: ReadonlyMap<string, number>; players: readonly Player[]; config?: TieredScoutingConfig;
 }>): TieredScoutingStateV1 {
   const parsed = TieredScoutingStateV1Schema.parse(raw);
   const { scoutingSha256, ...core } = parsed;
   assertScouting(sha256Hex(canonicalStateBytes(TieredScoutingStateV1CoreSchema.parse(core))) === scoutingSha256, "HASH_MISMATCH");
-  const config = input.config ?? TIERED_SCOUTING_CONFIG_PROPOSED_V1;
+  const config = input.config ?? TIERED_SCOUTING_CONFIG_V1;
   assertScouting(JSON.stringify(parsed.config) === JSON.stringify(config), "CONFIG_CHANGED");
   assertScouting(parsed.seasonNumber === input.seasonNumber, "SEASON");
   assertScouting(parsed.clubs.map((c) => c.teamId).join() === [...input.teamIds].sort(compareCodePoints).join(), "CLUBS");
+  const players = byPlayerId(input.players);
+  const truths = players.map(trueScoutedRatings);
   for (const club of parsed.clubs) {
     assertScouting(club.feeK === scoutingLevelRule(config, club.level).feeK, `FEE:${club.teamId}`);
     assertScouting(club.feeK === (input.seasonFeesK.get(club.teamId) ?? 0), `FEE_NOT_IN_CASH_LEDGER:${club.teamId}`);
-    club.seen.forEach(([id, n], i) => {
-      assertScouting(n <= config.matchesSeenCap, `SEEN_CAP:${club.teamId}:${id}`);
-      if (i > 0) assertScouting(compareCodePoints(club.seen[i - 1]![0], id) < 0, `SEEN_ORDER:${club.teamId}`);
+    assertScouting(club.known.length === players.length, `KNOWN_PLAYERS:${club.teamId}`);
+    club.known.forEach((entry, i) => {
+      const truth = truths[i]!;
+      assertScouting(entry[0] === players[i]!.playerId, `KNOWN_PLAYERS:${club.teamId}:${entry[0]}`);
+      assertScouting(entry[1] <= config.matchesSeenCap, `SEEN_CAP:${club.teamId}:${entry[0]}`);
+      const width = scoutingRangeWidth(config, club.level, entry[1]);
+      const ranges = rangesOfEntry(entry);
+      for (const rating of SCOUTED_RATINGS) {
+        const [low, high] = ranges[rating];
+        assertScouting(low <= truth[rating] && truth[rating] <= high && high - low <= width, `RANGE:${club.teamId}:${entry[0]}:${rating}`);
+      }
     });
   }
   return parsed;

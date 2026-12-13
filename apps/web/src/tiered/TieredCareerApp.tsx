@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
-import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
+import { TIERED_SCOUTED_KEY, type ShownInspection } from "../match/scouted-inspection.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -126,7 +127,7 @@ export function TieredCareerApp() {
   const [profile, setProfile] = useState<PlayerProfileView | null>(null);
   // Stage 5A: a kept match opened from Results in the replay viewer, and the ball its inspector explains.
   const [replay, setReplay] = useState<ReplayView | null>(null);
-  const [why, setWhy] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
+  const [why, setWhy] = useState<{ sequence: number; inspection: ShownInspection | null } | null>(null);
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
@@ -221,10 +222,17 @@ export function TieredCareerApp() {
     }
   }
 
-  /** The eight-team viewer's "Why?": the dialog opens first, then the ball is worked out from the verified replay. */
-  function explain(r: ReplayView, sequence: number) {
+  /**
+   * The eight-team viewer's "Why?": the dialog opens first, then the worker works the ball out from the verified replay
+   * it holds (stage 7A, owner item 65: the page never holds the session, and the answer carries no true rating of a
+   * player outside the user's squad).
+   */
+  async function explain(r: ReplayView, sequence: number) {
     setWhy({ sequence, inspection: null });
-    setTimeout(() => setWhy((w) => (w?.sequence === sequence ? { sequence, inspection: inspectDelivery(r.session, sequence) } : w)), 0);
+    const reply = await run({ type: "WHY", fixtureId: r.fixtureId, sequence });
+    const answer: ShownInspection = reply?.inspection
+      ?? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE", sequence, reason: "This ball could not be explained from the save." };
+    setWhy((w) => (w?.sequence === sequence ? { sequence, inspection: answer } : w));
   }
 
   function closePlayer() {
@@ -259,7 +267,10 @@ export function TieredCareerApp() {
   async function play() {
     const r = await run({ type: "PREPARE", playerIds: xi });
     if (!r?.launch) return;
-    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(await (await managed()).recordManagedLaunch(r.launch)));
+    const launch = await (await managed()).recordManagedLaunch(r.launch);
+    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
+    // Stage 7A (owner item 65): the club's ranges for the other eleven, shown by the match screen's "Why?".
+    try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: r.scouted ?? {} })); } catch { /* the screen then says they are not known */ }
     window.location.hash = "#exhibition";
   }
 
@@ -739,14 +750,14 @@ export function TieredCareerApp() {
                 {inn.balls.map(([seq, ...cells]) => (
                   <tr key={seq}>
                     {cells.map((c, n) => <td key={n}>{c}</td>)}
-                    <td><button type="button" className="secondary" data-testid="tiered-replay-why" aria-label={`Why? Explain ball ${cells[0]}, ${inn.caption}`} onClick={() => explain(r, seq)}>Why?</button></td>
+                    <td><button type="button" className="secondary" data-testid="tiered-replay-why" aria-label={`Why? Explain ball ${cells[0]}, ${inn.caption}`} onClick={() => void explain(r, seq)}>Why?</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ))}
-        <DeliveryInspector open={why !== null} inspection={why?.inspection ?? null} names={(id) => r.names[id] ?? id} onClose={() => setWhy(null)} />
+        <DeliveryInspector open={why !== null} inspection={why?.inspection ?? null} names={(id) => r.names[id] ?? id} scoutedText={(id) => r.scouted[id] ?? null} onClose={() => setWhy(null)} />
       </section>
     );
   }

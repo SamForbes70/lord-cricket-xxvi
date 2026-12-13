@@ -32,7 +32,6 @@ import {
   type ClubBudgetStateV2,
   type ClubCashLedgerEntry,
   type ClubCashState,
-  type ClubCashTransactionType,
   type FreeAgentRecordV2,
   type PlayerContractV2,
   type PlayerLifecycleStateV3,
@@ -77,7 +76,8 @@ import {
 import { tieredLifecycleFromV2View, tieredLifecycleV2View, validateTieredLifecycleState } from "./tiered-lifecycle.js";
 import type { SeasonEndResult } from "./tiered-tables.js";
 import {
-  computerScoutingLevel, estimatedRoleRating, scoutingLevelRule, scoutPlayerAtLevel, userScoutingLevel, type ClubScoutingPurchase,
+  computerScoutingLevel, createScoutingKnowledgeMaker, estimatedRoleRating, scoutedFromEntry, scoutingLevelRule, userScoutingLevel, type ClubScoutingPurchase,
+  type ScoutingKnowledgeMaker,
 } from "./tiered-scouting.js";
 
 /**
@@ -640,6 +640,8 @@ export type TieredRolloverResult = Readonly<{
   economy: TieredEconomyState;
   /** Stage 7A: the scouting level each club bought at this pre-season (a V3 economy only). */
   scoutingPurchases: readonly ClubScoutingPurchase[] | null;
+  /** Stage 7A: each club's knowledge for the new season (a V3 economy only), the one its free-agent signings read. */
+  scoutingKnowledge: ScoutingKnowledgeMaker | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -667,10 +669,11 @@ export function advanceTieredCareerAtRollover(input: {
   seasonPlayerStats: readonly TieredSeasonPlayerStats[];
   managedTeamId: string | null;
   /**
-   * Stage 7A, required with a V3 economy: the scouting state of the season just finished and each club's matches seen
-   * after it. Each club buys its level for the new season, then signs free agents on its own estimates of them.
+   * Stage 7A, required with a V3 economy: the scouting state of the season just finished and the matches each club saw
+   * of each player in it. Each club buys its level for the new season, then signs free agents on its own ranges for
+   * them, placed for the new season (item 64).
    */
-  scouting?: Readonly<{ state: TieredScoutingStateV1; seen: ReadonlyMap<string, ReadonlyMap<string, number>> }>;
+  scouting?: Readonly<{ state: TieredScoutingStateV1; seasonSeen: ReadonlyMap<string, ReadonlyMap<string, number>> }>;
 }): TieredRolloverResult {
   const lifecycleIn = validateTieredLifecycleState(input.lifecycle);
   const economy = validateTieredEconomyState(input.economy, lifecycleIn, input.fromSeasonNumber);
@@ -694,22 +697,14 @@ export function advanceTieredCareerAtRollover(input: {
     })
     : null;
   const cashAfter: TieredCashState = scouting ? scouting.cash : money.cash;
-  const levelOf = new Map((scouting?.purchases ?? []).map((p) => [p.teamId, p.level]));
-  /** A club's belief about a free agent's role rating: its own estimate (stage 7A), cached for the rollover. */
-  const estimateCache = new Map<string, number>();
-  const believedRating = (teamId: string, fa: FreeAgentRecordV2): number => {
-    const key = `${teamId}\u0000${fa.playerId}`;
-    let rating = estimateCache.get(key);
-    if (rating === undefined) {
-      const scouted = scoutPlayerAtLevel({
-        config: input.scouting!.state.config, level: levelOf.get(teamId)!, matchesSeen: input.scouting!.seen.get(teamId)?.get(fa.playerId) ?? 0,
-        baseSeed: input.worldIdentity.baseSeed, teamId, player: fa.player,
-      });
-      rating = estimatedRoleRating(fa.player.role, scouted);
-      estimateCache.set(key, rating);
-    }
-    return rating;
-  };
+  const knowledge = scouting && input.scouting
+    ? createScoutingKnowledgeMaker({
+      scouting: input.scouting.state, baseSeed: input.worldIdentity.baseSeed, seasonNumber: input.toSeasonNumber,
+      levels: new Map(scouting.purchases.map((p) => [p.teamId, p.level])), seasonSeen: input.scouting.seasonSeen,
+    })
+    : null;
+  /** A club's belief about a free agent's role rating: the middle of its own ranges for the new season (stage 7A). */
+  const believedRating = (teamId: string, fa: FreeAgentRecordV2): number => estimatedRoleRating(fa.player.role, scoutedFromEntry(knowledge!(teamId, fa.player)));
   const planOf = new Map(money.clubs.map((c) => [c.teamId, c.plan]));
   const budgetOf = (teamId: string) => planOf.get(teamId)!.annualWageBudgetK;
 
@@ -1020,6 +1015,7 @@ export function advanceTieredCareerAtRollover(input: {
     lifecycle: validateTieredLifecycleState(lifecycle),
     economy: validateTieredEconomyState(next, lifecycle, input.toSeasonNumber),
     scoutingPurchases: scouting ? scouting.purchases : null,
+    scoutingKnowledge: knowledge,
     money: money.clubs,
     transitionSummary,
     createdPlayers: createdPlayers.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),

@@ -28,11 +28,12 @@ import {
   prepareTieredUserMatch, tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes, withTieredUserScoutingSetting,
 } from "@lcxxvi/simulation/tiered";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
-import { replayCompletedLifecycleMatchEventArchive } from "@lcxxvi/simulation";
+import { inspectDelivery, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
+import { hideInspectionRatings, type ShownInspection } from "../match/scouted-inspection.js";
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
-  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, replayView, scoutingView,
+  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, replayView, scoutedRatingsText, scoutingView,
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
@@ -242,10 +243,12 @@ export function createTieredRuntime(input: {
 
   /**
    * Stage 5A: a kept tier match of the current season, replayed from its archive row with the eight-team career's
-   * checked replay. Read only: no lease is taken and nothing is written. The verified session goes to the page, whose
-   * delivery inspector works on it as the eight-team viewer's does.
+   * checked replay. Read only: no lease is taken and nothing is written. Stage 7A (owner item 65): the verified session
+   * stays here, in the worker; the page gets the replay as text and asks `why` for each ball it wants explained.
    */
-  async function replay(fixtureId: string): Promise<ReplayView> {
+  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string> } | null = null;
+
+  async function replayedMatch(fixtureId: string) {
     const { saveId, saved } = await openSave();
     const ctx = contextOf(saved);
     const completion = ctx.progress?.tierCompletions.flat().find((c) => c.fixtureId === fixtureId);
@@ -258,7 +261,25 @@ export function createTieredRuntime(input: {
     const summary = replayCompletedLifecycleMatchEventArchive(archive, pack, completion as unknown as Parameters<typeof replayCompletedLifecycleMatchEventArchive>[2]);
     const names: Record<string, string> = {};
     for (const p of [...pack.world.players, ...pack.world.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
-    return replayView(completion, summary, names);
+    const inMatch = new Set(summary.session.setup.teams.flatMap((t) => t.xi.map((p) => p.playerId)));
+    const scouted = scoutedRatingsText(ctx, pack.world.players.filter((p) => inMatch.has(p.playerId)));
+    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)) };
+    return { view: replayView(completion, summary, names, scouted), replayed: lastReplay };
+  }
+
+  async function replay(fixtureId: string): Promise<ReplayView> {
+    return (await replayedMatch(fixtureId)).view;
+  }
+
+  /**
+   * Stage 7A (owner item 65): explains one ball of a replayed match, as the eight-team viewer's "Why?" does, with the
+   * true ratings of every player outside the user's squad removed before the answer leaves the worker.
+   */
+  async function why(fixtureId: string, sequence: number): Promise<ShownInspection> {
+    const { saveId, saved } = await openSave();
+    const replayed = lastReplay && lastReplay.saveId === saveId && lastReplay.stateSha256 === saved.stateSha256 && lastReplay.fixtureId === fixtureId
+      ? lastReplay : (await replayedMatch(fixtureId)).replayed;
+    return hideInspectionRatings(inspectDelivery(replayed.session, sequence), (id) => replayed.hidden.has(id));
   }
 
   async function lease(saveId: string) {
@@ -323,7 +344,7 @@ export function createTieredRuntime(input: {
      * Stage 4C: the launch of the club's next tier fixture with the picked XI, for the match screen (the eight-team
      * career's launch V5 fields with the tier, `LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED`). Nothing is saved.
      */
-    async prepareMatch(playerIds: readonly string[]): Promise<Record<string, unknown>> {
+    async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string> }> {
       const { saveId, saved } = await openSave();
       let setup;
       try {
@@ -334,10 +355,14 @@ export function createTieredRuntime(input: {
       if (!setup) throw new Error("The next match day has no fixture for your club to play.");
       const { tierId, suggested: _s, unavailableIds: _u, gameId, ...rest } = setup;
       void _s; void _u;
-      return {
+      const launch = {
         launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED", ...rest, saveId, matchGameId: gameId, selections: [...setup.selections],
         managedTeamId: tieredSaveOpening(saved).controlledTeamId, tierId,
       };
+      // Stage 7A (owner item 65): the user's club's ranges for the other eleven, for the match screen's "Why?".
+      const otherIds = new Set(setup.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
+      const scouted = scoutedRatingsText(contextOf(saved), setup.rosterPack.world.players.filter((p) => otherIds.has(p.playerId)));
+      return { launch, scouted };
     },
 
     /**
@@ -461,6 +486,7 @@ export function createTieredRuntime(input: {
     },
 
     replay,
+    why,
 
     /** A stable fingerprint of the open save, for the browser tests' reload check. */
     async fingerprint(): Promise<string | null> {

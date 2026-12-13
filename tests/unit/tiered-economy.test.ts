@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { canonicalJson, RetiredPlayerRecordSchema } from "@lcxxvi/contracts";
 import {
-  PlayerLifecycleStateV3Schema, RetiredPlayerRecordV2Schema, SquadEconomyStateV2Schema, type SquadEconomyStateV2,
+  PlayerLifecycleStateV3Schema, RetiredPlayerRecordV2Schema, SquadEconomyStateV2Schema,
 } from "@lcxxvi/contracts/tiered";
 import { cashTopUpLimitK, relegationCushionBudgetK, T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, tierWageBudgetK } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "@lcxxvi/simulation";
@@ -129,7 +129,7 @@ describe("a new 24-club career's economy and lifecycle", () => {
 describe("the rollover's money (design section 13.9.2)", () => {
   const { economy } = newCareer();
   const end = syntheticEnd(INITIAL_TIERS);
-  const plan = (e: SquadEconomyStateV2, managed: string | null = null) =>
+  const plan = (e: Parameters<typeof planTieredRolloverMoney>[0]["economy"], managed: string | null = null) =>
     planTieredRolloverMoney({ economy: e, seasonTiers: INITIAL_TIERS, end, toSeasonNumber: 2, rolloverDate: "2028-03-01", managedTeamId: managed });
 
   it("pays 3,000k to each tier winner and 1,500k to each moved club: 21,000k a season", () => {
@@ -233,9 +233,9 @@ describe("rollovers between synthetic seasons", () => {
 
   it("refuses a tampered cash ledger or balance", () => {
     const cash = first.at(-1)!.rolled.economy.cash;
-    const badBalance = { ...cash, balances: cash.balances.map((b, i) => (i === 0 ? { ...b, balanceK: b.balanceK + 1 } : b)) };
+    const badBalance = { ...cash, balances: cash.balances.map((b, i) => (i === 0 ? { ...b, balanceK: b.balanceK + 1 } : b)) } as typeof cash;
     expect(() => verifyClubCashLedger(badBalance)).toThrow(/CASH_BALANCE_MISMATCH/);
-    const badEntry = { ...cash, ledger: cash.ledger.map((e, i) => (i === 2 ? { ...e, creditK: e.creditK + 1 } : e)) };
+    const badEntry = { ...cash, ledger: cash.ledger.map((e, i) => (i === 2 ? { ...e, creditK: e.creditK + 1 } : e)) } as typeof cash;
     expect(() => verifyClubCashLedger(badEntry)).toThrow(/CASH_LEDGER/);
   });
 });

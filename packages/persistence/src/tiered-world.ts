@@ -191,8 +191,9 @@ export async function validateTieredWorldState(raw: unknown): Promise<TieredOpen
 /**
  * Stage 7A: a V11 opening's scouting state: its hash, its season, one entry per club of the world in team id order, each
  * club's fee the fee of its level in the rules it holds and equal to the club's scouting fees of this season in the cash
- * ledger, and each club's knowledge sorted and within the rules' cap. (The rules themselves are checked against the
- * game's own when the season is played.)
+ * ledger, and each club's knowledge: one entry for every player at a club or a free agent, by player id, matches seen
+ * within the rules' cap and each range's low at most its high. (The rules themselves, and that every range holds the
+ * player's true rating, are checked by the game when the season is played.)
  */
 async function validateScoutingBindings(state: PersistentWorldStateV11): Promise<void> {
   const { scoutingSha256, ...core } = state.scouting;
@@ -202,9 +203,14 @@ async function validateScoutingBindings(state: PersistentWorldStateV11): Promise
   assertTiered(core.clubs.map((c) => c.teamId).join() === teams.join(), "SCOUTING_CLUBS");
   const fees = new Map<string, number>();
   for (const e of state.economy.cash.ledger) if (e.type === "SCOUTING_FEE" && e.seasonNumber === state.currentSeasonNumber) fees.set(e.teamId, (fees.get(e.teamId) ?? 0) + e.debitK);
+  const live = [...state.lifecycle.activeWorld.players.map((p) => p.playerId), ...state.economy.freeAgents.map((f) => f.playerId)].sort(compareCodePoints);
   for (const club of core.clubs) {
     assertTiered(core.config.levels.find((l) => l.level === club.level)?.feeK === club.feeK && (fees.get(club.teamId) ?? 0) === club.feeK, `SCOUTING_FEE:${club.teamId}`);
-    club.seen.forEach(([id, n], i) => assertTiered(n <= core.config.matchesSeenCap && (i === 0 || compareCodePoints(club.seen[i - 1]![0], id) < 0), `SCOUTING_SEEN:${club.teamId}`));
+    assertTiered(club.known.length === live.length, `SCOUTING_KNOWN:${club.teamId}`);
+    club.known.forEach((e, i) => assertTiered(
+      e[0] === live[i] && e[1] <= core.config.matchesSeenCap && e[2] <= e[3] && e[4] <= e[5] && e[6] <= e[7] && e[8] <= e[9],
+      `SCOUTING_KNOWN:${club.teamId}:${e[0]}`,
+    ));
   }
 }
 

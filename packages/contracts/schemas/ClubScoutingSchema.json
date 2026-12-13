@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "BASIC",
+        "GOOD",
+        "ELITE"
+      ]
+    },
+    "feeK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "CAREER_START",
+        "MIGRATION",
+        "USER_SETTING",
+        "COMPUTER_POLICY"
+      ]
+    },
+    "known": {
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        ],
+        "minItems": 10,
+        "maxItems": 10,
+        "items": false
+      }
+    }
+  },
+  "required": [
+    "teamId",
+    "level",
+    "feeK",
+    "basis",
+    "known"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:ClubScouting:1",
+  "title": "ClubScouting"
+}
