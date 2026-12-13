@@ -50,4 +50,8 @@ export * from "./t20-super-over.js";
 export * from "./rain-targets.js";
 export * from "./rain-match.js";
 export * from "./umpire-reviews.js";
-export * from "./delivery-inspector.js";
+/**
+ * Owner item 67 (13 December 2026): the delivery inspector's code is on its own entry, `@lcxxvi/simulation/inspector`,
+ * so a worker can load it on demand; this entry keeps only its types.
+ */
+export type { DeliveryInspection, InspectorCategory, InspectorFactors, InspectorOutcomeId, InspectorStage } from "./delivery-inspector.js";

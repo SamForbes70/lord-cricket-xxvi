@@ -16,10 +16,11 @@ import {
 } from "@lcxxvi/data";
 import {
   DELIVERY_DRAW_REGISTRY, GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, canonicalStateBytes, createODISession,
-  executeODICommand, generateDelivery, inspectDelivery, isOneDayGameplayModel, odiEventChainManifest, odiFixtureAutopilotStepV2, odiSetupModel,
+  executeODICommand, generateDelivery, isOneDayGameplayModel, odiEventChainManifest, odiFixtureAutopilotStepV2, odiSetupModel,
   projectODIScorecard, registeredModel, rehydrateODISession, replayODIEvents, resimulateODICommands, sha256Hex, superOverRecord, validateODIMatchSetup,
   validateT20MatchSetup, type ODISession,
 } from "@lcxxvi/simulation";
+import { inspectDelivery } from "@lcxxvi/simulation/inspector";
 import { tacticalODIStep } from "../../apps/batch/src/tactical-match.js";
 import { modelChoice, odiRequest, playMatch, setupFor } from "../../scripts/stage-d/d1-odi-game.js";
 import { generateResearchDelivery, type ResearchComponents } from "../../scripts/stage-d/odi-research-generator.js";

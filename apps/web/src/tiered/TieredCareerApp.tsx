@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
-import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import { TIERED_SCOUTED_KEY, type ShownInspection } from "../match/scouted-inspection.js";
 

@@ -28,8 +28,8 @@ import {
   prepareTieredUserMatch, tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes, withTieredUserScoutingSetting,
 } from "@lcxxvi/simulation/tiered";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
-import { inspectDelivery, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
-import { hideInspectionRatings, type ShownInspection } from "../match/scouted-inspection.js";
+import { replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
+import type { ShownInspection } from "../match/scouted-inspection.js";
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
@@ -279,7 +279,10 @@ export function createTieredRuntime(input: {
     const { saveId, saved } = await openSave();
     const replayed = lastReplay && lastReplay.saveId === saveId && lastReplay.stateSha256 === saved.stateSha256 && lastReplay.fixtureId === fixtureId
       ? lastReplay : (await replayedMatch(fixtureId)).replayed;
-    return hideInspectionRatings(inspectDelivery(replayed.session, sequence), (id) => replayed.hidden.has(id));
+    // Owner item 67: the explainer is its own chunk, loaded the first time a player opens "Why?". It runs here, in the
+    // worker, so the ratings are removed before the answer leaves it.
+    const { explainTieredDelivery } = await import("./tiered-explainer.js");
+    return explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
   }
 
   async function lease(saveId: string) {

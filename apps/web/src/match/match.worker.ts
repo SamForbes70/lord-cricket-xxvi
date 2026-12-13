@@ -2,9 +2,8 @@ import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
 import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
+import { inspectDelivery, DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import {
-  inspectDelivery,
-  DELIVERY_INSPECTOR_VERSION,
   nextSafeBoundaryWeatherInterruption,
   type T20Session,
   type ODISession,

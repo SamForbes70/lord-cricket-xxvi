@@ -12,7 +12,7 @@ import { DeliveryInspector } from "./match/DeliveryInspector.js";
 import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
 import { StandingOrdersPanel } from "./match/StandingOrdersPanel.js";
 import type { BallDirectives } from "./match/directive-runtime.js";
-import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation/inspector";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";

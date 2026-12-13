@@ -46,7 +46,8 @@ import {
   MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
   type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
 } from "@lcxxvi/persistence/tiered";
-import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2, inspectDelivery, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
+import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
+import { inspectDelivery } from "@lcxxvi/simulation/inspector";
 import {
   closeTieredWorldSeason, createNewTieredWorldState,
   playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, sealTieredMatchDayStateV10, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
@@ -55,6 +56,7 @@ import {
   validateTieredScoutingState, type RatingRange,
 } from "@lcxxvi/simulation/tiered";
 import { hideInspectionRatings } from "../../apps/web/src/match/scouted-inspection.js";
+import { explainTieredDelivery } from "../../apps/web/src/tiered/tiered-explainer.js";
 import { scoutMatchReply, tieredHiddenPlayerIds } from "../../apps/web/src/match/scouted-match-view.js";
 import { CAREER_LAUNCH_V6_TIERED } from "../../apps/web/src/match/protocol.js";
 
@@ -662,6 +664,7 @@ describe("world state V11: scouted estimates (stage 7A)", () => {
     const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
     const deliveries = session!.events.filter((e) => e.type === "DELIVERY_RECORDED").map((e) => e.sequence);
     expect(deliveries.length).toBeGreaterThan(200);
+    let explained = 0;
     for (const sequence of deliveries.filter((_, i) => i % 10 === 0)) {
       const raw = inspectDelivery(session!, sequence);
       const reply = scoutMatchReply({ type: "INSPECTION", deliveryInspection: raw } as never, fixture) as { deliveryInspection: ReturnType<typeof hideInspectionRatings> };
@@ -679,7 +682,13 @@ describe("world state V11: scouted estimates (stage 7A)", () => {
       // The chances and draws the engine used stay, and so does the own side's ratings.
       expect(canonicalJson((shown as { outcomes?: unknown }).outcomes)).toBe(canonicalJson((raw as { outcomes?: unknown }).outcomes));
       if (!hidden.has(String(f.batter!.playerId))) expect("defence" in f.batter!).toBe(true);
+      // Owner item 67: the replay's on-demand explainer chunk gives the same stripped answer.
+      if (explained < 3) {
+        expect(canonicalJson(explainTieredDelivery(session!, sequence, (id) => hidden.has(id)))).toBe(canonicalJson(shown));
+        explained += 1;
+      }
     }
+    expect(explained).toBe(3);
     // A view: the other club's batting ratings and styles go, the own side's stay; a finished match loses its session.
     const view = {
       candidates: [{ id: own!.playerIds[0], batting: { power: 1, rotation: 2, defence: 3 } }, { id: other!.playerIds[0], batting: { power: 4, rotation: 5, defence: 6 } }],
