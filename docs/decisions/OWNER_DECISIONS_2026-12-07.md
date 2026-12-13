@@ -241,6 +241,15 @@ The scouting work made the three-tier career worker about 4.6 KB gzip over its 1
 64. **Each narrower range is drawn inside the previous one.** When a range narrows, its new position is drawn at random inside the old range, so old ranges give away nothing extra about the true value. Choice: "Inside the old range (Recommended)".
 65. **Fix the match screens in this stage, and browser storage later.** The match screen, the rival captain display and the replay view stop showing true ratings for other clubs' players in this stage. The match engine still uses true ratings internally. Removing true ratings from browser storage waits for a later stage. Choice: "Screens now, storage later (Recommended)".
 
+## Sixteenth answer, 13 December: scouting stage 7A, second round
+
+After the save chunk (items 62 and 66), the scouting stage still left the three-tier worker about 12 KB raw and 5.3 KB gzip over its budget. The owner answered four questions.
+
+67. **The delivery explainer loads on demand.** The replay's "Why?" explainer, which now runs in the career worker so it can hide other clubs' true ratings, moves into its own chunk loaded only when a player opens it. The worker budget is not raised. A budget for the new chunk goes to the owner. Choice: "Explainer on demand (Recommended)".
+68. **The higher import peak of the V12 export is accepted for now.** A V12 import peaks at 685 to 688 MiB, about 100 MiB above V11, within the 768 MiB budget. It is to be looked at in a later stage, before more data is added to saves. Choice: "Accept, look later (Recommended)".
+69. **A fresh range when development moves a true value outside the old one.** Item 64 applies while the old range still holds the true value. When a season's development moves the true value outside it, the club gets a fresh range around the new value. Choice: "Yes, fresh range (Recommended)".
+70. **Split the long unit gates.** The pass07a unit gate (2,400 s limit) and the Windows core unit gate (2,700 s limit) are run in parallel parts, as pr-gate's unit shards already are. Every test still runs and the time limits are not raised. Choice: "Split the checks (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
