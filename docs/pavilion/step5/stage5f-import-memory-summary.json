@@ -1,0 +1,27 @@
+{
+ "summaryVersion": "LC_STEP5_STAGE5F_IMPORT_MEMORY_SUMMARY_V1",
+ "ownerItem": 44,
+ "budgetMiB": 768,
+ "script": "scripts/step5/tiered-proof-browser-import.ts",
+ "method": "LINUX_PROC_PSS_AND_RSS over the Chromium server's process tree, sampled every 200 ms",
+ "browserVersion": "141.0.7390.37",
+ "machine": { "platform": "linux", "release": "6.18.44-fc-v1607", "cpus": 4, "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz", "totalMemoryGb": 17, "node": "v22.23.5" },
+ "exports": [
+  { "format": "V11", "source": "stage 5E soak, season 21 opening", "bytes": 69483979, "sha256": "dcec79da4fa0242251ea13fa3ca30708c9028740dca6e5a8194b5ebb4057ed13" },
+  { "format": "V10", "source": "stage 5D proof run, season 21 opening", "bytes": 69483971, "sha256": "35fb1e0cf5932a33da94b3c5399da323f2647ffd115fc4bd61f234215219fece" }
+ ],
+ "seed": "lcxxvi-step5-proof-v1",
+ "managed": "team-12",
+ "seasons": 20,
+ "runs": [
+  { "name": "before-1", "revision": "a9537e3", "format": "V11", "peakPssMiB": 913, "beforePssMiB": 357, "afterPssMiB": 788, "peakRssMiB": 1123, "importMs": 85300, "verdict": "FAIL" },
+  { "name": "after-1", "revision": "3be3126", "format": "V11", "peakPssMiB": 623, "beforePssMiB": 358, "afterPssMiB": 614, "peakRssMiB": 849, "importMs": 70965, "verdict": "PASS" },
+  { "name": "after-2", "revision": "3be3126", "format": "V11", "peakPssMiB": 637, "beforePssMiB": 361, "afterPssMiB": 618, "peakRssMiB": 861, "importMs": 71188, "verdict": "PASS" },
+  { "name": "after-3", "revision": "3be3126", "format": "V10", "peakPssMiB": 625, "beforePssMiB": 358, "afterPssMiB": 620, "peakRssMiB": 859, "importMs": 71842, "verdict": "PASS" }
+ ],
+ "storeDigestSha256": {
+  "V11": { "before": "e59e9d1532f580abb51fce24191e3036e8306e8eae817ca4b44834c0e4ba51bc", "after": "e59e9d1532f580abb51fce24191e3036e8306e8eae817ca4b44834c0e4ba51bc" },
+  "V10": { "before": "0d9d21cb2eb041ce73a7870b62ac15a1fd50706125ae01ae08302581688fbfc0", "after": "0d9d21cb2eb041ce73a7870b62ac15a1fd50706125ae01ae08302581688fbfc0" }
+ },
+ "persistedFormatsChanged": false
+}
