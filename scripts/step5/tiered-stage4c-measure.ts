@@ -22,6 +22,7 @@ import { canonicalJson } from "@lcxxvi/contracts";
 import { PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION } from "@lcxxvi/contracts/tiered";
 import { parseZip } from "@lcxxvi/persistence";
 import { TieredWorldRepository, tieredSaveOpening, type TieredCareerSaveState } from "@lcxxvi/persistence/tiered";
+import { exportPortableV10Streamed, importPortableStreamed } from "@lcxxvi/persistence/tiered-portable";
 import {
   advanceTieredWorldSeasonAsync, closeTieredWorldSeason, createNewTieredWorldState, isTieredMatchDayState, playTieredWorldToNextMatchDayAsync,
   verifyTieredWorldBytes,
@@ -79,12 +80,12 @@ const stripKind = (bytes: Uint8Array) => {
 
 /** Export V10 then import it into a fresh store, both streamed; the import must export the same file. */
 async function exportAndImport(label: string, exportedAt: string) {
-  const exported = await measured(() => repo.exportPortableV10Streamed(SAVE_ID, exportedAt));
+  const exported = await measured(() => exportPortableV10Streamed(repo, SAVE_ID, exportedAt));
   const target = new TieredWorldRepository(tempStore(`import-${label}`));
   // The import keeps the save's own title and time, so the re-export can be compared byte for byte apart from its kind.
   const { summary: exportedSummary } = JSON.parse(new TextDecoder().decode(parseZip(exported.value, 1 << 30, 1 << 30).get("manifest.json")!)) as { summary: { title: string; updatedAt: string } };
-  const imported = await measured(() => target.importPortableStreamed(exported.value, { saveId: SAVE_ID, title: exportedSummary.title, ownerId: OWNER, now, updatedAt: exportedSummary.updatedAt }));
-  const again = await target.exportPortableV10Streamed(SAVE_ID, exportedAt);
+  const imported = await measured(() => importPortableStreamed(target, exported.value, { saveId: SAVE_ID, title: exportedSummary.title, ownerId: OWNER, now, updatedAt: exportedSummary.updatedAt }));
+  const again = await exportPortableV10Streamed(target, SAVE_ID, exportedAt);
   const sameFile = stripKind(again) === stripKind(exported.value);
   check(sameFile, `${label}: the import does not export the same file`);
   const saved = (await repo.load(SAVE_ID))!.state;

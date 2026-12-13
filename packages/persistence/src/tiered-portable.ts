@@ -25,11 +25,11 @@ import {
 
 /**
  * Stage 7A.0 (owner decision 62 of 7 December 2026, docs/pavilion/step7/STAGE7A0_SAVE_CHUNK.md): the 24-club career's
- * portable export (V9, V10, V11) and import, moved unchanged out of `TieredWorldRepository` in tiered-world.ts so the
- * three-tier career's worker loads this code, with the zip and streaming gzip code only it uses, only when the player
- * exports or imports. The repository's methods of the same names load this module and call these functions; the bytes
- * an export writes, the checks an import makes, their refusal codes and the rows an import stores are those of the
- * methods before the move.
+ * portable export (V9, V10, V11) and import, moved unchanged out of `TieredWorldRepository` (tiered-world.ts) into their
+ * own package entry, `@lcxxvi/persistence/tiered-portable`. Each method became a function of the same name that takes
+ * the repository first. The three-tier career's worker loads this entry with `import()` only when the player exports
+ * or imports, so its zip and streaming gzip code are not in the worker's first download. The bytes an export writes,
+ * the checks an import makes, their refusal codes and the rows an import stores are those of the methods before the move.
  */
 const MAX_PORTABLE_V9_BYTES = 160 * 1024 * 1024;
 const MAX_PORTABLE_V9_EXPANDED_BYTES = 1024 * 1024 * 1024;

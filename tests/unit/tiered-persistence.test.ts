@@ -17,6 +17,7 @@ import { parseZip, makeZip, readPersistentWorldPortableArchiveV8 } from "@lcxxvi
 import {
   completionsOfRecord, MemoryTieredWorldStore, TIERED_WORLD_RECORD_TYPE, TieredWorldRepository, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredWorldState,
 } from "@lcxxvi/persistence/tiered";
+import { exportPortableV9, importPortableV9, readPortableV9 } from "@lcxxvi/persistence/tiered-portable";
 import {
   advanceTieredWorldSeasonAsync, createNewTieredWorldState, seasonLeaders, tierSeasonPlayers, verifyTieredWorldBytes, type TieredWorldSeasonAdvance,
 } from "@lcxxvi/simulation/tiered";
@@ -232,13 +233,13 @@ describe("export V9 and import", () => {
 
   it("round-trips: import into a fresh store, then export again, byte for byte", async () => {
     const { repo } = await committedRepository();
-    exported = await repo.exportPortableV9(SAVE_ID, EXPORTED_AT);
-    expect(await repo.exportPortableV9(SAVE_ID, EXPORTED_AT)).toEqual(exported);
+    exported = await exportPortableV9(repo, SAVE_ID, EXPORTED_AT);
+    expect(await exportPortableV9(repo, SAVE_ID, EXPORTED_AT)).toEqual(exported);
     const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
-    const imported = await fresh.importPortableV9(exported, { saveId: SAVE_ID, title: "Tiered", ownerId: OWNER, now: 5_000, updatedAt: "2028-03-01T00:00:00.000Z" });
+    const imported = await importPortableV9(fresh, exported, { saveId: SAVE_ID, title: "Tiered", ownerId: OWNER, now: 5_000, updatedAt: "2028-03-01T00:00:00.000Z" });
     expect(imported.summary.stateSha256).toBe(advance.state.stateSha256);
     expect(imported.summary.kind).toBe("IMPORTED");
-    const again = await fresh.exportPortableV9(SAVE_ID, EXPORTED_AT);
+    const again = await exportPortableV9(fresh, SAVE_ID, EXPORTED_AT);
     const manifest = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(parseZip(bytes, BIG, BIG).get("manifest.json")!));
     const strip = (m: { summary: Record<string, unknown> }) => ({ ...m, summary: { ...m.summary, kind: null, title: null } });
     expect(strip(manifest(again))).toEqual(strip(manifest(exported)));
@@ -248,10 +249,10 @@ describe("export V9 and import", () => {
     const sameKind = new TieredWorldRepository(new MemoryTieredWorldStore());
     const m = manifest(exported) as { summary: { title: string; updatedAt: string } };
     await sameKind.acquireLease(SAVE_ID, OWNER, 5_000);
-    const read = await TieredWorldRepository.readPortableV9(exported);
+    const read = await readPortableV9(exported);
     await sameKind.commit({ saveId: SAVE_ID, kind: "MANUAL", title: m.summary.title, expectedRevision: null, state: read.state, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt,
       completedRecords: read.records, digestSets: read.digestSets, archives: read.archives, rosterPacks: read.rosterPacks });
-    expect(await sameKind.exportPortableV9(SAVE_ID, EXPORTED_AT)).toEqual(exported);
+    expect(await exportPortableV9(sameKind, SAVE_ID, EXPORTED_AT)).toEqual(exported);
   }, 300_000);
 
   it("refuses a tampered file, writing nothing", async () => {
@@ -272,14 +273,14 @@ describe("export V9 and import", () => {
     ];
     for (const [, bytes, error] of cases) {
       const store = new MemoryTieredWorldStore();
-      await expect(new TieredWorldRepository(store).importPortableV9(bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
+      await expect(importPortableV9(new TieredWorldRepository(store), bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
       expect(canonicalJson(store.sizeReport("x"))).toBe("{}");
     }
     await expect(readPersistentWorldPortableArchiveV8(exported)).rejects.toThrow();
   }, 300_000);
 
   it("refuses a record, digest or archive changed and re-hashed in the file", async () => {
-    const read = await TieredWorldRepository.readPortableV9(exported);
+    const read = await readPortableV9(exported);
     const record = CompletedTieredSeasonRecordSchema.parse(structuredClone(read.records[0]!));
     await expect(validateCompletedTieredSeasonRecord({ ...record, championTeamId: "team-24" }, record.recordSha256)).rejects.toThrow(/RECORD_HASH_MISMATCH/);
     const repo = new TieredWorldRepository(new MemoryTieredWorldStore());

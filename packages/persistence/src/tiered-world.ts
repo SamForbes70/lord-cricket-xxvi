@@ -30,10 +30,6 @@ import {
   type CheckpointRow, type PreparedRow, type PreparedTieredArchives, type PreparedTieredImport,
 } from "./tiered-internal.js";
 
-/** Stage 7A.0: the portable export and import, loaded the first time one runs (owner decision 62 of 7 December 2026). */
-type PortableModule = typeof import("./tiered-portable.js");
-const portable = (): Promise<PortableModule> => import("./tiered-portable.js");
-
 /**
  * Plan step 5, stage 3 part C (docs/pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md): persistence of the 24-club
  * career (`LC_PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3`), its finished seasons, kept archives, digests and roster packs,
@@ -1166,80 +1162,5 @@ export class TieredWorldRepository {
 
   async listRows(saveId: string, scope: string): Promise<TieredProjectionRow[]> {
     return this.store.readOnly(["projections"], (tx) => tx.projectionRows(saveId, scope));
-  }
-
-  // ----- Export and import (stage 7A.0: loaded on demand) -----------------------------------------------------------
-  //
-  // Owner decision 62 of 7 December 2026: the portable export and import live in `tiered-portable.ts`, which the
-  // three-tier career's worker loads only when the player exports or imports. These methods keep their names, arguments
-  // and results; each loads that module and runs the same code there. See tiered-portable.ts for each one's contract.
-
-  /** Export V9 of a save (see `exportPortableV9` in tiered-portable.ts). */
-  async exportPortableV9(saveId: string, exportedAt: string): Promise<Uint8Array> {
-    return (await portable()).exportPortableV9(this, saveId, exportedAt);
-  }
-
-  /** Reads and fully validates an export V9 without writing anything (see tiered-portable.ts). */
-  static async readPortableV9(bytes: Uint8Array): ReturnType<PortableModule["readPortableV9"]> {
-    return (await portable()).readPortableV9(bytes);
-  }
-
-  /** Export V9 streamed (stage 4A, item 30): the same bytes as `exportPortableV9`. */
-  async exportPortableV9Streamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
-    return (await portable()).exportPortableV9Streamed(this, saveId, exportedAt, options);
-  }
-
-  /** Export V10 streamed (stage 4C). */
-  async exportPortableV10Streamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
-    return (await portable()).exportPortableV10Streamed(this, saveId, exportedAt, options);
-  }
-
-  /** Export V11 streamed (stage 5E). */
-  async exportPortableV11Streamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
-    return (await portable()).exportPortableV11Streamed(this, saveId, exportedAt, options);
-  }
-
-  /** Stage 5E: a save's export in the version its world state takes: V11 for world state V10, V10 otherwise. */
-  async exportPortableCurrentStreamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
-    return (await portable()).exportPortableCurrentStreamed(this, saveId, exportedAt, options);
-  }
-
-  /** Reads and fully validates an export V9, holding no archive (stage 4A, item 30). */
-  static async readPortableV9Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): ReturnType<PortableModule["readPortableV9Prepared"]> {
-    return (await portable()).readPortableV9Prepared(bytes, options);
-  }
-
-  /** Reads and fully validates an export V10 (stage 4C). */
-  static async readPortableV10Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): ReturnType<PortableModule["readPortableV10Prepared"]> {
-    return (await portable()).readPortableV10Prepared(bytes, options);
-  }
-
-  /** Reads and fully validates an export V11 (stage 5E). */
-  static async readPortableV11Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): ReturnType<PortableModule["readPortableV11Prepared"]> {
-    return (await portable()).readPortableV11Prepared(bytes, options);
-  }
-
-  /** The archive version a portable file's manifest names, read without validating anything else. Stage 7A.0: now async. */
-  static async portableArchiveVersion(bytes: Uint8Array): Promise<string> {
-    return (await portable()).portableArchiveVersion(bytes);
-  }
-
-  /** Imports an export V9, V10 or V11 as a new save, streamed (stage 5F; see tiered-portable.ts). */
-  async importPortableStreamed(
-    bytes: Uint8Array | Blob, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
-  ): Promise<{ summary: TieredWorldSaveSummary; state: TieredCareerSaveState }> {
-    return (await portable()).importPortableStreamed(this, bytes, input, options);
-  }
-
-  /** Imports an export V9 as `importPortableV9` does, reading it with `readPortableV9Prepared` (stage 4A, item 30). */
-  async importPortableV9Streamed(
-    bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
-  ): Promise<{ summary: TieredWorldSaveSummary }> {
-    return (await portable()).importPortableV9Streamed(this, bytes, input, options);
-  }
-
-  /** Imports an export V9 as a new save (kind IMPORTED). Nothing is written unless the whole file validates. */
-  async importPortableV9(bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }): Promise<{ summary: TieredWorldSaveSummary }> {
-    return (await portable()).importPortableV9(this, bytes, input);
   }
 }
