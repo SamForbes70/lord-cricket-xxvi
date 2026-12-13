@@ -48,6 +48,8 @@
     "assets/reviews.js gzip": 99399,
     "assets/tiered-career.worker.js raw": 488407,
     "assets/tiered-career.worker.js gzip": 144354,
+    "assets/tiered-portable.js raw": 15864,
+    "assets/tiered-portable.js gzip": 6588,
     "assets/tournament.worker.js raw": 816369,
     "assets/tournament.worker.js gzip": 173173,
     "engineering.html raw": 712,
