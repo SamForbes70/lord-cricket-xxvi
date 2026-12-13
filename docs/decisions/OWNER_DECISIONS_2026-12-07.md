@@ -193,9 +193,18 @@ Each accepted choice, written out:
 41. **Replay viewer in stage 5.** The three-tier Results screen opens the eight-team replay viewer for kept matches. It is built in stage 5 and needs no new persisted data.
 42. **Full-season resume check in the stage 5 long run.** To stay inside the `pass07a` unit time limit, stage 4C's unit test no longer plays a season holding user matches to its end and compares the resumed season's `careerSeasonSha256` and record (stage 4C deviation 12). The stage 5 20-season run adds this check: seasons holding user matches, played to their end, reloaded, and compared for identical season hashes and records.
 
+## Tenth answer, 13 December
+
+Recorded by the reviewing AI session after stage 5D's report ([report](../pavilion/step5/STAGE5D_PROOF_RERUN.md), pull request #280, merged) and the Windows Firefox diagnosis. The reviewing AI session put six recommendations to the owner. The owner's answer: "approve all as recommended, start with the save-size stage".
+
+43. **Save size: one stage, first.** A per-day progress version is built, so a match day saves only that day's progress (about 1.5 MB in the 20-season run) instead of the whole checkpoint (up to 16.75 MB). In the same stage, retired players and older economy ledger entries move out of the live state into finished-season records. Both need new persisted versions; no existing schema is widened. It is measured on the stage 5D run (items 32 and 36).
+44. **Import memory: reduce, do not raise the budget.** Item 37 failed (955 and 967 MiB against 768 MiB at season 20). A memory-reduction stage brings the three-tier import under 768 MiB, measured on a season 20 export. It follows item 43, which may reduce the peak on its own. The budget stays at 768 MiB.
+45. **Cash gets a use or a ceiling, decided in plan step 6.** Cash only accumulates (16,151k after season 1, 200,473k after season 20) and tier 1 budgets have been equal since season 5. No cap is added now; the auction room (plan step 6) decides how cash is used or limited. No title cap.
+46. **Short squads from joint naming are accepted.** Stage 5C's joint naming may leave a nation with a legal squad of 11 or 12 instead of 13 (nations 07 and 08 in season 2 of the stage 5D run). This stays.
+47. **No legal naming at all: the stop stays.** It did not occur in 20 seasons. If no legal naming of a window exists, the season still stops with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`. Revisited only if it occurs.
+48. **Windows Firefox CI: measure, then reduce disk work on the runner.** A CI-only change logs save durations and the antivirus status on the Windows Firefox leg and tries excluding the Playwright profile and temporary folders from scanning. No test, timeout or budget changes.
+
 ## Still with the owner
 
-- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27).
-- Where history kept inside the save lives, after the stage 5 20-season soak measures it (item 32).
-- A per-day progress version, after stage 5 measures match-day save size (item 36), and any memory reduction after stage 5 measures import memory (item 37).
+- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27); cash use or ceiling in plan step 6 (item 45).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
