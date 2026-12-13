@@ -241,6 +241,12 @@ The scouting work made the three-tier career worker about 4.6 KB gzip over its 1
 64. **Each narrower range is drawn inside the previous one.** When a range narrows, its new position is drawn at random inside the old range, so old ranges give away nothing extra about the true value. Choice: "Inside the old range (Recommended)".
 65. **Fix the match screens in this stage, and browser storage later.** The match screen, the rival captain display and the replay view stop showing true ratings for other clubs' players in this stage. The match engine still uses true ratings internally. Removing true ratings from browser storage waits for a later stage. Choice: "Screens now, storage later (Recommended)".
 
+## Fifteenth answer, 13 December: budgets for the on-demand save chunk
+
+Moving the three-tier career's export and import into their own chunk (item 62) left the worker 7,789 gzip bytes under its 160,000 budget, which stays as it is. The new chunk and two totals needed budgets.
+
+66. **The proposed budgets are approved.** `assets/tiered-portable.js` 18,000 raw and 7,300 gzip (measured 15,864 and 6,588); `offline-manifest.json` raw 1,900 (measured 1,720, was 1,700); `total:script files` 11 (measured 10, was 9). Each is about 10 per cent above the measurement. Choice: "Approve as proposed (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
