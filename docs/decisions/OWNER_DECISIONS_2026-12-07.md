@@ -204,7 +204,20 @@ Recorded by the reviewing AI session after stage 5D's report ([report](../pavili
 47. **No legal naming at all: the stop stays.** It did not occur in 20 seasons. If no legal naming of a window exists, the season still stops with `INTERNATIONAL_SQUAD_BELOW_MINIMUM`. Revisited only if it occurs.
 48. **Windows Firefox CI: measure, then reduce disk work on the runner.** A CI-only change logs save durations and the antivirus status on the Windows Firefox leg and tries excluding the Playwright profile and temporary folders from scanning. No test, timeout or budget changes.
 
+## Eleventh answer, 13 December: the live T20 auction room (plan step 6)
+
+Recorded by the reviewing AI session. The session put six options with recommendations, and three follow-up questions, to the owner. The owner's answers, verbatim: "q1 A, q2 b Q3 a Q4a Q5 b Q6 b  1. yes 2. Rivh clubs can buy there way", then "clock adjustable or off, scouted estimates for all, renewals first".
+
+49. **The auction room is part of the multi-tier career.** A pre-season T20 auction in which clubs buy players with club money. This reverses B1a (13 November, "tournaments only, careers are untouched") for multi-tier careers only: existing careers keep their rules (decision 5), and tournament auctions stay as they are.
+50. **Who is auctioned: free agents and players not renewed.** The existing 3-round renewal negotiation runs first. Players whose contracts end and who are not renewed then go into the auction with the free-agent pool. The pool rules of item 28 stay.
+51. **A winning bid is a one-off signing fee paid from club cash.** The player's wage still follows the existing contract rules within the club's wage budget. This is the use of cash that item 45 asked for.
+52. **No limit on signing fees, no cash ceiling yet.** Rich clubs may buy their way to strength. Whether cash still only accumulates is measured with a 20-season rerun after the auction is built; a ceiling is considered only then. Title payments stay uncapped (item 45).
+53. **A countdown clock on each lot, adjustable or off.** The clock is on by default, and a setting lengthens it or turns it off (WCAG 2.2 success criterion 2.2.1, Timing Adjustable). The auction records the player's decisions on each lot (bid or drop out), not their timing; a lot whose clock runs out counts as dropping out. Computer-run clubs do not depend on the clock, so the same decisions always give the same squads.
+54. **Scouted estimates for every club.** Part of plan step 7 moves into step 6: player ratings are shown as scouted estimates rather than true values. Computer-run clubs bid on estimates too, under the same rules as the player; better-scouted clubs see more accurately. No club bids on true ratings.
+55. **Fixed by earlier decisions.** T20 only; squad balance enforced as in B4a (a keeper and five bowling-capable players); new persisted versions only, no existing schema widened; each auction is recorded so that replaying it gives the same squads.
+56. **Order.** The auction stage starts after stage 5E (item 43) and the import-memory stage (item 44).
+
 ## Still with the owner
 
-- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27); cash use or ceiling in plan step 6 (item 45).
+- Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
