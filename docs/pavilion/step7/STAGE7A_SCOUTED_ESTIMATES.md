@@ -1,0 +1,129 @@
+# Plan step 7, stage 7A: scouted estimates
+
+Branch `step7/scouted-estimates`, from `main` at `1e33820`, with `main` at `678189e` merged in (the owner's items 62 to 65, pull request #288). Inputs: owner items 45, 51, 54 and 58 to 65 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md). Summary JSON: [stage7a-scouted-estimates-summary.json](stage7a-scouted-estimates-summary.json).
+
+**Headline.** A three-tier career started from now on (world state V11) gives every club a scouting level each season and a stored range for each of the four summary ratings (batting, bowling, fielding, keeping) of every player outside its own squad. Each range always holds the true value. When it narrows, the new range is drawn at random (seeded, deterministic) inside the old one, so the ranges a user has seen before tell nothing the current one does not (item 64). Computer-run clubs buy their level by the 10% rule and sign free agents on the middle of their own ranges, never on true values (items 54, 58 and 63). The match screen, its delivery inspector and the replay viewer stop showing the true ratings of other clubs' players (item 65): the page gets the club's range text instead. The engine still plays on true ratings. A V10 career can be upgraded at a season opening when the user asks; nothing older changes. **The pull request is not opened yet**: the three-tier worker is over its bundle budget until `step7/save-chunk` (item 62) merges (section 7).
+
+## 1. The rules (owner item 63, accepted as proposed)
+
+The constant is now `TIERED_SCOUTING_CONFIG_V1` (`packages/data/src/tiered-scouting.ts`; it was `TIERED_SCOUTING_CONFIG_PROPOSED_V1` in the work-in-progress commit), owner-approved under item 63. Its numbers are unchanged:
+
+| Level | Fee a season | Width with no matches seen | Narrowest width |
+| --- | --- | --- | --- |
+| Basic | 0k | 20 | 8 |
+| Good | 300k | 14 | 6 |
+| Elite | 750k | 8 | 4 |
+
+A range's target width narrows by half a point (rounded down) for each match the club has seen the player play in its tier, counting up to 24 matches, and never below the level's floor. A computer-run club buys the dearest level costing at most 10% of its cash at the pre-season (after the season's prize money and its budget top-up). The user's club buys its standing order if its cash covers the fee, otherwise the dearest level it can pay for. A fee is a `SCOUTING_FEE` debit in the cash ledger (entry V2).
+
+## 2. Range placement and what is stored (owner item 64)
+
+Each club's knowledge is persisted in the scouting state of world state V11 (`LC_TIERED_SCOUTING_STATE_V1`, field `clubs[].known`): one entry per player then in the game (every active club player, its own included, and every free agent), in player id order:
+
+`[playerId, matchesSeen, battingLow, battingHigh, bowlingLow, bowlingHigh, fieldingLow, fieldingHigh, keepingLow, keepingHigh]`
+
+Ranges change only at a season rollover (and at career start or migration). For each club, player and rating, `placeScoutedRange` (`packages/simulation/src/tiered-scouting.ts`) takes the previous range, the true value, the target width and one seeded draw:
+
+1. The previous range holds the true value and is no wider than the target: it is kept.
+2. The previous range holds the true value and is wider: the new range, exactly the target width, is placed inside the previous range at a low drawn evenly among the lows that keep the true value inside. So every narrower range is inside the one before and the intersection of all past ranges is the current one.
+3. Otherwise (no previous range, or a season's development moved the true value outside it): a fresh range of the target width inside 0 to 100, drawn the same way.
+
+The draw is the first 32 bits (four slices, one per rating) of SHA-256 over `["LC_TIERED_SCOUTED_RANGE_DRAW_V1", baseSeed, seasonNumber, teamId, playerId]`. No range is re-derived from positions: the stored ranges are the club's knowledge. The game checks every stored range at each opening: inside 0 to 100, holding the true value, and no wider than the club's level and matches seen allow (`validateTieredScoutingState`); the persistence layer checks the shape and player coverage on load and import.
+
+Size: 478,922 to 522,858 bytes canonical in the soak (528 players a club, 24 clubs), held once in each season opening.
+
+## 3. What the user sees (owner items 61 and 65)
+
+| Screen | Before | Now (world state V11) |
+| --- | --- | --- |
+| Club and profile screens, scouting screen | Ratings of other clubs' players | The club's range text ("Batting 41 to 61, bowling ..."); own players exact; "Not known to your club" where it holds nothing |
+| Match screen, batter choices and style chips | Power, rotation and defence and the playing style of every player | The other eleven's ratings and styles are removed from the worker's replies; the user only chooses from its own side |
+| Match screen, delivery inspector ("Why?") | Every player's ratings, the movement after pitch and fatigue, the keeper's keeping | For the other club's batter, bowler or keeper: a "Ratings" row with "Scouted: " and the club's ranges; the movement figure is hidden when the bowler is the other club's (with pitch and fatigue shown it would give the movement back); chances and draws stay |
+| Finished match reply | The completed session (every player's skills) | Removed from the reply; the career rebuilds the result from the durable match |
+| Replay viewer "Why?" | Inspection worked out in the page from the replayed session | Worked out in the career worker; the ratings of every player outside the user's squad are removed before it reaches the page |
+
+How: every reply of the match worker leaves through `scoutMatchReply` (`apps/web/src/match/scouted-match-view.ts`) for a three-tier launch (`CAREER_LAUNCH_V6_TIERED` with a managed club); `hideInspectionRatings` (`apps/web/src/match/scouted-inspection.ts`) strips an inspection; the replay's session stays in the worker (`WHY` request). The page keeps the range text of the other eleven in `sessionStorage` (`lcxxvi-tiered-scouted-ratings`, range text only) for the inspector. "The rival captain display" was read as the match screen's opposition side (style chips, choices and inspector); the captain's notes and the pre-match briefing carry no ratings and are unchanged. [Inference] The other club's computer captain still reads true ratings inside the match worker; item 65 keeps the engine on true ratings, and the captain is part of the engine's match play.
+
+### Known and deferred under item 65 (later stage, not done here)
+
+True skills of other clubs' players still reach the page's storage and memory in these places:
+
+1. The launch V6 sent from the career worker to the page carries the season roster pack (every player's skills); the page stores it in `sessionStorage` (`lcxxvi-career-match-launch`) and in IndexedDB (the managed match binding), and posts it to the match worker.
+2. `RECOVER_MANAGED` replies carry the fixture with its roster pack.
+3. The page loads full sessions (with the roster) from IndexedDB in `settleTieredMatches`, `loadMatchFor` and `regenerateManagedResult`.
+4. The match save export (`EXPORT_SAVE`) and the diagnostic export hold the session.
+5. `sessionStorage` `lcxxvi-career-match-result` caches the result.
+6. Before the match worker is bound to the fixture there is a short window where a reply is not yet filtered. [Inference] No rating is sent in it (no view exists before `BOOT`).
+7. The delivery inspector's chances are worked out from true ratings. They are not ratings, but [Inference] a patient user could estimate a rating from many balls' chances.
+8. The career's own exports (V9 to V12) hold true skills, as every save does.
+
+## 4. Computer decisions that use the estimates
+
+| Decision | Input now | Where |
+| --- | --- | --- |
+| Scouting level at each pre-season | Cash (10% rule), not ratings | `computerScoutingLevel`, `buyTieredScoutingLevels` |
+| Free-agent signings at each rollover (every club, weakest first) | The role rating worked out from the middle of the club's own ranges for the new season (`estimatedRoleRating`), plus the existing keeper and bowler needs; previously the true public role rating | `advanceTieredCareerAtRollover`, `believedRating` |
+
+Unchanged, because they read the club's own players, which it knows exactly (item 61): contract renewals and retention, youth graduation, the eleven each match day, squad floor top-ups (new players generated by role). The free agents' asking wages are set by the market model, not by a club [Inference]. National squad selection is not a club decision and is unchanged.
+
+## 5. Formats
+
+No existing format, version, schema or constant is wider; every earlier schema file is byte-identical. New versions: world state V11 (`LC_PERSISTENT_WORLD_STATE_V11_SCOUTING`, opening; and its match-day save), economy state V3 with cash state V2 and cash ledger entry V2 (`SCOUTING_FEE`; V1 entries kept as they were), scouting state V1, the stored opening V2 and export V12 (`LC_PERSISTENT_WORLD_PORTABLE_V12_WORLD_V11`). New careers start as V11. Import still reads V9, V10 and V11 (unit tests `tiered-persistence` and `tiered-user-match`); V12 imports into V11. A V10 career can be moved to V11 at a season opening only when the user asks ("Add scouting to this career"); there is no way back.
+
+21 JSON schemas added (588 in all, 116 on `@lcxxvi/contracts/tiered`): `ClubCashLedgerEntryV2CoreSchema`, `ClubCashLedgerEntryV2Schema`, `ClubCashStateV2Schema`, `ClubCashTransactionTypeV2Schema`, `ClubScoutingSchema`, `PersistentWorldPortableV12ManifestSchema`, `PersistentWorldStateV11CoreSchema`, `PersistentWorldStateV11MatchDayCoreSchema`, `PersistentWorldStateV11MatchDaySchema`, `PersistentWorldStateV11MatchDayStoredSchema`, `PersistentWorldStateV11Schema`, `ScoutingKnowledgeEntrySchema`, `ScoutingLevelBasisSchema`, `ScoutingLevelRuleSchema`, `ScoutingLevelSchema`, `SquadEconomyStateV3CoreSchema`, `SquadEconomyStateV3Schema`, `TieredScoutingConfigSchema`, `TieredScoutingStateV1CoreSchema`, `TieredScoutingStateV1Schema`, `TieredStoredOpeningV2Schema`. The pinned counts in `tests/unit/contracts.test.ts` (567 to 588) and `tests/unit/scoring-fixtures.test.ts` (95 to 116) say so.
+
+## 6. Results
+
+**Season 1 of a V11 career** (stage 3 part B's world, seed `lcxxvi-step5-stage3b-run-v1`, club `team-17`; unit test): at the season 2 pre-season 22 clubs bought Basic and 2 Good (two `SCOUTING_FEE` entries, 600k). Of the carried-forward ranges, 11,023 narrowed inside the previous range, 28,647 were kept and 1,130 were fresh because development moved the true value outside the old range; all held the true value.
+
+**Soak, 6 seasons** (`scripts/step7/stage7a-scouting-soak.ts --seasons 6`, seed `lcxxvi-step7-stage7a-soak-v1`, club `team-12`, V11 beside its V10 twin, all matches on auto). Every opening's scouting state validated; no balance below 0.
+
+| Opening of season | Levels | Fees this pre-season | Fees to date | Cash V11 (median, max, total) | Cash V10 twin (median, max, total) |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 22 Basic, 2 Good | 600k | 600k | 0, 3,675, 15,551 | 0, 3,975, 16,151 |
+| 3 | 21 Basic, 3 Good | 900k | 1,500k | 975, 4,550, 27,528 | 626, 3,975, 29,128 |
+| 4 | 20 Basic, 3 Good, 1 Elite | 1,650k | 3,150k | 1,225, 6,800, 36,731 | 1,325, 7,850, 40,081 |
+| 5 | 19 Basic, 3 Good, 2 Elite | 2,400k | 5,550k | 1,601, 8,425, 45,130 | 1,601, 10,225, 50,380 |
+| 6 | 17 Basic, 6 Good, 1 Elite | 2,550k | 8,100k | 1,851, 7,050, 53,532 | 1,775, 9,600, 60,695 |
+| 7 | 16 Basic, 8 Good | 2,400k | 10,500k | 1,601, 6,963, 60,435 | 2,650, 9,700, 70,586 |
+
+Cash keeps growing in both careers; the V11 total trails the twin by about the fees paid (10,151k behind after 10,500k of fees; the rest is different signings). The minimum is 0 in both (clubs that spend their cash on budget top-ups). The managed club stayed on Basic (its standing order). [Inference] With the 10% rule, a computer club buys Good from 3,000k and Elite from 7,500k of cash, so the richest clubs scout best, as items 58 and 63 intend.
+
+**Import memory (item 37 method, budget 768 MiB).** The season 21 export of the stage 5F file (20 seasons, `lcxxvi-step5-proof-v1`, `team-12`, world state V10) was imported in Node, moved to V11 at its opening with the game's migration, and exported as V12 (69,598,030 bytes, SHA-256 `c4d025391f3245fa33d838d85e5c9978ed6efbc90d0ee1b4f4a3ee84e3ea0686`; not committed). Imported in Chromium with `scripts/step5/tiered-proof-browser-import.ts`:
+
+| File | Peak PSS | After | Import time | Verdict |
+| --- | --- | --- | --- | --- |
+| V12 (run 1) | 688 MiB | 636 MiB | 78.3 s | PASS |
+| V12 (run 2) | 685 MiB | 647 MiB | 68.9 s | PASS |
+| V11, the stage 5F file, same build | 583 MiB | 579 MiB | 70.8 s | PASS |
+
+The V12 import peaks about 100 MiB higher than the V11 one, early (about 17 s in) rather than at the end. In Node, the same two imports into the memory store peak at 539 and 530 MiB of heap, so [Inference] the difference is in the browser (the worker's or the IndexedDB process's memory), not in the import code's own objects. It is within budget with 80 MiB to spare; an owner question below.
+
+**Bundle sizes** (`node scripts/bundle-budgets.mjs`, build of this branch): `tiered-career.worker.js` 574,407 raw and 172,074 gzip bytes against 540,000 and 160,000 (FAIL, expected until item 62's on-demand save code merges). The work-in-progress commit measured 549,096 and 163,550; this stage added about 25 KB raw and 8.5 KB gzip, [Inference] almost all of it the delivery inspector, which the career worker now runs for the replay's "Why?" (item 65). `TieredCareerApp.js` 34,144 raw bytes (budget 35,000).
+
+## 7. Checks
+
+Revisions: `1ae8451` is the code commit; the final head adds this report, the soak script and a type-only change to the new UI spec (re-run on the final head).
+
+| Check | Command | Revision | Result |
+| --- | --- | --- | --- |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `1ae8451`, final head | PASS (exit 0) |
+| Type check with tools and tests | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | final head | PASS (exit 0); `tests/unit/tiered-economy.test.ts` needed type-only fixes for the economy V3 union |
+| Lint | `npm run lint` | `1ae8451` and final head | PASS (exit 0) |
+| Schemas | `npm run schemas:check` | `1ae8451` | PASS (588 verified) |
+| Pinned schema counts | `npx vitest run tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts` | `1ae8451` | PASS (114 tests) |
+| Stage 7A unit test | `npx vitest run tests/unit/tiered-scouting.test.ts` | `1ae8451` | PASS (16 tests, 193 s) |
+| Tiered unit tests | `npx vitest run tests/unit/tiered-*.test.ts --maxWorkers=4` | WIP plus item 64 and 65 code, before the new test | PASS (12 files, 341 tests) |
+| Full unit suite | `npx vitest run --maxWorkers=3` | `1ae8451` code | see the summary JSON |
+| Tiered UI specs, Chromium | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts` | `1ae8451` | PASS (6 tests) |
+| Browser import, V12 twice, V11 once | `node --import tsx scripts/step5/tiered-proof-browser-import.ts --export <s21> --season 21 --output <json>` | `1ae8451` | PASS (688, 685, 583 MiB) |
+| Soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step7/stage7a-scouting-soak.ts --seasons 6` | `1ae8451` code | PASS (exit 0) |
+| Bundle budgets | `npm run budgets:check` (no `--update`) | `1ae8451` | FAIL, expected: `tiered-career.worker.js` (above) until `step7/save-chunk` merges |
+
+What the tests cover: determinism and even placement of ranges; every range holds the true value; nesting and "intersection of every past range is the current one" over ten seasons of levels; two clubs hold different ranges; own squad exact; refusal of a range that misses the true value or is too wide; the V10 to V11 migration; the computer level and the 10% rule; the user's level; `SCOUTING_FEE` entries (V2) and each club's level from its cash; knowledge carried forward after a season; export V12 and import byte-stable, V11 export refusing a V11 career; no true rating of another club's player in the match worker's replies or the replay inspector (unit, on a kept match) and, in Chromium, none in the page's text or attributes, the inspector showing scouted ranges, and none in any worker message (batter choices, styles, inspections, completed session).
+
+## 8. Owner questions
+
+1. **Worker budget after item 62.** If moving export and import out of the worker frees less than about 34 KB raw and 12 KB gzip, the worker stays over budget because of the delivery inspector added for the replay's "Why?". Should the inspector also be loaded on demand, or answered by the match worker?
+2. **Import memory.** The V12 import peaks about 100 MiB above V11 in the browser (685 to 688 MiB against 768). Look into it now, or accept it while it is within budget?
+3. **Development.** When a season's development moves a player's true value outside a club's old range, the club gets a fresh range (inside 0 to 100, holding the new value), not one inside the old range. Item 64 cannot hold there (the old range no longer holds the truth). Is that the intended reading?

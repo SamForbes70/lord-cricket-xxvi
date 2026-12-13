@@ -62,7 +62,7 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
 /** Every piece of text and every attribute value in the page, one string. */
 const pageWords = (page: Page) => page.evaluate(() => {
   const out: string[] = [document.body.innerText];
-  for (const el of document.querySelectorAll("*")) for (const a of el.attributes) out.push(a.value);
+  document.querySelectorAll("*").forEach((el) => { for (let i = 0; i < el.attributes.length; i += 1) out.push(el.attributes[i]!.value); });
   return out.join("\n");
 });
 
