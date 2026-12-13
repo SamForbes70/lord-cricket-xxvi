@@ -13,6 +13,7 @@ import {
   TieredRolloverReceiptSchema,
 } from "./tiered-world-state.js";
 import { TIERED_SEASON_MATCHES, TieredSeasonStateSchema, TierIdSchema } from "./tiered-world.js";
+import type { PersistentWorldStateV10 } from "./tiered-season-history.js";
 
 /**
  * Plan step 5, stage 3 part C (docs/pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md): the world state the 24-club
@@ -98,5 +99,5 @@ export type PersistentWorldStateV8Lifecycle3Core = z.infer<typeof PersistentWorl
 export type PersistentWorldStateV8Lifecycle3 = z.infer<typeof PersistentWorldStateV8Lifecycle3Schema>;
 export type PersistentWorldStateV9Core = z.infer<typeof PersistentWorldStateV9CoreSchema>;
 export type PersistentWorldStateV9 = z.infer<typeof PersistentWorldStateV9Schema>;
-/** A 24-club career's season opening: world state V8 with lifecycle V3 (stages 3C to 4B) or V9 (stage 4C). */
-export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9;
+/** A 24-club career's season opening: world state V8 with lifecycle V3 (stages 3C to 4B), V9 (stage 4C) or V10 (stage 5E). */
+export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9 | PersistentWorldStateV10;

@@ -10,9 +10,12 @@
  * In stage 4A the user's club played its fixtures automatically. From stage 4C (docs/pavilion/step5/STAGE4C_PLAY_OWN_MATCHES.md)
  * a new career is a world state V9 career: the user picks the XI and plays the club's tier fixtures on the match screen,
  * or leaves a match day to the computer. A career saved before stage 4C stays on world state V8 and plays automatically.
- * Every save exports as V10; an export V9 or V10 imports.
+ * From stage 5E (docs/pavilion/step5/STAGE5E_SAVE_SIZE.md) a new career is a world state V10 career: it plays exactly as
+ * V9 and is stored smaller (a match day saves only that day's progress). A career saved before stage 5E stays on its
+ * version. A world state V10 save exports as V11, any other as V10; an export V9, V10 or V11 imports.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
+import { PERSISTENT_WORLD_STATE_V10_VERSION } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import {
@@ -271,7 +274,7 @@ export function createTieredRuntime(input: {
       const saveId = `tiered-${id}`;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        userMatches: true,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V10_VERSION,
       });
       await lease(saveId);
       const { summary } = await repo.commit({
@@ -360,7 +363,7 @@ export function createTieredRuntime(input: {
     async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
       const saveId = await activeSaveId();
       if (saveId === null) throw new Error("No three-tier career is open.");
-      const bytes = await repo.exportPortableV10Streamed(saveId, input.isoNow(), { onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); } });
+      const bytes = await repo.exportPortableCurrentStreamed(saveId, input.isoNow(), { onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); } });
       return { fileName: `${saveId}.lcxxvi-world`, bytes };
     },
 

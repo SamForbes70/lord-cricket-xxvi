@@ -94,6 +94,19 @@ section("Match-day saves (owner item 36)", table(
     k(r.matchDaySaves.saveMsMean), k(r.matchDaySaves.saveMsMax), s1(r.matchDaySaves.saveMsTotal), k(r.matchDaySaves.loadMsMean), k(r.matchDaySaves.loadMsMax), k(r.openingSaveMs)]),
 ));
 
+// Stage 5E: what a world state V10 save stores (only when the run stored V10).
+if (seasons.some((r) => r.matchDaySaves.storedCheckpointBytesMax !== undefined && r.stored.byScope.TIERED_STORED_OPENING_V1)) {
+  section("What the save stores (stage 5E; MB)", table(
+    ["Season", "Match-day checkpoint stored, first to last", "Opening checkpoint stored (bytes)", "Stored opening rows (rows, MB)", "History rows (rows, MB)", "Snapshots (MB)", "Finished-season records (MB)"],
+    seasons.map((r) => {
+      const scope = (name: string) => r.stored.byScope[name] ?? { rows: 0, bytes: 0 };
+      return [r.season, `${mb2(r.matchDaySaves.storedCheckpointBytesMin)} to ${mb2(r.matchDaySaves.storedCheckpointBytesMax)}`, k(r.openingStoredCheckpointBytes),
+        `${scope("TIERED_STORED_OPENING_V1").rows}, ${mb2(scope("TIERED_STORED_OPENING_V1").bytes)}`, `${scope("TIERED_SEASON_HISTORY_V1").rows}, ${mb2(scope("TIERED_SEASON_HISTORY_V1").bytes)}`,
+        mb2(scope("snapshots").bytes), mb2(scope("COMPLETED_TIERED_SEASON_RECORD_V2").bytes)];
+    }),
+  ));
+}
+
 // History inside the save (item 32).
 const part = (r: Row, path: string[]) => path.reduce((o, p) => o?.[p], r.openingState) as number;
 section("What the save holds at each season opening (owner item 32; MB of JSON)", table(
@@ -104,7 +117,7 @@ section("What the save holds at each season opening (owner item 32; MB of JSON)"
 ));
 
 // Export and import.
-section("Export V10 and import into a fresh store, at each season opening", table(
+section("Export (V10, or V11 for world state V10) and import into a fresh store, at each season opening", table(
   ["Opening of season", "Export (bytes)", "Export (s)", "Export peak heap (MB)", "Import (s)", "Import peak heap (MB)", "Reload (s)", "Same state", "Re-export same", "Heap after load (MB)", "Stored rows (MB)", "Kept archives"],
   seasons.map((r) => [r.season + 1, k(r.transfer.bytes), s1(r.transfer.exportMs), r.transfer.exportPeakHeapMb, s1(r.transfer.importMs), r.transfer.importPeakHeapMb, s1(r.transfer.reloadMs),
     pf(r.transfer.importedStateSha256Equal), pf(r.transfer.reExportSameExceptKind), r.heapAfterOpeningLoadMb, mb(r.stored.totalBytes), k(r.stored.byScope.CAREER_MATCH_EVENTS_GZIP_V1?.rows ?? 0)]),
@@ -145,7 +158,9 @@ const summary = {
     invariants: Object.fromEntries(Object.entries(r.invariants).map(([n, v]) => [n, (v as Row).pass])), tierWinners: r.tierWinners, managedTier: r.managedTier,
     meanBudgetK: TIERS.map((t) => r.moneyByTier[t].meanBudgetK), meanCommittedK: TIERS.map((t) => r.moneyByTier[t].meanCommittedK), meanXiIndex: TIERS.map((t) => r.moneyByTier[t].meanXiIndex),
     cashAfterByTierK: TIERS.map((t) => r.moneyByTier[t].rollover.totalCashAfterK), maxCashK: Math.max(...Object.values(r.cashByClubAfterK as Record<string, number>)),
-    checkpointBytesMax: r.matchDaySaves.checkpointBytesMax, saveMsMean: r.matchDaySaves.saveMsMean, saveMsMax: r.matchDaySaves.saveMsMax,
+    checkpointBytesMax: r.matchDaySaves.checkpointBytesMax, storedCheckpointBytesMax: r.matchDaySaves.storedCheckpointBytesMax ?? null,
+    openingStoredCheckpointBytes: r.openingStoredCheckpointBytes ?? null, storedOpeningRowBytes: r.stored.byScope.TIERED_STORED_OPENING_V1?.bytes ?? null,
+    historyRowBytes: r.stored.byScope.TIERED_SEASON_HISTORY_V1?.bytes ?? null, saveMsMean: r.matchDaySaves.saveMsMean, saveMsMax: r.matchDaySaves.saveMsMax,
     openingStateBytes: r.openingState.totalCanonicalBytes, exportBytes: r.transfer.bytes, exportMs: r.transfer.exportMs, importMs: r.transfer.importMs, importPeakHeapMb: r.transfer.importPeakHeapMb,
     storedBytes: r.stored.totalBytes, heapAfterOpeningLoadMb: r.heapAfterOpeningLoadMb, wallMs: r.wallMs,
   })),

@@ -271,7 +271,14 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // (PersistentWorldStateV9CoreSchema, PersistentWorldStateV9Schema) and after a match day (TieredSeasonProgressV2Schema,
   // PersistentWorldStateV9MatchDayCoreSchema, PersistentWorldStateV9MatchDaySchema), and the export V10 manifest
   // (PersistentWorldPortableV10ManifestSchema). Every earlier schema file is byte-identical.
-  expect(files.length).toBe(557);
+  // Plan step 5, stage 5E adds 10 for the smaller save (owner decision 43): world state V10 at an opening
+  // (PersistentWorldStateV10CoreSchema, PersistentWorldStateV10Schema) and after a match day
+  // (PersistentWorldStateV10MatchDayCoreSchema, PersistentWorldStateV10MatchDayStoredSchema, PersistentWorldStateV10MatchDaySchema),
+  // its stored rows (TieredStoredOpeningSchema, TieredSeasonHistorySchema, TieredSeasonHistoryIndexEntrySchema,
+  // TieredOpeningCheckpointSchema) and the export V11 manifest (PersistentWorldPortableV11ManifestSchema). Every earlier
+  // schema file is byte-identical.
+  expect(files.length).toBe(567);
+  for (const name of ["PersistentWorldStateV10Schema.json", "PersistentWorldStateV10MatchDayStoredSchema.json", "TieredStoredOpeningSchema.json", "TieredSeasonHistorySchema.json", "PersistentWorldPortableV11ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["T20TierMatchCompletionV2Schema.json", "TieredSeasonStateV2Schema.json", "CompletedTieredSeasonRecordV2Schema.json", "PersistentWorldStateV9Schema.json", "PersistentWorldStateV9MatchDaySchema.json", "PersistentWorldPortableV10ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["PersistentWorldStateV8MatchDayCoreSchema.json", "PersistentWorldStateV8MatchDaySchema.json", "TieredSeasonProgressSchema.json", "NationalSquadSchema.json", "ProtectionHitSchema.json", "MatchKeepRecordSchema.json"]) expect(files).toContain(name);
   for (const name of ["RetiredPlayerRecordV2Schema.json", "PlayerLifecycleStateV3CoreSchema.json", "PlayerLifecycleStateV3Schema.json"]) expect(files).toContain(name);

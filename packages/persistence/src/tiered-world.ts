@@ -1,5 +1,5 @@
 import {
-  canonicalJson, CareerMatchDigestSchema, CompletedLifecycleModelMatchEventArchiveSchema, LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
+  canonicalJson, CareerMatchDigestSchema, compareCodePoints, CompletedLifecycleModelMatchEventArchiveSchema, LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
   MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES, StagedRosterPackSchema, type CareerMatchDigest, type CompletedLifecycleModelMatchEventArchive, type StagedRosterPack,
 } from "@lcxxvi/contracts";
 import {
@@ -17,6 +17,11 @@ import {
   PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, PersistentWorldPortableV10ManifestSchema,
   PersistentWorldStateV9CoreSchema, PersistentWorldStateV9MatchDayCoreSchema, PersistentWorldStateV9MatchDaySchema, PersistentWorldStateV9Schema,
   type PersistentWorldPortableV10Manifest, type TieredMatchDayState, type TieredOpeningState,
+  PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V10_VERSION, PersistentWorldPortableV11ManifestSchema,
+  PersistentWorldStateV10CoreSchema, PersistentWorldStateV10MatchDayStoredSchema, PersistentWorldStateV10Schema, TIERED_OPENING_CHECKPOINT_VERSION,
+  TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_SEASON_HISTORY_VERSION, TIERED_STORED_OPENING_ROW_SCOPE, TIERED_STORED_OPENING_VERSION, TieredOpeningCheckpointSchema,
+  TieredSeasonHistoryIndexEntrySchema, TieredSeasonHistorySchema, type PersistentWorldPortableV11Manifest, type PersistentWorldStateV10,
+  type PersistentWorldStateV10MatchDay, type TieredOpeningCheckpoint, type TieredSeasonHistory, type TieredStoredOpening,
 } from "@lcxxvi/contracts/tiered";
 import { makeZip, makeZipFromParts, parseZip } from "./archive.js";
 import { createGzipCollector, createIncrementalSha256, gunzipChunks, ndjsonLines } from "./streaming.js";
@@ -72,11 +77,14 @@ export async function validateTieredWorldState(raw: unknown): Promise<TieredOpen
   if (typeof raw === "object" && raw !== null && VERIFIED_STATES.has(raw)) return raw as TieredOpeningState;
   const version = typeof raw === "object" && raw !== null ? (raw as { worldStateVersion?: unknown }).worldStateVersion : undefined;
   // Stage 4C: world state V9 has V8 with lifecycle V3's fields and checks; only its finished-season rows differ.
+  // Stage 5E: world state V10 has V9's fields and checks; only its storage differs.
   const v9 = version === PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION;
-  assertTiered(version === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION || v9, `STATE_VERSION_UNSUPPORTED:${String(version)}`);
-  const state: TieredOpeningState = v9 ? PersistentWorldStateV9Schema.parse(raw) : PersistentWorldStateV8Lifecycle3Schema.parse(raw);
+  const v10 = version === PERSISTENT_WORLD_STATE_V10_VERSION;
+  assertTiered(version === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION || v9 || v10, `STATE_VERSION_UNSUPPORTED:${String(version)}`);
+  const state: TieredOpeningState = v10 ? PersistentWorldStateV10Schema.parse(raw) : v9 ? PersistentWorldStateV9Schema.parse(raw) : PersistentWorldStateV8Lifecycle3Schema.parse(raw);
   const { stateSha256, ...core } = state;
-  assertTiered((await sha256Of(v9 ? PersistentWorldStateV9CoreSchema.parse(core) : PersistentWorldStateV8Lifecycle3CoreSchema.parse(core))) === stateSha256, "STATE_HASH_MISMATCH");
+  const coreSchema = v10 ? PersistentWorldStateV10CoreSchema : v9 ? PersistentWorldStateV9CoreSchema : PersistentWorldStateV8Lifecycle3CoreSchema;
+  assertTiered((await sha256Of(coreSchema.parse(core))) === stateSha256, "STATE_HASH_MISMATCH");
   const worldId = state.worldIdentity.worldId;
 
   // The current season: hash, ids, and the opening of a season.
@@ -175,8 +183,11 @@ export async function validateTieredWorldState(raw: unknown): Promise<TieredOpen
 export type TieredCareerSaveState = TieredOpeningState | TieredMatchDayState;
 
 export function isTieredMatchDaySave(state: TieredCareerSaveState): state is TieredMatchDayState {
-  return state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION || state.worldStateVersion === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION;
+  return isMatchDayVersion(state.worldStateVersion);
 }
+
+const isMatchDayVersion = (version: unknown) =>
+  version === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION || version === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION || version === PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION;
 
 /** The season-opening state a save belongs to (the save itself at an opening). */
 export function tieredSaveOpening(state: TieredCareerSaveState): TieredOpeningState {
@@ -188,10 +199,13 @@ export function tieredSaveOpening(state: TieredCareerSaveState): TieredOpeningSt
  * `COMPLETED_TIERED_SEASON_RECORD_V1` rows; a V9 career keeps `COMPLETED_TIERED_SEASON_RECORD_V2` rows.
  */
 export function tieredRecordScopeOf(opening: TieredOpeningState): { scope: string; version: CompletedTieredSeasonRecord["completedSeasonVersion"] } {
-  return opening.worldStateVersion === PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION
+  return recordsAreV2(opening.worldStateVersion)
     ? { scope: COMPLETED_TIERED_SEASON_RECORD_V2_ROW_SCOPE, version: COMPLETED_TIERED_SEASON_RECORD_V2_VERSION }
     : { scope: COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE, version: COMPLETED_TIERED_SEASON_RECORD_VERSION };
 }
+
+/** World states V9 and V10 (stage 5E) keep record V2 rows. */
+const recordsAreV2 = (version: unknown) => version === PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION || version === PERSISTENT_WORLD_STATE_V10_VERSION;
 
 const VERIFIED_MATCH_DAY_STATES = new WeakSet<object>();
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -208,11 +222,24 @@ export async function validateTieredMatchDayState(raw: unknown): Promise<TieredM
   const version = typeof raw === "object" && raw !== null ? (raw as { worldStateVersion?: unknown }).worldStateVersion : undefined;
   // Stage 4C: the V9 match-day save holds a world state V9 opening and season progress V2.
   const v9 = version === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION;
-  assertTiered(version === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION || v9, `STATE_VERSION_UNSUPPORTED:${String(version)}`);
-  const state: TieredMatchDayState = v9 ? PersistentWorldStateV9MatchDaySchema.parse(raw) : PersistentWorldStateV8MatchDaySchema.parse(raw);
-  const { stateSha256, ...core } = state;
-  assertTiered((await sha256Of(v9 ? PersistentWorldStateV9MatchDayCoreSchema.parse(core) : PersistentWorldStateV8MatchDayCoreSchema.parse(core))) === stateSha256, "MATCH_DAY_STATE_HASH_MISMATCH");
-  const opening = await validateTieredWorldState(state.opening);
+  assertTiered(isMatchDayVersion(version), `STATE_VERSION_UNSUPPORTED:${String(version)}`);
+  let state: TieredMatchDayState;
+  let opening: TieredOpeningState;
+  if (version === PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION) {
+    // Stage 5E: the hash covers the progress, the revision and the opening's hash; the opening is checked on its own.
+    const { opening: rawOpening, ...rest } = raw as Record<string, unknown>;
+    const stored = PersistentWorldStateV10MatchDayStoredSchema.parse(rest);
+    const { stateSha256, ...core } = stored;
+    assertTiered((await sha256Of(core)) === stateSha256, "MATCH_DAY_STATE_HASH_MISMATCH");
+    opening = await validateTieredWorldState(rawOpening);
+    assertTiered(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION && opening.stateSha256 === stored.openingStateSha256, "MATCH_DAY_OPENING_BINDING");
+    state = { ...stored, opening } satisfies PersistentWorldStateV10MatchDay;
+  } else {
+    state = v9 ? PersistentWorldStateV9MatchDaySchema.parse(raw) : PersistentWorldStateV8MatchDaySchema.parse(raw);
+    const { stateSha256, ...core } = state;
+    assertTiered((await sha256Of(v9 ? PersistentWorldStateV9MatchDayCoreSchema.parse(core) : PersistentWorldStateV8MatchDayCoreSchema.parse(core))) === stateSha256, "MATCH_DAY_STATE_HASH_MISMATCH");
+    opening = await validateTieredWorldState(state.opening);
+  }
   assertTiered(state.revision > opening.revision, "MATCH_DAY_REVISION");
   const season = opening.currentSeason;
   const p = state.progress;
@@ -252,7 +279,7 @@ export async function validateTieredMatchDayState(raw: unknown): Promise<TieredM
     ids.add(c.internationalFixtureId);
   }
   assertTiered(p.keepRecords.length === ids.size && p.keepRecords.every((r) => ids.has(r.fixtureId)) && new Set(p.keepRecords.map((r) => r.fixtureId)).size === ids.size, "MATCH_DAY_KEEP_RECORDS");
-  const managedTier = state.opening.controlledTeamId === null ? null : season.tiers.find((t) => t.teamIds.includes(state.opening.controlledTeamId!))!.tierId;
+  const managedTier = opening.controlledTeamId === null ? null : season.tiers.find((t) => t.teamIds.includes(opening.controlledTeamId!))!.tierId;
   for (const r of p.keepRecords) {
     assertTiered(r.digestWritten === !r.keepsArchive, `MATCH_DAY_KEEP_DIGEST:${r.fixtureId}`);
     if (r.kind === "CLUB") assertTiered(r.tierId !== null && r.keepsArchive === (r.tierId === managedTier), `MATCH_DAY_KEEP_RULE:${r.fixtureId}`);
@@ -267,7 +294,7 @@ export async function validateTieredMatchDayState(raw: unknown): Promise<TieredM
 /** Validates either kind of save state. */
 export async function validateTieredCareerSaveState(raw: unknown): Promise<TieredCareerSaveState> {
   const version = typeof raw === "object" && raw !== null ? (raw as { worldStateVersion?: unknown }).worldStateVersion : undefined;
-  return version === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION || version === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION ? validateTieredMatchDayState(raw) : validateTieredWorldState(raw);
+  return isMatchDayVersion(version) ? validateTieredMatchDayState(raw) : validateTieredWorldState(raw);
 }
 
 /** Every completion of the season under way in a match-day state, by fixture id. */
@@ -691,8 +718,136 @@ async function digestRow(set: TieredMatchDigestSet): Promise<PreparedRow> {
   return { scope: TIERED_MATCH_DIGEST_SET_ROW_SCOPE, key: set.seasonId, payload: await gzipToBase64(text), sha256: await seasonSha256Text(text) };
 }
 
+// ----- Stage 5E: world state V10's storage ---------------------------------------------------------------------------
+
+/** Export V10 holds world state V8 or V9; a world state V10 career is exported as V11 (stage 5E). */
+export const TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9 = "LC_TIERED_WORLD_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9";
+/** Export V11 holds only world state V10 (stage 5E). */
+export const TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10 = "LC_TIERED_WORLD_EXPORT_V11_REQUIRES_WORLD_STATE_V10";
+
+/** The rows a world state V10 season opening is stored as: the opening without its history, and one row a finished season. */
+type StoredOpeningRows = { opening: PreparedRow; history: PreparedRow[] };
+
+/**
+ * Splits a world state V10 season opening into its stored rows (stage 5E). Finished season k's history row holds the
+ * players who retired after season k and the economy ledger entries of season k; the stored opening keeps the rest,
+ * with the ledger entries of the season under way. Joining the rows again gives the opening back exactly (checked
+ * here, entry by entry), so the rows are a pure function of the state and the state's own hash binds them.
+ */
+async function storedOpeningRowsOf(opening: PersistentWorldStateV10): Promise<StoredOpeningRows> {
+  const current = opening.currentSeasonNumber;
+  const histories: TieredSeasonHistory[] = opening.completedSeasons.map((ref, i) => ({
+    historyVersion: TIERED_SEASON_HISTORY_VERSION, seasonId: ref.seasonId, seasonNumber: i + 1, retiredPlayers: [], economyLedger: [],
+  }));
+  for (const r of opening.lifecycle.retiredPlayers) {
+    assertTiered(r.retiredAfterSeasonNumber < current, `SEASON_HISTORY_RETIRED:${r.playerId}`);
+    histories[r.retiredAfterSeasonNumber - 1]!.retiredPlayers.push(r);
+  }
+  const ledger = opening.economy.ledger;
+  let split = 0;
+  while (split < ledger.length && ledger[split]!.seasonNumber < current) {
+    histories[ledger[split]!.seasonNumber - 1]!.economyLedger.push(ledger[split]!);
+    split += 1;
+  }
+  const live = ledger.slice(split);
+  const joined = joinSeasonHistory(histories, live);
+  assertTiered(
+    joined.retiredPlayers.length === opening.lifecycle.retiredPlayers.length && joined.retiredPlayers.every((r, i) => r === opening.lifecycle.retiredPlayers[i]) &&
+      joined.ledger.length === ledger.length && joined.ledger.every((e, i) => e === ledger[i]),
+    "SEASON_HISTORY_ORDER",
+  );
+  const history: PreparedRow[] = [];
+  const index: TieredStoredOpening["seasonHistory"] = [];
+  for (const h of histories) {
+    const text = canonicalJson(h);
+    const sha256 = await seasonSha256Text(text);
+    history.push({ scope: TIERED_SEASON_HISTORY_ROW_SCOPE, key: h.seasonId, payload: text, sha256 });
+    index.push({ seasonId: h.seasonId, seasonNumber: h.seasonNumber, retiredPlayerCount: h.retiredPlayers.length, economyLedgerEntryCount: h.economyLedger.length, historySha256: sha256 });
+  }
+  const { retiredPlayers: _retired, ...lifecycle } = opening.lifecycle;
+  void _retired;
+  const stored: TieredStoredOpening = {
+    storedOpeningVersion: TIERED_STORED_OPENING_VERSION, state: { ...opening, lifecycle, economy: { ...opening.economy, ledger: live } }, seasonHistory: index,
+  };
+  const text = canonicalJson(stored);
+  return { opening: { scope: TIERED_STORED_OPENING_ROW_SCOPE, key: opening.stateSha256, payload: text, sha256: await seasonSha256Text(text) }, history };
+}
+
+/** The retired players (by player id, as the lifecycle keeps them) and the ledger (in order) of finished seasons' rows and the live ledger. */
+function joinSeasonHistory(histories: readonly TieredSeasonHistory[], live: readonly TieredStoredOpening["state"]["economy"]["ledger"][number][]) {
+  return {
+    retiredPlayers: histories.flatMap((h) => h.retiredPlayers).sort((a, b) => compareCodePoints(a.playerId, b.playerId)),
+    ledger: [...histories.flatMap((h) => h.economyLedger), ...live],
+  };
+}
+
+/**
+ * The opening a stored opening row and its history rows give back (stage 5E): each row checked by its hash and its
+ * place in the opening's history index, then joined. The caller validates the result as a world state V10 and checks
+ * its hash against the checkpoint's reference.
+ */
+async function openingFromStoredRows(openingRow: TieredProjectionRow | undefined, historyRows: ReadonlyMap<string, TieredProjectionRow | undefined>): Promise<unknown> {
+  assertTiered(openingRow && (await seasonSha256Text(openingRow.payload)) === openingRow.sha256, "STORED_OPENING_ROW");
+  const raw = JSON.parse(openingRow.payload) as Record<string, unknown>;
+  assertTiered(
+    Object.keys(raw).sort().join() === "seasonHistory,state,storedOpeningVersion" && raw.storedOpeningVersion === TIERED_STORED_OPENING_VERSION &&
+      typeof raw.state === "object" && raw.state !== null,
+    "STORED_OPENING_SHAPE",
+  );
+  const index = TieredSeasonHistoryIndexEntrySchema.array().parse(raw.seasonHistory);
+  const histories: TieredSeasonHistory[] = [];
+  for (const [i, entry] of index.entries()) {
+    const row = historyRows.get(entry.seasonId);
+    assertTiered(entry.seasonNumber === i + 1 && row && row.sha256 === entry.historySha256 && (await seasonSha256Text(row.payload)) === row.sha256, `SEASON_HISTORY_ROW:${entry.seasonId}`);
+    const history = TieredSeasonHistorySchema.parse(JSON.parse(row.payload));
+    assertTiered(
+      history.seasonId === entry.seasonId && history.seasonNumber === entry.seasonNumber && history.retiredPlayers.length === entry.retiredPlayerCount &&
+        history.economyLedger.length === entry.economyLedgerEntryCount,
+      `SEASON_HISTORY_BINDING:${entry.seasonId}`,
+    );
+    histories.push(history);
+  }
+  const state = raw.state as { lifecycle?: Record<string, unknown>; economy?: Record<string, unknown> };
+  assertTiered(typeof state.lifecycle === "object" && state.lifecycle !== null && !("retiredPlayers" in state.lifecycle), "STORED_OPENING_LIFECYCLE");
+  assertTiered(typeof state.economy === "object" && state.economy !== null && Array.isArray(state.economy.ledger), "STORED_OPENING_ECONOMY");
+  const joined = joinSeasonHistory(histories, state.economy.ledger as TieredStoredOpening["state"]["economy"]["ledger"]);
+  return { ...state, lifecycle: { ...state.lifecycle, retiredPlayers: joined.retiredPlayers }, economy: { ...state.economy, ledger: joined.ledger } };
+}
+
+/** The finished-season ids a stored opening row's history index names, read without hashing (inside a transaction). */
+function historySeasonIdsOf(openingRow: TieredProjectionRow | undefined): string[] {
+  try {
+    const index = (JSON.parse(openingRow!.payload) as { seasonHistory?: { seasonId?: unknown }[] }).seasonHistory;
+    return Array.isArray(index) ? index.map((e) => e?.seasonId).filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The opening hash a world state V10 checkpoint names, read from the start of its canonical JSON without parsing it:
+ * an opening checkpoint (`checkpointVersion` first) or a match-day checkpoint (`openingStateSha256` first). Null for
+ * any other checkpoint.
+ */
+function openingShaOfCheckpoint(payload: string): string | null {
+  const match = /^\{(?:"checkpointVersion":"LC_TIERED_OPENING_CHECKPOINT_V1",)?"openingStateSha256":"([0-9a-f]{64})"/.exec(payload);
+  return match ? match[1]! : null;
+}
+
+/** Each store's V10 openings already stored, by save: the opening object to its stored row's hash (stage 5E). */
+const STORED_OPENINGS = new WeakMap<TieredWorldStore, WeakMap<object, Map<string, string>>>();
+const STORED_OPENING_ROW_MISSING = "STORED_OPENING_ROW_MISSING";
+
 export class TieredWorldRepository {
   constructor(readonly store: TieredWorldStore) {}
+
+  private storedOpenings(opening: object): Map<string, string> {
+    let byOpening = STORED_OPENINGS.get(this.store);
+    if (!byOpening) STORED_OPENINGS.set(this.store, (byOpening = new WeakMap()));
+    let bySave = byOpening.get(opening);
+    if (!bySave) byOpening.set(opening, (bySave = new Map()));
+    return bySave;
+  }
 
   async acquireLease(saveId: string, ownerId: string, now: number): Promise<boolean> {
     return this.store.readWrite(["settings"], async (tx) => {
@@ -716,6 +871,18 @@ export class TieredWorldRepository {
    * the next generation of the ring, and the rows and the game record follow.
    */
   async commit(input: TieredWorldCommit): Promise<{ summary: TieredWorldSaveSummary }> {
+    try {
+      return await this.commitOnce(input);
+    } catch (error) {
+      // Stage 5E: an opening this store had stored for the save is gone; store it again (once).
+      if (!(error instanceof Error) || error.message !== STORED_OPENING_ROW_MISSING) throw error;
+      const saved = await validateTieredCareerSaveState(input.state);
+      this.storedOpenings(tieredSaveOpening(saved)).delete(input.saveId);
+      return this.commitOnce(input);
+    }
+  }
+
+  private async commitOnce(input: TieredWorldCommit): Promise<{ summary: TieredWorldSaveSummary }> {
     const saved = await validateTieredCareerSaveState(input.state);
     const state = tieredSaveOpening(saved);
     assertTiered(input.updatedAt.length > 0 && !Number.isNaN(Date.parse(input.updatedAt)), "UPDATED_AT_INVALID");
@@ -726,7 +893,28 @@ export class TieredWorldRepository {
     const progressCompletions = isTieredMatchDaySave(saved) ? completionsOfProgress(saved) : null;
     const progressKept = new Set(isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).map((r) => r.fixtureId) : []);
     const currentSeasonId = state.currentSeason.seasonId;
-    const payload = canonicalJson(saved);
+    // Stage 5E: a world state V10 checkpoint names its opening by hash; the opening is stored once, as rows.
+    const v10Opening = state.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION ? state : null;
+    let checkpoint: unknown = saved;
+    let openingRows: StoredOpeningRows | null = null;
+    let openingRowSha: string | null = null;
+    if (v10Opening) {
+      if (isTieredMatchDaySave(saved)) {
+        const { opening: _opening, ...stored } = saved as PersistentWorldStateV10MatchDay;
+        void _opening;
+        checkpoint = stored;
+      } else {
+        checkpoint = {
+          checkpointVersion: TIERED_OPENING_CHECKPOINT_VERSION, seasonId: currentSeasonId, openingStateSha256: v10Opening.stateSha256, revision: v10Opening.revision,
+        } satisfies TieredOpeningCheckpoint;
+      }
+      openingRowSha = this.storedOpenings(v10Opening).get(input.saveId) ?? null;
+      if (openingRowSha === null) {
+        openingRows = await storedOpeningRowsOf(v10Opening);
+        openingRowSha = openingRows.opening.sha256;
+      }
+    }
+    const payload = canonicalJson(checkpoint);
     const snapshotSha = await seasonSha256Text(payload);
 
     const rows: PreparedRow[] = [];
@@ -830,6 +1018,32 @@ export class TieredWorldRepository {
 
       const serial = (game?.checkpointSerial ?? -1) + 1;
       const generation = serial % TIERED_WORLD_CHECKPOINT_GENERATIONS;
+      if (v10Opening) {
+        // Stage 5E: history rows are written once and never change; the opening row is written once for each opening.
+        if (openingRows) {
+          for (const row of openingRows.history) {
+            const stored = (await tx.get("projections", [input.saveId, row.scope, row.key])) as TieredProjectionRow | undefined;
+            if (stored) assertTiered(stored.sha256 === row.sha256, `SEASON_HISTORY_ROW_CONFLICT:${row.key}`);
+            else tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
+          }
+          tx.put("projections", { saveId: input.saveId, ...openingRows.opening } satisfies TieredProjectionRow);
+        } else {
+          const stored = (await tx.get("projections", [input.saveId, TIERED_STORED_OPENING_ROW_SCOPE, v10Opening.stateSha256])) as TieredProjectionRow | undefined;
+          assertTiered(stored && stored.sha256 === openingRowSha, STORED_OPENING_ROW_MISSING);
+        }
+        // The checkpoint this one replaces in the ring: its opening row goes when no other checkpoint names it.
+        const replaced = (await tx.get("snapshots", [input.saveId, generation])) as CheckpointRow | undefined;
+        const old = replaced ? openingShaOfCheckpoint(replaced.payload) : null;
+        if (old !== null && old !== v10Opening.stateSha256) {
+          let named = false;
+          for (let g = 0; g < TIERED_WORLD_CHECKPOINT_GENERATIONS; g += 1) {
+            if (g === generation) continue;
+            const other = (await tx.get("snapshots", [input.saveId, g])) as CheckpointRow | undefined;
+            if (other && openingShaOfCheckpoint(other.payload) === old) named = true;
+          }
+          if (!named) tx.delete("projections", [input.saveId, TIERED_STORED_OPENING_ROW_SCOPE, old]);
+        }
+      }
       tx.put("snapshots", { saveId: input.saveId, generation, checkpointSerial: serial, revision: saved.revision, payload, sha256: snapshotSha, createdAt: input.updatedAt } satisfies CheckpointRow);
       for (const row of rows) tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
       const summary = summaryFor(input, saved);
@@ -838,6 +1052,9 @@ export class TieredWorldRepository {
       tx.put("settings", { ...lease, expiresAt: input.now + SEASON_WRITER_LEASE_MS } satisfies LeaseRow);
       if (input.testAbortAfterWrites) throw new Error("SEASON_SAVE_INJECTED_ABORT");
       return { summary };
+    }).then((result) => {
+      if (v10Opening) this.storedOpenings(v10Opening).set(input.saveId, openingRowSha!);
+      return result;
     });
   }
 
@@ -848,7 +1065,11 @@ export class TieredWorldRepository {
    */
   async load(saveId: string): Promise<TieredWorldLoadResult | null> {
     // Read every row a candidate checkpoint names inside one read-only transaction, then check them after it.
-    type Candidate = { row: CheckpointRow; parsed: unknown; records: Map<string, TieredProjectionRow | undefined>; digests: Map<string, TieredProjectionRow | undefined> };
+    type Candidate = {
+      row: CheckpointRow; parsed: unknown; records: Map<string, TieredProjectionRow | undefined>; digests: Map<string, TieredProjectionRow | undefined>;
+      /** Stage 5E: a world state V10 checkpoint's opening row and its history rows. */
+      v10: { openingSha256: string; opening: TieredProjectionRow | undefined; history: Map<string, TieredProjectionRow | undefined> } | null;
+    };
     const read = await this.store.readOnly(["games", "snapshots", "projections"], async (tx) => {
       const game = (await tx.get("games", saveId)) as TieredGameRecord | { recordType?: string } | undefined;
       if (!game) return null;
@@ -862,10 +1083,21 @@ export class TieredWorldRepository {
         try { parsed = JSON.parse(row.payload); } catch { parsed = null; }
         // A match-day checkpoint (stage 4A) names its rows through the season opening it holds.
         const parsedVersion = (parsed as { worldStateVersion?: unknown } | null)?.worldStateVersion;
-        const opening = parsedVersion === PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION || parsedVersion === PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION
-          ? (parsed as { opening?: unknown }).opening : parsed;
-        // Stage 4C: a world state V9 career's finished seasons are record V2 rows.
-        const recordScope = (opening as { worldStateVersion?: unknown } | null)?.worldStateVersion === PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION
+        // Stage 5E: a world state V10 checkpoint names its opening by hash; the opening is its stored row's state.
+        const v10OpeningSha = typeof row.payload === "string" ? openingShaOfCheckpoint(row.payload) : null;
+        let v10: Candidate["v10"] = null;
+        let opening: unknown;
+        if (v10OpeningSha !== null) {
+          const openingRow = (await tx.get("projections", [saveId, TIERED_STORED_OPENING_ROW_SCOPE, v10OpeningSha])) as TieredProjectionRow | undefined;
+          const history = new Map<string, TieredProjectionRow | undefined>();
+          for (const seasonId of historySeasonIdsOf(openingRow)) history.set(seasonId, (await tx.get("projections", [saveId, TIERED_SEASON_HISTORY_ROW_SCOPE, seasonId])) as TieredProjectionRow | undefined);
+          v10 = { openingSha256: v10OpeningSha, opening: openingRow, history };
+          try { opening = (JSON.parse(openingRow?.payload ?? "null") as { state?: unknown } | null)?.state ?? null; } catch { opening = null; }
+        } else {
+          opening = isMatchDayVersion(parsedVersion) ? (parsed as { opening?: unknown }).opening : parsed;
+        }
+        // Stage 4C: a world state V9 career's finished seasons are record V2 rows (and V10's, stage 5E).
+        const recordScope = recordsAreV2((opening as { worldStateVersion?: unknown } | null)?.worldStateVersion)
           ? COMPLETED_TIERED_SEASON_RECORD_V2_ROW_SCOPE : COMPLETED_TIERED_SEASON_RECORD_ROW_SCOPE;
         const refs = (opening as { completedSeasons?: { seasonId?: unknown }[] } | null)?.completedSeasons ?? [];
         const index = (opening as { seasonArchiveIndex?: { seasonId?: unknown }[] } | null)?.seasonArchiveIndex ?? [];
@@ -873,17 +1105,32 @@ export class TieredWorldRepository {
         const digests = new Map<string, TieredProjectionRow | undefined>();
         for (const ref of Array.isArray(refs) ? refs : []) if (typeof ref?.seasonId === "string") records.set(ref.seasonId, (await tx.get("projections", [saveId, recordScope, ref.seasonId])) as TieredProjectionRow | undefined);
         for (const e of Array.isArray(index) ? index : []) if (typeof e?.seasonId === "string") digests.set(e.seasonId, (await tx.get("projections", [saveId, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, e.seasonId])) as TieredProjectionRow | undefined);
-        candidates.push({ row, parsed, records, digests });
+        candidates.push({ row, parsed, records, digests, v10 });
       }
       return { record, candidates: candidates.sort((a, b) => b.row.checkpointSerial - a.row.checkpointSerial) };
     });
     if (read === null) return null;
     const { record, candidates } = read;
     const corrupted: number[] = [];
-    for (const { row, parsed, records, digests } of candidates) {
+    for (const { row, parsed, records, digests, v10 } of candidates) {
       try {
         assertTiered(parsed !== null && (await seasonSha256Text(row.payload)) === row.sha256, "CHECKPOINT_HASH");
-        const saved = await validateTieredCareerSaveState(parsed);
+        let saved: TieredCareerSaveState;
+        if (v10) {
+          // Stage 5E: the opening from its rows, checked whole, then bound to the checkpoint by its hash.
+          const opening = await validateTieredWorldState(await openingFromStoredRows(v10.opening, v10.history));
+          assertTiered(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION && opening.stateSha256 === v10.openingSha256, "CHECKPOINT_OPENING_BINDING");
+          if ((parsed as { checkpointVersion?: unknown }).checkpointVersion === TIERED_OPENING_CHECKPOINT_VERSION) {
+            const ref = TieredOpeningCheckpointSchema.parse(parsed);
+            assertTiered(ref.seasonId === opening.currentSeason.seasonId && ref.revision === opening.revision, "CHECKPOINT_OPENING_BINDING");
+            saved = opening;
+          } else {
+            saved = await validateTieredMatchDayState({ ...PersistentWorldStateV10MatchDayStoredSchema.parse(parsed), opening });
+          }
+          this.storedOpenings(opening).set(saveId, v10.opening!.sha256);
+        } else {
+          saved = await validateTieredCareerSaveState(parsed);
+        }
         assertTiered(saved.revision === row.revision, "CHECKPOINT_REVISION");
         const state = tieredSaveOpening(saved);
         for (const ref of state.completedSeasons) {
@@ -1115,7 +1362,24 @@ export class TieredWorldRepository {
     return this.exportStreamed(saveId, exportedAt, options, "V10");
   }
 
-  private async exportStreamed(saveId: string, exportedAt: string, options: TieredStreamedOptions, format: "V9" | "V10"): Promise<Uint8Array> {
+  /**
+   * Export V11 streamed (stage 5E): export V10's layout and manner for a world state V10 career. `game.json` holds the
+   * whole state (a match-day save with its whole opening), so the file does not depend on how the save stores it.
+   */
+  async exportPortableV11Streamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+    return this.exportStreamed(saveId, exportedAt, options, "V11");
+  }
+
+  /** Stage 5E: a save's export in the version its world state takes: V11 for world state V10, V10 otherwise. */
+  async exportPortableCurrentStreamed(saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
+    const game = await this.store.readOnly(["games"], (tx) => tx.get("games", saveId)) as TieredGameRecord | undefined;
+    assertTiered(game, "EXPORT_SAVE_NOT_FOUND");
+    const latest = await this.store.readOnly(["snapshots"], (tx) => tx.get("snapshots", [saveId, game.checkpointGeneration])) as CheckpointRow | undefined;
+    const v11 = latest !== undefined && openingShaOfCheckpoint(latest.payload) !== null;
+    return this.exportStreamed(saveId, exportedAt, options, v11 ? "V11" : "V10");
+  }
+
+  private async exportStreamed(saveId: string, exportedAt: string, options: TieredStreamedOptions, format: "V9" | "V10" | "V11"): Promise<Uint8Array> {
     options.signal?.throwIfAborted();
     const loaded = await this.load(saveId);
     assertTiered(loaded, "EXPORT_SAVE_NOT_FOUND");
@@ -1124,6 +1388,9 @@ export class TieredWorldRepository {
       assertTiered(!isTieredMatchDaySave(loaded.state), TIERED_EXPORT_REQUIRES_SEASON_OPENING);
       assertTiered(loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8);
     }
+    const isV10State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION;
+    if (format === "V10") assertTiered(!isV10State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+    if (format === "V11") assertTiered(isV10State, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
     const saved = loaded.state;
     const state = tieredSaveOpening(saved);
     // The kept archives in file order: each finished season's, then (V10) those the season under way has kept so far.
@@ -1199,9 +1466,11 @@ export class TieredWorldRepository {
       lifecycleSha256: state.lifecycle.lifecycleSha256, economySha256: state.economy.economySha256, rosterPackHashes: packs.map((p) => p.sha256),
       matchEventArchiveCount: archiveCount, files, nationPackCanonicalSha256: state.worldIdentity.nationPackCanonicalSha256,
     };
-    const manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest = format === "V9"
+    const manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest = format === "V9"
       ? PersistentWorldPortableV9ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION, ...manifestFields })
-      : PersistentWorldPortableV10ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, ...manifestFields, stateVersion: saved.worldStateVersion });
+      : format === "V10"
+        ? PersistentWorldPortableV10ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, ...manifestFields, stateVersion: saved.worldStateVersion })
+        : PersistentWorldPortableV11ManifestSchema.parse({ archiveVersion: PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, ...manifestFields, stateVersion: saved.worldStateVersion });
     options.signal?.throwIfAborted();
     return makeZipFromParts([{ name: "manifest.json", parts: [encoder.encode(canonicalJson(manifest))] }, ...entries]);
   }
@@ -1234,6 +1503,15 @@ export class TieredWorldRepository {
     return { ...read, manifest: read.manifest as PersistentWorldPortableV10Manifest };
   }
 
+  /** Reads and fully validates an export V11 (stage 5E) as `readPortableV10Prepared` reads a V10, for a world state V10 save. */
+  static async readPortableV11Prepared(bytes: Uint8Array, options: TieredStreamedOptions = {}): Promise<{
+    manifest: PersistentWorldPortableV11Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+    digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
+  }> {
+    const read = await TieredWorldRepository.readPrepared(bytes, options, "V11");
+    return { ...read, manifest: read.manifest as PersistentWorldPortableV11Manifest };
+  }
+
   /** The archive version a portable file's manifest names, read without validating anything else. */
   static portableArchiveVersion(bytes: Uint8Array): string {
     const zip = parseZip(bytes, MAX_PORTABLE_V9_BYTES, MAX_PORTABLE_V9_BYTES);
@@ -1242,8 +1520,8 @@ export class TieredWorldRepository {
     return String((JSON.parse(decoder.decode(manifestBytes)) as { archiveVersion?: unknown }).archiveVersion);
   }
 
-  private static async readPrepared(bytes: Uint8Array, options: TieredStreamedOptions, format: "V9" | "V10"): Promise<{
-    manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
+  private static async readPrepared(bytes: Uint8Array, options: TieredStreamedOptions, format: "V9" | "V10" | "V11"): Promise<{
+    manifest: PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
     digestSets: TieredMatchDigestSet[]; preparedArchives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
   }> {
     options.signal?.throwIfAborted();
@@ -1251,9 +1529,10 @@ export class TieredWorldRepository {
     const manifestBytes = zip.get("manifest.json");
     assertTiered(manifestBytes, "IMPORT_MANIFEST_MISSING");
     const manifestRaw = JSON.parse(decoder.decode(manifestBytes)) as { archiveVersion?: unknown };
-    const expectedVersion = format === "V9" ? PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION : PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION;
+    const expectedVersion = format === "V9" ? PERSISTENT_WORLD_PORTABLE_V9_ARCHIVE_VERSION : format === "V10" ? PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION : PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION;
     assertTiered(manifestRaw.archiveVersion === expectedVersion, `IMPORT_ARCHIVE_VERSION:${String(manifestRaw.archiveVersion)}`);
-    const manifest = format === "V9" ? PersistentWorldPortableV9ManifestSchema.parse(manifestRaw) : PersistentWorldPortableV10ManifestSchema.parse(manifestRaw);
+    const manifest = format === "V9" ? PersistentWorldPortableV9ManifestSchema.parse(manifestRaw)
+      : format === "V10" ? PersistentWorldPortableV10ManifestSchema.parse(manifestRaw) : PersistentWorldPortableV11ManifestSchema.parse(manifestRaw);
     const names = ["game.json", "completed-seasons.ndjson", "match-digests.ndjson", "lifecycle-roster-packs.ndjson", "match-events.ndjson"];
     assertTiered(canonicalJson(Object.keys(manifest.files).sort()) === canonicalJson([...names].sort()), "IMPORT_FILE_SET");
     assertTiered(canonicalJson([...zip.keys()].sort()) === canonicalJson(["manifest.json", ...names.map((n) => `${n}.gz`)].sort()), "IMPORT_ZIP_ENTRIES");
@@ -1300,7 +1579,7 @@ export class TieredWorldRepository {
     const gameRaw = JSON.parse(texts.get("game.json")!) as unknown;
     const saved: TieredCareerSaveState = format === "V9" ? await validateTieredWorldState(gameRaw) : await validateTieredCareerSaveState(gameRaw);
     if (format === "V9") assertTiered(saved.worldStateVersion === PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION, `IMPORT_STATE_VERSION:${saved.worldStateVersion}`);
-    else assertTiered((manifest as PersistentWorldPortableV10Manifest).stateVersion === saved.worldStateVersion, "IMPORT_MANIFEST_STATE_BINDING");
+    else assertTiered((manifest as PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest).stateVersion === saved.worldStateVersion, "IMPORT_MANIFEST_STATE_BINDING");
     const state = tieredSaveOpening(saved);
     assertTiered(
       manifest.summary.stateSha256 === saved.stateSha256 && manifest.summary.revision === saved.revision && manifest.summary.worldId === state.worldIdentity.worldId &&
@@ -1375,14 +1654,15 @@ export class TieredWorldRepository {
   }
 
   /**
-   * Imports an export V9 or V10 (stage 4C) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
+   * Imports an export V9, V10 (stage 4C) or V11 (stage 5E) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
    * by the archive version its manifest names. Nothing is written unless the whole file validates.
    */
   async importPortableStreamed(
     bytes: Uint8Array, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
   ): Promise<{ summary: TieredWorldSaveSummary }> {
-    const v10 = TieredWorldRepository.portableArchiveVersion(bytes) === PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION;
-    const read = await TieredWorldRepository.readPrepared(bytes, options, v10 ? "V10" : "V9");
+    const archiveVersion = TieredWorldRepository.portableArchiveVersion(bytes);
+    const format = archiveVersion === PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION ? "V11" : archiveVersion === PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION ? "V10" : "V9";
+    const read = await TieredWorldRepository.readPrepared(bytes, options, format);
     options.signal?.throwIfAborted();
     assertTiered(await this.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
     return this.commit({

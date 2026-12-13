@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "seasonId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "retiredPlayerCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "economyLedgerEntryCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50000
+    },
+    "historySha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "seasonId",
+    "seasonNumber",
+    "retiredPlayerCount",
+    "economyLedgerEntryCount",
+    "historySha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredSeasonHistoryIndexEntry:1",
+  "title": "TieredSeasonHistoryIndexEntry"
+}
