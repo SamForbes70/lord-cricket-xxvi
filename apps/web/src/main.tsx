@@ -9,9 +9,10 @@ import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
 import { DeliveryInspector } from "./match/DeliveryInspector.js";
+import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
 import { StandingOrdersPanel } from "./match/StandingOrdersPanel.js";
 import type { BallDirectives } from "./match/directive-runtime.js";
-import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation/inspector";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
@@ -275,6 +276,20 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     }
   })());
   const careerStartIssued = useRef(false);
+  /**
+   * Stage 7A (owner item 65): a three-tier fixture's scouted ratings of the other club's eleven, as range text, left by
+   * the three-tier career when it launched the match. The match worker removes their true ratings; these show instead.
+   */
+  const tieredScouted = useRef<Record<string, string>>((() => {
+    try {
+      const raw = sessionStorage.getItem(TIERED_SCOUTED_KEY);
+      const parsed = raw ? (JSON.parse(raw) as { matchGameId?: unknown; ratings?: unknown }) : null;
+      return parsed && parsed.matchGameId === careerLaunch.current?.matchGameId && typeof parsed.ratings === "object" && parsed.ratings !== null
+        ? (parsed.ratings as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  })());
   /** Stage 12: a scenario chosen on the Scenarios screen, started once the worker has booted. */
   const scenarioLaunch = useRef<string | null>((() => {
     try {
@@ -2495,6 +2510,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               inspection={inspector?.inspection ?? null}
               names={view.names}
               directives={inspector?.directives ?? null}
+              scoutedText={(id) => tieredScouted.current[id] ?? null}
               onClose={() => setInspector(null)}
               returnFocus={() => {
                 const sequence = inspector?.sequence;

@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "configVersion": {
+      "type": "string",
+      "const": "LC_TIERED_SCOUTING_CONFIG_V1"
+    },
+    "levels": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "BASIC",
+                "GOOD",
+                "ELITE"
+              ]
+            },
+            "feeK": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "baseWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "floorWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "level",
+            "feeK",
+            "baseWidth",
+            "floorWidth"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "BASIC",
+                "GOOD",
+                "ELITE"
+              ]
+            },
+            "feeK": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "baseWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "floorWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "level",
+            "feeK",
+            "baseWidth",
+            "floorWidth"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "BASIC",
+                "GOOD",
+                "ELITE"
+              ]
+            },
+            "feeK": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "baseWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "floorWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "level",
+            "feeK",
+            "baseWidth",
+            "floorWidth"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "narrowTenthsPerMatchSeen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "matchesSeenCap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "computerFeeShareOfCashPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "configVersion",
+    "levels",
+    "narrowTenthsPerMatchSeen",
+    "matchesSeenCap",
+    "computerFeeShareOfCashPercent"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredScoutingConfig:1",
+  "title": "TieredScoutingConfig"
+}

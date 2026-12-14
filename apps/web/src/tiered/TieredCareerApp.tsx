@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
-import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
+import { TIERED_SCOUTED_KEY, type ShownInspection } from "../match/scouted-inspection.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -13,9 +14,9 @@ import { DeliveryInspector } from "../match/DeliveryInspector.js";
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
-type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "HISTORY";
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY";
 const SCREENS: [Screen, string][] = [
-  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["HISTORY", "History"],
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"],
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
@@ -126,7 +127,7 @@ export function TieredCareerApp() {
   const [profile, setProfile] = useState<PlayerProfileView | null>(null);
   // Stage 5A: a kept match opened from Results in the replay viewer, and the ball its inspector explains.
   const [replay, setReplay] = useState<ReplayView | null>(null);
-  const [why, setWhy] = useState<{ sequence: number; inspection: DeliveryInspection | null } | null>(null);
+  const [why, setWhy] = useState<{ sequence: number; inspection: ShownInspection | null } | null>(null);
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
@@ -221,10 +222,17 @@ export function TieredCareerApp() {
     }
   }
 
-  /** The eight-team viewer's "Why?": the dialog opens first, then the ball is worked out from the verified replay. */
-  function explain(r: ReplayView, sequence: number) {
+  /**
+   * The eight-team viewer's "Why?": the dialog opens first, then the worker works the ball out from the verified replay
+   * it holds (stage 7A, owner item 65: the page never holds the session, and the answer carries no true rating of a
+   * player outside the user's squad).
+   */
+  async function explain(r: ReplayView, sequence: number) {
     setWhy({ sequence, inspection: null });
-    setTimeout(() => setWhy((w) => (w?.sequence === sequence ? { sequence, inspection: inspectDelivery(r.session, sequence) } : w)), 0);
+    const reply = await run({ type: "WHY", fixtureId: r.fixtureId, sequence });
+    const answer: ShownInspection = reply?.inspection
+      ?? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE", sequence, reason: "This ball could not be explained from the save." };
+    setWhy((w) => (w?.sequence === sequence ? { sequence, inspection: answer } : w));
   }
 
   function closePlayer() {
@@ -259,7 +267,10 @@ export function TieredCareerApp() {
   async function play() {
     const r = await run({ type: "PREPARE", playerIds: xi });
     if (!r?.launch) return;
-    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(await (await managed()).recordManagedLaunch(r.launch)));
+    const launch = await (await managed()).recordManagedLaunch(r.launch);
+    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
+    // Stage 7A (owner item 65): the club's ranges for the other eleven, shown by the match screen's "Why?".
+    try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: r.scouted ?? {} })); } catch { /* the screen then says they are not known */ }
     window.location.hash = "#exhibition";
   }
 
@@ -536,11 +547,11 @@ export function TieredCareerApp() {
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Availability</th></tr></thead>
+            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th></tr></thead>
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Duty duty={p.away} /></td>
+                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td>{p.ratings}</td><td><Duty duty={p.away} /></td>
                 </tr>
               ))}
             </tbody>
@@ -631,6 +642,37 @@ export function TieredCareerApp() {
     );
   }
 
+  /** Stage 7A: the user's scouting. The worker sends ranges only; this page never sees another club's true ratings. */
+  function scouting(v: TieredView) {
+    const s = v.scouting;
+    return (
+      <>
+        {h2("Scouting")}
+        {!s
+          ? <section className="career-panel" data-testid="tiered-scouting">
+              <p>This career was saved before scouting. Other clubs' ratings are not shown.</p>
+              {v.canAddScouting && <button type="button" disabled={busy} data-testid="tiered-add-scouting" onClick={() => void run({ type: "ADD_SCOUTING" })}>Add scouting to this career</button>}
+            </section>
+          : <>
+              <section className="career-panel" data-testid="tiered-scouting">
+                <p>This season: {s.level} scouting ({money(s.feeK)}). Your own players are known exactly; anyone else is a range, narrower with better scouting and with each match of theirs seen in your tier.</p>
+                <label>Next season <select value={s.settingLevel} disabled={busy} data-testid="tiered-scouting-setting" onChange={(e) => void run({ type: "SCOUTING", level: e.target.value })}>
+                  {s.levels.map((l) => <option key={l.level} value={l.level}>{l.label}, {money(l.feeK)}, {l.widths}</option>)}
+                </select></label>
+                <p>Paid from club cash at the next rollover, if the cash covers it.</p>
+              </section>
+              <div className="table-wrap">
+                <table className="data-table" data-testid="tiered-free-agents">
+                  <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
+                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th></tr></thead>
+                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td>{f.ratings}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </>}
+      </>
+    );
+  }
+
   function historyScreen(v: TieredView) {
     return (
       <>
@@ -677,6 +719,7 @@ export function TieredCareerApp() {
             <dt>Nationality</dt><dd>{p.nation}</dd>
             <dt>International caps</dt><dd>{p.caps}</dd>
             <dt>Availability</dt><dd><Duty duty={p.duty} /></dd>
+            {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings">{p.ratings}</dd></>}
           </dl>
         </section>
         <section className="career-panel" aria-labelledby="tiered-player-club">
@@ -707,20 +750,20 @@ export function TieredCareerApp() {
                 {inn.balls.map(([seq, ...cells]) => (
                   <tr key={seq}>
                     {cells.map((c, n) => <td key={n}>{c}</td>)}
-                    <td><button type="button" className="secondary" data-testid="tiered-replay-why" aria-label={`Why? Explain ball ${cells[0]}, ${inn.caption}`} onClick={() => explain(r, seq)}>Why?</button></td>
+                    <td><button type="button" className="secondary" data-testid="tiered-replay-why" aria-label={`Why? Explain ball ${cells[0]}, ${inn.caption}`} onClick={() => void explain(r, seq)}>Why?</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ))}
-        <DeliveryInspector open={why !== null} inspection={why?.inspection ?? null} names={(id) => r.names[id] ?? id} onClose={() => setWhy(null)} />
+        <DeliveryInspector open={why !== null} inspection={why?.inspection ?? null} names={(id) => r.names[id] ?? id} scoutedText={(id) => r.scouted[id] ?? null} onClose={() => setWhy(null)} />
       </section>
     );
   }
 
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
-    HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, HISTORY: historyScreen,
+    HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, SCOUTING: scouting, HISTORY: historyScreen,
   };
   return (
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>

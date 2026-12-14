@@ -2,9 +2,8 @@ import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
 import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
+import { inspectDelivery, DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import {
-  inspectDelivery,
-  DELIVERY_INSPECTOR_VERSION,
   nextSafeBoundaryWeatherInterruption,
   type T20Session,
   type ODISession,
@@ -62,6 +61,7 @@ import { tourCompetition } from "../tournament/generated-roster.js";
 import { EXHIBITION_T20_MODEL_ID, verifySuperOverRecord } from "@lcxxvi/simulation";
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
+import { scoutMatchReply } from "./scouted-match-view.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
 
 const worldBytes = new TextEncoder().encode(worldText);
@@ -1595,7 +1595,8 @@ const requests = createRequestQueue<Response>({
       return { version: UI_VERSION, requestId: requestIdOf(raw), revision: 0, pins: PINS, catalog: null, view: null, error: message, verification: null };
     }
   },
-  post: (reply) => self.postMessage(reply),
+  // Stage 7A (owner item 65): a three-tier fixture's replies carry no true rating of the other club's players.
+  post: (reply) => self.postMessage(scoutMatchReply(reply, boundFixture())),
 });
 self.onmessage = (event: MessageEvent<unknown>) => {
   const raw = event.data;

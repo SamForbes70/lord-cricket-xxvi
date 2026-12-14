@@ -32,7 +32,6 @@ import {
   type ClubBudgetStateV2,
   type ClubCashLedgerEntry,
   type ClubCashState,
-  type ClubCashTransactionType,
   type FreeAgentRecordV2,
   type PlayerContractV2,
   type PlayerLifecycleStateV3,
@@ -41,6 +40,21 @@ import {
   type SquadEconomyStateV2Core,
   type TierId,
   type TieredSquadEconomyModel,
+  CLUB_CASH_LEDGER_ENTRY_V2_VERSION,
+  CLUB_CASH_STATE_V2_VERSION,
+  ClubCashLedgerEntryV2CoreSchema,
+  ClubCashLedgerEntryV2Schema,
+  ClubCashStateV2Schema,
+  SQUAD_ECONOMY_STATE_V3_VERSION,
+  SquadEconomyStateV3CoreSchema,
+  SquadEconomyStateV3Schema,
+  type ClubCashLedgerEntryV2,
+  type ClubCashStateV2,
+  type ClubCashTransactionTypeV2,
+  type ScoutingLevel,
+  type SquadEconomyStateV3,
+  type SquadEconomyStateV3Core,
+  type TieredScoutingStateV1,
 } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { cashTopUpLimitK, relegationCushionBudgetK, TIERED_SQUAD_ECONOMY_MODEL_V1 } from "@lcxxvi/data/tiered";
@@ -61,6 +75,20 @@ import {
 } from "./squad-economy.js";
 import { tieredLifecycleFromV2View, tieredLifecycleV2View, validateTieredLifecycleState } from "./tiered-lifecycle.js";
 import type { SeasonEndResult } from "./tiered-tables.js";
+import {
+  computerScoutingLevel, createScoutingKnowledgeMaker, estimatedRoleRating, scoutedFromEntry, scoutingLevelRule, userScoutingLevel, type ClubScoutingPurchase,
+  type ScoutingKnowledgeMaker,
+} from "./tiered-scouting.js";
+
+/**
+ * Stage 7A: the three-tier economy in either version. V3 (`LC_SQUAD_ECONOMY_STATE_V3`) is V2 with cash state V2, whose
+ * ledger keeps its V1 entries and adds V2 entries (which may be scouting fees). A V2 economy runs exactly as before.
+ */
+export type TieredEconomyState = SquadEconomyStateV2 | SquadEconomyStateV3;
+type TieredEconomyCore = SquadEconomyStateV2Core | SquadEconomyStateV3Core;
+type TieredCashState = ClubCashState | ClubCashStateV2;
+type TieredCashEntry = ClubCashLedgerEntry | ClubCashLedgerEntryV2;
+const isV3Economy = (economy: { economyVersion: string }) => economy.economyVersion === SQUAD_ECONOMY_STATE_V3_VERSION;
 
 /**
  * Plan step 5, stage 3 part B: tier money and club cash (docs/design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md, sections
@@ -227,17 +255,19 @@ export function tieredClubBudgetForSeason(input: {
 // ----- Club cash -----------------------------------------------------------------------------------------------------
 
 function appendCashEntry(
-  ledger: ClubCashLedgerEntry[],
+  ledger: TieredCashEntry[],
   balances: Map<string, number>,
-  input: { seasonNumber: number; date: string; teamId: string; tierId: TierId; type: ClubCashTransactionType; creditK: number; debitK: number; summary: string },
+  input: { seasonNumber: number; date: string; teamId: string; tierId: TierId; type: ClubCashTransactionTypeV2; creditK: number; debitK: number; summary: string; v2?: boolean },
 ): void {
   const before = balances.get(input.teamId) ?? 0;
   const after = before + input.creditK - input.debitK;
   assertTieredEconomy(after >= 0, `CASH_BELOW_ZERO:${input.teamId}:${after}`);
   assertTieredEconomy((input.creditK > 0) !== (input.debitK > 0), `CASH_ENTRY_AMOUNT:${input.type}`);
   const sequence = ledger.length + 1;
-  const core = ClubCashLedgerEntryCoreSchema.parse({
-    ledgerEntryVersion: CLUB_CASH_LEDGER_ENTRY_VERSION,
+  // Stage 7A: a V3 economy writes V2 entries (the only ones that may be scouting fees); a V2 economy writes V1 as before.
+  assertTieredEconomy(input.v2 === true || input.type !== "SCOUTING_FEE", "SCOUTING_FEE_NEEDS_ENTRY_V2");
+  const core = (input.v2 ? ClubCashLedgerEntryV2CoreSchema : ClubCashLedgerEntryCoreSchema).parse({
+    ledgerEntryVersion: input.v2 ? CLUB_CASH_LEDGER_ENTRY_V2_VERSION : CLUB_CASH_LEDGER_ENTRY_VERSION,
     sequence,
     entryId: `cash-s${String(input.seasonNumber).padStart(3, "0")}-${String(sequence).padStart(5, "0")}`,
     seasonNumber: input.seasonNumber,
@@ -251,7 +281,7 @@ function appendCashEntry(
     summary: input.summary.slice(0, 320),
     prevEntrySha256: ledger.length > 0 ? ledger[ledger.length - 1]!.entrySha256 : null,
   });
-  ledger.push(ClubCashLedgerEntrySchema.parse({ ...core, entrySha256: sha256Hex(canonicalStateBytes(core)) }));
+  ledger.push((input.v2 ? ClubCashLedgerEntryV2Schema : ClubCashLedgerEntrySchema).parse({ ...core, entrySha256: sha256Hex(canonicalStateBytes(core)) }));
   balances.set(input.teamId, after);
 }
 
@@ -259,8 +289,9 @@ function appendCashEntry(
  * Verifies the cash ledger's hash chain and rebuilds every balance from it: each entry's balance follows from the one
  * before, no balance is ever below 0, and the rebuilt balances equal the stored ones. Returns the rebuilt balances.
  */
-export function verifyClubCashLedger(cash: ClubCashState): Map<string, number> {
-  const parsed = ClubCashStateSchema.parse(cash);
+export function verifyClubCashLedger(cash: TieredCashState): Map<string, number> {
+  const v2 = cash.cashStateVersion === CLUB_CASH_STATE_V2_VERSION;
+  const parsed: TieredCashState = v2 ? ClubCashStateV2Schema.parse(cash) : ClubCashStateSchema.parse(cash);
   const balances = new Map(parsed.balances.map((b) => [b.teamId, 0]));
   assertTieredEconomy(balances.size === parsed.balances.length, "CASH_DUPLICATE_BALANCE");
   let expectedPrev: string | null = null;
@@ -268,7 +299,9 @@ export function verifyClubCashLedger(cash: ClubCashState): Map<string, number> {
     const { entrySha256, ...core } = entry;
     assertTieredEconomy(core.sequence === i + 1, `CASH_LEDGER_SEQUENCE:${core.sequence}`);
     assertTieredEconomy(core.prevEntrySha256 === expectedPrev, `CASH_LEDGER_CHAIN_BROKEN:${core.sequence}`);
-    assertTieredEconomy(sha256Hex(canonicalStateBytes(ClubCashLedgerEntryCoreSchema.parse(core))) === entrySha256, `CASH_LEDGER_HASH:${core.sequence}`);
+    const entryV2 = core.ledgerEntryVersion === CLUB_CASH_LEDGER_ENTRY_V2_VERSION;
+    assertTieredEconomy(v2 || !entryV2, `CASH_LEDGER_ENTRY_VERSION:${core.sequence}`);
+    assertTieredEconomy(sha256Hex(canonicalStateBytes((entryV2 ? ClubCashLedgerEntryV2CoreSchema : ClubCashLedgerEntryCoreSchema).parse(core))) === entrySha256, `CASH_LEDGER_HASH:${core.sequence}`);
     assertTieredEconomy(balances.has(core.teamId), `CASH_LEDGER_UNKNOWN_TEAM:${core.teamId}`);
     const after = balances.get(core.teamId)! + core.creditK - core.debitK;
     assertTieredEconomy(after >= 0 && after === core.balanceAfterK, `CASH_LEDGER_BALANCE:${core.sequence}`);
@@ -281,9 +314,9 @@ export function verifyClubCashLedger(cash: ClubCashState): Map<string, number> {
   return balances;
 }
 
-function cashState(balances: ReadonlyMap<string, number>, setting: CashTopUpSetting, ledger: readonly ClubCashLedgerEntry[]): ClubCashState {
-  return ClubCashStateSchema.parse({
-    cashStateVersion: CLUB_CASH_STATE_VERSION,
+function cashState(balances: ReadonlyMap<string, number>, setting: CashTopUpSetting, ledger: readonly TieredCashEntry[], v2 = false): TieredCashState {
+  return (v2 ? ClubCashStateV2Schema : ClubCashStateSchema).parse({
+    cashStateVersion: v2 ? CLUB_CASH_STATE_V2_VERSION : CLUB_CASH_STATE_VERSION,
     balances: [...balances.entries()].sort(([a], [b]) => compareCodePoints(a, b)).map(([teamId, balanceK]) => ({ teamId, balanceK })),
     userTopUpSetting: setting,
     ledger,
@@ -294,7 +327,16 @@ function cashState(balances: ReadonlyMap<string, number>, setting: CashTopUpSett
 
 const verifiedTieredEconomies = new WeakSet<object>();
 
-export function sealTieredEconomyState(coreInput: SquadEconomyStateV2Core): SquadEconomyStateV2 {
+export function sealTieredEconomyState(coreInput: SquadEconomyStateV2Core): SquadEconomyStateV2;
+export function sealTieredEconomyState(coreInput: SquadEconomyStateV3Core): SquadEconomyStateV3;
+export function sealTieredEconomyState(coreInput: TieredEconomyCore): TieredEconomyState;
+export function sealTieredEconomyState(coreInput: TieredEconomyCore): TieredEconomyState {
+  if (isV3Economy(coreInput)) {
+    const core = SquadEconomyStateV3CoreSchema.parse(coreInput);
+    verifyEconomyLedgerChain(core.ledger);
+    verifyClubCashLedger(core.cash);
+    return SquadEconomyStateV3Schema.parse({ ...core, economySha256: sha256Hex(canonicalStateBytes(core)) });
+  }
   const core = SquadEconomyStateV2CoreSchema.parse(coreInput);
   verifyEconomyLedgerChain(core.ledger);
   verifyClubCashLedger(core.cash);
@@ -307,12 +349,16 @@ export function sealTieredEconomyState(coreInput: SquadEconomyStateV2Core): Squa
  * each club budget recomputed: committed wages and space, never overspent, the tier figure, cushion, top-up limit, the
  * basis, and the season's top-up and charge equal to the cash ledger's entries.
  */
-export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV2 {
+export function validateTieredEconomyState(raw: SquadEconomyStateV2, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV2;
+export function validateTieredEconomyState(raw: SquadEconomyStateV3, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV3;
+export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): TieredEconomyState;
+export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): TieredEconomyState {
   const fast = typeof raw === "object" && raw !== null && verifiedTieredEconomies.has(raw);
-  const parsed = fast ? (raw as SquadEconomyStateV2) : SquadEconomyStateV2Schema.parse(raw);
+  const v3 = typeof raw === "object" && raw !== null && isV3Economy(raw as { economyVersion: string });
+  const parsed: TieredEconomyState = fast ? (raw as TieredEconomyState) : v3 ? SquadEconomyStateV3Schema.parse(raw) : SquadEconomyStateV2Schema.parse(raw);
   if (!fast) {
     const { economySha256, ...coreRaw } = parsed;
-    assertTieredEconomy(sha256Hex(canonicalStateBytes(SquadEconomyStateV2CoreSchema.parse(coreRaw))) === economySha256, "HASH_MISMATCH");
+    assertTieredEconomy(sha256Hex(canonicalStateBytes((v3 ? SquadEconomyStateV3CoreSchema : SquadEconomyStateV2CoreSchema).parse(coreRaw))) === economySha256, "HASH_MISMATCH");
     verifyEconomyLedgerChain(parsed.ledger);
   }
   verifyClubCashLedger(parsed.cash);
@@ -357,7 +403,7 @@ export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifec
     assertTieredEconomy(stored.cashTopUpK <= cashTopUpLimitK(n, model), `TOP_UP_OVER_LIMIT:${stored.teamId}`);
     assertTieredEconomy(stored.annualWageBudgetK >= stored.tierBudgetK + stored.cushionK + stored.cashTopUpK + stored.cashChargedK, `BUDGET_BELOW_PARTS:${stored.teamId}`);
     assertTieredEconomy(stored.basis === clubBudgetBasis(stored), `BASIS:${stored.teamId}`);
-    const spent = (type: ClubCashTransactionType) => seasonCash.filter((e) => e.teamId === stored.teamId && e.type === type).reduce((sum, e) => sum + e.debitK, 0);
+    const spent = (type: ClubCashTransactionTypeV2) => seasonCash.filter((e) => e.teamId === stored.teamId && e.type === type).reduce((sum, e) => sum + e.debitK, 0);
     assertTieredEconomy(spent("WAGE_BUDGET_TOP_UP") === stored.cashTopUpK && spent("WAGES_OWED_CHARGE") === stored.cashChargedK, `CASH_SPEND_MISMATCH:${stored.teamId}`);
   }
   verifiedTieredEconomies.add(parsed);
@@ -379,7 +425,9 @@ export function createInitialTieredEconomyState(input: {
   currentDate: string;
   model?: TieredSquadEconomyModel;
   userTopUpSetting?: CashTopUpSetting;
-}): SquadEconomyStateV2 {
+  /** Stage 7A: a world state V11 career starts on economy V3 (cash state V2, no entry yet). */
+  economyVersion?: typeof SQUAD_ECONOMY_STATE_V3_VERSION;
+}): TieredEconomyState {
   const lifecycle = validateTieredLifecycleState(input.lifecycle);
   const model = input.model ?? TIERED_SQUAD_ECONOMY_MODEL_V1;
   const market = playerMarketModel(model);
@@ -430,30 +478,31 @@ export function createInitialTieredEconomyState(input: {
     .map((fa) => FreeAgentRecordV2Schema.parse(fa));
   const clubBudgets = computeTieredClubBudgets({ plans, seasonNumber, contracts, deadCapByTeam: new Map() });
   const balances = new Map(teams.map((t) => [t.teamId, 0]));
+  const v3 = input.economyVersion === SQUAD_ECONOMY_STATE_V3_VERSION;
   return sealTieredEconomyState({
-    economyVersion: SQUAD_ECONOMY_STATE_V2_VERSION,
+    economyVersion: v3 ? SQUAD_ECONOMY_STATE_V3_VERSION : SQUAD_ECONOMY_STATE_V2_VERSION,
     model,
     contracts: contracts.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),
     freeAgents: freeAgents.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),
     clubBudgets,
-    cash: cashState(balances, input.userTopUpSetting ?? { mode: "AS_MUCH_AS_ALLOWED" }, []),
+    cash: cashState(balances, input.userTopUpSetting ?? { mode: "AS_MUCH_AS_ALLOWED" }, [], v3),
     negotiationWindow: NegotiationWindowStateSchema.parse({ seasonNumber, windowPhase: "OPEN", currentRound: 1, maxRounds: MAX_NEGOTIATION_ROUNDS_PER_WINDOW, offers: [] }),
     ledger,
     appliedCommandIds: [],
     transitions: [],
-  });
+  } as TieredEconomyCore);
 }
 
 /**
  * Closes the pre-season negotiation window when match play starts (as `closeNegotiationWindowForMatchPlay` does for
  * the eight-team economy). No negotiation round is resolved in part B, so the window holds no offers.
  */
-export function closeTieredNegotiationWindow(economy: SquadEconomyStateV2, lifecycle: PlayerLifecycleStateV3, seasonNumber: number): SquadEconomyStateV2 {
-  const validated = validateTieredEconomyState(economy, lifecycle, seasonNumber);
-  if (validated.negotiationWindow.windowPhase === "CLOSED") return validated;
+export function closeTieredNegotiationWindow<E extends TieredEconomyState>(economy: E, lifecycle: PlayerLifecycleStateV3, seasonNumber: number): E {
+  const validated = validateTieredEconomyState(economy as unknown, lifecycle, seasonNumber);
+  if (validated.negotiationWindow.windowPhase === "CLOSED") return validated as E;
   const { economySha256: _hash, ...core } = validated;
   void _hash;
-  return sealTieredEconomyState({ ...core, negotiationWindow: { ...core.negotiationWindow, windowPhase: "CLOSED" } });
+  return sealTieredEconomyState({ ...core, negotiationWindow: { ...core.negotiationWindow, windowPhase: "CLOSED" } } as TieredEconomyCore) as E;
 }
 
 // ----- The rollover's money -------------------------------------------------------------------------------------------
@@ -476,17 +525,18 @@ export type TieredClubMoney = Readonly<{
  * appended. Pure: the same economy, season end and setting give the same result.
  */
 export function planTieredRolloverMoney(input: {
-  economy: SquadEconomyStateV2;
+  economy: TieredEconomyState;
   seasonTiers: TieredTiers;
   end: SeasonEndResult;
   toSeasonNumber: number;
   rolloverDate: string;
   managedTeamId: string | null;
-}): { clubs: TieredClubMoney[]; cash: ClubCashState } {
+}): { clubs: TieredClubMoney[]; cash: TieredCashState } {
   const model = input.economy.model;
   const balances = verifyClubCashLedger(input.economy.cash);
   const before = new Map(balances);
-  const ledger = [...input.economy.cash.ledger];
+  const ledger: TieredCashEntry[] = [...input.economy.cash.ledger];
+  const v2 = isV3Economy(input.economy);
   const teams = [...balances.keys()].sort(compareCodePoints);
   const nextTiers = input.end.nextTiers;
   const all = nextTiers.flat();
@@ -504,13 +554,13 @@ export function planTieredRolloverMoney(input: {
     let bonus = 0, fee = 0;
     if (winners.has(teamId)) {
       bonus = model.titleBonusK;
-      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "TITLE_BONUS", creditK: bonus, debitK: 0,
+      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "TITLE_BONUS", creditK: bonus, debitK: 0, v2,
         summary: `Title bonus: ${teamId} won ${fromTierId} in season ${input.toSeasonNumber - 1} ($${bonus}k)` });
     }
     const move = moveOf.get(teamId);
     if (move) {
       fee = model.assistingFeeK;
-      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "ASSISTING_FEE", creditK: fee, debitK: 0,
+      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "ASSISTING_FEE", creditK: fee, debitK: 0, v2,
         summary: `Assisting fee: ${teamId} ${move.direction === "PROMOTED" ? "promoted" : "relegated"} from ${move.fromTierId} to ${move.toTierId} ($${fee}k)` });
     }
     paid.set(teamId, { bonus, fee });
@@ -526,11 +576,11 @@ export function planTieredRolloverMoney(input: {
     const wagesOwedK = input.economy.contracts.filter((c) => c.teamId === teamId && c.expiresAfterSeasonNumber >= input.toSeasonNumber).reduce((sum, c) => sum + c.annualWageK, 0);
     const plan = tieredClubBudgetForSeason({ teamId, tierId, relegatedIntoTier: move?.direction === "RELEGATED", balanceK: balances.get(teamId)!, requestedTopUpK: requested, wagesOwedK, model });
     if (plan.cashTopUpK > 0) {
-      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "WAGE_BUDGET_TOP_UP", creditK: 0, debitK: plan.cashTopUpK,
+      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "WAGE_BUDGET_TOP_UP", creditK: 0, debitK: plan.cashTopUpK, v2,
         summary: `Cash into the ${tierId} wage budget for season ${input.toSeasonNumber} ($${plan.cashTopUpK}k of a $${limit}k limit)` });
     }
     if (plan.cashChargedK > 0) {
-      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "WAGES_OWED_CHARGE", creditK: 0, debitK: plan.cashChargedK,
+      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId, type: "WAGES_OWED_CHARGE", creditK: 0, debitK: plan.cashChargedK, v2,
         summary: `Wages owed for season ${input.toSeasonNumber} above the budget charged to cash ($${plan.cashChargedK}k)` });
     }
     const p = paid.get(teamId)!;
@@ -539,14 +589,46 @@ export function planTieredRolloverMoney(input: {
       balanceBeforeK: before.get(teamId)!, titleBonusK: p.bonus, assistingFeeK: p.fee, balanceAfterK: balances.get(teamId)!, plan,
     });
   }
-  return { clubs, cash: cashState(balances, setting, ledger) };
+  return { clubs, cash: cashState(balances, setting, ledger, v2) };
+}
+
+/**
+ * Stage 7A: each club buys its scouting level for the new season, in team id order, from the cash it has after the
+ * rollover's payments and budgets (owner item 58). The user's club follows the user's standing setting (or the dearest
+ * level its cash covers below it); every other club follows the computer rule. A fee above 0 is a cash entry
+ * (`SCOUTING_FEE`, entry V2) of the new season.
+ */
+export function buyTieredScoutingLevels(input: {
+  cash: ClubCashStateV2;
+  scouting: TieredScoutingStateV1;
+  tierOf: (teamId: string) => TierId;
+  toSeasonNumber: number;
+  rolloverDate: string;
+  managedTeamId: string | null;
+}): { purchases: ClubScoutingPurchase[]; cash: ClubCashStateV2 } {
+  const balances = verifyClubCashLedger(input.cash);
+  const ledger: TieredCashEntry[] = [...input.cash.ledger];
+  const config = input.scouting.config;
+  const purchases: ClubScoutingPurchase[] = [];
+  for (const teamId of [...balances.keys()].sort(compareCodePoints)) {
+    const cashK = balances.get(teamId)!;
+    const user = teamId === input.managedTeamId;
+    const level: ScoutingLevel = user ? userScoutingLevel(config, input.scouting.userLevelSetting, cashK) : computerScoutingLevel(config, cashK);
+    const feeK = scoutingLevelRule(config, level).feeK;
+    if (feeK > 0) {
+      appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId: input.tierOf(teamId), type: "SCOUTING_FEE", creditK: 0, debitK: feeK, v2: true,
+        summary: `Scouting for season ${input.toSeasonNumber}: ${level.toLowerCase()} ($${feeK}k)` });
+    }
+    purchases.push({ teamId, level, feeK, basis: user ? "USER_SETTING" : "COMPUTER_POLICY" });
+  }
+  return { purchases, cash: cashState(balances, input.cash.userTopUpSetting, ledger, true) as ClubCashStateV2 };
 }
 
 /** Changes the user's standing cash setting (N4), applied at the next rollover. */
-export function setTieredCashTopUpSetting(economy: SquadEconomyStateV2, setting: CashTopUpSetting): SquadEconomyStateV2 {
+export function setTieredCashTopUpSetting<E extends TieredEconomyState>(economy: E, setting: CashTopUpSetting): E {
   const { economySha256: _hash, ...core } = economy;
   void _hash;
-  return sealTieredEconomyState({ ...core, cash: { ...core.cash, userTopUpSetting: setting } });
+  return sealTieredEconomyState({ ...core, cash: { ...core.cash, userTopUpSetting: setting } } as TieredEconomyCore) as E;
 }
 
 // ----- The rollover: money, lifecycle and the season-close steps ------------------------------------------------------
@@ -555,7 +637,11 @@ export type TieredSeasonPlayerStats = Readonly<{ playerId: string; matches: numb
 
 export type TieredRolloverResult = Readonly<{
   lifecycle: PlayerLifecycleStateV3;
-  economy: SquadEconomyStateV2;
+  economy: TieredEconomyState;
+  /** Stage 7A: the scouting level each club bought at this pre-season (a V3 economy only). */
+  scoutingPurchases: readonly ClubScoutingPurchase[] | null;
+  /** Stage 7A: each club's knowledge for the new season (a V3 economy only), the one its free-agent signings read. */
+  scoutingKnowledge: ScoutingKnowledgeMaker | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -569,7 +655,7 @@ export type TieredRolloverResult = Readonly<{
  */
 export function advanceTieredCareerAtRollover(input: {
   lifecycle: PlayerLifecycleStateV3;
-  economy: SquadEconomyStateV2;
+  economy: TieredEconomyState;
   worldIdentity: PersistentWorldIdentity;
   fromSeasonNumber: number;
   toSeasonNumber: number;
@@ -582,6 +668,12 @@ export function advanceTieredCareerAtRollover(input: {
   finalTables: TieredTiers;
   seasonPlayerStats: readonly TieredSeasonPlayerStats[];
   managedTeamId: string | null;
+  /**
+   * Stage 7A, required with a V3 economy: the scouting state of the season just finished and the matches each club saw
+   * of each player in it. Each club buys its level for the new season, then signs free agents on its own ranges for
+   * them, placed for the new season (item 64).
+   */
+  scouting?: Readonly<{ state: TieredScoutingStateV1; seasonSeen: ReadonlyMap<string, ReadonlyMap<string, number>> }>;
 }): TieredRolloverResult {
   const lifecycleIn = validateTieredLifecycleState(input.lifecycle);
   const economy = validateTieredEconomyState(input.economy, lifecycleIn, input.fromSeasonNumber);
@@ -595,6 +687,24 @@ export function advanceTieredCareerAtRollover(input: {
 
   // Steps 1 to 3: the money.
   const money = planTieredRolloverMoney({ economy, seasonTiers: input.seasonTiers, end: input.end, toSeasonNumber: input.toSeasonNumber, rolloverDate: input.rolloverDate, managedTeamId: input.managedTeamId });
+  // Stage 7A: with a V3 economy, each club then buys its scouting level from the cash it has left (owner item 58).
+  const v3 = isV3Economy(economy);
+  assertTieredEconomy(v3 === (input.scouting !== undefined), "SCOUTING_NEEDS_ECONOMY_V3");
+  const scouting = input.scouting
+    ? buyTieredScoutingLevels({
+      cash: money.cash as ClubCashStateV2, scouting: input.scouting.state, tierOf: (teamId) => tierIdOfTeam(input.end.nextTiers, teamId), toSeasonNumber: input.toSeasonNumber,
+      rolloverDate: input.rolloverDate, managedTeamId: input.managedTeamId,
+    })
+    : null;
+  const cashAfter: TieredCashState = scouting ? scouting.cash : money.cash;
+  const knowledge = scouting && input.scouting
+    ? createScoutingKnowledgeMaker({
+      scouting: input.scouting.state, baseSeed: input.worldIdentity.baseSeed, seasonNumber: input.toSeasonNumber,
+      levels: new Map(scouting.purchases.map((p) => [p.teamId, p.level])), seasonSeen: input.scouting.seasonSeen,
+    })
+    : null;
+  /** A club's belief about a free agent's role rating: the middle of its own ranges for the new season (stage 7A). */
+  const believedRating = (teamId: string, fa: FreeAgentRecordV2): number => estimatedRoleRating(fa.player.role, scoutedFromEntry(knowledge!(teamId, fa.player)));
   const planOf = new Map(money.clubs.map((c) => [c.teamId, c.plan]));
   const budgetOf = (teamId: string) => planOf.get(teamId)!.annualWageBudgetK;
 
@@ -774,8 +884,9 @@ export function advanceTieredCareerAtRollover(input: {
       const needBowler = clubPlayers.filter(isBowlingCapable).length < 7;
       const remainingSlotsAfter = Math.max(0, MIN_ACTIVE_TEAM_SQUAD_SIZE - (clubPlayers.length + 1));
       const maxAffordable = budget - teamCommittedOf(team.teamId) - remainingSlotsAfter * model.minAnnualWageK;
+      // Stage 7A: a club with scouting (economy V3) rates each free agent by its own estimate, never the true value.
       const score = (fa: FreeAgentRecordV2) =>
-        publicPlayerRoleRating(buildPublicMarketPlayerView(fa.player, input.nextCalendarYear, statsMap.get(fa.playerId))) +
+        (scouting ? believedRating(team.teamId, fa) : publicPlayerRoleRating(buildPublicMarketPlayerView(fa.player, input.nextCalendarYear, statsMap.get(fa.playerId)))) +
         (needKeeper && fa.player.role === "KEEPER" ? 20 : 0) + (needBowler && isBowlingCapable(fa.player) ? 12 : 0);
       const affordable = pool.filter((fa) => fa.askingAnnualWageK <= maxAffordable).sort((a, b) => score(b) - score(a) || compareCodePoints(a.playerId, b.playerId));
       if (affordable.length === 0) break;
@@ -882,17 +993,17 @@ export function advanceTieredCareerAtRollover(input: {
     youthContractsSignedIds: youthContractsSignedIds.sort(), aiOffseasonFreeAgentSigningsIds: aiOffseasonFreeAgentSigningsIds.sort(), minimumTopupSignedIds: minimumTopupSignedIds.sort(),
   });
   const next = sealTieredEconomyState({
-    economyVersion: SQUAD_ECONOMY_STATE_V2_VERSION,
+    economyVersion: v3 ? SQUAD_ECONOMY_STATE_V3_VERSION : SQUAD_ECONOMY_STATE_V2_VERSION,
     model,
     contracts: finalContracts,
     freeAgents: pool,
     clubBudgets: computeTieredClubBudgets({ plans, seasonNumber: input.toSeasonNumber, contracts: finalContracts, deadCapByTeam: new Map() }),
-    cash: money.cash,
+    cash: cashAfter,
     negotiationWindow: NegotiationWindowStateSchema.parse({ seasonNumber: input.toSeasonNumber, windowPhase: "OPEN", currentRound: 1, maxRounds: MAX_NEGOTIATION_ROUNDS_PER_WINDOW, offers: [] }),
     ledger: nextLedger,
     appliedCommandIds: [],
     transitions: [...economy.transitions, transitionSummary],
-  });
+  } as TieredEconomyCore);
 
   const createdPlayers: TieredRolloverResult["createdPlayers"][number][] = [
     ...stage3Transition.generatedYouthIds.map((id) => ({ playerId: id, source: "YOUTH_PROSPECT" as const, teamId: stage3.youthAcademy.find((y) => y.player.playerId === id)!.teamId })),
@@ -903,6 +1014,8 @@ export function advanceTieredCareerAtRollover(input: {
   return {
     lifecycle: validateTieredLifecycleState(lifecycle),
     economy: validateTieredEconomyState(next, lifecycle, input.toSeasonNumber),
+    scoutingPurchases: scouting ? scouting.purchases : null,
+    scoutingKnowledge: knowledge,
     money: money.clubs,
     transitionSummary,
     createdPlayers: createdPlayers.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),

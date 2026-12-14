@@ -186,14 +186,21 @@ function initialSession(s: AnySession, format: Format): AnySession {
   } as AnySession;
 }
 
+/**
+ * The one-day engine's replay reducer and model lookup, passed in rather than referenced, so that code which explains
+ * only T20 balls (`inspectT20Delivery`) does not carry the one-day engine's replay (owner item 67 of 13 December 2026).
+ */
+type OneDayEngine = { replay: typeof replayODIEventsFromInitial; setupModel: typeof odiSetupModel };
+const ONE_DAY_ENGINE: OneDayEngine = { replay: replayODIEventsFromInitial, setupModel: odiSetupModel };
+
 /** The generator request the engine built for the next ball of a replayed state (mirror of each engine's `generate`). */
-function requestFor(s: AnySession, format: Format): { req: GenerateDeliveryRequest; model: RegisteredModel } {
+function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null): { req: GenerateDeliveryRequest; model: RegisteredModel } {
   const l = s.core.innings[s.core.activeInningsIndex];
   if (!l) throw new Error("INSPECTOR_NO_INNINGS");
   // ADR 045: a one-day match generates with its set-up's own model (synthetic-alpha-01 for every V1 set-up).
   const model = format === "T20"
     ? registeredModel(s.setup.versions.model, s.setup.versions.modelHash)
-    : odiSetupModel((s as ODISession).setup);
+    : oneDay!.setupModel((s as ODISession).setup);
   if (!model) throw new Error("INSPECTOR_UNREGISTERED_MODEL");
   const players = s.setup.teams.flatMap((t) => t.xi as readonly Player[]);
   const player = (id: string) => {
@@ -564,9 +571,23 @@ function mirrorMatchesTrace(req: GenerateDeliveryRequest, trace: readonly { stag
  * The session is not modified. Never throws: a ball that cannot be reproduced exactly is reported as unavailable.
  */
 export function inspectDelivery(session: T20Session | ODISession, sequence: number): DeliveryInspection {
+  return inspectWith(session, sequence, ONE_DAY_ENGINE);
+}
+
+/**
+ * Owner item 67 (13 December 2026): `inspectDelivery` for a T20 session only, for code that never holds a one-day match
+ * (the three-tier career's worker, whose on-demand explainer then leaves the one-day engine's replay out). For a T20
+ * session the answer is exactly `inspectDelivery`'s; any other session is unavailable.
+ */
+export function inspectT20Delivery(session: T20Session, sequence: number): DeliveryInspection {
+  return inspectWith(session, sequence, null);
+}
+
+function inspectWith(session: T20Session | ODISession, sequence: number, oneDay: OneDayEngine | null): DeliveryInspection {
   try {
     const format = session.setup.format as string;
     if (format !== "T20" && format !== "ODI") return unavailable(sequence, "The inspector covers T20 and one-day matches only.");
+    if (format === "ODI" && !oneDay) return unavailable(sequence, "This explainer covers T20 matches only.");
     const event = session.events[sequence - 1];
     if (!event || event.sequence !== sequence || event.type !== "DELIVERY_RECORDED")
       return unavailable(sequence, "That entry is not a recorded delivery.");
@@ -575,10 +596,10 @@ export function inspectDelivery(session: T20Session | ODISession, sequence: numb
       return unavailable(sequence, "This ball was set by a fixture, not drawn by the engine.");
     const before = format === "T20"
       ? replayT20EventsFromInitial(initialSession(session, "T20") as T20Session, session.events.slice(0, sequence - 1) as T20Session["events"])
-      : replayODIEventsFromInitial(initialSession(session, "ODI") as ODISession, session.events.slice(0, sequence - 1) as ODISession["events"]);
+      : oneDay!.replay(initialSession(session, "ODI") as ODISession, session.events.slice(0, sequence - 1) as ODISession["events"]);
     if (before.core.phase !== "READY" || before.core.globalAttemptOrdinal !== payload.attemptOrdinal)
       return unavailable(sequence, "The state before this ball could not be rebuilt.");
-    const { req, model } = requestFor(before, format);
+    const { req, model } = requestFor(before, format, oneDay);
     const generated = generateDelivery(req);
     if (hash(generated.trace) !== payload.traceHash)
       return unavailable(sequence, "The engine's recorded draw for this ball could not be reproduced, so nothing is shown.");

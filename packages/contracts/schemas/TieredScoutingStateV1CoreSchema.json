@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "scoutingVersion": {
+      "type": "string",
+      "const": "LC_TIERED_SCOUTING_STATE_V1"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "configVersion": {
+          "type": "string",
+          "const": "LC_TIERED_SCOUTING_CONFIG_V1"
+        },
+        "levels": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "BASIC",
+                    "GOOD",
+                    "ELITE"
+                  ]
+                },
+                "feeK": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20000
+                },
+                "baseWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "floorWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              },
+              "required": [
+                "level",
+                "feeK",
+                "baseWidth",
+                "floorWidth"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "BASIC",
+                    "GOOD",
+                    "ELITE"
+                  ]
+                },
+                "feeK": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20000
+                },
+                "baseWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "floorWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              },
+              "required": [
+                "level",
+                "feeK",
+                "baseWidth",
+                "floorWidth"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "BASIC",
+                    "GOOD",
+                    "ELITE"
+                  ]
+                },
+                "feeK": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20000
+                },
+                "baseWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "floorWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              },
+              "required": [
+                "level",
+                "feeK",
+                "baseWidth",
+                "floorWidth"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        "narrowTenthsPerMatchSeen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "matchesSeenCap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "computerFeeShareOfCashPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "configVersion",
+        "levels",
+        "narrowTenthsPerMatchSeen",
+        "matchesSeenCap",
+        "computerFeeShareOfCashPercent"
+      ],
+      "additionalProperties": false
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "userLevelSetting": {
+      "type": "string",
+      "enum": [
+        "BASIC",
+        "GOOD",
+        "ELITE"
+      ]
+    },
+    "clubs": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "BASIC",
+              "GOOD",
+              "ELITE"
+            ]
+          },
+          "feeK": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "CAREER_START",
+              "MIGRATION",
+              "USER_SETTING",
+              "COMPUTER_POLICY"
+            ]
+          },
+          "known": {
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 200
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              ],
+              "minItems": 10,
+              "maxItems": 10,
+              "items": false
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "level",
+          "feeK",
+          "basis",
+          "known"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "scoutingVersion",
+    "config",
+    "seasonNumber",
+    "userLevelSetting",
+    "clubs"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredScoutingStateV1Core:1",
+  "title": "TieredScoutingStateV1Core"
+}

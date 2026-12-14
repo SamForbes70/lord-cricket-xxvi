@@ -39,7 +39,8 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
 } from "@lcxxvi/contracts";
-import { DELIVERY_INSPECTOR_VERSION, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
+import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 
 export const UI_VERSION = "LC_T20_UI_V2" as const;
 // Shared build identity. No seed, setup object, random service or private diagnostics cross this boundary.

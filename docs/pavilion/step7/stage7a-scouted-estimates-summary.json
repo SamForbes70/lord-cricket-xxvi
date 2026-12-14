@@ -1,0 +1,509 @@
+{
+ "summaryVersion": "LC_STEP7_STAGE7A_SCOUTED_ESTIMATES_SUMMARY_V1",
+ "ownerItems": [
+  45,
+  51,
+  54,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  67,
+  68,
+  69
+ ],
+ "branch": "step7/scouted-estimates",
+ "codeRevision": "1ae8451",
+ "config": {
+  "name": "TIERED_SCOUTING_CONFIG_V1",
+  "ownerApproved": "item 63",
+  "levels": [
+   {
+    "level": "BASIC",
+    "feeK": 0,
+    "baseWidth": 20,
+    "floorWidth": 8
+   },
+   {
+    "level": "GOOD",
+    "feeK": 300,
+    "baseWidth": 14,
+    "floorWidth": 6
+   },
+   {
+    "level": "ELITE",
+    "feeK": 750,
+    "baseWidth": 8,
+    "floorWidth": 4
+   }
+  ],
+  "narrowPerMatchSeen": 0.5,
+  "matchesSeenCap": 24,
+  "computerFeeShareOfCashPercent": 10
+ },
+ "rangeDraw": "SHA-256 of [LC_TIERED_SCOUTED_RANGE_DRAW_V1, baseSeed, seasonNumber, teamId, playerId], 4 x 32 bits",
+ "newVersions": [
+  "LC_PERSISTENT_WORLD_STATE_V11_SCOUTING",
+  "LC_PERSISTENT_WORLD_STATE_V11_SCOUTING_MATCH_DAY",
+  "LC_SQUAD_ECONOMY_STATE_V3",
+  "LC_CLUB_CASH_STATE_V2",
+  "LC_CLUB_CASH_LEDGER_ENTRY_V2",
+  "LC_TIERED_SCOUTING_STATE_V1",
+  "LC_TIERED_SCOUTING_CONFIG_V1",
+  "LC_PERSISTENT_WORLD_PORTABLE_V12_WORLD_V11",
+  "stored opening V2"
+ ],
+ "schemasAdded": [
+  "ClubCashLedgerEntryV2CoreSchema",
+  "ClubCashLedgerEntryV2Schema",
+  "ClubCashStateV2Schema",
+  "ClubCashTransactionTypeV2Schema",
+  "ClubScoutingSchema",
+  "PersistentWorldPortableV12ManifestSchema",
+  "PersistentWorldStateV11CoreSchema",
+  "PersistentWorldStateV11MatchDayCoreSchema",
+  "PersistentWorldStateV11MatchDaySchema",
+  "PersistentWorldStateV11MatchDayStoredSchema",
+  "PersistentWorldStateV11Schema",
+  "ScoutingKnowledgeEntrySchema",
+  "ScoutingLevelBasisSchema",
+  "ScoutingLevelRuleSchema",
+  "ScoutingLevelSchema",
+  "SquadEconomyStateV3CoreSchema",
+  "SquadEconomyStateV3Schema",
+  "TieredScoutingConfigSchema",
+  "TieredScoutingStateV1CoreSchema",
+  "TieredScoutingStateV1Schema",
+  "TieredStoredOpeningV2Schema"
+ ],
+ "schemaCounts": {
+  "all": 588,
+  "tieredEntry": 116,
+  "before": {
+   "all": 567,
+   "tieredEntry": 95
+  }
+ },
+ "season1UnitTest": {
+  "seed": "lcxxvi-step5-stage3b-run-v1",
+  "managed": "team-17",
+  "season2Levels": {
+   "BASIC": 22,
+   "GOOD": 2
+  },
+  "scoutingFees": 2,
+  "scoutingFeesK": 600,
+  "rangesNested": 11023,
+  "rangesKept": 28647,
+  "rangesFreshTrueValueMoved": 1130,
+  "scoutingStateBytes": 478335,
+  "playersAClub": 528
+ },
+ "soak": {
+  "command": "NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step7/stage7a-scouting-soak.ts --seasons 6",
+  "seed": "lcxxvi-step7-stage7a-soak-v1",
+  "managed": "team-12",
+  "verdict": "PASS",
+  "rows": [
+   {
+    "openingOfSeason": 2,
+    "seconds": 206,
+    "levels": {
+     "BASIC": 22,
+     "GOOD": 2
+    },
+    "feesThisPreSeasonK": 600,
+    "feesToDateK": 600,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 0,
+     "max": 3675,
+     "total": 15551
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 0,
+     "max": 3975,
+     "total": 16151
+    },
+    "scoutingStateBytes": 478922,
+    "playersKnown": 528,
+    "v11StateSha256": "4babe0aaa7ec8ab0a3d93287fe07e23380d51bc0adc44bef562c7ed05cbaba6e"
+   },
+   {
+    "openingOfSeason": 3,
+    "seconds": 202,
+    "levels": {
+     "BASIC": 21,
+     "GOOD": 3
+    },
+    "feesThisPreSeasonK": 900,
+    "feesToDateK": 1500,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 975,
+     "max": 4550,
+     "total": 27528
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 626,
+     "max": 3975,
+     "total": 29128
+    },
+    "scoutingStateBytes": 493787,
+    "playersKnown": 528,
+    "v11StateSha256": "f0bd2349129aff9e3546095adbb77f8af9c371d60db5f7e866e6a0382fcd048d"
+   },
+   {
+    "openingOfSeason": 4,
+    "seconds": 212,
+    "levels": {
+     "BASIC": 20,
+     "GOOD": 3,
+     "ELITE": 1
+    },
+    "feesThisPreSeasonK": 1650,
+    "feesToDateK": 3150,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 1225,
+     "max": 6800,
+     "total": 36731
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 1325,
+     "max": 7850,
+     "total": 40081
+    },
+    "scoutingStateBytes": 500525,
+    "playersKnown": 527,
+    "v11StateSha256": "07a0ea3fe1ba3e05d28f5082e4729ace328d48fcda9e4a5bbf30685cdf7f9c8a"
+   },
+   {
+    "openingOfSeason": 5,
+    "seconds": 222,
+    "levels": {
+     "BASIC": 19,
+     "GOOD": 3,
+     "ELITE": 2
+    },
+    "feesThisPreSeasonK": 2400,
+    "feesToDateK": 5550,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 1601,
+     "max": 8425,
+     "total": 45130
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 1601,
+     "max": 10225,
+     "total": 50380
+    },
+    "scoutingStateBytes": 510776,
+    "playersKnown": 528,
+    "v11StateSha256": "beacfd07e7cf388c6c81d249f8c700e1f4fc7fe732b5ecaaa4e6a02dedade1d6"
+   },
+   {
+    "openingOfSeason": 6,
+    "seconds": 254,
+    "levels": {
+     "BASIC": 17,
+     "GOOD": 6,
+     "ELITE": 1
+    },
+    "feesThisPreSeasonK": 2550,
+    "feesToDateK": 8100,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 1851,
+     "max": 7050,
+     "total": 53532
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 1775,
+     "max": 9600,
+     "total": 60695
+    },
+    "scoutingStateBytes": 518008,
+    "playersKnown": 528,
+    "v11StateSha256": "2f3e92ad1e613e37213d03fb45296acd0418c12eff687cf84e53bb74a34d3cbb"
+   },
+   {
+    "openingOfSeason": 7,
+    "seconds": 245,
+    "levels": {
+     "GOOD": 8,
+     "BASIC": 16
+    },
+    "feesThisPreSeasonK": 2400,
+    "feesToDateK": 10500,
+    "managedLevel": "BASIC",
+    "cashV11": {
+     "min": 0,
+     "median": 1601,
+     "max": 6963,
+     "total": 60435
+    },
+    "cashV10": {
+     "min": 0,
+     "median": 2650,
+     "max": 9700,
+     "total": 70586
+    },
+    "scoutingStateBytes": 522858,
+    "playersKnown": 525,
+    "v11StateSha256": "1dd1b4626831af47aa452430dfbd042e1fa9aad7079a5ab6d817cc7ee0900262"
+   }
+  ]
+ },
+ "importMemory": {
+  "budgetMiB": 768,
+  "script": "scripts/step5/tiered-proof-browser-import.ts",
+  "v12Export": {
+   "source": "stage 5F season 21 V11 export (world state V10), imported, migrated to world state V11 at its opening, exported V12",
+   "bytes": 69598030,
+   "sha256": "c4d025391f3245fa33d838d85e5c9978ed6efbc90d0ee1b4f4a3ee84e3ea0686"
+  },
+  "runs": [
+   {
+    "name": "v12-1",
+    "format": "V12",
+    "peakPssMiB": 688,
+    "afterPssMiB": 636,
+    "peakRssMiB": 926,
+    "importMs": 78289,
+    "verdict": "PASS"
+   },
+   {
+    "name": "v12-2",
+    "format": "V12",
+    "peakPssMiB": 685,
+    "afterPssMiB": 647,
+    "peakRssMiB": 921,
+    "importMs": 68908,
+    "verdict": "PASS"
+   },
+   {
+    "name": "v11",
+    "format": "V11",
+    "peakPssMiB": 583,
+    "afterPssMiB": 579,
+    "peakRssMiB": 883,
+    "importMs": 70812,
+    "verdict": "PASS"
+   },
+   {
+    "name": "v12-final",
+    "format": "V12",
+    "revision": "29f7ef2 (tree of 93f2587)",
+    "peakPssMiB": 695,
+    "afterPssMiB": 588,
+    "peakRssMiB": 918,
+    "importMs": 62513,
+    "verdict": "PASS"
+   }
+  ],
+  "nodeHeapPeakMiB": {
+   "V12": 539,
+   "V11": 530
+  }
+ },
+ "bundle": {
+  "tieredCareerWorker": {
+   "budgetRaw": 540000,
+   "budgetGzip": 160000,
+   "d1ac8b3": {
+    "raw": 574407,
+    "gzip": 172074
+   },
+   "a6fc647": {
+    "raw": 552089,
+    "gzip": 164797
+   },
+   "93f2587": {
+    "raw": 528750,
+    "gzip": 157725
+   },
+   "verdict": "PASS"
+  },
+  "tieredExplainer": {
+   "a6fc647": {
+    "raw": 16395,
+    "gzip": 6055
+   },
+   "93f2587": {
+    "raw": 16395,
+    "gzip": 6054
+   },
+   "budget": null,
+   "proposedBudget": {
+    "raw": 19000,
+    "gzip": 6700
+   },
+   "verdict": "FAIL: no budget yet (owner question)"
+  },
+  "tieredPortable": {
+   "93f2587": {
+    "raw": 16203,
+    "gzip": 6713
+   },
+   "budgetRaw": 18000,
+   "budgetGzip": 7300,
+   "verdict": "PASS"
+  },
+  "offlineManifestRaw": {
+   "93f2587": 1764,
+   "budget": 1900
+  },
+  "scriptFiles": {
+   "93f2587": 11,
+   "budget": 11
+  },
+  "tieredCareerApp": {
+   "raw": 34144,
+   "budgetRaw": 35000
+  }
+ },
+ "computerDecisionsUsingEstimates": [
+  "free-agent signings at each rollover: estimatedRoleRating on the middle of the club's new-season ranges"
+ ],
+ "computerDecisionsUsingCash": [
+  "scouting level at each pre-season: dearest level costing at most 10% of cash"
+ ],
+ "deferredItem65": [
+  "launch V6 roster pack in sessionStorage lcxxvi-career-match-launch, IndexedDB managed binding and the match worker",
+  "RECOVER_MANAGED careerFixture roster pack",
+  "full sessions loaded in the page by settleTieredMatches, loadMatchFor and regenerateManagedResult",
+  "match save export and diagnostic export",
+  "sessionStorage lcxxvi-career-match-result",
+  "reply before the match worker is bound (no view yet) [Inference]",
+  "inspector chances derived from true ratings [Inference]",
+  "career exports V9 to V12"
+ ],
+ "checks": {
+  "fullUnitSuite": {
+   "command": "npx vitest run --maxWorkers=3",
+   "revision": "1ae8451 code with main 678189e merged",
+   "result": "PASS",
+   "files": 227,
+   "tests": 2129
+  },
+  "detail": "see STAGE7A_SCOUTED_ESTIMATES.md section 7",
+  "ciRun49119473400": {
+   "revision": "1da5a31",
+   "pass07a": "FAIL: unit gate stopped at its 2,400 s timeout (ETIMEDOUT); 15 of 16 gates PASS",
+   "mainLastUnitGateMs": 2374981,
+   "action": "stage 7A season checks moved into tests/unit/tiered-user-match.test.ts (no extra season); timeout not raised"
+  },
+  "stage7aUnitFinal": {
+   "command": "npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts --maxWorkers=2",
+   "result": "PASS",
+   "files": 2,
+   "tests": 32
+  },
+  "ciRun49125939650": {
+   "revision": "946e409",
+   "attempt1": {
+    "pass07a": "16/16 gates PASS (unit 1,574 s); bundle budget step FAIL (expected)",
+    "windowsChromium": "PASS",
+    "windowsFirefox": "PASS",
+    "windowsCore": "BLOCKED: unit gate at its 2,700 s limit"
+   },
+   "attempt2": {
+    "windowsCore": "PASS (unit 1,642 s)",
+    "pass07a": "16/16 gates PASS (unit 2,353 s); bundle budget step FAIL (expected)"
+   }
+  },
+  "fullUnitSuiteTwoWorkers": {
+   "command": "npx vitest run --maxWorkers=2",
+   "revision": "946e409",
+   "result": "PASS",
+   "files": 227,
+   "tests": 2129,
+   "seconds": 2170
+  },
+  "final": {
+   "revision": "93f2587 (short checks); 29f7ef2, same tree, for long runs",
+   "tsc": {
+    "command": "NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b",
+    "result": "PASS"
+   },
+   "typecheck": {
+    "command": "NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck",
+    "result": "PASS"
+   },
+   "lint": {
+    "command": "npm run lint",
+    "result": "PASS"
+   },
+   "schemas": {
+    "command": "npm run schemas:check",
+    "result": "PASS",
+    "verified": 588
+   },
+   "build": {
+    "command": "npm run build",
+    "result": "PASS"
+   },
+   "budgets": {
+    "command": "npm run budgets:check",
+    "result": "FAIL: only assets/tiered-explainer.js raw and gzip have no budget"
+   },
+   "stage7aUnit": {
+    "command": "npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts tests/unit/delivery-inspector.test.ts --maxWorkers=2",
+    "result": "PASS",
+    "files": 3,
+    "tests": 48
+   },
+   "fullUnitSuite": {
+    "command": "npx vitest run --maxWorkers=2",
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "files": 227,
+    "tests": 2130,
+    "seconds": 2027
+   },
+   "tieredUiChromium": {
+    "command": "npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts",
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "tests": 6
+   },
+   "browserImportV12": {
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "peakPssMiB": 695
+   },
+   "soak": "NOT RUN (no rule or format change since 1ae8451)"
+  }
+ },
+ "finalCodeRevision": {
+  "mergeCommit": "93f2587",
+  "tree": "8b9c8d9755d42bb77375b05944be9671dfcf9f3f",
+  "mainMerged": "0fcd3b4",
+  "localTrialSameTree": "29f7ef2 (not pushed)"
+ },
+ "item67": {
+  "chunk": "assets/tiered-explainer.js",
+  "module": "apps/web/src/tiered/tiered-explainer.ts",
+  "simulationEntry": "@lcxxvi/simulation/inspector",
+  "t20OnlyInspector": "inspectT20Delivery",
+  "runsIn": "three-tier career worker (ratings removed before the answer leaves it)"
+ },
+ "deferredItem68": "V12 import peak (685 to 695 MiB of 768) accepted for now; to be looked at in a later stage, before more data is added to saves",
+ "item69": "confirmed: fresh range when development moves the true value outside the old range"
+}

@@ -14,10 +14,11 @@ import { CALIBRATED_T20_03_MODEL_ID } from "@lcxxvi/contracts";
 import { contextFromLedger, scoreDelivery } from "@lcxxvi/domain";
 import { CALIBRATED_T20_03_MODEL_HASH, DELIVERY_STAGE_PACK_SHA256, EXP_LUT_SHA256, FIELD_REGISTRY, suggestedEleven } from "@lcxxvi/data";
 import {
-  INSPECTOR_OUTCOME_IDS, createStateHasher, createT20CorpusRequest, createT20Session, deliveryOutcomeDistribution, executeT20Command,
-  expectedGeneratorPhase, createRosterT20Session, executeRosterT20Command, rehydrateRosterT20Session, replayT20Events, fixtureAutopilotStep, generateDelivery, registeredModel, inspectDelivery, inspectorOutcomeOf, runFixtureODI, validateODIMatchSetup,
+  createStateHasher, createT20CorpusRequest, createT20Session, executeT20Command,
+  expectedGeneratorPhase, createRosterT20Session, executeRosterT20Command, rehydrateRosterT20Session, replayT20Events, fixtureAutopilotStep, generateDelivery, registeredModel, runFixtureODI, validateODIMatchSetup,
   validateT20MatchSetup, type DeliveryInspection, type ODISession, type T20Session,
 } from "@lcxxvi/simulation";
+import { INSPECTOR_OUTCOME_IDS, deliveryOutcomeDistribution, inspectDelivery, inspectT20Delivery, inspectorOutcomeOf } from "@lcxxvi/simulation/inspector";
 
 const bytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
 const world = JSON.parse(bytes.toString("utf8")) as WorldPack;
@@ -162,6 +163,17 @@ describe("delivery inspector", () => {
     expect(inspectDelivery(tampered, sequence).status).toBe("UNAVAILABLE");
     const redBall = { ...synthetic, setup: { ...synthetic.setup, format: "RED_BALL" } } as unknown as T20Session;
     expect(inspectDelivery(redBall, sequence)).toMatchObject({ status: "UNAVAILABLE" });
+  });
+
+  it("item 67: the T20-only inspector gives inspectDelivery's answer for a T20 ball and refuses a one-day session", () => {
+    for (const s of [synthetic, calibrated]) {
+      for (const sequence of [1, ...deliveries(s).filter((_, i) => i % 40 === 0)]) {
+        expect(inspectT20Delivery(s, sequence)).toEqual(inspectDelivery(s, sequence));
+      }
+    }
+    const sequence = deliveries(odi)[3]!;
+    expect(inspectDelivery(odi, sequence).status).toBe("VERIFIED");
+    expect(inspectT20Delivery(odi as unknown as T20Session, sequence)).toMatchObject({ status: "UNAVAILABLE", reason: "This explainer covers T20 matches only." });
   });
 
   it("explains a ball of a session rebuilt from its event chain only, as a career archive replay is", () => {

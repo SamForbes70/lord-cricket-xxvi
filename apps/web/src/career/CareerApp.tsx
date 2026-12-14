@@ -39,7 +39,7 @@ import {
 import { WorldEditor } from "../world/WorldEditor.js";
 import { ArchivedPostMatchAnalysisPanel } from "./ArchivedPostMatchAnalysisPanel.js";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
-import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation";
+import { inspectDelivery, type DeliveryInspection } from "@lcxxvi/simulation/inspector";
 import { archivedPostMatchAnalysis } from "./archived-post-match-analysis.js";
 import type { NewGameWorldCopy } from "../world/new-game-world.js";
 import { offlineUpdateCoordinator } from "../offline-update.js";

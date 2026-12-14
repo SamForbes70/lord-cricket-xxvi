@@ -11,6 +11,10 @@
     "./tiered": {
       "types": "./dist/tiered.d.ts",
       "default": "./dist/tiered.js"
+    },
+    "./inspector": {
+      "types": "./dist/inspector.d.ts",
+      "default": "./dist/inspector.js"
     }
   },
   "dependencies": {

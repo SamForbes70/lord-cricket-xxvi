@@ -1,0 +1,45 @@
+import { CAREER_LAUNCH_V6_TIERED, type CareerFixtureLaunch, type Response } from "./protocol.js";
+import { hideInspectionRatings } from "./scouted-inspection.js";
+
+/**
+ * Plan step 7, stage 7A (owner item 65 of 13 December 2026): the match screen of a three-tier career fixture stops
+ * showing the true ratings of the other club's players. The engine and the computer captain still read them inside
+ * the match worker; every reply leaves the worker through `scoutMatchReply`, which removes from it, for each player of
+ * the other club's eleven:
+ *
+ * - the batting ratings a batter choice carries (power, rotation, defence);
+ * - the playing style worked out from the ratings (the style chip by the player's name);
+ * - the delivery inspector's ratings (`hideInspectionRatings`);
+ * - and, from a finished match's career result, the completed session (which holds every player's ratings). The
+ *   three-tier career never reads it from the reply: it rebuilds the result from the durable match.
+ *
+ * Every other reply passes unchanged, and so does every reply of a match that is not a three-tier fixture.
+ */
+export function tieredHiddenPlayerIds(fixture: CareerFixtureLaunch | null): ReadonlySet<string> | null {
+  if (!fixture || fixture.launchVersion !== CAREER_LAUNCH_V6_TIERED || !fixture.managedTeamId) return null;
+  return new Set(fixture.selections.filter((s) => s.teamId !== fixture.managedTeamId).flatMap((s) => s.playerIds));
+}
+
+export function scoutMatchReply<R>(reply: R, fixture: CareerFixtureLaunch | null): R {
+  const hidden = tieredHiddenPlayerIds(fixture);
+  if (!hidden || typeof reply !== "object" || reply === null) return reply;
+  const r = { ...(reply as unknown as Response) };
+  if (r.view) {
+    const view = { ...r.view };
+    view.candidates = view.candidates.map((c) => {
+      if (!hidden.has(c.id) || c.batting === undefined) return c;
+      const { batting: _batting, ...rest } = c;
+      void _batting;
+      return rest;
+    });
+    if (view.playingStyles) view.playingStyles = Object.fromEntries(Object.entries(view.playingStyles).filter(([id]) => !hidden.has(id)));
+    r.view = view;
+  }
+  if (r.careerResult?.completedSession !== undefined) {
+    const { completedSession: _session, ...result } = r.careerResult;
+    void _session;
+    r.careerResult = result;
+  }
+  if (r.deliveryInspection) r.deliveryInspection = hideInspectionRatings(r.deliveryInspection, (id) => hidden.has(id));
+  return r as unknown as R;
+}
