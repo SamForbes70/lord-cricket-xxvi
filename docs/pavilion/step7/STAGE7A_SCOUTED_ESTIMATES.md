@@ -46,6 +46,8 @@ How: every reply of the match worker leaves through `scoutMatchReply` (`apps/web
 
 ### Known and deferred under item 65 (later stage, not done here)
 
+Stage 7B ([STAGE7B_CLOSE_LEAKS.md](STAGE7B_CLOSE_LEAKS.md)) closes places 1 to 6, keeps place 8 and takes place 7 to the owner. The list below is kept as written.
+
 True skills of other clubs' players still reach the page's storage and memory in these places:
 
 1. The launch V6 sent from the career worker to the page carries the season roster pack (every player's skills); the page stores it in `sessionStorage` (`lcxxvi-career-match-launch`) and in IndexedDB (the managed match binding), and posts it to the match worker.

@@ -4,7 +4,7 @@ import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
-import { TIERED_SCOUTED_KEY, type ShownInspection } from "../match/scouted-inspection.js";
+import type { ShownInspection } from "../match/scouted-inspection.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -182,7 +182,7 @@ export function TieredCareerApp() {
     const id = nextId.current++;
     const reply = await new Promise<TieredWorkerDone>((resolve) => {
       pending.current.set(id, { resolve });
-      w.postMessage({ ...command, id } as TieredWorkerRequest);
+      w.postMessage({ ...command, id } as TieredWorkerRequest, "ports" in command ? command.ports : []);
     });
     running.current = null;
     setBusy(false);
@@ -254,8 +254,8 @@ export function TieredCareerApp() {
   /** Stage 4C: applies a match finished on the match screen, and sets aside one whose fixture was played without it. */
   async function settle(v: TieredView | null | undefined) {
     if (!v?.userMatches) return;
-    const errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, session) => {
-      const r = await run({ type: "APPLY", launch, session });
+    const errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, ports) => {
+      const r = await run({ type: "APPLY", launch, ports });
       if (!r) throw new Error("The finished match could not be added to the career.");
       return r.applied === true;
     });
@@ -267,14 +267,12 @@ export function TieredCareerApp() {
     await settle((await run({ type: "ADVANCE" }))?.view);
   }
 
-  /** Stage 4C: the picked XI goes to the match screen through the eight-team career's durable match link. */
+  /** Stage 4C: the picked XI goes to the match screen through the eight-team career's durable match link (stage 7B: its page copy). */
   async function play() {
-    const r = await run({ type: "PREPARE", playerIds: xi });
+    const { port1, port2 } = new MessageChannel();
+    const r = await run({ type: "PREPARE", playerIds: xi, ports: [port1] });
     if (!r?.launch) return;
-    const launch = await (await managed()).recordManagedLaunch(r.launch);
-    sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
-    // Stage 7A (owner item 65): the club's ranges for the other eleven, shown by the match screen's "Why?".
-    try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: r.scouted ?? {} })); } catch { /* the screen then says they are not known */ }
+    await (await managed()).launchTieredMatch(r.launch, [port2, r.port!], r.scouted);
     window.location.hash = "#exhibition";
   }
 

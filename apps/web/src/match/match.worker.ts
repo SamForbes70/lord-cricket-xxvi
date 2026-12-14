@@ -62,6 +62,8 @@ import { EXHIBITION_T20_MODEL_ID, verifySuperOverRecord } from "@lcxxvi/simulati
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
 import { scoutMatchReply } from "./scouted-match-view.js";
+import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch } from "./tiered-launch.js";
+import { regenerateManagedResult } from "./managed-result.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
 
 const worldBytes = new TextEncoder().encode(worldText);
@@ -448,7 +450,9 @@ async function rebindManaged(): Promise<string | null> {
   if (!binding) return null;
   const parsed = CareerFixtureLaunchSchema.safeParse(binding.launch);
   if (!parsed.success) return "The saved career binding is not a valid launch and was preserved.";
-  const launch = parsed.data;
+  // Stage 7B: a three-tier binding holds the page's copy; the roster pack is the match's own, checked by its hash.
+  const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, activeRosterPack) : parsed.data;
+  if (!launch) return "The saved match belongs to a different roster.";
   if (
     launch.matchGameId !== binding.matchGameId || launch.matchId !== binding.matchId || launch.fixtureId !== binding.fixtureId ||
     launch.saveId !== binding.careerSaveId || launch.seasonId !== binding.seasonId ||
@@ -492,10 +496,11 @@ function commandIdFloor(): number {
   }
   return floor;
 }
-function withLaunch(response: Response): Response {
+async function withLaunch(response: Response): Promise<Response> {
   const fixture = boundFixture();
   const withFloor = { ...response, commandIdFloor: commandIdFloor() };
-  if (fixture) return { ...withFloor, careerFixture: fixture };
+  // Stage 7B: a three-tier launch goes back to the page as the page's copy, without the roster pack.
+  if (fixture) return { ...withFloor, careerFixture: await pageLaunch(fixture) };
   return { ...withFloor, careerFixture: null, error: response.error ?? bindNote };
 }
 async function restoreSave(saveId: string): Promise<void> {
@@ -944,6 +949,10 @@ async function handlePersistence(request: Request): Promise<Response | null> {
     try {
       const loaded = await repository.load(saveId);
       if (!loaded) throw new Error("Save not found.");
+      // Stage 7B (item 65, place 4): a three-tier career match holds every player's true skills; it travels only inside
+      // its career's own export.
+      if (await tieredLaunchOf(String((loaded.session as AnySession).setup.gameId)))
+        throw new Error("A three-tier career match is kept in its career's export, not exported on its own.");
       const fmt = sessionFormat(loaded.session);
       const delegation = loaded.delegationJournal;
       // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model);
@@ -1223,8 +1232,15 @@ async function handleInner(raw: unknown): Promise<Response> {
     await initialise();
     return decorate(controller.handle(raw));
   }
-  const request = parsed.data;
+  let request = parsed.data;
+  if (request.type === "TIERED_SETTLE") return settleTiered(request);
   await initialise();
+  // Stage 7B: a three-tier fixture arrives as the page's copy; the match worker binds and starts it on the full launch.
+  if ((request.type === "BOOT" || request.type === "START") && isTieredPageLaunch(request.careerFixture)) {
+    const full = await resolveTieredLaunch(request.careerFixture);
+    if (!full) return decorate(controller.currentResponse(request.requestId, "This career match could not be set up here. Go back to your club and choose Play match again."));
+    request = request.type === "START" ? { ...request, careerFixture: full, rosterPack: careerLaunchRosterPack(full) } : { ...request, careerFixture: full };
+  }
   if (request.type === "RECOVER_MANAGED") {
     if (!controller.snapshot()) {
       // No active match. Resume a pending career match only when there is exactly one to resume.
@@ -1552,7 +1568,114 @@ const LAUNCH_REPLY_TYPES = new Set(["BOOT", "RECOVER_MANAGED", "LOAD_SAVE", "RET
 async function handle(raw: unknown): Promise<Response> {
   const response = await handleInner(raw);
   const type = raw && typeof raw === "object" ? (raw as { type?: unknown }).type : undefined;
-  return typeof type === "string" && LAUNCH_REPLY_TYPES.has(type) ? withLaunch(response) : response;
+  const reply = typeof type === "string" && LAUNCH_REPLY_TYPES.has(type) ? await withLaunch(response) : response;
+  await refreshTieredGuard();
+  return reply;
+}
+
+/**
+ * Stage 7B (item 65, places 1 to 3 and 6): the three-tier launch a match belongs to, by its durable binding, whatever
+ * the binding's status, so that a three-tier match open in this worker but not (or not yet, or no longer) bound to its
+ * fixture is filtered as a bound one is: before RECOVER_MANAGED binds a restored match, and a finished match loaded
+ * from Saved games. Looked up once for each match.
+ */
+let tieredGuard: { gameId: string | null; fixture: CareerFixtureLaunch | null } = { gameId: null, fixture: null };
+async function tieredLaunchOf(gameId: string): Promise<CareerFixtureLaunch | null> {
+  try {
+    const parsed = CareerFixtureLaunchSchema.safeParse((await bindings.get(gameId))?.launch);
+    return parsed.success && isTieredLaunch(parsed.data) ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+async function refreshTieredGuard(): Promise<void> {
+  const session = controller.snapshot();
+  const gameId = session ? String(session.setup.gameId) : null;
+  if (gameId === tieredGuard.gameId) return;
+  tieredGuard = { gameId, fixture: gameId ? await tieredLaunchOf(gameId) : null };
+}
+
+/** Stage 7B: the port the page passed on, unread, from the career worker, holding the full launch of a new match. */
+let launchPort: MessagePort | null = null;
+/** Full three-tier launches received through a port, by game id, for the START that follows the BOOT. */
+const fullLaunches = new Map<string, CareerFixtureLaunch>();
+function readPort(port: MessagePort): Promise<unknown> {
+  return new Promise((resolve) => {
+    port.onmessage = (event) => { port.close(); resolve(event.data); };
+  });
+}
+/**
+ * The full launch of the page's copy: the one the career worker sent through the port (checked against the copy), or,
+ * for a match already saved, the copy with the match's own roster pack (checked by its hash). Null when neither holds.
+ */
+async function resolveTieredLaunch(launch: Extract<CareerFixtureLaunch, { launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" }>): Promise<CareerFixtureLaunch | null> {
+  const port = launchPort;
+  launchPort = null;
+  if (port) {
+    // A binding still pending from an earlier "Play match" wins, as it always has (the same match is resumed): its copy
+    // may name another eleven than the launch just sent, on the same roster pack, which the hash then checks.
+    const sent = await readPort(port);
+    const full = (await checkedFullLaunch(sent, launch)) ?? (await fullLaunch(launch, (sent as { rosterPack?: unknown } | null)?.rosterPack));
+    if (full) fullLaunches.set(launch.matchGameId, full);
+  }
+  const sent = fullLaunches.get(launch.matchGameId);
+  if (sent && canonicalJson(await pageLaunch(sent)) === canonicalJson(launch)) return sent;
+  const open = controller.snapshot();
+  let pack: unknown = open && String(open.setup.gameId) === launch.matchGameId ? activeRosterPack : null;
+  if (!pack) {
+    const saveId = resumableSaveFor(await repository.list(), launch.matchGameId);
+    if (saveId) pack = (await repository.load(saveId))?.rosterPack ?? null;
+  }
+  return fullLaunch(launch, pack);
+}
+
+/** The durable match for a binding: a completed or active recovered copy first, then the managed autosave. */
+async function loadMatchFor(binding: ManagedBinding) {
+  const direct = `auto:${binding.matchGameId}`;
+  const saves = await repository.list();
+  const candidates = [
+    ...saves.filter((save) => save.saveId.startsWith("recovered-") && save.matchGameId === binding.matchGameId && save.completed),
+    ...saves.filter((save) => save.saveId.startsWith("recovered-") && save.matchGameId === binding.matchGameId && !save.completed),
+    ...saves.filter((save) => save.saveId === direct),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const loaded = await repository.load(candidate.saveId);
+      if (loaded) return loaded;
+    } catch {
+      /* a damaged candidate is skipped; the next candidate or the pending state stands */
+    }
+  }
+  return null;
+}
+
+/**
+ * Stage 7B (item 65, place 3): settles one pending three-tier binding in a worker the career started for the purpose.
+ * The finished match is rebuilt here, as the page did before, and its completed session (every player's true skills)
+ * goes through the port to the career worker. The reply says only whether the match is complete.
+ */
+async function settleTiered(request: Extract<Request, { type: "TIERED_SETTLE" }>): Promise<Response> {
+  const port = launchPort;
+  launchPort = null;
+  const answer = (complete: boolean, error: string | null = null): Response => ({ ...controller.currentResponse(request.requestId, error), tieredSettle: { complete } });
+  try {
+    const binding = await bindings.get(request.matchGameId);
+    if (!binding || binding.status !== "PENDING" || binding.careerSaveId !== request.careerSaveId) return answer(false, "The career match link was not found.");
+    const parsed = CareerFixtureLaunchSchema.safeParse(binding.launch);
+    if (!parsed.success || !isTieredLaunch(parsed.data)) return answer(false, `The career link for ${binding.fixtureId} is not a valid launch. It was kept and not used.`);
+    const loaded = await loadMatchFor(binding);
+    if (!loaded) return answer(false);
+    const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, loaded.rosterPack) : parsed.data;
+    if (!launch) return answer(false, "The saved match belongs to a different roster.");
+    const result = regenerateManagedResult(loaded, launch, worldBytes, manifest);
+    if (!result.complete) return answer(false);
+    if (!port) return answer(false, "The finished match could not be added to the career.");
+    // Not closed here: Firefox drops a message still queued from a port closed before the other end is started.
+    port.postMessage(result.careerResult?.completedSession ?? null);
+    return answer(true);
+  } catch (error) {
+    return answer(false, error instanceof Error ? error.message : `The match for ${request.matchGameId} could not be applied.`);
+  }
 }
 
 /** Records the failure of a request for the diagnostic export, as every failed request always has. */
@@ -1596,10 +1719,15 @@ const requests = createRequestQueue<Response>({
     }
   },
   // Stage 7A (owner item 65): a three-tier fixture's replies carry no true rating of the other club's players.
-  post: (reply) => self.postMessage(scoutMatchReply(reply, boundFixture())),
+  post: (reply) => self.postMessage(scoutMatchReply(reply, boundFixture() ?? tieredGuard.fixture)),
 });
 self.onmessage = (event: MessageEvent<unknown>) => {
   const raw = event.data;
+  // Stage 7B: a port from the career worker, passed on by the page unread (it is never started there).
+  if (event.ports[0]) {
+    launchPort?.close();
+    launchPort = event.ports[0];
+  }
   const parsed = RequestSchema.safeParse(raw);
   if (parsed.success && parsed.data.type === "STOP_ADVANCE") {
     stopAdvanceFor = parsed.data.targetRequestId;

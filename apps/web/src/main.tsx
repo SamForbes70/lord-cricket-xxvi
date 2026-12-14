@@ -9,6 +9,7 @@ import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { CommentaryPanel } from "./match/CommentaryPanel.js";
 import { DeliveryInspector } from "./match/DeliveryInspector.js";
+import { takeLaunchPort } from "./match/launch-port.js";
 import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
 import { StandingOrdersPanel } from "./match/StandingOrdersPanel.js";
 import type { BallDirectives } from "./match/directive-runtime.js";
@@ -874,13 +875,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     newMatchAsked.current = takeNewMatchRequest();
     const id = `ui-${++serial.current}`;
     inflight.current = id;
+    // Stage 7B: a three-tier fixture's full launch travels in a port from the career worker, handed on here unread.
     w.postMessage({
       version: UI_VERSION,
       requestId: id,
       expectedRevision: 0,
       type: "BOOT",
       careerFixture: careerLaunch.current,
-    });
+    }, takeLaunchPort());
     return () => {
       unregisterOpenMatch();
       window.removeEventListener("pagehide", releaseLease);

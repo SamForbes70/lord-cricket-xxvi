@@ -6,6 +6,7 @@ import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type T
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
+import { pageLaunch } from "../match/tiered-launch.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -22,8 +23,13 @@ export type TieredWorkerRequest =
   | { id: number; type: "IMPORT"; file: Blob }
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
-  | { id: number; type: "PREPARE"; playerIds: string[] }
-  | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session: unknown }
+  /** Stage 7B: the full launch (with the roster pack) is posted into the port in `ports`, which the page passes on unread. */
+  | { id: number; type: "PREPARE"; playerIds: string[]; ports: MessagePort[] }
+  /**
+   * Stage 7B: the finished match's session (every player's true skills) comes through the port in `ports`, from the
+   * match worker that rebuilt it; the page never holds it. A session in the message is still taken (unit tests).
+   */
+  | { id: number; type: "APPLY"; launch: { saveId: string; fixtureId: string }; session?: unknown; ports?: MessagePort[] }
   | { id: number; type: "REPLAY"; fixtureId: string }
   | { id: number; type: "WHY"; fixtureId: string; sequence: number }
   | { id: number; type: "SCOUTING"; level: string }
@@ -34,7 +40,9 @@ export type TieredWorkerRequest =
   | { id: number; type: "AUCTION"; decision: "B" | "D" | null };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
-  player?: PlayerProfileView; history?: HistoryRowView[]; launch?: Record<string, unknown>; applied?: boolean;
+  player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
+  /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
+  launch?: Record<string, unknown>; port?: MessagePort;
   replay?: ReplayView;
   /** Stage 7A: with `launch`, the user's club's range text for the other eleven (never a true rating). */
   scouted?: Record<string, string>;
@@ -66,30 +74,40 @@ let queue: Promise<void> = Promise.resolve();
 self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
   const request = event.data;
   queue = queue.then(async () => {
-    const progress = (p: TieredProgress | { done: number; total: number }) => post({ id: request.id, kind: "PROGRESS", progress: p });
+    const { id, type } = request;
+    const progress = (p: TieredProgress | { done: number; total: number }) => post({ id, kind: "PROGRESS", progress: p });
+    const done = (reply: Partial<TieredWorkerDone>, transfer?: Transferable[]) => post({ id, kind: "DONE", view: null, error: null, ...reply }, transfer);
+    const fileProgress = (n: number, total: number) => progress({ done: n, total });
     try {
       const rt = await getRuntime();
-      if (request.type === "OPEN") post({ id: request.id, kind: "DONE", view: await rt.current(), clubs: rt.clubs(), error: null });
-      else if (request.type === "CREATE") post({ id: request.id, kind: "DONE", view: await rt.create(request.teamId), error: null });
-      else if (request.type === "ADVANCE") post({ id: request.id, kind: "DONE", view: await rt.advance(progress), error: null });
-      else if (request.type === "EXPORT") {
-        const file = await rt.exportCareer((done, total) => progress({ done, total }));
-        post({ id: request.id, kind: "DONE", view: await rt.current(), file, error: null }, [file.bytes.buffer]);
-      } else if (request.type === "PLAYER") {
-        post({ id: request.id, kind: "DONE", view: null, player: await rt.player(request.playerId, (done, total) => progress({ done, total })), error: null });
-      } else if (request.type === "HISTORY") {
-        post({ id: request.id, kind: "DONE", view: null, history: await rt.history((done, total) => progress({ done, total })), error: null });
-      } else if (request.type === "PREPARE") post({ id: request.id, kind: "DONE", view: null, ...(await rt.prepareMatch(request.playerIds)), error: null });
-      else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
-      else if (request.type === "SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.setScouting(request.level), error: null });
-      else if (request.type === "ADD_SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.addScouting(), error: null });
-      else if (request.type === "ADD_AUCTION") post({ id: request.id, kind: "DONE", view: await rt.addAuction(), error: null });
-      else if (request.type === "REPLAY") post({ id: request.id, kind: "DONE", view: null, replay: await rt.replay(request.fixtureId), error: null });
-      else if (request.type === "AUCTION") post({ id: request.id, kind: "DONE", ...(await rt.auction(request.decision)), error: null });
-      else if (request.type === "WHY") post({ id: request.id, kind: "DONE", view: null, inspection: await rt.why(request.fixtureId, request.sequence), error: null });
-      else post({ id: request.id, kind: "DONE", view: await rt.importCareer(request.file, (done, total) => progress({ done, total })), error: null });
+      if (type === "OPEN") done({ view: await rt.current(), clubs: rt.clubs() });
+      else if (type === "CREATE") done({ view: await rt.create(request.teamId) });
+      else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
+      else if (type === "EXPORT") {
+        const file = await rt.exportCareer(fileProgress);
+        done({ view: await rt.current(), file }, [file.bytes.buffer]);
+      } else if (type === "PLAYER") done({ player: await rt.player(request.playerId, fileProgress) });
+      else if (type === "HISTORY") done({ history: await rt.history(fileProgress) });
+      else if (type === "PREPARE") {
+        // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
+        // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
+        const { launch, scouted } = await rt.prepareMatch(request.playerIds);
+        const port = request.ports![0]!;
+        port.postMessage(launch);
+        done({ launch: await pageLaunch(launch), scouted, port }, [port]);
+      } else if (type === "APPLY") {
+        const port = request.ports?.[0];
+        const session = port ? await new Promise((resolve) => { port.onmessage = (e) => resolve(e.data); }) : request.session;
+        done(await rt.applyMatch(request.launch, session, progress));
+      } else if (type === "SCOUTING") done({ view: await rt.setScouting(request.level) });
+      else if (type === "ADD_SCOUTING") done({ view: await rt.addScouting() });
+      else if (type === "ADD_AUCTION") done({ view: await rt.addAuction() });
+      else if (type === "REPLAY") done({ replay: await rt.replay(request.fixtureId) });
+      else if (type === "AUCTION") done(await rt.auction(request.decision));
+      else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
+      else done({ view: await rt.importCareer(request.file, fileProgress) });
     } catch (error) {
-      post({ id: request.id, kind: "DONE", view: null, error: error instanceof Error ? error.message : "The three-tier career could not continue." });
+      done({ error: error instanceof Error ? error.message : "The three-tier career could not continue." });
     }
   });
 };

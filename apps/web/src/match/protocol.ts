@@ -159,6 +159,8 @@ const careerFixtureShape = {
 export const CAREER_LAUNCH_V5_LIFECYCLE_MODEL = "LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL" as const;
 /** Plan step 5, stage 4C: a tier fixture of a three-tier career (world state V9). */
 export const CAREER_LAUNCH_V6_TIERED = "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" as const;
+/** Stage 7B: a three-tier launch as the page holds it (no roster pack; see the V7 entry below). */
+export const CAREER_LAUNCH_V7_TIERED_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" as const;
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V2"), worldCopy: NewGameWorldCopySchema }),
@@ -190,6 +192,21 @@ export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
     modelHash: z.string().regex(/^[a-f0-9]{64}$/),
     tierId: z.enum(["tier-1", "tier-2", "tier-3"]),
   }),
+  /**
+   * Plan step 7, stage 7B (owner items 61, 65, 85 and 86): the page's copy of a V6 launch. V6's fields without the
+   * roster pack (every player's true skills), with the SHA-256 of the pack's canonical JSON in its place. The page,
+   * session storage and the durable binding hold only this; the match worker gets the pack itself (from the career
+   * worker through a message port, or from the match's own save) and checks it against the hash. Nothing in it is
+   * wider than V6; V6 still parses and is still read.
+   */
+  z.strictObject({
+    ...careerFixtureShape,
+    launchVersion: z.literal(CAREER_LAUNCH_V7_TIERED_PAGE),
+    rosterPackSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    modelId: CareerGameplayModelIdSchema,
+    modelHash: z.string().regex(/^[a-f0-9]{64}$/),
+    tierId: z.enum(["tier-1", "tier-2", "tier-3"]),
+  }),
 ]);
 /** A launch whose match is a roster match (an imported-roster career V3, a lifecycle career V4 or V5). */
 export function careerLaunchRosterPack(launch: CareerFixtureLaunch | null | undefined): StagedRosterPack | null {
@@ -205,11 +222,12 @@ export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undef
 }
 /** The gameplay model a launch names (V5 only); null means synthetic-alpha-01. */
 export function careerLaunchGameplayModel(launch: CareerFixtureLaunch | null | undefined): { modelId: string; modelHash: string } | null {
-  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch?.launchVersion === CAREER_LAUNCH_V6_TIERED ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
+  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE
+    ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
 }
 /** The career screen a launch returns to (stage 4C adds the three-tier career). */
 export function careerLaunchRoute(launch: CareerFixtureLaunch | null | undefined): "#career" | "#roster-career" | "#tiered-career" {
-  return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED ? "#tiered-career" : "#career";
+  return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE ? "#tiered-career" : "#career";
 }
 
 export const ADVANCE_WITH_CAPTAINS_VERSION = "LC_ADVANCE_WITH_CAPTAINS_V1" as const;
@@ -344,6 +362,13 @@ export const RequestSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...base, type: z.literal("SCENARIO_START"), scenarioId: z.string().min(1).max(128) }),
   /** Re-associates a restored match with its career fixture from the durable binding. Never resets state. */
   z.strictObject({ ...base, type: z.literal("RECOVER_MANAGED") }),
+  /**
+   * Stage 7B: asked of a match worker the three-tier career starts for the purpose (no match open in it). Rebuilds the
+   * finished match of a pending three-tier binding from its durable save and sends the completed session (true skills)
+   * through the message port sent with the request, to the career worker, never to the page. The reply says only
+   * whether the match is complete.
+   */
+  z.strictObject({ ...base, type: z.literal("TIERED_SETTLE"), matchGameId: z.string().min(1).max(128), careerSaveId: z.string().min(1).max(160) }),
   /** Releases a pending career binding so the match is kept as a plain exhibition. */
   z.strictObject({ ...base, type: z.literal("ABANDON_MANAGED") }),
   /** Tries to take the writer lease again after it expired, then reloads the durable save. */
@@ -580,6 +605,8 @@ export type Response = {
   deliveryDirectives?: import("./directive-runtime.js").BallDirectives | null;
   diagnosticPreview?: import("./diagnostic-export.js").DiagnosticPreview;
   diagnosticBytes?: Uint8Array;
+  /** Stage 7B: the reply to TIERED_SETTLE. The session itself went through the port. */
+  tieredSettle?: { complete: boolean };
 };
 /** Page view of the directive journal: the captain it names, each side's orders in force and the latest applications. */
 export type DirectivesView = {
