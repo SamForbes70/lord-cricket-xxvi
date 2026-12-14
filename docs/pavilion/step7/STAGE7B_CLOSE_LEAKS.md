@@ -45,14 +45,33 @@ Branch `step7/close-leaks`, from `main` at `9b65433`. Inputs: owner items 54 to 
 | `tiered-career.worker.js` gzip | 160,934 | 161,117 | 162,000 |
 | `TieredCareerApp.js` raw / gzip | 34,899 / 8,783 | 34,785 / 8,755 | 35,000 / 9,000 |
 | `managed-match.js` raw / gzip | 60,880 / 20,526 | 61,789 / 20,899 | 66,000 / 22,000 |
-| `match.worker.js` raw / gzip | 1,011,744 / 224,290 | see section 4 | 1,090,000 / 235,000 |
+| `match.worker.js` raw / gzip | 1,011,744 / 224,290 | 1,016,890 / 225,621 | 1,090,000 / 235,000 |
+| `total:script` raw / gzip | 2,175,351 / 567,683 | 2,176,647 / 568,114 | 2,250,000 / 580,000 |
 | `total:script files` | 13 | 13 | 13 |
 
 The career worker shrank by writing its replies through one helper, which paid for the port code. The settling match worker is the existing `match.worker.js` asset.
 
 ## 4. Checks
 
-See the pull request for the final table, with the exact command and revision of each run.
+Code revision `4a16277` (this document is added on top of it; no code changed after). Linux container, 4 CPUs, Node 22, the Playwright Chromium and Firefox builds installed in the container.
+
+| Check | Command | Revision | Result |
+| --- | --- | --- | --- |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `4a16277` | PASS (exit 0) |
+| Type check with tools and tests | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | working tree before `4a16277` (same code but the port fallback in `resolveTieredLaunch`) | PASS (exit 0) |
+| Lint and package boundaries | `npm run lint` | `4a16277` | PASS (exit 0) |
+| Schemas | `npm run schemas:check` | working tree before `4a16277` (no schema touched after) | PASS (607 verified, none added) |
+| Build | `npm run build` | `4a16277` | PASS (exit 0) |
+| Bundle budgets | `npm run budgets:check` (no `--update`) | `4a16277` | PASS (85 metrics) |
+| Stage 7B unit test and neighbours | `npx vitest run tests/unit/tiered-close-leaks.test.ts tests/unit/managed-binding.test.ts tests/unit/request-queue.test.ts tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts tests/unit/bundle-budgets.test.ts tests/unit/delivery-inspector.test.ts tests/unit/v01-career-event-archive-recovery.test.ts tests/unit/rollout-careers-slice2.test.ts tests/unit/match-ui.test.ts --maxWorkers=2` | `4a16277` | PASS (10 files, 175 tests) |
+| Three-tier unit tests (7A season checks, screens) | `npx vitest run tests/unit/tiered-user-match.test.ts tests/unit/tiered-screens.test.ts --maxWorkers=2` | `4a16277` | PASS (2 files, 29 tests) |
+| UI, Chromium: three-tier specs, managed recovery, career replay | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts tests/ui/tiered-career-stage7b-close-leaks.spec.ts tests/ui/tiered-career-step6-auction.spec.ts tests/ui/tiered-career-step6-upgrade.spec.ts tests/ui/managed-recovery.spec.ts tests/ui/career-replay-and-recovery.spec.ts` | build of the tree before `4a16277` (without the port fallback) | PASS (22 tests, 21.2 min) |
+| UI, Chromium: 7A and 7B specs again | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage7b-close-leaks.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts` | `4a16277` | PASS (2 tests) |
+| UI, Firefox: three-tier specs | `npx playwright test -c playwright.ui.config.ts --project=firefox tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts tests/ui/tiered-career-stage7b-close-leaks.spec.ts` | `4a16277` | PASS (6 tests, 9.2 min) |
+| Full unit suite | | | NOT RUN locally (the full suite runs in `verify.yml` on the branch) |
+| Full workflow | `gh workflow run verify.yml --ref step7/close-leaks` | branch head | dispatched; result in the pull request |
+
+Firefox on the first try: the match screen waited for ever, because Firefox drops a message still queued from a port whose worker has ended (checked in a small Playwright script: Chromium delivers it, Firefox does not, unless the sending end is moved back to the page first). The career worker now hands its end back, and the settling match worker no longer closes its end. Both browsers then passed.
 
 ## 5. Owner questions
 
