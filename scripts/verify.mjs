@@ -1,10 +1,31 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { vitestEvidence } from "./acceptance-evidence.mjs";
+import { compareShardFiles, UNIT_SHARDS, unitShardFiles } from "./ci-pr-gate.mjs";
 const directory = process.env.LCXXVI_VERIFY_DIR ?? "docs/verification";
+/**
+ * Hosted CI splits the unit gate (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md). Run with no option, this
+ * script is unchanged: every gate, the whole unit suite in line. Two CI modes:
+ *   --unit-shard=<i>             installation, build and the unit gate on shard i of UNIT_SHARDS only (the same file
+ *                                groups as pr-gate's unit shards), under the same unit time limit; it fails unless the
+ *                                shard ran exactly its planned files and every test in them passed, none skipped.
+ *   LCXXVI_UNIT_GATE=sharded     every other gate as before; the unit gate is recorded as SHARDED, not run, because the
+ *                                pass07a-unit (i/N) jobs run it. The pass07a check fails unless every shard passed.
+ */
+const shardArgument = process.argv.slice(2).find(arg => arg.startsWith("--unit-shard="));
+if (process.argv.slice(2).some(arg => arg !== shardArgument)) throw new Error("VERIFY_ARGUMENT");
+const unitShard = shardArgument ? Number(shardArgument.slice("--unit-shard=".length)) : null;
+if (unitShard !== null && (!Number.isSafeInteger(unitShard) || unitShard < 1 || unitShard > UNIT_SHARDS)) throw new Error("VERIFY_UNIT_SHARD");
+const unitSharded = process.env.LCXXVI_UNIT_GATE === "sharded";
+if (process.env.LCXXVI_UNIT_GATE !== undefined && !unitSharded) throw new Error("VERIFY_UNIT_GATE");
+if (unitShard !== null && unitSharded) throw new Error("VERIFY_UNIT_SHARD_AND_SHARDED");
+const shardFiles = unitShard === null ? null
+  : unitShardFiles(unitShard, JSON.parse(readFileSync(new URL("./ci-unit-weights.json", import.meta.url), "utf8")));
+// The unit gate's time limit applies to the whole suite and, unchanged, to each shard.
+const UNIT_TIMEOUT_MS = 2_400_000;
 mkdirSync(directory, { recursive: true });
-const gates = [
+const allGates = [
   ["installation", ["ci"]],
   ["schemas", ["run", "schemas:check"]],
   ["build", ["run", "build"]],
@@ -18,6 +39,9 @@ const gates = [
   ["unit", ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit-results.json`]],
   ["smoke", ["run", "smoke"]],
 ];
+const gates = unitShard === null ? allGates
+  : allGates.filter(([name]) => ["installation", "build", "unit"].includes(name))
+    .map(([name, args]) => [name, name === "unit" ? [...args, ...shardFiles] : args]);
 const results = [];
 let installed = false;
 const offlineEvidenceMode = process.env.LCXXVI_VERIFY_OFFLINE === "1";
@@ -41,6 +65,13 @@ for (const [name, args] of gates) {
     console.log(`${name}: BLOCKED`);
     continue;
   }
+  if (name === "unit" && unitSharded) {
+    writeFileSync(`${directory}/${name}.log`, "SHARDED: the pass07a-unit jobs run this gate, one shard each\n");
+    results.push({ gate: name, command: `npm ${args.join(" ")}`, exitCode: null, status: "SHARDED", elapsedMs: 0,
+      reason: `Run in ${UNIT_SHARDS} parallel shards (pass07a-unit (1/${UNIT_SHARDS}) to (${UNIT_SHARDS}/${UNIT_SHARDS})); the pass07a check fails unless every shard passed and together they ran every unit test file.` });
+    console.log(`${name}: SHARDED`);
+    continue;
+  }
   const independent = !installed && (["vectors", "probability-vectors", "generator-vectors"].includes(name));
   const executable = independent ? "python3" : "npm";
   const arguments_ = independent
@@ -54,7 +85,8 @@ for (const [name, args] of gates) {
     // the suite took 600 to 756 s on hosted runners and two runs hit the old 900 s limit with no failing test.
     // 40 minutes from 2 December 2026: the suite took 1,481 s of its 1,500 s on main (run 46862469613) and 994 s on the
     // next run (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md).
-    timeout: name === "smoke" ? 660_000 : name === "unit" ? 2_400_000 : 90_000,
+    // Since owner decision 70 (7 December 2026) hosted CI runs it in shards, each under this same limit.
+    timeout: name === "smoke" ? 660_000 : name === "unit" ? UNIT_TIMEOUT_MS : 90_000,
   });
   const log =
     (result.stdout ?? "") +
@@ -64,8 +96,14 @@ for (const [name, args] of gates) {
   if (name === "installation") installed = result.status === 0;
   let unitEvidence = null, evidenceError = null;
   if (name === "unit" && result.status === 0) {
-    try { unitEvidence = vitestEvidence(JSON.parse(readFileSync(`${directory}/unit-results.json`, "utf8")), started); }
-    catch (error) { evidenceError = error.message; }
+    try {
+      const report = JSON.parse(readFileSync(`${directory}/unit-results.json`, "utf8"));
+      unitEvidence = vitestEvidence(report, started);
+      if (shardFiles) {
+        const { missing, extra } = compareShardFiles(report, shardFiles);
+        if (missing.length || extra.length) throw new Error(`UNIT_SHARD_FILES missing [${missing}] extra [${extra}]`);
+      }
+    } catch (error) { unitEvidence = null; evidenceError = error.message; }
   }
   results.push({
     ...(unitEvidence ? { unitEvidence } : {}),
@@ -80,6 +118,22 @@ for (const [name, args] of gates) {
   console.log(`${name}: ${results.at(-1).status}`);
   if (results.at(-1).status !== "PASS") console.error(log.slice(-24_000));
 }
+const passed = r => r.status === "PASS" || (unitSharded && r.gate === "unit" && r.status === "SHARDED");
+if (unitShard !== null) {
+  // One shard's record, beside the logs; the pass07a check reads the summary from the job output.
+  const unit = results.find(r => r.gate === "unit");
+  const revision = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", timeout: 10_000 });
+  const record = { version: "LC_PASS_07A_UNIT_SHARD_V1", shard: unitShard, shards: UNIT_SHARDS,
+    commit: revision.status === 0 ? revision.stdout.trim() : null, verifiedAt: new Date().toISOString(),
+    status: results.every(passed) ? "PASS" : "FAIL", timeoutMs: UNIT_TIMEOUT_MS, elapsedMs: unit?.elapsedMs ?? null,
+    plannedFiles: shardFiles.length, files: unit?.unitEvidence?.files ?? null, tests: unit?.unitEvidence?.passed ?? null,
+    skipped: unit?.unitEvidence?.skipped ?? null, gates: results };
+  writeFileSync(`${directory}/unit-shard-${unitShard}-results.json`, JSON.stringify(record, null, 2) + "\n");
+  const summary = Object.fromEntries(Object.entries(record).filter(([key]) => key !== "gates"));
+  console.log(`Unit shard ${unitShard}/${UNIT_SHARDS}: ${record.status}, ${record.tests} tests in ${record.files} of ${record.plannedFiles} planned files, ${record.elapsedMs} ms of ${UNIT_TIMEOUT_MS} ms`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `unit-shard-${unitShard}=${JSON.stringify(summary)}\n`);
+  process.exitCode = record.status === "PASS" ? 0 : 1;
+} else {
 const manifest = {
   verifiedAt: new Date().toISOString(),
   node: process.version,
@@ -102,6 +156,7 @@ const manifest = {
   samplerScope: "VERSIONED_CATEGORICAL_ONLY",
   conditionalDeliveryGeneratorImplemented: true,
   conditionalDeliveryGeneratorVerified: results.every((r) => r.status === "PASS"),
+  ...(unitSharded ? { unitGate: "SHARDED" } : {}),
   generatorVersion: "LC_CONDITIONAL_DELIVERY_V1",
   generatorStagePackHash: "34efa3037702e44a134ea38b414eab3e97c6f79f10b3e5458bc2ab05412e5d7a",
   modelStatus: "SYNTHETIC_ALPHA",
@@ -118,4 +173,5 @@ writeFileSync(
   `${directory}/results.json`,
   JSON.stringify(manifest, null, 2) + "\n",
 );
-process.exitCode = results.every((r) => r.status === "PASS") ? 0 : 1;
+process.exitCode = results.every(passed) ? 0 : 1;
+}

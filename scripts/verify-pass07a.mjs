@@ -43,8 +43,13 @@ for(const [name,args,metadata] of extra){
 }
 const allGates=[...inherited.map(r=>({...r,log:r.gate+".log"})),...extras];
 const unitEvidence = inherited.find(gate => gate.gate === "unit")?.unitEvidence ?? null;
-const accepted = unitEvidence !== null && inheritedRun.status==="PASS" && inherited.length===12 && allGates.length===16 &&
-  allGates.every(g=>g.status==="PASS") &&
+// LCXXVI_UNIT_GATE=sharded (hosted CI, owner decision 70): scripts/verify.mjs records the unit gate as SHARDED and the
+// pass07a-unit (i/N) jobs run it; this run then accepts the other 15 gates only, and says so in a V2 record. The pass07a
+// check fails unless every shard passed too (scripts/ci-evidence.mjs --combine-pass07a).
+const unitSharded = process.env.LCXXVI_UNIT_GATE === "sharded";
+const unitGatePassed = gate => gate.status === "PASS" || (unitSharded && gate.gate === "unit" && gate.status === "SHARDED");
+const accepted = (unitSharded ? unitEvidence === null : unitEvidence !== null) && inheritedRun.status==="PASS" && inherited.length===12 && allGates.length===16 &&
+  allGates.every(unitGatePassed) &&
   extras.length===4 && worldFixture.cases.length===40;
 const hash=(path)=>createHash("sha256").update(readFileSync(path)).digest("hex");
 const frozen={
@@ -59,7 +64,8 @@ const frozen={
  worldNegativeFixtures:hash("tests/fixtures/world/negative-cases.json"),
  worldSetupFixture:hash("tests/fixtures/world/t20-valid-setup.json"),
 };
-const result={version:"LC_PASS_07A_VERIFICATION_V1",status:accepted?"PASS":"FAIL",
+const result={version:unitSharded?"LC_PASS_07A_VERIFICATION_V2":"LC_PASS_07A_VERIFICATION_V1",status:accepted?"PASS":"FAIL",
+ ...(unitSharded?{unitGate:"SHARDED",unitGateNote:"The unit gate ran in the pass07a-unit (i/N) jobs, not here; the pass07a check combines them."}:{}),
  timestampUTC:new Date().toISOString(),startedAtUTC:startedAt,
  platform:process.platform,arch:process.arch,node:process.version,
  npm:spawnSync("npm",["--version"],{encoding:"utf8"}).stdout.trim(),
@@ -67,13 +73,14 @@ const result={version:"LC_PASS_07A_VERIFICATION_V1",status:accepted?"PASS":"FAIL
  originalVerifiedSourceZipSha256:"95e71cb5aae066885f73594d788e6df2edc54b4a1a6a49c12b365cc104af5648",
  inheritedGateCount:inherited.length, allGateCount:allGates.length,
  passedGateCount:allGates.filter(g=>g.status==="PASS").length,
+ ...(unitSharded?{shardedGateCount:allGates.filter(g=>g.status==="SHARDED").length}:{}),
  unitTestsObserved:unitEvidence?.passed ?? null,unitEvidence,smokeTestsExpected:23,negativeWorldCases:worldFixture.cases.filter(c=>c.target!=="setup").length,
  negativeSetupCases:worldFixture.cases.filter(c=>c.target==="setup").length,
  independentWorldAuditExpected:{players:160,teams:8,grounds:8,randomVectors:12},
  immutableSetupExpected:{format:"T20",xiCount:[11,11],setupVersion:"LC_T20_SETUP_V1"},
  frozen, gates:allGates,
- milestones:{M0:accepted?"COMPLETE":"PARTIAL_OR_FAILED",M1:"SUPPORTED_SCORING_VERIFIED_ONLY",M2:"INCOMPLETE"},
+ milestones:{M0:accepted?(unitSharded?"COMPLETE_IF_UNIT_SHARDS_PASS":"COMPLETE"):"PARTIAL_OR_FAILED",M1:"SUPPORTED_SCORING_VERIFIED_ONLY",M2:"INCOMPLETE"},
  playable:false};
 writeFileSync(join(directory,"pass07a-results.json"),JSON.stringify(result,null,2)+"\n");
-console.log(`07A acceptance ${result.status} (${result.passedGateCount}/${result.allGateCount} mandatory gates)`);
+console.log(`07A acceptance ${result.status} (${result.passedGateCount}/${result.allGateCount} mandatory gates${unitSharded?`, ${result.shardedGateCount} run in shards`:""})`);
 process.exitCode=accepted?0:1;
