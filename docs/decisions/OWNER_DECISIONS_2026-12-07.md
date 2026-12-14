@@ -290,6 +290,13 @@ The owner answered four questions from the 20-season cash rerun with the auction
 83. **The season 21 import peak of 700 and 703 MiB against the 768 MiB budget is accepted.** The item 68 memory work is done before any stage adds data to saves. The budget is not raised (item 44). Choice: "Accept, work later (Recommended)".
 84. **Repeat champions: no change now; more seeds are measured first.** On the second seed team-20 won 6 tier 1 titles in 20 seasons; the proof seed was no more concentrated than stage 5D. Choice: "Measure more seeds (Recommended)".
 
+## Twenty-first answer, 14 December: the rest of plan step 7
+
+Stage 7A built scouted estimates (items 54 to 66). The owner chose what the rest of step 7 holds and in what order.
+
+85. **The rest of step 7 holds four parts:** (a) closing the places listed under item 65 where other clubs' true ratings still reach the page's storage, the match launch data and the exports; (b) targeted scouting, where a club pays from cash to watch named players for a narrower range on them; (c) a control in the auction room to drop out of the remaining lots or to set a rating threshold, recorded as decisions as today so replays are unchanged; (d) the player's own club contract renewal screen. Each part's rule numbers and budgets go to the owner before they are built. Choices: "Close the leaks (Recommended)", "Targeted scouting", "Auction drop-out control", "Own renewal screen".
+86. **Order: close the leaks first (it adds no save data), then the item 68 memory work, then targeted scouting,** which adds data to saves (item 83). Choice: "Leaks first, then memory (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
