@@ -313,6 +313,17 @@ The owner answered the four questions of the stage 7C pull request (#297, [STAGE
 91. **The season opening's serialisation spike is left as it is.** No streaming serialiser is built. Choice: "Leave it (Recommended)".
 92. **The career worker bundle budget** (tiered-career.worker.js, 540,000 bytes raw, 114 bytes left after stage 7C) is raised only when a stage needs room, through a measured proposal the owner approves in that stage's pull request. Choice: "Raise when needed (Recommended)".
 
+## Twenty-fourth answer, 14 December: stage 7D, targeted scouting rules
+
+The owner chose the rules for targeted scouting (item 85 part b) before any building, as item 86 asks. A target is a player a club assigns its scouts to for a season, on top of its scouting level (item 63).
+
+93. **Cost and limits.** Each club has target slots by its scouting level: Basic 1, Good 2, Elite 4. Each target costs 50k for the season, paid from club cash. Computer clubs target under the same rules (items 54 and 58): their 10% scouting rule covers the level and their targets together, and they choose targets by believed rating, never true ratings. Choice: "Slots + 50k, all clubs (Recommended)".
+94. **How fast and how far a target narrows.** A target's range narrows by 1 point for each round of the season it is assigned, up to the season's rounds, applied at the next rollover by a seeded draw inside the old range (item 64). The floor is half the level's floor, never below 2: Basic 4, Good 3, Elite 2. The true value is never shown (item 59). Choice: "1 pt/round, half floor (Recommended)".
+95. **Who can be targeted.** Any player outside the club's own squad, in any tier, including free agents in the auction pool. A club's own players are known exactly already (item 61). Choice: "Anyone not yours (Recommended)".
+96. **How long it lasts.** A narrowed range is kept like any other knowledge until development moves the true value outside it, when the club gets a fresh range at its level's width (item 69). Each assignment ends at the rollover and must be bought again. Choice: "Keep until it changes (Recommended)".
+
+These numbers are new, so they go in a new scouting config version; the item 63 numbers are unchanged. The bundle budgets are raised only through a measured proposal the owner approves in the stage 7D pull request (item 92).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
