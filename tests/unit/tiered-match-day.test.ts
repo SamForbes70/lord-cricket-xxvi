@@ -19,6 +19,7 @@ import {
   MemoryTieredWorldStore, TIERED_EXPORT_REQUIRES_SEASON_OPENING, TieredWorldRepository, tieredSaveOpening, validateTieredMatchDayState,
   type TieredMatchEventArchive,
 } from "@lcxxvi/persistence/tiered";
+import { exportPortableV9, exportPortableV9Streamed, importPortableV9, importPortableV9Streamed, readPortableV9Prepared } from "@lcxxvi/persistence/tiered-portable";
 import {
   advanceTieredWorldSeasonAsync, closeTieredWorldSeason, createNewTieredWorldState, isTieredMatchDayState, playTieredWorldToNextMatchDayAsync,
   sealTieredMatchDayState, verifyTieredWorldBytes, type TieredWorldSeasonAdvance,
@@ -173,8 +174,8 @@ describe("match-day saves (stage 4A, owner's item 31)", () => {
     expect(canonicalJson(loaded.state)).toBe(canonicalJson(first));
     expect(loaded.summary).toMatchObject({ revision: 1, currentDate: "2027-03-01", completedFixtures: 12, completedInternationals: 0, phase: "ACTIVE", stateSha256: first.stateSha256 });
     expect(tieredSaveOpening(loaded.state).stateSha256).toBe(initial.state.stateSha256);
-    await expect(other.exportPortableV9("m", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_REQUIRES_SEASON_OPENING);
-    await expect(other.exportPortableV9Streamed("m", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_REQUIRES_SEASON_OPENING);
+    await expect(exportPortableV9(other, "m", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_REQUIRES_SEASON_OPENING);
+    await expect(exportPortableV9Streamed(other, "m", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_REQUIRES_SEASON_OPENING);
   }, 120_000);
 });
 
@@ -182,16 +183,16 @@ describe("streamed export and import (stage 4A, owner's item 30)", () => {
   let exported: Uint8Array;
 
   it("exports the same bytes streamed as in memory", async () => {
-    exported = await repo.exportPortableV9(SAVE_ID, EXPORTED_AT);
-    expect(await repo.exportPortableV9Streamed(SAVE_ID, EXPORTED_AT)).toEqual(exported);
+    exported = await exportPortableV9(repo, SAVE_ID, EXPORTED_AT);
+    expect(await exportPortableV9Streamed(repo, SAVE_ID, EXPORTED_AT)).toEqual(exported);
   }, 300_000);
 
   it("imports streamed, byte-stable: the import exports the same file", async () => {
     const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
     const m = JSON.parse(new TextDecoder().decode(parseZip(exported, BIG, BIG).get("manifest.json")!)) as { summary: { title: string; updatedAt: string; kind: string } };
-    const imported = await fresh.importPortableV9Streamed(exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
+    const imported = await importPortableV9Streamed(fresh, exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
     expect(imported.summary.stateSha256).toBe(closed.state.stateSha256);
-    const again = await fresh.exportPortableV9Streamed(SAVE_ID, EXPORTED_AT);
+    const again = await exportPortableV9Streamed(fresh, SAVE_ID, EXPORTED_AT);
     const strip = (bytes: Uint8Array) => {
       const zip = parseZip(bytes, BIG, BIG);
       const manifest = JSON.parse(new TextDecoder().decode(zip.get("manifest.json")!));
@@ -200,7 +201,7 @@ describe("streamed export and import (stage 4A, owner's item 30)", () => {
     expect(strip(again)).toEqual(strip(exported));
     // The rows the streamed import stores are the rows the in-memory import stores.
     const inMemory = new TieredWorldRepository(new MemoryTieredWorldStore());
-    await inMemory.importPortableV9(exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
+    await importPortableV9(inMemory, exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
     for (const scope of ["CAREER_MATCH_EVENTS_GZIP_V1"]) {
       expect(canonicalJson(await fresh.listRows(SAVE_ID, scope))).toBe(canonicalJson(await inMemory.listRows(SAVE_ID, scope)));
     }
@@ -225,14 +226,14 @@ describe("streamed export and import (stage 4A, owner's item 30)", () => {
     ];
     for (const [, bytes, error] of cases) {
       const target = new MemoryTieredWorldStore();
-      await expect(new TieredWorldRepository(target).importPortableV9Streamed(bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
-      await expect(new TieredWorldRepository(new MemoryTieredWorldStore()).importPortableV9(bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
+      await expect(importPortableV9Streamed(new TieredWorldRepository(target), bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
+      await expect(importPortableV9(new TieredWorldRepository(new MemoryTieredWorldStore()), bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
       expect(canonicalJson(target.sizeReport("x"))).toBe("{}");
     }
   }, 600_000);
 
   it("stores prepared archives only for the state they were checked against", async () => {
-    const read = await TieredWorldRepository.readPortableV9Prepared(exported);
+    const read = await readPortableV9Prepared(exported);
     const target = new TieredWorldRepository(new MemoryTieredWorldStore());
     await target.acquireLease("p", OWNER, 1);
     const forged = { stateSha256: read.state.stateSha256, rows: read.preparedArchives.rows };

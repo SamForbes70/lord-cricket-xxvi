@@ -40,6 +40,7 @@ import {
   MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
   type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
 } from "@lcxxvi/persistence/tiered";
+import { exportPortableCurrentStreamed, exportPortableV10Streamed, exportPortableV11Streamed, exportPortableV9Streamed, importPortableStreamed, portableArchiveVersion, readPortableV10Prepared, readPortableV11Prepared, readPortableV9Prepared } from "@lcxxvi/persistence/tiered-portable";
 import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2 } from "@lcxxvi/simulation";
 import {
   closeTieredWorldSeason, createNewTieredWorldState,
@@ -184,7 +185,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
       }
       // Export mid-season after round 2, so the import has a user match still to play.
       if (round === "r02") {
-        exported = await repo.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT);
+        exported = await exportPortableV10Streamed(repo, SAVE_ID, EXPORTED_AT);
         exportedRevision = step.state.revision;
       }
     }
@@ -228,12 +229,12 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
   });
 
   it("exports mid-season (V10), imports byte-stable, and the import plays on to the same saves", async () => {
-    expect(TieredWorldRepository.portableArchiveVersion(exported)).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
+    expect(portableArchiveVersion(exported)).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
     const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
     const m = JSON.parse(new TextDecoder().decode(parseZip(exported, BIG, BIG).get("manifest.json")!)) as { summary: { title: string; updatedAt: string } };
-    const imported = await fresh.importPortableStreamed(exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
+    const imported = await importPortableStreamed(fresh, exported, { saveId: SAVE_ID, title: m.summary.title, ownerId: OWNER, now: 5_000, updatedAt: m.summary.updatedAt });
     expect(imported.summary.revision).toBe(exportedRevision);
-    expect(strip(await fresh.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT))).toEqual(strip(exported));
+    expect(strip(await exportPortableV10Streamed(fresh, SAVE_ID, EXPORTED_AT))).toEqual(strip(exported));
     // Continue from the import with the same inputs: rounds 3 and 4 on auto, round 5 the user's.
     for (let now = 6_000; (await fresh.load(SAVE_ID))!.state.revision < saves.at(-1)!.revision; now += 1) {
       const step = await playDay(fresh, SAVE_ID, now, sessions);
@@ -261,11 +262,11 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
     ];
     for (const [bytes, error] of cases) {
       const target = new MemoryTieredWorldStore();
-      await expect(new TieredWorldRepository(target).importPortableStreamed(bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
+      await expect(importPortableStreamed(new TieredWorldRepository(target), bytes, { saveId: "x", title: "x", ownerId: OWNER, now: 1, updatedAt: "2028-03-01T00:00:00.000Z" })).rejects.toThrow(error);
       expect(canonicalJson(target.sizeReport("x"))).toBe("{}");
     }
     // A V10 file is not a V9 file.
-    await expect(TieredWorldRepository.readPortableV9Prepared(exported)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
+    await expect(readPortableV9Prepared(exported)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
   }, 300_000);
 
   it("refuses a user match that was changed, is not the club's next fixture, or plays a called-up player", async () => {
@@ -323,9 +324,9 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     const body = (state: { worldStateVersion: string; stateSha256: string }) => { const { worldStateVersion: _v, stateSha256: _h, ...rest } = state; void _v; void _h; return canonicalJson(rest); };
     expect(body(initial.state)).toBe(body(v8.state));
     const source = await newRepo("v8", v8.state, [v8.seasonPack]);
-    const v9 = await source.exportPortableV9Streamed("v8", EXPORTED_AT);
+    const v9 = await exportPortableV9Streamed(source, "v8", EXPORTED_AT);
     const imported = new TieredWorldRepository(new MemoryTieredWorldStore());
-    await imported.importPortableStreamed(v9, { saveId: "v8", title: "Stage 4C", ownerId: OWNER, now: 2_000, updatedAt: "2027-03-01T00:00:00.000Z" });
+    await importPortableStreamed(imported, v9, { saveId: "v8", title: "Stage 4C", ownerId: OWNER, now: 2_000, updatedAt: "2027-03-01T00:00:00.000Z" });
     expect(canonicalJson((await imported.load("v8"))!.state)).toBe(canonicalJson(v8.state));
     const first = await playDay(imported, "v8", 3_000, new Map());
     expect(first.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
@@ -336,10 +337,10 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     const v9Setup = prepareTieredUserMatch({ state: initial.state, nationPack })!;
     await expect(playTieredWorldToNextMatchDayAsync({ state: first.state, nationPack, userMatch: { fixtureId: v9Setup.fixtureId, session: {} } }, async () => undefined)).rejects.toThrow(/USER_MATCHES_NOT_IN_THIS_SAVE/);
     // The V8 match-day save exports as V10, imports byte-stable and plays on as V8.
-    const v10 = await imported.exportPortableV10Streamed("v8", EXPORTED_AT);
+    const v10 = await exportPortableV10Streamed(imported, "v8", EXPORTED_AT);
     const again = new TieredWorldRepository(new MemoryTieredWorldStore());
-    await again.importPortableStreamed(v10, { saveId: "v8", title: "Stage 4C", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" });
-    expect(strip(await again.exportPortableV10Streamed("v8", EXPORTED_AT))).toEqual(strip(v10));
+    await importPortableStreamed(again, v10, { saveId: "v8", title: "Stage 4C", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" });
+    expect(strip(await exportPortableV10Streamed(again, "v8", EXPORTED_AT))).toEqual(strip(v10));
     const second = await playDay(again, "v8", 5_000, new Map());
     expect(second.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
     expect(canonicalJson(second.state.progress)).toBe(canonicalJson({ ...autoDays[1]!.progress, progressVersion: second.state.progress.progressVersion }));
@@ -433,24 +434,24 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
   }, 300_000);
 
   it("exports a V10 career as V11, imports it byte-stable, and keeps export V10 for V8 and V9", async () => {
-    const v11 = await repo.exportPortableCurrentStreamed(SAVE_ID, EXPORTED_AT);
+    const v11 = await exportPortableCurrentStreamed(repo, SAVE_ID, EXPORTED_AT);
     expect(strip(v11).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION);
     expect(strip(v11).manifest.stateVersion).toBe(PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION);
-    await expect(repo.exportPortableV10Streamed(SAVE_ID, EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
-    await expect(TieredWorldRepository.readPortableV10Prepared(v11)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
+    await expect(exportPortableV10Streamed(repo, SAVE_ID, EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+    await expect(readPortableV10Prepared(v11)).rejects.toThrow(/IMPORT_ARCHIVE_VERSION/);
     const imported = new TieredWorldRepository(new MemoryTieredWorldStore());
-    await imported.importPortableStreamed(v11, { saveId: SAVE_ID, title: "Stage 5E", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" });
+    await importPortableStreamed(imported, v11, { saveId: SAVE_ID, title: "Stage 5E", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" });
     expect(canonicalJson((await imported.load(SAVE_ID))!.state)).toBe(canonicalJson((await repo.load(SAVE_ID))!.state));
     // The same file apart from the summary's kind, title and time (the import's own).
     const unsaved = (bytes: Uint8Array) => { const x = strip(bytes); return { ...x, manifest: { ...x.manifest, summary: { ...x.manifest.summary, title: null, updatedAt: null } } }; };
-    expect(unsaved(await imported.exportPortableV11Streamed(SAVE_ID, EXPORTED_AT))).toEqual(unsaved(v11));
+    expect(unsaved(await exportPortableV11Streamed(imported, SAVE_ID, EXPORTED_AT))).toEqual(unsaved(v11));
     const v9 = await newRepo("v9", initial.state, [initial.seasonPack]);
-    await expect(v9.exportPortableV11Streamed("v9", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
-    expect(strip(await v9.exportPortableCurrentStreamed("v9", EXPORTED_AT)).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
+    await expect(exportPortableV11Streamed(v9, "v9", EXPORTED_AT)).rejects.toThrow(TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
+    expect(strip(await exportPortableCurrentStreamed(v9, "v9", EXPORTED_AT)).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION);
   }, 300_000);
 
   it("imports from the file itself as from its bytes, storing rows as it reads them, and leaves nothing when refused (stage 5F)", async () => {
-    const v11 = await repo.exportPortableCurrentStreamed(SAVE_ID, EXPORTED_AT);
+    const v11 = await exportPortableCurrentStreamed(repo, SAVE_ID, EXPORTED_AT);
     const input = { saveId: SAVE_ID, title: "Stage 5F", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" };
     /** Every row a store holds for a save, apart from the writer lease. */
     const contents = async (s: MemoryTieredWorldStore, saveId = SAVE_ID) => {
@@ -460,7 +461,7 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     };
     const same = async (s: MemoryTieredWorldStore) => canonicalJson(JSON.parse(JSON.stringify(await contents(s))));
     // Stage 5E's way: the file read whole, then one commit with every row.
-    const read = await TieredWorldRepository.readPortableV11Prepared(v11);
+    const read = await readPortableV11Prepared(v11);
     const before = new MemoryTieredWorldStore();
     const beforeRepo = new TieredWorldRepository(before);
     expect(await beforeRepo.acquireLease(SAVE_ID, OWNER, 4_000)).toBe(true);
@@ -473,15 +474,15 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     // Stage 5F: the same rows, from the bytes and from the file itself.
     const fromBytes = new MemoryTieredWorldStore();
     const fromFile = new MemoryTieredWorldStore();
-    const a = await new TieredWorldRepository(fromBytes).importPortableStreamed(v11, input);
-    const b = await new TieredWorldRepository(fromFile).importPortableStreamed(new Blob([v11 as BlobPart]), input);
+    const a = await importPortableStreamed(new TieredWorldRepository(fromBytes), v11, input);
+    const b = await importPortableStreamed(new TieredWorldRepository(fromFile), new Blob([v11 as BlobPart]), input);
     expect(canonicalJson(a.state)).toBe(canonicalJson((await repo.load(SAVE_ID))!.state));
     expect(b.summary).toEqual(a.summary);
     expect(await same(fromBytes)).toBe(expected);
     expect(await same(fromFile)).toBe(expected);
     expect(canonicalJson((await new TieredWorldRepository(fromFile).load(SAVE_ID))!.state)).toBe(canonicalJson(b.state));
     // A save already at the id is refused and left exactly as it was.
-    await expect(new TieredWorldRepository(fromBytes).importPortableStreamed(new Blob([v11 as BlobPart]), { ...input, now: 5_000 })).rejects.toThrow(/SAVE_ALREADY_EXISTS/);
+    await expect(importPortableStreamed(new TieredWorldRepository(fromBytes), new Blob([v11 as BlobPart]), { ...input, now: 5_000 })).rejects.toThrow(/SAVE_ALREADY_EXISTS/);
     expect(await same(fromBytes)).toBe(expected);
     // A commit refused after every row was stored (another writer holds the lease): the rows are taken out again.
     const target = new MemoryTieredWorldStore();
@@ -490,7 +491,7 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     target.readWrite = (stores, run) => { writes += 1; return readWrite(stores, run); };
     const targetRepo = new TieredWorldRepository(target);
     expect(await targetRepo.acquireLease("x", "owner-b", 4_000)).toBe(true);
-    await expect(targetRepo.importPortableStreamed(new Blob([v11 as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_LEASE/);
+    await expect(importPortableStreamed(targetRepo, new Blob([v11 as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_LEASE/);
     expect(writes).toBeGreaterThan(2);
     expect(canonicalJson(target.sizeReport("x"))).toBe("{}");
     // Archives out of order are refused as before, leaving nothing.
@@ -505,7 +506,7 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     files.set("match-events.ndjson.gz", new Uint8Array(gzipSync(events)));
     const swapped = makeZip([...files].map(([name, data]) => ({ name, data })));
     const refused = new MemoryTieredWorldStore();
-    await expect(new TieredWorldRepository(refused).importPortableStreamed(new Blob([swapped as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_ARCHIVE_ORDER/);
+    await expect(importPortableStreamed(new TieredWorldRepository(refused), new Blob([swapped as BlobPart]), { ...input, saveId: "x" })).rejects.toThrow(/IMPORT_ARCHIVE_ORDER/);
     expect(canonicalJson(refused.sizeReport("x"))).toBe("{}");
   }, 300_000);
 

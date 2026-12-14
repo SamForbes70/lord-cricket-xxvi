@@ -363,14 +363,17 @@ export function createTieredRuntime(input: {
     async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
       const saveId = await activeSaveId();
       if (saveId === null) throw new Error("No three-tier career is open.");
-      const bytes = await repo.exportPortableCurrentStreamed(saveId, input.isoNow(), { onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); } });
+      // Stage 7A.0 (owner decision 62): the export and import code is its own chunk, loaded the first time it is needed.
+      const { exportPortableCurrentStreamed } = await import("@lcxxvi/persistence/tiered-portable");
+      const bytes = await exportPortableCurrentStreamed(repo, saveId, input.isoNow(), { onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); } });
       return { fileName: `${saveId}.lcxxvi-world`, bytes };
     },
 
     async importCareer(bytes: Uint8Array | Blob, onProgress: (done: number, total: number) => void): Promise<TieredView> {
       const id = input.newId();
       const saveId = `tiered-${id}`;
-      const { summary, state } = await repo.importPortableStreamed(bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
+      const { importPortableStreamed } = await import("@lcxxvi/persistence/tiered-portable");
+      const { summary, state } = await importPortableStreamed(repo, bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
         onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
       });
       // Stage 5F: the view is of the state the import checked and stored; loading it straight back would only add a

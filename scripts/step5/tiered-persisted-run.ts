@@ -19,6 +19,7 @@ import { canonicalJson } from "@lcxxvi/contracts";
 import type { PersistentWorldStateV8Lifecycle3 } from "@lcxxvi/contracts/tiered";
 import { parseZip } from "@lcxxvi/persistence";
 import { TieredWorldRepository, tieredSaveOpening } from "@lcxxvi/persistence/tiered";
+import { exportPortableV9, importPortableV9, readPortableV9 } from "@lcxxvi/persistence/tiered-portable";
 import { DiskTieredWorldStore } from "./disk-tiered-store.js";
 import { advanceTieredWorldSeasonAsync, createNewTieredWorldState, tieredCareerRunSteps, verifyTieredWorldBytes, type TieredCareerSeason } from "@lcxxvi/simulation/tiered";
 
@@ -115,10 +116,10 @@ for (let season = 1; season <= seasons; season += 1) {
   previousTotal = total;
   if (EXPORT_AT.includes(season) || season === seasons) {
     t = performance.now();
-    const bytes = await repo.exportPortableV9(SAVE_ID, "2030-01-01T00:00:00.000Z");
+    const bytes = await exportPortableV9(repo, SAVE_ID, "2030-01-01T00:00:00.000Z");
     const exportMs = ms(t);
     t = performance.now();
-    await TieredWorldRepository.readPortableV9(bytes);
+    await readPortableV9(bytes);
     row.export = { bytes: bytes.byteLength, ms: exportMs, readMs: ms(t) };
     if (season === seasons) exportsBySeason.set(season, bytes);
   }
@@ -136,9 +137,9 @@ const roundTrip = { importMs: 0, reExportBytesEqualExceptKind: false, secondRoun
   const dirB = mkdtempSync(join(tmpdir(), "lcxxvi-tiered-import-b-"));
   const a = new TieredWorldRepository(new DiskTieredWorldStore(dirA));
   t = performance.now();
-  await a.importPortableV9(finalExport, { saveId: SAVE_ID, title: "Persisted run", ownerId: OWNER, now, updatedAt: rows.length ? `${state!.currentSeason.careerState.startDate}T00:00:00.000Z` : "2027-03-01T00:00:00.000Z" });
+  await importPortableV9(a, finalExport, { saveId: SAVE_ID, title: "Persisted run", ownerId: OWNER, now, updatedAt: rows.length ? `${state!.currentSeason.careerState.startDate}T00:00:00.000Z` : "2027-03-01T00:00:00.000Z" });
   roundTrip.importMs = ms(t);
-  const b = await a.exportPortableV9(SAVE_ID, "2030-01-01T00:00:00.000Z");
+  const b = await exportPortableV9(a, SAVE_ID, "2030-01-01T00:00:00.000Z");
   const entries = (bytes: Uint8Array) => [...parseZip(bytes, 2 ** 30, 2 ** 30).entries()];
   const manifest = (bytes: Uint8Array) => JSON.parse(Buffer.from(parseZip(bytes, 2 ** 30, 2 ** 30).get("manifest.json")!).toString("utf8")) as { summary: Record<string, unknown> };
   const strip = (m: { summary: Record<string, unknown> }) => canonicalJson({ ...m, summary: { ...m.summary, kind: null } });
@@ -146,8 +147,8 @@ const roundTrip = { importMs: 0, reExportBytesEqualExceptKind: false, secondRoun
     && canonicalJson(entries(b).filter(([n]) => n !== "manifest.json").map(([n, d]) => [n, Buffer.from(d).toString("base64")]))
       === canonicalJson(entries(finalExport).filter(([n]) => n !== "manifest.json").map(([n, d]) => [n, Buffer.from(d).toString("base64")]));
   const c = new TieredWorldRepository(new DiskTieredWorldStore(dirB));
-  await c.importPortableV9(b, { saveId: SAVE_ID, title: "Persisted run", ownerId: OWNER, now, updatedAt: String(manifest(b).summary.updatedAt) });
-  const d = await c.exportPortableV9(SAVE_ID, "2030-01-01T00:00:00.000Z");
+  await importPortableV9(c, b, { saveId: SAVE_ID, title: "Persisted run", ownerId: OWNER, now, updatedAt: String(manifest(b).summary.updatedAt) });
+  const d = await exportPortableV9(c, SAVE_ID, "2030-01-01T00:00:00.000Z");
   roundTrip.secondRoundTripByteIdentical = Buffer.compare(Buffer.from(b), Buffer.from(d)) === 0;
   rmSync(dirA, { recursive: true, force: true });
   rmSync(dirB, { recursive: true, force: true });

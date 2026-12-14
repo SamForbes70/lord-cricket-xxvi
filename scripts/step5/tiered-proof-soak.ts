@@ -46,6 +46,7 @@ import { isBowlingCapable } from "@lcxxvi/data";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1 } from "@lcxxvi/data/tiered";
 import { parseZip } from "@lcxxvi/persistence";
 import { TieredWorldRepository, type TieredCareerSaveState } from "@lcxxvi/persistence/tiered";
+import { exportPortableCurrentStreamed, importPortableStreamed } from "@lcxxvi/persistence/tiered-portable";
 import { createRosterT20Session, createStateHasher, executeRosterT20Command, fixtureAutopilotStepV2, selectSeasonXIV2, verifyEconomyLedgerChain } from "@lcxxvi/simulation";
 import {
   closeTieredWorldSeason, createNewTieredWorldState, isTieredMatchDayState, isTieredSeasonFinished, ledgerNationality, openingOfTieredSave,
@@ -399,16 +400,16 @@ async function storedCheckpointBytes(target: TieredWorldRepository): Promise<num
 
 /** Export V10 (V11 for world state V10, stage 5E; streamed), import into a fresh store (streamed), load it there, and export it again. */
 async function exportImportReload(repo: TieredWorldRepository, expected: TieredCareerSaveState, label: string, exportedAt: string, keep = false) {
-  const exported = await measured(() => repo.exportPortableCurrentStreamed(SAVE_ID, exportedAt));
+  const exported = await measured(() => exportPortableCurrentStreamed(repo, SAVE_ID, exportedAt));
   const { manifest } = zipParts(exported.value);
   const summary = manifest.summary as { title: string; updatedAt: string };
   const fresh = freshRepo(label);
-  const imported = await measured(() => fresh.repo.importPortableStreamed(exported.value, { saveId: SAVE_ID, title: summary.title, ownerId: OWNER, now, updatedAt: summary.updatedAt }));
+  const imported = await measured(() => importPortableStreamed(fresh.repo, exported.value, { saveId: SAVE_ID, title: summary.title, ownerId: OWNER, now, updatedAt: summary.updatedAt }));
   const reload = await measured(() => fresh.repo.load(SAVE_ID));
   const reloadedState = reload.value?.state;
   const sameState = imported.value.summary.stateSha256 === expected.stateSha256 && reloadedState?.stateSha256 === expected.stateSha256 && reload.value?.recovered === false;
   check(sameState, `${label}: the imported and reloaded state is not the saved state`);
-  const again = await fresh.repo.exportPortableCurrentStreamed(SAVE_ID, exportedAt);
+  const again = await exportPortableCurrentStreamed(fresh.repo, SAVE_ID, exportedAt);
   const reExportSame = sameExceptKind(exported.value, again);
   check(reExportSame, `${label}: the import does not export the same file apart from its kind`);
   if (keep) writeFileSync(join(workDir!, `${label.replace(/[^a-z0-9]+/gi, "-")}.lcxxvi`), exported.value);

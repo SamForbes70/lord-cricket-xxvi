@@ -8,7 +8,9 @@ import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-vie
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
  * import run here, off the page's main thread (the owner's item 30). The worker's name is the tab's writer owner, as
- * for the match worker, so a second tab cannot write the same career.
+ * for the match worker, so a second tab cannot write the same career. Stage 7A.0 (owner decision 62): the export and
+ * import code is a separate chunk (`@lcxxvi/persistence/tiered-portable`) that tiered-runtime.ts loads with `import()`,
+ * so this worker fetches it only when the player first exports or imports.
  */
 export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }

@@ -11,6 +11,10 @@
     "./tiered": {
       "types": "./dist/tiered.d.ts",
       "default": "./dist/tiered.js"
+    },
+    "./tiered-portable": {
+      "types": "./dist/tiered-portable.d.ts",
+      "default": "./dist/tiered-portable.js"
     }
   },
   "dependencies": {
