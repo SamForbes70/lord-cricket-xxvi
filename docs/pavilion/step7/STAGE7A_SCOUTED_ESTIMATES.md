@@ -1,8 +1,8 @@
 # Plan step 7, stage 7A: scouted estimates
 
-Branch `step7/scouted-estimates`, from `main` at `1e33820`, with `main` at `678189e` merged in (the owner's items 62 to 65, pull request #288). Inputs: owner items 45, 51, 54 and 58 to 65 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md). Summary JSON: [stage7a-scouted-estimates-summary.json](stage7a-scouted-estimates-summary.json).
+Branch `step7/scouted-estimates`, from `main` at `1e33820`, with `main` at `678189e` merged in (the owner's items 62 to 65, pull request #288) and then `main` at `0fcd3b4` (the on-demand save chunk, pull request #289, items 62 and 66). Inputs: owner items 45, 51, 54 and 58 to 70 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md). Summary JSON: [stage7a-scouted-estimates-summary.json](stage7a-scouted-estimates-summary.json).
 
-**Headline.** A three-tier career started from now on (world state V11) gives every club a scouting level each season and a stored range for each of the four summary ratings (batting, bowling, fielding, keeping) of every player outside its own squad. Each range always holds the true value. When it narrows, the new range is drawn at random (seeded, deterministic) inside the old one, so the ranges a user has seen before tell nothing the current one does not (item 64). Computer-run clubs buy their level by the 10% rule and sign free agents on the middle of their own ranges, never on true values (items 54, 58 and 63). The match screen, its delivery inspector and the replay viewer stop showing the true ratings of other clubs' players (item 65): the page gets the club's range text instead. The engine still plays on true ratings. A V10 career can be upgraded at a season opening when the user asks; nothing older changes. **The pull request is not opened yet**: the three-tier worker is over its bundle budget until `step7/save-chunk` (item 62) merges (section 7).
+**Headline.** A three-tier career started from now on (world state V11) gives every club a scouting level each season and a stored range for each of the four summary ratings (batting, bowling, fielding, keeping) of every player outside its own squad. Each range always holds the true value. When it narrows, the new range is drawn at random (seeded, deterministic) inside the old one, so the ranges a user has seen before tell nothing the current one does not (item 64). Computer-run clubs buy their level by the 10% rule and sign free agents on the middle of their own ranges, never on true values (items 54, 58 and 63). The match screen, its delivery inspector and the replay viewer stop showing the true ratings of other clubs' players (item 65): the page gets the club's range text instead. The engine still plays on true ratings. A V10 career can be upgraded at a season opening when the user asks; nothing older changes. With the save chunk (item 62) merged and the replay's "Why?" explainer loaded on demand (item 67), the three-tier worker is within its budget (528,750 raw and 157,725 gzip bytes against 540,000 and 160,000); the new explainer chunk has no budget yet, which goes to the owner (section 6).
 
 ## 1. The rules (owner item 63, accepted as proposed)
 
@@ -26,7 +26,7 @@ Ranges change only at a season rollover (and at career start or migration). For 
 
 1. The previous range holds the true value and is no wider than the target: it is kept.
 2. The previous range holds the true value and is wider: the new range, exactly the target width, is placed inside the previous range at a low drawn evenly among the lows that keep the true value inside. So every narrower range is inside the one before and the intersection of all past ranges is the current one.
-3. Otherwise (no previous range, or a season's development moved the true value outside it): a fresh range of the target width inside 0 to 100, drawn the same way.
+3. Otherwise (no previous range, or a season's development moved the true value outside it): a fresh range of the target width inside 0 to 100, drawn the same way. The owner confirmed this reading under item 69: item 64 applies while the old range still holds the true value; when development moves the true value outside it, the club gets a fresh range around the new value.
 
 The draw is the first 32 bits (four slices, one per rating) of SHA-256 over `["LC_TIERED_SCOUTED_RANGE_DRAW_V1", baseSeed, seasonNumber, teamId, playerId]`. No range is re-derived from positions: the stored ranges are the club's knowledge. The game checks every stored range at each opening: inside 0 to 100, holding the true value, and no wider than the club's level and matches seen allow (`validateTieredScoutingState`); the persistence layer checks the shape and player coverage on load and import.
 
@@ -40,7 +40,7 @@ Size: 478,922 to 522,858 bytes canonical in the soak (528 players a club, 24 clu
 | Match screen, batter choices and style chips | Power, rotation and defence and the playing style of every player | The other eleven's ratings and styles are removed from the worker's replies; the user only chooses from its own side |
 | Match screen, delivery inspector ("Why?") | Every player's ratings, the movement after pitch and fatigue, the keeper's keeping | For the other club's batter, bowler or keeper: a "Ratings" row with "Scouted: " and the club's ranges; the movement figure is hidden when the bowler is the other club's (with pitch and fatigue shown it would give the movement back); chances and draws stay |
 | Finished match reply | The completed session (every player's skills) | Removed from the reply; the career rebuilds the result from the durable match |
-| Replay viewer "Why?" | Inspection worked out in the page from the replayed session | Worked out in the career worker; the ratings of every player outside the user's squad are removed before it reaches the page |
+| Replay viewer "Why?" | Inspection worked out in the page from the replayed session | Worked out in the career worker, by an explainer chunk the worker loads on demand the first time "Why?" is opened (item 67); the ratings of every player outside the user's squad are removed in the worker before it reaches the page |
 
 How: every reply of the match worker leaves through `scoutMatchReply` (`apps/web/src/match/scouted-match-view.ts`) for a three-tier launch (`CAREER_LAUNCH_V6_TIERED` with a managed club); `hideInspectionRatings` (`apps/web/src/match/scouted-inspection.ts`) strips an inspection; the replay's session stays in the worker (`WHY` request). The page keeps the range text of the other eleven in `sessionStorage` (`lcxxvi-tiered-scouted-ratings`, range text only) for the inspector. "The rival captain display" was read as the match screen's opposition side (style chips, choices and inspector); the captain's notes and the pre-match briefing carry no ratings and are unchanged. [Inference] The other club's computer captain still reads true ratings inside the match worker; item 65 keeps the engine on true ratings, and the captain is part of the engine's match play.
 
@@ -97,9 +97,25 @@ Cash keeps growing in both careers; the V11 total trails the twin by about the f
 | V12 (run 2) | 685 MiB | 647 MiB | 68.9 s | PASS |
 | V11, the stage 5F file, same build | 583 MiB | 579 MiB | 70.8 s | PASS |
 
-The V12 import peaks about 100 MiB higher than the V11 one, early (about 17 s in) rather than at the end. In Node, the same two imports into the memory store peak at 539 and 530 MiB of heap, so [Inference] the difference is in the browser (the worker's or the IndexedDB process's memory), not in the import code's own objects. It is within budget with 80 MiB to spare; an owner question below.
+The V12 import peaks about 100 MiB higher than the V11 one, early (about 17 s in) rather than at the end. In Node, the same two imports into the memory store peak at 539 and 530 MiB of heap, so [Inference] the difference is in the browser (the worker's or the IndexedDB process's memory), not in the import code's own objects. It is within budget with 80 MiB to spare. **Deferred under item 68:** the owner accepted this peak for now; it is to be looked at in a later stage, before more data is added to saves.
 
-**Bundle sizes** (`node scripts/bundle-budgets.mjs`, build of this branch): `tiered-career.worker.js` 574,407 raw and 172,074 gzip bytes against 540,000 and 160,000 (FAIL, expected until item 62's on-demand save code merges). The work-in-progress commit measured 549,096 and 163,550; this stage added about 25 KB raw and 8.5 KB gzip, [Inference] almost all of it the delivery inspector, which the career worker now runs for the replay's "Why?" (item 65). `TieredCareerApp.js` 34,144 raw bytes (budget 35,000).
+Re-run on the final code (tree of the merge commit `93f2587`, run on the identical local tree `29f7ef2`; the import now goes through the on-demand save chunk): V12 peak PSS 695 MiB, after 588 MiB, import 62.5 s, PASS against 768 MiB. The peak is 7 to 10 MiB above the two earlier V12 runs and now comes near the end (about 61 s) rather than at 17 s. [Inference] Run-to-run variation of this size was seen before (685 and 688 MiB); 73 MiB remain.
+
+**Bundle sizes** (`npm run build` then `node scripts/bundle-budgets.mjs --measure`; bytes):
+
+| File | Branch before item 67 (`d1ac8b3`) | Item 67, before the merge (`a6fc647`) | Final, `main` at `0fcd3b4` merged (`93f2587`) | Budget |
+| --- | --- | --- | --- | --- |
+| `tiered-career.worker.js` raw | 574,407 | 552,089 | 528,750 | 540,000 (PASS) |
+| `tiered-career.worker.js` gzip | 172,074 | 164,797 | 157,725 | 160,000 (PASS) |
+| `tiered-explainer.js` raw (new, item 67) | none | 16,395 | 16,395 | none yet |
+| `tiered-explainer.js` gzip | none | 6,055 | 6,054 | none yet |
+| `tiered-portable.js` raw / gzip (item 62, from `main`) | none | none | 16,203 / 6,713 | 18,000 / 7,300 (PASS) |
+| `offline-manifest.json` raw | 1,677 | 1,721 | 1,764 | 1,900 (PASS) |
+| `total:script files` | 9 | 10 | 11 | 11 (PASS) |
+
+How item 67 was done: the delivery inspector moved off the `@lcxxvi/simulation` package entry onto its own entry, `@lcxxvi/simulation/inspector` (the package entry keeps its types), because a module reachable from the package entry stays in the worker's chunk however it is imported. `apps/web/src/tiered/tiered-explainer.ts` is loaded with `import()` from the career runtime (the app layer; `scripts/check-boundaries.mjs` still refuses dynamic imports in packages) and runs inside the career worker, so the ratings are still removed before an answer leaves it. A three-tier career is T20 only, so the explainer uses a new `inspectT20Delivery`, which gives `inspectDelivery`'s answer for a T20 session (unit test) while the one-day engine's replay is passed to the shared code rather than referenced from it; that kept about 7 KB raw and 2.5 KB gzip of one-day replay code out of the worker. Workers build as ES modules (the same Vite setting as pull request #289).
+
+**Proposed budget for the owner** (about 10 per cent above the measurement, as `budgetFor` in `scripts/bundle-budgets.mjs` rounds): `assets/tiered-explainer.js` 19,000 raw and 6,700 gzip. Not written into `docs/BUNDLE_BUDGETS.json`; until it is, `npm run budgets:check` fails only on this chunk's two missing budgets. No other budget or total needs a change. `TieredCareerApp.js` 34,144 raw bytes (budget 35,000).
 
 ## 7. Checks
 
@@ -122,6 +138,22 @@ Revisions: `1ae8451` is the code commit; the final head adds this report, the so
 | Soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step7/stage7a-scouting-soak.ts --seasons 6` | `1ae8451` code | PASS (exit 0) |
 | Bundle budgets | `npm run budgets:check` (no `--update`) | `1ae8451` | FAIL, expected: `tiered-career.worker.js` (above) until `step7/save-chunk` merges |
 
+**Final checks (item 67 and the merge of `main` at `0fcd3b4`).** The final code revision is the merge commit `93f2587` (tree `8b9c8d97`). The long runs were made on a local, unpushed trial merge of the same two parents, `29f7ef2`, whose tree is identical (`git rev-parse 29f7ef2^{tree} 93f2587^{tree}` both `8b9c8d9755d42bb77375b05944be9671dfcf9f3f`), while waiting for pull request #289; the short checks were re-run on `93f2587` itself. Environment: Linux container, 4 CPUs, 17 GB, Node 22, Chromium 141.
+
+| Check | Command | Revision | Result |
+| --- | --- | --- | --- |
+| Type check | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `93f2587` | PASS (exit 0) |
+| Type check with tools and tests | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | `93f2587` | PASS (exit 0) |
+| Lint and package boundaries | `npm run lint` | `93f2587` | PASS (exit 0; no dynamic import in a package) |
+| Schemas | `npm run schemas:check` | `93f2587` | PASS (588 verified) |
+| Build | `npm run build` | `93f2587` | PASS (exit 0) |
+| Bundle budgets | `npm run budgets:check` (no `--update`) | `93f2587` | FAIL only on `assets/tiered-explainer.js raw` and `gzip` having no budget (proposed above); the worker and every other budget and total PASS |
+| Stage 7A and inspector unit tests | `npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts tests/unit/delivery-inspector.test.ts --maxWorkers=2` | `93f2587` | PASS (3 files, 48 tests) |
+| Full unit suite | `npx vitest run --maxWorkers=2` | `29f7ef2` (same tree) | PASS (227 files, 2,130 tests, exit 0, 2,027 s) |
+| Tiered UI specs, Chromium, including "Why?" on the match screen and twice in the replay | `npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts` | `29f7ef2` (same tree) | PASS (6 tests, 4.6 min) |
+| Browser import, season 21 V12 export | `node --import tsx scripts/step5/tiered-proof-browser-import.ts --export <s21-v12> --season 21 --output <json>` | `29f7ef2` (same tree) | PASS (peak PSS 695 MiB of 768) |
+| Soak | not re-run; item 67 and the merge change no rules or formats | | NOT RUN |
+
 ### 7.1 CI and the pass07a unit time limit
 
 The full workflow on `1da5a31` (`gh workflow run verify.yml --ref step7/scouted-estimates`, run 49119473400) failed `pass07a`: its unit gate (`npm test -- --maxWorkers=2`, timeout 2,400 s in `scripts/verify.mjs`) was stopped at 2,400 s (`spawnSync npm ETIMEDOUT`); the other 15 gates passed. `main` at `678189e` took 2,375 s for the same gate (run 49112701065; earlier `main` runs took 1,511 to 1,833 s), so it had 25 s to spare, and the first version of the stage 7A test played a season of its own (193 s). The timeout was not raised. The season checks now reuse the season `tests/unit/tiered-user-match.test.ts` already plays (about 15 s of added work, about 8 s at two workers [Inference]), and `tests/unit/tiered-scouting.test.ts` keeps only the pure rules (6 s). [Inference] On a runner as slow as the one `main` last ran on, the gate is still within a few seconds of its limit, with or without this stage; see owner question 4.
@@ -134,7 +166,6 @@ What the tests cover: determinism and even placement of ranges; every range hold
 
 ## 8. Owner questions
 
-1. **Worker budget after item 62.** If moving export and import out of the worker frees less than about 34 KB raw and 12 KB gzip, the worker stays over budget because of the delivery inspector added for the replay's "Why?". Should the inspector also be loaded on demand, or answered by the match worker?
-2. **Import memory.** The V12 import peaks about 100 MiB above V11 in the browser (685 to 688 MiB against 768). Look into it now, or accept it while it is within budget?
-3. **Development.** When a season's development moves a player's true value outside a club's old range, the club gets a fresh range (inside 0 to 100, holding the new value), not one inside the old range. Item 64 cannot hold there (the old range no longer holds the truth). Is that the intended reading?
-4. **The pass07a unit gate is at its limit.** `main` itself took 2,375 of 2,400 s on its last run. Any added unit test can stop the gate on a slow runner. Raise the limit, split the gate, or trim the suite (a decision for the owner; the limit was not changed here)?
+The four questions of the first round were answered on 13 December (items 67 to 70 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1, the explainer loads on demand (item 67, done here); 2, the V12 import peak is accepted for now and deferred (item 68); 3, a fresh range when development moves the true value outside the old one is confirmed (item 69); 4, the long unit gates are to be split (item 70, another branch; no workflow or gate script is changed here).
+
+1. **Budget for the new explainer chunk (item 67).** `assets/tiered-explainer.js` measures 16,395 raw and 6,054 gzip bytes. Proposed: 19,000 raw and 6,700 gzip, about 10 per cent above the measurement. Approve?

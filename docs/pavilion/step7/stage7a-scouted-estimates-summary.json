@@ -11,7 +11,10 @@
   62,
   63,
   64,
-  65
+  65,
+  67,
+  68,
+  69
  ],
  "branch": "step7/scouted-estimates",
  "codeRevision": "1ae8451",
@@ -302,6 +305,16 @@
     "peakRssMiB": 883,
     "importMs": 70812,
     "verdict": "PASS"
+   },
+   {
+    "name": "v12-final",
+    "format": "V12",
+    "revision": "29f7ef2 (tree of 93f2587)",
+    "peakPssMiB": 695,
+    "afterPssMiB": 588,
+    "peakRssMiB": 918,
+    "importMs": 62513,
+    "verdict": "PASS"
    }
   ],
   "nodeHeapPeakMiB": {
@@ -311,13 +324,54 @@
  },
  "bundle": {
   "tieredCareerWorker": {
-   "raw": 574407,
-   "gzip": 172074,
    "budgetRaw": 540000,
    "budgetGzip": 160000,
-   "verdict": "FAIL (expected until step7/save-chunk merges)",
-   "wipCommitRaw": 549096,
-   "wipCommitGzip": 163550
+   "d1ac8b3": {
+    "raw": 574407,
+    "gzip": 172074
+   },
+   "a6fc647": {
+    "raw": 552089,
+    "gzip": 164797
+   },
+   "93f2587": {
+    "raw": 528750,
+    "gzip": 157725
+   },
+   "verdict": "PASS"
+  },
+  "tieredExplainer": {
+   "a6fc647": {
+    "raw": 16395,
+    "gzip": 6055
+   },
+   "93f2587": {
+    "raw": 16395,
+    "gzip": 6054
+   },
+   "budget": null,
+   "proposedBudget": {
+    "raw": 19000,
+    "gzip": 6700
+   },
+   "verdict": "FAIL: no budget yet (owner question)"
+  },
+  "tieredPortable": {
+   "93f2587": {
+    "raw": 16203,
+    "gzip": 6713
+   },
+   "budgetRaw": 18000,
+   "budgetGzip": 7300,
+   "verdict": "PASS"
+  },
+  "offlineManifestRaw": {
+   "93f2587": 1764,
+   "budget": 1900
+  },
+  "scriptFiles": {
+   "93f2587": 11,
+   "budget": 11
   },
   "tieredCareerApp": {
    "raw": 34144,
@@ -381,6 +435,75 @@
    "files": 227,
    "tests": 2129,
    "seconds": 2170
+  },
+  "final": {
+   "revision": "93f2587 (short checks); 29f7ef2, same tree, for long runs",
+   "tsc": {
+    "command": "NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b",
+    "result": "PASS"
+   },
+   "typecheck": {
+    "command": "NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck",
+    "result": "PASS"
+   },
+   "lint": {
+    "command": "npm run lint",
+    "result": "PASS"
+   },
+   "schemas": {
+    "command": "npm run schemas:check",
+    "result": "PASS",
+    "verified": 588
+   },
+   "build": {
+    "command": "npm run build",
+    "result": "PASS"
+   },
+   "budgets": {
+    "command": "npm run budgets:check",
+    "result": "FAIL: only assets/tiered-explainer.js raw and gzip have no budget"
+   },
+   "stage7aUnit": {
+    "command": "npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-user-match.test.ts tests/unit/delivery-inspector.test.ts --maxWorkers=2",
+    "result": "PASS",
+    "files": 3,
+    "tests": 48
+   },
+   "fullUnitSuite": {
+    "command": "npx vitest run --maxWorkers=2",
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "files": 227,
+    "tests": 2130,
+    "seconds": 2027
+   },
+   "tieredUiChromium": {
+    "command": "npx playwright test -c playwright.ui.config.ts --project=chromium tests/ui/tiered-career-stage4a.spec.ts tests/ui/tiered-career-stage4b.spec.ts tests/ui/tiered-career-stage4c.spec.ts tests/ui/tiered-career-stage5a-replay.spec.ts tests/ui/tiered-career-stage7a-scouting.spec.ts",
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "tests": 6
+   },
+   "browserImportV12": {
+    "revision": "29f7ef2",
+    "result": "PASS",
+    "peakPssMiB": 695
+   },
+   "soak": "NOT RUN (no rule or format change since 1ae8451)"
   }
- }
+ },
+ "finalCodeRevision": {
+  "mergeCommit": "93f2587",
+  "tree": "8b9c8d9755d42bb77375b05944be9671dfcf9f3f",
+  "mainMerged": "0fcd3b4",
+  "localTrialSameTree": "29f7ef2 (not pushed)"
+ },
+ "item67": {
+  "chunk": "assets/tiered-explainer.js",
+  "module": "apps/web/src/tiered/tiered-explainer.ts",
+  "simulationEntry": "@lcxxvi/simulation/inspector",
+  "t20OnlyInspector": "inspectT20Delivery",
+  "runsIn": "three-tier career worker (ratings removed before the answer leaves it)"
+ },
+ "deferredItem68": "V12 import peak (685 to 695 MiB of 768) accepted for now; to be looked at in a later stage, before more data is added to saves",
+ "item69": "confirmed: fresh range when development moves the true value outside the old range"
 }
