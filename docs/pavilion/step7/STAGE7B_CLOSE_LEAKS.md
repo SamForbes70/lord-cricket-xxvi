@@ -58,9 +58,9 @@ Code revision `4a16277` (this document is added on top of it; no code changed af
 | Check | Command | Revision | Result |
 | --- | --- | --- | --- |
 | Type check | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `4a16277` | PASS (exit 0) |
-| Type check with tools and tests | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | working tree before `4a16277` (same code but the port fallback in `resolveTieredLaunch`) | PASS (exit 0) |
+| Type check with tools and tests | `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | `b6e0d5f` (code of `4a16277`) | PASS (exit 0) |
 | Lint and package boundaries | `npm run lint` | `4a16277` | PASS (exit 0) |
-| Schemas | `npm run schemas:check` | working tree before `4a16277` (no schema touched after) | PASS (607 verified, none added) |
+| Schemas | `npm run schemas:check` | `b6e0d5f` (code of `4a16277`) | PASS (607 verified, none added) |
 | Build | `npm run build` | `4a16277` | PASS (exit 0) |
 | Bundle budgets | `npm run budgets:check` (no `--update`) | `4a16277` | PASS (85 metrics) |
 | Stage 7B unit test and neighbours | `npx vitest run tests/unit/tiered-close-leaks.test.ts tests/unit/managed-binding.test.ts tests/unit/request-queue.test.ts tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts tests/unit/bundle-budgets.test.ts tests/unit/delivery-inspector.test.ts tests/unit/v01-career-event-archive-recovery.test.ts tests/unit/rollout-careers-slice2.test.ts tests/unit/match-ui.test.ts --maxWorkers=2` | `4a16277` | PASS (10 files, 175 tests) |
