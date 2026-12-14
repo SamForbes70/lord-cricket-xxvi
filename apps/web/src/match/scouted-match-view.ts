@@ -1,5 +1,6 @@
-import { CAREER_LAUNCH_V6_TIERED, type CareerFixtureLaunch, type Response } from "./protocol.js";
+import type { CareerFixtureLaunch, Response } from "./protocol.js";
 import { hideInspectionRatings } from "./scouted-inspection.js";
+import { isTieredLaunch } from "./tiered-launch.js";
 
 /**
  * Plan step 7, stage 7A (owner item 65 of 13 December 2026): the match screen of a three-tier career fixture stops
@@ -14,15 +15,22 @@ import { hideInspectionRatings } from "./scouted-inspection.js";
  *   three-tier career never reads it from the reply: it rebuilds the result from the durable match.
  *
  * Every other reply passes unchanged, and so does every reply of a match that is not a three-tier fixture.
+ *
+ * Stage 7B: the fixture may be the full launch (V6) or the page's copy (V7); and a launch the reply carries is replaced
+ * never leaves in its full form: `withLaunch` in the worker gives the page's copy, and a full three-tier launch that
+ * reached a reply anyway is removed from it here, whatever match is open.
  */
 export function tieredHiddenPlayerIds(fixture: CareerFixtureLaunch | null): ReadonlySet<string> | null {
-  if (!fixture || fixture.launchVersion !== CAREER_LAUNCH_V6_TIERED || !fixture.managedTeamId) return null;
+  if (!fixture || !isTieredLaunch(fixture) || !fixture.managedTeamId) return null;
   return new Set(fixture.selections.filter((s) => s.teamId !== fixture.managedTeamId).flatMap((s) => s.playerIds));
 }
 
 export function scoutMatchReply<R>(reply: R, fixture: CareerFixtureLaunch | null): R {
+  if (typeof reply !== "object" || reply === null) return reply;
+  const carried = (reply as unknown as Response).careerFixture;
+  if (carried?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED") reply = { ...reply, careerFixture: null };
   const hidden = tieredHiddenPlayerIds(fixture);
-  if (!hidden || typeof reply !== "object" || reply === null) return reply;
+  if (!hidden) return reply;
   const r = { ...(reply as unknown as Response) };
   if (r.view) {
     const view = { ...r.view };

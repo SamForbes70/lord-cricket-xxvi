@@ -9,7 +9,8 @@ import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
  * ratings; every message the match worker and the career worker send the page is checked for the other club's ratings
  * (batter choices, styles, inspections, the finished session); and the page (text, titles, aria labels and every other
  * attribute) never holds the other eleven's true ratings as the career writes them. The replay of the same match does
- * the same. The launch's roster pack still carries true skills: removing it is a later stage (item 65, deferred).
+ * the same. Stage 7B: the page's launch no longer carries the roster pack; the test reads the true ratings from the
+ * match's own save in IndexedDB (test side only; the page never reads that record).
  */
 
 /** Keeps, in the page, a copy of the parts of every worker message that could carry a rating. */
@@ -57,6 +58,19 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
     }
   }
   return leaks;
+}
+
+/** Test side only: the roster pack the match worker saved with the match (IndexedDB `worldPacks`, by its hash). */
+function savedRosterPack(page: Page, sha256: string): Promise<{ world: { players: Player[] } }> {
+  return page.evaluate((key) => new Promise((resolve, reject) => {
+    const open = indexedDB.open("lord-cricket-xxvi");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const get = open.result.transaction("worldPacks", "readonly").objectStore("worldPacks").get(key);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => { open.result.close(); resolve(JSON.parse((get.result as { payload: string }).payload)); };
+    };
+  }), sha256);
 }
 
 /** Every piece of text and every attribute value in the page, one string. */
@@ -132,14 +146,15 @@ test("the match screen and the replay show the other club's players as scouted r
   await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
 
-  // The other eleven, and how the career would write their true ratings (test side only: the launch still carries them).
+  // The other eleven, and how the career would write their true ratings (test side only: read from the match's save).
   const launch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("lcxxvi-career-match-launch")!)) as {
-    managedTeamId: string; selections: { teamId: string; playerIds: string[] }[]; rosterPack: { world: { players: Player[] } };
+    managedTeamId: string; selections: { teamId: string; playerIds: string[] }[]; rosterPackSha256: string;
   };
   expect(launch.managedTeamId).toBe("team-17");
   const hidden = new Set(launch.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
   expect(hidden.size).toBe(11);
-  const truths = launch.rosterPack.world.players.filter((p) => hidden.has(p.playerId)).map((p) => {
+  const rosterPack = await savedRosterPack(page, launch.rosterPackSha256);
+  const truths = rosterPack.world.players.filter((p) => hidden.has(p.playerId)).map((p) => {
     const t = trueScoutedRatings(p);
     return `Batting ${t.batting}, bowling ${t.bowling}, fielding ${t.fielding}, keeping ${t.keeping}`;
   });
