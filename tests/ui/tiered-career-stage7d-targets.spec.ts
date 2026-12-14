@@ -7,7 +7,7 @@ import { createTieredRuntime, type TieredView } from "../../apps/web/src/tiered/
  * Plan step 7, stage 7D (docs/pavilion/step7/STAGE7D_TARGETED_SCOUTING.md; owner items 93 to 96): picking scouting
  * targets at a season opening, with the keyboard. Every club starts a career with no cash, so a new world state V13
  * career's first season and its auction (the user drops out of every lot) are played in Node with the page's own
- * runtime (in memory), and season 2's opening is exported as V14. The page imports it, shows the Scouting screen's
+ * runtime (in memory) for team-23 (a tier 3 club that wins its title bonus on this seed), and season 2's opening is exported as V14. The page imports it, shows the Scouting screen's
  * targeted scouting panel (the slots, the 50k fee, the club's cash), picks players from two groups with the keyboard
  * only, up to the slots, buys them and shows them as targeted, by range only. A reload keeps them, and no more can be
  * bought once the slots are used.
@@ -24,7 +24,7 @@ async function seasonTwoExport(): Promise<{ bytes: Uint8Array; view: TieredView 
     store: new MemoryTieredWorldStore(), ownerId: "stage7d-targets-ui", now: () => (clock += 1), isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "stage7dtargetsui01",
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
   });
-  let view = await runtime.create("team-17");
+  let view = await runtime.create("team-23");
   // Season 1: a target slot, but no cash to pay for one.
   expect(view.scouting?.targeting?.canPick).toBe(false);
   while (!view.auction) view = await runtime.advance(() => undefined);
