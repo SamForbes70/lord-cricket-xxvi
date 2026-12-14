@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "configVersion": {
+      "type": "string",
+      "const": "LC_TIERED_AUCTION_CONFIG_V1"
+    },
+    "bidStepPercent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "bidStepMinimumK": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "bidRoundingK": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "openingBidK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "computerSquadTarget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+    },
+    "computerReservePercentOfTopUpLimit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "computerValueFloorRating": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "computerValueSpanRating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "configVersion",
+    "bidStepPercent",
+    "bidStepMinimumK",
+    "bidRoundingK",
+    "openingBidK",
+    "computerSquadTarget",
+    "computerReservePercentOfTopUpLimit",
+    "computerValueFloorRating",
+    "computerValueSpanRating"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredAuctionConfig:1",
+  "title": "TieredAuctionConfig"
+}

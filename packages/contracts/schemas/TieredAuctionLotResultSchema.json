@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "winnerTeamId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "feeK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "bids": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "user": {
+      "type": "string",
+      "maxLength": 10000,
+      "pattern": "^B*D?$"
+    }
+  },
+  "required": [
+    "playerId",
+    "winnerTeamId",
+    "feeK",
+    "bids",
+    "user"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredAuctionLotResult:1",
+  "title": "TieredAuctionLotResult"
+}

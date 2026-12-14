@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
@@ -21,6 +21,8 @@ const SCREENS: [Screen, string][] = [
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
 const managed = () => import("../career/managed-match.js");
+/** Step 6: the auction room, its own chunk. */
+const AuctionRoom = lazy(() => import("./TieredAuctionRoom.js"));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -131,6 +133,7 @@ export function TieredCareerApp() {
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
+  const [inRoom, setInRoom] = useState(false);
   // Open squads stay open when the page comes back from a player, so the link that was used can take the focus again.
   const [openSquads, setOpenSquads] = useState<ReadonlySet<string>>(new Set());
   // Stage 4C: the XI being picked for the club's next tier fixture, the policy's XI until the user changes it.
@@ -196,6 +199,7 @@ export function TieredCareerApp() {
   }
 
   function go(next: Screen) {
+    setInRoom(false);
     setProfile(null);
     setReplay(null);
     restoreFocus.current = null;
@@ -321,12 +325,14 @@ export function TieredCareerApp() {
           <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.completedSeasons}.</p>
           {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
           <div className="action-row">
-            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => void advance()}>
-              {finished ? "Close the season and start the next" : "Play to the next match day"}
+            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => (v.auction ? setInRoom(true) : void advance())}>
+              {v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : "Play to the next match day"}
             </button>
             <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
           </div>
           <p>{v.notes[0]}</p>
+          {v.canAddAuction && <p data-testid="tiered-auction-offer">Add the pre-season auction? From this season's end, unrenewed players and free agents are auctioned, fees paid from club cash. This cannot be undone.{" "}
+            <button type="button" disabled={busy} data-testid="tiered-add-auction" onClick={() => void run({ type: "ADD_AUCTION" }).then((r) => r && heading.current?.focus())}>Add the auction</button></p>}
         </section>
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
@@ -806,7 +812,7 @@ export function TieredCareerApp() {
             ))}
             <a href="#title">Title screen</a>
           </nav>
-          {profile ? player(profile) : replay ? replayPage(replay) : screens[screen](view)}
+          {inRoom ? <Suspense fallback={<p role="status">Opening the auction room...</p>}><AuctionRoom run={run} done={() => setInRoom(false)} /></Suspense> : profile ? player(profile) : replay ? replayPage(replay) : screens[screen](view)}
         </>
       )}
     </main>

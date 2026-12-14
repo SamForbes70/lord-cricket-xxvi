@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "progressVersion": {
+      "type": "string",
+      "const": "LC_TIERED_AUCTION_PROGRESS_V1"
+    },
+    "saveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "stateSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "decisions": {
+      "maxItems": 100000,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "B",
+          "D"
+        ]
+      }
+    }
+  },
+  "required": [
+    "progressVersion",
+    "saveId",
+    "stateSha256",
+    "revision",
+    "decisions"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredAuctionProgressV1:1",
+  "title": "TieredAuctionProgressV1"
+}

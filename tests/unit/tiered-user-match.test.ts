@@ -22,6 +22,10 @@
  *    career closes the same season with scouting: fees as cash ledger entries V2 at the levels the rules give,
  *    knowledge carried forward (nested ranges holding the true value), export V12 and import, and no true rating of
  *    another club's player leaving the match worker or the replay inspector. Again from the V9 season's match days.
+ * 8. Plan step 6 (docs/pavilion/step6/STAGE6_AUCTION_ROOM.md, owner decision 78): a V11 career upgraded to V12 at a
+ *    season opening keeps every field but the versions, the same save upgraded twice gives the same state, the
+ *    upgraded season 2 opening (finished seasons, no auction yet) is stored, loaded, exported as V13 and imported
+ *    byte-stable, and a career upgraded at season 1's opening holds its first auction when that season closes.
  *
  * Each match day awaits a real timer, so the worker's event loop turns (tests/unit/event-loop-turns.ts). About 210 s
  * on a Linux container, most of it the one season.
@@ -39,6 +43,8 @@ import {
   PersistentWorldStateV10MatchDayStoredSchema, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TieredOpeningCheckpointSchema,
   TieredSeasonHistorySchema, TieredStoredOpeningSchema, type PersistentWorldStateV10,
   CLUB_CASH_LEDGER_ENTRY_V2_VERSION, PERSISTENT_WORLD_PORTABLE_V12_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, TieredScoutingStateV1Schema, type PersistentWorldStateV11,
+  CLUB_CASH_STATE_V3_VERSION, PERSISTENT_WORLD_PORTABLE_V13_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, SQUAD_ECONOMY_STATE_V4_VERSION, type PersistentWorldStateV12,
+  type TieredAuctionDecision,
 } from "@lcxxvi/contracts/tiered";
 import { TIERED_SCOUTING_CONFIG_V1 } from "@lcxxvi/data/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, makeZip, parseZip } from "@lcxxvi/persistence";
@@ -55,7 +61,9 @@ import {
   type TieredUserMatchSetup, type TieredWorldSeasonAdvance,
   SCOUTED_RATINGS, computerScoutingLevel, knowledgeOf, livePlayersOf, rangesOfEntry, sealTieredMatchDayStateV11, trueScoutedRatings, userScoutingLevel,
   validateTieredScoutingState, type RatingRange,
+  migrateTieredWorldStateV11ToV12, previewTieredAuction, sealTieredMatchDayStateV12,
 } from "@lcxxvi/simulation/tiered";
+import { runTieredAuction } from "@lcxxvi/simulation/auction";
 import { hideInspectionRatings } from "../../apps/web/src/match/scouted-inspection.js";
 import { explainTieredDelivery } from "../../apps/web/src/tiered/tiered-explainer.js";
 import { scoutMatchReply, tieredHiddenPlayerIds } from "../../apps/web/src/match/scouted-match-view.js";
@@ -705,4 +713,103 @@ describe("world state V11: scouted estimates (stage 7A)", () => {
     // A match that is not a three-tier fixture passes unchanged.
     expect(scoutMatchReply({ type: "STATE", view } as never, null)).toEqual({ type: "STATE", view });
   });
+});
+
+/**
+ * Plan step 6 (owner decision 78): the one-way upgrade of a world state V11 career to V12 (the pre-season auction), at a
+ * season opening, when the user asks. Again from the V9 season's match days: the V11 season 2 opening (one finished
+ * season, no auction yet) for the store and the export, and season 1's opening upgraded and closed with its auction.
+ */
+describe("world state V11 to V12: the pre-season auction added at a season opening (step 6)", () => {
+  /** A state without its version ids, hashes and economy (the upgrade changes only those). */
+  const body = (state: PersistentWorldStateV11 | PersistentWorldStateV12) => {
+    const { worldStateVersion: _v, stateSha256: _h, economy: _e, ...rest } = state as PersistentWorldStateV12;
+    void _v; void _h; void _e;
+    const { lastAuction: _a, ...kept } = rest as typeof rest & { lastAuction?: unknown };
+    void _a;
+    return canonicalJson(kept);
+  };
+  const economyBody = (economy: PersistentWorldStateV11["economy"] | PersistentWorldStateV12["economy"]) => {
+    const { economyVersion: _v, economySha256: _h, cash, ...rest } = economy;
+    void _v; void _h;
+    const { cashStateVersion: _c, ...cashRest } = cash;
+    void _c;
+    return canonicalJson({ ...rest, cash: cashRest });
+  };
+  let v11: ReturnType<typeof createNewTieredWorldState>;
+  let v11Closed: TieredWorldSeasonAdvance;
+  let v11Last: ReturnType<typeof sealTieredMatchDayStateV11>;
+  beforeAll(() => {
+    v11 = createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION });
+    const last = autoDays.at(-1)!;
+    v11Last = sealTieredMatchDayStateV11({ opening: v11.state as PersistentWorldStateV11, progress: last.progress as never, revision: last.revision });
+    v11Closed = closeTieredWorldSeason({ state: v11Last, nationPack });
+  }, 300_000);
+
+  it("keeps every field but the versions, reads the V11 state without changing it, and gives the same V12 state twice", () => {
+    const opening = v11Closed.state as PersistentWorldStateV11;
+    const before = canonicalJson(opening);
+    const upgraded = migrateTieredWorldStateV11ToV12(opening);
+    expect(canonicalJson(opening)).toBe(before);
+    expect(canonicalJson(migrateTieredWorldStateV11ToV12(JSON.parse(before) as PersistentWorldStateV11))).toBe(canonicalJson(upgraded));
+    expect(upgraded.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V12_VERSION);
+    expect(upgraded.economy.economyVersion).toBe(SQUAD_ECONOMY_STATE_V4_VERSION);
+    expect(upgraded.economy.cash.cashStateVersion).toBe(CLUB_CASH_STATE_V3_VERSION);
+    expect(upgraded.lastAuction).toBeNull();
+    expect(upgraded.revision).toBe(opening.revision);
+    expect(body(upgraded)).toBe(body(opening));
+    // Scouting, balances and both ledgers as they were: the V1 and V2 cash entries keep their versions and hashes.
+    expect(economyBody(upgraded.economy)).toBe(economyBody(opening.economy));
+    expect(canonicalJson(upgraded.scouting)).toBe(canonicalJson(opening.scouting));
+    // Only at a season opening.
+    expect(() => migrateTieredWorldStateV11ToV12(v11Last as never)).toThrow();
+  });
+
+  it("stores and loads the upgraded season 2 opening (a finished season, no auction yet), exports V13 and imports it byte-stable", async () => {
+    const SAVE_ID = "tiered-v11-upgrade";
+    const repo = new TieredWorldRepository(new MemoryTieredWorldStore());
+    const commit = (state: TieredCareerSaveState, expectedRevision: number | null, extra: Partial<Parameters<TieredWorldRepository["commit"]>[0]> = {}) =>
+      repo.commit({ saveId: SAVE_ID, kind: "AUTO", title: "Step 6", expectedRevision, state, ownerId: OWNER, now: 4_000, updatedAt: "2028-03-01T00:00:00.000Z", ...extra });
+    expect(await repo.acquireLease(SAVE_ID, OWNER, 1_000)).toBe(true);
+    await commit(v11.state, null, { rosterPacks: [v11.seasonPack] });
+    await commit(v11Last, v11.state.revision, { archives: autoArchives, rosterPacks: autoPacks });
+    await commit(v11Closed.state, v11Last.revision, { completedRecords: [v11Closed.completedRecord], digestSets: [v11Closed.digestSet] });
+    const upgraded = migrateTieredWorldStateV11ToV12(v11Closed.state as PersistentWorldStateV11);
+    await commit(upgraded, v11Closed.state.revision);
+    const loaded = (await repo.load(SAVE_ID))!;
+    expect(canonicalJson(loaded.state)).toBe(canonicalJson(upgraded));
+    const v13 = await exportPortableCurrentStreamed(repo, SAVE_ID, EXPORTED_AT);
+    expect(strip(v13).manifest.archiveVersion).toBe(PERSISTENT_WORLD_PORTABLE_V13_ARCHIVE_VERSION);
+    expect(strip(v13).manifest.stateVersion).toBe(PERSISTENT_WORLD_STATE_V12_VERSION);
+    const fresh = new TieredWorldRepository(new MemoryTieredWorldStore());
+    const imported = await importPortableStreamed(fresh, v13, { saveId: SAVE_ID, title: "Step 6", ownerId: OWNER, now: 5_000, updatedAt: "2028-03-01T00:00:00.000Z" });
+    expect(imported.summary.stateSha256).toBe(upgraded.stateSha256);
+    expect(canonicalJson((await fresh.load(SAVE_ID))!.state)).toBe(canonicalJson(upgraded));
+    expect(strip(await exportPortableCurrentStreamed(fresh, SAVE_ID, EXPORTED_AT)).entries).toEqual(strip(v13).entries);
+  }, 300_000);
+
+  it("a career upgraded at season 1's opening holds its first auction when that season closes, as a new V12 career does", () => {
+    const upgraded = migrateTieredWorldStateV11ToV12(v11.state as PersistentWorldStateV11);
+    const fresh = createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V12_VERSION }).state as PersistentWorldStateV12;
+    // At season 1's opening nothing has been paid or scouted yet, so the upgrade is the new V12 career itself.
+    expect(canonicalJson(upgraded)).toBe(canonicalJson(fresh));
+    const last = autoDays.at(-1)!;
+    const day = sealTieredMatchDayStateV12({ opening: upgraded, progress: last.progress as never, revision: last.revision });
+    // Without the auction's decisions the season does not close.
+    expect(() => closeTieredWorldSeason({ state: day, nationPack })).toThrow();
+    // The user drops out of every lot the auction asks about.
+    const { setup } = previewTieredAuction({ state: day, nationPack, auction: { run: runTieredAuction, decisions: [] } });
+    const decisions: TieredAuctionDecision[] = [];
+    while (!runTieredAuction(setup, decisions).complete) decisions.push("D");
+    const closed = closeTieredWorldSeason({ state: day, nationPack, auction: { run: runTieredAuction, decisions } });
+    const next = closed.state as PersistentWorldStateV12;
+    expect(next.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V12_VERSION);
+    expect(next.currentSeasonNumber).toBe(2);
+    expect(next.lastAuction?.seasonNumber).toBe(2);
+    expect(next.lastAuction!.lots.map((l) => l.user).join("")).toBe(decisions.join(""));
+    expect(decisions.length).toBeGreaterThan(0);
+    const fees = next.economy.cash.ledger.filter((e) => e.type === "AUCTION_SIGNING_FEE").map((e) => `${e.teamId}:${e.debitK}`);
+    expect(fees).toEqual(next.lastAuction!.lots.filter((l) => l.winnerTeamId !== null && l.feeK > 0).map((l) => `${l.winnerTeamId}:${l.feeK}`));
+    expect(next.lastAuction!.lots.some((l) => l.winnerTeamId === CAREER.controlledTeamId)).toBe(false);
+  }, 300_000);
 });

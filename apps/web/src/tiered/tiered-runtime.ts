@@ -15,18 +15,26 @@
  * version. A world state V10 save exports as V11, any other as V10; an export V9, V10 or V11 imports.
  * From stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md) a new career is a world state V11 career, with
  * scouting: it exports as V12. A world state V10 career stays V10 unless the user upgrades it at a season opening.
+ * From plan step 6 (docs/pavilion/step6/STAGE6_AUCTION_ROOM.md) a new career is a world state V12 career: after each
+ * season the unrenewed players and the free agents are auctioned in the auction room before the next season opens. It
+ * exports as V13. A world state V11 career stays V11 (its rollover signs free agents as before).
  */
 import { canonicalJson } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, ScoutingLevelSchema, type PersistentWorldStateV10 } from "@lcxxvi/contracts/tiered";
-import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import {
+  PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
+  TieredAuctionProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type TieredAuctionDecision, type TieredAuctionProgressV1,
+} from "@lcxxvi/contracts/tiered";
+import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
 import {
-  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, playTieredWorldToNextMatchDayAsync,
-  prepareTieredUserMatch, tierTable, tieredSaveAllowsUserMatches, verifyTieredWorldBytes, withTieredUserScoutingSetting,
+  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, playTieredWorldToNextMatchDayAsync,
+  prepareTieredUserMatch, previewTieredAuction, tierTable, tieredSaveAllowsUserMatches, tieredSaveHasAuction, verifyTieredWorldBytes, withTieredUserScoutingSetting,
 } from "@lcxxvi/simulation/tiered";
+import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
+import type { AuctionRoomView } from "./tiered-auction.js";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
 import { replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
 import type { ShownInspection } from "../match/scouted-inspection.js";
@@ -37,6 +45,8 @@ import {
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
+/** Step 6: the settings row that keeps an auction under way (`LC_TIERED_AUCTION_PROGRESS_V1`), one per save. */
+export const tieredAuctionProgressKey = (saveId: string) => `tieredAuctionProgress:${saveId}`;
 /** Every three-tier career starts on this date, as the stage 3 runs do; each later season a year on. */
 export const TIERED_CAREER_START_DATE = "2027-03-01";
 
@@ -112,6 +122,10 @@ export type TieredView = {
   scouting: ScoutingView | null;
   /** Stage 7A: a career saved before scouting, at a season opening, which the user may upgrade to scouting. */
   canAddScouting: boolean;
+  /** Step 6: the season is finished and the pre-season auction comes next (a world state V12 career). */
+  auction: boolean;
+  /** Step 6 (owner decision 78): a career saved before the auction (world state V11), at a season opening, which the user may upgrade. */
+  canAddAuction: boolean;
 };
 
 export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
@@ -194,7 +208,22 @@ export function createTieredRuntime(input: {
       players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
       scouting: scoutingView(ctx), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
+      auction: finished && tieredSaveHasAuction(saved),
+      canAddAuction: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION,
     };
+  }
+
+  /** A one-way upgrade of a career at a season opening (stage 7A and step 6), committed as the next save. */
+  async function upgrade(from: string, migrate: (state: TieredCareerSaveState) => TieredCareerSaveState, refusal: string): Promise<TieredView> {
+    const { saveId, saved } = await openSave();
+    if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== from) throw new Error(refusal);
+    await lease(saveId);
+    const loaded = (await repo.load(saveId))!;
+    const state = migrate(saved);
+    const { summary } = await repo.commit({
+      saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
+    });
+    return viewOf(saveId, state, summary);
   }
 
   function userMatchOf(saved: TieredCareerSaveState): TieredView["userMatch"] {
@@ -285,6 +314,68 @@ export function createTieredRuntime(input: {
     return explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
   }
 
+  /**
+   * Step 6: the auction of a finished world state V12 season. Its set-up comes from running the rollover up to the
+   * auction (about a second and a half), once per finished save; each decision then replays the auction from the
+   * set-up and the decisions so far, which takes milliseconds. The decisions are kept in a settings row bound to the
+   * save's hash and revision, so a reload resumes the auction at the same lot; the clock is the page's alone and never
+   * reaches the engine (item 53).
+   */
+  let auctionCache: { saveId: string; stateSha256: string; setup: TieredAuctionSetup } | null = null;
+
+  async function readAuctionProgress(saveId: string, saved: TieredCareerSaveState): Promise<TieredAuctionDecision[]> {
+    const row = await input.store.readOnly(["settings"], (tx) => tx.get("settings", tieredAuctionProgressKey(saveId))) as { value?: unknown } | undefined;
+    const parsed = TieredAuctionProgressV1Schema.safeParse(row?.value);
+    return parsed.success && parsed.data.saveId === saveId && parsed.data.stateSha256 === saved.stateSha256 && parsed.data.revision === saved.revision
+      ? [...parsed.data.decisions] : [];
+  }
+
+  async function writeAuctionProgress(saveId: string, saved: TieredCareerSaveState, decisions: readonly TieredAuctionDecision[] | null): Promise<void> {
+    const key = tieredAuctionProgressKey(saveId);
+    await input.store.readWrite(["settings"], async (tx) => {
+      if (decisions === null) { tx.delete("settings", key); return; }
+      const value: TieredAuctionProgressV1 = TieredAuctionProgressV1Schema.parse({
+        progressVersion: TIERED_AUCTION_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions: [...decisions],
+      });
+      tx.put("settings", { key, value });
+    });
+  }
+
+  /** The auction room after an optional decision; when the last decision ends the auction, the rollover is saved. */
+  async function auctionStep(decision: TieredAuctionDecision | null): Promise<{ room: AuctionRoomView; view: TieredView | null }> {
+    const { saveId, saved } = await openSave();
+    if (!isTieredSeasonFinished(saved) || !isTieredMatchDaySave(saved) || !tieredSaveHasAuction(saved)) throw new Error("There is no auction to run now.");
+    await lease(saveId);
+    const engine = await import("./tiered-auction.js");
+    if (!auctionCache || auctionCache.saveId !== saveId || auctionCache.stateSha256 !== saved.stateSha256) {
+      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions: [] } });
+      auctionCache = { saveId, stateSha256: saved.stateSha256, setup: seen.setup };
+    }
+    const setup = auctionCache.setup;
+    let decisions = await readAuctionProgress(saveId, saved);
+    let run = engine.runTieredAuction(setup, decisions);
+    if (decision !== null) {
+      if (!run.live) throw new Error("The auction is not waiting for a decision.");
+      decisions = [...decisions, decision];
+      run = engine.runTieredAuction(setup, decisions);
+      await writeAuctionProgress(saveId, saved, decisions);
+    }
+    const opening = tieredSaveOpening(saved);
+    const teamName = (id: string) => opening.lifecycle.activeWorld.teams.find((t) => t.teamId === id)?.name ?? id;
+    const room = engine.auctionRoomView(setup, run, decisions, opening.currentCalendarYear + 1, teamName);
+    if (!run.complete) return { room, view: null };
+    const loaded = (await repo.load(saveId))!;
+    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions } });
+    await lease(saveId);
+    const { summary } = await repo.commit({
+      saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
+      updatedAt: input.isoNow(), completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
+    });
+    await writeAuctionProgress(saveId, saved, null);
+    auctionCache = null;
+    return { room, view: viewOf(saveId, closed.state, summary) };
+  }
+
   async function lease(saveId: string) {
     if (!(await repo.acquireLease(saveId, input.ownerId, input.now()))) throw new Error("This career is open in another tab. Close it there to continue here.");
   }
@@ -305,7 +396,7 @@ export function createTieredRuntime(input: {
       const saveId = `tiered-${id}`;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V12_VERSION,
       });
       await lease(saveId);
       const { summary } = await repo.commit({
@@ -324,6 +415,8 @@ export function createTieredRuntime(input: {
       if (!loaded) throw new Error("The three-tier career could not be found.");
       const saved = loaded.state;
       if (isTieredSeasonFinished(saved) && isTieredMatchDaySave(saved)) {
+        // Step 6: a world state V12 season closes only through its auction (the auction room's last decision).
+        if (tieredSaveHasAuction(saved)) throw new Error("The pre-season auction comes first. Open the auction room.");
         const closed = closeTieredWorldSeason({ state: saved, nationPack });
         const { summary } = await repo.commit({
           saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
@@ -403,7 +496,8 @@ export function createTieredRuntime(input: {
       const { saveId, saved } = await openSave();
       const parsed = ScoutingLevelSchema.safeParse(level);
       if (!parsed.success) throw new Error("That is not a scouting level.");
-      if (tieredSaveOpening(saved).worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION) throw new Error("This career was saved before scouting.");
+      const version = tieredSaveOpening(saved).worldStateVersion;
+      if (version !== PERSISTENT_WORLD_STATE_V11_VERSION && version !== PERSISTENT_WORLD_STATE_V12_VERSION) throw new Error("This career was saved before scouting.");
       await lease(saveId);
       const loaded = (await repo.load(saveId))!;
       const state = withTieredUserScoutingSetting(saved, parsed.data);
@@ -417,19 +511,16 @@ export function createTieredRuntime(input: {
      * Stage 7A: upgrades a career saved before scouting (world state V10) to scouting (V11), at a season opening, when
      * the user asks. Every club starts at the cheapest level with nothing seen. Never done without the user asking.
      */
-    async addScouting(): Promise<TieredView> {
-      const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V10_VERSION) {
-        throw new Error("Scouting can be added only to a career saved before it, at a season opening.");
-      }
-      await lease(saveId);
-      const loaded = (await repo.load(saveId))!;
-      const state = migrateTieredWorldStateV10ToV11(saved as PersistentWorldStateV10);
-      const { summary } = await repo.commit({
-        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
-      });
-      return viewOf(saveId, state, summary);
-    },
+    addScouting: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V10_VERSION, (s) => migrateTieredWorldStateV10ToV11(s as PersistentWorldStateV10),
+      "Scouting can be added only to a career saved before it, at a season opening."),
+
+    /**
+     * Step 6 (owner decision 78): upgrades a career saved before the auction (world state V11) to V12, at a season
+     * opening, when the user asks. The scouting, balances and ledgers are kept as they are; the first auction is at the
+     * end of this season. Never done without the user asking; there is no way back.
+     */
+    addAuction: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V11_VERSION, (s) => migrateTieredWorldStateV11ToV12(s as PersistentWorldStateV11),
+      "The pre-season auction can be added only to a career saved before it, at a season opening."),
 
     async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
       const saveId = await activeSaveId();
@@ -493,6 +584,9 @@ export function createTieredRuntime(input: {
 
     replay,
     why,
+
+    /** Step 6: the auction room as it stands (`decision` null), or after the user's bid (B) or drop-out (D). */
+    auction: auctionStep,
 
     /** A stable fingerprint of the open save, for the browser tests' reload check. */
     async fingerprint(): Promise<string | null> {
