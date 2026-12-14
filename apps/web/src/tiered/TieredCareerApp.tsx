@@ -331,6 +331,8 @@ export function TieredCareerApp() {
             <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
           </div>
           <p>{v.notes[0]}</p>
+          {v.canAddAuction && <p data-testid="tiered-auction-offer">Add the pre-season auction? From this season's end, unrenewed players and free agents are auctioned, fees paid from club cash. This cannot be undone.{" "}
+            <button type="button" disabled={busy} data-testid="tiered-add-auction" onClick={() => void run({ type: "ADD_AUCTION" }).then((r) => r && heading.current?.focus())}>Add the auction</button></p>}
         </section>
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">

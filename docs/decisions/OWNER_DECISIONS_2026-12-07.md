@@ -269,6 +269,18 @@ Item 53 set a countdown clock on each lot, adjustable or off, and left its lengt
 72. **The clock runs 20 seconds a lot by default.** The settings offer 20 seconds, 60 seconds, 200 seconds and Off; the longest is at least 10 times the default (WCAG 2.2 success criterion 2.2.1, Timing Adjustable). Choice: "20 seconds (Recommended)".
 73. **Each new bid beats the current one by 5% of it, at least 25k.** The step is rounded to the nearest 5k. Choice: "5%, minimum 25k (Recommended)".
 
+## Nineteenth answer, 14 December: auction room, first round
+
+The owner answered the eight questions of the auction room's pull request (#292).
+
+74. **The auction room's bundle budgets are approved as proposed.** `assets/tiered-career.worker.js` gzip 162,000 (raw stays 540,000); `assets/TieredAuctionRoom.js` 5,900 raw and 2,300 gzip; `assets/tiered-auction.js` 5,400 raw and 2,550 gzip; `total:script files` 13; `offline-manifest.json` gzip 780. Choice: "Approve the proposal (Recommended)".
+75. **The computer clubs' bidding numbers are accepted for now and tuned after the 20-season cash rerun (item 52).** Opening bid 0k; a target of 20 players; a cash reserve equal to the next tier's wage top-up limit; a believed rating of 40 to 80 maps onto 0 to 1 of an equal per-place share of spendable cash, capped at 1.5, plus 0.5 for a first keeper and 0.25 for a sixth bowler; a seeded lot order. Choice: "Accept, tune after cash rerun (Recommended)".
+76. **Unsold players stay free agents.** Only the existing squad floor top-up signs anyone after the auction. Choice: "Stay free agents (Recommended)".
+77. **The clock restarts at each decision point:** a new lot, or after a computer club outbids the player. Choice: "Restart each decision (Recommended)".
+78. **Existing V11 three-tier careers are offered a one-way upgrade to V12 at a season opening, built now, so they get the auction.** The upgrade is the player's choice (offered, not forced) and one-way; the V11 data is read and never rewritten in place; no existing schema is widened; the same V11 save upgraded twice gives identical V12 state. Choice: "Yes, build it now".
+79. **An auction under way is not exported, for now.** After an import the auction starts again from the first lot. Choice: "Acceptable for now (Recommended)".
+80. **The V12 import memory peak is measured in the 20-season cash rerun (item 52),** not before this merge. Choice: "In the cash rerun (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.

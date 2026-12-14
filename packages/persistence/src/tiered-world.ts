@@ -218,7 +218,8 @@ async function validateScoutingBindings(state: PersistentWorldStateV11 | Persist
 }
 
 /**
- * Step 6: a V12 opening's last auction: none before the first rollover; after one, its hash, the season it signed for (this one), the
+ * Step 6: a V12 opening's last auction: none before the first rollover, nor before the first auction of a career upgraded from V11
+ * (owner decision 78); otherwise its hash, the season it signed for (this one), the
  * managed club, each lot a player once, each sold lot's winner a club of the world, and its fees equal to the auction
  * signing fees of the cash ledger entry by entry, in lot order. That the results are the auction's own (the same
  * decisions give the same squads) is checked by replaying the rollover, not here.
@@ -226,7 +227,15 @@ async function validateScoutingBindings(state: PersistentWorldStateV11 | Persist
 async function validateAuctionBindings(state: PersistentWorldStateV12): Promise<void> {
   const record = state.lastAuction;
   if (state.completedSeasons.length === 0) { assertTiered(record === null, "AUCTION_RECORD_BEFORE_ROLLOVER"); return; }
-  assertTiered(record !== null, "AUCTION_RECORD_MISSING");
+  if (record === null) {
+    // Owner decision 78: a V11 career upgraded at a season opening has finished seasons but holds no auction until the
+    // end of that season. Once a career has held an auction (an auction contract or signing fee), every opening names one.
+    const held = state.economy.cash.ledger.some((e) => e.type === "AUCTION_SIGNING_FEE") ||
+      state.economy.ledger.some((e) => e.contractId !== null && e.contractId.startsWith("ct-auc-")) ||
+      state.economy.contracts.some((c) => c.contractId.startsWith("ct-auc-"));
+    assertTiered(!held, "AUCTION_RECORD_MISSING");
+    return;
+  }
   const { recordSha256, ...core } = record;
   assertTiered((await sha256Of(TieredAuctionRecordV1CoreSchema.parse(core))) === recordSha256, "AUCTION_RECORD_HASH_MISMATCH");
   assertTiered(core.seasonNumber === state.currentSeasonNumber && core.managedTeamId === state.controlledTeamId, "AUCTION_RECORD_BINDING");

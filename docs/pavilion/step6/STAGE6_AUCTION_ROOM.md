@@ -1,8 +1,8 @@
 # Plan step 6: the live T20 auction room
 
-Branch `step6/auction-room`, from `main` at `73f941c`. Inputs: owner items 28, 45, 49 to 55 and 58 to 73 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md) (items 72 and 73, the clock and the bid step, are recorded there by this branch as the eighteenth answer).
+Branch `step6/auction-room`, from `main` at `73f941c`. Inputs: owner items 28, 45, 49 to 55 and 58 to 73 in [OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md) (items 72 and 73, the clock and the bid step, are recorded there by this branch as the eighteenth answer; items 74 to 80, the owner's answers to this pull request's first round of questions, as the nineteenth).
 
-**Headline.** A three-tier career started from now on (world state V12) holds a pre-season T20 auction after every season. The renewals run first, as before; the players not renewed and the free-agent pool are then auctioned one lot at a time in the auction room, before the squad floor top-up and the next opening. A winning bid is a one-off signing fee from club cash (a new cash ledger entry, `AUCTION_SIGNING_FEE`); the wage follows the player's asking wage within the wage budget. Every computer-run club bids on its own scouted estimates, never a true rating. The auction records only the user's decisions (bid or drop out); a lot whose clock runs out is a drop-out; the same decisions always give the same squads, and each auction is sealed into the next opening. Existing careers (world states V8 to V11) and the tournament auction are unchanged.
+**Headline.** A three-tier career started from now on (world state V12) holds a pre-season T20 auction after every season. The renewals run first, as before; the players not renewed and the free-agent pool are then auctioned one lot at a time in the auction room, before the squad floor top-up and the next opening. A winning bid is a one-off signing fee from club cash (a new cash ledger entry, `AUCTION_SIGNING_FEE`); the wage follows the player's asking wage within the wage budget. Every computer-run club bids on its own scouted estimates, never a true rating. The auction records only the user's decisions (bid or drop out); a lot whose clock runs out is a drop-out; the same decisions always give the same squads, and each auction is sealed into the next opening. A V11 career is offered the auction at a season opening, as the user's choice (owner decision 78, section 4.1); careers saved earlier (world states V8 to V10) and the tournament auction are unchanged.
 
 ## 1. The rules
 
@@ -48,6 +48,27 @@ The worker runs the auction (`apps/web/src/tiered/tiered-auction.ts`, an on-dema
 
 Accessibility: native buttons (Bid and Drop out stay focusable while the worker is busy, `aria-disabled` rather than `disabled`); the room's heading takes the focus; a polite status region announces each decision point (lot, leader and bid, next bid), 10 and 5 seconds left, and a drop-out by the clock, never every second; the countdown has `role="timer"` (not announced); with the clock Off the lot waits for the player.
 
+### 4.1 Adding the auction to a V11 career (owner decision 78)
+
+A V11 career at a season opening shows an offer on Home: "Add the pre-season auction? From this season's end, unrenewed players and free agents are auctioned, fees paid from club cash. This cannot be undone." with the button "Add the auction". Nothing happens unless the user presses it; the offer is not shown during a season (after a match day) or to any other version. Pressing it runs `migrateTieredWorldStateV11ToV12` (`packages/simulation/src/tiered-world-state.ts`) and commits the result as the next save; the Home heading then takes the focus.
+
+The upgrade follows the stage 7A V10 to V11 migration, which the owner approved, and adds no rule of its own:
+
+- It is allowed only at a season opening (nothing of the season played), and the revision is kept.
+- Every field of the V11 opening is kept. The scouting state stays as it is: each club's level, the user's setting and every range. Every balance stays, and every cash and economy ledger entry keeps its own version and hash. The cash state becomes V3, so from now on it may hold auction signing fees, and the economy becomes V4.
+- `lastAuction` is null until the first auction, which is at the end of that season.
+- The V11 state is read and never changed. The same V11 save upgraded twice gives byte-identical V12 state. There is no way back.
+- At season 1's opening the upgrade gives exactly the state a new V12 career of the same seed starts with.
+
+One check changed to allow this. A V12 opening with finished seasons may now hold no auction record, but only while the career has held no auction: no auction contract in its contracts or economy ledger, and no auction signing fee in its cash ledger. A career that has held an auction must still name its last one at every opening.
+
+No schema or persisted format changed for the upgrade. Tests:
+
+- `tests/unit/tiered-user-match.test.ts` (section 8 of its header) covers the field-by-field comparison and determinism.
+- The same file covers an upgraded season 2 opening: stored, loaded, exported as V13 and imported byte-stable.
+- The same file closes a career upgraded at season 1's opening with its auction.
+- `tests/ui/tiered-career-step6-upgrade.spec.ts` covers the offer taken with the keyboard, the reload and playing on.
+
 ## 5. Measurements
 
 ### 5.1 Soak: four auctions (`scripts/step6/stage6-auction-soak.ts`)
@@ -65,22 +86,24 @@ A season took 124 to 135 s to play. The soak runs the rollover to the auction fo
 
 ### 5.2 Bundles (`npm run build`, then `npm run budgets:check`)
 
+The owner approved the budgets in decision 74. `docs/BUNDLE_BUDGETS.json` now holds exactly those numbers, plus baseline entries for the two new chunks at their measured sizes. The budgets were not changed with `--update`. The upgrade's code made the worker's raw size and the page chunk's raw size go over at first: 540,338 against 540,000, and 35,250 against 35,000. Two changes brought both back within budget. The two migrations and the two upgrade commands now share their code, and the offer's text is shorter. Measured with `node scripts/bundle-budgets.mjs --measure` on the final tree:
+
 | File | Raw | Gzip | Budget raw / gzip | Result |
 | --- | --- | --- | --- | --- |
-| `assets/tiered-career.worker.js` | 539,058 (main: 528,750) | 160,767 (main: 157,725) | 540,000 / 160,000 | gzip 767 over (0.5%) |
-| `assets/TieredCareerApp.js` | 34,487 (main: 34,144) | 8,665 | 35,000 / 9,000 | within |
-| `assets/TieredAuctionRoom.js` (new page chunk) | 5,303 | 2,066 | none | needs a budget |
-| `assets/tiered-auction.js` (new worker chunk: engine and room view) | 4,843 | 2,298 | none | needs a budget |
+| `assets/tiered-career.worker.js` | 539,807 (main: 528,750) | 160,934 (main: 157,725) | 540,000 / 162,000 | within |
+| `assets/TieredCareerApp.js` | 34,899 (main: 34,144) | 8,783 | 35,000 / 9,000 | within |
+| `assets/TieredAuctionRoom.js` (new page chunk) | 5,303 | 2,066 | 5,900 / 2,300 | within |
+| `assets/tiered-auction.js` (new worker chunk: engine and room view) | 4,843 | 2,297 | 5,400 / 2,550 | within |
 | `assets/tiered-portable.js` | 16,467 (main: 16,203) | 6,775 | 18,000 / 7,300 | within |
-| `assets/tiered-explainer.js` | 16,395 | 6,055 | 19,000 / 6,700 | within |
-| `offline-manifest.json` | 1,851 | 703 | 1,900 / 700 | gzip 3 over |
-| `total:script files` | 13 | | 11 | 2 over |
+| `assets/tiered-explainer.js` | 16,395 | 6,054 | 19,000 / 6,700 | within |
+| `offline-manifest.json` | 1,851 | 697 | 1,900 / 780 | within |
+| `total:script files` | 13 | | 13 | within |
 
-`budgets:check` FAILS on these 7 lines; the budgets file is not changed (section 7). The worker grew by the new versions' schemas and checks, the V12 rollover path and the runtime's auction commands; the engine and the room's view are in the on-demand worker chunk, loaded the first time the room opens.
+`budgets:check` passes: 85 metrics are within budget. The worker grew because of the new versions' schemas and checks, the V12 rollover path, the runtime's auction commands and the upgrade. The engine and the room's view are in the on-demand worker chunk, which loads the first time the room opens.
 
 ### 5.3 Save size and import memory
 
-A V12 opening adds the auction record (one entry per lot: player id, winner, fee, bid count, decisions; 81 to 115 lots a season in the soak) and one cash ledger entry per fee (19 to 30 a season). [Inference] That is a few tens of kilobytes a season, held once in each opening. The item 37 browser import measurement of a season 21 export was NOT RUN: it needs a 20-season V12 career (about an hour to play here); see section 7.
+A V12 opening adds the auction record (one entry per lot: player id, winner, fee, bid count, decisions; 81 to 115 lots a season in the soak) and one cash ledger entry per fee (19 to 30 a season). [Inference] That is a few tens of kilobytes a season, held once in each opening. The item 37 browser import measurement of a season 21 export was NOT RUN. By owner decision 80 it is measured in the 20-season cash rerun (item 52), not before this merge.
 
 ## 6. Checks
 
@@ -105,13 +128,19 @@ Revisions: `b8fb3a9` is the first step 6 commit; `8b73e01` adds the record bindi
 | `tests/unit/tiered-match-day.test.ts` | `npx vitest run tests/unit/tiered-match-day.test.ts` | | NOT RUN locally (in the CI unit gate) |
 | Season 21 import memory (item 68) | browser import of a 20-season V12 export | | NOT RUN (owner question 7) |
 
-## 7. Owner questions
+## 7. Owner answers (nineteenth answer, 14 December) and questions left
 
-1. **Budgets.** The three-tier worker is 767 gzip bytes over its 160,000 budget (539,058 raw and 160,767 gzip, 942 raw under 540,000). Two new chunks need budgets: `assets/TieredAuctionRoom.js` (5,303 raw, 2,066 gzip) and `assets/tiered-auction.js` (4,843 raw, 2,298 gzip); `total:script files` is 13 against 11 and `offline-manifest.json` gzip 703 against 700. Options: (a) raise the worker gzip budget to 162,000 and approve the two chunks at about 10 per cent above the measurement (5,900 / 2,300 and 5,400 / 2,550), files 13, manifest gzip 780 (Recommended); (b) move more of the auction code (the runtime's auction commands) into the worker chunk first, then measure again; (c) put the room in the existing page chunk (it would then be over its 35,000 / 9,000 budget).
-2. **The proposed auction numbers.** Opening bid 0k; the computer clubs' target of 20 players, a cash reserve equal to the next tier's wage top-up limit, and the valuation (believed 40 to 80 maps to 0 to 1 of a per-place share, capped at 1.5, plus 0.5 for a first keeper and 0.25 for a sixth bowler); the seeded lot order. Accept as proposed, or change?
-3. **Unsold players.** A lot no club bids on leaves the player a free agent; after the auction no free agent is signed except by the existing squad floor top-up (in the soak no club needed it). Is that right, or should unsold players be offered at the asking wage after the auction?
-4. **The clock per decision.** The 20 seconds (item 72) restart each time the auction asks the player (a new lot, or after a computer club outbids them), as an auctioneer's clock restarts on each bid. Is that the meaning of "per lot", or should one 20-second clock cover the whole lot?
-5. **No V11 to V12 upgrade.** Only careers started from now on hold the auction; a V11 career keeps its free-agent signings. Should a V11 career be offered an upgrade at a season opening, as V10 careers were offered scouting?
-6. **An auction under way is not exported.** The decisions are kept beside the save in this browser; an export taken during the auction holds the finished season, and after an import the auction starts again from the first lot. Acceptable, or should the progress travel in the export (a new export version)?
-7. **Import memory (item 68).** The season 21 browser import of a V12 career was not measured here. Run it as part of the item 52 20-season rerun?
-8. **The managed club's renewals.** The renewal round before the auction still follows the computer rules for the user's club too (as the three-tier rollover always has). A renewal screen for the user is not part of this step.
+The owner answered the eight questions of the first round (items 74 to 80 in the decisions record):
+
+1. Budgets: approved as proposed (item 74, section 5.2).
+2. The computer clubs' bidding numbers: accepted for now, to be tuned after the 20-season cash rerun (item 75).
+3. Unsold players stay free agents. Only the existing squad floor top-up signs anyone after the auction (item 76).
+4. The clock restarts at each decision point (item 77).
+5. V11 careers are offered a one-way upgrade at a season opening, built in this pull request (item 78, section 4.1).
+6. An auction under way is not exported, for now (item 79).
+7. The V12 import memory is measured in the 20-season cash rerun (item 80).
+8. The user's own renewals: noted, and not part of this step.
+
+New questions:
+
+- None. The upgrade follows the stage 7A migration (section 4.1) and needs no new rule.

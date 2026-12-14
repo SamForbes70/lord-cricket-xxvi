@@ -22,7 +22,7 @@
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
-  TieredAuctionProgressV1Schema, type PersistentWorldStateV10, type TieredAuctionDecision, type TieredAuctionProgressV1,
+  TieredAuctionProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type TieredAuctionDecision, type TieredAuctionProgressV1,
 } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
@@ -30,7 +30,7 @@ import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
 import {
-  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, playTieredWorldToNextMatchDayAsync,
+  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, playTieredWorldToNextMatchDayAsync,
   prepareTieredUserMatch, previewTieredAuction, tierTable, tieredSaveAllowsUserMatches, tieredSaveHasAuction, verifyTieredWorldBytes, withTieredUserScoutingSetting,
 } from "@lcxxvi/simulation/tiered";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
@@ -124,6 +124,8 @@ export type TieredView = {
   canAddScouting: boolean;
   /** Step 6: the season is finished and the pre-season auction comes next (a world state V12 career). */
   auction: boolean;
+  /** Step 6 (owner decision 78): a career saved before the auction (world state V11), at a season opening, which the user may upgrade. */
+  canAddAuction: boolean;
 };
 
 export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
@@ -207,7 +209,21 @@ export function createTieredRuntime(input: {
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
       scouting: scoutingView(ctx), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
       auction: finished && tieredSaveHasAuction(saved),
+      canAddAuction: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION,
     };
+  }
+
+  /** A one-way upgrade of a career at a season opening (stage 7A and step 6), committed as the next save. */
+  async function upgrade(from: string, migrate: (state: TieredCareerSaveState) => TieredCareerSaveState, refusal: string): Promise<TieredView> {
+    const { saveId, saved } = await openSave();
+    if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== from) throw new Error(refusal);
+    await lease(saveId);
+    const loaded = (await repo.load(saveId))!;
+    const state = migrate(saved);
+    const { summary } = await repo.commit({
+      saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
+    });
+    return viewOf(saveId, state, summary);
   }
 
   function userMatchOf(saved: TieredCareerSaveState): TieredView["userMatch"] {
@@ -495,19 +511,16 @@ export function createTieredRuntime(input: {
      * Stage 7A: upgrades a career saved before scouting (world state V10) to scouting (V11), at a season opening, when
      * the user asks. Every club starts at the cheapest level with nothing seen. Never done without the user asking.
      */
-    async addScouting(): Promise<TieredView> {
-      const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V10_VERSION) {
-        throw new Error("Scouting can be added only to a career saved before it, at a season opening.");
-      }
-      await lease(saveId);
-      const loaded = (await repo.load(saveId))!;
-      const state = migrateTieredWorldStateV10ToV11(saved as PersistentWorldStateV10);
-      const { summary } = await repo.commit({
-        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
-      });
-      return viewOf(saveId, state, summary);
-    },
+    addScouting: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V10_VERSION, (s) => migrateTieredWorldStateV10ToV11(s as PersistentWorldStateV10),
+      "Scouting can be added only to a career saved before it, at a season opening."),
+
+    /**
+     * Step 6 (owner decision 78): upgrades a career saved before the auction (world state V11) to V12, at a season
+     * opening, when the user asks. The scouting, balances and ledgers are kept as they are; the first auction is at the
+     * end of this season. Never done without the user asking; there is no way back.
+     */
+    addAuction: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V11_VERSION, (s) => migrateTieredWorldStateV11ToV12(s as PersistentWorldStateV11),
+      "The pre-season auction can be added only to a career saved before it, at a season opening."),
 
     async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
       const saveId = await activeSaveId();

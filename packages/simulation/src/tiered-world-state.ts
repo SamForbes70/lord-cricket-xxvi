@@ -29,7 +29,7 @@ import {
   PersistentWorldStateV11Schema, SQUAD_ECONOMY_STATE_V3_VERSION, CLUB_CASH_STATE_V2_VERSION, type PersistentWorldStateV11, type PersistentWorldStateV11MatchDay,
   type ScoutingLevel, type TieredScoutingStateV1,
   PERSISTENT_WORLD_STATE_V12_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PersistentWorldStateV12CoreSchema, PersistentWorldStateV12MatchDayCoreSchema,
-  PersistentWorldStateV12Schema, SQUAD_ECONOMY_STATE_V4_VERSION, type PersistentWorldStateV12, type PersistentWorldStateV12MatchDay, type TieredAuctionDecision,
+  PersistentWorldStateV12Schema, SQUAD_ECONOMY_STATE_V4_VERSION, CLUB_CASH_STATE_V3_VERSION, type PersistentWorldStateV12, type PersistentWorldStateV12MatchDay, type TieredAuctionDecision,
   type TieredAuctionRecordV1,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_AUCTION_CONFIG_PROPOSED_V1, TIERED_SQUAD_ECONOMY_MODEL_V1, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
@@ -1186,6 +1186,25 @@ export async function advanceTieredWorldSeasonAsync(
 // ----- Stage 7A: scouted estimates ------------------------------------------------------------------------------------
 
 /**
+ * The fields of a season opening, checked to be at its opening (nothing of the season played), with the economy's
+ * and the cash state's version ids replaced: the shared step of the one-way migrations below. Every balance, ledger
+ * entry and hash chain is kept as it is.
+ */
+function migratedOpeningCore<T extends PersistentWorldStateV10 | PersistentWorldStateV11>(
+  opening: T, economyVersion: typeof SQUAD_ECONOMY_STATE_V3_VERSION | typeof SQUAD_ECONOMY_STATE_V4_VERSION,
+  cashStateVersion: typeof CLUB_CASH_STATE_V2_VERSION | typeof CLUB_CASH_STATE_V3_VERSION,
+) {
+  const season = opening.currentSeason;
+  assertWorld(season.revision === 0 && season.internationalCompletions.length === 0 && season.tiers.every((t) => t.completedMatches.length === 0), "MIGRATION_NOT_AT_SEASON_OPENING");
+  const { economySha256: _e, ...economyCore } = opening.economy;
+  void _e;
+  const economy = sealTieredEconomyState({ ...economyCore, economyVersion, cash: { ...economyCore.cash, cashStateVersion } } as never) as TieredEconomyState;
+  const { stateSha256: _s, worldStateVersion: _v, ...rest } = opening;
+  void _s; void _v;
+  return { ...rest, economy };
+}
+
+/**
  * Stage 7A: the one-way migration of a world state V10 career to V11, at a season opening. Every field of the opening is
  * kept; the economy becomes V3 (cash state V2, its V1 entries kept as they are, so every balance and hash chain is
  * unchanged); every club gets the cheapest scouting level (free) and no matches seen, as a new career starts. The
@@ -1193,20 +1212,25 @@ export async function advanceTieredWorldSeasonAsync(
  */
 export function migrateTieredWorldStateV10ToV11(state: PersistentWorldStateV10): PersistentWorldStateV11 {
   const opening = PersistentWorldStateV10Schema.parse(state);
-  const season = opening.currentSeason;
-  assertWorld(season.revision === 0 && season.internationalCompletions.length === 0 && season.tiers.every((t) => t.completedMatches.length === 0), "MIGRATION_NOT_AT_SEASON_OPENING");
-  const { economySha256: _e, ...economyCore } = opening.economy;
-  void _e;
-  const economy = sealTieredEconomyState({
-    ...economyCore, economyVersion: SQUAD_ECONOMY_STATE_V3_VERSION, cash: { ...economyCore.cash, cashStateVersion: CLUB_CASH_STATE_V2_VERSION },
-  });
-  const { stateSha256: _s, worldStateVersion: _v, ...rest } = opening;
-  void _s; void _v;
+  const core = migratedOpeningCore(opening, SQUAD_ECONOMY_STATE_V3_VERSION, CLUB_CASH_STATE_V2_VERSION);
   const scouting = createInitialTieredScoutingState({
     teamIds: opening.lifecycle.activeWorld.teams.map((t) => t.teamId), seasonNumber: opening.currentSeasonNumber, basis: "MIGRATION",
     baseSeed: opening.worldIdentity.baseSeed, players: livePlayersOf(opening.lifecycle, opening.economy),
   });
-  return sealTieredOpeningState({ ...rest, worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION, economy, scouting }) as PersistentWorldStateV11;
+  return sealTieredOpeningState({ ...core, worldStateVersion: PERSISTENT_WORLD_STATE_V11_VERSION, scouting }) as PersistentWorldStateV11;
+}
+
+/**
+ * Plan step 6 (owner decision 78): the one-way upgrade of a world state V11 career to V12, at a season opening, when the
+ * user asks. As the V10 to V11 migration does, every field of the opening is kept: the scouting state as it stands (each
+ * club's level, setting and ranges), every balance and every cash ledger entry as written (V1 and V2 entries stay as
+ * they are; only the cash state becomes V3, so it may hold auction signing fees from now on). The economy becomes V4
+ * and the career has held no auction yet (`lastAuction` null); its first auction is at the end of this season. The
+ * revision is kept: nothing of the season has been played. The V11 state is read, never changed. There is no way back.
+ */
+export function migrateTieredWorldStateV11ToV12(state: PersistentWorldStateV11): PersistentWorldStateV12 {
+  const core = migratedOpeningCore(PersistentWorldStateV11Schema.parse(state), SQUAD_ECONOMY_STATE_V4_VERSION, CLUB_CASH_STATE_V3_VERSION);
+  return sealTieredOpeningState({ ...core, worldStateVersion: PERSISTENT_WORLD_STATE_V12_VERSION, lastAuction: null }) as PersistentWorldStateV12;
 }
 
 /**

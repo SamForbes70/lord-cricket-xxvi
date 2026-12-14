@@ -28,6 +28,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "WHY"; fixtureId: string; sequence: number }
   | { id: number; type: "SCOUTING"; level: string }
   | { id: number; type: "ADD_SCOUTING" }
+  /** Step 6 (owner decision 78): the one-way upgrade of a V11 career to the pre-season auction, at a season opening. */
+  | { id: number; type: "ADD_AUCTION" }
   /** Step 6: the auction room as it stands (no decision), or after a bid (B) or a drop-out (D; the clock running out sends D). */
   | { id: number; type: "AUCTION"; decision: "B" | "D" | null };
 export type TieredWorkerDone = {
@@ -81,6 +83,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (request.type === "APPLY") post({ id: request.id, kind: "DONE", ...(await rt.applyMatch(request.launch, request.session, progress)), error: null });
       else if (request.type === "SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.setScouting(request.level), error: null });
       else if (request.type === "ADD_SCOUTING") post({ id: request.id, kind: "DONE", view: await rt.addScouting(), error: null });
+      else if (request.type === "ADD_AUCTION") post({ id: request.id, kind: "DONE", view: await rt.addAuction(), error: null });
       else if (request.type === "REPLAY") post({ id: request.id, kind: "DONE", view: null, replay: await rt.replay(request.fixtureId), error: null });
       else if (request.type === "AUCTION") post({ id: request.id, kind: "DONE", ...(await rt.auction(request.decision)), error: null });
       else if (request.type === "WHY") post({ id: request.id, kind: "DONE", view: null, inspection: await rt.why(request.fixtureId, request.sequence), error: null });
