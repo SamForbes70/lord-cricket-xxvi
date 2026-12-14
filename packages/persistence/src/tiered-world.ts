@@ -218,7 +218,7 @@ async function validateScoutingBindings(state: PersistentWorldStateV11 | Persist
 }
 
 /**
- * Step 6: a V12 opening's last auction: none before the first rollover; after one, its hash, the season it closed, the
+ * Step 6: a V12 opening's last auction: none before the first rollover; after one, its hash, the season it signed for (this one), the
  * managed club, each lot a player once, each sold lot's winner a club of the world, and its fees equal to the auction
  * signing fees of the cash ledger entry by entry, in lot order. That the results are the auction's own (the same
  * decisions give the same squads) is checked by replaying the rollover, not here.
@@ -229,7 +229,7 @@ async function validateAuctionBindings(state: PersistentWorldStateV12): Promise<
   assertTiered(record !== null, "AUCTION_RECORD_MISSING");
   const { recordSha256, ...core } = record;
   assertTiered((await sha256Of(TieredAuctionRecordV1CoreSchema.parse(core))) === recordSha256, "AUCTION_RECORD_HASH_MISMATCH");
-  assertTiered(core.seasonNumber === state.currentSeasonNumber - 1 && core.managedTeamId === state.controlledTeamId, "AUCTION_RECORD_BINDING");
+  assertTiered(core.seasonNumber === state.currentSeasonNumber && core.managedTeamId === state.controlledTeamId, "AUCTION_RECORD_BINDING");
   const teams = new Set(state.lifecycle.activeWorld.teams.map((t) => t.teamId));
   const players = new Set<string>();
   const fees: string[] = [];

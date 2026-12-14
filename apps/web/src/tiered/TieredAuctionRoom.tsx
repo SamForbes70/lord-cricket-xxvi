@@ -38,7 +38,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
   const heading = useRef<HTMLHeadingElement>(null);
   const busyRef = useRef(true);
 
-  async function send(decision: "B" | "D" | null) {
+  async function send(decision: "B" | "D" | null, timedOut = false) {
     if (busyRef.current && decision !== null) return;
     busyRef.current = true;
     setBusy(true);
@@ -48,9 +48,9 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
     if (!r?.room) return;
     setRoom(r.room);
     const lot = r.room.lot;
-    setSaid(lot
+    setSaid((timedOut ? "Time is up: you dropped out of that lot. " : "") + (lot
       ? `Lot ${r.room.lotNumber} of ${r.room.lotCount}: ${lot.name}, ${lot.roleText}. ${lot.leader ? `${lot.leaderIsUser ? "You lead" : `${lot.leader} leads`} at ${money(lot.currentK)}.` : "No bid yet."} Next bid ${money(lot.nextK)}.`
-      : `The auction is over. ${r.room.summary.sold} players sold for ${money(r.room.summary.feesK)} in all.`);
+      : `The auction is over. ${r.room.summary.sold} players sold for ${money(r.room.summary.feesK)} in all.`));
   }
 
   useEffect(() => {
@@ -66,8 +66,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
     if (left === null || busy) return;
     if (left <= 0) {
       setTimer({ prompt, left: null });
-      setSaid("Time is up: you dropped out of this lot.");
-      void send("D");
+      void send("D", true);
       return;
     }
     if (left === 10 || left === 5) setSaid(`${left} seconds left on this lot.`);

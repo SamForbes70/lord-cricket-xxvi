@@ -84,26 +84,27 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
   await expect(page.getByTestId("tiered-auction-clubs").locator("tbody tr")).toHaveCount(24);
 
   // One lot left to the 20-second clock: it is recorded as a drop-out and the next decision comes up.
-  const firstLot = await lot.getByRole("heading").innerText();
+  const firstLot = ((await lot.getByRole("heading").textContent()) ?? "");
   await expect(page.getByTestId("tiered-auction-timer")).toContainText("seconds left");
-  await expect(page.getByTestId("tiered-auction-announce")).toContainText("Time is up: you dropped out of this lot.", { timeout: 40_000 });
+  await expect(page.getByTestId("tiered-auction-announce")).toContainText("Time is up: you dropped out of that lot.", { timeout: 40_000 });
   await expect(page.getByTestId("tiered-auction-results")).toContainText(firstLot.replace(/^Lot \d+ of \d+: /, ""), { timeout: 30_000 });
 
   // The clock Off, chosen with the keyboard: the lot then waits for the player.
   await pressUntilFocused(page, "tiered-auction-clock");
   await page.getByTestId("tiered-auction-clock").selectOption("off");
   await expect(page.getByTestId("tiered-auction-timer")).toHaveText("Clock off: take your time.");
-  const before = await lot.getByRole("heading").innerText();
+  const before = ((await lot.getByRole("heading").textContent()) ?? "");
   await page.waitForTimeout(3_000);
-  expect(await lot.getByRole("heading").innerText()).toBe(before);
+  expect(((await lot.getByRole("heading").textContent()) ?? "")).toBe(before);
 
   // Bid with the keyboard, then drop out with the keyboard.
   await pressUntilFocused(page, "tiered-auction-bid-button");
-  const bidText = await page.getByTestId("tiered-auction-bid").innerText();
+  // The bid moves the auction on: the user leads at a higher bid, is outbid, or wins the lot and the next one comes up.
+  const lotText = ((await lot.textContent()) ?? "");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tiered-auction-bid")).not.toHaveText(bidText, { timeout: 30_000 });
-  const midLot = await lot.isVisible() ? await lot.getByRole("heading").innerText() : null;
-  const midBid = midLot ? await page.getByTestId("tiered-auction-bid").innerText() : null;
+  await expect(lot).not.toHaveText(lotText, { timeout: 30_000 });
+  const midLot = (await lot.isVisible()) ? ((await lot.getByRole("heading").textContent()) ?? "") : null;
+  const midBid = midLot ? ((await page.getByTestId("tiered-auction-bid").textContent()) ?? "") : null;
 
   // Reload in the middle of the auction: the room resumes at the same lot and bid, with the clock still Off.
   await page.reload();
@@ -112,21 +113,20 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
   await expect(room).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("tiered-auction-clock")).toHaveValue("off");
   if (midLot) {
-    await expect(lot.getByRole("heading")).toHaveText(midLot, { timeout: 60_000 });
+    await expect(lot.getByRole("heading")).toHaveText(midLot, { timeout: 60_000, useInnerText: false });
     await expect(page.getByTestId("tiered-auction-bid")).toHaveText(midBid!);
   }
 
   // Drop out of every lot left, with the keyboard, until the results.
   const summary = page.getByTestId("tiered-auction-summary");
+  const text = (testId: string) => page.getByTestId(testId).textContent({ timeout: 1_000 }).then((t) => t ?? "", () => "");
   for (let i = 0; i < 400 && !(await summary.isVisible()); i += 1) {
     const drop = page.getByTestId("tiered-auction-drop");
     if (!(await drop.isVisible())) { await page.waitForTimeout(200); continue; }
-    const heading = await lot.getByRole("heading").innerText().catch(() => "");
-    const decisions = await page.getByTestId("tiered-auction-bid").innerText().catch(() => "");
+    const where = `${await text("tiered-auction-lot")}`;
     await drop.focus();
     await page.keyboard.press(" ");
-    await expect.poll(async () => (await summary.isVisible()) || (await lot.getByRole("heading").innerText().catch(() => "")) !== heading ||
-      (await page.getByTestId("tiered-auction-bid").innerText().catch(() => "")) !== decisions, { timeout: 120_000 }).toBe(true);
+    await expect.poll(async () => (await summary.isVisible()) || (await text("tiered-auction-lot")) !== where, { timeout: 120_000 }).toBe(true);
   }
   await expect(summary).toBeVisible({ timeout: 240_000 });
   await expect(summary).toContainText(/\d+ sold and \d+ unsold/);

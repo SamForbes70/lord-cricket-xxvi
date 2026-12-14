@@ -12,7 +12,7 @@ import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import {
   exactScoutedPlayer, knowledgeOf, ledgerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
-import { PERSISTENT_WORLD_STATE_V11_VERSION } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION } from "@lcxxvi/contracts/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 
 export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
@@ -77,7 +77,7 @@ const BASIS_LABEL: Record<ClubBudgetBasis, string> = {
   TIER: "Tier figure", TIER_WITH_CUSHION: "Tier figure with relegation cushion", TIER_WITH_CASH: "Tier figure with cash", HELD_AT_WAGES_OWED: "Held at wages owed",
 };
 const CASH_LABEL: Record<string, string> = {
-  TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash", SCOUTING_FEE: "Scouting",
+  TITLE_BONUS: "Title bonus", ASSISTING_FEE: "Assisting fee", WAGE_BUDGET_TOP_UP: "Cash into the wage budget", WAGES_OWED_CHARGE: "Wages owed paid from cash", SCOUTING_FEE: "Scouting", AUCTION_SIGNING_FEE: "Auction signing fee",
 };
 
 /** Stage 7A: what the page says for a player the user's club holds no range for. */
@@ -218,7 +218,7 @@ export function contextHelpers(ctx: ViewContext) {
    */
   const userClubId = opening.controlledTeamId;
   const ownSquad = new Set(userClubId === null ? [] : teams.get(userClubId)?.squadIds ?? []);
-  const scouting = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION ? opening.scouting : null;
+  const scouting = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION ? opening.scouting : null;
   const userScouting = scouting && userClubId !== null ? scouting.clubs.find((c) => c.teamId === userClubId) ?? null : null;
   const knowledge = userScouting ? knowledgeOf(userScouting) : null;
   const seen = new Map([...(knowledge?.values() ?? [])].map((e) => [e[0], e[1]] as const));
@@ -387,7 +387,7 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
  */
 export function scoutingView(ctx: ViewContext): ScoutingView | null {
   const opening = ctx.opening;
-  if (opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION) return null;
+  if (opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION && opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V12_VERSION) return null;
   const h = contextHelpers(ctx);
   const club = h.userScouting;
   if (!club) return null;
