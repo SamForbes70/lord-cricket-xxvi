@@ -15,6 +15,10 @@
     "./inspector": {
       "types": "./dist/inspector.d.ts",
       "default": "./dist/inspector.js"
+    },
+    "./auction": {
+      "types": "./dist/auction.d.ts",
+      "default": "./dist/auction.js"
     }
   },
   "dependencies": {

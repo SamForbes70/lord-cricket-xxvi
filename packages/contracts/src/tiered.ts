@@ -10,3 +10,4 @@ export * from "./tiered-persistence.js";
 export * from "./tiered-match-day.js";
 export * from "./tiered-season-history.js";
 export * from "./tiered-scouting.js";
+export * from "./tiered-auction.js";

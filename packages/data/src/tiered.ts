@@ -7,3 +7,4 @@ export * from "./tiered-world.js";
 export * from "./tiered-competition.js";
 export * from "./tiered-economy.js";
 export * from "./tiered-scouting.js";
+export * from "./tiered-auction.js";

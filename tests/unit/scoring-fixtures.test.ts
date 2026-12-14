@@ -217,7 +217,10 @@ it("accounts for all exported schema definitions", () => {
   // (core, sealed), the cash ledger entry V2 (core, sealed) and its types, cash state V2, economy state V3 (core, sealed),
   // world state V11 (core, sealed), the V11 match-day save (core, stored, in memory), the stored opening V2 and the export
   // V12 manifest.
-  expect(tieredNames).toHaveLength(116);
+  // Plan step 6 adds 19: the auction config, decision, lot result, record V1 (core, sealed) and progress V1, the cash
+  // ledger entry V3 (core, sealed) and its types, cash state V3, economy state V4 (core, sealed), world state V12 (core,
+  // sealed), the V12 match-day save (core, stored, in memory), the stored opening V3 and the export V13 manifest.
+  expect(tieredNames).toHaveLength(135);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

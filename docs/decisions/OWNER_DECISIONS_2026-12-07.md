@@ -262,6 +262,13 @@ Loading the replay's "Why?" explainer on demand (item 67) brought the three-tier
 
 71. **The proposed budget is approved.** `assets/tiered-explainer.js` 19,000 raw and 6,700 gzip (measured 16,395 and 6,054), about 10 per cent above the measurement. `total:script files` stays at 11. Choice: "19,000 raw / 6,700 gzip (Recommended)".
 
+## Eighteenth answer, 14 December: auction room clock and bid step
+
+Item 53 set a countdown clock on each lot, adjustable or off, and left its length and the bid step open. The owner answered two questions.
+
+72. **The clock runs 20 seconds a lot by default.** The settings offer 20 seconds, 60 seconds, 200 seconds and Off; the longest is at least 10 times the default (WCAG 2.2 success criterion 2.2.1, Timing Adjustable). Choice: "20 seconds (Recommended)".
+73. **Each new bid beats the current one by 5% of it, at least 25k.** The step is rounded to the nearest 5k. Choice: "5%, minimum 25k (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
