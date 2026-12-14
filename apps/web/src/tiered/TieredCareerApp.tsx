@@ -138,6 +138,9 @@ export function TieredCareerApp() {
   const [openSquads, setOpenSquads] = useState<ReadonlySet<string>>(new Set());
   // Stage 4C: the XI being picked for the club's next tier fixture, the policy's XI until the user changes it.
   const [xi, setXi] = useState<string[]>([]);
+  // Stage 7D: the targets being picked at a season opening, and the group (free agents or a club) on show.
+  const [pick, setPick] = useState<string[]>([]);
+  const [group, setGroup] = useState(0);
   useEffect(() => setXi(view?.userMatch?.suggested ?? []), [view?.userMatch?.fixtureId]);
 
   useEffect(() => {
@@ -665,6 +668,7 @@ export function TieredCareerApp() {
                 </select></label>
                 <p>Paid from club cash at the next rollover, if the cash covers it.</p>
               </section>
+              {targets(v, s.targeting)}
               <div className="table-wrap">
                 <table className="data-table" data-testid="tiered-free-agents">
                   <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
@@ -674,6 +678,37 @@ export function TieredCareerApp() {
               </div>
             </>}
       </>
+    );
+  }
+
+  /** Stage 7D (items 93 to 96): the user's scouting targets, and buying more at a season opening. Ranges only. */
+  function targets(v: TieredView, t: NonNullable<TieredView["scouting"]>["targeting"]) {
+    if (!t) return v.canAddTargets && (
+      <p className="career-panel" data-testid="tiered-targets-offer">Add targeted scouting? Each season your scouts can follow chosen players outside your squad, {money(50)} each, narrowing their ranges at the season's end. This cannot be undone.{" "}
+        <button type="button" disabled={busy} data-testid="tiered-add-targets" onClick={() => void run({ type: "ADD_TARGETS" })}>Add targeted scouting</button></p>);
+    const g = t.groups[Math.min(group, t.groups.length - 1)];
+    const full = pick.length >= t.slotsLeft;
+    return (
+      <section className="career-panel" data-testid="tiered-targets" aria-labelledby="tiered-targets-title">
+        <h3 id="tiered-targets-title">Targeted scouting</h3>
+        <p>{t.note}</p>
+        {t.targets.length === 0 ? <p>No targets this season.</p> : (
+          <ul data-testid="tiered-target-list">{t.targets.map((p) => <li key={p.playerId}>{p.name} ({p.club}): {p.ratings}</li>)}</ul>)}
+        {g && (
+          <fieldset>
+            <legend>Pick up to {t.slotsLeft} more ({pick.length} picked)</legend>
+            <label>Players from <select value={Math.min(group, t.groups.length - 1)} disabled={busy} data-testid="tiered-target-group" onChange={(e) => setGroup(Number(e.target.value))}>
+              {t.groups.map((x, i) => <option key={x.label} value={i}>{x.label}</option>)}
+            </select></label>
+            <ul data-testid="tiered-target-players">{g.players.map((p) => {
+              const on = pick.includes(p.playerId);
+              return <li key={p.playerId}><label><input type="checkbox" checked={on} disabled={busy || (!on && full)}
+                onChange={() => setPick(on ? pick.filter((x) => x !== p.playerId) : [...pick, p.playerId])} /> {p.name}: {p.ratings}</label></li>;
+            })}</ul>
+            <button type="button" disabled={busy || pick.length === 0} data-testid="tiered-buy-targets"
+              onClick={() => void run({ type: "TARGETS", playerIds: pick }).then((r) => r && setPick([]))}>Buy {pick.length} {pick.length === 1 ? "target" : "targets"} for {money(pick.length * t.feeK)}</button>
+          </fieldset>)}
+      </section>
     );
   }
 

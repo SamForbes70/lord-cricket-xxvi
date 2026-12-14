@@ -4,7 +4,7 @@
  * format. The page gets plain text and numbers and only lays them out.
  */
 import type {
-  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
+  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
   TieredOpeningState, TieredSeasonProgressRecord, TieredSeasonProgressV2Record,
 } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
@@ -12,7 +12,6 @@ import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import {
   exactScoutedPlayer, knowledgeOf, ledgerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
-import { PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION } from "@lcxxvi/contracts/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 
 export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
@@ -65,6 +64,12 @@ export type ScoutingView = {
   level: string; feeK: number; setting: string; settingLevel: string;
   levels: { level: string; label: string; feeK: number; widths: string }[];
   freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string }[];
+  /** Stage 7D (items 93 to 96): the club's targets this season and, at the season opening, the players it may target. Null before targeted scouting. */
+  targeting: {
+    note: string; slotsLeft: number; feeK: number; canPick: boolean;
+    targets: { playerId: string; name: string; club: string; ratings: string }[];
+    groups: { label: string; players: { playerId: string; name: string; ratings: string }[] }[];
+  } | null;
 };
 export type HistoryRowView = {
   seasonNumber: number; calendarYear: number; tierNumber: number | null; position: number | null; movement: string; champions: [string, string, string]; userWonTier: boolean;
@@ -175,6 +180,7 @@ function addSeason(total: Stats, s: SeasonPlayerStats | undefined): Stats {
   };
 }
 const ratio = (n: number, d: number, scale = 1) => (d === 0 ? "none" : ((n * scale) / d).toFixed(2));
+const money = (k: number) => `$${k.toLocaleString("en-AU")}k`;
 export function statLine(label: string, s: Stats): StatLineView {
   return {
     label, matches: s.matches, runs: s.runs, average: ratio(s.runs, s.dismissals), strikeRate: ratio(s.runs, s.ballsFaced, 100), wickets: s.wickets,
@@ -218,7 +224,7 @@ export function contextHelpers(ctx: ViewContext) {
    */
   const userClubId = opening.controlledTeamId;
   const ownSquad = new Set(userClubId === null ? [] : teams.get(userClubId)?.squadIds ?? []);
-  const scouting = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION ? opening.scouting : null;
+  const scouting = "scouting" in opening ? opening.scouting : null;
   const userScouting = scouting && userClubId !== null ? scouting.clubs.find((c) => c.teamId === userClubId) ?? null : null;
   const knowledge = userScouting ? knowledgeOf(userScouting) : null;
   const seen = new Map([...(knowledge?.values() ?? [])].map((e) => [e[0], e[1]] as const));
@@ -387,13 +393,44 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
  */
 export function scoutingView(ctx: ViewContext): ScoutingView | null {
   const opening = ctx.opening;
-  if (opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V11_VERSION && opening.worldStateVersion !== PERSISTENT_WORLD_STATE_V12_VERSION) return null;
+  if (!("scouting" in opening)) return null;
   const h = contextHelpers(ctx);
   const club = h.userScouting;
   if (!club) return null;
   const config = opening.scouting.config;
   const date = h.season.careerState.startDate;
+  const text = (p: Player) => ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p));
+  // Stage 7D: targeted scouting (world state V13). The page gets names and ranges only, never a true value (item 59).
+  let targeting: ScoutingView["targeting"] = null;
+  if ("targets" in club && "targets" in config) {
+    const picked = club.targets as readonly ScoutingTarget[];
+    const rule = config.targets.find((t) => t.level === club.level)!;
+    const slotsLeft = rule.slots - picked.length;
+    const cashK = opening.economy.cash.balances.find((b) => b.teamId === club.teamId)!.balanceK;
+    const canPick = !ctx.progress && slotsLeft > 0 && cashK >= config.targetFeeK;
+    const rounds = h.season.tiers[0].schedule.rounds.length;
+    const shown = (p: Player) => ({ playerId: p.playerId, name: p.name, ratings: text(p) });
+    const taken = new Set(picked.map((t) => t[0]));
+    const fas = opening.economy.freeAgents.map((f) => f.player);
+    const pickable = (ps: readonly Player[]) => ps.filter((p) => !taken.has(p.playerId)).map(shown);
+    targeting = {
+      note: `${SCOUTING_LABEL[club.level]} scouting gives ${rule.slots} target ${rule.slots === 1 ? "slot" : "slots"} this season, ${slotsLeft} left. Each target costs ${money(config.targetFeeK)} from club cash (${money(cashK)} now) and can be bought only before the season's first match. ` +
+        `At the next rollover a target's range narrows by ${config.targetNarrowPointsPerRound} point for each of the season's ${rounds} rounds, down to ${rule.floorWidth} wide, drawn inside the range you hold; then the target ends.`,
+      slotsLeft, feeK: config.targetFeeK, canPick,
+      targets: picked.map(([id]) => {
+        const p = h.players.get(id) ?? fas.find((f) => f.playerId === id)!;
+        return { ...shown(p), club: h.clubOf.has(id) ? h.teamName(h.clubOf.get(id)!) : "Free agent" };
+      }),
+      groups: !canPick ? [] : [
+        { label: "Free agents", players: pickable(fas) },
+        ...h.season.tiers.flatMap((tier, i) => tier.teamIds.filter((id) => id !== club.teamId).map((id) => ({
+          label: `Tier ${i + 1}: ${h.teamName(id)}`, players: pickable(h.teams.get(id)!.squadIds.map((pid) => h.players.get(pid)!)),
+        }))),
+      ],
+    };
+  }
   return {
+    targeting,
     level: SCOUTING_LABEL[club.level]!, feeK: club.feeK, setting: SCOUTING_LABEL[opening.scouting.userLevelSetting]!, settingLevel: opening.scouting.userLevelSetting,
     levels: config.levels.map((rule) => ({
       level: rule.level, label: SCOUTING_LABEL[rule.level]!, feeK: rule.feeK,
@@ -401,7 +438,7 @@ export function scoutingView(ctx: ViewContext): ScoutingView | null {
     })),
     freeAgents: opening.economy.freeAgents.map((fa) => ({
       playerId: fa.playerId, name: fa.player.name, role: ROLE_LABEL[fa.player.role] ?? fa.player.role, age: ageOn(fa.player.birthDate, date),
-      seen: h.seen.get(fa.playerId) ?? 0, ratings: ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(fa.player)),
+      seen: h.seen.get(fa.playerId) ?? 0, ratings: text(fa.player),
     })),
   };
 }

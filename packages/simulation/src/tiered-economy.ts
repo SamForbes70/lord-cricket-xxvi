@@ -53,7 +53,6 @@ import {
   type ScoutingLevel,
   type SquadEconomyStateV3,
   type SquadEconomyStateV3Core,
-  type TieredScoutingStateV1,
   CLUB_CASH_LEDGER_ENTRY_V3_VERSION,
   CLUB_CASH_STATE_V3_VERSION,
   ClubCashLedgerEntryV3CoreSchema,
@@ -96,8 +95,9 @@ import { tieredLifecycleFromV2View, tieredLifecycleV2View, validateTieredLifecyc
 import type { SeasonEndResult } from "./tiered-tables.js";
 import {
   computerScoutingLevel, createScoutingKnowledgeMaker, estimatedRoleRating, exactScoutedPlayer, scoutedFromEntry, scoutingLevelRule, userScoutingLevel, type ClubScoutingPurchase,
-  type ScoutingKnowledgeMaker,
+  type ScoutingKnowledgeMaker, type TieredScoutingState, chooseComputerTargets, computerScoutingTargetCount, scoutingHasTargets,
 } from "./tiered-scouting.js";
+import type { ScoutingTarget } from "@lcxxvi/contracts/tiered";
 
 /**
  * Stage 7A: the three-tier economy in either version. V3 (`LC_SQUAD_ECONOMY_STATE_V3`) is V2 with cash state V2, whose
@@ -641,7 +641,7 @@ export function planTieredRolloverMoney(input: {
  */
 export function buyTieredScoutingLevels(input: {
   cash: ClubCashStateV2 | ClubCashStateV3;
-  scouting: TieredScoutingStateV1;
+  scouting: TieredScoutingState;
   tierOf: (teamId: string) => TierId;
   toSeasonNumber: number;
   rolloverDate: string;
@@ -661,9 +661,28 @@ export function buyTieredScoutingLevels(input: {
       appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId, tierId: input.tierOf(teamId), type: "SCOUTING_FEE", creditK: 0, debitK: feeK, v,
         summary: `Scouting for season ${input.toSeasonNumber}: ${level.toLowerCase()} ($${feeK}k)` });
     }
-    purchases.push({ teamId, level, feeK, basis: user ? "USER_SETTING" : "COMPUTER_POLICY" });
+    purchases.push({ teamId, level, feeK, basis: user ? "USER_SETTING" : "COMPUTER_POLICY", cashBeforeK: cashK });
   }
   return { purchases, cash: cashState(balances, input.cash.userTopUpSetting, ledger, v) as ClubCashStateV2 | ClubCashStateV3 };
+}
+
+/**
+ * Stage 7D (item 93): a club's targets paid for from its cash, one `SCOUTING_FEE` entry a target (cash ledger entry V3,
+ * the type every scouting fee has), dated and numbered in the season given. Used for the user's targets, bought at a
+ * season opening; the rollover pays the computer clubs' targets the same way.
+ */
+export function payTieredScoutingTargetFees<E extends SquadEconomyStateV4>(economy: E, input: Readonly<{
+  teamId: string; tierId: TierId; seasonNumber: number; date: string; feeK: number; players: readonly Readonly<{ name: string }>[];
+}>): E {
+  const balances = verifyClubCashLedger(economy.cash);
+  const ledger: TieredCashEntry[] = [...economy.cash.ledger];
+  for (const p of input.feeK > 0 ? input.players : []) {
+    appendCashEntry(ledger, balances, { seasonNumber: input.seasonNumber, date: input.date, teamId: input.teamId, tierId: input.tierId, type: "SCOUTING_FEE", creditK: 0,
+      debitK: input.feeK, v: 3, summary: `Targeted scouting for season ${input.seasonNumber}: ${p.name} ($${input.feeK}k)` });
+  }
+  const { economySha256: _hash, ...core } = economy;
+  void _hash;
+  return sealTieredEconomyState({ ...core, cash: cashState(balances, economy.cash.userTopUpSetting, ledger, 3) } as TieredEconomyCore) as E;
 }
 
 /** Changes the user's standing cash setting (N4), applied at the next rollover. */
@@ -699,6 +718,8 @@ export type TieredRolloverResult = Readonly<{
   scoutingKnowledge: ScoutingKnowledgeMaker | null;
   /** Plan step 6: the record of the pre-season auction (a V4 economy only). */
   auctionRecord: TieredAuctionRecordV1 | null;
+  /** Stage 7D: the targets each computer-run club bought for the new season (a scouting state V2 only). */
+  scoutingTargets: ReadonlyMap<string, readonly ScoutingTarget[]> | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -730,7 +751,11 @@ export function advanceTieredCareerAtRollover(input: {
    * of each player in it. Each club buys its level for the new season, then signs free agents on its own ranges for
    * them, placed for the new season (item 64).
    */
-  scouting?: Readonly<{ state: TieredScoutingStateV1; seasonSeen: ReadonlyMap<string, ReadonlyMap<string, number>> }>;
+  scouting?: Readonly<{
+    state: TieredScoutingState; seasonSeen: ReadonlyMap<string, ReadonlyMap<string, number>>;
+    /** Stage 7D, required with a scouting state V2: the rounds of the new season, the rounds a target bought now is for. */
+    seasonRounds?: number;
+  }>;
   /**
    * Plan step 6, required with a V4 economy and only then: the auction engine, its rules and the user's decisions so
    * far. Without every decision the auction needs, the rollover stops with `TieredAuctionPending`.
@@ -1112,6 +1137,36 @@ export function advanceTieredCareerAtRollover(input: {
   pool.sort((a, b) => compareCodePoints(a.playerId, b.playerId));
   const generatedFreeAgentIds = pool.map((f) => f.playerId).filter((id) => !poolBefore.has(id));
 
+  // Stage 7D (items 93 to 95): with a scouting state V2, each computer-run club then buys its targets for the new season,
+  // in team id order, once its squad and the pool are formed: by the 10% rule over its level and targets, on what it
+  // believes of each player (its ranges for the new season), never on true ratings. The user's club buys its own at the
+  // season opening. Targets are applied at the next rollover.
+  let scoutingTargets: Map<string, ScoutingTarget[]> | null = null;
+  if (scouting && input.scouting && scoutingHasTargets(input.scouting.state)) {
+    const config = input.scouting.state.config;
+    const rounds = input.scouting.seasonRounds;
+    assertTieredEconomy(rounds !== undefined && rounds > 0, "TARGETS_NEED_SEASON_ROUNDS");
+    const balances = verifyClubCashLedger(cashFinal);
+    const ledger: TieredCashEntry[] = [...cashFinal.ledger];
+    const v = cashEntryVersionOfCash(cashFinal);
+    const candidates = [...finalActivePlayers, ...pool.map((f) => f.player)];
+    const nameOf = new Map(candidates.map((p) => [p.playerId, p.name]));
+    scoutingTargets = new Map();
+    for (const p of scouting.purchases) {
+      if (p.teamId === input.managedTeamId) continue;
+      const count = computerScoutingTargetCount(config, p, balances.get(p.teamId)!);
+      const ids = chooseComputerTargets({
+        config, level: p.level, count, ownSquadIds: new Set(squadsFormed.get(p.teamId)!.team.squadIds), candidates, entryOf: (player) => knowledge!(p.teamId, player),
+      });
+      for (const id of config.targetFeeK > 0 ? ids : []) {
+        appendCashEntry(ledger, balances, { seasonNumber: input.toSeasonNumber, date: input.rolloverDate, teamId: p.teamId, tierId: tierIdOfTeam(input.end.nextTiers, p.teamId),
+          type: "SCOUTING_FEE", creditK: 0, debitK: config.targetFeeK, v, summary: `Targeted scouting for season ${input.toSeasonNumber}: ${nameOf.get(id)} ($${config.targetFeeK}k)` });
+      }
+      scoutingTargets.set(p.teamId, ids.map((id) => [id, rounds]));
+    }
+    cashFinal = cashState(balances, cashFinal.userTopUpSetting, ledger, v);
+  }
+
   // The lifecycle with the squads the economy formed (the existing sync, on the V2 view), back to V3.
   const signedYouth = new Set(youthContractsSignedIds);
   const reconciledAcademy = stage3.youthAcademy.map((prospect) =>
@@ -1159,6 +1214,7 @@ export function advanceTieredCareerAtRollover(input: {
     scoutingPurchases: scouting ? scouting.purchases : null,
     scoutingKnowledge: knowledge,
     auctionRecord,
+    scoutingTargets,
     money: money.clubs,
     transitionSummary,
     createdPlayers: createdPlayers.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "enum": [
+        "BASIC",
+        "GOOD",
+        "ELITE"
+      ]
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8
+    },
+    "floorWidth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    }
+  },
+  "required": [
+    "level",
+    "slots",
+    "floorWidth"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:ScoutingTargetRule:1",
+  "title": "ScoutingTargetRule"
+}
