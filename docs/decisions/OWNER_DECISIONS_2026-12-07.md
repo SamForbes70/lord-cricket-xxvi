@@ -297,6 +297,13 @@ Stage 7A built scouted estimates (items 54 to 66). The owner chose what the rest
 85. **The rest of step 7 holds four parts:** (a) closing the places listed under item 65 where other clubs' true ratings still reach the page's storage, the match launch data and the exports; (b) targeted scouting, where a club pays from cash to watch named players for a narrower range on them; (c) a control in the auction room to drop out of the remaining lots or to set a rating threshold, recorded as decisions as today so replays are unchanged; (d) the player's own club contract renewal screen. Each part's rule numbers and budgets go to the owner before they are built. Choices: "Close the leaks (Recommended)", "Targeted scouting", "Auction drop-out control", "Own renewal screen".
 86. **Order: close the leaks first (it adds no save data), then the item 68 memory work, then targeted scouting,** which adds data to saves (item 83). Choice: "Leaks first, then memory (Recommended)".
 
+## Twenty-second answer, 14 December: stage 7B, closing the leaks
+
+The owner answered the two questions of the stage 7B pull request (#295, [STAGE7B_CLOSE_LEAKS](../pavilion/step7/STAGE7B_CLOSE_LEAKS.md)).
+
+87. **The delivery inspector keeps showing each ball's chances as now,** worked out from the ratings the engine used, in three-tier matches too. The ratings themselves stay hidden. [Inference] A patient player could estimate a rating from many balls' chances; this is accepted. Choice: "Keep chances as now (Recommended)".
+88. **Exporting a single three-tier career match as its own file stays refused,** because the file would hold the other club's true ratings. The whole-career export is unchanged and holds true skills, as every save must (item 85 place 8). Choice: "Keep the refusal (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
