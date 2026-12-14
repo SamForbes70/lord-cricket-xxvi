@@ -1,0 +1,47 @@
+{
+  "stage": "7C",
+  "item": 68,
+  "base": "27dbf86",
+  "head": "a8f9734",
+  "export": {
+    "bytes": 64273705,
+    "sha256": "10f9eb9947c59a4f97393a32dfa383231c03455d2ee027b2ee0deed275b58b59",
+    "stateSha256": "2d52e9cd693a1a2acca451e96f1be6b2dae4fd6fdf1235ee4e25bcc14e1aa45e",
+    "worldState": "V12",
+    "exportFormat": "V13",
+    "seasons": 20,
+    "archives": 1249
+  },
+  "browser": {
+    "name": "Chromium",
+    "version": "141.0.7390.37",
+    "method": "LINUX_PROC_PSS_AND_RSS, process tree, 200 ms",
+    "budgetMiB": 768,
+    "before": [
+      { "peakPssMiB": 699, "atMs": 64085, "beforeMiB": 358, "afterMiB": 582, "peakRssMiB": 906, "importMs": 66063, "verdict": "PASS" },
+      { "peakPssMiB": 622, "atMs": 66500, "beforeMiB": 358, "afterMiB": 618, "peakRssMiB": 858, "importMs": 66325, "verdict": "PASS" },
+      { "peakPssMiB": 658, "atMs": 59474, "beforeMiB": 359, "afterMiB": 594, "peakRssMiB": 882, "importMs": 61002, "verdict": "PASS" }
+    ],
+    "after": [
+      { "peakPssMiB": 625, "atMs": 61081, "beforeMiB": 363, "afterMiB": 571, "peakRssMiB": 849, "importMs": 62388, "verdict": "PASS" },
+      { "peakPssMiB": 614, "atMs": 58499, "beforeMiB": 362, "afterMiB": 559, "peakRssMiB": 839, "importMs": 63237, "verdict": "PASS" },
+      { "peakPssMiB": 640, "atMs": 61268, "beforeMiB": 360, "afterMiB": 586, "peakRssMiB": 862, "importMs": 62277, "verdict": "PASS" }
+    ],
+    "intermediatePeaksMiB": { "AB": [630, 683], "ABC": [629, 635], "ABCD": [612, 630], "ABCD_2MiBBatchesReverted": [609, 627] }
+  },
+  "node": {
+    "beforeImportMs": [87381, 82515, 83189],
+    "afterImportMs": [82725, 87468],
+    "storedRowsSha256Before": "0aeec0d3446dd511eb56345973b6a5cdad148465d3db27c3299eb602bc81d41d",
+    "storedRowsSha256After": "0aeec0d3446dd511eb56345973b6a5cdad148465d3db27c3299eb602bc81d41d",
+    "loadedStateHashEqual": true
+  },
+  "budgets": {
+    "tieredCareerWorkerRaw": { "budget": 540000, "before": 539768, "after": 539886 },
+    "tieredCareerWorkerGzip": { "budget": 162000, "after": 161191 },
+    "tieredPortableRaw": { "budget": 18000, "before": 16467, "after": 17810 },
+    "tieredPortableGzip": { "budget": 7300, "before": 6776, "after": 7250 },
+    "budgetsCheck": "PASS, 85 metrics"
+  },
+  "persistedFormatsChanged": false
+}

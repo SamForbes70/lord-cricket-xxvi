@@ -789,7 +789,11 @@ export const TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11 = "LC_TIERED_WORLD_EXPOR
 export const TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12 = "LC_TIERED_WORLD_EXPORT_V13_REQUIRES_WORLD_STATE_V12";
 
 /** The rows a world state V10 season opening is stored as: the opening without its history, and one row a finished season. */
-type StoredOpeningRows = { opening: PreparedRow; history: PreparedRow[] };
+export type StoredOpeningRows = { opening: PreparedRow; history: PreparedRow[] };
+
+/** Stage 7C (item 68): the opening rows a commit of this opening writes, or null when it writes none. */
+export const openingRowsFor = (opening: TieredOpeningState): Promise<StoredOpeningRows> | null =>
+  storedAsV10(opening.worldStateVersion) ? storedOpeningRowsOf(opening as PersistentWorldStateV10 | PersistentWorldStateV11 | PersistentWorldStateV12) : null;
 
 /**
  * Splits a world state V10 season opening into its stored rows (stage 5E). Finished season k's history row holds the
@@ -960,6 +964,7 @@ export class TieredWorldRepository {
     let checkpoint: unknown = saved;
     let openingRows: StoredOpeningRows | null = null;
     let openingRowSha: string | null = null;
+    const stagedOpening = input.preparedImport?.openingSha256;
     if (v10Opening) {
       if (isTieredMatchDaySave(saved)) {
         const { opening: _opening, ...stored } = saved as PersistentWorldStateV10MatchDay | PersistentWorldStateV11MatchDay | PersistentWorldStateV12MatchDay;
@@ -970,7 +975,8 @@ export class TieredWorldRepository {
           checkpointVersion: TIERED_OPENING_CHECKPOINT_VERSION, seasonId: currentSeasonId, openingStateSha256: v10Opening.stateSha256, revision: v10Opening.revision,
         } satisfies TieredOpeningCheckpoint;
       }
-      openingRowSha = this.storedOpenings(v10Opening).get(input.saveId) ?? null;
+      // Stage 7C (item 68): a streamed import stores the opening's rows with its other rows (`openingRowsFor`).
+      openingRowSha = this.storedOpenings(v10Opening).get(input.saveId) ?? stagedOpening ?? null;
       if (openingRowSha === null) {
         openingRows = await storedOpeningRowsOf(v10Opening);
         openingRowSha = openingRows.opening.sha256;
@@ -1097,7 +1103,7 @@ export class TieredWorldRepository {
             else tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
           }
           tx.put("projections", { saveId: input.saveId, ...openingRows.opening } satisfies TieredProjectionRow);
-        } else {
+        } else if (openingRowSha !== stagedOpening) {
           const stored = (await tx.get("projections", [input.saveId, TIERED_STORED_OPENING_ROW_SCOPE, v10Opening.stateSha256])) as TieredProjectionRow | undefined;
           assertTiered(stored && stored.sha256 === openingRowSha, STORED_OPENING_ROW_MISSING);
         }

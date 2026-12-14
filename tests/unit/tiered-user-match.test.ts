@@ -531,6 +531,79 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     expect(canonicalJson(refused.sizeReport("x"))).toBe("{}");
   }, 300_000);
 
+  it("checks the line files and the entry hashes as the whole-text reader did, while streaming them (stage 7C)", async () => {
+    const file = await exportPortableCurrentStreamed(repo, SAVE_ID, EXPORTED_AT);
+    const input = { saveId: "x", title: "Stage 7C", ownerId: OWNER, now: 4_000, updatedAt: "2027-03-01T00:00:00.000Z" };
+    const zip = parseZip(file, BIG, BIG);
+    const manifest = JSON.parse(new TextDecoder().decode(zip.get("manifest.json")!)) as { files: Record<string, { bytes: number; sha256: string }> };
+    const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+    /** The file with one entry's decompressed bytes replaced; the manifest gives their size and `hash` (by default theirs). */
+    const withEntry = (name: string, bytes: Uint8Array, hash = sha(bytes)) => {
+      const m = structuredClone(manifest);
+      m.files[name] = { bytes: bytes.byteLength, sha256: hash };
+      const files = new Map(zip);
+      files.set("manifest.json", new TextEncoder().encode(canonicalJson(m)));
+      files.set(`${name}.gz`, new Uint8Array(gzipSync(bytes)));
+      return makeZip([...files].map(([n, data]) => ({ name: n, data })));
+    };
+    const entry = (name: string) => gunzipSync(zip.get(`${name}.gz`)!).toString("utf8");
+    /** The refusal of the whole-text reader before stage 7C for an entry's text, or null when it took its lines. */
+    const wholeText = (text: string) => {
+      try {
+        if (text.length === 0) return null;
+        if (!text.endsWith("\n")) return "IMPORT_NDJSON_END";
+        for (const l of text.slice(0, -1).split("\n")) { if (l.length === 0) return "IMPORT_BLANK_LINE"; JSON.parse(l); }
+        return null;
+      } catch (error) { return (error as Error).message; }
+    };
+    const refusal = async (bytes: Uint8Array) => {
+      const target = new MemoryTieredWorldStore();
+      const message = await importPortableStreamed(new TieredWorldRepository(target), new Blob([bytes as BlobPart]), input).then(() => null, (e: Error) => e.message);
+      expect(canonicalJson(target.sizeReport("x"))).toBe("{}");
+      return message;
+    };
+    const records = entry("completed-seasons.ndjson");
+    const packs = entry("lifecycle-roster-packs.ndjson");
+    expect(records.length).toBeGreaterThan(0);
+    const cases: [string, string][] = [
+      ["completed-seasons.ndjson", `${records}{}`],
+      ["completed-seasons.ndjson", `\n${records.slice(0, -1)}`],
+      ["completed-seasons.ndjson", `${records}\n{bad\n`],
+      ["completed-seasons.ndjson", `${records}{bad\n\n`],
+      ["completed-seasons.ndjson", `${records}\uFEFF{}\n`],
+      ["completed-seasons.ndjson", `${records}{}\n`],
+      ["lifecycle-roster-packs.ndjson", `${packs}\n`],
+      ["lifecycle-roster-packs.ndjson", `${packs.slice(0, -1)}`],
+    ];
+    for (const [name, text] of cases) {
+      const expected = wholeText(text) ?? "IMPORT_RECORD_COUNT";
+      const message = await refusal(withEntry(name, new TextEncoder().encode(text)));
+      expect(message).not.toBeNull();
+      expect(message!.includes(expected)).toBe(true);
+    }
+    // A byte order mark before an entry is not part of its text, so the manifest hashes the text after it; such a file is
+    // taken, with the same rows as the file without it.
+    const plain = new MemoryTieredWorldStore();
+    await importPortableStreamed(new TieredWorldRepository(plain), file, input);
+    for (const name of ["game.json", "completed-seasons.ndjson"]) {
+      const body = new TextEncoder().encode(entry(name));
+      const marked = new MemoryTieredWorldStore();
+      await importPortableStreamed(new TieredWorldRepository(marked), withEntry(name, new Uint8Array([0xef, 0xbb, 0xbf, ...body]), sha(body)), input);
+      expect(canonicalJson(marked.sizeReport("x"))).toBe(canonicalJson(plain.sizeReport("x")));
+    }
+    // Bytes that are not UTF-8 are refused by the decoder, as before; with the wrong size, by the hash check.
+    const broken = new Uint8Array([...new TextEncoder().encode(records), 0xff]);
+    const decoderMessage = (() => { try { new TextDecoder("utf-8", { fatal: true }).decode(broken); return null; } catch (e) { return (e as Error).message; } })();
+    expect(decoderMessage).not.toBeNull();
+    expect(await refusal(withEntry("completed-seasons.ndjson", broken))).toBe(decoderMessage);
+    const m = structuredClone(manifest);
+    m.files["completed-seasons.ndjson"] = { bytes: broken.byteLength + 1, sha256: sha(broken) };
+    const files = new Map(zip);
+    files.set("manifest.json", new TextEncoder().encode(canonicalJson(m)));
+    files.set("completed-seasons.ndjson.gz", new Uint8Array(gzipSync(broken)));
+    expect(await refusal(makeZip([...files].map(([n, data]) => ({ name: n, data }))))).toMatch(/IMPORT_FILE_HASH:completed-seasons.ndjson/);
+  }, 300_000);
+
   it("recovers from a damaged checkpoint and refuses a damaged opening or history row", async () => {
     const generation = (await store.readOnly(["games"], (tx) => tx.get("games", SAVE_ID)) as { checkpointGeneration: number }).checkpointGeneration;
     store.tamper("snapshots", [SAVE_ID, generation], (row) => ({ ...row, payload: `${row.payload as string} ` }));
