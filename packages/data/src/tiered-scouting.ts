@@ -1,4 +1,4 @@
-import { TieredScoutingConfigSchema, type TieredScoutingConfig } from "@lcxxvi/contracts/tiered";
+import { TieredScoutingConfigSchema, TieredScoutingConfigV2Schema, type TieredScoutingConfig, type TieredScoutingConfigV2 } from "@lcxxvi/contracts/tiered";
 
 /**
  * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md): the scouting rules a new three-tier career
@@ -20,4 +20,21 @@ export const TIERED_SCOUTING_CONFIG_V1: TieredScoutingConfig = TieredScoutingCon
   narrowTenthsPerMatchSeen: 5,
   matchesSeenCap: 24,
   computerFeeShareOfCashPercent: 10,
+});
+
+/**
+ * Plan step 7, stage 7D (docs/pavilion/step7/STAGE7D_TARGETED_SCOUTING.md): the rules a three-tier career with targeted
+ * scouting (world state V13) is played under. Config V1's numbers unchanged (item 63), with the owner's targeted
+ * scouting numbers of 14 December 2026:
+ *
+ * - Item 93: target slots by level (Basic 1, Good 2, Elite 4), 50k a target for the season, from club cash.
+ * - Item 94: a target narrows by 1 point for each round of the season it is assigned, to a floor of half the level's
+ *   floor and never below 2 (Basic 4, Good 3, Elite 2).
+ */
+export const TIERED_SCOUTING_CONFIG_V2: TieredScoutingConfigV2 = TieredScoutingConfigV2Schema.parse({
+  ...TIERED_SCOUTING_CONFIG_V1,
+  configVersion: "LC_TIERED_SCOUTING_CONFIG_V2",
+  targetFeeK: 50,
+  targetNarrowPointsPerRound: 1,
+  targets: TIERED_SCOUTING_CONFIG_V1.levels.map((l, i) => ({ level: l.level, slots: [1, 2, 4][i], floorWidth: Math.max(2, Math.floor(l.floorWidth / 2)) })),
 });

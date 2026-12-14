@@ -220,7 +220,10 @@ it("accounts for all exported schema definitions", () => {
   // Plan step 6 adds 19: the auction config, decision, lot result, record V1 (core, sealed) and progress V1, the cash
   // ledger entry V3 (core, sealed) and its types, cash state V3, economy state V4 (core, sealed), world state V12 (core,
   // sealed), the V12 match-day save (core, stored, in memory), the stored opening V3 and the export V13 manifest.
-  expect(tieredNames).toHaveLength(135);
+  // Stage 7D adds 13: the scouting target rule and target, scouting config V2, club scouting V2, scouting state V2
+  // (core, sealed), world state V13 (core, sealed), the V13 match-day save (core, stored, in memory), the stored
+  // opening V4 and the export V14 manifest.
+  expect(tieredNames).toHaveLength(148);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

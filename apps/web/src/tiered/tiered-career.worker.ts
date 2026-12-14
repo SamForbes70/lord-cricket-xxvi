@@ -36,6 +36,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "ADD_SCOUTING" }
   /** Step 6 (owner decision 78): the one-way upgrade of a V11 career to the pre-season auction, at a season opening. */
   | { id: number; type: "ADD_AUCTION" }
+  | { id: number; type: "TARGETS"; playerIds: string[] }
+  | { id: number; type: "ADD_TARGETS" }
   /** Step 6: the auction room as it stands (no decision), or after a bid (B) or a drop-out (D; the clock running out sends D). */
   | { id: number; type: "AUCTION"; decision: "B" | "D" | null };
 export type TieredWorkerDone = {
@@ -102,6 +104,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       } else if (type === "SCOUTING") done({ view: await rt.setScouting(request.level) });
       else if (type === "ADD_SCOUTING") done({ view: await rt.addScouting() });
       else if (type === "ADD_AUCTION") done({ view: await rt.addAuction() });
+      else if (type === "TARGETS") done({ view: await rt.setTargets(request.playerIds) });
+      else if (type === "ADD_TARGETS") done({ view: await rt.addTargets() });
       else if (type === "REPLAY") done({ replay: await rt.replay(request.fixtureId) });
       else if (type === "AUCTION") done(await rt.auction(request.decision));
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
