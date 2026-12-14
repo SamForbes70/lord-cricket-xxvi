@@ -570,7 +570,7 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
       ["completed-seasons.ndjson", `\n${records.slice(0, -1)}`],
       ["completed-seasons.ndjson", `${records}\n{bad\n`],
       ["completed-seasons.ndjson", `${records}{bad\n\n`],
-      ["completed-seasons.ndjson", `${records}﻿{}\n`],
+      ["completed-seasons.ndjson", `${records}\uFEFF{}\n`],
       ["completed-seasons.ndjson", `${records}{}\n`],
       ["lifecycle-roster-packs.ndjson", `${packs}\n`],
       ["lifecycle-roster-packs.ndjson", `${packs.slice(0, -1)}`],
