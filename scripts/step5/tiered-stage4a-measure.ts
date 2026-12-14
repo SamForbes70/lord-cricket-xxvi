@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { canonicalJson } from "@lcxxvi/contracts";
 import { parseZip } from "@lcxxvi/persistence";
 import { TieredWorldRepository, tieredSaveOpening, type TieredCareerSaveState } from "@lcxxvi/persistence/tiered";
+import { exportPortableV9, exportPortableV9Streamed, importPortableV9, importPortableV9Streamed, readPortableV9, readPortableV9Prepared } from "@lcxxvi/persistence/tiered-portable";
 import {
   advanceTieredWorldSeasonAsync, closeTieredWorldSeason, createNewTieredWorldState, isTieredMatchDayState, playTieredWorldToNextMatchDayAsync,
   verifyTieredWorldBytes,
@@ -158,16 +159,16 @@ PINNED_3B2.forEach((prefix, i) => { if (hashes[i] !== undefined) check(hashes[i]
 // ----- Export and import at the last season's end: in memory (stage 3C) and streamed (stage 4A) ------------------------
 
 const exportedAt = "2037-03-01T00:00:00.000Z";
-const oldExport = await measured(() => repo.exportPortableV9(SAVE_ID, exportedAt));
-const newExport = await measured(() => repo.exportPortableV9Streamed(SAVE_ID, exportedAt));
+const oldExport = await measured(() => exportPortableV9(repo, SAVE_ID, exportedAt));
+const newExport = await measured(() => exportPortableV9Streamed(repo, SAVE_ID, exportedAt));
 check(Buffer.compare(Buffer.from(oldExport.value), Buffer.from(newExport.value)) === 0, "the streamed export differs from the in-memory export");
-const oldRead = await measured(() => TieredWorldRepository.readPortableV9(oldExport.value));
-const newRead = await measured(() => TieredWorldRepository.readPortableV9Prepared(oldExport.value));
+const oldRead = await measured(() => readPortableV9(oldExport.value));
+const newRead = await measured(() => readPortableV9Prepared(oldExport.value));
 const importOld = new TieredWorldRepository(tempStore("import-old"));
-const oldImport = await measured(() => importOld.importPortableV9(oldExport.value, { saveId: SAVE_ID, title: "Stage 4A", ownerId: OWNER, now, updatedAt: exportedAt }));
+const oldImport = await measured(() => importPortableV9(importOld, oldExport.value, { saveId: SAVE_ID, title: "Stage 4A", ownerId: OWNER, now, updatedAt: exportedAt }));
 const importNew = new TieredWorldRepository(tempStore("import-new"));
-const newImport = await measured(() => importNew.importPortableV9Streamed(oldExport.value, { saveId: SAVE_ID, title: "Stage 4A", ownerId: OWNER, now, updatedAt: exportedAt }));
-const again = await importNew.exportPortableV9Streamed(SAVE_ID, exportedAt);
+const newImport = await measured(() => importPortableV9Streamed(importNew, oldExport.value, { saveId: SAVE_ID, title: "Stage 4A", ownerId: OWNER, now, updatedAt: exportedAt }));
+const again = await exportPortableV9Streamed(importNew, SAVE_ID, exportedAt);
 const stripKind = (bytes: Uint8Array) => {
   const zip = parseZip(bytes, 1 << 30, 1 << 30);
   const manifest = JSON.parse(new TextDecoder().decode(zip.get("manifest.json")!)) as { summary: Record<string, unknown> };
