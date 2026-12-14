@@ -107,26 +107,26 @@ A V12 opening adds the auction record (one entry per lot: player id, winner, fee
 
 ## 6. Checks
 
-Revisions: `b8fb3a9` is the first step 6 commit; `8b73e01` adds the record binding, V12 scouting screens and room clock fixes. The checks marked `8b73e01` ran on that commit (or on the identical working tree just before it was committed).
+All of these ran on `0be2e04`, which holds the code of the head; the commit after it changes only this section. Linux container, Node 22.
 
 | Check | Command | Revision | Result |
 | --- | --- | --- | --- |
-| Build of all packages | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `8b73e01` | PASS (exit 0) |
-| Typecheck | `npm run typecheck` | `8b73e01` | PASS (exit 0) |
-| Lint and package boundaries | `npm run lint` | `8b73e01` | PASS (exit 0) |
-| Schemas | `npm run schemas:check` | `8b73e01` | PASS (607 JSON Schemas verified) |
-| Web build | `npm run build` | `8b73e01` working tree | PASS (exit 0) |
-| Bundle budgets | `npm run budgets:check` | `8b73e01` working tree | FAIL (exit 1, 7 lines; section 5.2 and owner question 1) |
-| Auction unit tests | `npx vitest run tests/unit/tiered-auction.test.ts` | `8b73e01` | PASS (15 tests) |
-| Related unit tests | `npx vitest run tests/unit/tiered-scouting.test.ts tests/unit/tiered-economy.test.ts tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts tests/unit/tiered-world-contracts.test.ts tests/unit/tiered-auction.test.ts` | before `b8fb3a9` (same simulation code) | PASS (6 files, 368 tests) |
-| Persistence and screens | `npx vitest run tests/unit/tiered-persistence.test.ts tests/unit/tiered-user-match.test.ts tests/unit/tiered-screens.test.ts` | `b8fb3a9` plus the room and screens fixes, before the record binding fix | PASS (3 files, 40 tests) |
-| Room in the browser, Chromium | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-step6-auction.spec.ts --project chromium` | `8b73e01` working tree | PASS (1 test, 3.4 min) |
-| Room in the browser, Firefox | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-step6-auction.spec.ts --project firefox` | `8b73e01` | PASS (1 test, 3.9 min) |
-| Scouting screens, Chromium | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-stage7a-scouting.spec.ts --project chromium` | `b8fb3a9` plus the screens fix | PASS (1 test) |
-| Four-season auction soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step6/stage6-auction-soak.ts --seasons 4 --output <scratch>` | before `b8fb3a9` (same simulation code) | PASS (4 auctions, every replay identical) |
-| Full unit gate | CI `verify.yml` | pushed head | NOT RUN locally; dispatched on the branch |
-| `tests/unit/tiered-match-day.test.ts` | `npx vitest run tests/unit/tiered-match-day.test.ts` | | NOT RUN locally (in the CI unit gate) |
-| Season 21 import memory (item 68) | browser import of a 20-season V12 export | | NOT RUN (owner question 7) |
+| Build of all packages | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `0be2e04` | PASS (exit 0) |
+| Typecheck | `npm run typecheck` | `0be2e04` | PASS (exit 0) |
+| Lint and package boundaries | `npm run lint` | `0be2e04` | PASS (exit 0) |
+| Schemas | `npm run schemas:check` | `0be2e04` | PASS (607 JSON Schemas verified) |
+| Web build | `npm run build` | `0be2e04` | PASS (exit 0) |
+| Bundle budgets | `npm run budgets:check` | `0be2e04` | PASS (85 metrics within budget) |
+| Auction, scouting, budgets, contracts and gate tests | `npx vitest run tests/unit/tiered-auction.test.ts tests/unit/tiered-scouting.test.ts tests/unit/bundle-budgets.test.ts tests/unit/contracts.test.ts tests/unit/ci-pr-gate.test.ts` | `0be2e04` | PASS (5 files, 75 tests) |
+| Persistence, user match (with the upgrade) and screens | `npx vitest run tests/unit/tiered-persistence.test.ts tests/unit/tiered-user-match.test.ts tests/unit/tiered-screens.test.ts` | `0be2e04` | PASS (3 files, 43 tests, 426 s) |
+| Scouting screens, Chromium | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-stage7a-scouting.spec.ts --project chromium` | `0be2e04` | PASS (1.4 min) |
+| Auction room, Chromium | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-step6-auction.spec.ts --project chromium` | `0be2e04` | PASS (3.4 min) |
+| Auction room, Firefox | the same with `--project firefox` | `0be2e04` | PASS (3.5 min) |
+| Upgrade offer, Chromium | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-step6-upgrade.spec.ts --project chromium` | `0be2e04` | PASS (20 s) |
+| Upgrade offer, Firefox | the same with `--project firefox` | `0be2e04` | PASS (29 s) |
+| Four-season auction soak | `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step6/stage6-auction-soak.ts --seasons 4 --output <scratch>` | before `b8fb3a9` (the same auction and rollover code) | PASS (4 auctions, every replay identical); not rerun |
+| Full unit gate, `tests/unit/tiered-match-day.test.ts` | CI `verify.yml` | head | NOT RUN locally; dispatched on the branch |
+| Season 21 import memory | browser import of a 20-season V12 export | | NOT RUN (owner decision 80: in the cash rerun) |
 
 ## 7. Owner answers (nineteenth answer, 14 December) and questions left
 
