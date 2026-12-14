@@ -256,6 +256,12 @@ After the save chunk (items 62 and 66), the scouting stage still left the three-
 69. **A fresh range when development moves a true value outside the old one.** Item 64 applies while the old range still holds the true value. When a season's development moves the true value outside it, the club gets a fresh range around the new value. Choice: "Yes, fresh range (Recommended)".
 70. **Split the long unit gates.** The pass07a unit gate (2,400 s limit) and the Windows core unit gate (2,700 s limit) are run in parallel parts, as pr-gate's unit shards already are. Every test still runs and the time limits are not raised. Choice: "Split the checks (Recommended)".
 
+## Seventeenth answer, 14 December: budget for the on-demand explainer chunk
+
+Loading the replay's "Why?" explainer on demand (item 67) brought the three-tier worker back under its budget (measured 528,750 raw and 157,725 gzip against 540,000 and 160,000, which stay as they are). The new chunk needed a budget.
+
+71. **The proposed budget is approved.** `assets/tiered-explainer.js` 19,000 raw and 6,700 gzip (measured 16,395 and 6,054), about 10 per cent above the measurement. `total:script files` stays at 11. Choice: "19,000 raw / 6,700 gzip (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); a cash ceiling is revisited after the 20-season rerun that follows the auction stage.
