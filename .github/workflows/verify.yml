@@ -12,7 +12,11 @@ on:
     - cron: "17 16 * * *"
   workflow_dispatch:
 jobs:
-  pass07a:
+  # The Linux acceptance is split in parallel parts (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md):
+  # pass07a-gates runs every pass07a gate but the unit gate, and the four pass07a-unit shards run the unit gate on the
+  # same file groups as pr-gate's unit shards, each under the unit gate's own 2,400 s limit. The job named pass07a below
+  # keeps the check name and fails unless both passed and the shards together ran every unit test file.
+  pass07a-gates:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -34,6 +38,8 @@ jobs:
           python3 scripts/m7k-select-review-cases.py --out "$RUNNER_TEMP/m7k-review.json"
           diff docs/verification-m7k/LC_M7K_REPRESENTATIVE_REVIEW.json "$RUNNER_TEMP/m7k-review.json"
       - run: npm run verify:07a
+        env:
+          LCXXVI_UNIT_GATE: sharded
       - name: Production bundle budgets (docs/BUNDLE_BUDGETS.json)
         run: npm run budgets:check
       - name: M7K isolated research archive acceptance
@@ -66,10 +72,70 @@ jobs:
             test-results/acceptance-observations/
           if-no-files-found: warn
           retention-days: 7
-  # Hosted Windows acceptance, split into three parallel legs (docs/verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md):
-  # core runs the non-browser checks, the Chromium persistence suite and the EXE build and smoke test once; each browser
-  # leg runs every browser suite for its own browser. The job named windows-browser-acceptance below keeps the check
-  # name and fails unless every leg passed and together they are the whole run of scripts/owner-acceptance.mjs.
+  pass07a-unit:
+    name: pass07a-unit (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    # The unit gate's own limit (2,400 s in scripts/verify.mjs) applies to each shard; this job limit only stops a hung
+    # runner after the install, the build and that limit.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      # Every shard runs to the end, so one shard's failure does not hide another's result.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      unit-shard-1: ${{ steps.unit.outputs.unit-shard-1 }}
+      unit-shard-2: ${{ steps.unit.outputs.unit-shard-2 }}
+      unit-shard-3: ${{ steps.unit.outputs.unit-shard-3 }}
+      unit-shard-4: ${{ steps.unit.outputs.unit-shard-4 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Unit gate, shard ${{ matrix.shard }} of 4 (installation, build, then the shard's unit files)
+        id: unit
+        run: node scripts/verify.mjs --unit-shard=${{ matrix.shard }}
+        env:
+          LCXXVI_VERIFY_DIR: docs/verification-pass07a
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: pass07a-unit-${{ matrix.shard }}
+          path: |
+            docs/verification-pass07a/unit*
+            docs/verification-pass07a/installation.log
+            docs/verification-pass07a/build.log
+          if-no-files-found: warn
+          retention-days: 7
+  # Keeps the check name pass07a (it runs on main commits, nightly and on demand, not on pull requests).
+  pass07a:
+    needs: [pass07a-gates, pass07a-unit]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check that the gates job and every unit shard passed and the shards ran the whole unit suite
+        run: node scripts/ci-evidence.mjs --combine-pass07a
+        env:
+          LCXXVI_PASS07A_NEEDS: ${{ toJSON(needs) }}
+          LCXXVI_SHARD_OUTPUTS: ${{ toJSON(needs.pass07a-unit.outputs) }}
+  # Hosted Windows acceptance, split into parallel legs (docs/verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md):
+  # core runs the non-browser checks, the Chromium persistence suite and the EXE build and smoke test once; unit-1 to
+  # unit-4 run the unit suite in four shards (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md), each under the
+  # unit step's own 2,700 s limit; each browser leg runs every browser suite for its own browser. The job named
+  # windows-browser-acceptance below keeps the check name and fails unless every leg passed and together they are the
+  # whole run of scripts/owner-acceptance.mjs.
   windows-acceptance:
     name: windows-acceptance (${{ matrix.scope }})
     runs-on: windows-latest
@@ -82,9 +148,13 @@ jobs:
       # Every leg runs to the end, so one leg's failure does not hide another's result.
       fail-fast: false
       matrix:
-        scope: [core, chromium, firefox]
+        scope: [core, unit-1, unit-2, unit-3, unit-4, chromium, firefox]
     outputs:
       leg-core: ${{ steps.evidence.outputs.leg-core }}
+      leg-unit-1: ${{ steps.evidence.outputs.leg-unit-1 }}
+      leg-unit-2: ${{ steps.evidence.outputs.leg-unit-2 }}
+      leg-unit-3: ${{ steps.evidence.outputs.leg-unit-3 }}
+      leg-unit-4: ${{ steps.evidence.outputs.leg-unit-4 }}
       leg-chromium: ${{ steps.evidence.outputs.leg-chromium }}
       leg-firefox: ${{ steps.evidence.outputs.leg-firefox }}
     steps:
@@ -202,7 +272,7 @@ jobs:
       # step times 20 full-season IndexedDB saves and loads (<browser>-engine-performance.json); it runs last, so it is
       # missing when an earlier step failed. The browser suite's own report gives each test's duration. Diagnostic only.
       - name: Summarise save and test durations (${{ matrix.scope }})
-        if: always() && matrix.scope != 'core'
+        if: always() && (matrix.scope == 'chromium' || matrix.scope == 'firefox')
         continue-on-error: true
         shell: pwsh
         run: |
@@ -348,9 +418,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   # Keeps the check name windows-browser-acceptance, which reports on main commits (it no longer runs on pull requests,
-  # so it must not be a required pull request check: docs/BRANCH_PROTECTION.md). It fails unless all three legs passed,
+  # so it must not be a required pull request check: docs/BRANCH_PROTECTION.md). It fails unless every leg passed,
   # ran exactly their planned steps from this commit, together covered every step of the full plan, wrote both
-  # browsers' observations and passed the same number of tests in each browser.
+  # browsers' observations, passed the same number of tests in each browser, and the unit legs together ran every unit
+  # test file.
   windows-browser-acceptance:
     needs: windows-acceptance
     if: always()

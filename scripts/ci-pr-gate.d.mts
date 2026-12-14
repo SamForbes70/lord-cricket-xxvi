@@ -16,3 +16,14 @@ export function orderUnitFilesHeaviestFirst(
   files: string[],
   weights: { defaultSeconds: number; seconds?: Record<string, number> },
 ): string[];
+export function unitShardFiles(
+  shard: number,
+  weights: { defaultSeconds: number; seconds?: Record<string, number> },
+  files?: string[],
+  shards?: number,
+): string[];
+export function compareShardFiles(
+  report: { testResults?: Array<{ name: string }> },
+  planned: string[],
+  root?: string,
+): { ran: string[]; missing: string[]; extra: string[] };

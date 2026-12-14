@@ -1,7 +1,10 @@
 /** The fast pull request gate fails closed and the full suite still runs on main (docs/VERIFICATION_GUIDE.md). */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { combinePrGate, GATE_JOBS, orderUnitFilesHeaviestFirst, partitionUnitFiles, UNIT_SHARDS, unitFileSeconds, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { combinePrGate, compareShardFiles, GATE_JOBS, orderUnitFilesHeaviestFirst, partitionUnitFiles, UNIT_SHARDS, unitFileSeconds, unitShardFiles, unitTestFiles } from "../../scripts/ci-pr-gate.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
 const passed = Object.fromEntries(GATE_JOBS.map(job => [job, { result: "success" }]));
@@ -54,6 +57,48 @@ describe("PR gate", () => {
     expect(workflow).toContain(`  pr-gate:\n    needs: [${GATE_JOBS.join(", ")}]\n    if: always()\n`);
     for (const job of GATE_JOBS) expect(workflow).toContain(`\n  ${job}:\n`);
     for (const command of ["npm run typecheck", "npm run lint", "npm run budgets:check", "npm run schemas:check", "npm run world:check"]) expect(workflow).toContain(command);
+  });
+  it("names each shard's files the same way everywhere and checks a shard ran exactly them", () => {
+    const weights = JSON.parse(read("scripts/ci-unit-weights.json"));
+    const groups = partitionUnitFiles(unitTestFiles(), weights);
+    for (let shard = 1; shard <= UNIT_SHARDS; shard++) expect(unitShardFiles(shard, weights)).toEqual(groups[shard - 1]!.files);
+    for (const bad of [0, UNIT_SHARDS + 1, 1.5]) expect(() => unitShardFiles(bad, weights)).toThrow("CI_PR_GATE_SHARD");
+    const root = resolve("."), planned = ["tests/unit/a.test.ts", "tests/unit/b.test.ts"];
+    const report = (files: string[]) => ({ testResults: files.map(file => ({ name: join(root, file) })) });
+    expect(compareShardFiles(report(planned), planned, root)).toEqual({ ran: planned, missing: [], extra: [] });
+    expect(compareShardFiles(report(["tests/unit/a.test.ts", "tests/unit/c.test.ts"]), planned, root)).toEqual({ ran: ["tests/unit/a.test.ts", "tests/unit/c.test.ts"], missing: ["tests/unit/b.test.ts"], extra: ["tests/unit/c.test.ts"] });
+    expect(compareShardFiles({}, planned, root).missing).toEqual(planned);
+  });
+  it("splits the pass07a unit gate into shards under the unit limit and keeps the pass07a check name", () => {
+    const workflow = read(".github/workflows/verify.yml");
+    // The gates job runs every pass07a gate but the unit gate, and still fails on any of them.
+    expect(workflow).toContain("\n  pass07a-gates:\n");
+    expect(workflow).toContain("      - run: npm run verify:07a\n        env:\n          LCXXVI_UNIT_GATE: sharded\n");
+    expect(workflow).toContain("    name: pass07a-unit (${{ matrix.shard }}/" + UNIT_SHARDS + ")\n");
+    expect(workflow).toContain(`        shard: [${Array.from({ length: UNIT_SHARDS }, (_, i) => i + 1).join(", ")}]\n`);
+    expect(workflow).toContain("run: node scripts/verify.mjs --unit-shard=${{ matrix.shard }}");
+    for (let shard = 1; shard <= UNIT_SHARDS; shard++) expect(workflow).toContain(`unit-shard-${shard}: \${{ steps.unit.outputs.unit-shard-${shard} }}`);
+    expect(workflow).toContain("\n  pass07a:\n    needs: [pass07a-gates, pass07a-unit]\n    if: always()\n");
+    expect(workflow).toContain("run: node scripts/ci-evidence.mjs --combine-pass07a");
+    // The unit gate's limit is unchanged and applies to each shard.
+    const verify = read("scripts/verify.mjs");
+    expect(verify).toContain("const UNIT_TIMEOUT_MS = 2_400_000;");
+    expect(verify).toContain('name === "unit" ? UNIT_TIMEOUT_MS');
+  });
+  it("refuses unknown verify arguments and modes before running any gate", () => {
+    const directory = mkdtempSync(join(tmpdir(), "lc-verify-args-"));
+    try {
+      const run = (args: string[], env: Record<string, string> = {}) =>
+        spawnSync(process.execPath, ["scripts/verify.mjs", ...args], { encoding: "utf8", env: { ...process.env, LCXXVI_VERIFY_DIR: join(directory, "out"), ...env } });
+      for (const [args, env, error] of [
+        [["--unit-shard=0"], {}, "VERIFY_UNIT_SHARD"], [[`--unit-shard=${UNIT_SHARDS + 1}`], {}, "VERIFY_UNIT_SHARD"], [["--other"], {}, "VERIFY_ARGUMENT"],
+        [[], { LCXXVI_UNIT_GATE: "skip" }, "VERIFY_UNIT_GATE"], [["--unit-shard=1"], { LCXXVI_UNIT_GATE: "sharded" }, "VERIFY_UNIT_SHARD_AND_SHARDED"],
+      ] as const) {
+        const result = run([...args], { ...env });
+        expect(result.status).not.toBe(0); expect(result.stderr).toContain(error);
+      }
+      expect(existsSync(join(directory, "out"))).toBe(false); // nothing ran, nothing was written
+    } finally { rmSync(directory, { recursive: true, force: true }); }
   });
   it("keeps the full suite on pushes to main, nightly and on demand, and off pull requests", () => {
     const workflow = read(".github/workflows/verify.yml");

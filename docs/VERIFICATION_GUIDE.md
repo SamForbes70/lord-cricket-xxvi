@@ -41,9 +41,13 @@ Hosted CI is split in two ([split record](verification-pass07a/CI_PR_GATE_SPLIT_
 
 **The full suite** ([verify.yml](../.github/workflows/verify.yml)) runs on every push to `main`, nightly against `main` (16:17 UTC) and on demand (`gh workflow run verify.yml --ref <branch>`, which also runs it on a pull request's branch before merge):
 
-- `pass07a`: Ubuntu 24.04, Node 22, synthetic diagnostic tests, research review provenance, core verification, research archive browser acceptance, production performance observations and layout regressions.
-- `windows-acceptance (core)`, `(chromium)` and `(firefox)`: Windows, Node 22 and `scripts/owner-acceptance.mjs --skip-install --scope=<leg>` in parallel, with a 200-minute job timeout each; the core leg also builds and smoke-tests the EXE.
-- `windows-browser-acceptance`: fails unless all three Windows legs passed and together ran the whole acceptance plan with matching Chromium and Firefox test counts ([split record](verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md)).
+- `pass07a-gates`: Ubuntu 24.04, Node 22, synthetic diagnostic tests, research review provenance, core verification (`npm run verify:07a` with `LCXXVI_UNIT_GATE=sharded`: every pass07a gate but the unit gate, which it records as `SHARDED`), research archive browser acceptance, production performance observations and layout regressions.
+- `pass07a-unit (1/4)` to `(4/4)`: the pass07a unit gate in four parallel shards (`node scripts/verify.mjs --unit-shard=<i>`), on the same file groups as pr-gate's unit shards, each under the unit gate's own 2,400 s limit; each fails unless it ran exactly its planned files and every test in them passed, none skipped.
+- `pass07a`: keeps the check name. It fails unless `pass07a-gates` and every shard passed, from this commit, and the shards together ran every unit test file (`scripts/ci-evidence.mjs --combine-pass07a`; owner decision 70, [record](pavilion/ci/CI_SPLIT_UNIT_GATES.md)).
+- `windows-acceptance (core)`, `(unit-1)` to `(unit-4)`, `(chromium)` and `(firefox)`: Windows, Node 22 and `scripts/owner-acceptance.mjs --skip-install --scope=<leg>` in parallel, with a 200-minute job timeout each; the core leg also builds and smoke-tests the EXE; the four unit legs run the unit step in pr-gate's four shards, each under the unit step's own 2,700 s limit.
+- `windows-browser-acceptance`: fails unless every Windows leg passed and together they ran the whole acceptance plan with matching Chromium and Firefox test counts and every unit test file ([split record](verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md)).
+
+Run on the owner's PC or locally, `npm run verify:07a` and `node scripts/owner-acceptance.mjs` still run the whole unit suite in one step; only hosted CI splits it.
 
 Firefox, Windows, the EXE build and smoke test, the research archive and performance observations run only in the full suite, so a pull request can merge before they have run on its code. A failure there shows on the `main` commit or the next nightly run; treat it as a regression to fix first. Run the full suite on the branch first when a change touches Windows, Firefox, the launcher, packaging or the acceptance scripts. Every push to `main` still uploads the `windows-game` artifact.
 
