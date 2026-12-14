@@ -324,6 +324,14 @@ The owner chose the rules for targeted scouting (item 85 part b) before any buil
 
 These numbers are new, so they go in a new scouting config version; the item 63 numbers are unchanged. The bundle budgets are raised only through a measured proposal the owner approves in the stage 7D pull request (item 92).
 
+## Twenty-fifth answer, 14 December: stage 7D, targeted scouting
+
+The owner answered the three questions of the stage 7D pull request (#299, [STAGE7D_TARGETED_SCOUTING](../pavilion/step7/STAGE7D_TARGETED_SCOUTING.md)).
+
+97. **The stage 7D bundle budget raise is approved as measured** (item 92), in commit fbc93e2, which changes only docs/BUNDLE_BUDGETS.json: tiered-career.worker.js 550,500 raw and 164,400 gzip bytes (was 540,000 and 162,000; measured 550,398 and 164,378); TieredCareerApp.js 36,900 raw and 9,300 gzip (was 35,000 and 9,000; measured 36,814 and 9,257). A later stage that grows these chunks brings its own measured proposal. Choice: "Approve as measured (Recommended)".
+98. **A club without cash cannot buy targets.** Clubs start with no cash and earn it from title bonuses and assisting fees, so nobody targets in season 1. No scouting allowance and no free slot (items 45, 51 and 81). Choice: "Keep (Recommended)".
+99. **The user buys targets only at a season opening,** on the Scouting screen before the first match; not mid-season. Choice: "Season opening only (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
