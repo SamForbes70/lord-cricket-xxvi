@@ -304,6 +304,15 @@ The owner answered the two questions of the stage 7B pull request (#295, [STAGE7
 87. **The delivery inspector keeps showing each ball's chances as now,** worked out from the ratings the engine used, in three-tier matches too. The ratings themselves stay hidden. [Inference] A patient player could estimate a rating from many balls' chances; this is accepted. Choice: "Keep chances as now (Recommended)".
 88. **Exporting a single three-tier career match as its own file stays refused,** because the file would hold the other club's true ratings. The whole-career export is unchanged and holds true skills, as every save must (item 85 place 8). Choice: "Keep the refusal (Recommended)".
 
+## Twenty-third answer, 14 December: stage 7C, import memory
+
+The owner answered the four questions of the stage 7C pull request (#297, [STAGE7C_IMPORT_MEMORY](../pavilion/step7/STAGE7C_IMPORT_MEMORY.md)). The import's worst measured peak fell from 699 to 640 MiB, under the 768 MiB budget (item 44, not raised).
+
+89. **Match archive rows stay stored as base64 text.** No binary row version is added. [Inference] Raw bytes would save about 19 MiB; the headroom does not need it. Choice: "Keep base64 (Recommended)".
+90. **The browser import memory gate stays as it is,** run in a private browser context. A later change adds a second run in a persistent browser profile, recorded for information only and not a gate. Choice: "Add info run (Recommended)".
+91. **The season opening's serialisation spike is left as it is.** No streaming serialiser is built. Choice: "Leave it (Recommended)".
+92. **The career worker bundle budget** (tiered-career.worker.js, 540,000 bytes raw, 114 bytes left after stage 7C) is raised only when a stage needs room, through a measured proposal the owner approves in that stage's pull request. Choice: "Raise when needed (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
