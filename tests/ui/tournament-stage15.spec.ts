@@ -20,7 +20,9 @@ test("Stage 15 a one-day series plays match by match to a result that survives a
   await expect(page.getByTestId("tournament-next")).toContainText("Next: match 2");
   await run.getByRole("button", { name: "Play all remaining" }).click();
   const champion = page.getByTestId("tournament-champion");
-  await expect(champion).toHaveText(/(win the Larchwood v Westmere one-day series\. Series 3-[0-2]\.|Series drawn)/, { timeout: 120_000 });
+  // The run's seed is random, and a tie or no result counts for neither side, so the five matches can end 3-x, 2-1,
+  // 2-0, 1-0 or drawn (packages/projections/src/tournament.ts). Any of these is a finished series.
+  await expect(champion).toHaveText(/(win the Larchwood v Westmere one-day series\. Series [1-3]-[0-2]\.|Series drawn)/, { timeout: 120_000 });
   const text = (await champion.textContent())!;
   await expect(run.getByRole("button", { name: "Play next match" })).toHaveCount(0);
 
