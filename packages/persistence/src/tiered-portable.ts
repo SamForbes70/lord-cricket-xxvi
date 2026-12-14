@@ -22,9 +22,9 @@ import {
 } from "./tiered-internal.js";
 import {
   TIERED_EXPORT_REQUIRES_SEASON_OPENING, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9,
-  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, tieredRecordScopeOf, tieredSaveOpening,
+  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, openingRowsFor, tieredRecordScopeOf, tieredSaveOpening,
   validateCompletedTieredSeasonRecord, validateTieredCareerSaveState, validateTieredDigestSet, validateTieredMatchEventArchive, validateTieredWorldState,
-  type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
+  type StoredOpeningRows, type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
 
 /**
@@ -466,9 +466,24 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
   let expanded = 0;
   for (const name of names.slice(0, -1)) {
     limits.set(name, MAX_PORTABLE_V9_EXPANDED_BYTES - expanded);
-    const data = await bytesOf(name);
-    expanded += data.byteLength;
-    assertTiered(data.byteLength === manifest.files[name]!.bytes && (await seasonSha256Text(decoder.decode(data))) === manifest.files[name]!.sha256, `IMPORT_FILE_HASH:${name}`);
+    // Stage 7C (item 68): hashed as it is decompressed, holding neither the entry, its text nor a copy. For valid UTF-8
+    // without a byte order mark these bytes are what the text's hash covers; any other entry is checked as before.
+    const hash = createIncrementalSha256();
+    const check = new TextDecoder("utf-8", { fatal: true });
+    const head: number[] = [];
+    let size = 0;
+    let plain = true;
+    for await (const chunk of gunzipStreamChunks(source.stream(...entry(name)), limits.get(name)!)) {
+      hash.update(chunk);
+      size += chunk.byteLength;
+      if (head.length < 3) head.push(...chunk.subarray(0, 3 - head.length));
+      if (plain) try { check.decode(chunk, { stream: true }); } catch { plain = false; }
+    }
+    if (plain) try { check.decode(); } catch { plain = false; }
+    expanded += size;
+    const file = manifest.files[name]!;
+    if (size === file.bytes && (!plain || head.join() === "239,187,191")) assertTiered((await seasonSha256Text(decoder.decode(await bytesOf(name)))) === file.sha256, `IMPORT_FILE_HASH:${name}`);
+    else assertTiered(size === file.bytes && hash.hex() === file.sha256, `IMPORT_FILE_HASH:${name}`);
   }
   // Pass 1 over the match events: size, hash, and the line rules of `readPortableV9` (ends with a newline, no blank line).
   const eventsName = "match-events.ndjson";
@@ -495,12 +510,42 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
   }
   utf8.decode();
   assertTiered(eventBytes === manifest.files[eventsName]!.bytes && eventHash.hex() === manifest.files[eventsName]!.sha256, `IMPORT_FILE_HASH:${eventsName}`);
-  const lines = async (name: string): Promise<unknown[]> => {
-    const text = decoder.decode(await bytesOf(name));
-    if (text.length === 0) return [];
-    assertTiered(text.endsWith("\n"), `IMPORT_NDJSON_END:${name}`);
-    return text.slice(0, -1).split("\n").map((l) => { assertTiered(l.length > 0, `IMPORT_BLANK_LINE:${name}`); return JSON.parse(l) as unknown; });
+  // Stage 7C (item 68): each NDJSON entry is read from the file as a stream, twice. `checkLines` makes the checks the
+  // whole text had, with the same results in the same order (an empty text has no lines; otherwise it ends with a
+  // newline, then no line is blank and every line is JSON); `parsedLines` then hands on one parsed line at a time.
+  // Neither the entry's bytes, its text nor all its parsed lines are held at once. Each line is decoded on its own, so
+  // only the first may lose a byte order mark, as only the start of the whole text did.
+  const keepBom = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  const text = (bytes: Uint8Array, first: boolean) => (first ? decoder : keepBom).decode(bytes);
+  async function* entryLines(name: string): AsyncGenerator<[Uint8Array, boolean]> {
+    let pending: Uint8Array[] = [];
+    const take = (tail: Uint8Array) => { const out = new Uint8Array(pending.reduce((n, p) => n + p.byteLength, tail.byteLength)); let at = 0; for (const p of [...pending, tail]) { out.set(p, at); at += p.byteLength; } pending = []; return out; };
+    for await (const chunk of gunzipStreamChunks(source.stream(...entry(name)), limits.get(name)!)) {
+      let start = 0;
+      for (let end = chunk.indexOf(10); end >= 0; end = chunk.indexOf(10, start)) { yield [take(chunk.subarray(start, end)), true]; start = end + 1; }
+      // Copied: the platform may reuse a chunk's buffer once it has been read.
+      pending.push(chunk.slice(start));
+    }
+    yield [take(new Uint8Array(0)), false];
+  }
+  const checkLines = async (name: string): Promise<number> => {
+    let count = 0;
+    let failure: unknown;
+    let rest = 0;
+    for await (const [bytes, ended] of entryLines(name)) {
+      if (!ended) { rest = count === 0 && text(bytes, true).length === 0 ? -1 : bytes.byteLength; break; }
+      if (failure === undefined) try { const l = text(bytes, count === 0); assertTiered(l.length > 0, `IMPORT_BLANK_LINE:${name}`); JSON.parse(l); } catch (e) { failure = e; }
+      count += 1;
+    }
+    if (rest < 0) return 0;
+    assertTiered(rest === 0, `IMPORT_NDJSON_END:${name}`);
+    if (failure !== undefined) throw failure;
+    return count;
   };
+  async function* parsedLines(name: string): AsyncGenerator<unknown> {
+    let first = true;
+    for await (const [bytes, ended] of entryLines(name)) if (ended) { yield JSON.parse(text(bytes, first)) as unknown; first = false; }
+  }
   const saved: TieredCareerSaveState = format === "V9"
     ? await validateTieredWorldState(JSON.parse(decoder.decode(await bytesOf("game.json"))))
     : await validateTieredCareerSaveState(JSON.parse(decoder.decode(await bytesOf("game.json"))));
@@ -528,29 +573,34 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
     batchBytes = 0;
   };
   const recordScope = tieredRecordScopeOf(state);
-  const recordsRaw = await lines("completed-seasons.ndjson");
-  assertTiered(recordsRaw.length === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
+  assertTiered((await checkLines("completed-seasons.ndjson")) === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
   let records: CompletedTieredSeasonRecord[] = [];
-  for (const [i, raw] of recordsRaw.entries()) {
-    recordsRaw[i] = null;
-    const record = await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[i]!.recordSha256);
+  for await (const raw of parsedLines("completed-seasons.ndjson")) {
+    const record = await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[records.length]!.recordSha256);
     assertTiered(record.completedSeasonVersion === recordScope.version, `IMPORT_RECORD_VERSION:${record.seasonId}`);
     records.push(record);
     if (!keep) { const text = canonicalJson(record); await store({ scope: recordScope.scope, key: record.seasonId, payload: text, sha256: await seasonSha256Text(text) }); }
   }
-  const digestRaw = await lines("match-digests.ndjson");
-  assertTiered(digestRaw.length === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
+  assertTiered((await checkLines("match-digests.ndjson")) === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
+  // Stage 7C (item 68): after its digest set, a finished season is needed only for the completions its kept archives
+  // are bound to, so without `keep` each season's record is let go once its digest set is checked.
+  const seasonCount = records.length;
+  const keptCompletions = records.map((r, k) => { const all = completionsOfRecord(r); return new Map((state.seasonArchiveIndex[k]?.keptFixtureIds ?? []).map((id) => [id, all.get(id)!])); });
   const digestSets: TieredMatchDigestSet[] = [];
-  for (const [i, raw] of digestRaw.entries()) {
-    const set = await validateTieredDigestSet(raw, state.seasonArchiveIndex[i]!, records[i]!);
+  let k = 0;
+  for await (const raw of parsedLines("match-digests.ndjson")) {
+    const set = await validateTieredDigestSet(raw, state.seasonArchiveIndex[k]!, records[k]!);
+    if (!keep) (records as unknown[])[k] = null;
+    k += 1;
     for (const d of set.digests) CareerMatchDigestSchema.parse(d satisfies CareerMatchDigest);
     if (keep) digestSets.push(set); else await store(await digestRow(set));
   }
-  const packsRaw = (await lines("lifecycle-roster-packs.ndjson")) as ({ sha256?: unknown; rosterPack?: unknown } | null)[];
+  if (!keep) records = [];
+  await checkLines("lifecycle-roster-packs.ndjson");
   const rosterPacks: StagedRosterPack[] = [];
   const packShas = new Set<string>();
-  for (const [i, item] of packsRaw.entries()) {
-    packsRaw[i] = null;
+  for await (const line of parsedLines("lifecycle-roster-packs.ndjson")) {
+    const item = line as { sha256?: unknown; rosterPack?: unknown } | null;
     assertTiered(typeof item === "object" && item !== null && Object.keys(item).sort().join() === "rosterPack,sha256", "IMPORT_ROSTER_PACK_LINE");
     const pack = StagedRosterPackSchema.parse(item.rosterPack);
     const text = canonicalJson(pack);
@@ -565,14 +615,20 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
     assertTiered(!blankLine, `IMPORT_BLANK_LINE:${eventsName}`);
   }
   // The kept archives: each finished season's, then (V10, a match-day save) those of the season under way, in play order.
-  const progressKept = isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).map((r) => ({ id: r.fixtureId, season: records.length })) : [];
+  const progressKept = isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).map((r) => ({ id: r.fixtureId, season: seasonCount })) : [];
   const expected = [...state.seasonArchiveIndex.flatMap((e, i) => e.keptFixtureIds.map((id) => ({ id, season: i }))), ...progressKept];
   assertTiered(lineCount === expected.length && manifest.matchEventArchiveCount === expected.length, "IMPORT_ARCHIVE_COUNT");
-  // Each kept archive's completion; without `keep`, the finished seasons themselves are let go here.
-  const completions = [...records.map((r) => completionsOfRecord(r)), ...(isTieredMatchDaySave(saved) ? [completionsOfProgress(saved)] : [])];
+  // Each kept archive's completion.
+  const completions = [...keptCompletions, ...(isTieredMatchDaySave(saved) ? [completionsOfProgress(saved)] : [])];
   const completionOf = expected.map(({ id, season }) => completions[season]!.get(id)!);
   completions.length = 0;
-  if (!keep) records = [];
+  keptCompletions.length = 0;
+  // Stage 7C (item 68): without `keep`, the opening's rows are made and stored here, before the archives, when the
+  // least is held, rather than by the commit at the end. If making them fails, the commit makes them again and fails
+  // as it always did.
+  let opening: StoredOpeningRows | null = null;
+  if (!keep) try { opening = await openingRowsFor(state); } catch { /* left to the commit */ }
+  if (opening) for (const row of [...opening.history, opening.opening]) await store(row);
   // Pass 2: each archive in turn, checked as `readPortableV9` checks it, then its stored row prepared and the archive released.
   const rows: PreparedRow[] = [];
   const packs: string[] = [];
@@ -600,7 +656,7 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
   if (!keep) await store(null);
   const archives: PreparedTieredArchives = { stateSha256: saved.stateSha256, rows: rows.map((r, k) => ({ fixtureId: r.key, payload: r.payload, sha256: r.sha256, rosterPackSha256: packs[k]! })) };
   PREPARED_ARCHIVES.add(archives);
-  const prepared: PreparedTieredImport = { stateSha256: saved.stateSha256, rows: stored, packs };
+  const prepared: PreparedTieredImport = { stateSha256: saved.stateSha256, rows: stored, packs, openingSha256: opening?.opening.sha256 };
   PREPARED_IMPORTS.add(prepared);
   return { manifest, state: saved, records, digestSets, prepared, archives, rosterPacks };
 }

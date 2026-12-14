@@ -32,7 +32,7 @@ export const PREPARED_ARCHIVES = new WeakSet<object>();
  * packs the archives use. Only the streamed import makes these, bound to the state they were checked against; the
  * commit then writes the save that names them.
  */
-export type PreparedTieredImport = Readonly<{ stateSha256: string; rows: readonly PreparedRow[]; packs: readonly string[] }>;
+export type PreparedTieredImport = Readonly<{ stateSha256: string; rows: readonly PreparedRow[]; packs: readonly string[]; openingSha256?: string | undefined }>;
 export const PREPARED_IMPORTS = new WeakSet<object>();
 
 export type CheckpointRow = { saveId: string; generation: number; checkpointSerial: number; revision: number; payload: string; sha256: string; createdAt: string };
