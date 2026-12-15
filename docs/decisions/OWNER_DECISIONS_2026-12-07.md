@@ -332,6 +332,15 @@ The owner answered the three questions of the stage 7D pull request (#299, [STAG
 98. **A club without cash cannot buy targets.** Clubs start with no cash and earn it from title bonuses and assisting fees, so nobody targets in season 1. No scouting allowance and no free slot (items 45, 51 and 81). Choice: "Keep (Recommended)".
 99. **The user buys targets only at a season opening,** on the Scouting screen before the first match; not mid-season. Choice: "Season opening only (Recommended)".
 
+## Twenty-sixth answer, 15 December: stage 7E, auction drop-out control
+
+The owner chose the auction drop-out control (item 85 part c) before any building, as item 86 asks. Today the auction room asks the managed club Bid or Drop out on about 98 of some 102 lots. Every control below only sends the ordinary Bid or Drop out decisions, recorded as now, so the auction engine, its replay and its sealed record are unchanged (items 53, 55 and 79).
+
+100. **Which controls.** The auction room gets a rating threshold, which drops out automatically on a lot whose player the managed club believes is rated below the chosen level, and a "drop out of the rest" button, which drops out of every lot still to come. No maximum price. Choice: "Threshold + skip rest (Recommended)".
+101. **The threshold** uses the managed club's own believed role rating of the player, from its scouting ranges, never a true rating (items 54, 59). It is off by default; the choices are 40, 50, 55, 60 and 65. The room shows the believed rating it uses. Choice: "Off; 40/50/55/60/65 (Recommended)".
+102. **Squad stop.** Once the managed club has 20 players, the room drops out automatically, except on a player the squad still needs to meet its keeper or bowler needs, who is still asked about (item 75). Choice: "At 20, keep needs (Recommended)".
+103. **How long it lasts.** The settings last for the current auction only. Nothing is saved, in the career save or the browser; a reload part way through resets them, and the decisions already made stay recorded. No persisted format changes. Choice: "This auction only (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
