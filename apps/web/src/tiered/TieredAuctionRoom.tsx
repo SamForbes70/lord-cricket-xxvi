@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TieredWorkerDone } from "./tiered-career.worker.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
+import { DROPOUT_TEXT, DROPOUT_THRESHOLDS, autoDropReason, type DropoutReason } from "./auction-dropout.js";
 
 /**
  * Plan step 6 (docs/pavilion/step6/STAGE6_AUCTION_ROOM.md; owner items 49 to 55, 72 and 73): the auction room of the
@@ -12,6 +13,10 @@ import type { AuctionRoomView } from "./tiered-auction.js";
  * out the page sends a drop-out, exactly as the Drop out button does; the auction records only the decision (item 53).
  * It is announced at the start of each decision and at 10 and 5 seconds left, never every second, and it waits while
  * the worker is busy. With the clock Off the player decides each lot in their own time.
+ *
+ * Stage 7E (items 100 to 103, auction-dropout.ts): a threshold on the club's believed role rating, the squad stop at 20
+ * and "Drop out of the rest" answer D at once, without the clock, through the same `send` as the Drop out button. They
+ * are this component's state only: a reload resets them, and the decisions already sent stay recorded.
  */
 type Decide = (command: { type: "AUCTION"; decision: "B" | "D" | null }) => Promise<TieredWorkerDone | null>;
 
@@ -37,8 +42,13 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
   const [said, setSaid] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const busyRef = useRef(true);
+  const [threshold, setThreshold] = useState<number | null>(null);
+  const [rest, setRest] = useState(false);
+  // Each lot settled by an automatic drop-out, with its reason; and the decision last answered, so none is answered twice.
+  const [auto, setAuto] = useState<Record<number, DropoutReason>>({});
+  const autoAt = useRef("");
 
-  async function send(decision: "B" | "D" | null, timedOut = false) {
+  async function send(decision: "B" | "D" | null, timedOut = false, why: DropoutReason | null = null) {
     if (busyRef.current && decision !== null) return;
     busyRef.current = true;
     setBusy(true);
@@ -48,7 +58,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
     if (!r?.room) return;
     setRoom(r.room);
     const lot = r.room.lot;
-    setSaid((timedOut ? "Time is up: you dropped out of that lot. " : "") + (lot
+    setSaid((timedOut ? "Time is up: you dropped out of that lot. " : why ? `Dropped out automatically: ${DROPOUT_TEXT[why]}. ` : "") + (lot
       ? `Lot ${r.room.lotNumber} of ${r.room.lotCount}: ${lot.name}, ${lot.roleText}. ${lot.leader ? `${lot.leaderIsUser ? "You lead" : `${lot.leader} leads`} at ${money(lot.currentK)}.` : "No bid yet."} Next bid ${money(lot.nextK)}.`
       : `The auction is over. ${r.room.summary.sold} players sold for ${money(r.room.summary.feesK)} in all.`));
   }
@@ -62,6 +72,14 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
   const prompt = room?.lot ? `${room.lotNumber}:${room.decisions}` : null;
   useEffect(() => setTimer({ prompt, left: prompt && clock !== "off" ? Number(clock) : null }), [prompt, clock]);
   const left = timer.prompt === prompt ? timer.left : null;
+  const yourSize = room?.clubs.find((c) => c.isUser)?.size ?? 0;
+  useEffect(() => {
+    const why = room?.lot && !busy && prompt !== autoAt.current ? autoDropReason({ estimate: room.lot.yourEstimate, needed: room.lot.needed }, yourSize, threshold, rest) : null;
+    if (!why || !room) return;
+    autoAt.current = prompt!;
+    setAuto((a) => ({ ...a, [room.lotNumber]: why }));
+    void send("D", false, why);
+  }, [prompt, busy, threshold, rest]);
   useEffect(() => {
     if (left === null || busy) return;
     if (left <= 0) {
@@ -92,12 +110,21 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
           {CLOCKS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </select>
       </label>
+      <label>
+        Drop out automatically below your scouts' rating{" "}
+        <select value={threshold ?? "off"} data-testid="tiered-auction-threshold" onChange={(e) => setThreshold(e.currentTarget.value === "off" ? null : Number(e.currentTarget.value))}>
+          <option value="off">Off</option>
+          {DROPOUT_THRESHOLDS.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </label>
+      <p>At 20 players the room drops out for you, except on a keeper or bowler your squad needs. These settings last for this auction only.</p>
       {!room && <p>Opening the auction room...</p>}
       {lot && room && (
         <section className="career-panel emphasis" aria-labelledby="tiered-auction-lot" data-testid="tiered-auction-lot">
           <h3 id="tiered-auction-lot">Lot {room.lotNumber} of {room.lotCount}: {lot.name}</h3>
           <p>{lot.roleText}{lot.age !== null && `, age ${lot.age}`}. Last club: {lot.lastClub}. Asking wage {money(lot.askingWageK)} a season.</p>
           <p data-testid="tiered-auction-scouted">Your scouts: {lot.scouted}.</p>
+          <p data-testid="tiered-auction-estimate">Your scouts' role rating: {lot.yourEstimate ?? "none"}{lot.needed && ". Your squad needs this player"}.</p>
           <p data-testid="tiered-auction-bid">
             Current bid: {money(lot.currentK)}{lot.leader && `, ${lot.leaderIsUser ? "your club leads" : `${lot.leader} leads`}`}. Next legal bid: {money(lot.nextK)}. Your cash: {money(room.yourCashK)}.
           </p>
@@ -105,6 +132,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
           <div className="action-row">
             <button type="button" className="primary" aria-disabled={busy} data-testid="tiered-auction-bid-button" onClick={decide("B")}>Bid {money(lot.nextK)}</button>
             <button type="button" aria-disabled={busy} data-testid="tiered-auction-drop" onClick={decide("D")}>Drop out</button>
+            <button type="button" aria-pressed={rest} data-testid="tiered-auction-rest" onClick={() => setRest(!rest)}>Drop out of the rest</button>
           </div>
         </section>
       )}
@@ -133,7 +161,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
           </div>
           <h3>Lots settled</h3>
           <ol reversed data-testid="tiered-auction-results">
-            {room.results.map((r) => <li key={r.lotNumber} value={r.lotNumber}>{r.name}: {r.outcome}{r.yours && " (your club)"}</li>)}
+            {room.results.map((r) => <li key={r.lotNumber} value={r.lotNumber}>{r.name}: {r.outcome}{r.yours && " (your club)"}{auto[r.lotNumber] && `. Dropped out automatically: ${DROPOUT_TEXT[auto[r.lotNumber]!]}`}</li>)}
           </ol>
         </>
       )}
