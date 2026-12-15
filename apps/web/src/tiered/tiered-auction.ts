@@ -7,7 +7,8 @@ import { ratingsText } from "./tiered-views.js";
  * and view, in their own chunk. The career worker loads this module with `import()` the first time the player opens
  * the auction room, so the auction engine is not part of the worker's first load. It runs inside the career worker:
  * the set-up holds what every club believes of every lot, and only the user's own club's scouted ranges leave the
- * worker, as text (owner item 54: no true rating, and no other club's belief, is ever sent to the page).
+ * worker, as text, with the role rating it believes from them (stage 7E, item 101) (owner item 54: no true rating, and
+ * no other club's belief, is ever sent to the page).
  */
 export { runTieredAuction };
 
@@ -15,6 +16,12 @@ export type AuctionClubView = { teamId: string; name: string; isUser: boolean; c
 export type AuctionLotView = {
   playerId: string; name: string; roleText: string; age: number | null; lastClub: string; askingWageK: number; scouted: string;
   currentK: number | null; leader: string | null; leaderIsUser: boolean; nextK: number;
+  /**
+   * Stage 7E (items 101 and 102): the role rating the user's club believes the player has, from its own scouted ranges
+   * (the estimate the computer clubs bid on, never a true rating), and whether its squad still needs him for a first
+   * keeper or a sixth bowler (the computer clubs' need rule, item 75).
+   */
+  yourEstimate: number | null; needed: boolean;
 };
 export type AuctionResultView = { lotNumber: number; name: string; outcome: string; yours: boolean };
 export type AuctionRoomView = {
@@ -57,6 +64,8 @@ export function auctionRoomView(setup: TieredAuctionSetup, run: TieredAuctionRun
   const sold = run.results.filter((r) => r.winnerTeamId !== null);
   const top = sold.reduce<(typeof sold)[number] | null>((best, r) => (best === null || r.feeK > best.feeK ? r : best), null);
   const live = run.live;
+  const userAt = setup.clubs.findIndex((c) => c.teamId === userId);
+  const you = run.clubs.find((c) => c.teamId === userId);
   let lot: AuctionLotView | null = null;
   if (live) {
     const input = setup.lots[live.lotIndex]!;
@@ -67,10 +76,10 @@ export function auctionRoomView(setup: TieredAuctionSetup, run: TieredAuctionRun
       age: Number.isFinite(born) ? calendarYear - born : null, lastClub: shown?.previousTeamId ? teamName(shown.previousTeamId) : "None",
       askingWageK: input.askingWageK, scouted: shown?.managedScouted ? ratingsText(shown.managedScouted) : "Not scouted",
       currentK: live.currentK, leader: live.leaderTeamId === null ? null : teamName(live.leaderTeamId), leaderIsUser: live.leaderTeamId !== null && live.leaderTeamId === userId,
-      nextK: live.nextK,
+      nextK: live.nextK, yourEstimate: userAt < 0 ? null : input.believed[userAt]!,
+      needed: !!you && ((you.keepers === 0 && input.keeper) || (you.bowlers < 6 && input.bowls)),
     };
   }
-  const you = run.clubs.find((c) => c.teamId === userId);
   return {
     seasonNumber: setup.seasonNumber, lotNumber: live ? live.lotIndex + 1 : setup.lots.length, lotCount: setup.lots.length, complete: run.complete, lot,
     yourCashK: you?.cashK ?? 0,

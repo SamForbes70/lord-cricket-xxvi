@@ -341,6 +341,14 @@ The owner chose the auction drop-out control (item 85 part c) before any buildin
 102. **Squad stop.** Once the managed club has 20 players, the room drops out automatically, except on a player the squad still needs to meet its keeper or bowler needs, who is still asked about (item 75). Choice: "At 20, keep needs (Recommended)".
 103. **How long it lasts.** The settings last for the current auction only. Nothing is saved, in the career save or the browser; a reload part way through resets them, and the decisions already made stay recorded. No persisted format changes. Choice: "This auction only (Recommended)".
 
+## Twenty-seventh answer, 15 December: stage 7E, the first build's questions
+
+The owner answered the three questions of the stage 7E pull request (#303, [STAGE7E_AUCTION_DROPOUT](../pavilion/step7/STAGE7E_AUCTION_DROPOUT.md)).
+
+104. **The auction room chunk budget raise is approved as measured** (item 92): TieredAuctionRoom.js 6,800 raw and 2,600 gzip bytes (was 5,900 and 2,300; measured 6,786 and 2,587), in commit 42edbaa, which changes only docs/BUNDLE_BUDGETS.json. Choice: "Approve 6,800/2,600 (Recommended)".
+105. **A player the squad still needs is always asked about,** whatever the threshold and at any squad size: a first keeper, or a bowler while the squad has fewer than six. Only "Drop out of the rest" drops him. This extends item 102's exception to the threshold (item 101). Choice: "Always ask (Recommended)".
+106. **The bowler need stays at six,** the computer clubs' rule (item 75), not the legal five. Choice: "Keep six (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

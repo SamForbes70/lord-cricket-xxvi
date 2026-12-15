@@ -19,10 +19,11 @@ import {
   computerMaxBidK, mayBidOnLot, nextTieredAuctionBidK, runTieredAuction, type TieredAuctionClubState, type TieredAuctionRun, type TieredAuctionSetup,
 } from "@lcxxvi/simulation/auction";
 import {
-  TieredAuctionPending, advanceTieredCareerAtRollover, createNewTieredWorldState, lifecycleIdentityOf, trueScoutedRatings, verifyClubCashLedger, verifyTieredWorldBytes,
+  TieredAuctionPending, advanceTieredCareerAtRollover, createNewTieredWorldState, estimatedRoleRating, exactScoutedPlayer, lifecycleIdentityOf, trueScoutedRatings, verifyClubCashLedger, verifyTieredWorldBytes,
   type SeasonEndResult, type TieredTiers,
 } from "@lcxxvi/simulation/tiered";
 import { auctionRoomView } from "../../apps/web/src/tiered/tiered-auction.js";
+import { DROPOUT_SQUAD_STOP, DROPOUT_THRESHOLDS, autoDropReason } from "../../apps/web/src/tiered/auction-dropout.js";
 import { ratingsText } from "../../apps/web/src/tiered/tiered-views.js";
 
 const CONFIG = TIERED_AUCTION_CONFIG_PROPOSED_V1;
@@ -278,5 +279,124 @@ describe("one synthetic rollover with the auction (a new world state V12 career)
     expect(done.complete).toBe(true);
     expect(done.lot).toBeNull();
     expect(done.summary.feesK).toBe(rolled.auctionRecord!.lots.reduce((t, l) => t + l.feeK, 0));
+  });
+});
+
+// ----- Stage 7E: the auction drop-out control (owner items 100 to 103) ---------------------------------------------------
+
+describe("stage 7E, items 100 to 102: when the auction room drops out for the player", () => {
+  const ask = { estimate: 60, needed: false };
+  it("offers the threshold off by default and at 40, 50, 55, 60 and 65, and stops the squad at the computer clubs' target of 20", () => {
+    expect([...DROPOUT_THRESHOLDS]).toEqual([40, 50, 55, 60, 65]);
+    expect([DROPOUT_SQUAD_STOP, CONFIG.computerSquadTarget]).toEqual([20, 20]);
+    expect(autoDropReason(ask, 0, null, false)).toBeNull();
+  });
+
+  it("answers D below the threshold and asks at or above it", () => {
+    for (const t of DROPOUT_THRESHOLDS) {
+      expect(autoDropReason({ estimate: t - 1, needed: false }, 10, t, false)).toBe("threshold");
+      expect(autoDropReason({ estimate: t, needed: false }, 10, t, false)).toBeNull();
+    }
+    expect(autoDropReason({ estimate: null, needed: false }, 10, 65, false)).toBeNull();
+  });
+
+  it("answers D once the squad has 20 players, except on a player the squad still needs for its keeper or bowlers", () => {
+    expect(autoDropReason(ask, 19, null, false)).toBeNull();
+    expect(autoDropReason(ask, 20, null, false)).toBe("squad");
+    expect(autoDropReason(ask, 21, 40, false)).toBe("squad");
+    expect(autoDropReason({ estimate: 60, needed: true }, 20, null, false)).toBeNull();
+    expect(autoDropReason({ estimate: 60, needed: true }, 20, 55, false)).toBeNull();
+    // Item 105: a needed player is always asked about, whatever the threshold, at any squad size.
+    expect(autoDropReason({ estimate: 50, needed: true }, 20, 55, false)).toBeNull();
+    expect(autoDropReason({ estimate: 30, needed: true }, 10, 65, false)).toBeNull();
+  });
+
+  it("answers D on every decision once the player chooses to drop out of the rest", () => {
+    expect(autoDropReason({ estimate: 90, needed: true }, 0, null, true)).toBe("rest");
+    expect(autoDropReason({ estimate: 90, needed: false }, 20, 40, true)).toBe("rest");
+  });
+
+  it("the lot's view gives the managed club's need for a first keeper or a sixth bowler (the computer clubs' rule, item 75)", () => {
+    const base = smallSetup();
+    const keeperless = { ...base, clubs: base.clubs.map((c) => (c.teamId === "u" ? { ...c, keepers: 0, bowlers: 6 } : c)) };
+    const lots = [{ ...base.lots[1]!, believed: [30, 30, 30] }, { ...base.lots[0]!, believed: [10, 10, 10] }];
+    const setup: TieredAuctionSetup = { ...keeperless, lots };
+    const keeperLot = runTieredAuction(setup, []);
+    expect(keeperLot.live?.lotIndex).toBe(0);
+    expect(auctionRoomView(setup, keeperLot, [], 2028, (id) => id).lot).toMatchObject({ needed: true, yourEstimate: 30 });
+    const bowlerLot = runTieredAuction(setup, ["D"]);
+    expect(bowlerLot.live?.lotIndex).toBe(1);
+    expect(auctionRoomView(setup, bowlerLot, ["D"], 2028, (id) => id).lot).toMatchObject({ needed: false, yourEstimate: 10 });
+    const fiveBowlers = { ...setup, clubs: setup.clubs.map((c) => (c.teamId === "u" ? { ...c, bowlers: 5 } : c)) };
+    expect(auctionRoomView(fiveBowlers, runTieredAuction(fiveBowlers, ["D"]), ["D"], 2028, (id) => id).lot!.needed).toBe(true);
+  });
+});
+
+describe("stage 7E, items 101 and 103: the drop-out control on one synthetic rollover", () => {
+  let setup: TieredAuctionSetup | null = null;
+  try {
+    rollover({ run: (x) => { setup = x; throw new Error("SEEN"); }, config: CONFIG, decisions: [] });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== "SEEN") throw error;
+  }
+  const s = setup as unknown as TieredAuctionSetup;
+  const userIndex = s.clubs.findIndex((c) => c.teamId === MANAGED);
+  /** A scripted player: bids while the next bid is 300k or less on a player believed 50 or better, else drops out. */
+  const player = (live: NonNullable<TieredAuctionRun["live"]>): TieredAuctionDecision => (live.nextK <= 300 && s.lots[live.lotIndex]!.believed[userIndex]! >= 50 ? "B" : "D");
+  /** The room's loop: the view of each decision, the automatic answer if any, else the scripted player's. */
+  function play(threshold: number | null, restFrom: number | null) {
+    const decisions: TieredAuctionDecision[] = [];
+    const reasons: (string | null)[] = [];
+    let run = runTieredAuction(s, decisions);
+    while (!run.complete) {
+      const view = auctionRoomView(s, run, decisions, 2028, (id) => id);
+      const size = view.clubs.find((c) => c.isUser)!.size;
+      const why = autoDropReason({ estimate: view.lot!.yourEstimate, needed: view.lot!.needed }, size, threshold, restFrom !== null && decisions.length >= restFrom);
+      reasons.push(why);
+      decisions.push(why ? "D" : player(run.live!));
+      run = runTieredAuction(s, decisions);
+    }
+    return { decisions, reasons, run };
+  }
+
+  it("shows the managed club's believed role rating from its own scouted ranges, never a true rating", () => {
+    const players = new Map<string, Player>(rollover({ run: runTieredAuction, config: CONFIG, decisions: play(null, 0).decisions }).economy.freeAgents.map((f) => [f.playerId, f.player] as const));
+    let differs = 0;
+    for (let i = 0, run = runTieredAuction(s, []), d: TieredAuctionDecision[] = []; !run.complete; d = [...d, "D"], run = runTieredAuction(s, d), i += 1) {
+      const view = auctionRoomView(s, run, d, 2028, (id) => id);
+      const input = s.lots[run.live!.lotIndex]!;
+      expect(view.lot!.yourEstimate).toBe(input.believed[userIndex]);
+      expect(view.lot!.yourEstimate).toBe(estimatedRoleRating(input.shown!.role as Player["role"], input.shown!.managedScouted!));
+      const p = players.get(input.playerId);
+      if (p && view.lot!.yourEstimate !== estimatedRoleRating(p.role, exactScoutedPlayer(p))) differs += 1;
+    }
+    // The scouts' estimate is not the truth for at least some unsold free agents (ranges, not exact values).
+    expect(differs).toBeGreaterThan(0);
+  });
+
+  it("an automatic drop-out is an ordinary D: the same decisions, run and sealed record as the player pressing Drop out at the same points", () => {
+    const auto = play(55, null);
+    expect(auto.reasons.some((r) => r === "threshold")).toBe(true);
+    // The player pressing D by hand where the room answered for them.
+    const byHand: TieredAuctionDecision[] = [];
+    let run = runTieredAuction(s, byHand);
+    let i = 0;
+    while (!run.complete) { byHand.push(auto.reasons[i] ? "D" : player(run.live!)); i += 1; run = runTieredAuction(s, byHand); }
+    expect(byHand).toEqual(auto.decisions);
+    expect(canonicalJson(run)).toBe(canonicalJson(auto.run));
+    const a = rollover({ run: runTieredAuction, config: CONFIG, decisions: auto.decisions });
+    const b = rollover({ run: runTieredAuction, config: CONFIG, decisions: byHand });
+    expect(a.auctionRecord!.recordSha256).toBe(b.auctionRecord!.recordSha256);
+    expect(a.economy.economySha256).toBe(b.economy.economySha256);
+  });
+
+  it("drops out of every decision after the player chooses to drop out of the rest, and asks fewer decisions with a threshold", () => {
+    const none = play(null, null);
+    const rest = play(null, 3);
+    expect(rest.reasons.slice(0, 3)).toEqual([null, null, null]);
+    expect(rest.reasons.slice(3).every((r) => r === "rest")).toBe(true);
+    expect(rest.decisions.slice(3).every((d) => d === "D")).toBe(true);
+    const asked = (x: { reasons: (string | null)[] }) => x.reasons.filter((r) => r === null).length;
+    expect(asked(play(55, null))).toBeLessThan(asked(none));
   });
 });
