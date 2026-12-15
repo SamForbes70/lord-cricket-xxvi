@@ -2,7 +2,7 @@
 
 Branch `step7/auction-dropout`, from `main` at `695cde5` (stage 7D, pull request #299). Inputs: owner items 100 to 103, recorded on branch `decisions/stage7e-answers` in `docs/decisions/OWNER_DECISIONS_2026-12-07.md`, with items 53 to 55, 59, 72, 75, 77, 79 and 92 of the same record on `main` ([OWNER_DECISIONS_2026-12-07.md](../../decisions/OWNER_DECISIONS_2026-12-07.md)). Background: the stage 6 cash rerun found the player asked about 97 to 99 lots an auction ([STAGE6_CASH_RERUN.md](../step6/STAGE6_CASH_RERUN.md), section 7, item 2).
 
-**Headline.** The auction room can now drop out for the player. A threshold (Off by default; 40, 50, 55, 60 or 65) drops out of a lot whose player the managed club's scouts rate below it; once the squad has 20 players the room drops out of every lot except a keeper or bowler the squad still needs; and "Drop out of the rest" drops out of every decision left. Each automatic answer is an ordinary D, sent as the Drop out button sends it, so the engine, the replay, the progress row and the sealed record are unchanged. The settings last for the current auction only. No persisted format, contract, schema, engine, runtime or worker changed.
+**Headline.** The auction room can now drop out for the player. A threshold (Off by default; 40, 50, 55, 60 or 65) drops out of a lot whose player the managed club's scouts rate below it, except a keeper or bowler the squad still needs, who is always asked about (item 105); once the squad has 20 players the room drops out of every lot except a keeper or bowler the squad still needs; and "Drop out of the rest" drops out of every decision left. Each automatic answer is an ordinary D, sent as the Drop out button sends it, so the engine, the replay, the progress row and the sealed record are unchanged. The settings last for the current auction only. No persisted format, contract, schema, engine, runtime or worker changed.
 
 ## 1. The rules (owner items 100 to 103)
 
@@ -12,7 +12,7 @@ The rule is one pure function, `autoDropReason` in [`apps/web/src/tiered/auction
 2. **Squad stop (item 102).** Once the managed club has 20 players (`DROPOUT_SQUAD_STOP`, the computer clubs' target `computerSquadTarget` of item 75; a unit test keeps them equal), every decision is answered D, except on a player the squad still needs. "Needs" is the computer clubs' own rule in `computerMaxBidK` (item 75): a keeper while the club has none, or a bowling-capable player while it has fewer than six. Such a player is still asked about. The rule is always on; there is no setting for it.
 3. **Threshold (item 101).** Off, 40, 50, 55, 60 or 65. A lot whose player the managed club believes is rated below the threshold is answered D. "Believes" is `estimatedRoleRating` (`packages/simulation/src/tiered-scouting.ts`): the role rating on the middle of the club's own scouted ranges, the estimate the computer clubs bid on (`lot.believed[]` in the auction set-up). Never a true rating.
 
-The squad stop's exception covers the squad stop only: a needed player the player's own threshold rates below its level is still dropped, because the player chose that threshold. Owner question 2 asks whether that is right.
+A player the squad still needs (a first keeper, or a bowler while it has fewer than six) is always asked about, whatever the threshold and at any squad size; only "Drop out of the rest" drops him (owner item 105, which changed the first build, where the threshold still applied to him).
 
 No maximum price (item 100).
 
@@ -80,15 +80,10 @@ Revision: code at `b784738`, budget at `42edbaa`, Linux container, Node 22, loca
 
 The unit tests added to [`tests/unit/tiered-auction.test.ts`](../../../tests/unit/tiered-auction.test.ts) cover: the threshold choices and the squad stop's equality with the computer target; D below the threshold and asked at or above it; the squad stop with its keeper and bowler exception (first keeper, fewer than six bowlers); "the rest" on every decision; the view's `yourEstimate` equal to the managed club's `believed` entry and to `estimatedRoleRating` of its own scouted ranges, and not equal to the true role rating for some players; and, on a synthetic rollover, the automatic decisions giving the same decision list, run, sealed record hash and economy hash as a player pressing D at the same points. The browser spec [`tests/ui/tiered-career-stage7e-dropout.spec.ts`](../../../tests/ui/tiered-career-stage7e-dropout.spec.ts) shows the believed rating, threshold 55 dropping out at once with the clock at 200 seconds (and never "Time is up"), a reload resetting the settings while the lot and the lots settled stay, no setting in `localStorage`, "Drop out of the rest" running to the results, and no rating field or other club's belief in any worker reply.
 
-## 6. Owner questions
+## 6. Owner answers (items 104 to 106)
 
-1. **The auction room chunk budget (item 92 process).** `TieredAuctionRoom.js` needs 6,786 / 2,587 bytes against 5,900 / 2,300.
-   - A: approve the raise to 6,800 raw and 2,600 gzip, as in commit `42edbaa`. **Recommended**: the smallest round raise; the rest of the app is unchanged.
-   - B: approve a raise with about 10% headroom (7,500 / 2,850), like the other budgets, so the next auction change needs no raise.
-   - C: refuse, and the room's copy and markup are cut further (the explanation line and the per-lot notes are the largest parts).
-2. **A needed player below the threshold.** At 20 players a keeper or bowler the squad needs is still asked about, unless the player's own threshold rates him below its level, when he is dropped.
-   - A: keep it so: the threshold always applies. **Recommended**: the player chose the threshold, and the engine and the rollover already keep every squad legal.
-   - B: a needed player is always asked about, whatever the threshold.
-3. **Bowler need: five or six.** The squad stop's exception uses the computer clubs' need (item 75: a sixth bowler, fewer than six), while the clubs table's "Needs" text counts to the legal five (B4a).
-   - A: keep six, the computer clubs' rule. **Recommended**: it is the rule item 102 names.
-   - B: use five, the legal minimum.
+The owner answered the three questions of the first build on 15 December:
+
+1. **Item 104.** The auction room chunk budget raise to 6,800 raw and 2,600 gzip bytes (commit `42edbaa`) is approved as measured. Choice: "Approve 6,800/2,600 (Recommended)".
+2. **Item 105.** A player the squad still needs (a first keeper, or a bowler while it has fewer than six) is always asked about, whatever the threshold. Only "Drop out of the rest" drops him. This changed the first build, where the threshold still applied to him. Choice: "Always ask (Recommended)".
+3. **Item 106.** The bowler need stays at six, the computer clubs' rule (item 75). Choice: "Keep six (Recommended)".

@@ -306,8 +306,9 @@ describe("stage 7E, items 100 to 102: when the auction room drops out for the pl
     expect(autoDropReason(ask, 21, 40, false)).toBe("squad");
     expect(autoDropReason({ estimate: 60, needed: true }, 20, null, false)).toBeNull();
     expect(autoDropReason({ estimate: 60, needed: true }, 20, 55, false)).toBeNull();
-    // The exception is from the squad stop only: the player's own threshold still applies to a needed player.
-    expect(autoDropReason({ estimate: 50, needed: true }, 20, 55, false)).toBe("threshold");
+    // Item 105: a needed player is always asked about, whatever the threshold, at any squad size.
+    expect(autoDropReason({ estimate: 50, needed: true }, 20, 55, false)).toBeNull();
+    expect(autoDropReason({ estimate: 30, needed: true }, 10, 65, false)).toBeNull();
   });
 
   it("answers D on every decision once the player chooses to drop out of the rest", () => {
