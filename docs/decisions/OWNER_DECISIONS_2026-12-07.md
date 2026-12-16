@@ -209,7 +209,7 @@ Recorded by the reviewing AI session after stage 5D's report ([report](../pavili
 Recorded by the reviewing AI session. The session put six options with recommendations, and three follow-up questions, to the owner. The owner's answers, verbatim: "q1 A, q2 b Q3 a Q4a Q5 b Q6 b  1. yes 2. Rivh clubs can buy there way", then "clock adjustable or off, scouted estimates for all, renewals first".
 
 49. **The auction room is part of the multi-tier career.** A pre-season T20 auction in which clubs buy players with club money. This reverses B1a (13 November, "tournaments only, careers are untouched") for multi-tier careers only: existing careers keep their rules (decision 5), and tournament auctions stay as they are.
-50. **Who is auctioned: free agents and players not renewed.** The existing 3-round renewal negotiation runs first. Players whose contracts end and who are not renewed then go into the auction with the free-agent pool. The pool rules of item 28 stay.
+50. **Who is auctioned: free agents and players not renewed.** The existing 3-round renewal negotiation runs first. Players whose contracts end and who are not renewed then go into the auction with the free-agent pool. The pool rules of item 28 stay. (Wording on the negotiation corrected by item 114.)
 51. **A winning bid is a one-off signing fee paid from club cash.** The player's wage still follows the existing contract rules within the club's wage budget. This is the use of cash that item 45 asked for.
 52. **No limit on signing fees, no cash ceiling yet.** Rich clubs may buy their way to strength. Whether cash still only accumulates is measured with a 20-season rerun after the auction is built; a ceiling is considered only then. Title payments stay uncapped (item 45).
 53. **A countdown clock on each lot, adjustable or off.** The clock is on by default, and a setting lengthens it or turns it off (WCAG 2.2 success criterion 2.2.1, Timing Adjustable). The auction records the player's decisions on each lot (bid or drop out), not their timing; a lot whose clock runs out counts as dropping out. Computer-run clubs do not depend on the clock, so the same decisions always give the same squads.
@@ -348,6 +348,19 @@ The owner answered the three questions of the stage 7E pull request (#303, [STAG
 104. **The auction room chunk budget raise is approved as measured** (item 92): TieredAuctionRoom.js 6,800 raw and 2,600 gzip bytes (was 5,900 and 2,300; measured 6,786 and 2,587), in commit 42edbaa, which changes only docs/BUNDLE_BUDGETS.json. Choice: "Approve 6,800/2,600 (Recommended)".
 105. **A player the squad still needs is always asked about,** whatever the threshold and at any squad size: a first keeper, or a bowler while the squad has fewer than six. Only "Drop out of the rest" drops him. This extends item 102's exception to the threshold (item 101). Choice: "Always ask (Recommended)".
 106. **The bowler need stays at six,** the computer clubs' rule (item 75), not the legal five. Choice: "Keep six (Recommended)".
+
+## Twenty-eighth answer, 16 December: stage 7F, your own renewal screen
+
+The owner answered the options for step 7 part (d), the managed club's own renewal screen ([STAGE7F_RENEWALS_OPTIONS](../pavilion/step7/STAGE7F_RENEWALS_OPTIONS.md)). Today the three-tier rollover renews the managed club's expiring contracts by the computer clubs' rule, with no choice for the player (packages/simulation/src/tiered-economy.ts, the renewals loop over every club, and `humanRenewedCount: 0`).
+
+107. **What the player decides.** For each expiring player of the managed club: keep him or let him go. When keeping, the player also chooses the contract length. The wage is the player's asking wage. No wage negotiation. Choice: "Keep/let go, pick term".
+108. **Contract lengths** are 1, 2 or 3 seasons, at the asking wage whatever the length. Choice: "1 to 3 seasons, same wage (Recommended)".
+109. **What the screen shows** for each expiring player: exact ratings (item 61, a club knows its own squad), age, role, current and asking wage, preferred term, last season's figures, and the computer's suggested keep or let go. Choice: "Exact + suggestion (Recommended)".
+110. **When, and skipping.** The screen appears at the season's end, before the auction room (item 50), with the figures after the season's development. A player the managed club does not decide on is handled by the computer clubs' usual rule. Choice: "Season end; skip = AI (Recommended)".
+111. **Limits on the player's renewals:** only the 90% budget ceiling and the 22-player squad limit. The computer clubs' age-35 cut and renewal cap do not apply to the player. Choice: "90% + 22, seeded refusals".
+112. **A player may refuse.** Each player the managed club chooses to keep has a flat 10% seeded chance to refuse. A player who refuses goes into the auction pool with the free agents and the players not renewed (item 50). Choice: "Flat 10%, to auction (Recommended)".
+113. **Existing careers.** The new save formats are reached by a one-way upgrade offered at a season opening, as for the auction stage. A career that is not upgraded keeps the computer's renewals. Choice: "Offer upgrade at opening (Recommended)".
+114. **Item 50's wording is corrected.** Item 50 says "the existing 3-round renewal negotiation runs first", but the three-tier game has no negotiation: its economy refuses any offer (packages/simulation/src/tiered-economy.ts, `NEGOTIATION_OFFERS_NOT_IN_PART_B`). The renewals that run before the auction are the renewal screen of items 107 to 112. Players not renewed, and players who refuse, go into the auction. Choice: "Yes, correct it (Recommended)".
 
 ## Still with the owner
 
