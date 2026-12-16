@@ -22,6 +22,7 @@ import {
   PERSISTENT_WORLD_STATE_V3_VERSION,
   PERSISTENT_WORLD_STATE_VERSION,
   PersistentWorldRolloverReceiptSchema,
+  type PersistentWorldRolloverReceipt,
   type ActivePersistentSeasonState,
   type CompletedSeasonRecord,
   type LifecycleSeasonState,
@@ -635,6 +636,32 @@ export async function createInitialPersistentWorldCareerStateV2(input: {
   });
 }
 
+/**
+ * The rollover receipt of a world whose current season is rebuilt before its first match. A pre-season squad change
+ * (a signing, release, accepted counter offer or youth promotion) rebuilds the season from the new roster pack, and the
+ * roster schedule hashes that pack, so the season keeps its id and start date but gets a new schedule hash. The receipt
+ * names the current season's schedule (the world validators check exactly that), so it is re-bound to the rebuilt
+ * schedule; what the rollover closed is unchanged. Any other receipt is returned as it is, for the validators to judge.
+ */
+function rolloverReceiptForRebuiltSeason(
+  receipt: PersistentWorldRolloverReceipt | null,
+  season: ActivePersistentSeasonState,
+): PersistentWorldRolloverReceipt | null {
+  if (
+    !receipt ||
+    receipt.nextScheduleSha256 === season.schedule.scheduleSha256 ||
+    receipt.nextSeasonId !== season.seasonId ||
+    receipt.nextStartDate !== seasonStartDateOf(season) ||
+    season.completedMatches.length > 0
+  ) {
+    return receipt;
+  }
+  return PersistentWorldRolloverReceiptSchema.parse({
+    ...receipt,
+    nextScheduleSha256: season.schedule.scheduleSha256,
+  });
+}
+
 export async function rebuildPersistentWorldStateV2(
   worldState: PersistentWorldStateV2,
   nextSeason: ActivePersistentSeasonState,
@@ -660,7 +687,7 @@ export async function rebuildPersistentWorldStateV2(
     completedSeasons: worldState.completedSeasons,
     careerProjection,
     lifecycle: expectLifecycleV1(nextLifecycle),
-    lastRolloverReceipt: worldState.lastRolloverReceipt,
+    lastRolloverReceipt: rolloverReceiptForRebuiltSeason(worldState.lastRolloverReceipt, nextSeason),
     revision: nextRevision,
   });
 }
@@ -995,7 +1022,7 @@ export async function rebuildPersistentWorldStateV3(
     careerProjection,
     lifecycle: nextLifecycle,
     economy: nextEconomy,
-    lastRolloverReceipt: worldState.lastRolloverReceipt,
+    lastRolloverReceipt: rolloverReceiptForRebuiltSeason(worldState.lastRolloverReceipt, nextSeason),
     revision: nextRevision,
   });
 }
