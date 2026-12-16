@@ -223,7 +223,10 @@ it("accounts for all exported schema definitions", () => {
   // Stage 7D adds 13: the scouting target rule and target, scouting config V2, club scouting V2, scouting state V2
   // (core, sealed), world state V13 (core, sealed), the V13 match-day save (core, stored, in memory), the stored
   // opening V4 and the export V14 manifest.
-  expect(tieredNames).toHaveLength(148);
+  // Stage 7F adds 13: the renewal decision, outcome and entry, renewal record V1 (core, sealed) and progress V1, world
+  // state V14 (core, sealed), the V14 match-day save (core, stored, in memory), the stored opening V5 and the export V15
+  // manifest.
+  expect(tieredNames).toHaveLength(161);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

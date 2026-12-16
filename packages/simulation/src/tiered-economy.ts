@@ -97,7 +97,13 @@ import {
   computerScoutingLevel, createScoutingKnowledgeMaker, estimatedRoleRating, exactScoutedPlayer, scoutedFromEntry, scoutingLevelRule, userScoutingLevel, type ClubScoutingPurchase,
   type ScoutingKnowledgeMaker, type TieredScoutingState, chooseComputerTargets, computerScoutingTargetCount, scoutingHasTargets,
 } from "./tiered-scouting.js";
-import type { ScoutingTarget } from "@lcxxvi/contracts/tiered";
+import {
+  TIERED_RENEWAL_RECORD_VERSION, TIERED_RENEWAL_REFUSAL_PERCENT, TieredRenewalRecordV1CoreSchema, TieredRenewalRecordV1Schema, type ScoutingTarget, type TieredRenewalDecision,
+  type TieredRenewalEntry, type TieredRenewalRecordV1,
+} from "@lcxxvi/contracts/tiered";
+import {
+  TieredRenewalsPending, planComputerRenewals, tieredRenewalLimitBreach, tieredRenewalRefuses, type RenewalCandidate, type TieredRenewalSetup,
+} from "./tiered-renewals.js";
 
 /**
  * Stage 7A: the three-tier economy in either version. V3 (`LC_SQUAD_ECONOMY_STATE_V3`) is V2 with cash state V2, whose
@@ -720,6 +726,8 @@ export type TieredRolloverResult = Readonly<{
   auctionRecord: TieredAuctionRecordV1 | null;
   /** Stage 7D: the targets each computer-run club bought for the new season (a scouting state V2 only). */
   scoutingTargets: ReadonlyMap<string, readonly ScoutingTarget[]> | null;
+  /** Stage 7F: the record of the managed club's renewals (with `renewals` and a managed club only). */
+  renewalRecord: TieredRenewalRecordV1 | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -761,6 +769,11 @@ export function advanceTieredCareerAtRollover(input: {
    * far. Without every decision the auction needs, the rollover stops with `TieredAuctionPending`.
    */
   auction?: Readonly<{ run: RunTieredAuction; config: TieredAuctionConfig; decisions: readonly TieredAuctionDecision[] }>;
+  /**
+   * Stage 7F, world state V14 only: the user's renewal decisions for the managed club (items 107 to 112), or null to stop
+   * at them with `TieredRenewalsPending`. Without it every club is renewed by the computer clubs' rule, as before.
+   */
+  renewals?: Readonly<{ decisions: readonly TieredRenewalDecision[] | null }>;
 }): TieredRolloverResult {
   const lifecycleIn = validateTieredLifecycleState(input.lifecycle);
   const economy = validateTieredEconomyState(input.economy, lifecycleIn, input.fromSeasonNumber);
@@ -853,7 +866,19 @@ export function advanceTieredCareerAtRollover(input: {
   const sortedTeams = [...stage3.activeWorld.teams].sort((a, b) => compareCodePoints(a.teamId, b.teamId));
 
   // Renewals of expiring contracts, each club on its own budget (the eight-team rule: 90% ceiling, role needs, age).
+  // Stage 7F (owner items 107 to 112): with `input.renewals` (world state V14), the managed club's are the user's.
   let aiRenewedCount = 0;
+  let humanRenewedCount = 0;
+  let renewalRecord: TieredRenewalRecordV1 | null = null;
+  const refusedIds = new Set<string>();
+  type Cand = RenewalCandidate & { c: PlayerContractV2; rating: number; seen: RecentPlayerSeasonStatsSummary | undefined };
+  const renew = (teamId: string, cand: Cand, term: number, prefix: string, summary: string) => {
+    const newContractId = `${prefix}-s${String(input.toSeasonNumber).padStart(3, "0")}-${String(contractSeq++).padStart(4, "0")}`;
+    workingContracts.set(cand.p.playerId, PlayerContractV2Schema.parse({
+      ...cand.c, contractId: newContractId, signedSeasonNumber: input.toSeasonNumber, expiresAfterSeasonNumber: input.toSeasonNumber + term - 1, annualWageK: cand.ask, origin: "RENEWAL",
+    }));
+    record({ type: "CONTRACT_RENEWED", teamId, playerId: cand.p.playerId, contractId: newContractId, offerId: null, annualWageK: cand.ask, deadCapDeltaK: 0, termSeasons: term, summary });
+  };
   for (const team of sortedTeams) {
     const activeTeamPlayers = team.squadIds.map((pid) => developedPlayerById.get(pid)).filter((p): p is Player => Boolean(p));
     const expiring = activeTeamPlayers
@@ -862,37 +887,84 @@ export function advanceTieredCareerAtRollover(input: {
     const runsOn = (p: Player) => { const c = workingContracts.get(p.playerId); return (c && c.expiresAfterSeasonNumber > input.fromSeasonNumber) || newlyPromotedYouthIds.has(p.playerId); };
     const nonExpiringKeepers = activeTeamPlayers.filter((p) => p.role === "KEEPER" && runsOn(p)).length;
     const nonExpiringBowlers = activeTeamPlayers.filter((p) => isBowlingCapable(p) && runsOn(p)).length;
-    const ranked = expiring
-      .map(({ p, c }) => {
-        const view = buildPublicMarketPlayerView(p, input.nextCalendarYear, statsMap.get(p.playerId));
-        const rating = publicPlayerRoleRating(view);
-        const ask = estimatePlayerMarketWageK(view, market);
-        const rolePriority = p.role === "KEEPER" && nonExpiringKeepers < 2 ? 25 : isBowlingCapable(p) && nonExpiringBowlers < 6 ? 15 : 0;
-        return { p, c, view, ask, priority: rating + rolePriority };
-      })
+    const candidates: Cand[] = expiring.map(({ p, c }) => {
+      const seen = statsMap.get(p.playerId);
+      const view = buildPublicMarketPlayerView(p, input.nextCalendarYear, seen);
+      return { p, c, ageYears: view.ageYears, ask: estimatePlayerMarketWageK(view, market), rating: publicPlayerRoleRating(view), priority: 0, seen };
+    });
+    /** The computer's ranking: role rating, with a bonus for a keeper (fewer than 2) or a bowler (fewer than 6) the club lacks. */
+    const rank = (list: readonly Cand[], keepers: number, bowlers: number): Cand[] => list
+      .map((x) => ({ ...x, priority: x.rating + (x.p.role === "KEEPER" && keepers < 2 ? 25 : isBowlingCapable(x.p) && bowlers < 6 ? 15 : 0) }))
       .sort((a, b) => b.priority - a.priority || compareCodePoints(a.p.playerId, b.p.playerId));
     const reservedYouthWages = team.squadIds.filter((id) => newlyPromotedYouthIds.has(id)).length * model.youthRookieAnnualWageK;
-    let keptKeepers = nonExpiringKeepers;
-    let keptBowlers = nonExpiringBowlers;
-    let renewalsForThisClub = 0;
-    const maxRenewalsForClub = Math.max(2, ranked.length - 2);
-    for (const cand of ranked) {
-      const essentialRole = (cand.p.role === "KEEPER" && keptKeepers < 1) || (isBowlingCapable(cand.p) && keptBowlers < 5);
-      if (!essentialRole && (cand.view.ageYears >= 35 || renewalsForThisClub >= maxRenewalsForClub)) continue;
-      const committedOther = teamCommittedOf(team.teamId) - cand.c.annualWageK;
-      if (committedOther + reservedYouthWages + cand.ask > Math.floor((budgetOf(team.teamId) * RENEWAL_CEILING_PERCENT) / 100)) continue;
-      const term = preferredContractTermSeasons(cand.view.ageYears);
-      const newContractId = `ct-ren-s${String(input.toSeasonNumber).padStart(3, "0")}-${String(contractSeq++).padStart(4, "0")}`;
-      workingContracts.set(cand.p.playerId, PlayerContractV2Schema.parse({
-        ...cand.c, contractId: newContractId, signedSeasonNumber: input.toSeasonNumber, expiresAfterSeasonNumber: input.toSeasonNumber + term - 1, annualWageK: cand.ask, origin: "RENEWAL",
-      }));
-      aiRenewedCount += 1;
-      renewalsForThisClub += 1;
-      if (cand.p.role === "KEEPER") keptKeepers += 1;
-      if (isBowlingCapable(cand.p)) keptBowlers += 1;
-      record({ type: "CONTRACT_RENEWED", teamId: team.teamId, playerId: cand.p.playerId, contractId: newContractId, offerId: null, annualWageK: cand.ask, deadCapDeltaK: 0, termSeasons: term,
-        summary: `AI club ${team.teamId} renewed ${cand.p.name} (${term}y at $${cand.ask}k/yr)` });
+    const ceilingK = Math.floor((budgetOf(team.teamId) * RENEWAL_CEILING_PERCENT) / 100);
+    const computerRenews = (list: readonly Cand[], keepers: number, bowlers: number, committedK: number) =>
+      planComputerRenewals(rank(list, keepers, bowlers), { committedK, reservedYouthK: reservedYouthWages, ceilingK, keepers, bowlers });
+    const aiRenew = (chosen: readonly Cand[]) => {
+      for (const cand of chosen) {
+        const term = preferredContractTermSeasons(cand.ageYears);
+        renew(team.teamId, cand, term, "ct-ren", `AI club ${team.teamId} renewed ${cand.p.name} (${term}y at $${cand.ask}k/yr)`);
+        aiRenewedCount += 1;
+      }
+    };
+    if (!input.renewals || team.teamId !== input.managedTeamId) {
+      aiRenew(computerRenews(candidates, nonExpiringKeepers, nonExpiringBowlers, teamCommittedOf(team.teamId)));
+      continue;
     }
+    // Stage 7F: the managed club. Its expiring players as the screen shows them (item 109), with the computer's suggestion.
+    const suggested = new Set(computerRenews(candidates, nonExpiringKeepers, nonExpiringBowlers, teamCommittedOf(team.teamId)).map((x) => x.p.playerId));
+    const byId = [...candidates].sort((a, b) => compareCodePoints(a.p.playerId, b.p.playerId));
+    let runningOnK = 0;
+    let squadCount = 0;
+    for (const c of workingContracts.values()) if (c.teamId === team.teamId && c.expiresAfterSeasonNumber > input.fromSeasonNumber) { runningOnK += c.annualWageK; squadCount += 1; }
+    const setup: TieredRenewalSetup = {
+      seasonNumber: input.toSeasonNumber, managedTeamId: team.teamId, budgetK: budgetOf(team.teamId), ceilingPercent: RENEWAL_CEILING_PERCENT, ceilingK,
+      committedK: runningOnK + reservedYouthWages, squadCount, squadMax: MAX_ACTIVE_TEAM_SQUAD_SIZE, refusalPercent: TIERED_RENEWAL_REFUSAL_PERCENT,
+      candidates: byId.map((x) => ({
+        player: x.p, ageYears: x.ageYears, currentWageK: x.c.annualWageK, askingWageK: x.ask, preferredTermSeasons: preferredContractTermSeasons(x.ageYears),
+        matches: x.seen?.matches ?? 0, runs: x.seen?.runs ?? 0, wickets: x.seen?.wickets ?? 0, suggestedKeep: suggested.has(x.p.playerId),
+        refuses: tieredRenewalRefuses(input.worldIdentity.baseSeed, input.toSeasonNumber, x.p.playerId),
+      })),
+    };
+    const decisions = input.renewals.decisions;
+    if (decisions === null) throw new TieredRenewalsPending(setup);
+    const breach = tieredRenewalLimitBreach(setup, decisions);
+    assertTieredEconomy(breach === null, `RENEWAL_${breach}`);
+    const termOf = new Map(decisions);
+    const outcomes = new Map<string, TieredRenewalEntry>();
+    let keepers = nonExpiringKeepers;
+    let bowlers = nonExpiringBowlers;
+    let leavingK = 0;
+    // The user's decisions first, in player id order: a kept player signs at his asking wage for the chosen term, or refuses.
+    for (const [i, cand] of byId.entries()) {
+      const term = termOf.get(cand.p.playerId);
+      if (term === undefined) continue;
+      const signs = term > 0 && !setup.candidates[i]!.refuses;
+      outcomes.set(cand.p.playerId, { playerId: cand.p.playerId, outcome: signs ? "RENEWED" : term > 0 ? "REFUSED" : "RELEASED", termSeasons: signs ? term : 0, askingWageK: cand.ask });
+      if (!signs) {
+        leavingK += cand.c.annualWageK;
+        if (term > 0) refusedIds.add(cand.p.playerId);
+        continue;
+      }
+      renew(team.teamId, cand, term, "ct-mren", `Manager renewed ${cand.p.name} (${term}y at $${cand.ask}k/yr)`);
+      humanRenewedCount += 1;
+      if (cand.p.role === "KEEPER") keepers += 1;
+      if (isBowlingCapable(cand.p)) bowlers += 1;
+    }
+    // Then the players left undecided, by the computer clubs' rule (item 110), with the players leaving no longer counted.
+    const undecided = candidates.filter((x) => !termOf.has(x.p.playerId));
+    const chosen = computerRenews(undecided, keepers, bowlers, teamCommittedOf(team.teamId) - leavingK);
+    aiRenew(chosen);
+    const kept = new Set(chosen.map((x) => x.p.playerId));
+    for (const x of undecided) {
+      const on = kept.has(x.p.playerId);
+      outcomes.set(x.p.playerId, { playerId: x.p.playerId, outcome: on ? "COMPUTER_RENEWED" : "COMPUTER_RELEASED", termSeasons: on ? preferredContractTermSeasons(x.ageYears) : 0, askingWageK: x.ask });
+    }
+    const core = TieredRenewalRecordV1CoreSchema.parse({
+      renewalVersion: TIERED_RENEWAL_RECORD_VERSION, seasonNumber: input.toSeasonNumber, managedTeamId: team.teamId, ceilingPercent: RENEWAL_CEILING_PERCENT,
+      squadMax: MAX_ACTIVE_TEAM_SQUAD_SIZE, refusalPercent: TIERED_RENEWAL_REFUSAL_PERCENT, players: byId.map((x) => outcomes.get(x.p.playerId)!),
+    });
+    renewalRecord = TieredRenewalRecordV1Schema.parse({ ...core, recordSha256: sha256Hex(canonicalStateBytes(core)) });
   }
 
   // Unrenewed contracts expire into free agency.
@@ -911,7 +983,7 @@ export function advanceTieredCareerAtRollover(input: {
       askingAnnualWageK: estimatePlayerMarketWageK(view, market), preferredTermSeasons: preferredContractTermSeasons(view.ageYears),
     }));
     record({ type: "CONTRACT_EXPIRED_TO_FREE_AGENCY", teamId: c.teamId, playerId: player.playerId, contractId: c.contractId, offerId: null, annualWageK: 0, deadCapDeltaK: 0, termSeasons: 0,
-      summary: `Contract expired: ${player.name} entered domestic Free Agency` });
+      summary: `Contract expired: ${player.name} ${refusedIds.has(player.playerId) ? "refused a renewal and " : ""}entered domestic Free Agency` });
   }
 
   // Unsold free agents age a year; those reaching 35 retire.
@@ -1186,7 +1258,7 @@ export function advanceTieredCareerAtRollover(input: {
   const plans = [...planOf.values()];
   const transitionSummary = SeasonEconomyTransitionSummarySchema.parse({
     fromSeasonNumber: input.fromSeasonNumber, toSeasonNumber: input.toSeasonNumber, calendarYear: input.nextCalendarYear,
-    humanRenewedCount: 0, aiRenewedCount, expiredToFreeAgencyIds: expiredToFreeAgencyIds.sort(), retiredContractClosedIds: retiredContractClosedIds.sort(),
+    humanRenewedCount, aiRenewedCount, expiredToFreeAgencyIds: expiredToFreeAgencyIds.sort(), retiredContractClosedIds: retiredContractClosedIds.sort(),
     youthContractsSignedIds: youthContractsSignedIds.sort(), aiOffseasonFreeAgentSigningsIds: aiOffseasonFreeAgentSigningsIds.sort(), minimumTopupSignedIds: minimumTopupSignedIds.sort(),
   });
   const next = sealTieredEconomyState({
@@ -1215,6 +1287,7 @@ export function advanceTieredCareerAtRollover(input: {
     scoutingKnowledge: knowledge,
     auctionRecord,
     scoutingTargets,
+    renewalRecord,
     money: money.clubs,
     transitionSummary,
     createdPlayers: createdPlayers.sort((a, b) => compareCodePoints(a.playerId, b.playerId)),

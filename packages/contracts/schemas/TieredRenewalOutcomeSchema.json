@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "RENEWED",
+    "REFUSED",
+    "RELEASED",
+    "COMPUTER_RENEWED",
+    "COMPUTER_RELEASED"
+  ],
+  "$id": "urn:lcxxvi:TieredRenewalOutcome:1",
+  "title": "TieredRenewalOutcome"
+}

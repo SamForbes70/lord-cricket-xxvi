@@ -20,11 +20,15 @@
  * exports as V13. A world state V11 career stays V11 (its rollover signs free agents as before).
  * From stage 7D (docs/pavilion/step7/STAGE7D_TARGETED_SCOUTING.md) a new career is a world state V13 career, with
  * targeted scouting: it exports as V14. A world state V12 career stays V12 unless the user upgrades it at a season opening.
+ * From stage 7F (docs/pavilion/step7/STAGE7F_RENEWALS.md) a new career is a world state V14 career: at each season end
+ * the user decides the club's own expiring contracts on the renewal screen before the auction room. It exports as V15.
+ * A world state V13 career stays V13 (the computer renews for the club) unless the user upgrades it at a season opening.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
-  TieredAuctionProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12, type TieredAuctionDecision, type TieredAuctionProgressV1,
+  PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
+  TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
+  type PersistentWorldStateV13, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
 } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
@@ -32,8 +36,9 @@ import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
 import {
-  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, migrateTieredWorldStateV12ToV13, buyTieredUserScoutingTargets, playTieredWorldToNextMatchDayAsync,
-  prepareTieredUserMatch, previewTieredAuction, tierTable, tieredSaveAllowsUserMatches, tieredSaveHasAuction, verifyTieredWorldBytes, withTieredUserScoutingSetting,
+  appliedMatchFromResult, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, migrateTieredWorldStateV12ToV13, migrateTieredWorldStateV13ToV14, buyTieredUserScoutingTargets, playTieredWorldToNextMatchDayAsync,
+  prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
+  verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup,
 } from "@lcxxvi/simulation/tiered";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
@@ -44,11 +49,31 @@ import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
   type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, replayView, scoutedRatingsText, scoutingView,
+  ROLE_LABEL, ratingsText,
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
 /** Step 6: the settings row that keeps an auction under way (`LC_TIERED_AUCTION_PROGRESS_V1`), one per save. */
 export const tieredAuctionProgressKey = (saveId: string) => `tieredAuctionProgress:${saveId}`;
+/** Stage 7F: the settings row that keeps the renewal screen's choices (`LC_TIERED_RENEWAL_PROGRESS_V1`), one per save. */
+export const tieredRenewalProgressKey = (saveId: string) => `tieredRenewalProgress:${saveId}`;
+
+/**
+ * Stage 7F (items 107 to 112): the renewal screen. Only the user's own club's expiring players are listed, with exact
+ * ratings as text (item 61: a club knows its own squad); nothing of another club's players leaves the worker.
+ */
+export type RenewalPlayerView = {
+  playerId: string; name: string; role: string; age: number; ratings: string; currentWageK: number; askingWageK: number; preferredTerm: number;
+  matches: number; runs: number; wickets: number; suggestedKeep: boolean;
+  /** The user's choice: null undecided, 0 let go, 1 to 3 keep for that many seasons. */
+  decision: number | null;
+  /** Whether he refused a renewal (item 112); null until the renewals are confirmed, or when he was not kept. */
+  refused: boolean | null;
+};
+export type RenewalsView = {
+  seasonNumber: number; calendarYear: number; clubName: string; budgetK: number; ceilingPercent: number; ceilingK: number; committedK: number;
+  squadCount: number; squadMax: number; refusalPercent: number; confirmed: boolean; players: RenewalPlayerView[];
+};
 /** Every three-tier career starts on this date, as the stage 3 runs do; each later season a year on. */
 export const TIERED_CAREER_START_DATE = "2027-03-01";
 
@@ -130,7 +155,32 @@ export type TieredView = {
   canAddAuction: boolean;
   /** Stage 7D (item 93): a career saved before targeted scouting (world state V12), at a season opening, which the user may upgrade. */
   canAddTargets: boolean;
+  /** Stage 7F: the season is finished and the club's own renewals come before the auction room (a world state V14 career). */
+  renewals: boolean;
+  /** Stage 7F (item 113): a career saved before the renewal screen (world state V13), at a season opening, which the user may upgrade. */
+  canAddRenewals: boolean;
 };
+
+/**
+ * Stage 7F: the renewal screen's view of a set-up and the user's choices. Only the managed club's expiring players,
+ * each with his exact ratings as one line of text; no skills object and no other club's player.
+ */
+export function renewalsView(setup: TieredRenewalSetup, decisions: readonly TieredRenewalDecision[], confirmed: boolean, clubName: string, calendarYear: number): RenewalsView {
+  const decided = new Map(decisions);
+  return {
+    seasonNumber: setup.seasonNumber, calendarYear, clubName, budgetK: setup.budgetK, ceilingPercent: setup.ceilingPercent, ceilingK: setup.ceilingK,
+    committedK: setup.committedK, squadCount: setup.squadCount, squadMax: setup.squadMax, refusalPercent: setup.refusalPercent, confirmed,
+    players: setup.candidates.map((c) => {
+      const decision = decided.get(c.player.playerId) ?? null;
+      return {
+        playerId: c.player.playerId, name: c.player.name, role: ROLE_LABEL[c.player.role] ?? c.player.role, age: c.ageYears,
+        ratings: ratingsText(exactScoutedPlayer(c.player)), currentWageK: c.currentWageK, askingWageK: c.askingWageK, preferredTerm: c.preferredTermSeasons,
+        matches: c.matches, runs: c.runs, wickets: c.wickets, suggestedKeep: c.suggestedKeep, decision,
+        refused: confirmed && decision !== null && decision > 0 ? c.refuses : null,
+      };
+    }),
+  };
+}
 
 export type TieredProgress = { date: string; clubMatchesPlayed: number; internationalsPlayed: number };
 
@@ -215,6 +265,8 @@ export function createTieredRuntime(input: {
       auction: finished && tieredSaveHasAuction(saved),
       canAddAuction: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION,
       canAddTargets: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION,
+      renewals: finished && tieredSaveHasRenewals(saved),
+      canAddRenewals: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V13_VERSION,
     };
   }
 
@@ -351,9 +403,16 @@ export function createTieredRuntime(input: {
     const { saveId, saved } = await openSave();
     if (!isTieredSeasonFinished(saved) || !isTieredMatchDaySave(saved) || !tieredSaveHasAuction(saved)) throw new Error("There is no auction to run now.");
     await lease(saveId);
+    // Stage 7F: a world state V14 season reaches the auction only once the club's renewals are confirmed.
+    let renewals: { decisions: readonly TieredRenewalDecision[] } | undefined;
+    if (tieredSaveHasRenewals(saved)) {
+      const chosen = await readRenewalProgress(saveId, saved);
+      if (!chosen.confirmed) throw new Error("Confirm your club's renewals first. The auction room opens after them.");
+      renewals = { decisions: chosen.decisions };
+    }
     const engine = await import("./tiered-auction.js");
     if (!auctionCache || auctionCache.saveId !== saveId || auctionCache.stateSha256 !== saved.stateSha256) {
-      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions: [] } });
+      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions: [] }, ...(renewals ? { renewals } : {}) });
       auctionCache = { saveId, stateSha256: saved.stateSha256, setup: seen.setup };
     }
     const setup = auctionCache.setup;
@@ -370,15 +429,74 @@ export function createTieredRuntime(input: {
     const room = engine.auctionRoomView(setup, run, decisions, opening.currentCalendarYear + 1, teamName);
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
-    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions } });
+    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
     await lease(saveId);
     const { summary } = await repo.commit({
       saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
       updatedAt: input.isoNow(), completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
     });
     await writeAuctionProgress(saveId, saved, null);
+    if (renewals) await writeRenewalProgress(saveId, null);
     auctionCache = null;
+    renewalCache = null;
     return { room, view: viewOf(saveId, closed.state, summary) };
+  }
+
+  /**
+   * Stage 7F (items 107 to 112): the renewal screen of a finished world state V14 season. Its set-up (the limits and the
+   * expiring players after the season's development) comes from running the rollover up to the renewals, once per
+   * finished save. The user's choices are kept in a settings row bound to the save's hash and revision, saved on every
+   * change, so a reload keeps them; the season is closed only by the auction room. Once confirmed they cannot change,
+   * and only then is it shown who refused.
+   */
+  let renewalCache: { saveId: string; stateSha256: string; setup: TieredRenewalSetup } | null = null;
+
+  async function readRenewalProgress(saveId: string, saved: TieredCareerSaveState): Promise<{ decisions: TieredRenewalDecision[]; confirmed: boolean }> {
+    const row = await input.store.readOnly(["settings"], (tx) => tx.get("settings", tieredRenewalProgressKey(saveId))) as { value?: unknown } | undefined;
+    const parsed = TieredRenewalProgressV1Schema.safeParse(row?.value);
+    return parsed.success && parsed.data.saveId === saveId && parsed.data.stateSha256 === saved.stateSha256 && parsed.data.revision === saved.revision
+      ? { decisions: parsed.data.decisions.map(([id, term]) => [id, term] as TieredRenewalDecision), confirmed: parsed.data.confirmed } : { decisions: [], confirmed: false };
+  }
+
+  async function writeRenewalProgress(saveId: string, value: TieredRenewalProgressV1 | null): Promise<void> {
+    const key = tieredRenewalProgressKey(saveId);
+    await input.store.readWrite(["settings"], async (tx) => {
+      if (value === null) tx.delete("settings", key);
+      else tx.put("settings", { key, value: TieredRenewalProgressV1Schema.parse(value) });
+    });
+  }
+
+  /** Plain words for a set of choices that breaks a limit (item 111), or null. */
+  function renewalProblem(setup: TieredRenewalSetup, decisions: readonly TieredRenewalDecision[]): string | null {
+    const breach = tieredRenewalLimitBreach(setup, decisions);
+    return breach === "CEILING" ? `Those renewals take next season's wages over ${setup.ceilingPercent}% of the wage budget ($${setup.ceilingK.toLocaleString("en-AU")}k). Let someone go or keep fewer.`
+      : breach === "SQUAD" ? `Those renewals take the squad over ${setup.squadMax} players under contract. Let someone go.`
+      : breach === "PLAYER" ? "Those choices do not match the club's expiring contracts." : null;
+  }
+
+  /** The renewal screen after an optional change: the choices so far (saved), and with `confirm` the final ones. */
+  async function renewalsStep(change: { decisions: TieredRenewalDecision[]; confirm: boolean } | null): Promise<{ renewals: RenewalsView }> {
+    const { saveId, saved } = await openSave();
+    if (!isTieredSeasonFinished(saved) || !isTieredMatchDaySave(saved) || !tieredSaveHasRenewals(saved)) throw new Error("There are no renewals to decide now.");
+    await lease(saveId);
+    if (!renewalCache || renewalCache.saveId !== saveId || renewalCache.stateSha256 !== saved.stateSha256) {
+      renewalCache = { saveId, stateSha256: saved.stateSha256, setup: previewTieredRenewals({ state: saved as TieredMatchDayState, nationPack }) };
+    }
+    const setup = renewalCache.setup;
+    let chosen = await readRenewalProgress(saveId, saved);
+    if (change !== null) {
+      if (chosen.confirmed) throw new Error("Your renewals are already confirmed.");
+      const decisions = [...change.decisions].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+      const problem = renewalProblem(setup, decisions);
+      if (problem) throw new Error(problem);
+      chosen = { decisions, confirmed: change.confirm };
+      await writeRenewalProgress(saveId, {
+        progressVersion: TIERED_RENEWAL_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions, confirmed: change.confirm,
+      });
+    }
+    const opening = tieredSaveOpening(saved);
+    const clubName = opening.lifecycle.activeWorld.teams.find((t) => t.teamId === setup.managedTeamId)?.name ?? setup.managedTeamId;
+    return { renewals: renewalsView(setup, chosen.decisions, chosen.confirmed, clubName, opening.currentCalendarYear + 1) };
   }
 
   async function lease(saveId: string) {
@@ -401,7 +519,7 @@ export function createTieredRuntime(input: {
       const saveId = `tiered-${id}`;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V13_VERSION,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V14_VERSION,
       });
       await lease(saveId);
       const { summary } = await repo.commit({
@@ -421,6 +539,7 @@ export function createTieredRuntime(input: {
       const saved = loaded.state;
       if (isTieredSeasonFinished(saved) && isTieredMatchDaySave(saved)) {
         // Step 6: a world state V12 season closes only through its auction (the auction room's last decision).
+        if (tieredSaveHasRenewals(saved)) throw new Error("Your club's renewals come first. Review them, then open the auction room.");
         if (tieredSaveHasAuction(saved)) throw new Error("The pre-season auction comes first. Open the auction room.");
         const closed = closeTieredWorldSeason({ state: saved, nationPack });
         const { summary } = await repo.commit({
@@ -517,7 +636,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -539,6 +658,14 @@ export function createTieredRuntime(input: {
      * Stage 7D: upgrades a career saved before targeted scouting (world state V12) to V13, at a season opening, when the
      * user asks (as item 78). Everything else is kept; no club holds a target until one is bought. There is no way back.
      */
+    /**
+     * Stage 7F (item 113): upgrades a career saved before the renewal screen (world state V13) to V14, at a season
+     * opening, when the user asks. From this season's end the user decides the club's own expiring contracts; until
+     * then nothing changes. Never done without the user asking; there is no way back.
+     */
+    addRenewals: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V13_VERSION, (s) => migrateTieredWorldStateV13ToV14(s as PersistentWorldStateV13),
+      "The renewal screen can be added only to a career saved before it, at a season opening."),
+
     addTargets: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V12_VERSION, (s) => migrateTieredWorldStateV12ToV13(s as PersistentWorldStateV12),
       "Targeted scouting can be added only to a career saved before it, at a season opening."),
 
@@ -622,6 +749,9 @@ export function createTieredRuntime(input: {
 
     /** Step 6: the auction room as it stands (`decision` null), or after the user's bid (B) or drop-out (D). */
     auction: auctionStep,
+
+    /** Stage 7F: the renewal screen as it stands (`change` null), or after the user's choices (saved; final with `confirm`). */
+    renewals: renewalsStep,
 
     /** A stable fingerprint of the open save, for the browser tests' reload check. */
     async fingerprint(): Promise<string | null> {

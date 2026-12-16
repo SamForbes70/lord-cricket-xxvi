@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "renewalVersion": {
+      "type": "string",
+      "const": "LC_TIERED_RENEWAL_RECORD_V1"
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "managedTeamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "ceilingPercent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "squadMax": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+    },
+    "refusalPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "players": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "RENEWED",
+              "REFUSED",
+              "RELEASED",
+              "COMPUTER_RENEWED",
+              "COMPUTER_RELEASED"
+            ]
+          },
+          "termSeasons": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "askingWageK": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "playerId",
+          "outcome",
+          "termSeasons",
+          "askingWageK"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recordSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "renewalVersion",
+    "seasonNumber",
+    "managedTeamId",
+    "ceilingPercent",
+    "squadMax",
+    "refusalPercent",
+    "players",
+    "recordSha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredRenewalRecordV1:1",
+  "title": "TieredRenewalRecordV1"
+}

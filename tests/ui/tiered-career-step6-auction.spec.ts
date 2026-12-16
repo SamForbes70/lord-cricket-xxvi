@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 
@@ -47,6 +47,23 @@ async function recordRooms(page: Page) {
   });
 }
 
+/**
+ * Stage 7F: a new career (world state V14) shows its renewal screen at the season end, before the auction room. The
+ * renewals are confirmed with every player left to the computer (its usual rule, as before stage 7F), and the button
+ * that opens the auction room is returned. After a reload the confirmed renewals are shown again with that button.
+ */
+async function throughRenewals(page: Page): Promise<Locator> {
+  const advance = page.getByTestId("tiered-advance");
+  await expect(advance).toHaveText("Review renewals", { timeout: 120_000 });
+  await advance.click();
+  const confirm = page.getByTestId("tiered-renewals-confirm");
+  const go = page.getByTestId("tiered-renewals-auction");
+  await expect(confirm.or(go)).toBeVisible({ timeout: 120_000 });
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(go).toBeVisible({ timeout: 120_000 });
+  return go;
+}
+
 const RATING_KEYS = ["believed", "ratings", "skills", "defence", "timing", "power", "rotation", "control", "movement", "variation", "ownRatings", "reserveK"];
 
 async function pressUntilFocused(page: Page, testId: string) {
@@ -68,7 +85,7 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
   await page.getByTestId("tiered-import").setInputFiles({ name: "step6.lcxxvi-world", mimeType: "application/zip", buffer: Buffer.from(bytes) });
   const status = page.getByTestId("tiered-status");
   await expect(status).toContainText("The season ended on", { timeout: 240_000 });
-  const open = page.getByTestId("tiered-advance");
+  let open = await throughRenewals(page);
   await expect(open).toHaveText("Open the auction room");
 
   // Open the room with the keyboard.
@@ -108,6 +125,7 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
 
   // Reload in the middle of the auction: the room resumes at the same lot and bid, with the clock still Off.
   await page.reload();
+  open = await throughRenewals(page);
   await expect(open).toHaveText("Open the auction room", { timeout: 120_000 });
   await open.click();
   await expect(room).toBeVisible({ timeout: 60_000 });
@@ -139,7 +157,7 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Season 2 (2028)", { timeout: 60_000 });
   await expect(status).toContainText("The season starts on 2028-03-01.");
-  await expect(open).toHaveText("Play to the next match day");
+  await expect(page.getByTestId("tiered-advance")).toHaveText("Play to the next match day");
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

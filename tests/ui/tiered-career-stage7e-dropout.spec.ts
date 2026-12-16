@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 
@@ -46,6 +46,23 @@ async function recordRooms(page: Page) {
   });
 }
 
+/**
+ * Stage 7F: a new career (world state V14) shows its renewal screen at the season end, before the auction room. The
+ * renewals are confirmed with every player left to the computer (its usual rule, as before stage 7F), and the button
+ * that opens the auction room is returned. After a reload the confirmed renewals are shown again with that button.
+ */
+async function throughRenewals(page: Page): Promise<Locator> {
+  const advance = page.getByTestId("tiered-advance");
+  await expect(advance).toHaveText("Review renewals", { timeout: 120_000 });
+  await advance.click();
+  const confirm = page.getByTestId("tiered-renewals-confirm");
+  const go = page.getByTestId("tiered-renewals-auction");
+  await expect(confirm.or(go)).toBeVisible({ timeout: 120_000 });
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(go).toBeVisible({ timeout: 120_000 });
+  return go;
+}
+
 const RATING_KEYS = ["believed", "ratings", "skills", "defence", "timing", "power", "rotation", "control", "movement", "variation", "ownRatings", "reserveK"];
 
 async function pressUntilFocused(page: Page, testId: string) {
@@ -67,7 +84,7 @@ test("the auction drop-out control: the believed rating, a threshold that drops 
   await page.getByTestId("tiered-import").setInputFiles({ name: "stage7e.lcxxvi-world", mimeType: "application/zip", buffer: Buffer.from(bytes) });
   const status = page.getByTestId("tiered-status");
   await expect(status).toContainText("The season ended on", { timeout: 240_000 });
-  const open = page.getByTestId("tiered-advance");
+  let open = await throughRenewals(page);
   await expect(open).toHaveText("Open the auction room");
   await open.focus();
   await page.keyboard.press("Enter");
@@ -115,6 +132,7 @@ test("the auction drop-out control: the believed rating, a threshold that drops 
 
   // Reload: the threshold is back to Off and the decisions made stay (the same lot, the same lots settled).
   await page.reload();
+  open = await throughRenewals(page);
   await expect(open).toHaveText("Open the auction room", { timeout: 120_000 });
   await open.click();
   await expect(lot).toBeVisible({ timeout: 60_000 });

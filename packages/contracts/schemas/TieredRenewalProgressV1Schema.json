@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "progressVersion": {
+      "type": "string",
+      "const": "LC_TIERED_RENEWAL_PROGRESS_V1"
+    },
+    "saveId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "stateSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "decisions": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2,
+        "items": false
+      }
+    },
+    "confirmed": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "progressVersion",
+    "saveId",
+    "stateSha256",
+    "revision",
+    "decisions",
+    "confirmed"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredRenewalProgressV1:1",
+  "title": "TieredRenewalProgressV1"
+}
