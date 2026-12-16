@@ -383,6 +383,7 @@ The owner answered eight scope questions for plan step 8 from a read-only option
 124. **Who sees what:** the managed club sees its own players' traits and morale exactly (item 61). Other clubs' players' traits are revealed through scouting and matches seen; other clubs' morale stays hidden. Computer clubs follow the same rules (stage 7B). Choice: "Own exact, others revealed (Recommended)".
 125. **Press: full press conferences,** before and after matches, with several answers to choose from, recorded so replays stay the same. Choice: "Full press conferences".
 126. **Careers:** both the three-tier and the eight-team careers get step 8, each on new save versions. How existing careers move to them is still to be asked. Choice: "Three-tier and eight-team".
+127. **Step 8 is built in stages, three-tier first:** 8A the morale model, 8B personality traits, 8C press conferences, then a separate stage that brings all three to the eight-team career. Each stage's rule numbers come to the owner before it is built. Owner's words: "yes, build in stages and launch the 8A design agent".
 
 Stage 7F's import memory (item 83) was measured by the reviewing session before #305 merged: the 21-season export on `main` (c2d46a1) and the 7F head (0e8541a), as export V13, V14 and V15, three runs each, peaks 610 to 658 MiB, all within 768 MiB.
 
