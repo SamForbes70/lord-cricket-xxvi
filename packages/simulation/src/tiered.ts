@@ -19,3 +19,5 @@ export * from "./tiered-world-state.js";
 export * from "./tiered-scouting.js";
 /** Plan step 7, stage 7F: the managed club's own renewals (the computer rule as a plan, the limits and the seeded refusal). */
 export * from "./tiered-renewals.js";
+/** Plan step 8, stage 8A: morale, club captains and named friends and rivals. */
+export * from "./tiered-morale.js";

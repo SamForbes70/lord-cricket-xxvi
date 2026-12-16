@@ -3,6 +3,7 @@
  * worker from what the save already holds. Read only: nothing here changes the career, the simulation or a persisted
  * format. The page gets plain text and numbers and only lays them out.
  */
+import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
   TieredOpeningState, TieredSeasonProgressRecord, TieredSeasonProgressV2Record,
@@ -58,6 +59,8 @@ export type PlayerProfileView = {
    * with scouting (item 59), and null for another club's player in a career saved before scouting.
    */
   ratings: string | null;
+  /** Stage 8A (items 136 and 137): his morale, for the club's own player only (absent or null for anyone else). */
+  morale?: ProfileMoraleView | null;
 };
 /** Stage 7A (items 58 to 61): the user's scouting. Every rating here is a range; no true value of another club's player. */
 export type ScoutingView = {

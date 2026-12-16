@@ -44,7 +44,11 @@ export type TieredWorkerRequest =
   /** Stage 7F: the renewal screen as it stands (no change), or the user's choices (saved; final with `confirm`). */
   | { id: number; type: "RENEWALS"; change: { decisions: TieredRenewalDecision[]; confirm: boolean } | null }
   /** Stage 7F (item 113): the one-way upgrade of a V13 career to the renewal screen, at a season opening. */
-  | { id: number; type: "ADD_RENEWALS" };
+  | { id: number; type: "ADD_RENEWALS" }
+  /** Stage 8A (item 135): the one-way upgrade of a V14 career to morale, at a season opening. */
+  | { id: number; type: "ADD_MORALE" }
+  /** Stage 8A (item 130): names the club's captain, at a season opening. */
+  | { id: number; type: "CAPTAIN"; playerId: string };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
@@ -117,6 +121,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "AUCTION") done(await rt.auction(request.decision));
       else if (type === "RENEWALS") done(await rt.renewals(request.change));
       else if (type === "ADD_RENEWALS") done({ view: await rt.addRenewals() });
+      else if (type === "ADD_MORALE") done({ view: await rt.addMorale() });
+      else if (type === "CAPTAIN") done({ view: await rt.nameCaptain(request.playerId) });
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
       else done({ view: await rt.importCareer(request.file, fileProgress) });
     } catch (error) {

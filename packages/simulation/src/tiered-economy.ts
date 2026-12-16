@@ -93,16 +93,18 @@ import {
 } from "./squad-economy.js";
 import { tieredLifecycleFromV2View, tieredLifecycleV2View, validateTieredLifecycleState } from "./tiered-lifecycle.js";
 import type { SeasonEndResult } from "./tiered-tables.js";
+import type { TieredMoraleReasonLine } from "./tiered-morale.js";
 import {
   computerScoutingLevel, createScoutingKnowledgeMaker, estimatedRoleRating, exactScoutedPlayer, scoutedFromEntry, scoutingLevelRule, userScoutingLevel, type ClubScoutingPurchase,
   type ScoutingKnowledgeMaker, type TieredScoutingState, chooseComputerTargets, computerScoutingTargetCount, scoutingHasTargets,
 } from "./tiered-scouting.js";
 import {
   TIERED_RENEWAL_RECORD_VERSION, TIERED_RENEWAL_REFUSAL_PERCENT, TieredRenewalRecordV1CoreSchema, TieredRenewalRecordV1Schema, type ScoutingTarget, type TieredRenewalDecision,
-  type TieredRenewalEntry, type TieredRenewalRecordV1,
+  type TieredRenewalEntry, type TieredRenewalRecordV1, TIERED_RENEWAL_RECORD_V2_VERSION, TIERED_RENEWAL_REFUSAL_V2_VERSION, TieredRenewalRecordV2CoreSchema,
+  TieredRenewalRecordV2Schema, type TieredRenewalEntryV2, type TieredRenewalRecordV2,
 } from "@lcxxvi/contracts/tiered";
 import {
-  TieredRenewalsPending, planComputerRenewals, tieredRenewalLimitBreach, tieredRenewalRefuses, type RenewalCandidate, type TieredRenewalSetup,
+  TieredRenewalsPending, planComputerRenewals, tieredRenewalLimitBreach, tieredRenewalRefuses, tieredRenewalRefusesV2, type RenewalCandidate, type TieredRenewalSetup,
 } from "./tiered-renewals.js";
 
 /**
@@ -727,7 +729,7 @@ export type TieredRolloverResult = Readonly<{
   /** Stage 7D: the targets each computer-run club bought for the new season (a scouting state V2 only). */
   scoutingTargets: ReadonlyMap<string, readonly ScoutingTarget[]> | null;
   /** Stage 7F: the record of the managed club's renewals (with `renewals` and a managed club only). */
-  renewalRecord: TieredRenewalRecordV1 | null;
+  renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -773,7 +775,15 @@ export function advanceTieredCareerAtRollover(input: {
    * Stage 7F, world state V14 only: the user's renewal decisions for the managed club (items 107 to 112), or null to stop
    * at them with `TieredRenewalsPending`. Without it every club is renewed by the computer clubs' rule, as before.
    */
-  renewals?: Readonly<{ decisions: readonly TieredRenewalDecision[] | null }>;
+  renewals?: Readonly<{
+    decisions: readonly TieredRenewalDecision[] | null;
+    /**
+     * Stage 8A, world state V15 only (item 133): each player's morale and chance of refusing. Every club's kept players
+     * then refuse by the refusal curve (`LC_TIERED_RENEWAL_REFUSAL_V2`); a computer club's refuser goes to free agency
+     * and the club does not plan again. The managed club's record is V2.
+     */
+    morale?: Readonly<{ moraleOf: (playerId: string) => number; percentOf: (playerId: string) => number; reasonOf?: (playerId: string) => TieredMoraleReasonLine }>;
+  }>;
 }): TieredRolloverResult {
   const lifecycleIn = validateTieredLifecycleState(input.lifecycle);
   const economy = validateTieredEconomyState(input.economy, lifecycleIn, input.fromSeasonNumber);
@@ -869,7 +879,9 @@ export function advanceTieredCareerAtRollover(input: {
   // Stage 7F (owner items 107 to 112): with `input.renewals` (world state V14), the managed club's are the user's.
   let aiRenewedCount = 0;
   let humanRenewedCount = 0;
-  let renewalRecord: TieredRenewalRecordV1 | null = null;
+  let renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | null = null;
+  const morale = input.renewals?.morale ?? null;
+  const refusesV2 = (playerId: string) => morale !== null && tieredRenewalRefusesV2(input.worldIdentity.baseSeed, input.toSeasonNumber, playerId, morale.percentOf(playerId));
   const refusedIds = new Set<string>();
   type Cand = RenewalCandidate & { c: PlayerContractV2; rating: number; seen: RecentPlayerSeasonStatsSummary | undefined };
   const renew = (teamId: string, cand: Cand, term: number, prefix: string, summary: string) => {
@@ -902,6 +914,8 @@ export function advanceTieredCareerAtRollover(input: {
       planComputerRenewals(rank(list, keepers, bowlers), { committedK, reservedYouthK: reservedYouthWages, ceilingK, keepers, bowlers });
     const aiRenew = (chosen: readonly Cand[]) => {
       for (const cand of chosen) {
+        // Stage 8A (item 133): with morale, a computer club's kept player may refuse; he goes to free agency, no re-plan.
+        if (refusesV2(cand.p.playerId)) { refusedIds.add(cand.p.playerId); continue; }
         const term = preferredContractTermSeasons(cand.ageYears);
         renew(team.teamId, cand, term, "ct-ren", `AI club ${team.teamId} renewed ${cand.p.name} (${term}y at $${cand.ask}k/yr)`);
         aiRenewedCount += 1;
@@ -923,8 +937,11 @@ export function advanceTieredCareerAtRollover(input: {
       candidates: byId.map((x) => ({
         player: x.p, ageYears: x.ageYears, currentWageK: x.c.annualWageK, askingWageK: x.ask, preferredTermSeasons: preferredContractTermSeasons(x.ageYears),
         matches: x.seen?.matches ?? 0, runs: x.seen?.runs ?? 0, wickets: x.seen?.wickets ?? 0, suggestedKeep: suggested.has(x.p.playerId),
-        refuses: tieredRenewalRefuses(input.worldIdentity.baseSeed, input.toSeasonNumber, x.p.playerId),
+        refuses: morale !== null ? refusesV2(x.p.playerId) : tieredRenewalRefuses(input.worldIdentity.baseSeed, input.toSeasonNumber, x.p.playerId),
+        ...(morale !== null ? { morale: morale.moraleOf(x.p.playerId), refusalPercent: morale.percentOf(x.p.playerId) } : {}),
+        ...(morale?.reasonOf ? { moraleReason: morale.reasonOf(x.p.playerId) } : {}),
       })),
+      ...(morale !== null ? { refusalVersion: TIERED_RENEWAL_REFUSAL_V2_VERSION } : {}),
     };
     const decisions = input.renewals.decisions;
     if (decisions === null) throw new TieredRenewalsPending(setup);
@@ -958,7 +975,17 @@ export function advanceTieredCareerAtRollover(input: {
     const kept = new Set(chosen.map((x) => x.p.playerId));
     for (const x of undecided) {
       const on = kept.has(x.p.playerId);
-      outcomes.set(x.p.playerId, { playerId: x.p.playerId, outcome: on ? "COMPUTER_RENEWED" : "COMPUTER_RELEASED", termSeasons: on ? preferredContractTermSeasons(x.ageYears) : 0, askingWageK: x.ask });
+      const refused = on && refusedIds.has(x.p.playerId);
+      outcomes.set(x.p.playerId, { playerId: x.p.playerId, outcome: refused ? "REFUSED" : on ? "COMPUTER_RENEWED" : "COMPUTER_RELEASED", termSeasons: on && !refused ? preferredContractTermSeasons(x.ageYears) : 0, askingWageK: x.ask });
+    }
+    if (morale !== null) {
+      const core = TieredRenewalRecordV2CoreSchema.parse({
+        renewalVersion: TIERED_RENEWAL_RECORD_V2_VERSION, seasonNumber: input.toSeasonNumber, managedTeamId: team.teamId, ceilingPercent: RENEWAL_CEILING_PERCENT,
+        squadMax: MAX_ACTIVE_TEAM_SQUAD_SIZE, refusalVersion: TIERED_RENEWAL_REFUSAL_V2_VERSION,
+        players: byId.map((x): TieredRenewalEntryV2 => ({ ...outcomes.get(x.p.playerId)!, morale: morale.moraleOf(x.p.playerId), refusalPercent: morale.percentOf(x.p.playerId) })),
+      });
+      renewalRecord = TieredRenewalRecordV2Schema.parse({ ...core, recordSha256: sha256Hex(canonicalStateBytes(core)) });
+      continue;
     }
     const core = TieredRenewalRecordV1CoreSchema.parse({
       renewalVersion: TIERED_RENEWAL_RECORD_VERSION, seasonNumber: input.toSeasonNumber, managedTeamId: team.teamId, ceilingPercent: RENEWAL_CEILING_PERCENT,
