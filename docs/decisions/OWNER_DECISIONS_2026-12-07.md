@@ -362,6 +362,15 @@ The owner answered the options for step 7 part (d), the managed club's own renew
 113. **Existing careers.** The new save formats are reached by a one-way upgrade offered at a season opening, as for the auction stage. A career that is not upgraded keeps the computer's renewals. Choice: "Offer upgrade at opening (Recommended)".
 114. **Item 50's wording is corrected.** Item 50 says "the existing 3-round renewal negotiation runs first", but the three-tier game has no negotiation: its economy refuses any offer (packages/simulation/src/tiered-economy.ts, `NEGOTIATION_OFFERS_NOT_IN_PART_B`). The renewals that run before the auction are the renewal screen of items 107 to 112. Players not renewed, and players who refuse, go into the auction. Choice: "Yes, correct it (Recommended)".
 
+## Twenty-ninth answer, 16 December: stage 7F, the first build's questions
+
+The owner answered four questions of the stage 7F pull request (#305, [STAGE7F_RENEWALS](../pavilion/step7/STAGE7F_RENEWALS.md)).
+
+115. **The stage 7F budget raise is approved as measured** (item 92), in commit 0f7dcea, which changes only docs/BUNDLE_BUDGETS.json: tiered-career.worker.js 560,800 raw and 167,400 gzip bytes (measured 560,779 and 167,371); TieredCareerApp.js 37,700 and 9,500 (measured 37,626 and 9,457); the new lazy chunk TieredRenewals.js 5,600 and 2,100 (measured 5,544 and 2,038); tiered-portable.js 7,400 gzip (measured 7,354); script files 14 and precache files 38 (each one more). Choice: "Approve as measured (Recommended)".
+116. **The 90% ceiling for the player's renewals (item 111) is measured on next season's total:** contracts that run on, the youth reserve and every player kept at his asking wage, all together, so the order of choices does not matter. Choice: "Next season's total (Recommended)".
+117. **Refusals (item 112) are drawn from the seed and shown when the player confirms,** not as each player is kept. A reload cannot change them. Choice: "When you confirm (Recommended)".
+118. **Undecided players follow the full computer rule (item 110),** including its age-35 cut and renewal cap, so leaving the screen untouched gives the earlier behaviour. Choice: "Yes, the full computer rule (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
