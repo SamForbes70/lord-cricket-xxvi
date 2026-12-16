@@ -404,6 +404,13 @@ The owner answered the stage 8A design ([STAGE8A_MORALE_DESIGN](../pavilion/step
 
 In the design's simplified trial (10 seasons, three seeds, all the answers above) one club won 5 and 6 of 10 tier 1 titles on two seeds against 4 of 10 without morale. Too few seeds to blame morale; the stage 8A build reruns item 84's repeat-champion check.
 
+## Thirty-second answer, 16 December: the rollover receipt fix
+
+The owner hit `LC_PERSISTENT_WORLD_ROLLOVER_RECEIPT_MISMATCH` in a new eight-team career in the 0e8541a Windows build. A pre-season squad change from season 2 on (a signing, an accepted counter offer, a release or a youth promotion) rebuilds the current season with a new schedule hash, and the rebuilt world kept the old rollover receipt, so sealing refused the change. Nothing mismatched was ever written. The fix is [#309](https://github.com/SamForbes70/lord-cricket-xxvi/pull/309).
+
+138. **The rollover receipt follows pre-season squad changes.** When the current season is rebuilt before its first match, the receipt's next-season schedule hash is re-bound to the rebuilt schedule; everything the receipt says about the closed season is unchanged, and the first-drawn schedule hash is not kept. No save format change. Choice: "Accept the fix (Recommended)".
+139. **The legacy upgrade case is left for later.** `upgradeToStage4EconomyV3` would also carry a stale receipt for an old V2 career with a finished season and a V1 current season (the season id changes too). It comes back as a separate small design question after stage 8A. Choice: "Fix it later (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
