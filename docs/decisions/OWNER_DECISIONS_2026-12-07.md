@@ -371,6 +371,22 @@ The owner answered four questions of the stage 7F pull request (#305, [STAGE7F_R
 117. **Refusals (item 112) are drawn from the seed and shown when the player confirms,** not as each player is kept. A reload cannot change them. Choice: "When you confirm (Recommended)".
 118. **Undecided players follow the full computer rule (item 110),** including its age-35 cut and renewal cap, so leaving the screen untouched gives the earlier behaviour. Choice: "Yes, the full computer rule (Recommended)".
 
+## Thirtieth answer, 16 December: step 8 scope, morale, personalities and press
+
+The owner answered eight scope questions for plan step 8 from a read-only options paper ([STEP8_OPTIONS](../pavilion/step8/STEP8_OPTIONS.md)). Nothing is built. The rule numbers (morale scale, weights, refusal curve, trait list) come back to the owner before each stage is built. Today there is no morale model (docs/pavilion/creative/CP07_CLUBHOUSE.md, "Not modelled"), and personality is two flavour traits per player, from a hash, never saved and with no effect.
+
+119. **What drives morale:** team results, playing time, contract situation, promotion or relegation, captaincy, and relationships with team-mates. Choice: "Add captaincy and team-mates".
+120. **What morale changes:** off the field, and computer clubs weigh morale when they pick their eleven. Morale does not change any rating passed to the match engine; the ball generator and its calibrated model are unchanged. Selection changes can move season results, so pinned season and tier checks may move with a new version. Choice: "Off-field + selection".
+121. **Renewal refusals scale with morale,** about 10% at average morale (item 112), lower for a happy player and higher for an unhappy one. The curve comes back to the owner before building. Choice: "Scale by morale (Recommended)".
+122. **Computer clubs' players have morale too,** under the same rules, including the refusal rule for their renewals. Choice: "Yes, same rules (Recommended)".
+123. **Personality traits have an effect and can change** over a career, so they are saved. The trait list, what each affects and how they change come back to the owner. Choice: "Traits that can change".
+124. **Who sees what:** the managed club sees its own players' traits and morale exactly (item 61). Other clubs' players' traits are revealed through scouting and matches seen; other clubs' morale stays hidden. Computer clubs follow the same rules (stage 7B). Choice: "Own exact, others revealed (Recommended)".
+125. **Press: full press conferences,** before and after matches, with several answers to choose from, recorded so replays stay the same. Choice: "Full press conferences".
+126. **Careers:** both the three-tier and the eight-team careers get step 8, each on new save versions. How existing careers move to them is still to be asked. Choice: "Three-tier and eight-team".
+127. **Step 8 is built in stages, three-tier first:** 8A the morale model, 8B personality traits, 8C press conferences, then a separate stage that brings all three to the eight-team career. Each stage's rule numbers come to the owner before it is built. Owner's words: "yes, build in stages and launch the 8A design agent".
+
+Stage 7F's import memory (item 83) was measured by the reviewing session before #305 merged: the 21-season export on `main` (c2d46a1) and the 7F head (0e8541a), as export V13, V14 and V15, three runs each, peaks 610 to 658 MiB, all within 768 MiB.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
