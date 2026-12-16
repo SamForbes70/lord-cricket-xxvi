@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    }
+  ],
+  "minItems": 2,
+  "maxItems": 2,
+  "items": false,
+  "$id": "urn:lcxxvi:TieredRenewalDecision:1",
+  "title": "TieredRenewalDecision"
+}

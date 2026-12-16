@@ -290,7 +290,10 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // Stage 7D adds 13: the scouting target rule and target, scouting config V2, club scouting V2, scouting state V2
   // (core, sealed), world state V13 (core, sealed) and its match-day save (core, stored, in memory), the stored
   // opening V4 and the export V14 manifest. Every earlier schema file is byte-identical.
-  expect(files.length).toBe(620);
+  // Stage 7F adds 13: the renewal decision, outcome and entry, renewal record V1 (core, sealed) and progress V1, world
+  // state V14 (core, sealed) and its match-day save (core, stored, in memory), the stored opening V5 and the export V15
+  // manifest. Every earlier schema file is byte-identical.
+  expect(files.length).toBe(633);
   for (const name of ["TieredAuctionRecordV1Schema.json", "TieredAuctionProgressV1Schema.json", "ClubCashLedgerEntryV3Schema.json", "SquadEconomyStateV4Schema.json", "PersistentWorldStateV12Schema.json", "PersistentWorldStateV12MatchDayStoredSchema.json", "TieredStoredOpeningV3Schema.json", "PersistentWorldPortableV13ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredScoutingStateV1Schema.json", "ScoutingKnowledgeEntrySchema.json", "ClubCashLedgerEntryV2Schema.json", "SquadEconomyStateV3Schema.json", "PersistentWorldStateV11Schema.json", "PersistentWorldStateV11MatchDayStoredSchema.json", "TieredStoredOpeningV2Schema.json", "PersistentWorldPortableV12ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["PersistentWorldStateV10Schema.json", "PersistentWorldStateV10MatchDayStoredSchema.json", "TieredStoredOpeningSchema.json", "TieredSeasonHistorySchema.json", "PersistentWorldPortableV11ManifestSchema.json"]) expect(files).toContain(name);

@@ -2,7 +2,8 @@ import worldUrl from "../../../../packages/data/worlds/fictional-tiers-24-01.jso
 import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { createTieredRuntime, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
+import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
+import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
@@ -39,7 +40,11 @@ export type TieredWorkerRequest =
   | { id: number; type: "TARGETS"; playerIds: string[] }
   | { id: number; type: "ADD_TARGETS" }
   /** Step 6: the auction room as it stands (no decision), or after a bid (B) or a drop-out (D; the clock running out sends D). */
-  | { id: number; type: "AUCTION"; decision: "B" | "D" | null };
+  | { id: number; type: "AUCTION"; decision: "B" | "D" | null }
+  /** Stage 7F: the renewal screen as it stands (no change), or the user's choices (saved; final with `confirm`). */
+  | { id: number; type: "RENEWALS"; change: { decisions: TieredRenewalDecision[]; confirm: boolean } | null }
+  /** Stage 7F (item 113): the one-way upgrade of a V13 career to the renewal screen, at a season opening. */
+  | { id: number; type: "ADD_RENEWALS" };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
@@ -52,6 +57,8 @@ export type TieredWorkerDone = {
   inspection?: ShownInspection;
   /** Step 6: the auction room (ranges as text for the user's club only; no true rating). */
   room?: AuctionRoomView;
+  /** Stage 7F: the renewal screen (the user's own club's expiring players only). */
+  renewals?: RenewalsView;
 };
 export type TieredWorkerResponse = { id: number; kind: "PROGRESS"; progress: TieredProgress | { done: number; total: number } } | TieredWorkerDone;
 
@@ -108,6 +115,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "ADD_TARGETS") done({ view: await rt.addTargets() });
       else if (type === "REPLAY") done({ replay: await rt.replay(request.fixtureId) });
       else if (type === "AUCTION") done(await rt.auction(request.decision));
+      else if (type === "RENEWALS") done(await rt.renewals(request.change));
+      else if (type === "ADD_RENEWALS") done({ view: await rt.addRenewals() });
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
       else done({ view: await rt.importCareer(request.file, fileProgress) });
     } catch (error) {

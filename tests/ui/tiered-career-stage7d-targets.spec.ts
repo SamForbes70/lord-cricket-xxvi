@@ -28,6 +28,8 @@ async function seasonTwoExport(): Promise<{ bytes: Uint8Array; view: TieredView 
   // Season 1: a target slot, but no cash to pay for one.
   expect(view.scouting?.targeting?.canPick).toBe(false);
   while (!view.auction) view = await runtime.advance(() => undefined);
+  // Stage 7F: a new career's renewals come first; every expiring player is left to the computer's usual rule.
+  await runtime.renewals({ decisions: [], confirm: true });
   let step = await runtime.auction(null);
   while (!step.view) step = await runtime.auction("D");
   view = step.view;
