@@ -65,7 +65,10 @@ describe("the name layer file", () => {
     // Display data only: no rating, role, nation or coach in the layer; the game's records keep those.
     expect(Object.keys(layer.clubs[0]!).sort()).toEqual(["competition", "gender", "groundId", "groundName", "groundNameModified", "listedCaptain", "listedCaptainPlayerId", "listedClubId", "name", "teamId"]);
     expect(Object.keys(layer.players[0]!).sort()).toEqual(["competition", "contractStatus", "gender", "listedClubId", "listedPlayerId", "name", "nameModified", "playerId"]);
-    expect(layer.players.filter((p) => p.nameModified)).toHaveLength(105);
+    // 105 repeats changed slightly, and PLR-092 renamed at the owner's request (17 December 2026).
+    expect(layer.players.filter((p) => p.nameModified)).toHaveLength(106);
+    expect(layer.players.find((p) => p.listedPlayerId === "PLR-092")!.name).toBe("Blayke MacDonald");
+    expect(layer.players.find((p) => p.listedPlayerId === "PLR-215")!.name).toBe("Blayke R. MacDonald");
     expect(layer.clubs.filter((c) => c.groundNameModified)).toHaveLength(3);
     // A repeated ground is that ground's "No. 2 Ground".
     for (const club of layer.clubs.filter((c) => c.groundNameModified)) {
