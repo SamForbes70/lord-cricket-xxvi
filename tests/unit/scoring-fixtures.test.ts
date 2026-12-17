@@ -226,7 +226,10 @@ it("accounts for all exported schema definitions", () => {
   // Stage 7F adds 13: the renewal decision, outcome and entry, renewal record V1 (core, sealed) and progress V1, world
   // state V14 (core, sealed), the V14 match-day save (core, stored, in memory), the stored opening V5 and the export V15
   // manifest.
-  expect(tieredNames).toHaveLength(161);
+  // Stage 8A adds 17: the morale reason, player, captain, bond kind and bond, morale state V1 (core, sealed), the renewal
+  // entry V2 and record V2 (core, sealed), world state V15 (core, sealed), the V15 match-day save (core, stored, in
+  // memory), the stored opening V6 and the export V16 manifest.
+  expect(tieredNames).toHaveLength(178);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");

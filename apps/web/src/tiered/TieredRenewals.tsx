@@ -10,6 +10,8 @@ import type { RenewalPlayerView, RenewalsView } from "./tiered-runtime.js";
  * computer's usual rule. There is no negotiation. The page refuses, with the reason, a choice that takes next season's
  * wages over the 90% ceiling or the squad over 22 (item 111); the worker checks again. Each choice is saved at once.
  * Once confirmed the choices are final, and only then is it shown who refused (item 112).
+ * Stage 8A (items 133 and 136): with morale, each player's morale, band and reason and his chance of refusing; the draw
+ * itself stays hidden until the renewals are confirmed.
  */
 type Send = (command: { type: "RENEWALS"; change: { decisions: TieredRenewalDecision[]; confirm: boolean } | null }) => Promise<TieredWorkerDone | null>;
 
@@ -64,6 +66,8 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
     void send({ decisions: decisionsOf(players), confirm: false });
   }
 
+  // Stage 8A (items 133 and 136): a career with morale shows each player's morale and his own chance of refusing.
+  const morale = view?.players.some((p) => p.morale) ?? false;
   const refusals = view?.confirmed ? view.players.filter((p) => p.refused) : [];
   return (
     <section className="career-panel" aria-labelledby="tiered-renewals-heading" data-testid="tiered-renewals">
@@ -72,7 +76,7 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
         These players' contracts end with the season. Keep a player for 1, 2 or 3 seasons at his asking wage, or let him go into the auction. There is
         no negotiation: the asking wage is the same whatever the length. A player you leave to the computer is decided by its usual rule.
       </p>
-      {view && <p>Each player you keep has a {view.refusalPercent} in 100 chance of refusing; a player who refuses goes into the auction. You see who refused when you confirm.</p>}
+      {view && <p>{morale ? "Each player you keep may refuse: the less happy he is, the likelier." : `Each player you keep has a ${view.refusalPercent} in 100 chance of refusing;`} A player who refuses goes into the auction. You see who refused when you confirm.</p>}
       {!view && <p role="status">Opening the renewals...</p>}
       {view && (
         <>
@@ -88,6 +92,7 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
                 <tr>
                   <th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Last season</th>
                   <th scope="col" className="num">Wage now</th><th scope="col" className="num">Asking wage</th><th scope="col" className="num">Wants</th><th scope="col">Suggested</th>
+                  {morale && <><th scope="col">Morale</th><th scope="col" className="num">Chance he refuses</th></>}
                   <th scope="col">{view.confirmed ? "Outcome" : "Your choice"}</th>
                 </tr>
               </thead>
@@ -98,6 +103,8 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
                     <td>{p.matches} matches, {p.runs} runs, {p.wickets} wickets</td>
                     <td className="num">{money(p.currentWageK)}</td><td className="num">{money(p.askingWageK)}</td>
                     <td className="num">{p.preferredTerm} season{p.preferredTerm === 1 ? "" : "s"}</td><td>{p.suggestedKeep ? "Keep" : "Let go"}</td>
+                    {morale && <><td data-testid="tiered-renewals-morale">{p.morale ? `${p.morale.value}, ${p.morale.band}. ${p.morale.reason}` : ""}</td>
+                      <td className="num" data-testid="tiered-renewals-chance">{p.morale ? `${p.morale.refusalPercent}%` : ""}</td></>}
                     <td>
                       {view.confirmed ? outcome(p) : (
                         <select aria-label={`Your choice for ${p.name}`} value={p.decision === null ? "" : String(p.decision)} disabled={busy}

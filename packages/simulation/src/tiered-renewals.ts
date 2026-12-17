@@ -1,7 +1,8 @@
 import type { Player } from "@lcxxvi/contracts";
-import { TIERED_RENEWAL_REFUSAL_PERCENT, type TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
+import { TIERED_RENEWAL_REFUSAL_PERCENT, TIERED_RENEWAL_REFUSAL_V2_VERSION, type TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
+import type { TieredMoraleReasonLine } from "./tiered-morale.js";
 
 /**
  * Plan step 7, stage 7F (docs/pavilion/step7/STAGE7F_RENEWALS.md; owner items 107 to 114): the managed club's own
@@ -35,6 +36,14 @@ export type TieredRenewalCandidate = Readonly<{
   suggestedKeep: boolean;
   /** Whether he would refuse a renewal (item 112). Never shown before the user confirms. */
   refuses: boolean;
+  /**
+   * Stage 8A (world state V15, item 133): his morale when the refusal is drawn and his chance of refusing by the
+   * refusal curve. Absent for a V14 career (the flat 10%).
+   */
+  morale?: number;
+  refusalPercent?: number;
+  /** Stage 8A: the main reason for his morale (shown to the user for the managed club's own players only). */
+  moraleReason?: TieredMoraleReasonLine;
 }>;
 
 /** The managed club's renewals at a season end: its limits (item 111) and its expiring players, by player id. */
@@ -53,6 +62,8 @@ export type TieredRenewalSetup = Readonly<{
   squadCount: number;
   squadMax: number;
   refusalPercent: number;
+  /** Stage 8A: the draw the refusals are decided by (V2, by the refusal curve) for a world state V15 career. */
+  refusalVersion?: typeof TIERED_RENEWAL_REFUSAL_V2_VERSION;
   candidates: readonly TieredRenewalCandidate[];
 }>;
 
@@ -66,6 +77,14 @@ export class TieredRenewalsPending extends Error {
 /** Item 112: whether a kept player refuses, a flat seeded chance by season and player (the same every time). */
 export function tieredRenewalRefuses(baseSeed: string, seasonNumber: number, playerId: string, percent = TIERED_RENEWAL_REFUSAL_PERCENT): boolean {
   return Number.parseInt(sha256Hex(canonicalStateBytes([RENEWAL_REFUSAL_VERSION, baseSeed, seasonNumber, playerId])).slice(0, 8), 16) % 100 < percent;
+}
+
+/**
+ * Stage 8A (item 133): whether a kept player refuses, drawn by `LC_TIERED_RENEWAL_REFUSAL_V2` (the same hash form as V1)
+ * with his chance by the refusal curve, for every club's renewals of a world state V15 career.
+ */
+export function tieredRenewalRefusesV2(baseSeed: string, seasonNumber: number, playerId: string, percent: number): boolean {
+  return Number.parseInt(sha256Hex(canonicalStateBytes([TIERED_RENEWAL_REFUSAL_V2_VERSION, baseSeed, seasonNumber, playerId])).slice(0, 8), 16) % 100 < percent;
 }
 
 /**

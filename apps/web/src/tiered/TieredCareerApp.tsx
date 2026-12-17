@@ -25,6 +25,11 @@ const managed = () => import("../career/managed-match.js");
 const AuctionRoom = lazy(() => import("./TieredAuctionRoom.js"));
 /** Stage 7F: the renewal screen, its own chunk, before the auction room. */
 const Renewals = lazy(() => import("./TieredRenewals.js"));
+/** Stage 8A: the morale parts of the pages, their own chunk. */
+const morale = () => import("./TieredMorale.js");
+const MoraleOffer = lazy(() => morale().then((m) => ({ default: m.MoraleOffer })));
+const SquadMorale = lazy(() => morale().then((m) => ({ default: m.SquadMorale })));
+const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale })));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -340,6 +345,7 @@ export function TieredCareerApp() {
             <button type="button" disabled={busy} data-testid="tiered-add-auction" onClick={() => void run({ type: "ADD_AUCTION" }).then((r) => r && heading.current?.focus())}>Add the auction</button></p>}
           {v.canAddRenewals && <p data-testid="tiered-renewals-offer">Decide your club's own renewals? From this season's end you choose which expiring players to keep, for 1, 2 or 3 seasons at their asking wage, before the auction room. This cannot be undone.{" "}
             <button type="button" disabled={busy} data-testid="tiered-add-renewals" onClick={() => void run({ type: "ADD_RENEWALS" }).then((r) => r && heading.current?.focus())}>Add the renewal screen</button></p>}
+          {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
@@ -570,6 +576,9 @@ export function TieredCareerApp() {
             </tbody>
           </table>
         </div>
+        {v.morale && <Suspense fallback={<p role="status">Loading morale...</p>}>
+          <SquadMorale morale={v.morale} names={new Map(v.players.map((p) => [p.playerId, p.name]))} run={run} busy={busy} link={(id, name) => playerLink(id, name, "squad-morale")} />
+        </Suspense>}
       </>
     );
   }
@@ -767,6 +776,7 @@ export function TieredCareerApp() {
             {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings">{p.ratings}</dd></>}
           </dl>
         </section>
+        {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-player-club">
           <h3 id="tiered-player-club">Club statistics</h3>
           <StatTable caption="Club matches only" lines={p.club_lines} testId="tiered-player-club-stats" />

@@ -123,8 +123,20 @@ test("the auction drop-out control: the believed rating, a threshold that drops 
   }
   await expect(page.getByTestId("tiered-auction-results")).toContainText(autoText, { timeout: 60_000 });
   const announce = page.getByTestId("tiered-auction-announce");
-  // The room settles until it reaches a lot believed 55 or better, which it asks about.
-  await expect.poll(async () => (await asked()) && (await estimateOf()) >= 55, { timeout: 120_000 }).toBe(true);
+  // The room settles until it reaches a lot believed 55 or better, which it asks about. Stage 8A: a lot below 55 that
+  // the squad needs is still asked about (item 102, never dropped automatically); with computer clubs' refusals in the
+  // pool such a lot can come first, so it is dropped by hand.
+  const needed = async () => ((await page.getByTestId("tiered-auction-estimate").textContent({ timeout: 1_000 }).catch(() => "")) ?? "").includes("Your squad needs this player");
+  await expect.poll(async () => {
+    if (!(await asked())) return false;
+    if ((await estimateOf()) >= 55) return true;
+    if (await needed()) {
+      const where = (await lot.textContent()) ?? "";
+      await page.getByTestId("tiered-auction-drop").click();
+      await expect(lot).not.toHaveText(where, { timeout: 30_000 });
+    }
+    return false;
+  }, { timeout: 120_000 }).toBe(true);
   expect(await results.count()).toBeGreaterThan(settledBefore);
   await expect(announce).not.toContainText("Time is up");
   const settledAtReload = await results.count();

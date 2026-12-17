@@ -13,6 +13,7 @@ import {
   type PersistentWorldPortableV13Manifest,
   PERSISTENT_WORLD_PORTABLE_V14_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PersistentWorldPortableV14ManifestSchema, type PersistentWorldPortableV14Manifest,
   PERSISTENT_WORLD_PORTABLE_V15_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PersistentWorldPortableV15ManifestSchema, type PersistentWorldPortableV15Manifest,
+  PERSISTENT_WORLD_PORTABLE_V16_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, PersistentWorldPortableV16ManifestSchema, type PersistentWorldPortableV16Manifest,
 } from "@lcxxvi/contracts/tiered";
 import { indexZip, makeZip, makeZipFromParts, parseZip, zipSourceOf, type ZipSource } from "./zip.js";
 import { createGzipCollector, createIncrementalSha256, gunzipStreamChunks, ndjsonLines } from "./streaming.js";
@@ -24,7 +25,7 @@ import {
 } from "./tiered-internal.js";
 import {
   TIERED_EXPORT_REQUIRES_SEASON_OPENING, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9,
-  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, TIERED_EXPORT_V14_REQUIRES_WORLD_STATE_V13, TIERED_EXPORT_V15_REQUIRES_WORLD_STATE_V14, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, openingRowsFor, tieredRecordScopeOf, tieredSaveOpening,
+  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, TIERED_EXPORT_V14_REQUIRES_WORLD_STATE_V13, TIERED_EXPORT_V15_REQUIRES_WORLD_STATE_V14, TIERED_EXPORT_V16_REQUIRES_WORLD_STATE_V15, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, openingRowsFor, tieredRecordScopeOf, tieredSaveOpening,
   validateCompletedTieredSeasonRecord, validateTieredCareerSaveState, validateTieredDigestSet, validateTieredMatchEventArchive, validateTieredWorldState,
   type StoredOpeningRows, type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
@@ -40,11 +41,12 @@ import {
  * Step 6 (owner items 49 to 55) added export V13 (world state V12, the pre-season auction) in the same style.
  * Stage 7D (owner items 93 to 96) added export V14 (world state V13, targeted scouting) in the same style.
  * Stage 7F (owner items 107 to 114) added export V15 (world state V14, the managed club's own renewals) in the same style.
+ * Stage 8A (owner items 127 to 137) added export V16 (world state V15, morale, captains and team-mates) in the same style.
  */
 const MAX_PORTABLE_V9_BYTES = 160 * 1024 * 1024;
-type PortableFormat = "V9" | "V10" | "V11" | "V12" | "V13" | "V14" | "V15";
+type PortableFormat = "V9" | "V10" | "V11" | "V12" | "V13" | "V14" | "V15" | "V16";
 type PortableManifest = PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest | PersistentWorldPortableV12Manifest |
-  PersistentWorldPortableV13Manifest | PersistentWorldPortableV14Manifest | PersistentWorldPortableV15Manifest;
+  PersistentWorldPortableV13Manifest | PersistentWorldPortableV14Manifest | PersistentWorldPortableV15Manifest | PersistentWorldPortableV16Manifest;
 const MAX_PORTABLE_V9_EXPANDED_BYTES = 1024 * 1024 * 1024;
 /** Each export format's archive version and manifest schema (stage 7D: one table in place of a chain for each use). */
 const PORTABLE_FORMATS: Record<PortableFormat, readonly [string, { parse: (raw: unknown) => PortableManifest }]> = {
@@ -55,6 +57,7 @@ const PORTABLE_FORMATS: Record<PortableFormat, readonly [string, { parse: (raw: 
   V13: [PERSISTENT_WORLD_PORTABLE_V13_ARCHIVE_VERSION, PersistentWorldPortableV13ManifestSchema],
   V14: [PERSISTENT_WORLD_PORTABLE_V14_ARCHIVE_VERSION, PersistentWorldPortableV14ManifestSchema],
   V15: [PERSISTENT_WORLD_PORTABLE_V15_ARCHIVE_VERSION, PersistentWorldPortableV15ManifestSchema],
+  V16: [PERSISTENT_WORLD_PORTABLE_V16_ARCHIVE_VERSION, PersistentWorldPortableV16ManifestSchema],
 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -249,7 +252,7 @@ export async function exportPortableV13Streamed(repo: TieredWorldRepository, sav
   return exportStreamed(repo, saveId, exportedAt, options, "V13");
 }
 
-/** Stage 5E, 7A, step 6, 7D and 7F: a save's export in the version its world state takes: V15 for V14, V14 for V13, V13 for V12, V12 for V11, V11 for V10, V10 otherwise. */
+/** Stage 5E, 7A, step 6, 7D, 7F and 8A: a save's export in the version its world state takes: V16 for V15, V15 for V14, V14 for V13, V13 for V12, V12 for V11, V11 for V10, V10 otherwise. */
 export async function exportPortableCurrentStreamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
   const game = await repo.store.readOnly(["games"], (tx) => tx.get("games", saveId)) as TieredGameRecord | undefined;
   assertTiered(game, "EXPORT_SAVE_NOT_FOUND");
@@ -263,7 +266,8 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   const loaded = await repo.load(saveId);
   // "STORED": a save kept with an opening checkpoint (world state V10 or V11) takes V11 or V12 by its opening's version.
   const format: PortableFormat = asked === "STORED" && loaded
-    ? (tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION ? "V15"
+    ? (tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION ? "V16"
+      : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION ? "V15"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V13_VERSION ? "V14"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION ? "V13"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION ? "V12" : "V11")
@@ -279,12 +283,14 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   const isV12State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION;
   const isV13State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V13_VERSION;
   const isV14State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION;
-  if (format === "V10") assertTiered(!isV10State && !isV11State && !isV12State && !isV13State && !isV14State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+  const isV15State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION;
+  if (format === "V10") assertTiered(!isV10State && !isV11State && !isV12State && !isV13State && !isV14State && !isV15State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
   if (format === "V11") assertTiered(isV10State, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
   if (format === "V12") assertTiered(isV11State, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11);
   if (format === "V13") assertTiered(isV12State, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12);
   if (format === "V14") assertTiered(isV13State, TIERED_EXPORT_V14_REQUIRES_WORLD_STATE_V13);
   if (format === "V15") assertTiered(isV14State, TIERED_EXPORT_V15_REQUIRES_WORLD_STATE_V14);
+  if (format === "V16") assertTiered(isV15State, TIERED_EXPORT_V16_REQUIRES_WORLD_STATE_V15);
   const saved = loaded.state;
   const state = tieredSaveOpening(saved);
   // The kept archives in file order: each finished season's, then (V10) those the season under way has kept so far.
@@ -672,7 +678,7 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
 }
 
 /**
- * Imports an export V9, V10 (stage 4C), V11 (stage 5E), V12 (stage 7A), V13 (step 6), V14 (stage 7D) or V15 (stage 7F) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
+ * Imports an export V9, V10 (stage 4C), V11 (stage 5E), V12 (stage 7A), V13 (step 6), V14 (stage 7D), V15 (stage 7F) or V16 (stage 8A) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
  * by the archive version its manifest names. No save exists unless the whole file validates. Stage 5F: the file may be
  * a `Blob` (the browser's `File`), read in pieces; its rows are stored as it is read and checked, under a save id no
  * save names until the commit writes the game record, and deleted again if any check or the commit fails.

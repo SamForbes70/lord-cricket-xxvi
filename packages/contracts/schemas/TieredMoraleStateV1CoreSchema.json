@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "moraleVersion": {
+      "type": "string",
+      "const": "LC_TIERED_MORALE_STATE_V1"
+    },
+    "rulesVersion": {
+      "type": "string",
+      "const": "LC_TIERED_MORALE_RULES_V1"
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "players": {
+      "maxItems": 4000,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          {
+            "type": "string",
+            "enum": [
+              "NEUTRAL",
+              "CLUB_WINNING",
+              "CLUB_LOSING",
+              "DROPPED",
+              "GETTING_GAMES",
+              "NOT_PICKED",
+              "INTERNATIONAL",
+              "CONTRACT_YEAR",
+              "NEW_CONTRACT",
+              "UNDERPAID",
+              "NEW_CLUB",
+              "PROMOTED",
+              "RELEGATED",
+              "CHAMPIONS",
+              "MADE_CAPTAIN",
+              "LOST_CAPTAINCY",
+              "PLAYED_WITH_FRIEND",
+              "WON_RIVALRY",
+              "LOST_RIVALRY",
+              "FRIEND_LEFT",
+              "RIVAL_LEFT",
+              "FRIEND_REUNITED"
+            ]
+          },
+          {
+            "type": "integer",
+            "minimum": -200,
+            "maximum": 200
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ],
+        "minItems": 6,
+        "maxItems": 6,
+        "items": false
+      }
+    },
+    "captains": {
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3,
+        "items": false
+      }
+    },
+    "bonds": {
+      "maxItems": 4000,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "FRIEND",
+              "RIVAL"
+            ]
+          },
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          }
+        ],
+        "minItems": 5,
+        "maxItems": 5,
+        "items": false
+      }
+    }
+  },
+  "required": [
+    "moraleVersion",
+    "rulesVersion",
+    "seasonNumber",
+    "players",
+    "captains",
+    "bonds"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredMoraleStateV1Core:1",
+  "title": "TieredMoraleStateV1Core"
+}

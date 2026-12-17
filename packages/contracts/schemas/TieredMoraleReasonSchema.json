@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "NEUTRAL",
+    "CLUB_WINNING",
+    "CLUB_LOSING",
+    "DROPPED",
+    "GETTING_GAMES",
+    "NOT_PICKED",
+    "INTERNATIONAL",
+    "CONTRACT_YEAR",
+    "NEW_CONTRACT",
+    "UNDERPAID",
+    "NEW_CLUB",
+    "PROMOTED",
+    "RELEGATED",
+    "CHAMPIONS",
+    "MADE_CAPTAIN",
+    "LOST_CAPTAINCY",
+    "PLAYED_WITH_FRIEND",
+    "WON_RIVALRY",
+    "LOST_RIVALRY",
+    "FRIEND_LEFT",
+    "RIVAL_LEFT",
+    "FRIEND_REUNITED"
+  ],
+  "$id": "urn:lcxxvi:TieredMoraleReason:1",
+  "title": "TieredMoraleReason"
+}
