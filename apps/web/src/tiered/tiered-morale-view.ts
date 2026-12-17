@@ -6,13 +6,18 @@
  * another club (or without a club) is shown by name, club and band only, never his number. No other club's morale,
  * captain reasoning or bonds leave the worker.
  */
-import type { TieredMoraleReason } from "@lcxxvi/contracts/tiered";
+import type { TieredMoraleReasonV2 } from "@lcxxvi/contracts/tiered";
 import { tieredBondsOf, tieredMoraleBand, tieredSaveMorale, type TieredMoraleReasonLine } from "@lcxxvi/simulation/tiered";
 import type { TieredCareerSaveState } from "@lcxxvi/persistence/tiered";
 import { tieredSaveOpening } from "@lcxxvi/persistence/tiered";
 import { isTieredMatchDaySave } from "@lcxxvi/persistence/tiered";
+import { TRAIT_WORDS, characterWords, traitsOfOpening } from "./tiered-traits-view.js";
 
-export type MoraleRowView = { playerId: string; morale: number; band: string; reason: string; captain: boolean };
+export type MoraleRowView = {
+  playerId: string; morale: number; band: string; reason: string; captain: boolean;
+  /** Stage 8B (item 162): the own player's character ("Fiery, Ambitious") and leadership word; absent without traits. */
+  character?: string; leadership?: string;
+};
 export type ClubMoraleView = {
   captainId: string; captainName: string;
   /** At a season opening the user may name the club's captain (item 130). */
@@ -23,7 +28,7 @@ export type ClubMoraleView = {
 export type BondView = { kind: "Friend" | "Rival"; playerId: string; name: string; club: string; band: string; morale: number | null };
 export type ProfileMoraleView = { morale: number; band: string; reason: string; captain: boolean; bonds: BondView[] };
 
-const REASON_TEXT: Record<TieredMoraleReason, string> = {
+const REASON_TEXT: Record<TieredMoraleReasonV2, string> = {
   NEUTRAL: "Nothing much on his mind",
   CLUB_WINNING: "The club is winning",
   CLUB_LOSING: "The club is losing",
@@ -46,6 +51,11 @@ const REASON_TEXT: Record<TieredMoraleReason, string> = {
   FRIEND_LEFT: "His friend left the club",
   RIVAL_LEFT: "His rival left the club",
   FRIEND_REUNITED: "Back with his friend",
+  // Stage 8B (item 164): the new lines have no pronouns.
+  WANTS_HIGHER_TIER: "Wants to play at a higher level",
+  LOOKED_AFTER: "Looked after by captain",
+  FELL_OUT: "Fell out with",
+  MADE_PEACE: "Made peace with",
 };
 
 /** A reason as one line of plain words, with its points: "The club is winning (+4)". */
@@ -66,11 +76,16 @@ export function clubMoraleView(saved: TieredCareerSaveState, clubId: string): Cl
   const nameOf = (id: string) => names.get(id) ?? opening.economy.freeAgents.find((f) => f.playerId === id)?.player.name ?? id;
   const captainId = opening.morale.captains.find((c) => c[0] === clubId)?.[1] ?? "";
   const squad = world.teams.find((t) => t.teamId === clubId)?.squadIds ?? [];
+  const traits = traitsOfOpening(opening);
   return {
     captainId, captainName: nameOf(captainId), canNameCaptain: !isTieredMatchDaySave(saved),
     players: squad.map((id) => {
       const m = tracker.moraleOf(id);
-      return { playerId: id, morale: m, band: tieredMoraleBand(m), reason: moraleReasonText(tracker.reasonOf(id), nameOf), captain: id === captainId };
+      const t = traits?.get(id);
+      return {
+        playerId: id, morale: m, band: tieredMoraleBand(m), reason: moraleReasonText(tracker.reasonOf(id), nameOf), captain: id === captainId,
+        ...(t ? { character: characterWords(t), leadership: TRAIT_WORDS[3][t.charCodeAt(3) - 48]! } : {}),
+      };
     }),
   };
 }

@@ -104,7 +104,7 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
                     <td className="num">{money(p.currentWageK)}</td><td className="num">{money(p.askingWageK)}</td>
                     <td className="num">{p.preferredTerm} season{p.preferredTerm === 1 ? "" : "s"}</td><td>{p.suggestedKeep ? "Keep" : "Let go"}</td>
                     {morale && <><td data-testid="tiered-renewals-morale">{p.morale ? `${p.morale.value}, ${p.morale.band}. ${p.morale.reason}` : ""}</td>
-                      <td className="num" data-testid="tiered-renewals-chance">{p.morale ? `${p.morale.refusalPercent}%` : ""}</td></>}
+                      <td className="num" data-testid="tiered-renewals-chance">{p.morale ? `${p.morale.refusalPercent}%${p.morale.loyalty !== undefined ? ` (morale ${p.morale.value}${p.morale.loyalty ? `, ${p.morale.loyalty}` : ""})` : ""}` : ""}</td></>}
                     <td>
                       {view.confirmed ? outcome(p) : (
                         <select aria-label={`Your choice for ${p.name}`} value={p.decision === null ? "" : String(p.decision)} disabled={busy}
