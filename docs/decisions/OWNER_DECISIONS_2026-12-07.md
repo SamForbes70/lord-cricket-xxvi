@@ -462,7 +462,14 @@ The stage 8B design ([#316](https://github.com/SamForbes70/lord-cricket-xxvi/pul
 164. **8B's new lines and trait descriptions avoid pronouns; 8A's lines stay as built (Q13).** Choice: "New lines neutral (Recommended)".
 165. **The build's soak runs six seeds of 20 seasons, V17 against V15 (Q14),** reporting item 153's figures (the tier 1 champion's and bottom four's refusals a season, team-05's title share), bond flips and the trait spread, with the upgrade and name layer checks. The reviewer noted for the soak that team-05 won about 70% of tier 1 titles in the trial's three seeds against about a third over item 153's six seeds, and that the champion's refusals rose from 7 to 14; both are to be reported, not tuned, in 8B. Choice: "Six seeds x 20 (Recommended)".
 
+## Thirty-seventh answer, 17 December: a Player Editor on the build list
+
+The owner asked for a Player Editor to be added to the game, in their words "only add it into your build list, doesn't need to be the next thing you do, but must be part of the game", with a full brief (identity, batting, bowling, fielding, mental, physical and development attributes; player classifications; an editor screen with search, radar charts, undo and redo; CSV and JSON import and export; Realism, Unrestricted and Name Correction modes; attributes that change the simulation; tests).
+
+166. **The Player Editor is on the build list and must ship as part of the game. It is not scheduled yet.** The brief and the reviewing session's assessment are in [PLAYER_EDITOR_BRIEF.md](../pavilion/editor/PLAYER_EDITOR_BRIEF.md). Before any building, the owner answers the open questions there: whether it folds into plan step 10 (world pack editor); whether the earlier "no CSV loader" rule for the Australian data allows CSV import here; whether attributes beyond the existing per-format skills stay descriptive until a calibrated engine release uses them; editing during a career; and the suggested staging E1 to E4.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
+- The Player Editor's five open questions (item 166), to be asked when it is scheduled.
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
