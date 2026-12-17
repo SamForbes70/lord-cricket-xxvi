@@ -11,7 +11,8 @@ import type { RenewalPlayerView, RenewalsView } from "./tiered-runtime.js";
  * wages over the 90% ceiling or the squad over 22 (item 111); the worker checks again. Each choice is saved at once.
  * Once confirmed the choices are final, and only then is it shown who refused (item 112).
  * Stage 8A (items 133 and 136): with morale, each player's morale, band and reason and his chance of refusing; the draw
- * itself stays hidden until the renewals are confirmed.
+ * itself stays hidden until the renewals are confirmed. Stage 8B (item 155): with traits, the chance also shows loyalty's
+ * part of it ("14% (morale 50, itchy feet +4)").
  */
 type Send = (command: { type: "RENEWALS"; change: { decisions: TieredRenewalDecision[]; confirm: boolean } | null }) => Promise<TieredWorkerDone | null>;
 

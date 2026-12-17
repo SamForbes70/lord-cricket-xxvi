@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { tieredRenewalRefuses, tieredRenewalRefusesV2 } from "@lcxxvi/simulation/tiered";
+import { tieredRenewalRefuses, tieredRenewalRefusesV3 } from "@lcxxvi/simulation/tiered";
 import { createTieredRuntime, type RenewalsView } from "../../apps/web/src/tiered/tiered-runtime.js";
 
 /**
@@ -76,7 +76,8 @@ test("the renewal screen: keep for 1, 2 and 3 seasons, let go, a reload, the cei
   const gone = byAsk[3]!;
   expect(expected.committedK + keeps.reduce((s, p) => s + p.askingWageK, 0)).toBeLessThanOrEqual(expected.ceilingK);
   // Stage 8A: a new career has morale, so each kept player refuses by his own chance (item 133), not the flat 10%.
-  const refuses = new Set(keeps.filter((p) => (p.morale ? tieredRenewalRefusesV2(`lcxxvi-tiered-${NEW_ID}`, 2, p.playerId, p.morale.refusalPercent)
+  // Stage 8B: a new career is world state V17, whose renewals draw with the refusal V3 key (item 155).
+  const refuses = new Set(keeps.filter((p) => (p.morale ? tieredRenewalRefusesV3(`lcxxvi-tiered-${NEW_ID}`, 2, p.playerId, p.morale.refusalPercent)
     : tieredRenewalRefuses(`lcxxvi-tiered-${NEW_ID}`, 2, p.playerId))).map((p) => p.playerId));
 
   const pageErrors: string[] = [];
