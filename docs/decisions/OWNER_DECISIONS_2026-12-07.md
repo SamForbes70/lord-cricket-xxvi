@@ -411,6 +411,15 @@ The owner hit `LC_PERSISTENT_WORLD_ROLLOVER_RECEIPT_MISMATCH` in a new eight-tea
 138. **The rollover receipt follows pre-season squad changes.** When the current season is rebuilt before its first match, the receipt's next-season schedule hash is re-bound to the rebuilt schedule; everything the receipt says about the closed season is unchanged, and the first-drawn schedule hash is not kept. No save format change. Choice: "Accept the fix (Recommended)".
 139. **The legacy upgrade case is left for later.** `upgradeToStage4EconomyV3` would also carry a stale receipt for an old V2 career with a finished season and a V1 current season (the season id changes too). It comes back as a separate small design question after stage 8A. Choice: "Fix it later (Recommended)".
 
+## Thirty-third answer, 17 December: the stage 8A build
+
+The owner answered the questions from the stage 8A build ([#311](https://github.com/SamForbes70/lord-cricket-xxvi/pull/311), [STAGE8A_MORALE](../pavilion/step8/STAGE8A_MORALE.md)). Its 20-season soak (team-12 managed, seeds a and b) found tier 1 titles more concentrated with morale on: the most titles by one club were 10 and 13 of 20 (7 and 7 on V14), the longest run of titles 5 and 13 (4 and 6), and repeat champions 9 and 14 (6 and 9).
+
+140. **Repeat champions (item 84): 8A merges once its checks pass, and more seeds are measured straight away.** Four more seeds are run with and without morale, and damping options come back to the owner before stage 8B starts. Choice: "Merge, measure now (Recommended)".
+141. **The stage 8A budget raise is approved as measured (item 92):** worker 589,300 raw and 177,300 gzip; TieredCareerApp.js 38,400 and 9,700; TieredRenewals.js 6,100 and 2,200; the new TieredMorale.js 3,000 and 1,150; tiered-portable.js gzip 7,500; offline-manifest.json 2,000; 15 script files; 39 precache files. Choice: "Approve as measured (Recommended)".
+142. **Refusals at every club are kept (items 122 and 133):** about 15 a season against 0.5 on V14, and about 123 auction lots a season against 106; squads stayed 18 to 21 and no club fell below the floor. Choice: "Keep it (Recommended)".
+143. **Reason lines are kept as built:** a player who moves club can show a fall ("Settling in at a new club (-12)"), and at a season opening the line still names last season's main reason, because the reason explains the number he has now. Choice: "Keep both (Recommended)".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
