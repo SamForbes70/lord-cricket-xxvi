@@ -420,6 +420,17 @@ The owner answered the questions from the stage 8A build ([#311](https://github.
 142. **Refusals at every club are kept (items 122 and 133):** about 15 a season against 0.5 on V14, and about 123 auction lots a season against 106; squads stayed 18 to 21 and no club fell below the floor. Choice: "Keep it (Recommended)".
 143. **Reason lines are kept as built:** a player who moves club can show a fall ("Settling in at a new club (-12)"), and at a season opening the line still names last season's main reason, because the reason explains the number he has now. Choice: "Keep both (Recommended)".
 
+## Thirty-fourth answer, 17 December: an Australian domestic world
+
+The owner supplied a list of 24 Australian domestic clubs and 480 players (20 a club) under altered names (the 6 Sheffield Shield sides, 8 Big Bash League and 8 Women's Big Bash League clubs, a women's expansion side and an Australia A side; 15 men's and 9 women's clubs) and asked for it to be put into the game. The three-tier career already has 24 clubs of 20 players, so the questions were where it goes, which names, the tiers and the nations. The names are respellings of real players; the list's head coach names are not altered.
+
+144. **A new, selectable world for the three-tier career.** It is offered when a new three-tier career starts and is stored as a new world version. The fictional three-tier world stays the default and unchanged, and existing saves, the eight-team career and its frozen world and pins are untouched. Choices: "New three-tier world (Recommended)", "Replace three-tier default", "Replace both careers".
+145. **Altered club, player and captain names; no coaches.** This changes item 1's "all clubs, players, grounds and nations are fictional" for this world only: it is not fictional, and the real-name check keeps applying to the fictional world unchanged. Coach names are left out (the game has no coach). The owner was told that respelt names of real people and clubs in a published game may draw publicity-rights or trademark complaints (unverified; not legal advice). Choices: "Players, no coaches (Recommended)", "Everything as given", "Stay fictional".
+146. **Tiers by competition:** tier 1 the 8 Big Bash League clubs, tier 2 the 8 Women's Big Bash League clubs, tier 3 the 6 Sheffield Shield sides, the women's expansion side and the Australia A side. Men's and women's clubs share one pyramid with the normal promotion and relegation, and the engine has no gender. Each club takes over the ratings of a fictional club in the same tier, and each player the ratings of a player of that club with the closest role. Choices: "By competition (Recommended)", "By strength", "Separate pyramids".
+147. **The eight fictional nations and the international windows stay as they are.** Each club takes the home nation of the club it replaces and each player the nationality of the record he or she is placed on. Choices: "Keep fictional nations (Recommended)", "No internationals".
+
+Players who appear at two clubs in the list (104 names, Shield and Big Bash) stay separate players, keyed by their own ids, as the owner asked.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
