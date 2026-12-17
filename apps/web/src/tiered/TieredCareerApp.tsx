@@ -287,7 +287,7 @@ export function TieredCareerApp() {
     const { port1, port2 } = new MessageChannel();
     const r = await run({ type: "PREPARE", playerIds: xi, ports: [port1] });
     if (!r?.launch) return;
-    await (await managed()).launchTieredMatch(r.launch, [port2, r.port!], r.scouted);
+    await (await managed()).launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
     window.location.hash = "#exhibition";
   }
 

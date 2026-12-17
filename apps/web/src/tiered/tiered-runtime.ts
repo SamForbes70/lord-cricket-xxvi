@@ -50,6 +50,7 @@ import {
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes,
 } from "@lcxxvi/simulation/tiered";
+import { displayNameSwapper, type DisplayNames } from "./display-names.js";
 import { clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
@@ -287,6 +288,28 @@ export function createTieredRuntime(input: {
     } as TieredOpeningState;
     return (isTieredMatchDaySave(saved) ? { ...saved, opening: named } : named) as TieredCareerSaveState;
   }
+  /**
+   * The display names of a roster pack's world (or part of it): by id for the layer's clubs, grounds and starting
+   * players, and as text from each fictional name to the layer's. A fictional name another player in the pack also has
+   * (a player made during the career) is left out of the text, since text cannot tell the two apart.
+   */
+  function displayNamesOf(packWorld: { players: readonly { playerId: string; name: string }[]; teams: readonly { teamId: string; name: string }[]; grounds: readonly { groundId: string; name: string }[] }, playerIds?: ReadonlySet<string>): DisplayNames {
+    const l = layer!;
+    const ids: Record<string, string> = {};
+    const text: Record<string, string> = {};
+    const count = new Map<string, number>();
+    for (const p of packWorld.players) count.set(p.name, (count.get(p.name) ?? 0) + 1);
+    const add = (id: string, from: string, to: string | undefined, unique: boolean) => {
+      if (to === undefined) return;
+      ids[id] = to;
+      if (unique) text[from] = to;
+    };
+    for (const p of packWorld.players) if (!playerIds || playerIds.has(p.playerId)) add(p.playerId, p.name, l.players.get(p.playerId), count.get(p.name) === 1);
+    for (const t of packWorld.teams) add(t.teamId, t.name, l.teams.get(t.teamId), true);
+    for (const g of packWorld.grounds) add(g.groundId, g.name, l.grounds.get(g.groundId), true);
+    return { ids, text };
+  }
+
   function nameLayerView(saved: TieredCareerSaveState, clubId: string): NameLayerView | null {
     if (!usesLayer(saved) || !layer) return null;
     const club = layer.data.clubs.find((c) => c.teamId === clubId)!;
@@ -479,7 +502,7 @@ export function createTieredRuntime(input: {
    * checked replay. Read only: no lease is taken and nothing is written. Stage 7A (owner item 65): the verified session
    * stays here, in the worker; the page gets the replay as text and asks `why` for each ball it wants explained.
    */
-  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string> } | null = null;
+  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string>; swap: (<T>(value: T) => T) | null } | null = null;
 
   async function replayedMatch(fixtureId: string) {
     const { saveId, saved } = await openSave();
@@ -497,8 +520,10 @@ export function createTieredRuntime(input: {
     for (const p of [...packWorld.players, ...packWorld.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
     const inMatch = new Set(summary.session.setup.teams.flatMap((t) => t.xi.map((p) => p.playerId)));
     const scouted = scoutedRatingsText(ctx, pack.world.players.filter((p) => inMatch.has(p.playerId)));
-    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)) };
-    return { view: replayView(completion, summary, names, scouted), replayed: lastReplay };
+    const swap = usesLayer(saved) ? displayNameSwapper(displayNamesOf(pack.world), new Set(["scouted", "fixtureId"])) : null;
+    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)), swap };
+    const view = replayView(completion, summary, names, scouted);
+    return { view: swap ? swap(view) : view, replayed: lastReplay };
   }
 
   async function replay(fixtureId: string): Promise<ReplayView> {
@@ -516,7 +541,8 @@ export function createTieredRuntime(input: {
     // Owner item 67: the explainer is its own chunk, loaded the first time a player opens "Why?". It runs here, in the
     // worker, so the ratings are removed before the answer leaves it.
     const { explainTieredDelivery } = await import("./tiered-explainer.js");
-    return explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
+    const inspection = explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
+    return replayed.swap ? replayed.swap(inspection) : inspection;
   }
 
   /**
@@ -722,7 +748,7 @@ export function createTieredRuntime(input: {
      * Stage 4C: the launch of the club's next tier fixture with the picked XI, for the match screen (the eight-team
      * career's launch V5 fields with the tier, `LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED`). Nothing is saved.
      */
-    async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string> }> {
+    async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null }> {
       const { saveId, saved } = await openSave();
       let setup;
       try {
@@ -740,7 +766,13 @@ export function createTieredRuntime(input: {
       // Stage 7A (owner item 65): the user's club's ranges for the other eleven, for the match screen's "Why?".
       const otherIds = new Set(setup.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
       const scouted = scoutedRatingsText(contextOf(saved), setup.rosterPack.world.players.filter((p) => otherIds.has(p.playerId)));
-      return { launch, scouted };
+      // The name layer: the names the match screen shows for this match's two clubs, swapped on the page (the launch,
+      // its roster pack and the match worker keep the fictional names, so no hash changes).
+      const sides = new Set(setup.selections.map((s) => s.teamId));
+      const inMatch = new Set(setup.rosterPack.world.teams.filter((t) => sides.has(t.teamId)).flatMap((t) => t.squadIds));
+      for (const s of setup.selections) for (const id of s.playerIds) inMatch.add(id);
+      const displayNames = usesLayer(saved) ? displayNamesOf(setup.rosterPack.world, inMatch) : null;
+      return { launch, scouted, displayNames };
     },
 
     /**

@@ -61,6 +61,8 @@ export type TieredWorkerDone = {
   replay?: ReplayView;
   /** Stage 7A: with `launch`, the user's club's range text for the other eleven (never a true rating). */
   scouted?: Record<string, string>;
+  /** The name layer: with `launch`, the names the match screen shows instead of the fictional ones (null without it). */
+  displayNames?: import("./display-names.js").DisplayNames | null;
   /** Stage 7A: the answer to WHY, with the ratings of players outside the user's squad removed. */
   inspection?: ShownInspection;
   /** Step 6: the auction room (ranges as text for the user's club only; no true rating). */
@@ -114,10 +116,10 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "PREPARE") {
         // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
-        const { launch, scouted } = await rt.prepareMatch(request.playerIds);
+        const { launch, scouted, displayNames } = await rt.prepareMatch(request.playerIds);
         const port = request.ports![0]!;
         port.postMessage(launch);
-        done({ launch: await pageLaunch(launch), scouted, port }, [port]);
+        done({ launch: await pageLaunch(launch), scouted, displayNames, port }, [port]);
       } else if (type === "APPLY") {
         const port = request.ports?.[0];
         const session = port ? await new Promise((resolve) => { port.onmessage = (e) => resolve(e.data); }) : request.session;

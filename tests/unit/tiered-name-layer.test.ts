@@ -18,6 +18,7 @@ import {
 import { MemoryTieredWorldStore, TieredWorldRepository, validateTieredWorldState } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
+import { displayNameSwapper } from "../../apps/web/src/tiered/display-names.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const worldBytes = new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json"));
@@ -66,6 +67,11 @@ describe("the name layer file", () => {
     expect(Object.keys(layer.players[0]!).sort()).toEqual(["competition", "contractStatus", "gender", "listedClubId", "listedPlayerId", "name", "nameModified", "playerId"]);
     expect(layer.players.filter((p) => p.nameModified)).toHaveLength(105);
     expect(layer.clubs.filter((c) => c.groundNameModified)).toHaveLength(3);
+    // A repeated ground is that ground's "No. 2 Ground".
+    for (const club of layer.clubs.filter((c) => c.groundNameModified)) {
+      expect(club.groundName).toMatch(/ No\. 2 Ground$/);
+      expect(layer.clubs.some((c) => !c.groundNameModified && c.groundName === club.groundName.replace(/ No\. 2 Ground$/, ""))).toBe(true);
+    }
     expect(TieredNameLayerV1Schema.safeParse({ ...layer, clubs: layer.clubs.map((c, i) => (i === 0 ? { ...c, coach: "x" } : c)) }).success).toBe(false);
   });
 
@@ -150,10 +156,34 @@ describe("the career page's runtime with the layer", () => {
     expect(day.stage).toBe("MATCH_DAY");
     expect(day.clubName).toBe(club.name);
 
+    // The replay of the club's match and a ball's "Why?" show the layer's names, and no fictional one of the two clubs.
+    const fictionalName = new Map(world.players.map((p) => [p.playerId, p.name]));
+    const line = day.results.flat().find((r) => r.involvesUser && r.kept)!;
+    const replay = await runtime.replay(line.fixtureId);
+    const replayText = JSON.stringify(replay);
+    const sides = world.teams.filter((t) => replayText.includes(layer.clubs.find((c) => c.teamId === t.teamId)!.name));
+    expect(sides.map((t) => t.teamId)).toContain(MANAGED);
+    const ids = sides.flatMap((t) => t.squadIds);
+    expect(ids.some((id) => replayText.includes(layerName.get(id)!))).toBe(true);
+    expect(ids.filter((id) => replayText.includes(fictionalName.get(id)!))).toEqual([]);
+    expect(sides.filter((t) => replayText.includes(t.name))).toEqual([]);
+    const ball = replay.innings[0]!.balls[0]!;
+    const why = JSON.stringify(await runtime.why(line.fixtureId, ball[0]));
+    // The explainer names players by id (the page shows them through the replay's swapped names); no fictional name.
+    expect(why.length).toBeGreaterThan(100);
+    expect(ids.filter((id) => why.includes(fictionalName.get(id)!))).toEqual([]);
+
+    // The match screen's names for the club's next match: by id and as text, for both clubs and their players.
+    const prepared = await runtime.prepareMatch(day.userMatch!.suggested);
+    expect(prepared.displayNames!.ids[MANAGED]).toBe(club.name);
+    expect(prepared.displayNames!.ids[day.userMatch!.suggested[0]!]).toBe(layerName.get(day.userMatch!.suggested[0]!));
+    expect(prepared.displayNames!.text[fictionalName.get(day.userMatch!.suggested[0]!)!]).toBe(layerName.get(day.userMatch!.suggested[0]!));
+
     // A career without the layer is the fictional one, as before.
     const plain = await runtime.create(MANAGED);
     expect(plain.clubName).toBe(world.teams.find((t) => t.teamId === MANAGED)!.name);
     expect(plain.nameLayer).toBeNull();
+    expect((await runtime.prepareMatch(plain.userMatch!.suggested)).displayNames).toBeNull();
   }, 300_000);
 
   it("refuses a V16 career when the layer cannot be loaded", async () => {
@@ -167,4 +197,22 @@ describe("the career page's runtime with the layer", () => {
 
 it("keeps the match-day version of a V16 career its own", () => {
   expect(PERSISTENT_WORLD_STATE_V16_MATCH_DAY_VERSION).not.toBe(PERSISTENT_WORLD_STATE_V16_VERSION);
+});
+
+describe("the display-time name swap", () => {
+  const swap = displayNameSwapper({ ids: { p001: "Layer One", "team-01": "Layer Club" }, text: { "Fic One": "Layer One", "Fic Club": "Layer Club", "Fic": "Short" } }, new Set(["pins"]));
+  it("swaps names by id, and fictional names in text as whole words, longest first, in one pass", () => {
+    expect(swap({ playerId: "p001", name: "anything" })).toEqual({ playerId: "p001", name: "Layer One" });
+    expect(swap({ teamId: "team-01", name: "Fic Club", other: "Fic One bowls to Fic Clubber." })).toEqual({ teamId: "team-01", name: "Layer Club", other: "Layer One bowls to Short Clubber." });
+    expect(swap(["Fic", "Fic One", "Fic Club are 120/3", "Fico"])).toEqual(["Short", "Layer One", "Layer Club are 120/3", "Fico"]);
+    expect(swap({ text: "Fic One to Fic One" })).toEqual({ text: "Layer One to Layer One" });
+  });
+  it("leaves skipped keys, numbers and non-plain objects as they are", () => {
+    const bytes = new Uint8Array([1, 2]);
+    const out = swap({ pins: { a: "Fic One" }, n: 3, bytes, nested: [{ playerId: "p999", name: "Fic One" }] });
+    expect(out.pins).toEqual({ a: "Fic One" });
+    expect(out.bytes).toBe(bytes);
+    expect(out.n).toBe(3);
+    expect(out.nested[0]!.name).toBe("Layer One");
+  });
 });

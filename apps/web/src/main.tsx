@@ -114,6 +114,7 @@ import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import { takeNewMatchRequest } from "./new-match-request.js";
+import { displayNameSwapper, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
 // largest screens the title, exhibition, scenario and tournament routes never draw, and splitting them takes about a
 // quarter off the main script (measured in docs/pavilion/creative/CP13_ACCESSIBILITY_PERFORMANCE.md). Their own
@@ -291,6 +292,16 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       return {};
     }
   })());
+  /**
+   * The name layer: a three-tier career with the Australian domestic names shows them on the match screen. The match
+   * worker plays the fictional names (its roster pack is hashed), so each reply is swapped here before it is shown.
+   */
+  const displaySwap = useRef<(<T>(value: T) => T) | null>(null);
+  const swapFor = (matchGameId: string | undefined) => {
+    const names = readMatchDisplayNames(matchGameId);
+    displaySwap.current = names ? displayNameSwapper(names, new Set(["careerFixture", "pins", "version", "requestId", "diagnosticBytes"])) : null;
+  };
+  if (displaySwap.current === null && careerLaunch.current) swapFor(careerLaunch.current.matchGameId);
   /** Stage 12: a scenario chosen on the Scenarios screen, started once the worker has booted. */
   const scenarioLaunch = useRef<string | null>((() => {
     try {
@@ -595,6 +606,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const restored = r.careerFixture as CareerUserMatchLaunch;
         careerLaunch.current = restored;
         careerStartIssued.current = true;
+        swapFor(restored.matchGameId);
         try { sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(restored)); } catch { /* the durable binding is authoritative */ }
         if (restored.managedTeamId) setAiTeamId(restored.homeTeamId === restored.managedTeamId ? restored.awayTeamId : restored.homeTeamId);
       }
@@ -779,6 +791,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         abandonRequest.current = null;
         if (!r.error) {
           careerLaunch.current = null;
+          displaySwap.current = null;
           try { sessionStorage.removeItem("lcxxvi-career-match-launch"); } catch { /* ignore */ }
           const requestId = auxId();
           inflight.current = requestId;
@@ -823,7 +836,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       // P1 item 1: when the reply arrived, for the match canvas's latency evidence (display only).
       noteWorkerReply(performance.now(), e.timeStamp);
       try {
-        onReply(e);
+        const swap = displaySwap.current;
+        onReply(swap ? ({ data: swap(e.data), timeStamp: e.timeStamp } as MessageEvent<Response | AnalyticsProgress>) : e);
       } catch (thrown) {
         advanceBatch.current = null;
         advanceInFlight.current = null;
