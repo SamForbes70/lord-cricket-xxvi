@@ -10,9 +10,9 @@ import { TIERED_WORLD_PINS } from "./world-pins.js";
  */
 export const TIERED_NAME_LAYER_PINS = Object.freeze({
   nameLayerId: "australian-domestic-names-24-01",
-  fileSha256: "920dd04200b249417a110b3dc341f843f20aae5424d2bf0f0cb7a159f6f6feb8",
-  canonicalSha256: "595c4d2ba711a6fdb75861be75e052ee9af2710d235dca51278a3a4e2b7de6cd",
-  byteLength: 137370,
+  fileSha256: "36ec38cbc04937e8b59ca29c1115f6a2c69bffc9f8c888f3a725a6e8fe2b5e58",
+  canonicalSha256: "b81bb7a5ec063b80dad9ad77db7618a556aa6793cc8932259036de8af84ab790",
+  byteLength: 137376,
 } as const);
 
 function assert(ok: boolean, message: string): asserts ok {

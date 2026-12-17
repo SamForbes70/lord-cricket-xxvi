@@ -61,7 +61,7 @@
       "competition": "Big Bash League",
       "gender": "Men",
       "groundId": "ground-05",
-      "groundName": "MCG / Junction Oval (Ground 2)",
+      "groundName": "MCG / Junction Oval No. 2 Ground",
       "groundNameModified": true,
       "listedCaptain": "Markus Stoinis",
       "listedCaptainPlayerId": "p089"
@@ -133,7 +133,7 @@
       "competition": "Women's Big Bash League",
       "gender": "Women",
       "groundId": "ground-11",
-      "groundName": "Bellerive Oval (Ground 2)",
+      "groundName": "Bellerive Oval No. 2 Ground",
       "groundNameModified": true,
       "listedCaptain": "Nicola Carie",
       "listedCaptainPlayerId": "p209"
@@ -157,7 +157,7 @@
       "competition": "Women's Big Bash League",
       "gender": "Women",
       "groundId": "ground-13",
-      "groundName": "Junction Oval (Ground 2)",
+      "groundName": "Junction Oval No. 2 Ground",
       "groundNameModified": true,
       "listedCaptain": "Meg Lanin",
       "listedCaptainPlayerId": "p252"
