@@ -21,3 +21,5 @@ export * from "./tiered-scouting.js";
 export * from "./tiered-renewals.js";
 /** Plan step 8, stage 8A: morale, club captains and named friends and rivals. */
 export * from "./tiered-morale.js";
+/** The optional name layer (display names over the fictional world; presentation only). */
+export * from "./tiered-name-layer.js";
