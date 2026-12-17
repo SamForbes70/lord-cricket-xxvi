@@ -8,6 +8,11 @@
  * 18, a keeper and five bowling-capable players), the tier 1 champion (item 84: how often a champion repeats) and, with
  * morale, its spread, bands, bonds (the caps of item 131) and captains.
  *
+ * With `--version 16` the career is a world state V16 career with the optional name layer (owner decisions of 17 December
+ * 2026): it plays as V15, and each opening must keep the pinned layer's reference, and no layer name may be shown for two
+ * players (the layer's names against each other and against the names of players made during the career). Repeats among
+ * the generated players' own names, which any career can have, are counted (`generatedRepeats`) and do not fail.
+ *
  * With `--upgrade-at N` (V14 only) the career is upgraded to V15 at season N's opening from season N - 1's record and
  * squads (item 135): twice, which must give the same state, with the V14 state unchanged; it then plays on as V15.
  *
@@ -36,7 +41,7 @@ const output = argValue("--output");
 // Read by name so that the same script runs on the revision before stage 8A, which has no V15.
 const C = contracts as unknown as Record<string, string>;
 const S = sim as unknown as Record<string, (...args: never[]) => unknown>;
-const worldStateVersion = version === 15 ? C.PERSISTENT_WORLD_STATE_V15_VERSION! : C.PERSISTENT_WORLD_STATE_V14_VERSION!;
+const worldStateVersion = version === 16 ? C.PERSISTENT_WORLD_STATE_V16_VERSION! : version === 15 ? C.PERSISTENT_WORLD_STATE_V15_VERSION! : C.PERSISTENT_WORLD_STATE_V14_VERSION!;
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const { world, nationPack } = sim.verifyTieredWorldBytes(
@@ -44,6 +49,10 @@ const { world, nationPack } = sim.verifyTieredWorldBytes(
   JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.manifest.json").toString("utf8")),
   new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")),
 );
+const layerNames = version === 16
+  ? new Map((S.verifyTieredNameLayerBytes as unknown as (b: Uint8Array, w: unknown) => { players: { playerId: string; name: string }[] })(
+    new Uint8Array(read("packages/data/worlds/australian-domestic-names-24-01.json")), world).players.map((p) => [p.playerId, p.name]))
+  : null;
 const career = { worldId: "world-stage8a-soak", careerId: "career-stage8a-soak", baseSeed: seed, startDate: "2027-03-01", world, nationPack, controlledTeamId: managed };
 
 let failed = false;
@@ -107,6 +116,29 @@ for (let season = 1; season <= seasons; season += 1) {
     return players.length;
   });
   if (next.economy.cash.balances.some((b) => b.balanceK < 0)) fail(`season ${season}: a balance below 0`);
+  let shownNamesUnique: boolean | null = null;
+  let generatedRepeats: number | null = null;
+  if (layerNames) {
+    const ref = (S.tieredSaveNameLayer as unknown as (x: unknown) => unknown)(next);
+    if (canonicalJson(ref) !== canonicalJson((S.tieredNameLayerRef as unknown as () => unknown)())) fail(`season ${season}: the name layer reference was not kept`);
+    if (next.worldStateVersion !== worldStateVersion) fail(`season ${season}: the opening is ${next.worldStateVersion}`);
+    const shown = new Map<string, string>();
+    for (const p of next.lifecycle.activeWorld.players) shown.set(p.playerId, layerNames.get(p.playerId) ?? p.name);
+    for (const f of next.economy.freeAgents) shown.set(f.playerId, layerNames.get(f.playerId) ?? f.player.name);
+    const seen = new Map<string, string>();
+    const repeats: string[] = [];
+    for (const [id, name] of shown) {
+      const other = seen.get(name.toLowerCase());
+      if (other !== undefined) repeats.push(`${other} and ${id}`);
+      else seen.set(name.toLowerCase(), id);
+    }
+    // Players made during the career (youth, new free agents) keep the generator's names, which can repeat in any
+    // career; only a repeat involving a layer name is a failure of the layer.
+    const layerRepeats = repeats.filter((pair) => pair.split(" and ").some((id) => layerNames.has(id)));
+    shownNamesUnique = layerRepeats.length === 0;
+    generatedRepeats = repeats.length - layerRepeats.length;
+    if (!shownNamesUnique) fail(`season ${season}: a layer name shown twice: ${layerRepeats.join("; ")}`);
+  }
   let morale: Record<string, unknown> | null = null;
   if ("morale" in next) {
     const m = (next as unknown as { morale: { players: [string, number][]; bonds: [string, string, string][]; captains: [string, string, string | null][] } }).morale;
@@ -134,7 +166,7 @@ for (let season = 1; season <= seasons; season += 1) {
     renewed: renewed.length, lots: auction?.lots.length ?? 0, sold: auction?.lots.filter((l) => l.winnerTeamId !== null).length ?? 0,
     squadSizes: { min: Math.min(...sizes), max: Math.max(...sizes) }, floorBreaks, champion: record.championTeamId,
     repeatChampion: champions.length > 1 && champions.at(-2) === record.championTeamId, morale, openingSha256: next.stateSha256,
-    replayIdentical: replay.state.stateSha256 === closed.state.stateSha256,
+    replayIdentical: replay.state.stateSha256 === closed.state.stateSha256, ...(layerNames ? { shownNamesUnique, generatedRepeats } : {}),
   };
   console.log(JSON.stringify(row));
   if (output) appendFileSync(output, `${JSON.stringify(row)}\n`);

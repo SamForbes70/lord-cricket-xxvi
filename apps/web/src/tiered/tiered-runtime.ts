@@ -26,9 +26,14 @@
  * From stage 8A (docs/pavilion/step8/STAGE8A_MORALE.md) a new career is a world state V15 career: every player has a
  * morale, each club a captain, and players name friends and rivals. It exports as V16. A world state V14 career stays
  * V14 (it plays exactly as before) unless the user upgrades it at a season opening.
+ * The optional name layer (owner decisions of 17 December 2026): a new career may be started with the Australian domestic
+ * names (`australian-domestic-names-24-01`), a world state V16 career that exports as V17. The layer changes only what
+ * the screens show: the world, its hashes, the seeds and every result are those of the fictional world, and the save
+ * keeps the fictional names. A career without the layer, and every earlier save, is unchanged.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
@@ -43,7 +48,9 @@ import {
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
+  tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes,
 } from "@lcxxvi/simulation/tiered";
+import { displayNameSwapper, type DisplayNames } from "./display-names.js";
 import { clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
@@ -112,7 +119,23 @@ export const TIERED_WORDS = [
   "Contracts are honoured in full, so the club cannot add wages until some end.", // 8 held, on Contracts
 ] as const;
 
-export type TieredClubChoice = { teamId: string; name: string; tierNumber: number; colours: readonly string[]; nation: string };
+export type TieredClubChoice = {
+  teamId: string; name: string; tierNumber: number; colours: readonly string[]; nation: string;
+  /** The name layer only: the list's club id, competition and gender. */
+  listed?: { clubId: string; competition: string; gender: string };
+};
+
+/** The name layer's list details of a player: display data only, never used by the game. */
+export type ListedPlayerView = { playerId: string; listedPlayerId: string; competition: string; gender: string; contractStatus: string; nameModified: boolean };
+/**
+ * The name layer's details of the user's club and its starting players (null without the layer). The listed captain is
+ * the list's own entry, shown as information only; the game's captain is the one on the morale screen.
+ */
+export type NameLayerView = {
+  note: string;
+  club: { listedClubId: string; competition: string; gender: string; groundName: string; listedCaptain: string; listedCaptainInSquad: boolean };
+  players: ListedPlayerView[];
+};
 
 export type TieredView = {
   saveId: string;
@@ -170,6 +193,8 @@ export type TieredView = {
   morale: ClubMoraleView | null;
   /** Stage 8A (item 135): a career saved before morale (world state V14), at a season opening, which the user may upgrade. */
   canAddMorale: boolean;
+  /** The name layer's list details (world state V16 only); null for a career with the fictional names. */
+  nameLayer: NameLayerView | null;
 };
 
 /**
@@ -204,9 +229,104 @@ export type TieredRuntime = ReturnType<typeof createTieredRuntime>;
 export function createTieredRuntime(input: {
   worldBytes: Uint8Array; manifest: unknown; nationBytes: Uint8Array; store: TieredWorldStore; ownerId: string;
   now: () => number; isoNow: () => string; newId: () => string; turn: () => Promise<void>;
+  /** The name layer's bytes, read the first time a career with it is started or opened; absent, such a career is refused. */
+  nameLayerBytes?: () => Promise<Uint8Array>;
 }) {
   const { world, nationPack } = verifyTieredWorldBytes(input.worldBytes, input.manifest, input.nationBytes);
   const repo = new TieredWorldRepository(input.store);
+
+  /**
+   * The optional name layer, verified against its pins and the world the first time it is needed. Names are swapped
+   * only in copies made for the screens (`shown`); the saved state, the simulation and every hash keep the fictional
+   * names. Players made during the career (youth, new free agents) are not in the layer and keep their own names.
+   */
+  let layer: { data: TieredNameLayerV1; players: Map<string, string>; teams: Map<string, string>; grounds: Map<string, string> } | null = null;
+  async function loadLayer() {
+    if (layer) return layer;
+    if (!input.nameLayerBytes) throw new Error("The Australian domestic names could not be loaded.");
+    const data = verifyTieredNameLayerBytes(await input.nameLayerBytes(), world);
+    layer = {
+      data, players: new Map(data.players.map((p) => [p.playerId, p.name])), teams: new Map(data.clubs.map((c) => [c.teamId, c.name])),
+      grounds: new Map(data.clubs.map((c) => [c.groundId, c.groundName])),
+    };
+    return layer;
+  }
+  const usesLayer = (saved: TieredCareerSaveState) => tieredSaveNameLayer(saved) !== null;
+  /** Before a save with the layer is shown: loads the layer, and refuses a save whose layer is not the pinned one. */
+  async function ready(saved: TieredCareerSaveState): Promise<void> {
+    const ref = tieredSaveNameLayer(saved);
+    if (!ref) return;
+    const pinned = tieredNameLayerRef();
+    if (ref.nameLayerId !== pinned.nameLayerId || ref.nameLayerCanonicalSha256 !== pinned.nameLayerCanonicalSha256) throw new Error("This career's names are not the Australian domestic names this game holds.");
+    await loadLayer();
+  }
+  /** A copy of `value` with the layer's name on every club, ground and starting player in it. */
+  function renamed<T>(value: T): T {
+    const l = layer!;
+    const walk = (v: unknown): unknown => {
+      if (Array.isArray(v)) return v.map(walk);
+      if (v === null || typeof v !== "object") return v;
+      const o = v as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const k of Object.keys(o)) out[k] = walk(o[k]);
+      if (typeof o.name === "string") {
+        const name = typeof o.playerId === "string" ? l.players.get(o.playerId)
+          : typeof o.teamId === "string" ? l.teams.get(o.teamId) : typeof o.groundId === "string" ? l.grounds.get(o.groundId) : undefined;
+        if (name !== undefined) out.name = name;
+      }
+      return out;
+    };
+    return walk(value) as T;
+  }
+  /** The save as the screens show it: with the layer, its world and free agents carry the layer's names. */
+  function shown(saved: TieredCareerSaveState): TieredCareerSaveState {
+    if (!usesLayer(saved)) return saved;
+    const opening = tieredSaveOpening(saved);
+    const named = {
+      ...opening, lifecycle: { ...opening.lifecycle, activeWorld: renamed(opening.lifecycle.activeWorld) },
+      economy: { ...opening.economy, freeAgents: renamed(opening.economy.freeAgents) },
+    } as TieredOpeningState;
+    return (isTieredMatchDaySave(saved) ? { ...saved, opening: named } : named) as TieredCareerSaveState;
+  }
+  /**
+   * The display names of a roster pack's world (or part of it): by id for the layer's clubs, grounds and starting
+   * players, and as text from each fictional name to the layer's. A fictional name another player in the pack also has
+   * (a player made during the career) is left out of the text, since text cannot tell the two apart.
+   */
+  function displayNamesOf(packWorld: { players: readonly { playerId: string; name: string }[]; teams: readonly { teamId: string; name: string }[]; grounds: readonly { groundId: string; name: string }[] }, playerIds?: ReadonlySet<string>): DisplayNames {
+    const l = layer!;
+    const ids: Record<string, string> = {};
+    const text: Record<string, string> = {};
+    const count = new Map<string, number>();
+    for (const p of packWorld.players) count.set(p.name, (count.get(p.name) ?? 0) + 1);
+    const add = (id: string, from: string, to: string | undefined, unique: boolean) => {
+      if (to === undefined) return;
+      ids[id] = to;
+      if (unique) text[from] = to;
+    };
+    for (const p of packWorld.players) if (!playerIds || playerIds.has(p.playerId)) add(p.playerId, p.name, l.players.get(p.playerId), count.get(p.name) === 1);
+    for (const t of packWorld.teams) add(t.teamId, t.name, l.teams.get(t.teamId), true);
+    for (const g of packWorld.grounds) add(g.groundId, g.name, l.grounds.get(g.groundId), true);
+    return { ids, text };
+  }
+
+  function nameLayerView(saved: TieredCareerSaveState, clubId: string): NameLayerView | null {
+    if (!usesLayer(saved) || !layer) return null;
+    const club = layer.data.clubs.find((c) => c.teamId === clubId)!;
+    const squadIds = tieredSaveOpening(saved).lifecycle.activeWorld.teams.find((t) => t.teamId === clubId)?.squadIds ?? [];
+    const byId = new Map(layer.data.players.map((p) => [p.playerId, p]));
+    return {
+      note: "Australian domestic names: altered names of real clubs and players, not fictional. Ratings, roles and results are the game's own.",
+      club: {
+        listedClubId: club.listedClubId, competition: club.competition, gender: club.gender, groundName: club.groundName, listedCaptain: club.listedCaptain,
+        listedCaptainInSquad: club.listedCaptainPlayerId !== null && squadIds.includes(club.listedCaptainPlayerId),
+      },
+      players: squadIds.flatMap((id) => {
+        const p = byId.get(id);
+        return p ? [{ playerId: id, listedPlayerId: p.listedPlayerId, competition: p.competition, gender: p.gender, contractStatus: p.contractStatus, nameModified: p.nameModified }] : [];
+      }),
+    };
+  }
 
   const nationName = (pack: NationPack, nationId: string) => pack.nations.find((n) => n.nationId === nationId)?.name ?? nationId;
 
@@ -219,13 +339,23 @@ export function createTieredRuntime(input: {
     );
   }
 
+  /** The new-career choice with the name layer: the same clubs and tiers, with the layer's names and list details. */
+  async function layerClubs(): Promise<TieredClubChoice[]> {
+    const l = await loadLayer();
+    return clubs().map((c) => {
+      const club = l.data.clubs.find((x) => x.teamId === c.teamId)!;
+      return { ...c, name: club.name, listed: { clubId: club.listedClubId, competition: club.competition, gender: club.gender } };
+    });
+  }
+
   async function activeSaveId(): Promise<string | null> {
     const row = await input.store.readOnly(["settings"], (tx) => tx.get("settings", TIERED_ACTIVE_SAVE_KEY)) as { value?: unknown } | undefined;
     return typeof row?.value === "string" ? row.value : null;
   }
 
   function viewOf(saveId: string, saved: TieredCareerSaveState, summary: TieredWorldSaveSummary): TieredView {
-    const ctx = contextOf(saved);
+    const display = shown(saved);
+    const ctx = contextOf(display);
     const opening: TieredOpeningState = ctx.opening;
     const season = opening.currentSeason;
     const clubId = opening.controlledTeamId!;
@@ -282,8 +412,9 @@ export function createTieredRuntime(input: {
       canAddTargets: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION,
       renewals: finished && tieredSaveHasRenewals(saved),
       canAddRenewals: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V13_VERSION,
-      morale: clubMoraleView(saved, clubId),
+      morale: clubMoraleView(display, clubId),
       canAddMorale: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION,
+      nameLayer: nameLayerView(saved, clubId),
     };
   }
 
@@ -362,6 +493,7 @@ export function createTieredRuntime(input: {
     if (saveId === null) throw new Error("No three-tier career is open.");
     const loaded = await repo.load(saveId);
     if (!loaded) throw new Error("The three-tier career could not be found.");
+    await ready(loaded.state);
     return { saveId, saved: loaded.state };
   }
 
@@ -370,7 +502,7 @@ export function createTieredRuntime(input: {
    * checked replay. Read only: no lease is taken and nothing is written. Stage 7A (owner item 65): the verified session
    * stays here, in the worker; the page gets the replay as text and asks `why` for each ball it wants explained.
    */
-  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string> } | null = null;
+  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string>; swap: (<T>(value: T) => T) | null } | null = null;
 
   async function replayedMatch(fixtureId: string) {
     const { saveId, saved } = await openSave();
@@ -384,11 +516,14 @@ export function createTieredRuntime(input: {
     if (!archive || !pack) throw new Error("The ball-by-ball record of this match could not be read from the save.");
     const summary = replayCompletedLifecycleMatchEventArchive(archive, pack, completion as unknown as Parameters<typeof replayCompletedLifecycleMatchEventArchive>[2]);
     const names: Record<string, string> = {};
-    for (const p of [...pack.world.players, ...pack.world.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
+    const packWorld = usesLayer(saved) ? renamed(pack.world) : pack.world;
+    for (const p of [...packWorld.players, ...packWorld.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
     const inMatch = new Set(summary.session.setup.teams.flatMap((t) => t.xi.map((p) => p.playerId)));
     const scouted = scoutedRatingsText(ctx, pack.world.players.filter((p) => inMatch.has(p.playerId)));
-    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)) };
-    return { view: replayView(completion, summary, names, scouted), replayed: lastReplay };
+    const swap = usesLayer(saved) ? displayNameSwapper(displayNamesOf(pack.world), new Set(["scouted", "fixtureId"])) : null;
+    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)), swap };
+    const view = replayView(completion, summary, names, scouted);
+    return { view: swap ? swap(view) : view, replayed: lastReplay };
   }
 
   async function replay(fixtureId: string): Promise<ReplayView> {
@@ -406,7 +541,8 @@ export function createTieredRuntime(input: {
     // Owner item 67: the explainer is its own chunk, loaded the first time a player opens "Why?". It runs here, in the
     // worker, so the ratings are removed before the answer leaves it.
     const { explainTieredDelivery } = await import("./tiered-explainer.js");
-    return explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
+    const inspection = explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
+    return replayed.swap ? replayed.swap(inspection) : inspection;
   }
 
   /**
@@ -462,9 +598,9 @@ export function createTieredRuntime(input: {
       run = engine.runTieredAuction(setup, decisions);
       await writeAuctionProgress(saveId, saved, decisions);
     }
-    const opening = tieredSaveOpening(saved);
+    const opening = tieredSaveOpening(shown(saved));
     const teamName = (id: string) => opening.lifecycle.activeWorld.teams.find((t) => t.teamId === id)?.name ?? id;
-    const room = engine.auctionRoomView(setup, run, decisions, opening.currentCalendarYear + 1, teamName);
+    const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName);
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
     const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
@@ -532,10 +668,10 @@ export function createTieredRuntime(input: {
         progressVersion: TIERED_RENEWAL_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions, confirmed: change.confirm,
       });
     }
-    const opening = tieredSaveOpening(saved);
+    const opening = tieredSaveOpening(shown(saved));
     const clubName = opening.lifecycle.activeWorld.teams.find((t) => t.teamId === setup.managedTeamId)?.name ?? setup.managedTeamId;
     const names = new Map(opening.lifecycle.activeWorld.players.map((p) => [p.playerId, p.name]));
-    return { renewals: renewalsView(setup, chosen.decisions, chosen.confirmed, clubName, opening.currentCalendarYear + 1, (id) => names.get(id) ?? id) };
+    return { renewals: renewalsView(usesLayer(saved) ? renamed(setup) : setup, chosen.decisions, chosen.confirmed, clubName, opening.currentCalendarYear + 1, (id) => names.get(id) ?? id) };
   }
 
   async function lease(saveId: string) {
@@ -546,23 +682,32 @@ export function createTieredRuntime(input: {
     const saveId = await activeSaveId();
     if (saveId === null) return null;
     const loaded = await repo.load(saveId);
+    if (loaded) await ready(loaded.state);
     return loaded ? viewOf(saveId, loaded.state, loaded.summary) : null;
   }
 
   return {
     clubs,
+    layerClubs,
     current,
 
-    async create(teamId: string): Promise<TieredView> {
+    /**
+     * Starts a new career with the club. With `names` "AUSTRALIAN_DOMESTIC" it is a world state V16 career shown with the
+     * name layer (owner decisions of 17 December 2026); otherwise a world state V15 career with the fictional names.
+     */
+    async create(teamId: string, names?: "AUSTRALIAN_DOMESTIC"): Promise<TieredView> {
       const id = input.newId();
       const saveId = `tiered-${id}`;
+      const withLayer = names === "AUSTRALIAN_DOMESTIC";
+      if (withLayer) await loadLayer();
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V15_VERSION,
+        worldStateVersion: withLayer ? PERSISTENT_WORLD_STATE_V16_VERSION : PERSISTENT_WORLD_STATE_V15_VERSION,
       });
+      const clubName = (withLayer ? layer!.teams.get(teamId) : world.teams.find((t) => t.teamId === teamId)?.name) ?? teamId;
       await lease(saveId);
       const { summary } = await repo.commit({
-        saveId, kind: "AUTO", title: `Three-tier career: ${world.teams.find((t) => t.teamId === teamId)?.name ?? teamId}`, expectedRevision: null,
+        saveId, kind: "AUTO", title: `Three-tier career: ${clubName}`, expectedRevision: null,
         state: created.state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(), rosterPacks: [created.seasonPack],
       });
       return viewOf(saveId, created.state, summary);
@@ -603,7 +748,7 @@ export function createTieredRuntime(input: {
      * Stage 4C: the launch of the club's next tier fixture with the picked XI, for the match screen (the eight-team
      * career's launch V5 fields with the tier, `LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED`). Nothing is saved.
      */
-    async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string> }> {
+    async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null }> {
       const { saveId, saved } = await openSave();
       let setup;
       try {
@@ -621,7 +766,13 @@ export function createTieredRuntime(input: {
       // Stage 7A (owner item 65): the user's club's ranges for the other eleven, for the match screen's "Why?".
       const otherIds = new Set(setup.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
       const scouted = scoutedRatingsText(contextOf(saved), setup.rosterPack.world.players.filter((p) => otherIds.has(p.playerId)));
-      return { launch, scouted };
+      // The name layer: the names the match screen shows for this match's two clubs, swapped on the page (the launch,
+      // its roster pack and the match worker keep the fictional names, so no hash changes).
+      const sides = new Set(setup.selections.map((s) => s.teamId));
+      const inMatch = new Set(setup.rosterPack.world.teams.filter((t) => sides.has(t.teamId)).flatMap((t) => t.squadIds));
+      for (const s of setup.selections) for (const id of s.playerIds) inMatch.add(id);
+      const displayNames = usesLayer(saved) ? displayNamesOf(setup.rosterPack.world, inMatch) : null;
+      return { launch, scouted, displayNames };
     },
 
     /**
@@ -675,7 +826,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -725,7 +876,7 @@ export function createTieredRuntime(input: {
     /** Stage 8A (item 130): names the club's captain, at a season opening. */
     async nameCaptain(playerId: string): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION) throw new Error("The captain can be named only at a season opening.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION)) throw new Error("The captain can be named only at a season opening.");
       let state: TieredCareerSaveState;
       try {
         state = nameTieredUserClubCaptain(saved, playerId);
@@ -776,13 +927,14 @@ export function createTieredRuntime(input: {
       });
       // Stage 5F: the view is of the state the import checked and stored; loading it straight back would only add a
       // second copy of the career while the import's own memory is still being freed.
+      await ready(state);
       return viewOf(saveId, state, summary);
     },
 
     /** Stage 4B: a player's profile. Each finished season's internationals are read from its record, once a session. */
     async player(playerId: string, onProgress: (done: number, total: number) => void): Promise<PlayerProfileView> {
       const { saveId, saved } = await openSave();
-      const ctx = contextOf(saved);
+      const ctx = contextOf(shown(saved));
       const refs = ctx.opening.completedSeasons;
       const finished: SeasonPlayerStats[][] = [];
       for (const [i, ref] of refs.entries()) {
@@ -797,14 +949,17 @@ export function createTieredRuntime(input: {
         finished.push(stats);
       }
       // Stage 8A (items 136 and 137): morale only for the club's own player; a friend elsewhere by band only.
-      const morale: ProfileMoraleView | null = profileMoraleView(saved, ctx.opening.controlledTeamId ?? "", playerId);
-      return { ...playerProfileView(ctx, playerId, finished, nextClubDate(ctx)), morale };
+      const morale: ProfileMoraleView | null = profileMoraleView(shown(saved), ctx.opening.controlledTeamId ?? "", playerId);
+      const entry = usesLayer(saved) ? layer!.data.players.find((p) => p.playerId === playerId) : undefined;
+      const listed: ListedPlayerView | null = entry
+        ? { playerId, listedPlayerId: entry.listedPlayerId, competition: entry.competition, gender: entry.gender, contractStatus: entry.contractStatus, nameModified: entry.nameModified } : null;
+      return { ...playerProfileView(ctx, playerId, finished, nextClubDate(ctx)), morale, listed };
     },
 
     /** Stage 4B: the finished seasons, each read from its record when the history screen opens. */
     async history(onProgress: (done: number, total: number) => void): Promise<HistoryRowView[]> {
       const { saveId, saved } = await openSave();
-      const ctx = contextOf(saved);
+      const ctx = contextOf(shown(saved));
       const rows: HistoryRowView[] = [];
       for (const [i, ref] of ctx.opening.completedSeasons.entries()) {
         const key = `${saveId}:${ref.recordSha256}`;

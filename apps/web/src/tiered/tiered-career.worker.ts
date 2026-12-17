@@ -1,6 +1,7 @@
 import worldUrl from "../../../../packages/data/worlds/fictional-tiers-24-01.json?url";
 import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
+import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
 import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
@@ -18,7 +19,10 @@ import { pageLaunch } from "../match/tiered-launch.js";
  */
 export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }
-  | { id: number; type: "CREATE"; teamId: string }
+  /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
+  | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC" }
+  /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
+  | { id: number; type: "LAYER_CLUBS" }
   | { id: number; type: "ADVANCE" }
   | { id: number; type: "EXPORT" }
   | { id: number; type: "IMPORT"; file: Blob }
@@ -57,6 +61,8 @@ export type TieredWorkerDone = {
   replay?: ReplayView;
   /** Stage 7A: with `launch`, the user's club's range text for the other eleven (never a true rating). */
   scouted?: Record<string, string>;
+  /** The name layer: with `launch`, the names the match screen shows instead of the fictional ones (null without it). */
+  displayNames?: import("./display-names.js").DisplayNames | null;
   /** Stage 7A: the answer to WHY, with the ratings of players outside the user's squad removed. */
   inspection?: ShownInspection;
   /** Step 6: the auction room (ranges as text for the user's club only; no true rating). */
@@ -78,6 +84,11 @@ async function getRuntime(): Promise<TieredRuntime> {
     store: new IndexedDbTieredWorldStore(), ownerId: self.name || "tiered-worker",
     now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
+    nameLayerBytes: async () => {
+      const layerResponse = await fetch(nameLayerUrl);
+      if (!layerResponse.ok) throw new Error("The Australian domestic names could not be loaded.");
+      return new Uint8Array(await layerResponse.arrayBuffer());
+    },
   });
   return runtime;
 }
@@ -94,7 +105,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
     try {
       const rt = await getRuntime();
       if (type === "OPEN") done({ view: await rt.current(), clubs: rt.clubs() });
-      else if (type === "CREATE") done({ view: await rt.create(request.teamId) });
+      else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names) });
+      else if (type === "LAYER_CLUBS") done({ clubs: await rt.layerClubs() });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
       else if (type === "EXPORT") {
         const file = await rt.exportCareer(fileProgress);
@@ -104,10 +116,10 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "PREPARE") {
         // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
-        const { launch, scouted } = await rt.prepareMatch(request.playerIds);
+        const { launch, scouted, displayNames } = await rt.prepareMatch(request.playerIds);
         const port = request.ports![0]!;
         port.postMessage(launch);
-        done({ launch: await pageLaunch(launch), scouted, port }, [port]);
+        done({ launch: await pageLaunch(launch), scouted, displayNames, port }, [port]);
       } else if (type === "APPLY") {
         const port = request.ports?.[0];
         const session = port ? await new Promise((resolve) => { port.onmessage = (e) => resolve(e.data); }) : request.session;

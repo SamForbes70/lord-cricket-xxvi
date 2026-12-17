@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "listedClubId": {
+      "type": "string",
+      "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "competition": {
+      "type": "string",
+      "enum": [
+        "Sheffield Shield",
+        "Big Bash League",
+        "Women's Big Bash League",
+        "WNCL Expansion",
+        "Australia Domestic Select"
+      ]
+    },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "Men",
+        "Women"
+      ]
+    },
+    "groundId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "groundName": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "groundNameModified": {
+      "type": "boolean"
+    },
+    "listedCaptain": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "listedCaptainPlayerId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "teamId",
+    "listedClubId",
+    "name",
+    "competition",
+    "gender",
+    "groundId",
+    "groundName",
+    "groundNameModified",
+    "listedCaptain",
+    "listedCaptainPlayerId"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerClub:1",
+  "title": "TieredNameLayerClub"
+}
