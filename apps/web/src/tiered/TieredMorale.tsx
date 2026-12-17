@@ -28,7 +28,7 @@ export function SquadMorale({ morale, names, run, busy, link }: {
   return (
     <section className="career-panel" aria-labelledby="tiered-morale-heading" data-testid="tiered-morale">
       <h3 id="tiered-morale-heading">Morale</h3>
-      <p data-testid="tiered-captain">Captain: {morale.captainName}. He captains the side when he plays; otherwise the wicketkeeper does.{morale.canNameCaptain ? " You can name a new captain before the season starts." : ""}</p>
+      <p data-testid="tiered-captain">Captain: {morale.captainName}. The captain leads the side when picked; otherwise the wicketkeeper does.{morale.canNameCaptain ? " You can name a new captain before the season starts." : ""}</p>
       <div className="table-wrap">
         <table className="data-table" data-testid="tiered-morale-table">
           <caption>Morale of your players, 0 to 100</caption>

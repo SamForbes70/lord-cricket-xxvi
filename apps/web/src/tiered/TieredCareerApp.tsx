@@ -126,6 +126,9 @@ export function TieredCareerApp() {
   const restoreFocus = useRef<string | null>(null);
   const [view, setView] = useState<TieredView | null>(null);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
+  // The optional name layer (owner decisions of 17 December 2026): the names a new career is started with.
+  const [names, setNames] = useState<"FICTIONAL" | "AUSTRALIAN_DOMESTIC">("FICTIONAL");
+  const [layerClubs, setLayerClubs] = useState<TieredClubChoice[]>([]);
   const [opened, setOpened] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -288,8 +291,17 @@ export function TieredCareerApp() {
     window.location.hash = "#exhibition";
   }
 
+  async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
+    setNames(choice);
+    if (choice === "AUSTRALIAN_DOMESTIC" && layerClubs.length === 0) {
+      const r = await run({ type: "LAYER_CLUBS" });
+      if (r?.clubs) setLayerClubs(r.clubs);
+      else setNames("FICTIONAL");
+    }
+  }
+
   async function create(teamId: string) {
-    const r = await run({ type: "CREATE", teamId });
+    const r = await run(names === "AUSTRALIAN_DOMESTIC" ? { type: "CREATE", teamId, names } : { type: "CREATE", teamId });
     if (r) {
       setChoosing(false);
       setScreen("HOME");
@@ -576,6 +588,29 @@ export function TieredCareerApp() {
             </tbody>
           </table>
         </div>
+        {v.nameLayer && (
+          <section className="career-panel" aria-labelledby="tiered-listed-heading" data-testid="tiered-name-layer">
+            <h3 id="tiered-listed-heading">Club list details</h3>
+            <p>{v.nameLayer.note}</p>
+            <dl className="player-details" style={{ maxWidth: "520px" }}>
+              <dt>Listed club</dt><dd>{v.nameLayer.club.listedClubId}, {v.nameLayer.club.competition}, {v.nameLayer.club.gender}</dd>
+              <dt>Home ground</dt><dd>{v.nameLayer.club.groundName}</dd>
+              <dt>Listed captain (club list only)</dt>
+              <dd data-testid="tiered-listed-captain">{v.nameLayer.club.listedCaptain}. For information only: this is not the game's captain{v.nameLayer.club.listedCaptainInSquad ? "" : ", and is not in this squad"}.{v.morale ? " The game's captain is shown under Morale." : ""}</dd>
+            </dl>
+            <div className="table-wrap">
+              <table className="data-table" data-testid="tiered-listed-players">
+                <caption>Starting players' list details</caption>
+                <thead><tr><th scope="col">Player</th><th scope="col">Listed id</th><th scope="col">Competition</th><th scope="col">Contract status</th></tr></thead>
+                <tbody>
+                  {v.nameLayer.players.map((p) => (
+                    <tr key={p.playerId}><th scope="row">{v.players.find((x) => x.playerId === p.playerId)?.name ?? p.playerId}</th><td>{p.listedPlayerId}</td><td>{p.competition}, {p.gender}</td><td>{p.contractStatus}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
         {v.morale && <Suspense fallback={<p role="status">Loading morale...</p>}>
           <SquadMorale morale={v.morale} names={new Map(v.players.map((p) => [p.playerId, p.name]))} run={run} busy={busy} link={(id, name) => playerLink(id, name, "squad-morale")} />
         </Suspense>}
@@ -774,6 +809,7 @@ export function TieredCareerApp() {
             <dt>International caps</dt><dd>{p.caps}</dd>
             <dt>Availability</dt><dd><Duty duty={p.duty} /></dd>
             {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings">{p.ratings}</dd></>}
+            {p.listed && <><dt>Club list entry</dt><dd data-testid="tiered-player-listed">{p.listed.listedPlayerId}, {p.listed.competition}, {p.listed.gender}, {p.listed.contractStatus}{p.listed.nameModified ? " (name changed slightly to keep names unique)" : ""}</dd></>}
           </dl>
         </section>
         {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
@@ -836,14 +872,20 @@ export function TieredCareerApp() {
         <section className="career-panel">
           <h2>New three-tier career</h2>
           <p>Choose any of the 24 clubs. The top tier is tier 1. Two clubs go up and two go down between tiers each season.</p>
+          <fieldset data-testid="tiered-names">
+            <legend>Names</legend>
+            <label><input type="radio" name="tiered-names" checked={names === "FICTIONAL"} disabled={busy} data-testid="tiered-names-fictional" onChange={() => void chooseNames("FICTIONAL")} /> Fictional names (default)</label>
+            <label><input type="radio" name="tiered-names" checked={names === "AUSTRALIAN_DOMESTIC"} disabled={busy} data-testid="tiered-names-australian" onChange={() => void chooseNames("AUSTRALIAN_DOMESTIC")} /> Australian domestic names</label>
+            {names === "AUSTRALIAN_DOMESTIC" && <p data-testid="tiered-names-note">Altered names of real Australian domestic clubs and players, so not fictional. Only the names change: the clubs' ratings, roles and results are the game's own. Saved careers keep the names they were started with.</p>}
+          </fieldset>
           {[1, 2, 3].map((tierNumber) => (
             <div key={tierNumber} role="group" aria-labelledby={`tiered-pick-${tierNumber}`}>
               <h3 id={`tiered-pick-${tierNumber}`}>Tier {tierNumber}</h3>
               <div className="team-picker">
-                {clubs.filter((c) => c.tierNumber === tierNumber).map((c) => (
+                {(names === "AUSTRALIAN_DOMESTIC" ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
                   <button key={c.teamId} type="button" className="team-card" disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
                     <strong>{c.name}</strong>
-                    <span>{c.nation}</span>
+                    <span>{c.listed ? `${c.listed.competition}, ${c.listed.gender} (${c.listed.clubId})` : c.nation}</span>
                   </button>
                 ))}
               </div>

@@ -61,6 +61,8 @@ export type PlayerProfileView = {
   ratings: string | null;
   /** Stage 8A (items 136 and 137): his morale, for the club's own player only (absent or null for anyone else). */
   morale?: ProfileMoraleView | null;
+  /** The name layer's list details of a starting player (display data only); absent or null without the layer. */
+  listed?: { playerId: string; listedPlayerId: string; competition: string; gender: string; contractStatus: string; nameModified: boolean } | null;
 };
 /** Stage 7A (items 58 to 61): the user's scouting. Every rating here is a range; no true value of another club's player. */
 export type ScoutingView = {
