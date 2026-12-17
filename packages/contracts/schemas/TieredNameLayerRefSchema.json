@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nameLayerId": {
+      "type": "string",
+      "const": "australian-domestic-names-24-01"
+    },
+    "nameLayerCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "nameLayerId",
+    "nameLayerCanonicalSha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerRef:1",
+  "title": "TieredNameLayerRef"
+}

@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nameLayerVersion": {
+      "type": "string",
+      "const": "LC_TIERED_NAME_LAYER_V1"
+    },
+    "nameLayerId": {
+      "type": "string",
+      "const": "australian-domestic-names-24-01"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fictional": {
+      "type": "boolean",
+      "const": false
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "clubs": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "listedClubId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "competition": {
+            "type": "string",
+            "enum": [
+              "Sheffield Shield",
+              "Big Bash League",
+              "Women's Big Bash League",
+              "WNCL Expansion",
+              "Australia Domestic Select"
+            ]
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "Men",
+              "Women"
+            ]
+          },
+          "groundId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "groundName": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "groundNameModified": {
+            "type": "boolean"
+          },
+          "listedCaptain": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "listedCaptainPlayerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "teamId",
+          "listedClubId",
+          "name",
+          "competition",
+          "gender",
+          "groundId",
+          "groundName",
+          "groundNameModified",
+          "listedCaptain",
+          "listedCaptainPlayerId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "players": {
+      "minItems": 480,
+      "maxItems": 480,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "listedPlayerId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "listedClubId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "nameModified": {
+            "type": "boolean"
+          },
+          "competition": {
+            "type": "string",
+            "enum": [
+              "Sheffield Shield",
+              "Big Bash League",
+              "Women's Big Bash League",
+              "WNCL Expansion",
+              "Australia Domestic Select"
+            ]
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "Men",
+              "Women"
+            ]
+          },
+          "contractStatus": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,40}$"
+          }
+        },
+        "required": [
+          "playerId",
+          "listedPlayerId",
+          "listedClubId",
+          "name",
+          "nameModified",
+          "competition",
+          "gender",
+          "contractStatus"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "nameLayerVersion",
+    "nameLayerId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "fictional",
+    "description",
+    "clubs",
+    "players"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerV1:1",
+  "title": "TieredNameLayerV1"
+}
