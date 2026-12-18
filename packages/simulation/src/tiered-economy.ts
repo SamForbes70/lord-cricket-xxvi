@@ -101,10 +101,11 @@ import {
 import {
   TIERED_RENEWAL_RECORD_VERSION, TIERED_RENEWAL_REFUSAL_PERCENT, TieredRenewalRecordV1CoreSchema, TieredRenewalRecordV1Schema, type ScoutingTarget, type TieredRenewalDecision,
   type TieredRenewalEntry, type TieredRenewalRecordV1, TIERED_RENEWAL_RECORD_V2_VERSION, TIERED_RENEWAL_REFUSAL_V2_VERSION, TieredRenewalRecordV2CoreSchema,
-  TieredRenewalRecordV2Schema, type TieredRenewalEntryV2, type TieredRenewalRecordV2,
+  TieredRenewalRecordV2Schema, type TieredRenewalEntryV2, type TieredRenewalRecordV2, TIERED_RENEWAL_RECORD_V3_VERSION, TIERED_RENEWAL_REFUSAL_V3_VERSION,
+  TieredRenewalRecordV3CoreSchema, TieredRenewalRecordV3Schema, type TieredRenewalEntryV3, type TieredRenewalRecordV3,
 } from "@lcxxvi/contracts/tiered";
 import {
-  TieredRenewalsPending, planComputerRenewals, tieredRenewalLimitBreach, tieredRenewalRefuses, tieredRenewalRefusesV2, type RenewalCandidate, type TieredRenewalSetup,
+  TieredRenewalsPending, planComputerRenewals, tieredRenewalLimitBreach, tieredRenewalRefuses, tieredRenewalRefusesV2, tieredRenewalRefusesV3, type RenewalCandidate, type TieredRenewalSetup,
 } from "./tiered-renewals.js";
 
 /**
@@ -729,7 +730,7 @@ export type TieredRolloverResult = Readonly<{
   /** Stage 7D: the targets each computer-run club bought for the new season (a scouting state V2 only). */
   scoutingTargets: ReadonlyMap<string, readonly ScoutingTarget[]> | null;
   /** Stage 7F: the record of the managed club's renewals (with `renewals` and a managed club only). */
-  renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | null;
+  renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | TieredRenewalRecordV3 | null;
   money: readonly TieredClubMoney[];
   transitionSummary: SeasonEconomyTransitionSummary;
   /** Players who joined the world at this rollover, for the nationality ledger: the source and the club, if any. */
@@ -782,7 +783,14 @@ export function advanceTieredCareerAtRollover(input: {
      * then refuse by the refusal curve (`LC_TIERED_RENEWAL_REFUSAL_V2`); a computer club's refuser goes to free agency
      * and the club does not plan again. The managed club's record is V2.
      */
-    morale?: Readonly<{ moraleOf: (playerId: string) => number; percentOf: (playerId: string) => number; reasonOf?: (playerId: string) => TieredMoraleReasonLine }>;
+    morale?: Readonly<{
+      moraleOf: (playerId: string) => number; percentOf: (playerId: string) => number; reasonOf?: (playerId: string) => TieredMoraleReasonLine;
+      /**
+       * Stage 8B, world state V17 only (item 155): each player's loyalty. The chance `percentOf` gives already includes it;
+       * the refusals are drawn by `LC_TIERED_RENEWAL_REFUSAL_V3` and the managed club's record is V3.
+       */
+      loyaltyOf?: ((playerId: string) => number) | null;
+    }>;
   }>;
 }): TieredRolloverResult {
   const lifecycleIn = validateTieredLifecycleState(input.lifecycle);
@@ -879,9 +887,11 @@ export function advanceTieredCareerAtRollover(input: {
   // Stage 7F (owner items 107 to 112): with `input.renewals` (world state V14), the managed club's are the user's.
   let aiRenewedCount = 0;
   let humanRenewedCount = 0;
-  let renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | null = null;
+  let renewalRecord: TieredRenewalRecordV1 | TieredRenewalRecordV2 | TieredRenewalRecordV3 | null = null;
   const morale = input.renewals?.morale ?? null;
-  const refusesV2 = (playerId: string) => morale !== null && tieredRenewalRefusesV2(input.worldIdentity.baseSeed, input.toSeasonNumber, playerId, morale.percentOf(playerId));
+  const loyaltyOf = morale?.loyaltyOf ?? null;
+  const refusesV2 = (playerId: string) => morale !== null
+    && (loyaltyOf ? tieredRenewalRefusesV3 : tieredRenewalRefusesV2)(input.worldIdentity.baseSeed, input.toSeasonNumber, playerId, morale.percentOf(playerId));
   const refusedIds = new Set<string>();
   type Cand = RenewalCandidate & { c: PlayerContractV2; rating: number; seen: RecentPlayerSeasonStatsSummary | undefined };
   const renew = (teamId: string, cand: Cand, term: number, prefix: string, summary: string) => {
@@ -940,8 +950,9 @@ export function advanceTieredCareerAtRollover(input: {
         refuses: morale !== null ? refusesV2(x.p.playerId) : tieredRenewalRefuses(input.worldIdentity.baseSeed, input.toSeasonNumber, x.p.playerId),
         ...(morale !== null ? { morale: morale.moraleOf(x.p.playerId), refusalPercent: morale.percentOf(x.p.playerId) } : {}),
         ...(morale?.reasonOf ? { moraleReason: morale.reasonOf(x.p.playerId) } : {}),
+        ...(loyaltyOf ? { loyalty: loyaltyOf(x.p.playerId) } : {}),
       })),
-      ...(morale !== null ? { refusalVersion: TIERED_RENEWAL_REFUSAL_V2_VERSION } : {}),
+      ...(morale !== null ? { refusalVersion: loyaltyOf ? TIERED_RENEWAL_REFUSAL_V3_VERSION : TIERED_RENEWAL_REFUSAL_V2_VERSION } : {}),
     };
     const decisions = input.renewals.decisions;
     if (decisions === null) throw new TieredRenewalsPending(setup);
@@ -977,6 +988,18 @@ export function advanceTieredCareerAtRollover(input: {
       const on = kept.has(x.p.playerId);
       const refused = on && refusedIds.has(x.p.playerId);
       outcomes.set(x.p.playerId, { playerId: x.p.playerId, outcome: refused ? "REFUSED" : on ? "COMPUTER_RENEWED" : "COMPUTER_RELEASED", termSeasons: on && !refused ? preferredContractTermSeasons(x.ageYears) : 0, askingWageK: x.ask });
+    }
+    if (morale !== null && loyaltyOf) {
+      // Stage 8B: record V3, each entry with the player's loyalty.
+      const core = TieredRenewalRecordV3CoreSchema.parse({
+        renewalVersion: TIERED_RENEWAL_RECORD_V3_VERSION, seasonNumber: input.toSeasonNumber, managedTeamId: team.teamId, ceilingPercent: RENEWAL_CEILING_PERCENT,
+        squadMax: MAX_ACTIVE_TEAM_SQUAD_SIZE, refusalVersion: TIERED_RENEWAL_REFUSAL_V3_VERSION,
+        players: byId.map((x): TieredRenewalEntryV3 => ({
+          ...outcomes.get(x.p.playerId)!, morale: morale.moraleOf(x.p.playerId), refusalPercent: morale.percentOf(x.p.playerId), loyalty: loyaltyOf(x.p.playerId),
+        })),
+      });
+      renewalRecord = TieredRenewalRecordV3Schema.parse({ ...core, recordSha256: sha256Hex(canonicalStateBytes(core)) });
+      continue;
     }
     if (morale !== null) {
       const core = TieredRenewalRecordV2CoreSchema.parse({

@@ -1,7 +1,7 @@
 import { canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
 import type {
   InternationalCallUpEntry, InternationalCallUps, InternationalT20Calendar, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredCareerDayState, TieredMoraleStateV1, TierId, TierSeasonSchedule,
+  TieredCareerDayState, TierId, TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
@@ -9,7 +9,7 @@ import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID } from "./model-registry
 import { buildLifecycleRosterPack } from "./player-lifecycle.js";
 import type { RosterGameplayModel, RosterT20Session } from "./roster-t20-match.js";
 import { addCalendarDays } from "./season-scheduler.js";
-import { applyTieredSeasonMatches, createTieredMoraleTracker, type TieredMoraleTracker, type TieredSelectionMorale } from "./tiered-morale.js";
+import { applyTieredSeasonMatches, createTieredMoraleTracker, type TieredMoraleState, type TieredMoraleTracker, type TieredSelectionMorale } from "./tiered-morale.js";
 import { emptyInternationalCallUps, nameWindowSquads, unavailablePlayerIds, validateInternationalCallUps, withNamedWindow, type NationalSquad, type ProtectionHit } from "./tiered-call-ups.js";
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
@@ -81,7 +81,7 @@ export type TieredSeasonInput = Readonly<{
    * (`createTieredMoraleTracker`) and the elevens are `LC_SEASON_XI_MORALE_V3`'s. Absent, the season is played exactly
    * as before. Not part of the result.
    */
-  morale?: Readonly<{ state: TieredMoraleStateV1; calendarYear: number }>;
+  morale?: Readonly<{ state: TieredMoraleState; calendarYear: number }>;
 }>;
 
 /** The inputs a tier fixture is played with on its day. */

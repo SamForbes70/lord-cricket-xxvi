@@ -299,9 +299,13 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // The optional name layer adds 11: the name layer club, player and layer V1, the layer reference, world state V16
   // (core, sealed) and its match-day save (core, stored, in memory), the stored opening V7 and the export V17 manifest.
   // Every earlier schema file is byte-identical.
+  // Stage 8B adds 17: the traits, the morale reason V2 and player V2, the trait change code and change, morale state V2
+  // (core, sealed), the renewal entry V3 and record V3 (core, sealed), world state V17 (core, sealed), the V17 match-day
+  // save (core, stored, in memory), the stored opening V8 and the export V18 manifest. Every earlier schema file is byte-identical.
+  for (const name of ["TieredTraitsSchema.json", "TieredMoraleStateV2Schema.json", "TieredRenewalRecordV3Schema.json", "PersistentWorldStateV17Schema.json", "PersistentWorldStateV17MatchDayStoredSchema.json", "TieredStoredOpeningV8Schema.json", "PersistentWorldPortableV18ManifestSchema.json"]) expect(files).toContain(name);
   // Stage 11A adds 5 on their own entry, @lcxxvi/contracts/save-bundle: the LC_SAVE_BUNDLE_V1 manifest, its unit and unit
   // kind, the row and the store name. Every earlier schema file is byte-identical.
-  expect(files.length).toBe(666);
+  expect(files.length).toBe(683);
   for (const name of ["SaveBundleManifestV1Schema.json", "SaveBundleUnitSchema.json", "SaveBundleUnitKindSchema.json", "SaveBundleRowV1Schema.json", "SaveBundleStoreNameSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredAuctionRecordV1Schema.json", "TieredAuctionProgressV1Schema.json", "ClubCashLedgerEntryV3Schema.json", "SquadEconomyStateV4Schema.json", "PersistentWorldStateV12Schema.json", "PersistentWorldStateV12MatchDayStoredSchema.json", "TieredStoredOpeningV3Schema.json", "PersistentWorldPortableV13ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredScoutingStateV1Schema.json", "ScoutingKnowledgeEntrySchema.json", "ClubCashLedgerEntryV2Schema.json", "SquadEconomyStateV3Schema.json", "PersistentWorldStateV11Schema.json", "PersistentWorldStateV11MatchDayStoredSchema.json", "TieredStoredOpeningV2Schema.json", "PersistentWorldPortableV12ManifestSchema.json"]) expect(files).toContain(name);

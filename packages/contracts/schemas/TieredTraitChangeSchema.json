@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    {
+      "type": "string",
+      "enum": [
+        "TEMP_MATURES",
+        "TEMP_CALMS",
+        "AMB_FADES",
+        "AMB_CONTENT",
+        "AMB_RISES",
+        "LOY_GROWS",
+        "LOY_FALLS",
+        "LEAD_CAPTAIN",
+        "LEAD_SENIOR",
+        "SOC_FRIENDS",
+        "SOC_ALONE"
+      ]
+    }
+  ],
+  "minItems": 6,
+  "maxItems": 6,
+  "items": false,
+  "$id": "urn:lcxxvi:TieredTraitChange:1",
+  "title": "TieredTraitChange"
+}

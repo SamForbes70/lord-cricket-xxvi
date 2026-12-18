@@ -63,16 +63,19 @@ export type PlayerProfileView = {
   morale?: ProfileMoraleView | null;
   /** The name layer's list details of a starting player (display data only); absent or null without the layer. */
   listed?: { playerId: string; listedPlayerId: string; competition: string; gender: string; contractStatus: string; nameModified: boolean } | null;
+  /** Stage 8B (items 160 and 162): his traits as the user's club knows them; absent or null without traits. */
+  traits?: import("./tiered-traits-view.js").ProfileTraitsView | null;
 };
 /** Stage 7A (items 58 to 61): the user's scouting. Every rating here is a range; no true value of another club's player. */
 export type ScoutingView = {
   level: string; feeK: number; setting: string; settingLevel: string;
   levels: { level: string; label: string; feeK: number; widths: string }[];
-  freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string }[];
+  /** Stage 8B: `character`, what the club knows of each player's traits (item 160); absent without traits. */
+  freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string; character?: string }[];
   /** Stage 7D (items 93 to 96): the club's targets this season and, at the season opening, the players it may target. Null before targeted scouting. */
   targeting: {
     note: string; slotsLeft: number; feeK: number; canPick: boolean;
-    targets: { playerId: string; name: string; club: string; ratings: string }[];
+    targets: { playerId: string; name: string; club: string; ratings: string; character?: string }[];
     groups: { label: string; players: { playerId: string; name: string; ratings: string }[] }[];
   } | null;
 };

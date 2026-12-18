@@ -124,6 +124,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
           <h3 id="tiered-auction-lot">Lot {room.lotNumber} of {room.lotCount}: {lot.name}</h3>
           <p>{lot.roleText}{lot.age !== null && `, age ${lot.age}`}. Last club: {lot.lastClub}. Asking wage {money(lot.askingWageK)} a season.</p>
           <p data-testid="tiered-auction-scouted">Your scouts: {lot.scouted}.</p>
+          {lot.character && <p data-testid="tiered-auction-character">Character: {lot.character}.</p>}
           <p data-testid="tiered-auction-estimate">Your scouts' role rating: {lot.yourEstimate ?? "none"}{lot.needed && ". Your squad needs this player"}.</p>
           <p data-testid="tiered-auction-bid">
             Current bid: {money(lot.currentK)}{lot.leader && `, ${lot.leaderIsUser ? "your club leads" : `${lot.leader} leads`}`}. Next legal bid: {money(lot.nextK)}. Your cash: {money(room.yourCashK)}.

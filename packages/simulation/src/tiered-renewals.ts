@@ -1,5 +1,5 @@
 import type { Player } from "@lcxxvi/contracts";
-import { TIERED_RENEWAL_REFUSAL_PERCENT, TIERED_RENEWAL_REFUSAL_V2_VERSION, type TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
+import { TIERED_RENEWAL_REFUSAL_PERCENT, TIERED_RENEWAL_REFUSAL_V2_VERSION, TIERED_RENEWAL_REFUSAL_V3_VERSION, type TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import type { TieredMoraleReasonLine } from "./tiered-morale.js";
@@ -44,6 +44,8 @@ export type TieredRenewalCandidate = Readonly<{
   refusalPercent?: number;
   /** Stage 8A: the main reason for his morale (shown to the user for the managed club's own players only). */
   moraleReason?: TieredMoraleReasonLine;
+  /** Stage 8B (world state V17, item 155): his loyalty (0 Itchy feet, 1 Steady, 2 Loyal), part of his refusal chance. */
+  loyalty?: number;
 }>;
 
 /** The managed club's renewals at a season end: its limits (item 111) and its expiring players, by player id. */
@@ -63,7 +65,7 @@ export type TieredRenewalSetup = Readonly<{
   squadMax: number;
   refusalPercent: number;
   /** Stage 8A: the draw the refusals are decided by (V2, by the refusal curve) for a world state V15 career. */
-  refusalVersion?: typeof TIERED_RENEWAL_REFUSAL_V2_VERSION;
+  refusalVersion?: typeof TIERED_RENEWAL_REFUSAL_V2_VERSION | typeof TIERED_RENEWAL_REFUSAL_V3_VERSION;
   candidates: readonly TieredRenewalCandidate[];
 }>;
 
@@ -85,6 +87,14 @@ export function tieredRenewalRefuses(baseSeed: string, seasonNumber: number, pla
  */
 export function tieredRenewalRefusesV2(baseSeed: string, seasonNumber: number, playerId: string, percent: number): boolean {
   return Number.parseInt(sha256Hex(canonicalStateBytes([TIERED_RENEWAL_REFUSAL_V2_VERSION, baseSeed, seasonNumber, playerId])).slice(0, 8), 16) % 100 < percent;
+}
+
+/**
+ * Stage 8B (item 155): the same draw keyed by `LC_TIERED_RENEWAL_REFUSAL_V3`, with the chance moved by loyalty, for
+ * every club's renewals of a world state V17 career.
+ */
+export function tieredRenewalRefusesV3(baseSeed: string, seasonNumber: number, playerId: string, percent: number): boolean {
+  return Number.parseInt(sha256Hex(canonicalStateBytes([TIERED_RENEWAL_REFUSAL_V3_VERSION, baseSeed, seasonNumber, playerId])).slice(0, 8), 16) % 100 < percent;
 }
 
 /**
