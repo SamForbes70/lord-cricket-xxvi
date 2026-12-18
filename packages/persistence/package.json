@@ -15,6 +15,10 @@
     "./tiered-portable": {
       "types": "./dist/tiered-portable.d.ts",
       "default": "./dist/tiered-portable.js"
+    },
+    "./save-bundle": {
+      "types": "./dist/save-bundle.d.ts",
+      "default": "./dist/save-bundle.js"
     }
   },
   "dependencies": {

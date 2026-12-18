@@ -6,6 +6,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
+import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
 import {
   validateDeliveryResolution,
   ResolutionValidationError,
@@ -233,6 +234,12 @@ it("accounts for all exported schema definitions", () => {
   // (core, sealed), the V16 match-day save (core, stored, in memory), the stored opening V7 and the export V17 manifest.
   expect(tieredNames).toHaveLength(189);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
+  // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
+  const saveBundleNames = Object.entries(saveBundleContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(saveBundleNames).toHaveLength(5);
+  expect(saveBundleNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");

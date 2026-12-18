@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "games",
+    "snapshots",
+    "events",
+    "commands",
+    "projections",
+    "worldPacks",
+    "modelPacks",
+    "rulePacks",
+    "settings"
+  ],
+  "$id": "urn:lcxxvi:SaveBundleStoreName:1",
+  "title": "SaveBundleStoreName"
+}
