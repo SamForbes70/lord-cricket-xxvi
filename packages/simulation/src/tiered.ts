@@ -23,3 +23,5 @@ export * from "./tiered-renewals.js";
 export * from "./tiered-morale.js";
 /** The optional name layer (display names over the fictional world; presentation only). */
 export * from "./tiered-name-layer.js";
+/** Stage 8B: personality traits (draws, scales, changes, bond flips and the reveal). */
+export * from "./tiered-traits.js";

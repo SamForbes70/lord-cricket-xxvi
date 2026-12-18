@@ -30,6 +30,8 @@ const morale = () => import("./TieredMorale.js");
 const MoraleOffer = lazy(() => morale().then((m) => ({ default: m.MoraleOffer })));
 const SquadMorale = lazy(() => morale().then((m) => ({ default: m.SquadMorale })));
 const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale })));
+const TraitsOffer = lazy(() => morale().then((m) => ({ default: m.TraitsOffer })));
+const PlayerTraits = lazy(() => morale().then((m) => ({ default: m.PlayerTraits })));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -358,6 +360,7 @@ export function TieredCareerApp() {
           {v.canAddRenewals && <p data-testid="tiered-renewals-offer">Decide your club's own renewals? From this season's end you choose which expiring players to keep, for 1, 2 or 3 seasons at their asking wage, before the auction room. This cannot be undone.{" "}
             <button type="button" disabled={busy} data-testid="tiered-add-renewals" onClick={() => void run({ type: "ADD_RENEWALS" }).then((r) => r && heading.current?.focus())}>Add the renewal screen</button></p>}
           {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
@@ -722,8 +725,8 @@ export function TieredCareerApp() {
               <div className="table-wrap">
                 <table className="data-table" data-testid="tiered-free-agents">
                   <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
-                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th></tr></thead>
-                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td>{f.ratings}</td></tr>)}</tbody>
+                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th>{s.freeAgents[0]?.character && <th scope="col">Character</th>}</tr></thead>
+                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td>{f.ratings}</td>{f.character && <td>{f.character}</td>}</tr>)}</tbody>
                 </table>
               </div>
             </>}
@@ -743,7 +746,7 @@ export function TieredCareerApp() {
         <h3 id="tiered-targets-title">Targeted scouting</h3>
         <p>{t.note}</p>
         {t.targets.length === 0 ? <p>No targets this season.</p> : (
-          <ul data-testid="tiered-target-list">{t.targets.map((p) => <li key={p.playerId}>{p.name} ({p.club}): {p.ratings}</li>)}</ul>)}
+          <ul data-testid="tiered-target-list">{t.targets.map((p) => <li key={p.playerId}>{p.name} ({p.club}): {p.ratings}{p.character && `. Character: ${p.character}`}</li>)}</ul>)}
         {g && (
           <fieldset>
             <legend>Pick up to {t.slotsLeft} more ({pick.length} picked)</legend>
@@ -813,6 +816,7 @@ export function TieredCareerApp() {
           </dl>
         </section>
         {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
+        {p.traits && <Suspense fallback={null}><PlayerTraits traits={p.traits} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-player-club">
           <h3 id="tiered-player-club">Club statistics</h3>
           <StatTable caption="Club matches only" lines={p.club_lines} testId="tiered-player-club-stats" />

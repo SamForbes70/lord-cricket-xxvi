@@ -15,3 +15,4 @@ export * from "./tiered-targeting.js";
 export * from "./tiered-renewals.js";
 export * from "./tiered-morale.js";
 export * from "./tiered-name-layer.js";
+export * from "./tiered-traits.js";

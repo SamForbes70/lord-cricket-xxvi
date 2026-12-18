@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "RENEWED",
+        "REFUSED",
+        "RELEASED",
+        "COMPUTER_RENEWED",
+        "COMPUTER_RELEASED"
+      ]
+    },
+    "termSeasons": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "askingWageK": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "morale": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "refusalPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "loyalty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    }
+  },
+  "required": [
+    "playerId",
+    "outcome",
+    "termSeasons",
+    "askingWageK",
+    "morale",
+    "refusalPercent",
+    "loyalty"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredRenewalEntryV3:1",
+  "title": "TieredRenewalEntryV3"
+}
