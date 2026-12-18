@@ -23,7 +23,7 @@ A four-core, 8 GB laptop running a supported browser. The repository defines not
 
 ## Memory budget (Budget 8), confirmed
 
-The owner set this at **768 MiB** on 13 November 2026 (see [OWNER_DECISIONS_2026-11-13.md](OWNER_DECISIONS_2026-11-13.md)), measured as process-tree PSS on Linux and private bytes on Windows, including workers and native allocations. It is the default in `tests/acceptance/memory-probe.ts`; `LCXXVI_MEMORY_BUDGET_MB` overrides it.
+The owner set this at **768 MiB** on 13 November 2026 (see [OWNER_DECISIONS_2026-11-13.md](OWNER_DECISIONS_2026-11-13.md)), measured as process-tree PSS on Linux and private bytes on Windows, including workers and native allocations. It is the default in `tests/acceptance/memory-probe.ts`; `LCXXVI_MEMORY_BUDGET_MB` overrides it. Stage 11C: for the game's own window (`LordCricketXXVI.exe`, stage 11B) the probe sums the `msedgewebview2` processes (browser name `webview2`); the Windows CI smoke test records that figure but does not gate on it ([build note](pavilion/step11/STAGE11B_WEBVIEW2_WINDOW.md)).
 
 ## Observation on a Linux container (not reference hardware)
 

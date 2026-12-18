@@ -15,9 +15,15 @@ A guide for testing the latest build on a laptop. Everything in the game is fict
 
 Saves live in that browser, tied to that address. Clearing browser data deletes them, so use **Settings, Export .lcxxvi** to keep a backup.
 
+### The game's own window (Windows, the `windows-game` zip)
+
+The zip built by the Windows CI (`lord-cricket-xxvi-windows-<commit>.zip`) has **LordCricketXXVI.exe** with the files it needs beside it. Double-click it (or use the shortcut the installer makes) and the game opens in **its own window** at `http://localhost:4181`, keeping its saves in **`%LOCALAPPDATA%\LordCricketXXVI`** instead of in Edge, so clearing Edge's browsing data no longer deletes them. It needs the free Microsoft Edge WebView2 Runtime, already on Windows 11 and most Windows 10 PCs; without it the program opens the game in Edge on `http://127.0.0.1:4180` as before. It is unsigned, so SmartScreen may ask you to confirm, and it never updates itself: a newer zip and the installer update it.
+
+**Your careers do not move by themselves.** The first time the window opens, a notice at the top explains this. To bring careers across: press **Open the old game in Edge** (or start `Play-Lord-Cricket.bat`), go to **Settings, Save safety** and press **Back up all saves**; then in the window press **Restore from a backup...** and pick that file. Nothing is deleted from Edge. Press **Hide this message** when you are done. `Play-Lord-Cricket.bat` and the other old launch paths still work and still use the browser and its saves.
+
 ### Installing it like a normal program (optional, Windows)
 
-Double-click **Install-Lord-Cricket.bat** in the unzipped folder. It copies the game to your user folder (`%LOCALAPPDATA%\Programs\LordCricketXXVI`), adds **Start menu** and **desktop** shortcuts with the game's icon, and lists it under **Settings > Apps**, where you can uninstall it. No administrator rights are needed. Run it again from a newer zip to update. Uninstalling leaves your saves alone: they live in your browser. The installer is not signed (the owner chose to keep everything free), so Windows may ask you to confirm the first time.
+Double-click **Install-Lord-Cricket.bat** in the unzipped folder. It copies the game to your user folder (`%LOCALAPPDATA%\Programs\LordCricketXXVI`), adds **Start menu** and **desktop** shortcuts with the game's icon, and lists it under **Settings > Apps**, where you can uninstall it. No administrator rights are needed. Run it again from a newer zip to update; that never touches your saves. Uninstalling asks first and keeps your saves (the window's in `%LOCALAPPDATA%\LordCricketXXVI`, and any in your browser) unless you tick **Also delete my saves**; saves in a browser stay there either way. The installer is not signed (the owner chose to keep everything free), so Windows may ask you to confirm the first time.
 
 ## Where everything is
 
