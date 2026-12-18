@@ -185,7 +185,7 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     // Windows UI Automation when the runner's desktop allows it, else through the EXE's CI-only test hook, which
     // clicks the same button.
     expect(running.health.notice, "the first-run notice shows on a first start").toBe(true);
-    const click = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "tools", "windows", "click-window-button.ps1"), "-ProcessId", String(child.pid), "-Name", "Restore from a backup...", "-TimeoutSeconds", "10"], { encoding: "utf8", timeout: 60_000 });
+    const click = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "tools", "windows", "click-window-button.ps1"), "-ProcessId", String(child.pid), "-Name", "Restore from a backup...", "-TimeoutSeconds", "10", "-Screenshot", resolve(repoRoot, "test-results", "webview2", "window-first-run.png")], { encoding: "utf8", timeout: 60_000 });
     console.log(`UI Automation: exit ${click.status}\n${click.stdout}${click.stderr}`);
     test.info().annotations.push({ type: "first-run-button", description: click.status === 0 ? "pressed through UI Automation" : "UI Automation could not see it; pressed through the test hook" });
     if (click.status !== 0) {
@@ -206,7 +206,7 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
       if (file && statSync(file).size > 0) backup = file;
       else await sleep(1000);
     }
-    expect(backup, `backup file in ${downloads}`).toBeTruthy();
+    expect(backup, `backup file in ${downloads}\n${launcherLog()}`).toBeTruthy();
 
     // Budget 8's probe now sees the window's processes (msedgewebview2.exe).
     const memory = measureTotalApplicationMemory({ browserName: "webview2", mainThreadJsHeapBytes: null, userAgentSpecificBytes: null });

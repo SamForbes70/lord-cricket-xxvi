@@ -4,7 +4,9 @@
 param(
   [Parameter(Mandatory = $true)][int]$ProcessId,
   [Parameter(Mandatory = $true)][string]$Name,
-  [int]$TimeoutSeconds = 30
+  [int]$TimeoutSeconds = 30,
+  # Where to save a picture of the window when the button is not found (diagnostics).
+  [string]$Screenshot = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,5 +40,18 @@ foreach ($window in $windows) {
   Write-Host "  window '$($window.Current.Name)' class '$($window.Current.ClassName)'"
   $buttonCondition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Button)
   foreach ($button in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttonCondition)) { Write-Host "    button '$($button.Current.Name)'" }
+  if ($Screenshot) {
+    try {
+      Add-Type -AssemblyName System.Drawing
+      $r = $window.Current.BoundingRectangle
+      $bitmap = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+      $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+      $graphics.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bitmap.Size)
+      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Screenshot) | Out-Null
+      $bitmap.Save($Screenshot, [System.Drawing.Imaging.ImageFormat]::Png)
+      $graphics.Dispose(); $bitmap.Dispose()
+      Write-Host "  window picture: $Screenshot ($([int]$r.Width) x $([int]$r.Height) at $([int]$r.X),$([int]$r.Y))"
+    } catch { Write-Host "  window picture failed: $($_.Exception.Message)" }
+  }
 }
 exit 1

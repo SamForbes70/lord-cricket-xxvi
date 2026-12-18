@@ -889,17 +889,35 @@ namespace LordCricketLauncher
                 args.Cancel = true;
                 OpenOutside(args.Uri);
             };
-            // CI sends the backup download to a folder it reads (stage 11C); the player's downloads go to Downloads.
+            // CI sends the backup download to a folder it reads (stage 11C); the player's downloads go to Downloads,
+            // with WebView2's own download bubble.
             string downloads = Environment.GetEnvironmentVariable("LCXXVI_DOWNLOAD_DIR");
             if (!string.IsNullOrEmpty(downloads))
             {
                 try
                 {
+                    downloads = Path.GetFullPath(downloads);
                     Directory.CreateDirectory(downloads);
-                    core.Profile.DefaultDownloadFolderPath = Path.GetFullPath(downloads);
+                    core.Profile.DefaultDownloadFolderPath = downloads;
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Program.Log("could not set the download folder: " + ex.Message);
+                }
             }
+            core.DownloadStarting += delegate(object s, CoreWebView2DownloadStartingEventArgs args)
+            {
+                if (!string.IsNullOrEmpty(downloads))
+                {
+                    args.ResultFilePath = Path.Combine(downloads, Path.GetFileName(args.ResultFilePath));
+                }
+                Program.Log("download starting: " + args.ResultFilePath);
+                CoreWebView2DownloadOperation op = args.DownloadOperation;
+                op.StateChanged += delegate
+                {
+                    Program.Log("download " + op.State + (op.State == CoreWebView2DownloadState.Interrupted ? " (" + op.InterruptReason + ")" : "") + ": " + op.ResultFilePath);
+                };
+            };
             core.Navigate(_baseUrl + "/#" + _openRoute);
         }
     }
