@@ -171,7 +171,7 @@ type SnapshotRecord = {
   createdAt: string;
   delegationTracked?: boolean;
 };
-type EventRecord = {
+export type EventRecord = {
   saveId: string;
   sequence: number;
   payload: string;
@@ -222,6 +222,29 @@ export function sameTournamentRunModel(a: AnyTournamentRun, b: AnyTournamentRun)
   if (a.schemaId === "LC_TOURNAMENT_RUN_V1") return true;
   if (a.schemaId === "LC_TOURNAMENT_RUN_V2") return b.schemaId === "LC_TOURNAMENT_RUN_V2" && a.modelId === b.modelId && a.modelHash === b.modelHash;
   return b.schemaId === "LC_TOURNAMENT_RUN_V3" && a.modelId === b.modelId && a.modelHash === b.modelHash && a.odiAutopilotPolicyId === b.odiAutopilotPolicyId;
+}
+/**
+ * The event rows a commit writes: one per event with a sequence after `storedCount`, each holding the event's canonical
+ * JSON and its SHA-256. Events at or before `storedCount` are already stored and are not touched.
+ */
+export async function eventRowsAfter(
+  saveId: string,
+  events: readonly { sequence: number }[],
+  storedCount: number,
+): Promise<EventRecord[]> {
+  return Promise.all(
+    events
+      .filter((event) => event.sequence > storedCount)
+      .map(async (event) => {
+        const eventPayload = canonicalJson(event);
+        return {
+          saveId,
+          sequence: event.sequence,
+          payload: eventPayload,
+          sha256: await sha256Text(eventPayload),
+        } satisfies EventRecord;
+      }),
+  );
 }
 export async function sha256Text(text: string): Promise<string> {
   return sha256Bytes(new TextEncoder().encode(text));
@@ -900,6 +923,15 @@ export class IndexedDbSaveRepository {
       );
   }
 
+  /** How many events the save holds, from its game record (0 when there is none). */
+  private async storedEventCount(saveId: string): Promise<number> {
+    const db = await this.open();
+    const tx = db.transaction("games", "readonly");
+    const row = (await req(tx.objectStore("games").get(saveId))) as GameRecord | undefined;
+    await txDone(tx);
+    return row?.eventCount ?? 0;
+  }
+
   async command(
     saveId: string,
     commandId: string,
@@ -944,17 +976,12 @@ export class IndexedDbSaveRepository {
       if (!ROSTER_SAVE_SETUP_VERSIONS.includes(String(setup.setupVersion)) || setup.rosterPackHash !== suppliedRosterHash ||
           objectRecord(setup.versions).worldHash !== await sha256Text(canonicalJson(rosterPack.world))) throw new Error("SAVE_ROSTER_SESSION_MISMATCH");
     }
-    const eventRows = await Promise.all(
-      input.events.map(async (event) => {
-        const eventPayload = canonicalJson(event);
-        return {
-          saveId: input.saveId,
-          sequence: event.sequence,
-          payload: eventPayload,
-          sha256: await sha256Text(eventPayload),
-        } satisfies EventRecord;
-      }),
-    );
+    // Only events after the ones already stored are written (below), so only they are serialised and hashed. Hashing
+    // every event of the match on every commit made each commit's cost grow with the match
+    // (docs/pavilion/RED_BALL_FINISH_OVER_FIREFOX.md). The stored count is read first, because hashing cannot wait
+    // inside the write transaction; the transaction checks it has not gone down since.
+    const storedEventCount = await this.storedEventCount(input.saveId);
+    const eventRows = await eventRowsAfter(input.saveId, input.events, storedEventCount);
     const tx = db.transaction(
       ["games", "snapshots", "events", "commands", "settings", "projections", "worldPacks"],
       "readwrite",
@@ -1123,6 +1150,16 @@ export class IndexedDbSaveRepository {
       settings.put({ key: delegationCheckpointKey(input.saveId, generation), value: { checkpointSerial: serial, record: checkpointRecord } } satisfies SettingRecord);
     } else settings.delete(delegationCheckpointKey(input.saveId, generation));
     const priorEventCount = existing?.eventCount ?? 0;
+    if (priorEventCount < storedEventCount) {
+      // Another writer replaced the save between the count and this transaction; nothing has been written.
+      tx.abort();
+      try {
+        await txDone(tx);
+      } catch {
+        /* expected */
+      }
+      throw new Error(`SAVE_STALE_REVISION: stored events went from ${storedEventCount} to ${priorEventCount}`);
+    }
     for (const row of eventRows)
       if (row.sequence > priorEventCount) events.put(row);
     for (const historical of initialHistory)

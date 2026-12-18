@@ -1,3 +1,4 @@
+import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentRed5Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
@@ -98,7 +99,7 @@ export function createRed5MatchController(
   function setWorldCopy(copy: NewGameWorldCopy | null) {
     displayWorld = rosterPack?.world ?? (copy ? validateNewGameWorldCopy(copy, world).world : world);
   }
-  const seen = new Map<string, { request: string; response: Response }>();
+  const seen = createRequestDedupe<Response>();
   const audit: {
     requestId: string;
     origin: "HUMAN" | "AI";
@@ -456,12 +457,10 @@ export function createRed5MatchController(
       try {
         request = RequestSchema.parse(raw);
         id = request.requestId;
-        const prior = seen.get(id);
-        if (prior) {
-          if (prior.request !== JSON.stringify(request))
-            throw new Error("Request ID already used with different content.");
-          return structuredClone(prior.response);
-        }
+        const prior = seen.lookup(id, JSON.stringify(request));
+        if (prior.kind === "conflict") throw new Error("Request ID already used with different content.");
+        if (prior.kind === "latest") return prior.response;
+        if (prior.kind === "earlier") return currentResponse(id);
         if (
           request.type !== "BOOT" &&
           request.expectedRevision !== (session?.revision ?? 0)
@@ -587,10 +586,7 @@ export function createRed5MatchController(
         verification,
       };
       if (request && !error)
-        seen.set(id, {
-          request: JSON.stringify(request),
-          response: structuredClone(response),
-        });
+        seen.remember(id, JSON.stringify(request), response);
       return response;
     },
   };
