@@ -378,6 +378,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [editingWorld, setEditingWorld] = useState(false);
   /** Player Editor stage E2a: what the chosen edit set did to this set-up, shown under the choice. */
   const [editSetNote, setEditSetNote] = useState("");
+  /** Owner item 182: the staged roster came from a player edit set (its ability edits), not from an imported file. */
+  const [editSetRoster, setEditSetRoster] = useState(false);
   const [restoreWorldFocus, setRestoreWorldFocus] = useState(false);
   const editWorldButton = useRef<HTMLButtonElement>(null);
   const displayCatalog = useMemo(() => {
@@ -1253,6 +1255,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       const pack = createStagedRosterPack(await file.text(), RULE_MANIFESTS.map(rule => rule.rulesId), SYNTHETIC_ALPHA_PACK.manifest.variationIds);
       setStagedRoster(pack);
       setStagedWorld(null);
+      setEditSetRoster(false);
+      setEditSetNote("");
       setError("");
     } catch (reason) {
       setError(reason instanceof Error && reason.name !== "ZodError" ? reason.message : "Invalid roster file. Check its required fields and supported values.");
@@ -1724,14 +1728,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   {stagedWorld && <button type="button" disabled={busy || fatal} onClick={() => { setStagedWorld(null); setEditSetNote(""); }}>Use original world</button>}
                 </div>}
                 {stagedWorld && <p role="status">Edited world ready for a new exhibition. Saved matches remain unchanged.</p>}
-                {!editingWorld && <Suspense fallback={null}><EditSetPicker base={careerWorld} disabled={busy || fatal} onStage={(copy, note) => { setStagedRoster(null); setStagedWorld(copy); setEditSetNote(note); }} /></Suspense>}
+                {!editingWorld && <Suspense fallback={null}><EditSetPicker base={careerWorld} disabled={busy || fatal} onStage={(copy, note) => { setStagedRoster(null); setEditSetRoster(false); setStagedWorld(copy); setEditSetNote(note); }} onStageRoster={(pack, note) => { setStagedWorld(null); setStagedRoster(pack); setEditSetRoster(true); setEditSetNote(note); }} /></Suspense>}
                 {editSetNote && <p role="status" data-testid="edit-set-note">{editSetNote}</p>}
                 <div className="action-row">
                   <button type="button" disabled={busy || fatal || editingWorld} onClick={downloadRosterTemplate}>Download roster template</button>
                   <label className="roster-file">Import roster <input type="file" accept=".json,application/json" disabled={busy || fatal || editingWorld} onChange={event => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; void importRoster(file); }} /></label>
-                  {stagedRoster && <button type="button" disabled={busy || fatal} onClick={() => setStagedRoster(null)}>Use original roster</button>}
+                  {stagedRoster && <button type="button" disabled={busy || fatal} onClick={() => { setStagedRoster(null); setEditSetRoster(false); setEditSetNote(""); }}>Use original roster</button>}
                 </div>
-                {stagedRoster && <p role="status">Imported roster ready for an exhibition. Missing ratings use the declared prior of 50.</p>}
+                {stagedRoster && !editSetRoster && <p role="status">Imported roster ready for an exhibition. Missing ratings use the declared prior of 50.</p>}
               </section>
               <Setup
                 key={stagedRoster?.world.packId ?? stagedWorld?.world.packId ?? "original"}

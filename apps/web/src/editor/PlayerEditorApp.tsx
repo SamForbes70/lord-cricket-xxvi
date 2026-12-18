@@ -276,7 +276,7 @@ export function PlayerEditorApp() {
           <strong>Mode: {MODE_LABELS[draft.mode]}.</strong> {MODE_HELP[draft.mode]}
           {check.requiredMode !== draft.mode && check.errors.length > 0 && <> These values need <strong>{MODE_LABELS[check.requiredMode]}</strong>.</>}
         </p>
-        <p className="muted">Edits apply to new exhibitions with the world's clubs. The original world is never changed. Names can be used in a match now; edited ratings, roles and created players are saved but cannot be played in a match yet. Careers and scenarios are not affected.</p>
+        <p className="muted">Edits apply to new exhibitions with the world's clubs. The original world is never changed. A set that changes ratings, roles or styles, or creates players, plays as an imported roster. Careers and scenarios are not affected.</p>
         {damaged > 0 && <p role="alert">{damaged} saved edit set{damaged === 1 ? " is" : "s are"} damaged and not shown. They are kept as stored.</p>}
         {message && <p role={message.kind} className={message.kind === "alert" ? "career-error" : undefined} data-testid="player-editor-message">{message.text}</p>}
         <div className="action-row pe-actions">
