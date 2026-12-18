@@ -229,8 +229,13 @@ describe("stage 8C: the record, the late answer and the load checks (design 3.3 
   it("load checks: a changed answer is refused by its hash; an unplayed fixture by the order; a changed topic when the season is replayed", async () => {
     await validateTieredCareerSaveState(JSON.parse(JSON.stringify(day2)));
     const rec = day2.press!;
-    const tampered = { ...day2, press: { ...rec, conferences: [[rec.conferences[0]![0], rec.conferences[0]![1].map((a) => [a[0], a[1], (a[2] + 1) % 3, a[3]])]] } };
-    await expect(validateTieredCareerSaveState(JSON.parse(JSON.stringify(tampered)))).rejects.toThrow(/PRESS_HASH_MISMATCH/);
+    // A changed answer with the press record's seal left as it was. Left inside a save whose own hash is also left as
+    // it was, the save's hash (checked first, as for every match-day version) refuses it; with the save's hash worked
+    // out afresh over the changed record, the press record's own seal refuses it.
+    const changed = { ...rec, conferences: [[rec.conferences[0]![0], rec.conferences[0]![1].map((a) => [a[0], a[1], (a[2] + 1) % 3, a[3]])]] } as typeof rec;
+    await expect(validateTieredCareerSaveState(JSON.parse(JSON.stringify({ ...day2, press: changed })))).rejects.toThrow(/^LC_TIERED_WORLD_MATCH_DAY_STATE_HASH_MISMATCH$/);
+    const resealedOuter = sealTieredMatchDayStateV18({ opening: day2.opening, progress: day2.progress, revision: day2.revision, press: changed });
+    await expect(validateTieredCareerSaveState(JSON.parse(JSON.stringify(resealedOuter)))).rejects.toThrow(/^LC_TIERED_WORLD_PRESS_HASH_MISMATCH$/);
     const unplayed = day2.opening.currentSeason.tiers.flatMap((t) => t.schedule.fixtures).find((f) => (f.homeTeamId === MANAGED || f.awayTeamId === MANAGED) && f.matchDayDate > day2.progress.lastPlayedDate)!;
     const reseal = (conferences: typeof rec.conferences) => sealTieredMatchDayStateV18({
       opening: day2.opening, progress: day2.progress, revision: day2.revision, press: sealTieredPressRecord({ seasonNumber: 1, managedTeamId: MANAGED, conferences }),
