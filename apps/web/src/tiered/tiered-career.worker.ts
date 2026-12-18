@@ -52,6 +52,10 @@ export type TieredWorkerRequest =
   /** Stage 8A (item 135): the one-way upgrade of a V14 career to morale, at a season opening. */
   | { id: number; type: "ADD_MORALE" }
   | { id: number; type: "ADD_TRAITS" }
+  /** Stage 8C (item 173, Q10): the one-way upgrade of a V17 career to press conferences, at a season opening. */
+  | { id: number; type: "ADD_PRESS" }
+  /** Stage 8C: the answers to the club's open press conference (one per question, 0 to 2), or null for the assistant's. */
+  | { id: number; type: "PRESS"; answers: number[] | null }
   /** Stage 8A (item 130): names the club's captain, at a season opening. */
   | { id: number; type: "CAPTAIN"; playerId: string };
 export type TieredWorkerDone = {
@@ -136,6 +140,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "ADD_RENEWALS") done({ view: await rt.addRenewals() });
       else if (type === "ADD_MORALE") done({ view: await rt.addMorale() });
       else if (type === "ADD_TRAITS") done({ view: await rt.addTraits() });
+      else if (type === "ADD_PRESS") done({ view: await rt.addPress() });
+      else if (type === "PRESS") done({ view: await rt.answerPress(request.answers) });
       else if (type === "CAPTAIN") done({ view: await rt.nameCaptain(request.playerId) });
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
       else done({ view: await rt.importCareer(request.file, fileProgress) });
