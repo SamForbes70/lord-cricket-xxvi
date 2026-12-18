@@ -48,7 +48,7 @@ The owner asked on 17 December for "an editor" to be added to the game, in their
 
 What already exists, checked in the code:
 
-- **The engine is already attribute-driven, per format.** `FormatSkillsSchema` in `packages/contracts/src/core.ts` holds 15 ratings for each format: defence, timing, power, rotation, vsPace, vsSpin, control, movement, variation, stamina, catching, groundFielding, throwing, keeping, plus the `PlayerSchema` fields batHand, bowlHand, bowlingStyle, role, variations and eight shot-sector weights. The owner's design recommendation is the current design; the editor should expose these rather than add an overall rating.
+- **The engine is already attribute-driven, per format.** `FormatSkillsSchema` in `packages/contracts/src/core.ts` holds 14 ratings for each format: defence, timing, power, rotation, vsPace, vsSpin, control, movement, variation, stamina, catching, groundFielding, throwing, keeping, plus the `PlayerSchema` fields batHand, bowlHand, bowlingStyle, role, variations and eight shot-sector weights. The owner's design recommendation is the current design; the editor should expose these rather than add an overall rating.
 - **A World Editor exists** (`apps/web/src/world/WorldEditor.tsx`, 88 lines). For a new game it edits team names, ground names, colours and player names, and saves or opens a JSON world copy (2 MB limit). It does not edit abilities.
 - **Plan step 10 is "world pack editor".** The Player Editor overlaps it heavily.
 - **Names already have a display layer** (name layer, PR #314): identifiers never change and screens swap names. This is most of Name Correction mode.
@@ -71,6 +71,8 @@ Risks and conflicts the owner should weigh before this is scheduled:
 - **E4 onwards, engine inputs:** each new attribute that should change matches is its own calibrated engine release, with seeded distribution tests.
 
 ## Open questions for the owner (to be asked when the editor is scheduled)
+
+Stage E1's design, with the full attribute inventory, the attribute map and these questions refined into fourteen, is [PLAYER_EDITOR_E1_DESIGN.md](PLAYER_EDITOR_E1_DESIGN.md).
 
 1. Fold the Player Editor into plan step 10 (world pack editor), or keep it as its own step after step 11?
 2. Does the "no CSV loader" rule apply only to the Australian data, so that CSV import is allowed here?
