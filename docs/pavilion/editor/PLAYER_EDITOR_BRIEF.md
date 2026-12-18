@@ -48,7 +48,7 @@ The owner asked on 17 December for "an editor" to be added to the game, in their
 
 What already exists, checked in the code:
 
-- **The engine is already attribute-driven, per format.** `FormatSkillsSchema` in `packages/contracts/src/core.ts` holds 15 ratings for each format: defence, timing, power, rotation, vsPace, vsSpin, control, movement, variation, stamina, catching, groundFielding, throwing, keeping, plus the `PlayerSchema` fields batHand, bowlHand, bowlingStyle, role, variations and eight shot-sector weights. The owner's design recommendation is the current design; the editor should expose these rather than add an overall rating.
+- **The engine is already attribute-driven, per format.** `FormatSkillsSchema` in `packages/contracts/src/core.ts` holds 14 ratings for each format: defence, timing, power, rotation, vsPace, vsSpin, control, movement, variation, stamina, catching, groundFielding, throwing, keeping, plus the `PlayerSchema` fields batHand, bowlHand, bowlingStyle, role, variations and eight shot-sector weights. The owner's design recommendation is the current design; the editor should expose these rather than add an overall rating.
 - **A World Editor exists** (`apps/web/src/world/WorldEditor.tsx`, 88 lines). For a new game it edits team names, ground names, colours and player names, and saves or opens a JSON world copy (2 MB limit). It does not edit abilities.
 - **Plan step 10 is "world pack editor".** The Player Editor overlaps it heavily.
 - **Names already have a display layer** (name layer, PR #314): identifiers never change and screens swap names. This is most of Name Correction mode.
