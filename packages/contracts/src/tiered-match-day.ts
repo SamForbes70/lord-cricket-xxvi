@@ -17,6 +17,7 @@ import type { PersistentWorldStateV13MatchDay } from "./tiered-targeting.js";
 import type { PersistentWorldStateV14MatchDay } from "./tiered-renewals.js";
 import type { PersistentWorldStateV15MatchDay } from "./tiered-morale.js";
 import type { PersistentWorldStateV16MatchDay } from "./tiered-name-layer.js";
+import type { PersistentWorldStateV17MatchDay } from "./tiered-traits.js";
 
 /**
  * Plan step 5, stage 4A (docs/pavilion/step5/STAGE4A_PLAY_AND_SAVING.md; owner decision 31 of 10 December 2026): the
@@ -166,5 +167,5 @@ export type PersistentWorldStateV9MatchDayCore = z.infer<typeof PersistentWorldS
 export type PersistentWorldStateV9MatchDay = z.infer<typeof PersistentWorldStateV9MatchDaySchema>;
 /** A match-day save: V8 (stage 4A), V9 (stage 4C), V10 (stage 5E, held with its opening) or V11 (stage 7A, likewise). */
 export type TieredMatchDayState = PersistentWorldStateV8MatchDay | PersistentWorldStateV9MatchDay | PersistentWorldStateV10MatchDay | PersistentWorldStateV11MatchDay | PersistentWorldStateV12MatchDay |
-  PersistentWorldStateV13MatchDay | PersistentWorldStateV14MatchDay | PersistentWorldStateV15MatchDay | PersistentWorldStateV16MatchDay;
+  PersistentWorldStateV13MatchDay | PersistentWorldStateV14MatchDay | PersistentWorldStateV15MatchDay | PersistentWorldStateV16MatchDay | PersistentWorldStateV17MatchDay;
 export type PersistentWorldPortableV10Manifest = z.infer<typeof PersistentWorldPortableV10ManifestSchema>;
