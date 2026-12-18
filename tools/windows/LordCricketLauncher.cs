@@ -885,7 +885,11 @@ namespace LordCricketLauncher
             };
             core.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs args)
             {
-                if (IsOwnAddress(args.Uri) || args.Uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) || args.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return;
+                // The game's own pages, and the blob: and data: addresses its downloads (the backup file) use, stay here.
+                string uri = args.Uri ?? "";
+                if (IsOwnAddress(uri) || uri.StartsWith("blob:" + _baseUrl + "/", StringComparison.OrdinalIgnoreCase)
+                    || uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return;
+                Program.Log("navigation to another site opened outside the window: " + uri);
                 args.Cancel = true;
                 OpenOutside(args.Uri);
             };

@@ -220,7 +220,8 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     running = await startWindow(freshData);
     const fresh = running.page;
     expect(existsSync(join(freshData, "WebView2", "EBWebView")), `user data folder under ${freshData}`).toBe(true);
-    expect(await savedRows(fresh)).toEqual({});
+    // (The game's database is not opened from the test here: opening it before the game would create it without its
+    // stores. The restore screen below shows the save is not in this window yet.)
     await fresh.evaluate(() => { location.hash = "#settings"; });
     await expect(fresh.getByTestId("save-safety")).toBeVisible({ timeout: 60_000 });
     await fresh.getByTestId("save-safety-restore-file").setInputFiles(backup!);
