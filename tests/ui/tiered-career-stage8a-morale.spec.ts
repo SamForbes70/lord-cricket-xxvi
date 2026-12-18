@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTENT_WORLD_STATE_V14_VERSION } from "@lcxxvi/contracts/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed } from "@lcxxvi/persistence/tiered-portable";
-import { createNewTieredWorldState, tieredRenewalRefusesV2, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
+import { createNewTieredWorldState, tieredRenewalRefusesV3, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredView } from "../../apps/web/src/tiered/tiered-runtime.js";
 import type { ClubMoraleView, ProfileMoraleView } from "../../apps/web/src/tiered/tiered-morale-view.js";
 
@@ -151,7 +151,8 @@ test("the renewal screen shows each player's morale and chance he refuses, and t
   await expect(page.getByRole("columnheader", { name: "Chance he refuses" })).toBeVisible();
   for (const [i, p] of renewals.players.entries()) {
     await expect(rows.nth(i).getByTestId("tiered-renewals-morale")).toContainText(`${p.morale!.value}, ${p.morale!.band}.`);
-    await expect(rows.nth(i).getByTestId("tiered-renewals-chance")).toHaveText(`${p.morale!.refusalPercent}%`);
+    // Stage 8B: a new career has traits, so the chance also shows loyalty's part of it (item 155).
+    await expect(rows.nth(i).getByTestId("tiered-renewals-chance")).toHaveText(`${p.morale!.refusalPercent}% (morale ${p.morale!.value}${p.morale!.loyalty ? `, ${p.morale!.loyalty}` : ""})`);
   }
   await expect(page.getByTestId("tiered-renewals")).not.toContainText("Refused your offer");
   // Keep one player for one season (the computer's first suggestion, within the limits) and confirm.
@@ -164,7 +165,8 @@ test("the renewal screen shows each player's morale and chance he refuses, and t
   await expect(page.getByTestId("tiered-renewals-confirm")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-renewals-confirm").click();
   await expect(page.getByTestId("tiered-renewals-done")).toBeVisible({ timeout: 120_000 });
-  const refusers = keeps.filter((p) => tieredRenewalRefusesV2(`lcxxvi-tiered-${NEW_ID}`, 2, p.playerId, p.morale!.refusalPercent));
+  // Stage 8B: a new career is world state V17, whose renewals draw with the refusal V3 key (item 155).
+  const refusers = keeps.filter((p) => tieredRenewalRefusesV3(`lcxxvi-tiered-${NEW_ID}`, 2, p.playerId, p.morale!.refusalPercent));
   const refusals = page.getByTestId("tiered-renewals-refusals");
   if (refusers.length === 0) await expect(refusals).toHaveText("Nobody refused.");
   else for (const p of refusers) await expect(refusals).toContainText(p.name);

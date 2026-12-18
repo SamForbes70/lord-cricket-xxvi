@@ -1,3 +1,4 @@
+import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentT20Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
@@ -152,7 +153,7 @@ export function createMatchController(
     setWorldCopy(copy);
     careerFixture = fixture;
   }
-  const seen = new Map<string, { request: string; response: Response }>();
+  const seen = createRequestDedupe<Response>();
   const audit: {
     requestId: string;
     origin: "HUMAN" | "AI";
@@ -585,12 +586,10 @@ export function createMatchController(
       try {
         request = RequestSchema.parse(raw);
         id = request.requestId;
-        const prior = seen.get(id);
-        if (prior) {
-          if (prior.request !== JSON.stringify(request))
-            throw new Error("Request ID already used with different content.");
-          return structuredClone(prior.response);
-        }
+        const prior = seen.lookup(id, JSON.stringify(request));
+        if (prior.kind === "conflict") throw new Error("Request ID already used with different content.");
+        if (prior.kind === "latest") return prior.response;
+        if (prior.kind === "earlier") return currentResponse(id);
         if (request.type === "BOOT" && request.careerFixture) {
           if (session && (session.setup.gameId !== request.careerFixture.matchGameId || session.setup.matchId !== request.careerFixture.matchId))
             throw new Error("Recovered match does not match the scheduled career fixture.");
@@ -740,10 +739,7 @@ export function createMatchController(
         ...(careerFixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" && session?.core.phase === "COMPLETE" ? { rosterCareerSession: structuredClone(session) } : {}),
       };
       if (request && !error)
-        seen.set(id, {
-          request: JSON.stringify(request),
-          response: structuredClone(response),
-        });
+        seen.remember(id, JSON.stringify(request), response);
       return response;
     },
   };

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "TEMP_MATURES",
+    "TEMP_CALMS",
+    "AMB_FADES",
+    "AMB_CONTENT",
+    "AMB_RISES",
+    "LOY_GROWS",
+    "LOY_FALLS",
+    "LEAD_CAPTAIN",
+    "LEAD_SENIOR",
+    "SOC_FRIENDS",
+    "SOC_ALONE"
+  ],
+  "$id": "urn:lcxxvi:TieredTraitChangeCode:1",
+  "title": "TieredTraitChangeCode"
+}

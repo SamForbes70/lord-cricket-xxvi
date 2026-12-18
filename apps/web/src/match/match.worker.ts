@@ -487,7 +487,9 @@ async function rebindManaged(): Promise<string | null> {
 }
 /** The highest ui-N id already committed, so a reloaded page never reuses one whatever it consumed before. */
 function commandIdFloor(): number {
-  const session = controller.snapshot();
+  // Read only: the live session, not a copy. Every reply asks for this, and a copy is the whole match
+  // (docs/pavilion/RED_BALL_FINISH_OVER_FIREFOX.md).
+  const session = controller.peek();
   if (!session) return 0;
   let floor = 0;
   for (const command of session.commands) {

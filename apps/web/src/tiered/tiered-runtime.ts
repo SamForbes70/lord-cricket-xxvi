@@ -30,10 +30,14 @@
  * names (`australian-domestic-names-24-01`), a world state V16 career that exports as V17. The layer changes only what
  * the screens show: the world, its hashes, the seeds and every result are those of the fictional world, and the save
  * keeps the fictional names. A career without the layer, and every earlier save, is unchanged.
+ *
+ * From stage 8B (docs/pavilion/step8/STAGE8B_TRAITS_DESIGN.md) a new career is a world state V17 career, with the name
+ * layer or without it: every player has five personality traits. It exports as V18. A world state V15 or V16 career
+ * stays as it is until the user adds traits at a season opening (`addTraits`, item 161).
  */
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
@@ -48,8 +52,9 @@ import {
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
-  tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes,
+  tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
 } from "@lcxxvi/simulation/tiered";
+import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
 import { clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
@@ -83,7 +88,11 @@ export type RenewalPlayerView = {
   /** Whether he refused a renewal (item 112); null until the renewals are confirmed, or when he was not kept. */
   refused: boolean | null;
   /** Stage 8A (items 133 and 136): his morale, its band and reason, and his chance of refusing; null before morale. */
-  morale: { value: number; band: string; reason: string; refusalPercent: number } | null;
+  morale: {
+    value: number; band: string; reason: string; refusalPercent: number;
+    /** Stage 8B (item 155): loyalty's part of the chance ("itchy feet +4", "loyal -4"), or null. */
+    loyalty?: string | null;
+  } | null;
 };
 export type RenewalsView = {
   seasonNumber: number; calendarYear: number; clubName: string; budgetK: number; ceilingPercent: number; ceilingK: number; committedK: number;
@@ -198,6 +207,8 @@ export type TieredView = {
   nameLayer: NameLayerView | null;
   /** Stage 9A: the next fixture's ground, every club's home ground and the own squad's pace or spin (never saved). */
   pitch: TieredPitchView;
+  /** Stage 8B (item 161): a career saved before traits (world state V15 or V16), at a season opening, which the user may upgrade. */
+  canAddTraits: boolean;
 };
 
 /**
@@ -219,7 +230,10 @@ export function renewalsView(
         matches: c.matches, runs: c.runs, wickets: c.wickets, suggestedKeep: c.suggestedKeep, decision,
         refused: confirmed && decision !== null && decision > 0 ? c.refuses : null,
         morale: c.morale !== undefined && c.refusalPercent !== undefined
-          ? { value: c.morale, band: tieredMoraleBand(c.morale), reason: c.moraleReason ? moraleReasonText(c.moraleReason, nameOf) : "", refusalPercent: c.refusalPercent } : null,
+          ? {
+            value: c.morale, band: tieredMoraleBand(c.morale), reason: c.moraleReason ? moraleReasonText(c.moraleReason, nameOf) : "", refusalPercent: c.refusalPercent,
+            ...(c.loyalty !== undefined ? { loyalty: loyaltyNote(c.loyalty) } : {}),
+          } : null,
       };
     }),
   };
@@ -409,7 +423,7 @@ export function createTieredRuntime(input: {
       words: TIERED_WORDS, tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
       players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
-      scouting: scoutingView(ctx), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
+      scouting: withCharacters(scoutingView(ctx), opening, clubId), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
       auction: finished && tieredSaveHasAuction(saved),
       canAddAuction: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION,
       canAddTargets: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION,
@@ -419,6 +433,17 @@ export function createTieredRuntime(input: {
       canAddMorale: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION,
       nameLayer: nameLayerView(saved, clubId),
       pitch: tieredPitchView(opening, lastPlayed),
+      canAddTraits: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION),
+    };
+  }
+
+  /** Stage 8B (items 160 and 162): the Scouting lists with what the club knows of each player's character. */
+  function withCharacters(view: ScoutingView | null, opening: TieredOpeningState, clubId: string): ScoutingView | null {
+    if (!view || !("morale" in opening) || !("traitChanges" in opening.morale)) return view;
+    const of = (playerId: string) => listCharacterText(opening, clubId, playerId) ?? undefined;
+    return {
+      ...view, freeAgents: view.freeAgents.map((f) => ({ ...f, character: of(f.playerId)! })),
+      targeting: view.targeting && { ...view.targeting, targets: view.targeting.targets.map((t) => ({ ...t, character: of(t.playerId)! })) },
     };
   }
 
@@ -604,7 +629,9 @@ export function createTieredRuntime(input: {
     }
     const opening = tieredSaveOpening(shown(saved));
     const teamName = (id: string) => opening.lifecycle.activeWorld.teams.find((t) => t.teamId === id)?.name ?? id;
-    const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName);
+    // Stage 8B (item 162): each lot shows only the traits the club knows (item 160), worked out here.
+    const characterOf = "morale" in opening && "traitChanges" in opening.morale ? (id: string) => listCharacterText(opening, opening.controlledTeamId ?? "", id) ?? "" : undefined;
+    const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName, characterOf);
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
     const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
@@ -696,8 +723,9 @@ export function createTieredRuntime(input: {
     current,
 
     /**
-     * Starts a new career with the club. With `names` "AUSTRALIAN_DOMESTIC" it is a world state V16 career shown with the
-     * name layer (owner decisions of 17 December 2026); otherwise a world state V15 career with the fictional names.
+     * Starts a new career with the club: a world state V17 career (stage 8B, traits). With `names` "AUSTRALIAN_DOMESTIC"
+     * it keeps the name layer's reference and is shown with the layer (owner decisions of 17 December 2026); otherwise
+     * it has the fictional names.
      */
     async create(teamId: string, names?: "AUSTRALIAN_DOMESTIC"): Promise<TieredView> {
       const id = input.newId();
@@ -706,7 +734,7 @@ export function createTieredRuntime(input: {
       if (withLayer) await loadLayer();
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: withLayer ? PERSISTENT_WORLD_STATE_V16_VERSION : PERSISTENT_WORLD_STATE_V15_VERSION,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V17_VERSION, nameLayer: withLayer,
       });
       const clubName = (withLayer ? layer!.teams.get(teamId) : world.teams.find((t) => t.teamId === teamId)?.name) ?? teamId;
       await lease(saveId);
@@ -830,7 +858,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -877,10 +905,22 @@ export function createTieredRuntime(input: {
       }, refusal);
     },
 
+    /**
+     * Stage 8B (item 161): upgrades a career saved before traits (world state V15 or V16) to V17, at a season opening,
+     * when the user asks. Every player gets five traits, drawn as at a career's start; morale, captains, friends and
+     * rivals stay as they are, and the name layer is kept. Never done without the user asking; there is no way back.
+     */
+    async addTraits(): Promise<TieredView> {
+      const refusal = "Personality traits can be added only to a career saved before them, at a season opening.";
+      const { saved } = await openSave();
+      const from = saved.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION ? PERSISTENT_WORLD_STATE_V16_VERSION : PERSISTENT_WORLD_STATE_V15_VERSION;
+      return upgrade(from, (s) => migrateTieredWorldStateV15OrV16ToV17(s as PersistentWorldStateV15 | PersistentWorldStateV16), refusal);
+    },
+
     /** Stage 8A (item 130): names the club's captain, at a season opening. */
     async nameCaptain(playerId: string): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION)) throw new Error("The captain can be named only at a season opening.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION)) throw new Error("The captain can be named only at a season opening.");
       let state: TieredCareerSaveState;
       try {
         state = nameTieredUserClubCaptain(saved, playerId);
@@ -957,7 +997,9 @@ export function createTieredRuntime(input: {
       const entry = usesLayer(saved) ? layer!.data.players.find((p) => p.playerId === playerId) : undefined;
       const listed: ListedPlayerView | null = entry
         ? { playerId, listedPlayerId: entry.listedPlayerId, competition: entry.competition, gender: entry.gender, contractStatus: entry.contractStatus, nameModified: entry.nameModified } : null;
-      return { ...playerProfileView(ctx, playerId, finished, nextClubDate(ctx)), morale, listed };
+      // Stage 8B (item 162): the own player's traits; another club's player's known traits only (item 160).
+      const traits: ProfileTraitsView | null = profileTraitsView(ctx.opening, ctx.opening.controlledTeamId ?? "", playerId);
+      return { ...playerProfileView(ctx, playerId, finished, nextClubDate(ctx)), morale, listed, traits };
     },
 
     /** Stage 4B: the finished seasons, each read from its record when the history screen opens. */
