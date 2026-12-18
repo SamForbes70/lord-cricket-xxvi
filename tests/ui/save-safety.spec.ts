@@ -83,6 +83,13 @@ test("back up all saves, then restore them one at a time here and in a fresh bro
     await expect(freshUnits.filter({ hasText: "Something went wrong" })).toHaveCount(0);
     await expect(freshUnits.filter({ hasText: "damaged" })).toHaveCount(0);
     expect(await savedRows(fresh)).toEqual(before);
+    // The fresh browser already has its own text scale, so the settings are a conflict: left alone until replaced.
+    const settings = freshUnits.and(fresh.locator('[data-unit-kind="SETTINGS"]'));
+    await expect(settings).toContainText("A different version is here");
+    expect(await fresh.evaluate(() => localStorage.getItem("lcxxvi-career-scale"))).not.toBe("125");
+    await settings.getByRole("button", { name: "Replace the one here…" }).click();
+    await settings.getByRole("button", { name: "Replace it" }).click();
+    await expect(settings).toContainText("Replaced with the backup's version", { timeout: 30_000 });
     expect(await fresh.evaluate(() => localStorage.getItem("lcxxvi-career-scale"))).toBe("125");
 
     await fresh.goto("/#title");
