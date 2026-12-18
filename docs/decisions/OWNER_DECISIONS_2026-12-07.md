@@ -548,6 +548,11 @@ The red-ball Firefox fix (pull request 341, `docs/pavilion/RED_BALL_FINISH_OVER_
 
 198. **New match commands store a slim reply.** Choice: "Slim new saves". New commands store the reply without the match view and catalogue, under a new version identifier; existing saves are untouched and still load. Its own pull request with the full suite; the format comes to the owner with the build.
 
+## Forty-eighth answer, 18 December: the slim reply format and the WebView2 window
+
+199. **The slim saved reply format is approved as built (pull request 343, item 198).** Choice: "Approve as built". New match command records store `LC_MATCH_SAVED_REPLY_SLIM_V1` (`MatchSavedReplySlimV1Schema`, on its own package entry `@lcxxvi/contracts/match-saved-reply`): the reply without the match view, the catalogue, `careerResult` and `rosterCareerSession`, which are rebuilt from the saved match and never read from the record. The record's shape is unchanged; old records are never rewritten and still load. Measured on a full five-day match: stored command data about 415 MB before, 0.38 MB after. No bundle raise.
+200. **Stages 11B and 11C: all six recommendations accepted (pull request 338).** Choice: "Accept all". Q1 the draft first-run wording; Q2 the notice shows until "Hide this message" is pressed; Q3 stay unsigned, and HOW_TO_PLAY says that with Smart App Control on, `Play-Lord-Cricket.bat` (Node or Python) still works; Q4 CI installs Microsoft's signed Evergreen WebView2 runtime when the runner lacks it; Q5 the CI-only test hook stays in the EXE, answering only with `LCXXVI_TEST_HOOKS=1`, from this machine and with its own header; Q6 the owner's 11D check includes that Tab reaches the bar's three buttons (and a screen reader reads them, if used).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
