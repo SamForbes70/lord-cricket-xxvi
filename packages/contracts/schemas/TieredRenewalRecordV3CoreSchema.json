@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "renewalVersion": {
+      "type": "string",
+      "const": "LC_TIERED_RENEWAL_RECORD_V3"
+    },
+    "seasonNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "managedTeamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "ceilingPercent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "squadMax": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+    },
+    "refusalVersion": {
+      "type": "string",
+      "const": "LC_TIERED_RENEWAL_REFUSAL_V3"
+    },
+    "players": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "RENEWED",
+              "REFUSED",
+              "RELEASED",
+              "COMPUTER_RENEWED",
+              "COMPUTER_RELEASED"
+            ]
+          },
+          "termSeasons": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "askingWageK": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "morale": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "refusalPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "loyalty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "playerId",
+          "outcome",
+          "termSeasons",
+          "askingWageK",
+          "morale",
+          "refusalPercent",
+          "loyalty"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "renewalVersion",
+    "seasonNumber",
+    "managedTeamId",
+    "ceilingPercent",
+    "squadMax",
+    "refusalVersion",
+    "players"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredRenewalRecordV3Core:1",
+  "title": "TieredRenewalRecordV3Core"
+}

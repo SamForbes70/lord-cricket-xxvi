@@ -1,12 +1,24 @@
 import type { Player, T20TeamSelection } from "@lcxxvi/contracts";
 import {
   TIERED_MORALE_MAX, TIERED_MORALE_MIN, TIERED_MORALE_NEUTRAL, TIERED_MORALE_RULES_VERSION, TIERED_MORALE_STATE_VERSION, TieredMoraleStateV1CoreSchema,
-  TieredMoraleStateV1Schema, type TieredBond, type TieredClubCaptain, type TieredMoraleReason, type TieredMoraleStateV1,
+  TieredMoraleStateV1Schema, type TieredBond, type TieredClubCaptain, type TieredMoraleStateV1,
+  TIERED_MORALE_RULES_V2_VERSION, TIERED_MORALE_STATE_V2_VERSION, TIERED_TRAIT_CHANGE_KEPT_SEASONS, TieredMoraleStateV2CoreSchema, TieredMoraleStateV2Schema,
+  type TieredMoraleReasonV2, type TieredMoraleStateV2, type TieredTraitChange,
 } from "@lcxxvi/contracts/tiered";
 import { rankedEleven } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { selectSeasonXIV2, seasonXIV2BattingScore, seasonXIV2BowlingScore, type SeasonXIV2Candidate } from "./fixture-policy-v2.js";
 import { buildPublicMarketPlayerView, estimatePlayerMarketWageK } from "./squad-economy.js";
+import {
+  MORALE_TRAIT_RULES_V2, TIERED_MIDDLE_TRAITS, TRAIT_AMBITION, TRAIT_LEADERSHIP, TRAIT_LOYALTY, tieredBondFlipDraw, tieredDriftDivisor, tieredFriendCap,
+  tieredFriendChancePoints, tieredInitialTraits, tieredLoyalRefusalPercent, tieredMendChance, tieredSourChance, tieredTraitChange, tieredTraitScaleTenths,
+  traitLevel, withTraitLevel,
+} from "./tiered-traits.js";
+
+/** Stage 8B: a morale state of rules V1 (stage 8A) or rules V2 (with traits). */
+export type TieredMoraleState = TieredMoraleStateV1 | TieredMoraleStateV2;
+/** Stage 8B: reason codes V2 hold V1's codes. */
+type TieredMoraleReason = TieredMoraleReasonV2;
 
 /** What the season end needs of a season's end: its champion, the tier winners and the clubs that moved. */
 export type TieredMoraleSeasonEndFacts = Readonly<{
@@ -37,6 +49,24 @@ export type TieredMoraleSeasonEndFacts = Readonly<{
  * Extension points for stages 8B (traits) and 8C (press), not used by rules V1: `TieredMoraleHooks.scaleTenths` scales
  * a player's drivers in tenths (10 as written), and extra events ([player id, points, reason]) can be applied on a match
  * day (`TieredMoraleTracker.events`) and at the rollover (`extraEvents` of `tieredMoraleSeasonEnd`).
+ *
+ * Stage 8B (docs/pavilion/step8/STAGE8B_TRAITS_DESIGN.md; owner items 154 to 160): a morale state V2 is played by
+ * `LC_TIERED_MORALE_RULES_V2`, rules V1 with each player's five traits (`tiered-traits.ts`). Its changes to the order:
+ *
+ * - A club match: the drift divisor is the player's temperament's (22, 16, 11).
+ * - The season end: promotion, relegation and titles scale by ambition; after titles and bonds, "Wants to play at a
+ *   higher level" (-3) for an Ambitious regular of a tier 2 or 3 club not promoted, then friendships that sour into
+ *   rivalries (-2 each), both before the refusal draw, whose chance moves by loyalty.
+ * - After the rollover, after the off-season drift: at most one trait change a player (11 rules), taking effect at the
+ *   next opening.
+ * - The opening: a new captain is the regular with the highest leadership, then rules V1's order; the underpaid driver
+ *   scales by loyalty; a rivalry of two regulars may mend into a friendship (+2 each) instead of ending; friendship
+ *   chances move by sociability and a Private player keeps at most one friend. The captaincy's effect (scaled by
+ *   leadership) and "Looked after by the captain" (+2 for each player aged 22 or under at a club whose captain is a
+ *   Natural leader) are added last, from the stored captains, so naming a captain changes only the captain.
+ *
+ * A player whose five traits are all level 1 plays exactly as under rules V1, except for the captain order (a tie-break)
+ * and the bond flips. Rules V1 states play exactly as stage 8A built them.
  */
 
 export const MORALE_RULES_V1 = {
@@ -58,7 +88,20 @@ export type TieredMoraleEvent = readonly [playerId: string, points: number, reas
 export type TieredMoraleHooks = Readonly<{
   /** Stage 8B: a player's scale for a driver, in tenths (10 = as written). */
   scaleTenths?: (playerId: string, reason: TieredMoraleReason) => number;
+  /** Stage 8B: a player's match drift divisor (16 as written). */
+  driftDivisor?: (playerId: string) => number;
 }>;
+
+/** Stage 8B: each live player's traits in a morale state V2, by player id; null for a state V1. */
+export function tieredMoraleTraits(morale: TieredMoraleState): Map<string, string> | null {
+  return morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION ? new Map(morale.players.map((p) => [p[0], p[6]])) : null;
+}
+
+/** Stage 8B: rules V2's hooks over a traits map (read when called, so players added to the map later are scaled too). */
+function traitHooks(traits: ReadonlyMap<string, string>): TieredMoraleHooks {
+  const of = (id: string) => traits.get(id) ?? TIERED_MIDDLE_TRAITS;
+  return { scaleTenths: (id, reason) => tieredTraitScaleTenths(of(id), reason), driftDivisor: (id) => tieredDriftDivisor(of(id)) };
+}
 
 const trunc = Math.trunc;
 const clamp = (m: number) => Math.max(TIERED_MORALE_MIN, Math.min(TIERED_MORALE_MAX, m));
@@ -79,6 +122,11 @@ export function tieredMoraleBand(m: number): TieredMoraleBand {
 /** Item 133 (curve P2, every club): a kept player's chance of refusing a renewal, per cent. */
 export function tieredRefusalPercent(m: number): number {
   return m >= TIERED_MORALE_NEUTRAL ? Math.max(2, 10 - trunc(((m - TIERED_MORALE_NEUTRAL) * 8) / 35)) : Math.min(35, 10 + trunc(((TIERED_MORALE_NEUTRAL - m) * 25) / 35));
+}
+
+/** Stage 8B (item 155): the refusal curve moved by loyalty (Itchy feet +4, Steady 0, Loyal -4), clamped to 1 to 40. */
+export function tieredRefusalPercentV3(m: number, loyalty: number): number {
+  return tieredLoyalRefusalPercent(tieredRefusalPercent(m), loyalty);
 }
 
 /** Item 134: the points morale adds to each selection skill: trunc((m - 50) / 20), at most 2 either way. */
@@ -169,40 +217,86 @@ export class TieredMoraleBook {
   }
 }
 
-function captainEffects(captains: readonly TieredClubCaptain[], teams: readonly Team[]): Map<string, [number, TieredMoraleReason]> {
-  const out = new Map<string, [number, TieredMoraleReason]>();
+type Effect = readonly [points: number, reason: TieredMoraleReason, other: string | null];
+
+/**
+ * The effects added at the opening from the stored captains (item 130): a captain made by a change +5, the captain he
+ * replaced (if still at the club) -6. Stage 8B, with traits: both scaled by the player's leadership (item 155), and +2
+ * for each other player aged 22 or under at a club whose captain is a Natural leader (item 156).
+ */
+function openingEffects(
+  captains: readonly TieredClubCaptain[], teams: readonly Team[], traits: ReadonlyMap<string, string> | null, ageOf: ((playerId: string) => number) | null,
+): Map<string, Effect[]> {
+  const out = new Map<string, Effect[]>();
+  const push = (id: string, e: Effect) => { const list = out.get(id); if (list) list.push(e); else out.set(id, [e]); };
   const squadOf = new Map(teams.map((t) => [t.teamId, t.squadIds]));
+  const scaled = (id: string, reason: TieredMoraleReason, points: number) => {
+    const tenths = traits ? tieredTraitScaleTenths(traits.get(id) ?? TIERED_MIDDLE_TRAITS, reason) : 10;
+    return tenths === 10 ? points : trunc((points * tenths) / 10);
+  };
   for (const [teamId, captainId, previous] of captains) {
     if (previous === null || previous === captainId) continue;
-    out.set(captainId, [R.madeCaptain, "MADE_CAPTAIN"]);
-    if (squadOf.get(teamId)?.includes(previous)) out.set(previous, [R.strippedCaptain, "LOST_CAPTAINCY"]);
+    push(captainId, [scaled(captainId, "MADE_CAPTAIN", R.madeCaptain), "MADE_CAPTAIN", null]);
+    if (squadOf.get(teamId)?.includes(previous)) push(previous, [scaled(previous, "LOST_CAPTAINCY", R.strippedCaptain), "LOST_CAPTAINCY", null]);
+  }
+  if (traits) {
+    assertMorale(ageOf, "AGES_NEEDED_FOR_RULES_V2");
+    for (const [teamId, captainId] of captains) {
+      if (traitLevel(traits.get(captainId) ?? TIERED_MIDDLE_TRAITS, TRAIT_LEADERSHIP) !== 2) continue;
+      for (const id of squadOf.get(teamId) ?? []) {
+        if (id !== captainId && ageOf(id) <= MORALE_TRAIT_RULES_V2.lookedAfterMaxAge) push(id, [MORALE_TRAIT_RULES_V2.lookedAfter, "LOOKED_AFTER", captainId]);
+      }
+    }
   }
   return out;
 }
 
+const effectSum = (fx: readonly Effect[] | undefined) => (fx ?? []).reduce((t, e) => t + e[0], 0);
+
 /**
  * Each live player's morale at the opening, with the captaincy's effect (item 130): a captain made by a change is +5,
- * the captain he replaced (if still at the club) -6. The stored morale leaves it out.
+ * the captain he replaced (if still at the club) -6. The stored morale leaves it out. Stage 8B: a state V2 also needs
+ * the players and the calendar year, for "Looked after by the captain".
  */
-export function tieredOpeningMorale(morale: TieredMoraleStateV1, teams: readonly Team[]): Map<string, number> {
-  const fx = captainEffects(morale.captains, teams);
-  return new Map(morale.players.map(([id, m]) => [id, clamp(m + (fx.get(id)?.[0] ?? 0))]));
+export function tieredOpeningMorale(morale: TieredMoraleState, teams: readonly Team[], world?: Readonly<{ players: readonly Player[]; calendarYear: number }>): Map<string, number> {
+  const byId = world ? new Map(world.players.map((p) => [p.playerId, p])) : null;
+  const fx = openingEffects(morale.captains, teams, tieredMoraleTraits(morale), byId ? (id) => ageOf(byId.get(id)!, world!.calendarYear) : null);
+  return new Map(morale.players.map((p) => [p[0], clamp(p[1] + effectSum(fx.get(p[0])))]));
 }
 
 /** A morale state's hash seal. */
-export function sealTieredMoraleState(core: Omit<TieredMoraleStateV1, "moraleSha256">): TieredMoraleStateV1 {
+export function sealTieredMoraleState(core: Omit<TieredMoraleStateV1, "moraleSha256">): TieredMoraleStateV1;
+export function sealTieredMoraleState(core: Omit<TieredMoraleStateV2, "moraleSha256">): TieredMoraleStateV2;
+export function sealTieredMoraleState(core: Omit<TieredMoraleState, "moraleSha256">): TieredMoraleState;
+export function sealTieredMoraleState(core: Omit<TieredMoraleState, "moraleSha256">): TieredMoraleState {
+  if (core.moraleVersion === TIERED_MORALE_STATE_V2_VERSION) {
+    const parsed = TieredMoraleStateV2CoreSchema.parse(core);
+    return TieredMoraleStateV2Schema.parse({ ...parsed, moraleSha256: sha256Hex(canonicalStateBytes(parsed)) });
+  }
   const parsed = TieredMoraleStateV1CoreSchema.parse(core);
   return TieredMoraleStateV1Schema.parse({ ...parsed, moraleSha256: sha256Hex(canonicalStateBytes(parsed)) });
 }
 
 /** Item 130: the managed club's captain named by the user at a season's opening. Only the captain changes. */
-export function nameTieredClubCaptain(morale: TieredMoraleStateV1, team: Team, playerId: string): TieredMoraleStateV1 {
+export function nameTieredClubCaptain<S extends TieredMoraleState>(morale: S, team: Team, playerId: string): S {
   assertMorale(team.squadIds.includes(playerId), `CAPTAIN_NOT_IN_SQUAD:${playerId}`);
   const entry = morale.captains.find((c) => c[0] === team.teamId);
   assertMorale(entry, `NO_CAPTAIN:${team.teamId}`);
   const { moraleSha256: _seal, ...core } = morale;
   void _seal;
-  return sealTieredMoraleState({ ...core, captains: morale.captains.map((c) => (c[0] === team.teamId ? [c[0], playerId, c[2]] as TieredClubCaptain : c)) });
+  return sealTieredMoraleState({ ...core, captains: morale.captains.map((c) => (c[0] === team.teamId ? [c[0], playerId, c[2]] as TieredClubCaptain : c)) } as Omit<TieredMoraleState, "moraleSha256">) as S;
+}
+
+/**
+ * Stage 8B (item 161): a morale state V1 as morale state V2 for the one-way upgrade: every player's traits drawn as at
+ * a career's start (item 157), and morale, reasons, captains and bonds carried over unchanged. No trait change yet.
+ */
+export function tieredMoraleStateV2FromV1(morale: TieredMoraleStateV1, baseSeed: string): TieredMoraleStateV2 {
+  return sealTieredMoraleState({
+    moraleVersion: TIERED_MORALE_STATE_V2_VERSION, rulesVersion: TIERED_MORALE_RULES_V2_VERSION, seasonNumber: morale.seasonNumber,
+    players: morale.players.map((p) => [...p, tieredInitialTraits(baseSeed, p[0])] as TieredMoraleStateV2["players"][number]),
+    captains: morale.captains.map((c) => [...c] as TieredClubCaptain), bonds: morale.bonds.map((b) => [...b] as TieredBond), traitChanges: [],
+  });
 }
 
 /** What a club match gives morale: its selected sides and its result. */
@@ -225,21 +319,27 @@ export type TieredMoraleTracker = Readonly<{
   together: ReadonlyMap<string, number>;
   /** For the season end. */
   book: TieredMoraleBook;
+  /** Stage 8B: each live player's traits (rules V2), or null (rules V1). The season end and the rollover carry it on. */
+  traits: Map<string, string> | null;
+  /** Stage 8B: the season's players and calendar year, for the season end's flips. */
+  playerOf: (playerId: string) => Player | undefined;
+  calendarYear: number;
 }>;
 
 export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number }>;
 
-/** The tracker of a season from its opening morale state. */
-export function createTieredMoraleTracker(morale: TieredMoraleStateV1, world: TieredMoraleSeasonWorld, hooks: TieredMoraleHooks = {}): TieredMoraleTracker {
-  const book = new TieredMoraleBook(hooks);
+/** The tracker of a season from its opening morale state. Stage 8B: a state V2 is played by rules V2 (its traits). */
+export function createTieredMoraleTracker(morale: TieredMoraleState, world: TieredMoraleSeasonWorld, hooks: TieredMoraleHooks = {}): TieredMoraleTracker {
+  const traits = tieredMoraleTraits(morale);
+  const book = new TieredMoraleBook(traits ? traitHooks(traits) : hooks);
   const byId = new Map(world.players.map((p) => [p.playerId, p]));
-  const opening = tieredOpeningMorale(morale, world.teams);
-  const fx = captainEffects(morale.captains, world.teams);
-  for (const [id, , , reason, points, other] of morale.players) {
-    book.m.set(id, opening.get(id)!);
+  const fx = openingEffects(morale.captains, world.teams, traits, traits ? (id) => ageOf(byId.get(id)!, world.calendarYear) : null);
+  for (const p of morale.players) {
+    const [id, m, , reason, points, other] = p;
+    const effects = fx.get(id);
+    book.m.set(id, clamp(m + effectSum(effects)));
     book.note(id, reason, points, other);
-    const c = fx.get(id);
-    if (c) book.note(id, c[1], c[0]);
+    for (const e of effects ?? []) book.note(id, e[1], e[0], e[2]);
   }
   const regulars = new Set<string>();
   for (const t of world.teams) for (const id of tieredRegulars(t.teamId, t.squadIds.map((x) => byId.get(x)!))) regulars.add(id);
@@ -251,7 +351,7 @@ export function createTieredMoraleTracker(morale: TieredMoraleStateV1, world: Ti
   const together = new Map<string, number>();
   const age = (id: string) => ageOf(byId.get(id)!, world.calendarYear);
   return {
-    book, regulars, played, together,
+    book, regulars, played, together, traits, playerOf: (id) => byId.get(id), calendarYear: world.calendarYear,
     moraleOf: (id) => book.get(id),
     reasonOf: (id) => topReason(book.sums.get(id)),
     selection: { points: (id) => tieredSelectionPoints(book.get(id)), captainOf: (teamId) => captains.get(teamId) ?? null },
@@ -275,7 +375,7 @@ export function createTieredMoraleTracker(morale: TieredMoraleStateV1, world: Ti
             played.set(id, (played.get(id) ?? 0) + 1);
             for (const f of friendsOf.get(id) ?? []) if (id < f && picked.has(f)) together.set(pairKey(id, f), (together.get(pairKey(id, f)) ?? 0) + 1);
           }
-          book.m.set(id, clamp(before + d - trunc((before - TIERED_MORALE_NEUTRAL) / R.matchDriftDivisor)));
+          book.m.set(id, clamp(before + d - trunc((before - TIERED_MORALE_NEUTRAL) / (book.hooks.driftDivisor?.(id) ?? R.matchDriftDivisor))));
         }
       }
     },
@@ -294,6 +394,17 @@ export type TieredMoraleCarry = {
   captains: Map<string, string>;
   /** Each player's club in the season just played (null for a free agent). */
   clubOf: Map<string, string | null>;
+  /** Stage 8B (rules V2): the traits, the kept trait changes and what the rollover's trait changes read of the season. */
+  v2?: TieredMoraleCarryV2;
+};
+
+/** Stage 8B: rules V2's part of a carry. */
+export type TieredMoraleCarryV2 = {
+  traits: Map<string, string>;
+  changes: TieredTraitChange[];
+  /** The regulars of the season just played, and the clubs that were promoted or won a tier. */
+  regulars: ReadonlySet<string>;
+  lifted: ReadonlySet<string>;
 };
 
 function bondsOf(bonds: Map<string, Bond>, id: string): Bond[] {
@@ -306,8 +417,10 @@ function bondsOf(bonds: Map<string, Bond>, id: string): Bond[] {
  * by at least 4 matches (+2 and -2). The result's morale is what the refusals are drawn from (item 133).
  */
 export function tieredMoraleSeasonEnd(input: Readonly<{
-  morale: TieredMoraleStateV1; tracker: TieredMoraleTracker; teams: readonly Team[]; freeAgentIds: readonly string[]; end: TieredMoraleSeasonEndFacts;
+  morale: TieredMoraleState; tracker: TieredMoraleTracker; teams: readonly Team[]; freeAgentIds: readonly string[]; end: TieredMoraleSeasonEndFacts;
   extraEvents?: readonly TieredMoraleEvent[];
+  /** Stage 8B (rules V2): the base seed and the clubs of tiers 2 and 3 in the season just played. */
+  baseSeed?: string; lowerTierTeamIds?: readonly string[];
 }>): TieredMoraleCarry {
   const fresh = input.tracker.book.fork();
   const carry: TieredMoraleCarry = {
@@ -343,15 +456,59 @@ export function tieredMoraleSeasonEnd(input: Readonly<{
     }
   }
   for (const [id, [g, other]] of [...gain].sort((p, q) => compare(p[0], q[0]))) fresh.add(id, g, "PLAYED_WITH_FRIEND", other);
+  const traits = input.tracker.traits;
+  if (traits) {
+    assertMorale(input.morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION && input.baseSeed !== undefined && input.lowerTierTeamIds, "RULES_V2_SEASON_END");
+    const { regulars } = input.tracker;
+    const of = (id: string) => traits.get(id) ?? TIERED_MIDDLE_TRAITS;
+    // (a) Item 155: an Ambitious regular of a tier 2 or 3 club that was not promoted.
+    const lower = new Set(input.lowerTierTeamIds);
+    for (const t of [...input.teams].sort((a, b) => compare(a.teamId, b.teamId))) {
+      if (!lower.has(t.teamId) || moves.get(t.teamId) === "PROMOTED") continue;
+      for (const id of [...t.squadIds].sort(compare)) {
+        if (regulars.has(id) && traitLevel(of(id), TRAIT_AMBITION) === 2) fresh.add(id, MORALE_TRAIT_RULES_V2.wantsHigherTier, "WANTS_HIGHER_TIER");
+      }
+    }
+    // (b) Item 159 (4.1): a friendship of a regular and a squad player of his role at his club, 4 or more matches apart, sours.
+    const hasRival = (id: string) => bondsOf(carry.bonds, id).some((x) => x.kind === "RIVAL");
+    for (const x of [...carry.bonds.values()].sort((p, q) => compare(pairKey(p.a, p.b), pairKey(q.a, q.b)))) {
+      if (x.kind !== "FRIEND") continue;
+      const club = carry.clubOf.get(x.a);
+      const pa = input.tracker.playerOf(x.a), pb = input.tracker.playerOf(x.b);
+      if (!club || carry.clubOf.get(x.b) !== club || !pa || !pb || pa.role !== pb.role) continue;
+      if (regulars.has(x.a) === regulars.has(x.b)) continue;
+      const [reg, squad] = regulars.has(x.a) ? [x.a, x.b] : [x.b, x.a];
+      if (ageOf(input.tracker.playerOf(squad)!, input.tracker.calendarYear) < R.rivalMinAge) continue;
+      if ((input.tracker.played.get(reg) ?? 0) - (input.tracker.played.get(squad) ?? 0) < R.rivalGap) continue;
+      if (hasRival(x.a) || hasRival(x.b)) continue;
+      if (tieredBondFlipDraw(input.baseSeed!, input.morale.seasonNumber, "SOUR", x.a, x.b) >= tieredSourChance(of(squad))) continue;
+      x.kind = "RIVAL"; x.since = input.morale.seasonNumber; x.apart = 0;
+      fresh.add(x.a, MORALE_TRAIT_RULES_V2.sourPoints, "FELL_OUT", x.b);
+      fresh.add(x.b, MORALE_TRAIT_RULES_V2.sourPoints, "FELL_OUT", x.a);
+    }
+    const lifted = new Set<string>([...input.end.movements.filter((mv) => mv.direction === "PROMOTED").map((mv) => mv.teamId), ...input.end.tierWinners]);
+    carry.v2 = { traits, changes: input.morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION ? input.morale.traitChanges.map((c) => [...c] as TieredTraitChange) : [], regulars, lifted };
+  }
   for (const [id, p, reason] of input.extraEvents ?? []) if (fresh.m.has(id)) fresh.add(id, p, reason);
   return carry;
 }
 
-/** Each kept player's morale and chance of refusing at the renewals (item 133). */
+/**
+ * Each kept player's morale and chance of refusing at the renewals (item 133). Stage 8B (rules V2): the chance is moved
+ * by loyalty (item 155), and `loyaltyOf` gives each player's loyalty for the renewal record V3; null under rules V1.
+ */
 export function tieredMoraleAtRenewals(carry: TieredMoraleCarry): Readonly<{
   moraleOf: (playerId: string) => number; percentOf: (playerId: string) => number; reasonOf: (playerId: string) => TieredMoraleReasonLine;
+  loyaltyOf: ((playerId: string) => number) | null;
 }> {
-  return { moraleOf: (id) => carry.book.get(id), percentOf: (id) => tieredRefusalPercent(carry.book.get(id)), reasonOf: (id) => topReason(carry.book.sums.get(id)) };
+  const traits = carry.v2?.traits;
+  const loyaltyOf = traits ? (id: string) => traitLevel(traits.get(id) ?? TIERED_MIDDLE_TRAITS, TRAIT_LOYALTY) : null;
+  return {
+    moraleOf: (id) => carry.book.get(id),
+    percentOf: loyaltyOf ? (id) => tieredRefusalPercentV3(carry.book.get(id), loyaltyOf(id)) : (id) => tieredRefusalPercent(carry.book.get(id)),
+    reasonOf: (id) => topReason(carry.book.sums.get(id)),
+    loyaltyOf,
+  };
 }
 
 /**
@@ -362,6 +519,8 @@ export function tieredMoraleAtRenewals(carry: TieredMoraleCarry): Readonly<{
  */
 export function tieredMoraleAfterRollover(carry: TieredMoraleCarry, input: Readonly<{
   renewedIds: readonly string[]; nextClubOf: ReadonlyMap<string, string | null>; bondLosses?: boolean;
+  /** Stage 8B (rules V2): for the trait changes, the base seed, the live players and the new season's calendar year. */
+  traitWorld?: Readonly<{ baseSeed: string; players: readonly Player[]; calendarYear: number }>;
 }>): TieredMoraleCarry {
   const { book } = carry;
   for (const id of input.renewedIds) if (book.m.has(id)) book.add(id, R.renewed, "NEW_CONTRACT");
@@ -387,7 +546,41 @@ export function tieredMoraleAfterRollover(carry: TieredMoraleCarry, input: Reado
     const m = book.get(id);
     book.m.set(id, TIERED_MORALE_NEUTRAL + trunc(((m - TIERED_MORALE_NEUTRAL) * R.offSeasonKeepNumerator) / R.offSeasonKeepDenominator));
   }
+  if (carry.v2) applyTraitChanges(carry, carry.v2, next, input.traitWorld);
   return carry;
+}
+
+/**
+ * Stage 8B (item 158; design section 3.3): after the off-season drift, each live player may change one trait by one
+ * level. The draw is keyed by the season just played; the change is recorded with it and takes effect at the opening.
+ */
+function applyTraitChanges(carry: TieredMoraleCarry, v2: TieredMoraleCarryV2, next: ReadonlyMap<string, string | null>, world: Readonly<{ baseSeed: string; players: readonly Player[]; calendarYear: number }> | undefined): void {
+  assertMorale(world, "RULES_V2_ROLLOVER");
+  const byId = new Map(world.players.map((p) => [p.playerId, p]));
+  const season = carry.seasonNumber;
+  const friends = new Map<string, number>();
+  for (const x of carry.bonds.values()) {
+    if (x.kind !== "FRIEND" || !next.has(x.a) || !next.has(x.b)) continue;
+    for (const id of [x.a, x.b]) friends.set(id, (friends.get(id) ?? 0) + 1);
+  }
+  for (const id of [...v2.traits.keys()]) if (!next.has(id)) v2.traits.delete(id);
+  const latest = new Map(v2.changes.filter((c) => next.has(c[0])).map((c) => [c[0], c]));
+  for (const id of [...carry.book.m.keys()].sort(compare)) {
+    const player = byId.get(id);
+    const traits = v2.traits.get(id);
+    if (!player || traits === undefined) continue;
+    const clubBefore = carry.clubOf.get(id) ?? null, clubAfter = next.get(id) ?? null;
+    const stayed = clubBefore !== null && clubAfter === clubBefore;
+    const change = tieredTraitChange(world.baseSeed, season, id, {
+      traits, age: ageOf(player, world.calendarYear), tenure: clubAfter === null ? 0 : stayed ? carry.tenure.get(id) ?? 1 : 1, clubBefore, clubAfter,
+      regular: v2.regulars.has(id), clubPromotedOrChampion: clubBefore !== null && v2.lifted.has(clubBefore),
+      captainAllSeason: clubBefore !== null && carry.captains.get(clubBefore) === id, friends: friends.get(id) ?? 0,
+    });
+    if (!change) continue;
+    v2.traits.set(id, withTraitLevel(traits, change.trait, change.to));
+    latest.set(id, [id, change.trait, change.from, change.to, season, change.code]);
+  }
+  v2.changes = [...latest.values()].sort((a, b) => compare(a[0], b[0]));
 }
 
 /** The opening's world: clubs, every live player (squads and free agents), contracts and nations. */
@@ -410,10 +603,16 @@ export type TieredMoraleOpeningWorld = Readonly<{
  */
 export function tieredMoraleOpening(input: Readonly<{
   carry: TieredMoraleCarry | null; world: TieredMoraleOpeningWorld; freshCaptains?: boolean; skipUnderpaid?: boolean; formBonds?: boolean; hooks?: TieredMoraleHooks;
-}>): { state: TieredMoraleStateV1; regulars: ReadonlySet<string>; carry: TieredMoraleCarry } {
+  /** Stage 8B: rules V2 at a career's first opening (later openings follow the carry). */
+  traits?: boolean;
+}>): { state: TieredMoraleState; regulars: ReadonlySet<string>; carry: TieredMoraleCarry } {
   const { world } = input;
-  const book = input.carry?.book ?? new TieredMoraleBook(input.hooks);
   const prev = input.carry;
+  // Stage 8B: rules V2's traits, with a draw for each player new to the career (item 157).
+  const v2: TieredMoraleCarryV2 | null = prev ? prev.v2 ?? null : input.traits ? { traits: new Map(), changes: [], regulars: new Set(), lifted: new Set() } : null;
+  const traits = v2?.traits ?? null;
+  const book = prev?.book ?? new TieredMoraleBook(traits ? traitHooks(traits) : input.hooks);
+  const traitsOf = (id: string) => traits!.get(id) ?? TIERED_MIDDLE_TRAITS;
   const byId = new Map(world.players.map((p) => [p.playerId, p]));
   const clubOf = new Map<string, string | null>();
   for (const t of world.teams) for (const id of t.squadIds) clubOf.set(id, t.teamId);
@@ -439,6 +638,10 @@ export function tieredMoraleOpening(input: Readonly<{
     } else tenure.set(id, club === null ? 0 : prev.tenure.get(id) ?? 1);
   }
   for (const id of [...book.m.keys()]) if (!clubOf.has(id)) { book.m.delete(id); book.sums.delete(id); }
+  if (traits) {
+    for (const id of [...traits.keys()]) if (!clubOf.has(id)) traits.delete(id);
+    for (const id of [...clubOf.keys()].sort(compare)) if (!traits.has(id)) traits.set(id, tieredInitialTraits(world.baseSeed, id));
+  }
   const regulars = new Set<string>();
   const regularsOf = new Map<string, string[]>();
   for (const t of world.teams) {
@@ -447,13 +650,14 @@ export function tieredMoraleOpening(input: Readonly<{
     for (const id of r) regulars.add(id);
   }
   // Captains (item 130): keep the captain while he is a regular at the club; else the regular longest at the club,
-  // then the highest skill total, then the lowest player id.
+  // then the highest skill total, then the lowest player id. Stage 8B (item 156): the highest leadership first.
+  const leadership = (id: string) => (traits ? traitLevel(traitsOf(id), TRAIT_LEADERSHIP) : 0);
   const captains: TieredClubCaptain[] = [];
   for (const t of [...world.teams].sort((a, b) => compare(a.teamId, b.teamId))) {
     const incumbent = prev?.captains.get(t.teamId) ?? null;
     const regs = regularsOf.get(t.teamId)!;
     const keep = incumbent !== null && t.squadIds.includes(incumbent) && regs.includes(incumbent);
-    const chosen = keep ? incumbent : [...regs].sort((a, b) => tenure.get(b)! - tenure.get(a)! || skillTotal(byId.get(b)!) - skillTotal(byId.get(a)!) || compare(a, b))[0]!;
+    const chosen = keep ? incumbent : [...regs].sort((a, b) => leadership(b) - leadership(a) || tenure.get(b)! - tenure.get(a)! || skillTotal(byId.get(b)!) - skillTotal(byId.get(a)!) || compare(a, b))[0]!;
     captains.push([t.teamId, chosen, input.freshCaptains || prev === null ? null : incumbent]);
   }
   const contractOf = new Map(world.contracts.map((c) => [c.playerId, c]));
@@ -470,23 +674,37 @@ export function tieredMoraleOpening(input: Readonly<{
   // Bonds (item 131, variant B2): endings and reunions, then new bonds.
   const bonds = prev?.bonds ?? new Map<string, Bond>();
   const same = (a: string, b: string) => clubOf.get(a) != null && clubOf.get(a) === clubOf.get(b);
+  const count = (id: string, kind: Bond["kind"]) => bondsOf(bonds, id).filter((x) => x.kind === kind).length;
+  const friendCap = (id: string) => (traits ? tieredFriendCap(traitsOf(id), R.friendCap) : R.friendCap);
   for (const [k, x] of [...bonds].sort((p, q) => compare(p[0], q[0]))) {
     if (!clubOf.has(x.a) || !clubOf.has(x.b)) { bonds.delete(k); continue; }
-    if (x.kind === "RIVAL") { if (!same(x.a, x.b) || (regulars.has(x.a) && regulars.has(x.b))) bonds.delete(k); continue; }
+    if (x.kind === "RIVAL") {
+      if (!same(x.a, x.b)) bonds.delete(k);
+      else if (regulars.has(x.a) && regulars.has(x.b)) {
+        // Stage 8B (item 159, 4.2): instead of ending, the rivalry may mend into a friendship.
+        if (traits && count(x.a, "FRIEND") < friendCap(x.a) && count(x.b, "FRIEND") < friendCap(x.b)
+          && tieredBondFlipDraw(world.baseSeed, world.seasonNumber, "MEND", x.a, x.b) < tieredMendChance(traitsOf(x.a), traitsOf(x.b))) {
+          x.kind = "FRIEND"; x.since = world.seasonNumber; x.apart = 0;
+          book.add(x.a, MORALE_TRAIT_RULES_V2.mendPoints, "MADE_PEACE", x.b);
+          book.add(x.b, MORALE_TRAIT_RULES_V2.mendPoints, "MADE_PEACE", x.a);
+        } else bonds.delete(k);
+      }
+      continue;
+    }
     if (same(x.a, x.b) && x.apart > 0) { book.add(x.a, R.friendReunited, "FRIEND_REUNITED", x.b); book.add(x.b, R.friendReunited, "FRIEND_REUNITED", x.a); x.apart = 0; }
     else if (!same(x.a, x.b) && x.apart >= R.apartEnds) bonds.delete(k);
   }
   if (input.formBonds !== false) {
-    const count = (id: string, kind: Bond["kind"]) => bondsOf(bonds, id).filter((x) => x.kind === kind).length;
     const nearAge = (a: string, b: string) => Math.abs(ageOf(byId.get(a)!, world.calendarYear) - ageOf(byId.get(b)!, world.calendarYear)) <= R.nearAgeYears;
     for (const t of [...world.teams].sort((a, b) => compare(a.teamId, b.teamId))) {
       const ids = [...t.squadIds].sort(compare);
       for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) {
         const a = ids[i]!, b = ids[j]!;
         if (tenure.get(a)! < R.friendMinTenure || tenure.get(b)! < R.friendMinTenure || bonds.has(pairKey(a, b))) continue;
-        if (count(a, "FRIEND") >= R.friendCap || count(b, "FRIEND") >= R.friendCap) continue;
+        if (count(a, "FRIEND") >= friendCap(a) || count(b, "FRIEND") >= friendCap(b)) continue;
         const na = world.nationOf(a);
-        const chance = R.friendBase + (na !== null && na === world.nationOf(b) ? R.friendSameNation : 0) + (nearAge(a, b) ? R.friendNearAge : 0);
+        const base = R.friendBase + (na !== null && na === world.nationOf(b) ? R.friendSameNation : 0) + (nearAge(a, b) ? R.friendNearAge : 0);
+        const chance = traits ? Math.max(0, base + tieredFriendChancePoints(traitsOf(a), traitsOf(b))) : base;
         if (tieredBondDraw(world.baseSeed, world.seasonNumber, "FRIEND", a, b) < chance) bonds.set(pairKey(a, b), { a, b, kind: "FRIEND", since: world.seasonNumber, apart: 0 });
       }
       for (const c of ids) {
@@ -505,12 +723,23 @@ export function tieredMoraleOpening(input: Readonly<{
     const top = topReason(book.sums.get(id));
     return [id, book.get(id), Math.min(tenure.get(id)!, 100), top.reason, Math.max(-200, Math.min(200, top.points)), top.otherPlayerId] as const;
   });
-  const state = sealTieredMoraleState({
-    moraleVersion: TIERED_MORALE_STATE_VERSION, rulesVersion: TIERED_MORALE_RULES_VERSION, seasonNumber: world.seasonNumber,
-    players: players.map((p) => [...p]) as TieredMoraleStateV1["players"], captains,
-    bonds: [...bonds.values()].sort((p, q) => compare(pairKey(p.a, p.b), pairKey(q.a, q.b))).map((x) => [x.a, x.b, x.kind, x.since, x.apart] as TieredBond),
-  });
-  const carry: TieredMoraleCarry = { seasonNumber: world.seasonNumber, book, tenure, bonds, captains: new Map(captains.map((c) => [c[0], c[1]])), clubOf };
+  const bondRows = [...bonds.values()].sort((p, q) => compare(pairKey(p.a, p.b), pairKey(q.a, q.b))).map((x) => [x.a, x.b, x.kind, x.since, x.apart] as TieredBond);
+  let state: TieredMoraleState;
+  if (v2) {
+    // Item 158: the latest change of each live player, kept for 3 seasons.
+    v2.changes = v2.changes.filter((c) => clubOf.has(c[0]) && world.seasonNumber - c[4] <= TIERED_TRAIT_CHANGE_KEPT_SEASONS);
+    state = sealTieredMoraleState({
+      moraleVersion: TIERED_MORALE_STATE_V2_VERSION, rulesVersion: TIERED_MORALE_RULES_V2_VERSION, seasonNumber: world.seasonNumber,
+      players: players.map((p) => [...p, traitsOf(p[0])]) as TieredMoraleStateV2["players"], captains, bonds: bondRows,
+      traitChanges: v2.changes.map((c) => [...c] as TieredTraitChange),
+    });
+  } else {
+    state = sealTieredMoraleState({
+      moraleVersion: TIERED_MORALE_STATE_VERSION, rulesVersion: TIERED_MORALE_RULES_VERSION, seasonNumber: world.seasonNumber,
+      players: players.map((p) => [...p]) as TieredMoraleStateV1["players"], captains, bonds: bondRows,
+    });
+  }
+  const carry: TieredMoraleCarry = { seasonNumber: world.seasonNumber, book, tenure, bonds, captains: new Map(captains.map((c) => [c[0], c[1]])), clubOf, ...(v2 ? { v2 } : {}) };
   return { state, regulars, carry };
 }
 
@@ -518,12 +747,12 @@ export function tieredMoraleOpening(input: Readonly<{
 export type TieredBondOfPlayer = Readonly<{ playerId: string; kind: "FRIEND" | "RIVAL"; sinceSeason: number }>;
 
 /** A player's named friends and rivals. */
-export function tieredBondsOf(morale: TieredMoraleStateV1, playerId: string): TieredBondOfPlayer[] {
+export function tieredBondsOf(morale: TieredMoraleState, playerId: string): TieredBondOfPlayer[] {
   return morale.bonds.filter((b) => b[0] === playerId || b[1] === playerId).map((b) => ({ playerId: b[0] === playerId ? b[1] : b[0], kind: b[2], sinceSeason: b[3] }));
 }
 
 /** Whether a morale state keeps the caps of item 131: at most two friends and one rival a player. */
-export function tieredBondCapsHold(morale: TieredMoraleStateV1): boolean {
+export function tieredBondCapsHold(morale: TieredMoraleState): boolean {
   const f = new Map<string, number>(), r = new Map<string, number>();
   for (const [a, b, kind] of morale.bonds) for (const id of [a, b]) (kind === "FRIEND" ? f : r).set(id, ((kind === "FRIEND" ? f : r).get(id) ?? 0) + 1);
   return [...f.values()].every((n) => n <= R.friendCap) && [...r.values()].every((n) => n <= R.rivalCap);
@@ -611,7 +840,7 @@ export function replayTieredMoraleSeason(input: Readonly<{
   }
   const players = [...clubOf.keys()].sort(compare).map((id): TieredMoraleStateV1["players"][number] => {
     const top = topReason(book.sums.get(id));
-    return [id, book.get(id), Math.min(tenure.get(id)!, 100), top.reason, Math.max(-200, Math.min(200, top.points)), top.otherPlayerId];
+    return [id, book.get(id), Math.min(tenure.get(id)!, 100), top.reason as TieredMoraleStateV1["players"][number][3], Math.max(-200, Math.min(200, top.points)), top.otherPlayerId];
   });
   const opening = sealTieredMoraleState({ moraleVersion: TIERED_MORALE_STATE_VERSION, rulesVersion: TIERED_MORALE_RULES_VERSION, seasonNumber: n, players, captains: [], bonds: [] });
   const tracker = createTieredMoraleTracker(opening, { teams: input.teams, players: input.players, calendarYear: input.calendarYear });

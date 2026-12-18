@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "pattern": "^[0-2]{5}$",
+  "$id": "urn:lcxxvi:TieredTraits:1",
+  "title": "TieredTraits"
+}

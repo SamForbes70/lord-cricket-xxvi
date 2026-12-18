@@ -232,7 +232,10 @@ it("accounts for all exported schema definitions", () => {
   // memory), the stored opening V6 and the export V16 manifest.
   // The optional name layer adds 11: the name layer club, player and layer V1, the layer reference, world state V16
   // (core, sealed), the V16 match-day save (core, stored, in memory), the stored opening V7 and the export V17 manifest.
-  expect(tieredNames).toHaveLength(189);
+  // Stage 8B adds 17: the traits, the morale reason V2 and player V2, the trait change code and change, morale state V2
+  // (core, sealed), the renewal entry V3 and record V3 (core, sealed), world state V17 (core, sealed), the V17 match-day
+  // save (core, stored, in memory), the stored opening V8 and the export V18 manifest.
+  expect(tieredNames).toHaveLength(206);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Owner decision 198: 1 more on its own entry, @lcxxvi/contracts/match-saved-reply, for the slim reply a new match
   // command record keeps (LC_MATCH_SAVED_REPLY_SLIM_V1). It is kept off the package entry so only the match worker
