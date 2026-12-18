@@ -217,6 +217,7 @@ import {
   rolloverPersistentWorldCareerSeason,
   rolloverPersistentWorldCareerSeasonV2,
   rolloverPersistentWorldCareerSeasonV3,
+  rolloverReceiptForRebuiltSeason,
   stateCore,
   token,
   world,
@@ -2023,7 +2024,13 @@ export class CareerApplicationService {
       economy,
       currentSeason: expectSeasonPolicyV1(upgradedSeason),
       careerProjection,
-      lastRolloverReceipt: sourceWorld.lastRolloverReceipt,
+      // Item 139: a season rebuilt above has the copy's new world id; re-bind the carried receipt to it.
+      lastRolloverReceipt: rolloverReceiptForRebuiltSeason(
+        sourceWorld.lastRolloverReceipt,
+        sourceWorld.currentSeason,
+        upgradedSeason,
+        sourceWorld.currentSeasonNumber,
+      ),
       revision: 1,
     });
     const now = Date.now();
