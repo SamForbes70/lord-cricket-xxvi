@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "NAME_CORRECTION",
+    "REALISM",
+    "UNRESTRICTED"
+  ],
+  "$id": "urn:lcxxvi:PlayerEditMode:1",
+  "title": "PlayerEditMode"
+}

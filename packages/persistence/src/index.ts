@@ -1417,4 +1417,5 @@ export * from "./archive.js";
 export * from "./season.js";
 export * from "./persistent-world.js";
 export * from "./binding.js";
+export * from "./player-edit-sets.js";
 export * from "./streaming.js";

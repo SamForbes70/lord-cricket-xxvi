@@ -299,7 +299,9 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // The optional name layer adds 11: the name layer club, player and layer V1, the layer reference, world state V16
   // (core, sealed) and its match-day save (core, stored, in memory), the stored opening V7 and the export V17 manifest.
   // Every earlier schema file is byte-identical.
-  expect(files.length).toBe(661);
+  // Player Editor stage E2a adds 3: the edit mode, and LC_PLAYER_EDIT_SET_V1 (core, sealed). Every earlier schema file is
+  // byte-identical.
+  expect(files.length).toBe(664);
   for (const name of ["TieredAuctionRecordV1Schema.json", "TieredAuctionProgressV1Schema.json", "ClubCashLedgerEntryV3Schema.json", "SquadEconomyStateV4Schema.json", "PersistentWorldStateV12Schema.json", "PersistentWorldStateV12MatchDayStoredSchema.json", "TieredStoredOpeningV3Schema.json", "PersistentWorldPortableV13ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredScoutingStateV1Schema.json", "ScoutingKnowledgeEntrySchema.json", "ClubCashLedgerEntryV2Schema.json", "SquadEconomyStateV3Schema.json", "PersistentWorldStateV11Schema.json", "PersistentWorldStateV11MatchDayStoredSchema.json", "TieredStoredOpeningV2Schema.json", "PersistentWorldPortableV12ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["PersistentWorldStateV10Schema.json", "PersistentWorldStateV10MatchDayStoredSchema.json", "TieredStoredOpeningSchema.json", "TieredSeasonHistorySchema.json", "PersistentWorldPortableV11ManifestSchema.json"]) expect(files).toContain(name);
