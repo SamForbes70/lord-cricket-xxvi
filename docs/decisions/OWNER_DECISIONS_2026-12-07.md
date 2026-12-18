@@ -468,6 +468,13 @@ The owner asked for a Player Editor to be added to the game, in their words "onl
 
 166. **The Player Editor is on the build list and must ship as part of the game. It is not scheduled yet.** The brief and the reviewing session's assessment are in [PLAYER_EDITOR_BRIEF.md](../pavilion/editor/PLAYER_EDITOR_BRIEF.md). Before any building, the owner answers the open questions there: whether it folds into plan step 10 (world pack editor); whether the earlier "no CSV loader" rule for the Australian data allows CSV import here; whether attributes beyond the existing per-format skills stay descriptive until a calibrated engine release uses them; editing during a career; and the suggested staging E1 to E4.
 
+## Thirty-eighth answer, 18 December: stage 8B size limits and merge timing
+
+The reviewing session put two questions to the owner on the stage 8B build ([pull request #318](https://github.com/SamForbes70/lord-cricket-xxvi/pull/318)), after checking its soak rows and code against items 154 to 165.
+
+167. **The measured bundle budget raise for stage 8B is approved (item 163).** Choice: "Approve". The limits are those of commit `dcd5fd6`, which touches only `docs/BUNDLE_BUDGETS.json` (budget, measured, new; raw and gzip in bytes): `tiered-career.worker.js` 599,700 / 615,939 / 616,000 and 180,600 / 186,121 / 186,200; `TieredMorale.js` 3,000 / 4,169 / 4,200 and 1,150 / 1,396 / 1,400; `TieredCareerApp.js` 41,600 / 42,024 / 42,100 and 10,400 / 10,486 / 10,500; `TieredAuctionRoom.js` 6,800 / 6,898 / 6,900 and 2,600 / 2,615 / 2,700; `TieredRenewals.js` 6,100 / 6,198 / 6,200 raw, gzip unchanged; `tiered-portable.js` 18,100 / 18,241 / 18,300 and 7,500 / 7,513 / 7,600. The 768 MiB import memory budget is unchanged (measured peak 629 MiB).
+168. **Stage 8B merges only after the full soak of item 165 has finished and been checked,** as well as all 21 checks passing on its final head. Choice: "Wait for soak". At the time of asking, 3 of the 12 twenty-season runs had finished.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
