@@ -74,7 +74,7 @@ describe("owner item 182: edit set to roster import", () => {
     expect(canonicalJson(stagePlayerEditSetAsRoster(set, base))).toBe(canonicalJson(pack));
   });
 
-  it("a created player takes his place in the roster and the player he replaced leaves it", () => {
+  it("a created player joins the roster in place of the player it replaced", () => {
     const set = clonePlayerIntoSquad(fresh("REALISM"), base, "p035", "p020", AT);
     const createdId = set.created[0]!.player.playerId;
     const pack = stagePlayerEditSetAsRoster(set, base);
