@@ -80,6 +80,8 @@ The time per step still grows slowly, because the whole match is still serialise
 
 `docs/pavilion/UNIFIED_ADVANCE.md` already lists the stored `responseJson` as left for a decision.
 
+Decided 18 December 2026 (owner decision 198): option A, built in `docs/pavilion/SLIM_SAVED_REPLIES.md`.
+
 ## If it fails again
 
 The failing step's trace will show the revision and the time of every step. A stall with no revision change after steps of under 1.5 seconds points at the content process, as before. A smooth climb to 10 seconds would instead be growth this change did not remove.
