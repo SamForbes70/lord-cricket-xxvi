@@ -197,9 +197,18 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     await expect(safety).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("save-safety-origin")).toContainText(base);
 
-    // Backed up: the file lands in the download folder the EXE was given.
+    // Backed up. Over CDP, Playwright takes charge of the window's downloads (it sets the download behaviour on
+    // connect), so the file arrives as a Playwright download; without that it lands in the folder the EXE was given.
+    const downloading = page.waitForEvent("download", { timeout: 120_000 }).catch(() => null);
     await page.getByTestId("save-safety-backup").click();
     await expect(page.getByTestId("save-safety-backup-status")).toContainText(/Backup ready: 1 save and \d+ records?/, { timeout: 120_000 });
+    const download = await downloading;
+    if (download) {
+      expect(download.suggestedFilename()).toMatch(/^lord-cricket-saves-.*\.lcxxvi-saves$/);
+      const file = join(downloads, download.suggestedFilename());
+      await download.saveAs(file);
+      test.info().annotations.push({ type: "backup-download", description: "taken through the Playwright download event" });
+    }
     for (let i = 0; i < 60 && !backup; i += 1) {
       const done = readdirSync(downloads).filter((f) => /^lord-cricket-saves-.*\.lcxxvi-saves$/.test(f));
       const file = done[0] ? join(downloads, done[0]) : undefined;
