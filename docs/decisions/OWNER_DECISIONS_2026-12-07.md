@@ -542,6 +542,12 @@ The format page is `docs/pavilion/step10/STAGE10A_WORLD_EDIT_FORMAT.md` (draft p
 196. **Every new three-tier career starts on the new world state version, edited or not (Q3).** Choice: "Yes, one chain". An unedited new career's contents and development rule are exactly as today; only the version label changes.
 197. **Stage 10A: the other seven recommendations accepted.** Choice: "Accept all". The rating floor stays 18 and the editor's one-line warning says so; the name layer's club entries swap with the clubs; tier swaps in pairs only; the shipped preset has no rating edits and carries its own name; duplicate names refused on the three-tier base; a created player with no nationality given takes the replaced player's; player edits are applied first and swaps last.
 
+## Forty-seventh answer, 18 December: saved match commands
+
+The red-ball Firefox fix (pull request 341, `docs/pavilion/RED_BALL_FINISH_OVER_FIREFOX.md`) found that every saved match command keeps the whole reply in `responseJson` (about 1.6 million characters a command late in a five-day match, 175.5 MB of commands by revision 262), which nothing reads back.
+
+198. **New match commands store a slim reply.** Choice: "Slim new saves". New commands store the reply without the match view and catalogue, under a new version identifier; existing saves are untouched and still load. Its own pull request with the full suite; the format comes to the owner with the build.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
