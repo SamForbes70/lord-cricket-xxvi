@@ -8,10 +8,12 @@
  * record, such as a tournament run), one for the content-addressed packs and one for settings and the game's local
  * storage keys. Rows are never changed on the way in or out, so no save format is widened or migrated.
  *
- * The restore reads one unit at a time from the file (a `Blob`, read from disk in slices), checks its SHA-256 before
- * anything is written, then streams its rows into the database in small transactions, the save's game record last, so a
- * half-written save never appears in a list. A save already here is never overwritten unless the caller says so: an
- * identical one is reported as already here, a different one as a conflict for the player to decide.
+ * The restore reads one unit at a time from the file (a `Blob`, read from disk in slices) and checks its SHA-256 before
+ * anything is written. A save's rows are streamed in small transactions into staging (see `RESTORE_STAGING_PREFIX`),
+ * read back and checked against the unit's count and content hash, then swapped into place in one transaction with the
+ * game record last; on any failure only the staged rows are removed and a save already here is untouched. A save
+ * already here is never overwritten unless the caller says so: an identical one is reported as already here, a
+ * different one as a conflict for the player to decide.
  *
  * Nothing here reads the clock or the page: the caller passes the time, the address and the local storage entries.
  */
@@ -44,7 +46,8 @@ export type SaveBundleErrorCode =
   | "BUNDLE_UNIT_DAMAGED"
   | "BUNDLE_ROW_INVALID"
   | "BUNDLE_ROW_OUTSIDE_UNIT"
-  | "BUNDLE_UNIT_UNKNOWN";
+  | "BUNDLE_UNIT_UNKNOWN"
+  | "RESTORE_STAGING_MISMATCH";
 
 export class SaveBundleError extends Error {
   constructor(readonly code: SaveBundleErrorCode, detail?: string) {
@@ -263,6 +266,11 @@ export interface SaveBundleBackend {
   write(writes: readonly BundleWrite[]): Promise<void>;
   /** Deletes every row of one save id in a store keyed by save id (or its game record). */
   deleteOwner(store: (typeof SAVE_STORES)[number], owner: string): Promise<void>;
+  /**
+   * One transaction, all or nothing: deletes every row of `saveId` (its settings rows and writer lease included), moves
+   * its staged rows into place and out of staging, and writes the game record last.
+   */
+  commitStaged(saveId: string, game: unknown): Promise<void>;
   close(): void;
 }
 
@@ -305,6 +313,33 @@ export function settingOwner(key: BundleKey, isSave: (saveId: string) => boolean
   if (isSave(rest)) return rest;
   const stripped = rest.replace(/:\d+$/, "");
   return stripped !== rest && isSave(stripped) ? stripped : null;
+}
+
+/**
+ * A save is restored under a staging owner first (Safer replace, owner answer of 18 December 2026): its rows are
+ * written with `saveId` set to `lcxxvi-restore-staging:<saveId>`, and its settings rows are wrapped under a staging
+ * settings key. No game screen reads those: the game finds saves through the games store, which is never staged, and
+ * reads other stores and settings only by a save id it already knows. Only after every staged row has been read back
+ * and checked does one transaction swap them into place.
+ */
+export const RESTORE_STAGING_PREFIX = "lcxxvi-restore-staging:";
+export const stagingOwner = (saveId: string) => `${RESTORE_STAGING_PREFIX}${saveId}`;
+/** The settings key prefix of one save's staged settings rows (a JSON array prefix, so no save id is a prefix of another's). */
+const stagedSettingsPrefix = (saveId: string) => `${RESTORE_STAGING_PREFIX}${JSON.stringify([saveId]).slice(0, -1)},`;
+const isStagingKey = (key: BundleKey) => typeof key === "string" && key.startsWith(RESTORE_STAGING_PREFIX);
+/** A save's row as it is written to staging. */
+function stagedWrite(store: SaveBundleStoreName, value: unknown, saveId: string): BundleWrite {
+  if (store === "settings") {
+    const key = (value as { key: string }).key;
+    return { store, put: { key: `${stagedSettingsPrefix(saveId)}${JSON.stringify(key)}]`, stagedValue: value } };
+  }
+  // Spreading keeps the property order: saveId stays where it was, so the row comes back byte for byte.
+  return { store, put: { ...(value as Record<string, unknown>), saveId: stagingOwner(saveId) } };
+}
+/** A staged row as the save's own row again. */
+function unstaged(store: SaveBundleStoreName, staged: unknown, saveId: string): unknown {
+  if (store === "settings") return (staged as { stagedValue: unknown }).stagedValue;
+  return { ...(staged as Record<string, unknown>), saveId };
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
@@ -424,6 +459,44 @@ export class IndexedDbBundleBackend implements SaveBundleBackend {
     await done;
   }
 
+  async commitStaged(saveId: string, game: unknown) {
+    const tx = this.db.transaction(["games", ...OWNED_STORES, "settings"], "readwrite");
+    const done = transactionDone(tx);
+    // Every await below waits on a request of this transaction, so it stays active until the last write is queued.
+    try {
+      const settings = tx.objectStore("settings");
+      for (const key of await request(settings.getAllKeys())) if (settingOwner(key as BundleKey, (id) => id === saveId) === saveId) settings.delete(key);
+      tx.objectStore("games").delete(saveId);
+      const staging = stagingOwner(saveId);
+      for (const store of OWNED_STORES) {
+        const objects = tx.objectStore(store);
+        objects.delete(ownerRange(saveId));
+        let range = ownerRange(staging);
+        for (;;) {
+          const [keys, values] = await Promise.all([request(objects.getAllKeys(range, PAGE_ROWS)), request(objects.getAll(range, PAGE_ROWS))]);
+          for (const value of values) objects.put(unstaged(store, value, saveId));
+          if (values.length < PAGE_ROWS) break;
+          range = IDBKeyRange.bound(keys[keys.length - 1]!, [staging, []], true, false);
+        }
+        objects.delete(ownerRange(staging));
+      }
+      const prefix = stagedSettingsPrefix(saveId);
+      const stagedSettings = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+      for (const value of await request(settings.getAll(stagedSettings))) settings.put(unstaged("settings", value, saveId));
+      settings.delete(stagedSettings);
+      if (game !== undefined) tx.objectStore("games").put(game);
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        /* already finished */
+      }
+      await done.catch(() => undefined);
+      throw error;
+    }
+    await done;
+  }
+
   close() {
     this.db.close();
   }
@@ -434,6 +507,11 @@ export class MemoryBundleBackend implements SaveBundleBackend {
   readonly stores = new Map<SaveBundleStoreName, { key: BundleKey; value: unknown }[]>();
   /** Every transaction written, in order (the one-save-at-a-time test reads it). */
   readonly writes: BundleWrite[][] = [];
+  /** Every committed swap: the save id and its game record. */
+  readonly commits: { saveId: string; game: unknown }[] = [];
+  /** Test faults: fail the write transaction after this many more succeed, or fail the next swap (rolled back). */
+  failWritesAfter: number | null = null;
+  failNextCommit = false;
 
   private rows(store: SaveBundleStoreName) {
     let rows = this.stores.get(store);
@@ -485,6 +563,10 @@ export class MemoryBundleBackend implements SaveBundleBackend {
   }
   async write(writes: readonly BundleWrite[]) {
     if (writes.length === 0) return;
+    if (this.failWritesAfter !== null) {
+      if (this.failWritesAfter <= 0) throw new Error("TEST_WRITE_FAILED");
+      this.failWritesAfter -= 1;
+    }
     this.writes.push([...writes]);
     for (const write of writes) {
       if ("put" in write) this.seed(write.store, write.put);
@@ -497,6 +579,36 @@ export class MemoryBundleBackend implements SaveBundleBackend {
   async deleteOwner(store: (typeof SAVE_STORES)[number], owner: string) {
     const rows = this.rows(store);
     this.stores.set(store, rows.filter((row) => (store === "games" ? row.key !== owner : !Array.isArray(row.key) || row.key[0] !== owner)));
+  }
+  async commitStaged(saveId: string, game: unknown) {
+    // Built on a copy and swapped in only at the end, as an aborted IndexedDB transaction leaves nothing behind.
+    const before = new Map([...this.stores.entries()].map(([store, rows]) => [store, [...rows]]));
+    try {
+      if (this.failNextCommit) {
+        this.failNextCommit = false;
+        throw new Error("TEST_COMMIT_ABORTED");
+      }
+      const settings = this.rows("settings");
+      this.stores.set("settings", settings.filter((row) => settingOwner(row.key, (id) => id === saveId) !== saveId));
+      await this.deleteOwner("games", saveId);
+      const staging = stagingOwner(saveId);
+      for (const store of OWNED_STORES) {
+        await this.deleteOwner(store, saveId);
+        const staged = this.rows(store).filter((row) => Array.isArray(row.key) && row.key[0] === staging);
+        await this.deleteOwner(store, staging);
+        for (const row of staged) this.seed(store, unstaged(store, row.value, saveId));
+      }
+      const prefix = stagedSettingsPrefix(saveId);
+      const stagedSettings = this.rows("settings").filter((row) => typeof row.key === "string" && row.key.startsWith(prefix));
+      this.stores.set("settings", this.rows("settings").filter((row) => !stagedSettings.includes(row)));
+      for (const row of stagedSettings) this.seed("settings", unstaged("settings", row.value, saveId));
+      if (game !== undefined) this.seed("games", game);
+      this.commits.push({ saveId, game: structuredClone(game) });
+    } catch (error) {
+      this.stores.clear();
+      for (const [store, rows] of before) this.stores.set(store, rows);
+      throw error;
+    }
   }
   close() {}
 }
@@ -576,7 +688,7 @@ async function planUnits(backend: SaveBundleBackend | null, localEntries: readon
     const games = new Set(gameIds);
     const attached = new Map<string, BundleKey[]>();
     for (const key of await settingKeys(backend)) {
-      if (isLeaseKey(key)) continue;
+      if (isLeaseKey(key) || isStagingKey(key)) continue;
       const owner = settingOwner(key, (id) => games.has(id));
       if (owner === null) settingsUnitKeys.push(key);
       else attached.set(owner, [...(attached.get(owner) ?? []), key]);
@@ -616,7 +728,7 @@ async function planUnits(backend: SaveBundleBackend | null, localEntries: readon
       });
     }
     const others = new Set<string>();
-    for (const store of OWNED_STORES) for (const owner of await backend.owners(store)) if (!games.has(owner)) others.add(owner);
+    for (const store of OWNED_STORES) for (const owner of await backend.owners(store)) if (!games.has(owner) && !owner.startsWith(RESTORE_STAGING_PREFIX)) others.add(owner);
     for (const owner of [...others].sort((a, b) => compareBundleKeys(a, b))) {
       for await (const row of storeRows(backend, "projections", owner)) {
         const value = row.value as Record<string, unknown>;
@@ -1001,16 +1113,22 @@ export class SaveBundleReader {
     return added;
   }
 
-  /** Deletes every row of one save id, its settings rows and its writer lease. */
-  private async deleteSave(backend: SaveBundleBackend, saveId: string): Promise<void> {
-    for (const key of await this.attachedLocal(backend, saveId, true)) await backend.write([{ store: "settings", delete: key }]);
-    for (const store of [...OWNED_STORES, "games"] as const) await backend.deleteOwner(store, saveId);
+  /** The staged rows of one save, as the save's own rows, in the order the backup wrote them. */
+  private async *stagedRows(backend: SaveBundleBackend, saveId: string, game: unknown): AsyncGenerator<IdbRow> {
+    if (game !== undefined) yield { store: "games", value: game };
+    for (const store of OWNED_STORES) for await (const row of storeRows(backend, store, stagingOwner(saveId))) yield { store, value: unstaged(store, row.value, saveId) };
+    const prefix = stagedSettingsPrefix(saveId);
+    for (const key of await settingKeys(backend))
+      if (typeof key === "string" && key.startsWith(prefix)) {
+        const value = await backend.get("settings", key);
+        if (value !== undefined) yield { store: "settings", value: unstaged("settings", value, saveId) };
+      }
   }
 
   /**
    * Restores one unit. A unit already here unchanged is left alone. A different one with the same id is a conflict and
-   * nothing is written, unless `replace` is set (the player chose to replace it). Every row is checked against the unit
-   * and the file's hashes before the save's game record is written; a save that fails part-way is removed again.
+   * nothing is written, unless `replace` is set (the player chose to replace it). A save's rows are staged, checked
+   * against the unit and the file's hashes, then swapped in with one transaction; a failure removes only the staged rows.
    */
   async restore(
     backend: SaveBundleBackend,
@@ -1052,7 +1170,8 @@ export class SaveBundleReader {
       return { outcome: "RESTORED", rows: 1 };
     }
     const saveId = unit.saveId!;
-    if (status === "DIFFERENT") await this.deleteSave(backend, saveId);
+    // Leftovers of a restore of this save that was interrupted (a closed tab) go first.
+    await removeStagedRestores(backend, saveId);
     let game: unknown;
     let batch: BundleWrite[] = [];
     let batchBytes = 0;
@@ -1067,7 +1186,7 @@ export class SaveBundleReader {
           game = row.value;
           continue;
         }
-        batch.push({ store: row.store, put: row.value });
+        batch.push(stagedWrite(row.store, row.value, saveId));
         // Lines are at most a few times their stored size; the rough count keeps each transaction small.
         batchBytes += JSON.stringify(encodeBundleValue(row.value)).length;
         if (batch.length >= WRITE_BATCH_ROWS || batchBytes >= WRITE_BATCH_BYTES) {
@@ -1077,12 +1196,39 @@ export class SaveBundleReader {
         }
       }
       await backend.write(batch);
-      // The game record last: until it is written, no list shows the save.
-      if (game !== undefined) await backend.write([{ store: "games", put: game }]);
+      // Read every staged row back and check it, as it will stand, against the unit's count and content hash.
+      const hash = createIncrementalSha256();
+      let bytes = 0,
+        count = 0;
+      for await (const row of this.stagedRows(backend, saveId, game)) {
+        const line = encoder.encode(rowLine(row));
+        hash.update(line);
+        bytes += line.byteLength;
+        count += 1;
+      }
+      if (count !== unit.rowCount || bytes !== unit.contentBytes || hash.hex() !== unit.contentSha256) throw new SaveBundleError("RESTORE_STAGING_MISMATCH", unit.label);
+      // One transaction: the save here (if any) out, the staged rows in, the game record last. All or nothing.
+      await backend.commitStaged(saveId, game);
     } catch (error) {
-      await this.deleteSave(backend, saveId).catch(() => undefined);
+      // Only the staged rows are removed; the save already here is untouched.
+      await removeStagedRestores(backend, saveId).catch(() => undefined);
       throw error;
     }
     return { outcome: "RESTORED", rows };
   }
+}
+
+/**
+ * Removes staged rows left by a restore that never finished (one save id, or every one). The game ignores them; the
+ * Settings screen removes them when a backup file is opened, and each restore of a save removes its own first.
+ */
+export async function removeStagedRestores(backend: SaveBundleBackend, saveId: string | null = null): Promise<void> {
+  const owner = saveId === null ? null : stagingOwner(saveId);
+  for (const store of OWNED_STORES)
+    for (const found of await backend.owners(store))
+      if (owner === null ? found.startsWith(RESTORE_STAGING_PREFIX) : found === owner) await backend.deleteOwner(store, found);
+  const prefix = saveId === null ? RESTORE_STAGING_PREFIX : stagedSettingsPrefix(saveId);
+  const keys = (await settingKeys(backend)).filter((key) => typeof key === "string" && key.startsWith(prefix));
+  for (let index = 0; index < keys.length; index += WRITE_BATCH_ROWS)
+    await backend.write(keys.slice(index, index + WRITE_BATCH_ROWS).map((key) => ({ store: "settings" as const, delete: key })));
 }

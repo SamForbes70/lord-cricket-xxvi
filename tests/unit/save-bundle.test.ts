@@ -15,6 +15,8 @@ import {
   encodeBundleValue,
   isBundledLocalStorageKey,
   MemoryBundleBackend,
+  removeStagedRestores,
+  RESTORE_STAGING_PREFIX,
   SaveBundleError,
   SaveBundleReader,
   settingOwner,
@@ -233,9 +235,11 @@ describe("restore one save at a time", () => {
     const written = target.writes.flat();
     const packs = written.filter((write) => write.store === "worldPacks");
     expect(packs).toHaveLength(1);
+    // Everything else went to staging (never the games store), then one swap wrote the game record.
     const saveWrites = written.filter((write) => write.store !== "worldPacks");
-    expect(saveWrites.every((write) => "put" in write && ((write.put as { saveId?: string }).saveId === "save-b" || String((write.put as { key?: string }).key).includes("save-b")))).toBe(true);
-    expect(target.writes[target.writes.length - 1]).toEqual([{ store: "games", put: expect.objectContaining({ saveId: "save-b" }) }]);
+    expect(saveWrites.every((write) => "put" in write && write.store !== "games" && JSON.stringify(write.put).includes(`${RESTORE_STAGING_PREFIX}`) && JSON.stringify(write.put).includes("save-b"))).toBe(true);
+    expect(target.commits).toEqual([{ saveId: "save-b", game: expect.objectContaining({ saveId: "save-b" }) }]);
+    expect(JSON.stringify([...target.stores.values()])).not.toContain(RESTORE_STAGING_PREFIX);
     expect(Math.max(...target.writes.map((batch) => batch.length))).toBeLessThanOrEqual(256);
     expect(await target.get("games", "save-a")).toBeUndefined();
     expect(await target.get("settings", "lease:save-b")).toBeUndefined();
@@ -293,7 +297,7 @@ describe("restore one save at a time", () => {
     expect(local.getItem("lcxxvi-career-scale")).toBe("115");
   });
 
-  it("removes a half-written new save when its rows turn out to be damaged", async () => {
+  it("leaves nothing behind when a new save's rows turn out to be damaged", async () => {
     const source = new MemoryBundleBackend();
     source.seed("games", { saveId: "s", title: "S" });
     for (let sequence = 0; sequence < 600; sequence += 1) source.seed("events", { saveId: "s", sequence });
@@ -313,5 +317,97 @@ describe("restore one save at a time", () => {
     expect(target.writes.length).toBeGreaterThan(1);
     expect(await target.get("games", "s")).toBeUndefined();
     expect(await target.hasOwnerRows("events", "s")).toBe(false);
+    expect(JSON.stringify([...target.stores.values()])).not.toContain(RESTORE_STAGING_PREFIX);
+  });
+});
+
+describe("safer replace (owner answer of 18 December 2026)", () => {
+  /** A long save-a: 600 events, so staging takes three write transactions. */
+  function longSource() {
+    const db = new MemoryBundleBackend();
+    db.seed("games", { saveId: "save-a", title: "From the backup", updatedAt: "2026-12-17T10:00:00.000Z" });
+    for (let sequence = 0; sequence < 600; sequence += 1) db.seed("events", { saveId: "save-a", sequence, runs: sequence % 6 });
+    db.seed("settings", { key: "directives:save-a", value: { journal: ["backup"] } });
+    return db;
+  }
+  /** This browser's own, different save-a, with a lease. */
+  function olderHere() {
+    const db = new MemoryBundleBackend();
+    db.seed("games", { saveId: "save-a", title: "Mine", updatedAt: "2026-12-18T09:00:00.000Z" });
+    for (let sequence = 0; sequence < 300; sequence += 1) db.seed("events", { saveId: "save-a", sequence, runs: 4 });
+    db.seed("settings", { key: "directives:save-a", value: { journal: ["mine"] } });
+    db.seed("settings", { key: "lease:save-a", value: { ownerId: "here" } });
+    db.seed("games", { saveId: "save-z", title: "Untouched" });
+    return db;
+  }
+  const exact = (db: MemoryBundleBackend) => JSON.stringify([...db.stores.entries()].filter(([, rows]) => rows.length > 0).sort(([a], [b]) => (a < b ? -1 : 1)).map(([store, rows]) => [store, rows.map((row) => encodeBundleValue(row.value))]));
+  const saveRows = (db: MemoryBundleBackend, saveId: string) =>
+    [...db.stores.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([store, rows]) =>
+      rows.filter((row) => (Array.isArray(row.key) ? row.key[0] === saveId : row.key === saveId || (typeof row.key === "string" && row.key.endsWith(`:${saveId}`)))).map((row) => `${store} ${JSON.stringify(encodeBundleValue(row.value))}`));
+
+  async function failure(promise: Promise<unknown>): Promise<string> {
+    try {
+      await promise;
+    } catch (error) {
+      return error instanceof SaveBundleError ? error.code : String((error as Error).message);
+    }
+    return "NO_ERROR";
+  }
+
+  it("a failure while staging leaves the save here byte-identical", async () => {
+    const { blob, manifest } = await backup(longSource(), []);
+    const unit = manifest.units.find((item) => item.kind === "SAVE")!;
+    const target = olderHere();
+    const before = exact(target);
+    target.failWritesAfter = 1;
+    expect(await failure((await SaveBundleReader.open(blob)).restore(target, null, unit.unitId, { replace: true }))).toBe("TEST_WRITE_FAILED");
+    target.failWritesAfter = null;
+    expect(target.writes).toHaveLength(1);
+    expect(target.commits).toEqual([]);
+    expect(exact(target)).toBe(before);
+  });
+
+  it("a failed swap is rolled back whole, and staged rows left by a closed tab are removed on the next open", async () => {
+    const { blob, manifest } = await backup(longSource(), []);
+    const unit = manifest.units.find((item) => item.kind === "SAVE")!;
+    // A tab closed during the swap: IndexedDB aborts the transaction, and nothing removes the staged rows.
+    class ClosedTab extends MemoryBundleBackend {
+      closed = false;
+      override async deleteOwner(store: Parameters<MemoryBundleBackend["deleteOwner"]>[0], owner: string) {
+        if (this.closed && owner.startsWith(RESTORE_STAGING_PREFIX)) throw new Error("TAB_CLOSED");
+        return super.deleteOwner(store, owner);
+      }
+    }
+    const target = new ClosedTab();
+    for (const [store, rows] of olderHere().stores) for (const row of rows) target.seed(store, row.value);
+    const before = exact(target);
+    target.failNextCommit = true;
+    target.closed = true;
+    expect(await failure((await SaveBundleReader.open(blob)).restore(target, null, unit.unitId, { replace: true }))).toBe("TEST_COMMIT_ABORTED");
+    target.closed = false;
+    // The save here is as it was; only staged rows are extra, and the game and the backup never see them.
+    expect(JSON.stringify([...target.stores.values()])).toContain(RESTORE_STAGING_PREFIX);
+    expect(saveRows(target, "save-a")).toEqual(saveRows(olderHere(), "save-a"));
+    expect((await backup(target, [])).manifest.units.map((item) => item.label)).toEqual(["Mine", "Untouched"]);
+    // Opening a backup file in Settings removes them (removeStagedRestores), leaving the database exactly as before.
+    await removeStagedRestores(target);
+    expect(exact(target)).toBe(before);
+    // And the replace can simply be tried again.
+    expect((await (await SaveBundleReader.open(blob)).restore(target, null, unit.unitId, { replace: true })).outcome).toBe("RESTORED");
+    expect(await target.get("games", "save-a")).toMatchObject({ title: "From the backup" });
+  });
+
+  it("a successful replace gives exactly what a fresh restore gives, and touches no other save", async () => {
+    const { blob, manifest } = await backup(longSource(), []);
+    const unit = manifest.units.find((item) => item.kind === "SAVE")!;
+    const replaced = olderHere();
+    expect((await (await SaveBundleReader.open(blob)).restore(replaced, null, unit.unitId, { replace: true })).outcome).toBe("RESTORED");
+    const fresh = new MemoryBundleBackend();
+    expect((await (await SaveBundleReader.open(blob)).restore(fresh, null, unit.unitId)).outcome).toBe("RESTORED");
+    expect(saveRows(replaced, "save-a")).toEqual(saveRows(fresh, "save-a"));
+    expect(saveRows(replaced, "save-a")).toEqual(saveRows(longSource(), "save-a"));
+    expect(await replaced.get("settings", "lease:save-a")).toBeUndefined();
+    expect(await replaced.get("games", "save-z")).toEqual({ saveId: "save-z", title: "Untouched" });
+    expect(JSON.stringify([...replaced.stores.values()])).not.toContain(RESTORE_STAGING_PREFIX);
   });
 });

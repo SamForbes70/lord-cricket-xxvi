@@ -3,6 +3,7 @@ import {
   bundledLocalStorageEntries,
   createSaveBundle,
   IndexedDbBundleBackend,
+  removeStagedRestores,
   SAVE_BUNDLE_FILE_EXTENSION,
   SaveBundleError,
   SaveBundleReader,
@@ -53,7 +54,9 @@ export function saveSafetyErrorText(error: unknown): string {
     case "BUNDLE_UNIT_DAMAGED":
     case "BUNDLE_ROW_INVALID":
     case "BUNDLE_ROW_OUTSIDE_UNIT":
-      return "This part of the backup is damaged, so it was not restored. Nothing of it was kept.";
+      return "This part of the backup is damaged, so it was not restored. Nothing of it was kept, and the save here, if any, is unchanged.";
+    case "RESTORE_STAGING_MISMATCH":
+      return "The restored copy did not match the backup when it was checked, so it was not used. The save here, if any, is unchanged.";
     case "BUNDLE_UNIT_UNKNOWN":
       return "That save is not in this backup.";
     default:
@@ -199,6 +202,8 @@ export default function SaveSafety() {
       setUnits(Object.fromEntries(opened.manifest.units.map((unit) => [unit.unitId, { kind: "CHECKING" } as UnitState])));
       setRestoreStatus("Checking which saves are already here…");
       await withBackend(async (backend) => {
+        // Rows staged by a restore that never finished (a closed tab) are removed; the game never reads them.
+        await removeStagedRestores(backend);
         for (const unit of opened.manifest.units) {
           let next: UnitState;
           try {
@@ -281,7 +286,8 @@ export default function SaveSafety() {
       case "CONFIRM_REPLACE":
         return (
           <span>
-            Replace the version here with the backup&apos;s? The one here is deleted first. Close the game&apos;s other windows before you do.{" "}
+            Replace the version here with the backup&apos;s? The one here stays until the backup&apos;s copy has been written and checked, then the two are
+            swapped in one step. Close the game&apos;s other windows before you do.{" "}
             <button type="button" disabled={busy} onClick={() => void run(() => restoreOne(unit, true))}>
               Replace it
             </button>{" "}

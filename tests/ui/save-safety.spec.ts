@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Stage 11A, save safety (docs/pavilion/step11/STAGE11A_SAVE_SAFETY.md): Settings shows the address, asks the browser
-// to keep the game's storage, backs up every save to one file, and restores that file one save at a time, here and in
-// a fresh browser whose game then continues the restored match.
+// to keep the game's storage, backs up every save to one file, and restores that file one save at a time, here (an
+// unchanged save left alone, a changed one replaced only on request) and in a fresh browser whose game then continues
+// the restored match.
 
 async function startExhibition(page: Page) {
   await page.goto("/#exhibition");
@@ -36,7 +37,7 @@ async function savedRows(page: Page): Promise<Record<string, string[]>> {
   });
 }
 
-test("back up all saves, then restore them one at a time here and in a fresh browser", async ({ page, browser, baseURL }) => {
+test("back up all saves, then restore them one at a time here (replacing a changed save) and in a fresh browser", async ({ page, browser, baseURL }) => {
   test.setTimeout(240_000);
   await startExhibition(page);
   await page.evaluate(() => localStorage.setItem("lcxxvi-career-scale", "125"));
@@ -65,6 +66,29 @@ test("back up all saves, then restore them one at a time here and in a fresh bro
   await expect(match).toHaveCount(1);
   await expect(match).toContainText("Already here, unchanged", { timeout: 60_000 });
   await expect(page.getByTestId("save-safety-bundle-info")).toContainText(new URL(baseURL!).origin);
+
+  // Change the save here (a new title and an extra event row): it is now a conflict, kept until the player replaces it,
+  // and the replace (staged, checked, then swapped in one transaction) gives back exactly the backed-up rows.
+  await page.evaluate(async (saveId) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("lord-cricket-xxvi");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction(["games", "events"], "readwrite");
+    const games = tx.objectStore("games");
+    const read = games.get(saveId);
+    read.onsuccess = () => games.put({ ...read.result, title: "Changed here" });
+    tx.objectStore("events").put({ saveId, sequence: 999_999, changedHere: true });
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+    db.close();
+  }, Object.keys(before)[0]!);
+  await page.getByTestId("save-safety-restore-file").setInputFiles(file);
+  await expect(match).toContainText("A different version is here", { timeout: 60_000 });
+  await match.getByRole("button", { name: "Replace the one here…" }).click();
+  await match.getByRole("button", { name: "Replace it" }).click();
+  await expect(match).toContainText("Replaced with the backup's version", { timeout: 60_000 });
+  expect(await savedRows(page)).toEqual(before);
 
   // A fresh browser: everything is new, restored one save at a time, and the game continues the match at the toss.
   const context = await browser.newContext();
