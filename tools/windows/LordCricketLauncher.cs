@@ -45,6 +45,8 @@ namespace LordCricketLauncher
         private static string _webView2Version = "";
         private static string _fallbackReason;
         private static Form _window;
+        // The window's progress, reported by the health endpoint for the CI smoke test: starting, ready or failed: ...
+        internal static volatile string WindowState = "";
 
         // Stage 11B (docs/pavilion/step11/STAGE11B_WEBVIEW2_WINDOW.md). The program's own window serves the game on
         // its own address, http://localhost:4181, so its saves never mix with the browser's at port 4180. "localhost"
@@ -132,6 +134,18 @@ namespace LordCricketLauncher
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LordCricketXXVI");
         }
 
+        /// <summary>Appends a line to launcher.log in the data folder (window mode only); never throws.</summary>
+        internal static void Log(string text)
+        {
+            try
+            {
+                string root = DataRoot();
+                Directory.CreateDirectory(root);
+                File.AppendAllText(Path.Combine(root, "launcher.log"), DateTime.UtcNow.ToString("o") + " " + text + "\r\n");
+            }
+            catch { }
+        }
+
         private static bool TryRunGameWindow(string baseDir, string openRoute, out int exitCode, out string reason)
         {
             exitCode = 0;
@@ -144,6 +158,7 @@ namespace LordCricketLauncher
             {
                 // A missing WebView2 runtime, a missing SDK file beside the EXE or a loader that cannot start all end here.
                 reason = ex.GetType().Name + ": " + ex.Message;
+                Log("window mode unavailable, opening the browser instead: " + reason);
                 return false;
             }
 #else
@@ -201,6 +216,8 @@ namespace LordCricketLauncher
 
             _mode = "webview2";
             _webView2Version = version;
+            WindowState = "starting";
+            Log("window mode: WebView2 runtime " + version + ", loader " + arch + ", serving " + baseUrl);
             string dataRoot = DataRoot();
             Directory.CreateDirectory(dataRoot);
             SetProcessDPIAware();
@@ -485,7 +502,7 @@ namespace LordCricketLauncher
             StringBuilder sb = new StringBuilder();
             foreach (char c in value ?? "")
             {
-                if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == ' ' || c == '-') sb.Append(c);
+                if (c >= ' ' && c < (char)127 && c != '"' && c != '\\') sb.Append(c);
             }
             return sb.ToString();
         }
@@ -506,7 +523,7 @@ namespace LordCricketLauncher
                 if (pathname == "/__lcxxvi-health" && (req.HttpMethod == "GET" || req.HttpMethod == "HEAD"))
                 {
                     byte[] json = Encoding.UTF8.GetBytes("{\"app\":\"lord-cricket-xxvi\",\"status\":\"ok\",\"port\":" + _port + ",\"pid\":" + Process.GetCurrentProcess().Id
-                        + ",\"mode\":\"" + _mode + "\",\"webview2\":\"" + JsonSafe(_webView2Version) + "\"}");
+                        + ",\"mode\":\"" + _mode + "\",\"webview2\":\"" + JsonSafe(_webView2Version) + "\",\"window\":\"" + JsonSafe(WindowState) + "\"}");
                     res.StatusCode = 200;
                     res.ContentType = "application/json; charset=utf-8";
                     res.Headers["Cache-Control"] = "no-store";
@@ -661,6 +678,14 @@ namespace LordCricketLauncher
             _web.Dock = DockStyle.Fill;
             CoreWebView2CreationProperties props = new CoreWebView2CreationProperties();
             props.UserDataFolder = Path.Combine(dataRoot, "WebView2");
+            // Stage 11C: CI opens a remote debugging port to drive the window (the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+            // variable works too). A player never sets this.
+            int debugPort;
+            string debugPortText = Environment.GetEnvironmentVariable("LCXXVI_REMOTE_DEBUGGING_PORT");
+            if (!string.IsNullOrEmpty(debugPortText) && int.TryParse(debugPortText, out debugPort) && debugPort > 0 && debugPort < 65536)
+            {
+                props.AdditionalBrowserArguments = "--remote-debugging-port=" + debugPort;
+            }
             _web.CreationProperties = props;
             _web.CoreWebView2InitializationCompleted += OnCoreReady;
             Controls.Add(_web);
@@ -671,7 +696,11 @@ namespace LordCricketLauncher
                 Controls.Add(_notice);
             }
 
-            Load += delegate { _web.EnsureCoreWebView2Async((CoreWebView2Environment)null); };
+            Load += delegate
+            {
+                Program.Log("window loaded; creating WebView2 in " + props.UserDataFolder);
+                _web.EnsureCoreWebView2Async((CoreWebView2Environment)null);
+            };
             Resize += delegate { FitNoticeText(); };
             FormClosed += delegate { Program.ShutdownApp(); };
         }
@@ -778,13 +807,26 @@ namespace LordCricketLauncher
         {
             if (!e.IsSuccess)
             {
+                Exception ex = e.InitializationException;
+                Program.WindowState = "failed: " + (ex == null ? "unknown" : ex.GetType().Name + " " + ex.Message);
+                Program.Log("WebView2 did not start: " + (ex == null ? "unknown" : ex.ToString()));
                 // The runtime was found but would not start (for example a locked save folder): fall back to Edge.
                 Program.ShutdownApp();
                 Program.StartBrowserModeCopy(Program.BrowserPort, _openRoute);
                 return;
             }
             CoreWebView2 core = _web.CoreWebView2;
+            Program.Log("WebView2 started: browser " + core.Environment.BrowserVersionString + ", process " + core.BrowserProcessId);
             core.Settings.IsStatusBarEnabled = false;
+            core.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs args)
+            {
+                if (args.IsSuccess) Program.WindowState = "ready";
+                Program.Log("navigation " + (args.IsSuccess ? "completed" : "failed: " + args.WebErrorStatus) + " " + core.Source);
+            };
+            core.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)
+            {
+                Program.Log("WebView2 process failed: " + args.ProcessFailedKind + " " + args.Reason);
+            };
             core.DocumentTitleChanged += delegate
             {
                 string title = core.DocumentTitle;

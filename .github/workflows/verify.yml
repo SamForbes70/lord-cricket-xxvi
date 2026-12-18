@@ -413,7 +413,13 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/ensure-webview2-runtime.ps1
           if ($LASTEXITCODE -ne 0) { throw 'The WebView2 Runtime is not available on this runner' }
           npx playwright test --config playwright.webview2.config.ts
-          if ($LASTEXITCODE -ne 0) { throw 'The WebView2 window smoke test failed' }
+          $code = $LASTEXITCODE
+          # The EXE's own log of each window start, kept with the test results.
+          foreach ($log in @((Join-Path $env:LOCALAPPDATA 'LordCricketXXVI\launcher.log'), 'test-results/webview2/fresh-data/launcher.log')) {
+            if (Test-Path -LiteralPath $log) { Write-Host "== $log"; Get-Content -LiteralPath $log | Write-Host }
+          }
+          if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'LordCricketXXVI\launcher.log')) { Copy-Item (Join-Path $env:LOCALAPPDATA 'LordCricketXXVI\launcher.log') 'test-results/webview2/launcher-default.log' -Force }
+          if ($code -ne 0) { throw 'The WebView2 window smoke test failed' }
       - name: Package the Windows game zip and check its installer
         if: always() && matrix.scope == 'core' && steps.exe.outcome == 'success' && steps.webview2.outcome == 'success'
         timeout-minutes: 10

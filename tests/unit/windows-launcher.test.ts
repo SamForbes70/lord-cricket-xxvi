@@ -213,7 +213,7 @@ describe("Windows double-click launcher and portable game package", () => {
     expect(cs).toContain('pathname == "/__lcxxvi-focus" && req.HttpMethod == "POST"');
     expect(cs).toContain('req.Headers["X-LCXXVI-Focus"] != "1"');
     // The csc.exe of .NET Framework 4.x reads source in the system code page: keep the source ASCII.
-    expect(/^[\x00-\x7f]*$/.test(cs)).toBe(true);
+    expect([...cs].filter((c) => c.charCodeAt(0) > 0x7f)).toEqual([]);
 
     const startWinPs1 = readFileSync(join(repoRoot, "tools", "windows", "start-windows.ps1"), "utf8");
     expect(startWinPs1).toContain("-ArgumentList @('--browser', \"--port=$Port\")");

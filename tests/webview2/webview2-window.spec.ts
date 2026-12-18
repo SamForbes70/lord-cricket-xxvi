@@ -1,6 +1,6 @@
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { measureTotalApplicationMemory } from "../acceptance/memory-probe.js";
 
@@ -25,7 +25,7 @@ interface Running {
   child: ChildProcess;
   browser: Browser;
   page: Page;
-  health: { mode?: string; webview2?: string; port?: number; pid?: number };
+  health: { mode?: string; webview2?: string; window?: string; port?: number; pid?: number };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -40,6 +40,16 @@ async function health(): Promise<Running["health"] | null> {
   }
 }
 
+/** The EXE's own log of the window's start (launcher.log in its data folder), for failure messages. */
+function launcherLog(dataDir?: string): string {
+  const file = join(dataDir ?? dataRoot, "launcher.log");
+  try {
+    return `launcher.log:\n${readFileSync(file, "utf8")}`;
+  } catch {
+    return `launcher.log: none at ${file}`;
+  }
+}
+
 function webViewProcessCount(): number {
   const out = spawnSync("tasklist", ["/FI", "IMAGENAME eq msedgewebview2.exe", "/FO", "CSV", "/NH"], { encoding: "utf8" });
   return (out.stdout ?? "").split("\n").filter((line) => line.toLowerCase().includes("msedgewebview2.exe")).length;
@@ -49,7 +59,7 @@ function webViewProcessCount(): number {
 async function startWindow(dataDir?: string): Promise<Running> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${cdpPort}`,
+    LCXXVI_REMOTE_DEBUGGING_PORT: String(cdpPort),
     LCXXVI_DOWNLOAD_DIR: downloads,
   };
   delete env.PORT;
@@ -57,13 +67,21 @@ async function startWindow(dataDir?: string): Promise<Running> {
   if (dataDir) env.LCXXVI_DATA_DIR = dataDir;
   const child = spawn(exe, [], { env, stdio: "ignore", windowsHide: false });
   let h: Running["health"] | null = null;
+  rmSync(join(dataDir ?? dataRoot, "launcher.log"), { force: true });
   for (let i = 0; i < 90 && !h; i += 1) {
     if (child.exitCode !== null) throw new Error(`LordCricketXXVI.exe exited early with code ${child.exitCode}`);
     h = await health();
     if (!h) await sleep(1000);
   }
-  if (!h) throw new Error(`LordCricketXXVI.exe did not report healthy at ${base} within 90 s`);
+  if (!h) throw new Error(`LordCricketXXVI.exe did not report healthy at ${base} within 90 s.\n${launcherLog(dataDir)}`);
   expect(h.mode, "the EXE served the game in its own WebView2 window, not the Edge fallback").toBe("webview2");
+  // The window reports "ready" once its first page has loaded.
+  for (let i = 0; i < 90 && h?.window !== "ready"; i += 1) {
+    if (h?.window?.startsWith("failed")) break;
+    await sleep(1000);
+    h = (await health()) ?? h;
+  }
+  if (h?.window !== "ready") throw new Error(`The WebView2 window did not become ready (window: ${h?.window}).\n${launcherLog(dataDir)}`);
   let browser: Browser | null = null;
   let lastError: unknown = null;
   for (let i = 0; i < 60 && !browser; i += 1) {
@@ -74,7 +92,7 @@ async function startWindow(dataDir?: string): Promise<Running> {
       await sleep(1000);
     }
   }
-  if (!browser) throw new Error(`Could not connect to the WebView2 window on port ${cdpPort}: ${String(lastError)}`);
+  if (!browser) throw new Error(`Could not connect to the WebView2 window on port ${cdpPort}: ${String(lastError)}\n${launcherLog(dataDir)}`);
   let page: Page | undefined;
   for (let i = 0; i < 60 && !page; i += 1) {
     page = browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().startsWith(base));
@@ -85,9 +103,11 @@ async function startWindow(dataDir?: string): Promise<Running> {
 }
 
 async function stopWindow(running: Running): Promise<void> {
-  await running.browser.close().catch(() => undefined);
+  // The program's own shutdown closes the window, so WebView2 shuts its browser down normally and writes its storage
+  // out; only then does Playwright let go of the connection.
   await fetch(`${base}/__lcxxvi-shutdown`, { method: "POST", headers: { "X-LCXXVI-Shutdown": "1" } }).catch(() => undefined);
   for (let i = 0; i < 30 && running.child.exitCode === null; i += 1) await sleep(1000);
+  await running.browser.close().catch(() => undefined);
   if (running.child.exitCode === null) {
     running.child.kill();
     throw new Error("LordCricketXXVI.exe did not exit after the launcher's own shutdown request");
