@@ -498,6 +498,13 @@ The reviewing session asked the owner about the five new questions (Q13 to Q17) 
 180. **Stage 8C: the slump promise covers the club's next tier match only (Q16).** Choice: "Accept all", option (a). Slump is not asked after round 14, so no promise crosses a season's close.
 181. **Stage 8C: the latest season target counts (Q17).** Choice: "Latest target". Round 1 names the tier's usual aim (tier 1 the title, tiers 2 and 3 promotion); the run-in names the nearest target line within 4 points, the higher aim on a tie; TARGET_MISSED judges the last target answered with A, once a season.
 
+## Forty-first answer, 18 December: Player Editor E2a, the match path and its bundle sizes
+
+The E2a build (draft pull request 331) found that the design's assumption does not hold: in exhibitions, `LC_NEW_GAME_WORLD_COPY_V1` changes only the world shown on screen (`setWorldCopy` sets `displayWorld`); matches simulate from the shipped world. The reviewing session confirmed this in `apps/web/src/match/controller-odi.ts` and asked the owner.
+
+182. **Edited abilities reach exhibition matches through the existing roster import path.** Choice: "Use roster import". An edit set with ability edits is turned into the existing roster import format, which already plays custom players in T20, ODI and red-ball exhibitions. No new save or match format. Edited players are marked as user supplied, and T20 uses the roster calibration, as imported rosters do today. Built as a follow-up after pull request 331 merges; until then an ability-edited set offers "Use its names only".
+183. **E2a bundle sizes approved at the measured sizes.** Choice: "Approve". Each raised budget is the size measured on 046aad8 rounded up to the next 100, as for stage 8B (commit 6fb17fb on pull request 331): PlayerEditorApp.js 24,400 raw and 8,000 gzip; EditSetPicker.js 2,700 and 1,400; player-editor.js 3,900 and 1,500; player-editor.css 7,100 and 1,600; tiered-career.worker.js 601,300 and 181,100; total script gzip 593,700 and 18 script files; 44 precache files; sw.js 4,200 and 1,800; the offline manifest 2,200 and 900; other gzip 85,100. If merging stage 8B changes these sizes, the new numbers come back to the owner before the merge.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
