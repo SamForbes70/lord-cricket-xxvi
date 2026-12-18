@@ -517,8 +517,15 @@ The 11A build (draft pull request 330) brought one format question (the design p
 186. **Stage 11A bundle sizes approved.** Choice: "Approve". The budget-only commit 2082177: new `SaveSafety.js` 31,500 raw and 11,100 gzip (measured 31,488 and 11,016), loaded only when Settings opens; the offline manifest 2,000 to 2,100 raw; total script gzip 580,000 to 586,200; script files 15 to 16; precache files 40 to 41. The main chunk and first load are unchanged. After stage 8B merges, the branch takes main by a merge and is re-measured; changed numbers come back to the owner.
 187. **Replacing a save must never lose the copy already in the game.** Choice: "Safer replace". The build deleted the old save before writing the restored one. Before 11A merges, Replace writes and checks the restored rows first and removes the old save only after, so a failed write leaves the old save as it was.
 
+## Forty-fourth answer, 18 December: the development rule for edited players (item 174)
+
+The proposal is `docs/pavilion/editor/EDITOR_DEVELOPMENT_RULE_PROPOSAL.md` (pull request 336). Today's rule cuts every rating above 86 back to 86 at each season close, so an edited 95 loses 9 points at the first close.
+
+188. **Edited ratings may grow up to the mode's maximum (rule B).** Choice: "Up to the mode's max". This differs from the page's recommendation (rule C, decline only above 86). In careers started from an edit set with ability edits, edited players' ratings may rise to the edit mode's maximum (95 in Realism, 100 in Unrestricted) instead of being cut back to 86. Measured on the page: young players with one high rating grow past their edit (87 to 92 or 93, 90 to 95); no unedited player in an unedited world changes (0 of 3,308 player season closes). The page's question 4 (no growth past the edited value) falls away with this choice.
+189. **The rest of the proposal's recommendations accepted.** Choice: "Accept all". The rule applies to every new three-tier career started from an edit set with ability edits, and only those; Unrestricted values up to 100 follow the same rule; it is built inside Player Editor stage E2b as a new lifecycle model version inside a new tiered lifecycle state version, so no existing persisted format is widened; the editor's warning becomes one line stating the rule; the Realism total stays at 810.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
-- The exact development rule for edited players above the shipped ceiling (item 174), and later the question in item 176.
+- The question in item 176 (a world pack for team-05's lead).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
