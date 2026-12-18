@@ -22,6 +22,8 @@ export type AuctionLotView = {
    * keeper or a sixth bowler (the computer clubs' need rule, item 75).
    */
   yourEstimate: number | null; needed: boolean;
+  /** Stage 8B (item 162): the traits the user's club knows of him (item 160); absent without traits. */
+  character?: string;
 };
 export type AuctionResultView = { lotNumber: number; name: string; outcome: string; yours: boolean };
 export type AuctionRoomView = {
@@ -54,7 +56,9 @@ function needsText(setup: TieredAuctionSetup, club: { size: number; keepers: num
   return `Needs ${parts.join(", ")}`;
 }
 
-export function auctionRoomView(setup: TieredAuctionSetup, run: TieredAuctionRun, decisions: readonly TieredAuctionDecision[], calendarYear: number, teamName: (teamId: string) => string): AuctionRoomView {
+export function auctionRoomView(
+  setup: TieredAuctionSetup, run: TieredAuctionRun, decisions: readonly TieredAuctionDecision[], calendarYear: number, teamName: (teamId: string) => string, characterOf?: (playerId: string) => string,
+): AuctionRoomView {
   const userId = setup.managedTeamId;
   const nameOf = (i: number) => setup.lots[i]!.shown?.name ?? setup.lots[i]!.playerId;
   const results: AuctionResultView[] = run.results.map((r, i) => ({
@@ -78,6 +82,7 @@ export function auctionRoomView(setup: TieredAuctionSetup, run: TieredAuctionRun
       currentK: live.currentK, leader: live.leaderTeamId === null ? null : teamName(live.leaderTeamId), leaderIsUser: live.leaderTeamId !== null && live.leaderTeamId === userId,
       nextK: live.nextK, yourEstimate: userAt < 0 ? null : input.believed[userAt]!,
       needed: !!you && ((you.keepers === 0 && input.keeper) || (you.bowlers < 6 && input.bowls)),
+      ...(characterOf ? { character: characterOf(input.playerId) } : {}),
     };
   }
   return {
