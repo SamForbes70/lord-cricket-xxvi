@@ -72,6 +72,8 @@ Risks and conflicts the owner should weigh before this is scheduled:
 
 ## Open questions for the owner (to be asked when the editor is scheduled)
 
+Stage E1's design, with the full attribute inventory, the attribute map and these questions refined into fourteen, is [PLAYER_EDITOR_E1_DESIGN.md](PLAYER_EDITOR_E1_DESIGN.md).
+
 1. Fold the Player Editor into plan step 10 (world pack editor), or keep it as its own step after step 11?
 2. Does the "no CSV loader" rule apply only to the Australian data, so that CSV import is allowed here?
 3. Accept that attributes beyond the existing skills are descriptive until a calibrated engine release uses them?
