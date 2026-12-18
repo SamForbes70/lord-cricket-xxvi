@@ -24,7 +24,7 @@ Nothing here is accepted or passed by the owner. Stage 11D (the owner's PC) is N
 - **Open the old game in Edge** starts a browser-mode copy of the EXE on port 4180 at `#settings`, where "Back up all saves" is.
 - **Hide this message** writes `first-run-notice-hidden.txt` in the data folder; until then the bar shows at every start.
 
-**Other window behaviour.** Links to other sites open in the default browser; the window title follows the page; downloads (the backup file) go to the player's Downloads folder (`LCXXVI_DOWNLOAD_DIR` redirects them for CI). The EXE writes a short `launcher.log` in the data folder (runtime version, window start, page loads, a failed start) and the health reply adds `mode` (`webview2` or `browser`), the runtime version and `window` (`starting`, `ready` or `failed: ...`). `LCXXVI_REMOTE_DEBUGGING_PORT` opens a remote debugging port for CI; a player never sets it. Default WebView2 settings otherwise.
+**Other window behaviour.** Links to other sites open in the default browser; the window title follows the page; downloads (the backup file) go to the player's Downloads folder (`LCXXVI_DOWNLOAD_DIR` redirects them). The window lets its own `blob:` addresses through, which is how a page download starts; a first build cancelled them as "another site", so no backup file was ever written. The EXE writes a short `launcher.log` in the data folder (runtime version, window start, page loads, a failed start) and the health reply adds `mode` (`webview2` or `browser`), the runtime version and `window` (`starting`, `ready` or `failed: ...`). `LCXXVI_REMOTE_DEBUGGING_PORT` opens a remote debugging port for CI; a player never sets it. Default WebView2 settings otherwise.
 
 **Saves and the installer.** `install-windows.ps1` gains `-SavesFolder` (default `%LOCALAPPDATA%\LordCricketXXVI`) and `-DeleteSaves`. It refuses a program folder and saves folder that overlap. Installing or updating never touches the saves folder. Uninstalling from Settings > Apps shows a small dialog: "Also delete my saves" is unticked by default; Cancel changes nothing. `-Quiet` shows no dialog and deletes saves only with `-DeleteSaves`. It also stops a running window (`localhost:4181`) before removing files. Saves in a browser are never touched.
 
@@ -49,9 +49,9 @@ In the `windows-acceptance (core)` leg of `verify.yml`, after the existing accep
    - health reports `mode: webview2` and a runtime version (not the Edge fallback); the title loads; the user data folder is `%LOCALAPPDATA%\LordCricketXXVI\WebView2`;
    - the offline service worker becomes active;
    - an exhibition is started and saved, and the browser's target list (`Target.getTargets`) then holds a dedicated worker and the service worker (Playwright's `page.workers()` lists none for a page it attached to over CDP);
-   - the first-run notice shows (health `notice: true`), and its **Restore from a backup...** opens Settings at Save safety, which shows `http://localhost:4181`. The button is pressed through Windows UI Automation (`tools/windows/click-window-button.ps1`) when the runner's desktop allows it; on the run of 18 December UI Automation could not see the window's buttons there, so the test then uses a CI-only hook in the EXE (`POST /__lcxxvi-test-press`, active only when started with `LCXXVI_TEST_HOOKS=1` and behind its own header, refused otherwise) that clicks the same button. The test records which way was used;
-   - **Back up all saves** writes the backup file;
-   - the memory probe with browser name `webview2` finds `msedgewebview2` processes (the figure is logged, not gated);
+   - the first-run notice shows (health `notice: true`), and its **Restore from a backup...** opens Settings at Save safety, which shows `http://localhost:4181`. The button is pressed through Windows UI Automation (`tools/windows/click-window-button.ps1`) when the runner's desktop allows it; on the runs of 18 December UI Automation listed only the page's own buttons, not the native bar's, although the window picture the script saves shows the bar and its three buttons drawn above the game (the reason is not known [Unverified]), so the test then uses a CI-only hook in the EXE (`POST /__lcxxvi-test-press`, active only when started with `LCXXVI_TEST_HOOKS=1` and behind its own header, refused otherwise) that clicks the same button. The test records which way was used;
+   - **Back up all saves** writes the backup file. Over CDP, Playwright sets the browser's download behaviour when it connects, so the file arrives as a Playwright download event and the test saves it (the EXE's own download folder is then not used);
+   - the memory probe with browser name `webview2` finds `msedgewebview2` processes (the figure is logged, not gated; on the passing run it counted 8 processes, 702,746,624 bytes of working set, inside the confirmed 768 MiB threshold);
    - the EXE is closed and started on a second, empty data folder (as after the move): it has no saves, the backup restores there one save at a time, and every stored row equals the original;
    - closed and started again on that folder, the rows are unchanged and the title screen offers to continue the match at the toss.
 3. **Package the Windows game zip and check its installer** (10 minutes): packages the tested EXE with its SDK files, checks the zip holds them, then installs into temporary folders, uninstalls with `-Quiet` (saves folder kept), reinstalls, and uninstalls with `-DeleteSaves` (saves folder removed).
@@ -66,14 +66,15 @@ Local runs in the worktree, Linux container, Node 22. The C# and PowerShell cann
 
 | Check | Command | Revision | Result |
 | --- | --- | --- | --- |
-| Typecheck (build) | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `5f47d26` | PASS (exit 0) |
-| Typecheck (tools and tests) | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -p tsconfig.tools.json --noEmit` | `5f47d26` | PASS (exit 0) |
-| Lint (changed files) | `npx eslint tests/webview2 tests/acceptance/memory-probe.ts playwright.webview2.config.ts scripts/package-game.mjs` | `5f47d26` | PASS (exit 0) |
-| Build | `npm run build` | `5f47d26` | PASS (exit 0) |
-| Unit tests | `npx vitest run tests/unit/windows-launcher.test.ts tests/unit/release-record.test.ts tests/unit/ci-pr-gate.test.ts tests/unit/acceptance-scope.test.ts --maxWorkers=1` | `5f47d26` | PASS (4 files) |
-| C# compiles as C# 5, without and with the SDK | `mcs -langversion:5 -target:winexe ... tools/windows/LordCricketLauncher.cs`, then the same with `-define:WEBVIEW2` and the two SDK DLLs (Mono's compiler, standing in for Windows' `csc.exe`) | `5f47d26` | PASS (exit 0 both; one warning, an unassigned field in the build without the SDK) |
+| Typecheck (build) | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `3c19384` | PASS (exit 0) |
+| Typecheck (tools and tests) | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -p tsconfig.tools.json --noEmit` | `3c19384` | PASS (exit 0) |
+| Lint (changed files) | `npx eslint tests/webview2 tests/acceptance/memory-probe.ts playwright.webview2.config.ts scripts/package-game.mjs` | `3c19384` | PASS (exit 0) |
+| Build | `npm run build` | `3c19384` | PASS (exit 0) |
+| Unit tests | `npx vitest run tests/unit/windows-launcher.test.ts tests/unit/release-record.test.ts tests/unit/ci-pr-gate.test.ts tests/unit/acceptance-scope.test.ts --maxWorkers=1` | `3c19384` | PASS (4 files) |
+| C# compiles as C# 5, without and with the SDK | `mcs -langversion:5 -target:winexe ... tools/windows/LordCricketLauncher.cs`, then the same with `-define:WEBVIEW2` and the two SDK DLLs (Mono's compiler, standing in for Windows' `csc.exe`) | `3c19384` | PASS (both "Compilation succeeded"; warnings only, for fields the build without the SDK does not use) |
 | SDK hash | SHA-512 of the downloaded package compared with the NuGet catalog's `packageHash` | 1.0.4370.26 | PASS (equal) |
-| Windows: build, browser-mode smoke, WebView2 window smoke, package and installer | `gh workflow run verify.yml --ref step11/webview2-window` | see the pull request | see the pull request |
+| Windows: build, browser-mode smoke, WebView2 window smoke (1 test, 34.3 s), package and installer | `gh workflow run verify.yml --ref step11/webview2-window`, job `windows-acceptance (core)` of [run 50306828524](https://github.com/SamForbes70/lord-cricket-xxvi/actions/runs/50306828524) | `3c19384` | PASS (all three steps success) |
+| The rest of that run | same run | `3c19384` | see the pull request |
 | 11D on the owner's PC | | | NOT RUN (owner only) |
 
 ## Open points for the owner
