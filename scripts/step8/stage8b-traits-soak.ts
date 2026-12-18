@@ -194,7 +194,8 @@ for (let season = 1; season <= seasons; season += 1) {
       sourEligible += 1;
       if (sim.tieredBondFlipDraw(seed, season, "SOUR", a, b) < sim.tieredSourChance(tOpen.get(squad)!)) { soured.add(pairKey(a, b)); rivalsOpen.add(a); rivalsOpen.add(b); }
     }
-    for (const [a, b, kind] of mNext.bonds) if (kind === "FRIEND" && soured.has(pairKey(a, b))) fail(`season ${season}: ${a} and ${b} soured but are friends`);
+    // A pair that soured at this season's end may mend at the next opening (a different season), so a friendship dated the next season is allowed.
+    for (const [a, b, kind, since] of mNext.bonds) if (kind === "FRIEND" && soured.has(pairKey(a, b)) && since !== season + 1) fail(`season ${season}: ${a} and ${b} soured but are friends`);
     // Rivalries that mend at the next opening (4.2): rivals at the season end, both regulars at one club at the opening.
     const nextClub = new Map<string, string>();
     const nextRegulars = new Set<string>();

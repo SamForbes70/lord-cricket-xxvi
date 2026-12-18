@@ -71,40 +71,72 @@ Everything else is within its budget (`main.js` 1,358,506 raw and 331,344 gzip; 
 
 `scripts/step8/stage8b-traits-soak.ts` (new) plays a three-tier career season by season with the computer's rules for every club (the managed club `team-12` keeps the players the computer's rule would keep and drops out of every lot), checks every season's state twice from the same input (replay identical), the friend and rival caps, that no trait moved more than one level or without a recorded change, and that no soured pair is still friends, and writes one row a season. Run in a Linux container (4 cores), at most three jobs at once, at `acfea81` (the simulation code is unchanged since; later commits touch the page, tests, budgets and docs only). Raw outputs stay outside the repository.
 
-**Only part of item 165's six seeds by 20 seasons finished in this session** (a season takes about 7 to 9 minutes with three jobs running; the session was cut off after about 3 hours of the queue): seed a for V15 and V17 and seed b for V17, 20 seasons each. The other nine jobs (V15 b to f, V17 c to f) were restarted and are NOT RUN in this report. Two seeds cannot separate any difference below from seed noise.
+**All twelve runs finished** (six seeds, V15 and V17, 20 seasons each). The runs were resumed from per-season checkpoints after two container restarts; a resumed run's seasons 1 to 10 match an unbroken run of the same seed (opening hashes, champions and refusals), so resuming does not change results.
 
 | Seed | Version | Seasons | Refusals a season | Tier 1 champion refusals a season | Bottom four refusals a season (all four) | team-05 tier 1 titles | Most titles | Repeat champions | Distinct champions | Soured (eligible) | Mended (eligible) | Trait changes a season | Squads | Floor breaks | Replay identical | Failed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | a | V15 | 20 | 15.65 | 0.30 | 3.85 | 5 of 20 | 10 | 9 | 5 | n/a | n/a | n/a | 18 to 21 | 0 | yes | False |
 | a | V17 | 20 | 14.95 | 0.40 | 2.65 | 6 of 20 | 7 | 8 | 9 | 12 (129) | 2 (53) | 50.5 | 18 to 21 | 0 | yes | False |
+| b | V15 | 20 | 14.60 | 0.40 | 3.20 | 13 of 20 | 13 | 14 | 5 | n/a | n/a | n/a | 18 to 21 | 0 | yes | False |
 | b | V17 | 20 | 15.95 | 0.40 | 3.25 | 6 of 20 | 6 | 5 | 9 | 11 (99) | 4 (57) | 51.5 | 18 to 20 | 0 | yes | False |
-| all | V15 | 20 | 15.65 | 0.30 | 3.85 | 5 of 20 | 10 | 9 | 5 (sum of seeds) | n/a | n/a | n/a | 18 to 21 | 0 | yes | |
-| all | V17 | 40 | 15.45 | 0.40 | 2.95 | 12 of 40 | 7 | 13 | 18 (sum of seeds) | 23 (228) | 6 (110) | 51.0 | 18 to 21 | 0 | yes | |
+| c | V15 | 20 | 15.65 | 0.20 | 3.65 | 10 of 20 | 10 | 10 | 7 | n/a | n/a | n/a | 18 to 21 | 0 | yes | False |
+| c | V17 | 20 | 16.15 | 0.50 | 3.65 | 7 of 20 | 7 | 9 | 6 | 15 (142) | 3 (59) | 53.2 | 18 to 21 | 0 | yes | False |
+| d | V15 | 20 | 17.05 | 0.45 | 3.60 | 2 of 20 | 5 | 6 | 11 | n/a | n/a | n/a | 18 to 22 | 0 | yes | False |
+| d | V17 | 20 | 17.10 | 0.65 | 3.35 | 7 of 20 | 7 | 4 | 9 | 10 (103) | 4 (45) | 54.7 | 18 to 21 | 0 | yes | False |
+| e | V15 | 20 | 17.15 | 0.30 | 3.45 | 5 of 20 | 5 | 8 | 9 | n/a | n/a | n/a | 18 to 21 | 0 | yes | False |
+| e | V17 | 20 | 15.40 | 0.20 | 3.60 | 4 of 20 | 4 | 4 | 8 | 19 (139) | 7 (55) | 51.5 | 18 to 21 | 0 | yes | True |
+| f | V15 | 20 | 16.80 | 0.20 | 3.55 | 6 of 20 | 7 | 8 | 7 | n/a | n/a | n/a | 18 to 20 | 0 | yes | False |
+| f | V17 | 20 | 14.75 | 0.60 | 3.50 | 1 of 20 | 5 | 9 | 8 | 13 (124) | 16 (60) | 52.8 | 18 to 21 | 0 | yes | True |
+| all | V15 | 120 | 16.15 | 0.31 | 3.55 | 41 of 120 | 13 | 55 | 44 (sum of seeds) | n/a | n/a | n/a | 18 to 22 | 0 | yes | |
+| all | V17 | 120 | 15.72 | 0.46 | 3.33 | 31 of 120 | 7 | 39 | 49 (sum of seeds) | 80 (736) | 36 (329) | 52.4 | 18 to 21 | 0 | yes | |
 
 | Season | Temperament | Ambition | Loyalty | Leadership | Sociability |
 |---|---|---|---|---|---|
-| 1 | 23/52/25 | 23/52/25 | 28/48/24 | 29/54/16 | 25/50/26 |
-| 2 | 23/50/27 | 22/54/24 | 27/49/24 | 29/54/17 | 26/50/25 |
-| 3 | 22/50/28 | 23/53/24 | 28/48/24 | 30/53/17 | 26/49/25 |
-| 4 | 22/50/28 | 24/52/24 | 28/46/25 | 31/53/16 | 27/46/26 |
-| 5 | 21/51/27 | 25/52/24 | 28/46/27 | 31/53/16 | 27/46/27 |
-| 6 | 21/52/27 | 24/51/24 | 27/46/26 | 31/54/15 | 27/44/28 |
-| 7 | 21/51/28 | 24/51/25 | 27/45/28 | 30/55/15 | 27/43/29 |
-| 8 | 21/51/28 | 24/51/25 | 27/43/29 | 30/54/15 | 28/42/30 |
-| 9 | 22/50/28 | 24/51/25 | 27/43/31 | 30/54/16 | 28/40/32 |
-| 10 | 21/52/27 | 24/51/25 | 27/41/32 | 29/55/16 | 28/39/33 |
-| 11 | 21/52/27 | 24/52/24 | 28/41/32 | 29/55/16 | 28/38/34 |
-| 12 | 20/53/26 | 25/51/24 | 28/40/32 | 30/54/16 | 28/38/34 |
-| 13 | 20/53/28 | 24/51/24 | 28/41/32 | 31/54/15 | 29/38/33 |
-| 14 | 20/52/28 | 24/51/25 | 28/40/32 | 30/55/15 | 28/38/34 |
-| 15 | 18/53/28 | 24/50/26 | 28/40/32 | 30/55/15 | 28/38/34 |
-| 16 | 19/52/28 | 26/48/26 | 29/38/32 | 28/56/15 | 28/38/34 |
-| 17 | 19/53/28 | 27/46/26 | 28/41/31 | 29/57/15 | 29/39/33 |
-| 18 | 18/54/27 | 27/46/27 | 29/41/30 | 29/57/14 | 29/39/31 |
-| 19 | 19/55/27 | 27/45/28 | 29/42/29 | 30/57/13 | 30/39/31 |
-| 20 | 18/55/27 | 26/46/27 | 28/42/30 | 30/57/13 | 30/40/31 |
+| 1 | 24/50/26 | 26/50/24 | 26/49/25 | 29/54/16 | 25/50/25 |
+| 2 | 24/49/27 | 26/51/23 | 27/49/25 | 29/54/17 | 26/49/25 |
+| 3 | 23/49/28 | 26/51/23 | 27/49/24 | 29/54/17 | 27/48/25 |
+| 4 | 23/49/28 | 26/51/23 | 27/47/26 | 29/54/16 | 27/46/27 |
+| 5 | 22/51/28 | 27/50/23 | 27/46/27 | 29/54/17 | 27/46/27 |
+| 6 | 21/51/28 | 27/50/23 | 27/45/28 | 29/54/16 | 27/45/28 |
+| 7 | 21/50/29 | 27/50/23 | 27/44/29 | 29/55/17 | 27/44/29 |
+| 8 | 22/50/28 | 26/50/24 | 27/43/30 | 29/55/17 | 28/43/29 |
+| 9 | 22/50/28 | 26/50/24 | 27/42/31 | 28/55/17 | 28/41/31 |
+| 10 | 21/51/28 | 26/50/24 | 27/41/33 | 28/55/17 | 28/40/31 |
+| 11 | 21/51/28 | 25/51/24 | 27/40/34 | 28/55/17 | 28/40/32 |
+| 12 | 20/52/28 | 26/50/24 | 27/39/34 | 28/55/17 | 29/39/33 |
+| 13 | 20/51/29 | 25/51/24 | 26/39/34 | 28/55/17 | 29/38/33 |
+| 14 | 20/52/29 | 25/51/24 | 27/39/34 | 28/55/17 | 29/38/33 |
+| 15 | 19/52/29 | 25/51/24 | 27/39/34 | 28/55/17 | 29/38/33 |
+| 16 | 19/52/29 | 25/51/24 | 28/38/33 | 28/56/16 | 29/38/33 |
+| 17 | 19/51/29 | 26/50/24 | 28/39/33 | 28/56/16 | 29/39/32 |
+| 18 | 19/52/29 | 26/49/25 | 28/39/32 | 29/56/16 | 29/40/30 |
+| 19 | 20/52/28 | 27/48/25 | 28/40/31 | 29/56/15 | 30/41/30 |
+| 20 | 20/52/28 | 26/49/25 | 28/40/32 | 30/56/14 | 30/41/29 |
 
-The trait spread above is each trait's levels 0/1/2 in percent at each season's next opening, over the V17 seeds that finished. The middle levels of loyalty and sociability fall from 48 and 50% to about 40% by season 10 and stay there; leadership's Natural leaders fall from 16% to 13%. Natural leaders captained 16 to 22 of the 24 clubs a season (19.6 on average).
+| Seed | Version | team-05 titles, seasons 1 to 10 | team-05 titles, seasons 11 to 20 |
+|---|---|---|---|
+| a | V15 | 4 | 1 |
+| a | V17 | 5 | 1 |
+| b | V15 | 10 | 3 |
+| b | V17 | 5 | 1 |
+| c | V15 | 7 | 3 |
+| c | V17 | 7 | 0 |
+| d | V15 | 2 | 0 |
+| d | V17 | 6 | 1 |
+| e | V15 | 5 | 0 |
+| e | V17 | 4 | 0 |
+| f | V15 | 5 | 1 |
+| f | V17 | 1 | 0 |
+
+The trait spread is each trait's levels 0/1/2 in percent at each season's next opening, over the six V17 seeds. The middle levels of loyalty and sociability fall from about 49% to about 40% by season 10 and stay there; Natural leaders fall from 16% to 14%. Natural leaders captained 16 to 24 of the 24 clubs a season (19.8 on average).
+
+What the numbers say [Inference: six seeds; differences below about one refusal a season are within seed noise]:
+- Refusals a season are about the same (16.15 V15, 15.72 V17). Tier 1 champions refuse slightly more under V17 (0.46 against 0.31) and the bottom four slightly less (3.33 against 3.55).
+- Titles spread a little more under V17: 39 repeat champions against 55, 49 distinct champions against 44, and the most titles by one club 7 against 13. team-05's share falls from 41 to 31 of 120 and, in both versions, mostly comes in seasons 1 to 10 (33 then 8 for V15, 28 then 3 for V17), so it comes from the world pack and fades.
+- No floor breaks, squads stay 18 to 22, and every season replays identically.
+- Mending is uneven between seeds: seed f mended 16 of 60 eligible pairs, the other seeds 2 to 7.
+
+**The two `Failed: True` rows are false alarms in the soak's own check.** The check says no soured pair may be friends at the next opening, but the approved rule lets a pair that soured at one season's end mend at the next season's opening (a different season). Seed e: the pair soured at the end of season 19 and mended at the opening of season 20. Seed f: the pair soured at the end of season 10 and mended at the opening of season 11. A probe that logged every soured pair's bond at that season's opening and at the previous opening (seeds a, b, c, f, 9 or 10 seasons, 28 sours) found every sour was a single flip in its season: either a friendship formed at that opening, or an older one. None had been a rivalry at the previous opening, so no bond flipped twice in one season (design section 4.2). The soak script now allows that next-opening mend (a friendship dated the next season); the game rules are unchanged.
 
 Other checks, seed a:
 - **V15 unchanged:** the 20 season openings of the V15 run have the same opening hashes as the 8A as-built run of item 153 on the same seed (20 of 20).
@@ -125,6 +157,6 @@ Commands in `/home/user/lcxxvi-8b-build` (Linux container, Node 22). PASS means 
 | Browser | `npx playwright test --config playwright.ui.config.ts --project=chromium tiered-career-stage8b-traits tiered-career-stage8a-morale tiered-career-stage7f-renewals` | `33d4b9a` build | PASS, 7 tests |
 | Bundle budgets | `npm run build` then `npm run budgets:check` | `dcd5fd6` | PASS (91 metrics) after the budget commit |
 | Import memory | section 5 | `dcd5fd6` build | PASS, peak 629 MiB |
-| Soak | section 6 | `acfea81` | 3 of 12 jobs PASS; 9 NOT RUN |
+| Soak | section 6 | `acfea81` | 12 of 12 jobs finished; 10 PASS, 2 flagged by the soak's own check and shown to be allowed next-opening mends |
 
 Not run: Firefox (left to CI `verify`), the owner's PC, a screen reader.
