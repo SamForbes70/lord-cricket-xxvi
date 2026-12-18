@@ -24,7 +24,7 @@ Nothing here is accepted or passed by the owner. Stage 11D (the owner's PC) is N
 - **Open the old game in Edge** starts a browser-mode copy of the EXE on port 4180 at `#settings`, where "Back up all saves" is.
 - **Hide this message** writes `first-run-notice-hidden.txt` in the data folder; until then the bar shows at every start.
 
-**Other window behaviour.** Links to other sites open in the default browser; the window title follows the page; downloads (the backup file) go to the player's Downloads folder (`LCXXVI_DOWNLOAD_DIR` redirects them for CI). Default WebView2 settings otherwise.
+**Other window behaviour.** Links to other sites open in the default browser; the window title follows the page; downloads (the backup file) go to the player's Downloads folder (`LCXXVI_DOWNLOAD_DIR` redirects them for CI). The EXE writes a short `launcher.log` in the data folder (runtime version, window start, page loads, a failed start) and the health reply adds `mode` (`webview2` or `browser`), the runtime version and `window` (`starting`, `ready` or `failed: ...`). `LCXXVI_REMOTE_DEBUGGING_PORT` opens a remote debugging port for CI; a player never sets it. Default WebView2 settings otherwise.
 
 **Saves and the installer.** `install-windows.ps1` gains `-SavesFolder` (default `%LOCALAPPDATA%\LordCricketXXVI`) and `-DeleteSaves`. It refuses a program folder and saves folder that overlap. Installing or updating never touches the saves folder. Uninstalling from Settings > Apps shows a small dialog: "Also delete my saves" is unticked by default; Cancel changes nothing. `-Quiet` shows no dialog and deletes saves only with `-DeleteSaves`. It also stops a running window (`localhost:4181`) before removing files. Saves in a browser are never touched.
 
@@ -45,18 +45,18 @@ Size [Inference from the file sizes in the package]: the seven files are about 1
 In the `windows-acceptance (core)` leg of `verify.yml`, after the existing acceptance run:
 
 1. **Build and smoke-test the Windows EXE launcher** (its existing 10-minute limit, unchanged). Fetches the pinned SDK, builds the EXE once without it (the `Build-Exe.bat` case) and once with it, then runs the existing checks on `--browser` (health reports `mode: browser`, index served, bare and foreign-origin shutdown refused, the new focus endpoint refused without its header, stopped by the launcher's own request). The packaging moved to step 3.
-2. **Smoke-test the WebView2 window (stage 11C)**, new, **15 minutes**. `tools/windows/ensure-webview2-runtime.ps1` reports the runtime, or installs Microsoft's Evergreen runtime when the runner has none, refusing the bootstrapper unless its Authenticode signature is valid and from Microsoft. Then `npx playwright test --config playwright.webview2.config.ts` runs `tests/webview2/webview2-window.spec.ts`, which starts the EXE with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`, connects with `chromium.connectOverCDP`, and checks:
+2. **Smoke-test the WebView2 window (stage 11C)**, new, **15 minutes**. `tools/windows/ensure-webview2-runtime.ps1` reports the runtime, or installs Microsoft's Evergreen runtime when the runner has none, refusing the bootstrapper unless its Authenticode signature is valid and from Microsoft. The hosted runner already had the runtime (158.0.4370.61 on the run of 18 December), so nothing was installed there. Then `npx playwright test --config playwright.webview2.config.ts` runs `tests/webview2/webview2-window.spec.ts`, which starts the EXE with `LCXXVI_REMOTE_DEBUGGING_PORT=9333`, waits for health to report the window `ready`, connects with `chromium.connectOverCDP`, and checks:
    - health reports `mode: webview2` and a runtime version (not the Edge fallback); the title loads; the user data folder is `%LOCALAPPDATA%\LordCricketXXVI\WebView2`;
-   - the offline service worker becomes active and, after a reload, the page has a dedicated worker;
-   - an exhibition is started and saved;
-   - the first-run notice's **Restore from a backup...** (pressed through Windows UI Automation, `tools/windows/click-window-button.ps1`) opens Settings at Save safety, which shows `http://localhost:4181`;
+   - the offline service worker becomes active;
+   - an exhibition is started and saved, and the browser's target list (`Target.getTargets`) then holds a dedicated worker and the service worker (Playwright's `page.workers()` lists none for a page it attached to over CDP);
+   - the first-run notice shows (health `notice: true`), and its **Restore from a backup...** opens Settings at Save safety, which shows `http://localhost:4181`. The button is pressed through Windows UI Automation (`tools/windows/click-window-button.ps1`) when the runner's desktop allows it; on the run of 18 December UI Automation could not see the window's buttons there, so the test then uses a CI-only hook in the EXE (`POST /__lcxxvi-test-press`, active only when started with `LCXXVI_TEST_HOOKS=1` and behind its own header, refused otherwise) that clicks the same button. The test records which way was used;
    - **Back up all saves** writes the backup file;
    - the memory probe with browser name `webview2` finds `msedgewebview2` processes (the figure is logged, not gated);
    - the EXE is closed and started on a second, empty data folder (as after the move): it has no saves, the backup restores there one save at a time, and every stored row equals the original;
    - closed and started again on that folder, the rows are unchanged and the title screen offers to continue the match at the toss.
 3. **Package the Windows game zip and check its installer** (10 minutes): packages the tested EXE with its SDK files, checks the zip holds them, then installs into temporary folders, uninstalls with `-Quiet` (saves folder kept), reinstalls, and uninstalls with `-DeleteSaves` (saves folder removed).
 
-The job limit (200 minutes) and every other limit are unchanged. The smoke test's results and logs are in the `windows-browser-acceptance-core` artefact under `test-results/webview2/`.
+The job limit (200 minutes) and every other limit are unchanged. The step prints each `launcher.log`; the smoke test's results and logs are in the `windows-browser-acceptance-core` artefact under `test-results/webview2/`.
 
 `tests/acceptance/memory-probe.ts` gains `browserProcessToken`: `webview2` counts `msedgewebview2`, so Budget 8 no longer reads zero for the window (design 1.3, item 5).
 

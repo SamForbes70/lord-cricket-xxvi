@@ -399,6 +399,8 @@ jobs:
           if ($foreign -ne 403) { throw "Foreign-origin shutdown POST returned $foreign, expected 403" }
           $focus = try { Invoke-WebRequest "$base/__lcxxvi-focus" -Method Post -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
           if ($focus -ne 403) { throw "Focus POST without its header returned $focus, expected 403" }
+          $press = try { Invoke-WebRequest "$base/__lcxxvi-test-press?name=x" -Method Post -Headers @{ 'X-LCXXVI-Test' = '1' } -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
+          if ($press -ne 403) { throw "Test hook POST without LCXXVI_TEST_HOOKS returned $press, expected 403" }
           Invoke-RestMethod "$base/__lcxxvi-shutdown" -Method Post -Headers @{ 'X-LCXXVI-Shutdown' = '1' } | Out-Null
           if (-not $exe.WaitForExit(15000)) { Stop-Process -Id $exe.Id -Force; throw 'EXE did not exit after an authorised shutdown' }
           Write-Host 'EXE launcher: built with and without WebView2, served, refused bare and foreign-origin shutdown, stopped on the launcher request'

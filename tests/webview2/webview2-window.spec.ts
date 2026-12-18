@@ -25,7 +25,7 @@ interface Running {
   child: ChildProcess;
   browser: Browser;
   page: Page;
-  health: { mode?: string; webview2?: string; window?: string; port?: number; pid?: number };
+  health: { mode?: string; webview2?: string; window?: string; notice?: boolean; port?: number; pid?: number };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -60,6 +60,7 @@ async function startWindow(dataDir?: string): Promise<Running> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     LCXXVI_REMOTE_DEBUGGING_PORT: String(cdpPort),
+    LCXXVI_TEST_HOOKS: "1",
     LCXXVI_DOWNLOAD_DIR: downloads,
   };
   delete env.PORT;
@@ -180,10 +181,17 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     expect(kinds).toContain("worker");
     expect(kinds).toContain("service_worker");
 
-    // The first-run notice's Restore offer opens Settings at Save safety.
-    const click = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "tools", "windows", "click-window-button.ps1"), "-ProcessId", String(child.pid), "-Name", "Restore from a backup..."], { encoding: "utf8", timeout: 60_000 });
-    console.log(click.stdout, click.stderr);
-    expect(click.status, "the first-run notice offers Restore from a backup").toBe(0);
+    // The first-run notice shows, and its Restore offer opens Settings at Save safety. The button is pressed through
+    // Windows UI Automation when the runner's desktop allows it, else through the EXE's CI-only test hook, which
+    // clicks the same button.
+    expect(running.health.notice, "the first-run notice shows on a first start").toBe(true);
+    const click = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "tools", "windows", "click-window-button.ps1"), "-ProcessId", String(child.pid), "-Name", "Restore from a backup...", "-TimeoutSeconds", "10"], { encoding: "utf8", timeout: 60_000 });
+    console.log(`UI Automation: exit ${click.status}\n${click.stdout}${click.stderr}`);
+    test.info().annotations.push({ type: "first-run-button", description: click.status === 0 ? "pressed through UI Automation" : "UI Automation could not see it; pressed through the test hook" });
+    if (click.status !== 0) {
+      const press = await fetch(`${base}/__lcxxvi-test-press?name=${encodeURIComponent("Restore from a backup...")}`, { method: "POST", headers: { "X-LCXXVI-Test": "1" } });
+      expect(press.status, "the first-run notice has a Restore from a backup... button").toBe(204);
+    }
     await expect.poll(() => new URL(page.url()).hash, { timeout: 30_000 }).toBe("#settings");
     const safety = page.getByTestId("save-safety");
     await expect(safety).toBeVisible({ timeout: 60_000 });

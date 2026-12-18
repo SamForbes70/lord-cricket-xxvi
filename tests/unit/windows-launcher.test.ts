@@ -212,6 +212,9 @@ describe("Windows double-click launcher and portable game package", () => {
     // A second start brings the running window forward, behind its own header like the shutdown.
     expect(cs).toContain('pathname == "/__lcxxvi-focus" && req.HttpMethod == "POST"');
     expect(cs).toContain('req.Headers["X-LCXXVI-Focus"] != "1"');
+    // The CI-only hook that presses a notice button is off unless LCXXVI_TEST_HOOKS=1, and needs its own header.
+    expect(cs).toContain('Environment.GetEnvironmentVariable("LCXXVI_TEST_HOOKS") == "1"');
+    expect(cs).toContain('if (!TestHooks || req.Headers["X-LCXXVI-Test"] != "1" || gameWindow == null)');
     // The csc.exe of .NET Framework 4.x reads source in the system code page: keep the source ASCII.
     expect([...cs].filter((c) => c.charCodeAt(0) > 0x7f)).toEqual([]);
 

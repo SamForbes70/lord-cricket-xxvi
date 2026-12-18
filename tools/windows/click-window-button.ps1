@@ -31,4 +31,12 @@ while ((Get-Date) -lt $deadline) {
   Start-Sleep -Milliseconds 500
 }
 Write-Host "No button named '$Name' appeared in process $ProcessId within $TimeoutSeconds s."
+# What UI Automation could see, for the log.
+$windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $byProcess)
+Write-Host "Top-level windows of process ${ProcessId}: $($windows.Count)"
+foreach ($window in $windows) {
+  Write-Host "  window '$($window.Current.Name)' class '$($window.Current.ClassName)'"
+  $buttonCondition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Button)
+  foreach ($button in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttonCondition)) { Write-Host "    button '$($button.Current.Name)'" }
+}
 exit 1

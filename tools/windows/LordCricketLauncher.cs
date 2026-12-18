@@ -47,6 +47,9 @@ namespace LordCricketLauncher
         private static Form _window;
         // The window's progress, reported by the health endpoint for the CI smoke test: starting, ready or failed: ...
         internal static volatile string WindowState = "";
+        // Stage 11C: LCXXVI_TEST_HOOKS=1 (CI only) lets the smoke test press a first-run notice button.
+        internal static volatile bool NoticeShown;
+        private static readonly bool TestHooks = Environment.GetEnvironmentVariable("LCXXVI_TEST_HOOKS") == "1";
 
         // Stage 11B (docs/pavilion/step11/STAGE11B_WEBVIEW2_WINDOW.md). The program's own window serves the game on
         // its own address, http://localhost:4181, so its saves never mix with the browser's at port 4180. "localhost"
@@ -523,7 +526,7 @@ namespace LordCricketLauncher
                 if (pathname == "/__lcxxvi-health" && (req.HttpMethod == "GET" || req.HttpMethod == "HEAD"))
                 {
                     byte[] json = Encoding.UTF8.GetBytes("{\"app\":\"lord-cricket-xxvi\",\"status\":\"ok\",\"port\":" + _port + ",\"pid\":" + Process.GetCurrentProcess().Id
-                        + ",\"mode\":\"" + _mode + "\",\"webview2\":\"" + JsonSafe(_webView2Version) + "\",\"window\":\"" + JsonSafe(WindowState) + "\"}");
+                        + ",\"mode\":\"" + _mode + "\",\"webview2\":\"" + JsonSafe(_webView2Version) + "\",\"window\":\"" + JsonSafe(WindowState) + "\",\"notice\":" + (NoticeShown ? "true" : "false") + "}");
                     res.StatusCode = 200;
                     res.ContentType = "application/json; charset=utf-8";
                     res.Headers["Cache-Control"] = "no-store";
@@ -570,6 +573,27 @@ namespace LordCricketLauncher
                     res.Close();
                     return;
                 }
+
+#if WEBVIEW2
+                // Stage 11C, CI only: presses a first-run notice button by its text, as a click would. Off unless the
+                // program was started with LCXXVI_TEST_HOOKS=1, and behind its own header like the shutdown.
+                if (pathname == "/__lcxxvi-test-press" && req.HttpMethod == "POST")
+                {
+                    GameWindow gameWindow = _window as GameWindow;
+                    if (!TestHooks || req.Headers["X-LCXXVI-Test"] != "1" || gameWindow == null)
+                    {
+                        res.StatusCode = 403;
+                        res.Close();
+                        return;
+                    }
+                    string buttonText = req.QueryString["name"] ?? "";
+                    bool pressed = false;
+                    try { gameWindow.Invoke((MethodInvoker)delegate { pressed = gameWindow.PressNoticeButton(buttonText); }); } catch { }
+                    res.StatusCode = pressed ? 204 : 404;
+                    res.Close();
+                    return;
+                }
+#endif
 
                 if (req.HttpMethod != "GET" && req.HttpMethod != "HEAD")
                 {
@@ -694,6 +718,7 @@ namespace LordCricketLauncher
             {
                 _notice = BuildNotice();
                 Controls.Add(_notice);
+                Program.NoticeShown = true;
             }
 
             Load += delegate
@@ -747,6 +772,25 @@ namespace LordCricketLauncher
             return panel;
         }
 
+        /// <summary>Clicks the notice button with this text (the CI test hook); false when there is none.</summary>
+        internal bool PressNoticeButton(string text)
+        {
+            if (_notice == null) return false;
+            foreach (Control row in _notice.Controls)
+            {
+                foreach (Control c in row.Controls)
+                {
+                    Button b = c as Button;
+                    if (b != null && b.Text == text)
+                    {
+                        b.PerformClick();
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         private static Button MakeButton(string text, EventHandler onClick)
         {
             Button b = new Button();
@@ -777,6 +821,7 @@ namespace LordCricketLauncher
                 _notice.Dispose();
                 _notice = null;
                 _noticeBody = null;
+                Program.NoticeShown = false;
             }
         }
 
