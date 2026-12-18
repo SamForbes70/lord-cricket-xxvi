@@ -388,6 +388,8 @@ export function createMatchController(
       hands,
       playingStyles,
       ground: displayWorld.grounds.find(ground => ground.groundId === s.setup.ground.groundId)?.name ?? s.setup.ground.name,
+      // Stage 9A (A3): the live pitch and where it started, for the match screen's pitch wear panel. Display only.
+      livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
       candidates: withRecommendation(c.phase, candidates, () =>

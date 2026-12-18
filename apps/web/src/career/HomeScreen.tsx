@@ -618,6 +618,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 (ground) => ground.groundId === nextFixture.groundId,
               )}
               format="T20"
+              setting="CAREER"
             />
             {showTacticalBriefings &&
               (() => {

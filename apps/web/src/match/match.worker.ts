@@ -1494,7 +1494,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (!session)
       return decorate(controller.currentResponse(request.requestId, "Start an active match before checking weather."));
     if (session.setup.format !== "RED_BALL")
-      return decorate(controller.currentResponse(request.requestId, "Seeded weather interruptions are enabled only for five-day red-ball matches; limited-overs rain remains disabled."));
+      return decorate(controller.currentResponse(request.requestId, "The weather check is for five-day red-ball matches only. This match is played without rain; rain-shortened T20 and one-day matches are played from Rain and reviews."));
     if (request.expectedRevision !== session.revision)
       return decorate(controller.currentResponse(request.requestId, "Stale weather check revision."));
     if (readOnly || !activeSaveId)
