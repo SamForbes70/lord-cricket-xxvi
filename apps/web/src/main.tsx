@@ -89,6 +89,7 @@ import { GUIDED_MATCH_KEY, QUICK_MATCH_KEY, TitleScreen } from "./TitleScreen.js
 import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
 import { WorldEditor } from "./world/WorldEditor.js";
+import { openPlayerInEditor, PLAYER_EDITOR_ROUTE } from "./editor/editor-route.js";
 import { offlineUpdateCoordinator } from "./offline-update.js";
 import { focusScreenHeading, restoreDecisionFocus, screenTitle } from "./route-focus.js";
 import {
@@ -125,6 +126,8 @@ const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
+const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m) => ({ default: m.PlayerEditorApp })));
+const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
 
 type Body = Request extends infer R
@@ -373,6 +376,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [stagedWorld, setStagedWorld] = useState<NewGameWorldCopy | null>(null);
   const [stagedRoster, setStagedRoster] = useState<StagedRosterPack | null>(null);
   const [editingWorld, setEditingWorld] = useState(false);
+  /** Player Editor stage E2a: what the chosen edit set did to this set-up, shown under the choice. */
+  const [editSetNote, setEditSetNote] = useState("");
   const [restoreWorldFocus, setRestoreWorldFocus] = useState(false);
   const editWorldButton = useRef<HTMLButtonElement>(null);
   const displayCatalog = useMemo(() => {
@@ -1714,11 +1719,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           {displayCatalog ? (
             <>
               <section className="world-customization" aria-label="Exhibition world">
-                {editingWorld ? <WorldEditor base={careerWorld} initial={stagedWorld} purpose="exhibition" onClose={() => { setEditingWorld(false); setRestoreWorldFocus(true); }} onStage={copy => { setStagedRoster(null); setStagedWorld(copy); setEditingWorld(false); setRestoreWorldFocus(true); }} /> : <div className="action-row">
+                {editingWorld ? <WorldEditor base={careerWorld} initial={stagedWorld} purpose="exhibition" onClose={() => { setEditingWorld(false); setRestoreWorldFocus(true); }} onStage={copy => { setStagedRoster(null); setStagedWorld(copy); setEditSetNote(""); setEditingWorld(false); setRestoreWorldFocus(true); }} /> : <div className="action-row">
                   <button ref={editWorldButton} type="button" disabled={busy || fatal} onClick={() => setEditingWorld(true)}>Edit names and colours</button>
-                  {stagedWorld && <button type="button" disabled={busy || fatal} onClick={() => setStagedWorld(null)}>Use original world</button>}
+                  {stagedWorld && <button type="button" disabled={busy || fatal} onClick={() => { setStagedWorld(null); setEditSetNote(""); }}>Use original world</button>}
                 </div>}
                 {stagedWorld && <p role="status">Edited world ready for a new exhibition. Saved matches remain unchanged.</p>}
+                {!editingWorld && <Suspense fallback={null}><EditSetPicker base={careerWorld} disabled={busy || fatal} onStage={(copy, note) => { setStagedRoster(null); setStagedWorld(copy); setEditSetNote(note); }} /></Suspense>}
+                {editSetNote && <p role="status" data-testid="edit-set-note">{editSetNote}</p>}
                 <div className="action-row">
                   <button type="button" disabled={busy || fatal || editingWorld} onClick={downloadRosterTemplate}>Download roster template</button>
                   <label className="roster-file">Import roster <input type="file" accept=".json,application/json" disabled={busy || fatal || editingWorld} onChange={event => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; void importRoster(file); }} /></label>
@@ -1733,6 +1740,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 busy={busy || fatal || editingWorld}
                 showBriefings={briefingsPref === "shown"}
                 rosterStaged={stagedRoster !== null}
+                editable={stagedRoster === null}
                 start={(format, selections, groundId) =>
                   // Rollout step 2: a standalone T20 exhibition (quick, guided or custom) uses the calibrated gameplay
                   // model; rollout step 5, slice 3 (ADR 040): with an imported roster too. ADR 045: a standalone one-day
@@ -2779,6 +2787,7 @@ function Setup({
   busy,
   showBriefings,
   rosterStaged = false,
+  editable = false,
   start,
   onQuickStart,
 }: {
@@ -2788,6 +2797,8 @@ function Setup({
   showBriefings: boolean;
   /** ADR 048: an imported roster keeps calibrated-t20-03 for T20, so the set-up names the engine accordingly. */
   rosterStaged?: boolean;
+  /** Player Editor stage E2a: a pencil beside each player of the world's clubs opens him in the editor. */
+  editable?: boolean;
   start: (
     format: "T20" | "ODI" | "RED_BALL",
     teams: [Selection, Selection],
@@ -2983,6 +2994,11 @@ function Setup({
                             "non-bowler"}
                         </small>
                       </span>
+                      {editable && (
+                        <a className="pe-pencil" href={PLAYER_EDITOR_ROUTE} aria-label={`Edit ${p.name} in the player editor`} title="Edit in the player editor" onClick={() => openPlayerInEditor(p.id)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20 L5 15 L15 5 L19 9 L9 19 Z M13 7 L17 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                        </a>
+                      )}
                     </label>
                   ))}
                 </div>
@@ -3338,7 +3354,7 @@ function RootApp() {
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
   const finish = (route: string) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = route; };
-  const careerRoute = hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain";
+  const careerRoute = hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain" && hash !== PLAYER_EDITOR_ROUTE;
   return <>
     {offlineState.waitingWorkerPresent && (
       <section role="status" aria-live="polite" className="panel" data-testid="safe-update-banner">
@@ -3368,6 +3384,7 @@ function RootApp() {
       {hash === "#tournaments" && <TournamentsApp />}
       <Suspense fallback={null}>
         {hash === "#rain" && <RainApp />}
+        {hash === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
         {careerRoute && (
           // The career screens have their own masthead, so their way out is a slim strip above them.
           <LeaveControlElsewhere.Provider value={true}>

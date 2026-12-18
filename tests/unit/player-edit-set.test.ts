@@ -13,7 +13,7 @@ import { canonicalJson, FormatSkillsSchema, PlayerEditSetV1Schema, WorldPackSche
 import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
 import {
   applyPlayerEditSet, checkPlayerEditSet, clonePlayerIntoSquad, createdPlayerEditId, createStateHasher, isPlayerEditSetEmpty, newPlayerEditSet,
-  PLAYER_EDIT_FORMATS, PLAYER_EDIT_RULES, PLAYER_EDIT_SKILL_KEYS, playerEditDerived, playerEditSetCore, removeCreatedPlayer, requiredPlayerEditMode,
+  PLAYER_EDIT_FORMATS, PLAYER_EDIT_SKILL_KEYS, playerEditDerived, playerEditSetCore, removeCreatedPlayer, requiredPlayerEditMode,
   restorePlayerEditAll, restorePlayerEditFields, scaleSkillGroup, sealPlayerEditSet, setPlayerEditField, setPlayerEditIdentity, setPlayerEditMode,
   verifyPlayerEditSet, type PlayerEditPath,
 } from "@lcxxvi/simulation";
