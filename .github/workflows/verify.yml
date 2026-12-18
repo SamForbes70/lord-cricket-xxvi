@@ -357,6 +357,7 @@ jobs:
           [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary + "`n", $utf8)
           exit 0
       - name: Build and smoke-test the Windows EXE launcher
+        id: exe
         if: always() && matrix.scope == 'core'
         timeout-minutes: 10
         shell: pwsh
@@ -367,9 +368,18 @@ jobs:
           # Embed the game's icon (drawn in code by scripts/make-icon.mjs) so the packaged EXE matches the shortcuts.
           $icon = Join-Path $env:RUNNER_TEMP 'lord-cricket.ico'
           node --input-type=module -e "import { iconIco } from './scripts/make-icon.mjs'; import { writeFileSync } from 'node:fs'; writeFileSync(process.argv[1], iconIco());" $icon
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -Icon $icon
+          # Stage 11B: the WebView2 SDK, pinned by version and SHA-512 (tools/windows/webview2-sdk.json), so the EXE opens
+          # the game in its own window. The source still compiles without it (Build-Exe.bat on a PC without the SDK files).
+          $sdk = Join-Path $env:RUNNER_TEMP 'webview2-sdk'
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/fetch-webview2-sdk.ps1 -Destination $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Fetching the pinned WebView2 SDK failed' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -OutFile (Join-Path $env:RUNNER_TEMP 'plain-exe\LordCricketXXVI.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'Building the EXE without the WebView2 SDK failed' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -Icon $icon -WebView2Sdk $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Building the EXE with the WebView2 window failed' }
+          # The browser launch path (--browser, the one Play-Lord-Cricket.bat uses and the window falls back to).
           $env:PORT = "4381"
-          $exe = Start-Process -FilePath (Join-Path $PWD 'LordCricketXXVI.exe') -PassThru
+          $exe = Start-Process -FilePath (Join-Path $PWD 'LordCricketXXVI.exe') -ArgumentList '--browser' -PassThru
           $base = $null
           foreach ($i in 1..60) {
             foreach ($candidate in @('http://127.0.0.1:4381', 'http://localhost:4381')) {
@@ -379,20 +389,65 @@ jobs:
             Start-Sleep -Seconds 1
           }
           if (-not $base) { Stop-Process -Id $exe.Id -Force -ErrorAction SilentlyContinue; throw 'EXE launcher did not report healthy within 60 s' }
-          Write-Host "EXE serving at $base"
+          Write-Host "EXE serving at $base (mode $($h.mode))"
+          if ($h.mode -ne 'browser') { Stop-Process -Id $exe.Id -Force -ErrorAction SilentlyContinue; throw "EXE --browser reported mode $($h.mode)" }
           $index = Invoke-WebRequest "$base/" -UseBasicParsing
           if ($index.Content -notmatch 'Lord Cricket XXVI') { throw 'EXE did not serve index.html' }
           $bare = try { Invoke-WebRequest "$base/__lcxxvi-shutdown" -Method Post -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
           if ($bare -ne 403) { throw "Bare shutdown POST returned $bare, expected 403" }
           $foreign = try { Invoke-WebRequest "$base/__lcxxvi-shutdown" -Method Post -Headers @{ 'X-LCXXVI-Shutdown' = '1'; 'Origin' = 'https://example.com' } -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
           if ($foreign -ne 403) { throw "Foreign-origin shutdown POST returned $foreign, expected 403" }
+          $focus = try { Invoke-WebRequest "$base/__lcxxvi-focus" -Method Post -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
+          if ($focus -ne 403) { throw "Focus POST without its header returned $focus, expected 403" }
           Invoke-RestMethod "$base/__lcxxvi-shutdown" -Method Post -Headers @{ 'X-LCXXVI-Shutdown' = '1' } | Out-Null
           if (-not $exe.WaitForExit(15000)) { Stop-Process -Id $exe.Id -Force; throw 'EXE did not exit after an authorised shutdown' }
-          Write-Host 'EXE launcher: built, served, refused bare and foreign-origin shutdown, stopped on the launcher request'
-          # Package the tested EXE with the built game, for the owner to download and play on Windows.
+          Write-Host 'EXE launcher: built with and without WebView2, served, refused bare and foreign-origin shutdown, stopped on the launcher request'
+      # Stage 11C (docs/pavilion/step11/STAGE11B_WEBVIEW2_WINDOW.md; owner decision 169, Q8): the game's own WebView2
+      # window, started with a remote debugging port and driven by Playwright over CDP. Its own limit; no other changes.
+      - name: Smoke-test the WebView2 window (stage 11C)
+        id: webview2
+        if: always() && matrix.scope == 'core' && steps.exe.outcome == 'success'
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/ensure-webview2-runtime.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'The WebView2 Runtime is not available on this runner' }
+          npx playwright test --config playwright.webview2.config.ts
+          if ($LASTEXITCODE -ne 0) { throw 'The WebView2 window smoke test failed' }
+      - name: Package the Windows game zip and check its installer
+        if: always() && matrix.scope == 'core' && steps.exe.outcome == 'success' && steps.webview2.outcome == 'success'
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          # Package the tested EXE, with the WebView2 SDK files beside it, for the owner to download and play on Windows.
           $env:LCXXVI_PACKAGE_EXE = (Join-Path $PWD 'LordCricketXXVI.exe')
           node scripts/package-game.mjs windows-package
           if ($LASTEXITCODE -ne 0) { throw 'Packaging the Windows game zip failed' }
+          $zip = Get-ChildItem windows-package -Filter 'lord-cricket-xxvi-windows-*.zip' | Select-Object -First 1
+          $unzipped = Join-Path $env:RUNNER_TEMP 'installer-check'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $unzipped -Force
+          $game = Join-Path $unzipped 'lord-cricket-xxvi-game'
+          foreach ($f in @('LordCricketXXVI.exe', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'webview2\x64\WebView2Loader.dll', 'webview2\x86\WebView2Loader.dll', 'webview2\arm64\WebView2Loader.dll', 'webview2\LICENSE.txt', 'webview2\NOTICE.txt')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $game $f))) { throw "The windows-game zip has no $f" }
+          }
+          # Stage 11B: install, then uninstall keeping the saves folder, then uninstall with "also delete saves".
+          $dest = Join-Path $env:RUNNER_TEMP 'installer-check-program'
+          $saves = Join-Path $env:RUNNER_TEMP 'installer-check-saves\LordCricketXXVI'
+          $links = Join-Path $env:RUNNER_TEMP 'installer-check-links'
+          $key = 'HKCU:\Software\LordCricketXXVI-CI-InstallerCheck'
+          New-Item -ItemType Directory -Force -Path (Join-Path $saves 'WebView2') | Out-Null
+          Set-Content -LiteralPath (Join-Path $saves 'WebView2\stand-in-save.txt') -Value 'a save'
+          $common = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $game 'install-windows.ps1'), '-Destination', $dest, '-ShortcutFolders', $links, '-RegistryKey', $key, '-SavesFolder', $saves, '-Quiet')
+          & powershell @common
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $dest 'webview2\x64\WebView2Loader.dll'))) { throw 'Install failed' }
+          if (((Get-ItemProperty -LiteralPath $key).InstallLocation) -ne $dest) { throw 'Install did not register its Apps entry' }
+          & powershell @common -Uninstall
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $dest) -or (Test-Path $key)) { throw 'Uninstall did not remove the program' }
+          if (-not (Test-Path (Join-Path $saves 'WebView2\stand-in-save.txt'))) { throw 'Uninstall removed the saves folder without being asked' }
+          & powershell @common
+          & powershell @common -Uninstall -DeleteSaves
+          if ($LASTEXITCODE -ne 0 -or (Test-Path $saves)) { throw 'Uninstall with -DeleteSaves left the saves folder' }
+          Write-Host 'windows-game zip: EXE and WebView2 files present; installer keeps saves on uninstall unless asked to delete them'
       - uses: actions/upload-artifact@v4
         if: matrix.scope == 'core'
         continue-on-error: true
@@ -415,6 +470,8 @@ jobs:
           path: |
             test-results/owner-acceptance-*/
             test-results/windows-ci-diagnostics/
+            test-results/webview2/
+            !test-results/webview2/fresh-data/
           if-no-files-found: warn
           retention-days: 7
   # Keeps the check name windows-browser-acceptance, which reports on main commits (it no longer runs on pull requests,

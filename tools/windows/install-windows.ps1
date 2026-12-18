@@ -1,21 +1,33 @@
 # Installs Lord Cricket XXVI for the current Windows user (owner order of 20 November 2026, step 6: a free, unsigned
 # installer). Copies the unzipped game to a per-user folder, adds Start menu and desktop shortcuts with the game's icon,
 # and registers it under Settings > Apps for this user only, so no administrator rights are needed. Run it again to
-# update in place. -Uninstall removes the program, its shortcuts and its Apps entry; saves live in the browser and are
-# not touched.
+# update in place. -Uninstall removes the program, its shortcuts and its Apps entry.
 #
-# The shortcut folders and the registry key can be overridden so the Windows CI job can test a full install and
-# uninstall without touching the runner's real desktop.
+# Saves (stage 11B, owner decision 169, Q3): the game's own window keeps its saves in -SavesFolder
+# (%LOCALAPPDATA%\LordCricketXXVI), outside the program folder, so installing or updating never touches them, and
+# uninstalling keeps them unless the player ticks "Also delete my saves" (or passes -DeleteSaves). Saves made in a
+# browser live in that browser and are never touched.
+#
+# The shortcut folders, the registry key and the saves folder can be overridden so the Windows CI job can test a full
+# install and uninstall without touching the runner's real desktop. -Quiet shows no dialog.
 param(
   [switch]$Uninstall,
   [string]$Destination = (Join-Path $env:LOCALAPPDATA 'Programs\LordCricketXXVI'),
   [string[]]$ShortcutFolders = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')),
   [string]$RegistryKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LordCricketXXVI',
+  [string]$SavesFolder = (Join-Path $env:LOCALAPPDATA 'LordCricketXXVI'),
+  [switch]$DeleteSaves,
   [switch]$Quiet
 )
 
 $ErrorActionPreference = 'Stop'
 $ShortcutName = 'Lord Cricket XXVI.lnk'
+
+$savesFull = [System.IO.Path]::GetFullPath($SavesFolder).TrimEnd('\')
+$destinationCheck = [System.IO.Path]::GetFullPath($Destination).TrimEnd('\')
+if ($savesFull -eq $destinationCheck -or $savesFull.StartsWith($destinationCheck + '\') -or $destinationCheck.StartsWith($savesFull + '\')) {
+  throw "The program folder ($Destination) and the saves folder ($SavesFolder) must be separate."
+}
 
 function Say([string]$Text) {
   if (-not $Quiet) { Write-Host $Text }
@@ -30,6 +42,71 @@ function Stop-RunningGame([string]$Folder) {
       # Nothing was running.
     }
   }
+  # Stage 11B: the game's own window serves on http://localhost:4181.
+  try {
+    Invoke-RestMethod -Uri 'http://localhost:4181/__lcxxvi-shutdown' -Method Post -Headers @{ 'X-LCXXVI-Shutdown' = '1' } -TimeoutSec 3 | Out-Null
+    Start-Sleep -Seconds 2
+  } catch {
+    # Nothing was running.
+  }
+}
+
+# Asks whether to delete the saves too. Returns $null when the player cancels.
+function Confirm-Uninstall {
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = 'Uninstall Lord Cricket XXVI'
+  $form.FormBorderStyle = 'FixedDialog'
+  $form.MaximizeBox = $false
+  $form.MinimizeBox = $false
+  $form.StartPosition = 'CenterScreen'
+  $form.AutoSize = $true
+  $form.AutoSizeMode = 'GrowAndShrink'
+  $layout = New-Object System.Windows.Forms.FlowLayoutPanel
+  $layout.FlowDirection = 'TopDown'
+  $layout.AutoSize = $true
+  $layout.Padding = New-Object System.Windows.Forms.Padding(12)
+  $text = New-Object System.Windows.Forms.Label
+  $text.AutoSize = $true
+  $text.MaximumSize = New-Object System.Drawing.Size(460, 0)
+  $text.Text = "This removes the program, its shortcuts and its Apps entry.`r`n`r`nYour saves are kept unless you tick the box: the game window's saves in $SavesFolder. Saves made in a browser stay in that browser either way."
+  $check = New-Object System.Windows.Forms.CheckBox
+  $check.AutoSize = $true
+  $check.Text = 'Also delete my saves'
+  $check.Checked = $false
+  $buttons = New-Object System.Windows.Forms.FlowLayoutPanel
+  $buttons.AutoSize = $true
+  $ok = New-Object System.Windows.Forms.Button
+  $ok.Text = 'Uninstall'
+  $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+  $cancel = New-Object System.Windows.Forms.Button
+  $cancel.Text = 'Cancel'
+  $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+  $buttons.Controls.AddRange(@($ok, $cancel))
+  $layout.Controls.AddRange(@($text, $check, $buttons))
+  $form.Controls.Add($layout)
+  $form.AcceptButton = $ok
+  $form.CancelButton = $cancel
+  $result = $form.ShowDialog()
+  $deleteSaves = $check.Checked
+  $form.Dispose()
+  if ($result -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
+  return $deleteSaves
+}
+
+function Remove-Saves {
+  if (-not (Test-Path -LiteralPath $savesFull)) { return }
+  # A guard against deleting a drive, the user's folder or LOCALAPPDATA itself through a mistyped -SavesFolder.
+  $parent = Split-Path -Parent $savesFull
+  $refused = @([System.IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\'), [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\'))
+  if (-not $parent -or $refused -contains $savesFull) {
+    throw "Refusing to delete $savesFull as a saves folder."
+  }
+  # The window's browser processes can hold files for a few seconds after it closes.
+  for ($i = 1; $i -le 15; $i++) {
+    try { Remove-Item -LiteralPath $savesFull -Recurse -Force -ErrorAction Stop; return } catch { if ($i -eq 15) { throw }; Start-Sleep -Seconds 1 }
+  }
 }
 
 function Remove-Shortcuts {
@@ -41,6 +118,12 @@ function Remove-Shortcuts {
 }
 
 if ($Uninstall) {
+  $removeSaves = [bool]$DeleteSaves
+  if (-not $Quiet -and -not $DeleteSaves) {
+    $answer = Confirm-Uninstall
+    if ($null -eq $answer) { Say 'Uninstall cancelled; nothing was changed.'; exit 0 }
+    $removeSaves = [bool]$answer
+  }
   Stop-RunningGame $Destination
   Remove-Shortcuts
   if (Test-Path -LiteralPath $RegistryKey) { Remove-Item -LiteralPath $RegistryKey -Recurse -Force }
@@ -48,7 +131,12 @@ if ($Uninstall) {
     # This script may be running from inside the folder; PowerShell has already read it, so the folder can go.
     Remove-Item -LiteralPath $Destination -Recurse -Force
   }
-  Say 'Lord Cricket XXVI has been removed. Your saves stay in your browser until you clear them there.'
+  if ($removeSaves) {
+    Remove-Saves
+    Say "Lord Cricket XXVI and the game window's saves ($SavesFolder) have been removed. Saves made in a browser stay in that browser until you clear them there."
+  } else {
+    Say "Lord Cricket XXVI has been removed. Your saves are kept: the game window's in $SavesFolder, and any made in a browser stay in that browser."
+  }
   exit 0
 }
 

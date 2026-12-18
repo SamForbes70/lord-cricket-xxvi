@@ -31,3 +31,7 @@ node_modules
 release-packages/
 LordCricketXXVI.exe
 windows-package/
+# Stage 11B: the WebView2 SDK files build-exe.ps1 copies beside a WebView2 build of LordCricketXXVI.exe.
+/Microsoft.Web.WebView2.Core.dll
+/Microsoft.Web.WebView2.WinForms.dll
+/webview2/

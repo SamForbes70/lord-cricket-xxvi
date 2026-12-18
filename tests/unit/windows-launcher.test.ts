@@ -1,9 +1,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import { request } from "node:http";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { browserProcessToken } from "../acceptance/memory-probe.js";
 
 const repoRoot = resolve(__dirname, "../..");
 
@@ -186,6 +187,110 @@ describe("Windows double-click launcher and portable game package", () => {
       ]) {
         expect(zipText).toContain(expectedEntry);
       }
+    } finally {
+      rmSync(tempOut, { recursive: true, force: true });
+    }
+  });
+  it("stage 11B: the EXE opens its own WebView2 window on its own port and save folder, and keeps the browser path", () => {
+    const cs = readFileSync(join(repoRoot, "tools", "windows", "LordCricketLauncher.cs"), "utf8");
+    // The window: its own address and save folder (owner decision 169, Q3), compiled only with the SDK.
+    expect(cs).toContain("internal const int WindowPort = 4181;");
+    expect(cs).toContain("internal const int BrowserPort = 4180;");
+    expect(cs).toContain("#if WEBVIEW2");
+    expect(cs).toContain("CoreWebView2Environment.SetLoaderDllFolderPath(loaderDir)");
+    expect(cs).toContain("CoreWebView2Environment.GetAvailableBrowserVersionString(null)");
+    expect(cs).toContain('props.UserDataFolder = Path.Combine(dataRoot, "WebView2");');
+    expect(cs).toContain('Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LordCricketXXVI")');
+    // The fallback and the old launch path (Q6): --browser, and Edge when the window cannot start.
+    expect(cs).toContain('HasFlag(args, "--browser")');
+    expect(cs).toContain("return RunBrowserMode(openRoute);");
+    expect(cs).toContain('"--browser --port=" + port + " --open=" + route');
+    // The first-run notice offers Restore (stage 11A's Save safety in Settings) and the old game in Edge.
+    expect(cs).toContain('"Restore from a backup..."');
+    expect(cs).toContain('"Open the old game in Edge"');
+    expect(cs).toContain("data-testid=\\\"save-safety\\\"");
+    // A second start brings the running window forward, behind its own header like the shutdown.
+    expect(cs).toContain('pathname == "/__lcxxvi-focus" && req.HttpMethod == "POST"');
+    expect(cs).toContain('req.Headers["X-LCXXVI-Focus"] != "1"');
+    // The csc.exe of .NET Framework 4.x reads source in the system code page: keep the source ASCII.
+    expect(/^[\x00-\x7f]*$/.test(cs)).toBe(true);
+
+    const startWinPs1 = readFileSync(join(repoRoot, "tools", "windows", "start-windows.ps1"), "utf8");
+    expect(startWinPs1).toContain("-ArgumentList @('--browser', \"--port=$Port\")");
+    const installPs1 = readFileSync(join(repoRoot, "tools", "windows", "install-windows.ps1"), "utf8");
+    expect(installPs1).toContain("[switch]$DeleteSaves");
+    expect(installPs1).toContain("'Also delete my saves'");
+    expect(installPs1).toContain("$check.Checked = $false");
+    expect(installPs1).toContain("[string]$SavesFolder = (Join-Path $env:LOCALAPPDATA 'LordCricketXXVI')");
+  });
+
+  it("stage 11B: the WebView2 SDK is pinned by version and SHA-512, and every layout agrees on its files", () => {
+    const pin = JSON.parse(readFileSync(join(repoRoot, "tools", "windows", "webview2-sdk.json"), "utf8")) as {
+      version: string; package: string; packageVersion: string; url: string; sizeBytes: number; sha512: string; files: Record<string, string>;
+    };
+    expect(pin.version).toBe("LC_WEBVIEW2_SDK_PIN_V1");
+    expect(pin.package).toBe("Microsoft.Web.WebView2");
+    expect(pin.packageVersion).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+    expect(pin.url).toBe(`https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/${pin.packageVersion}/microsoft.web.webview2.${pin.packageVersion}.nupkg`);
+    expect(pin.sha512).toMatch(/^[0-9a-f]{128}$/);
+    expect(pin.sizeBytes).toBeGreaterThan(0);
+    const layout = Object.values(pin.files).sort();
+    const pkg = readFileSync(join(repoRoot, "scripts", "package-game.mjs"), "utf8");
+    const listed = [...pkg.slice(pkg.indexOf("const WEBVIEW2_SDK_FILES"), pkg.indexOf("];", pkg.indexOf("const WEBVIEW2_SDK_FILES"))).matchAll(/"([^"]+)"/g)].map((m) => m[1]!).sort();
+    expect(listed).toEqual(layout);
+    const build = readFileSync(join(repoRoot, "tools", "windows", "build-exe.ps1"), "utf8");
+    const built = [...build.slice(build.indexOf("$sdkFiles = @("), build.indexOf(")", build.indexOf("$sdkFiles = @("))).matchAll(/'([^']+)'/g)].map((m) => m[1]!.replace(/\\/g, "/")).sort();
+    expect(built).toEqual(layout);
+    const fetchPs1 = readFileSync(join(repoRoot, "tools", "windows", "fetch-webview2-sdk.ps1"), "utf8");
+    expect(fetchPs1).toContain("Get-FileHash -LiteralPath $Package -Algorithm SHA512");
+    expect(fetchPs1).toContain("Refusing to use it.");
+  });
+
+  it("stage 11C: the core leg smoke-tests the WebView2 window in its own 15-minute step, then packages it", () => {
+    const workflow = readFileSync(join(repoRoot, ".github", "workflows", "verify.yml"), "utf8").replace(/\r\n/g, "\n");
+    expect(workflow).toContain("      - name: Build and smoke-test the Windows EXE launcher\n        id: exe\n        if: always() && matrix.scope == 'core'\n        timeout-minutes: 10\n");
+    expect(workflow).toContain("      - name: Smoke-test the WebView2 window (stage 11C)\n        id: webview2\n        if: always() && matrix.scope == 'core' && steps.exe.outcome == 'success'\n        timeout-minutes: 15\n");
+    expect(workflow).toContain("npx playwright test --config playwright.webview2.config.ts");
+    expect(workflow).toContain("tools/windows/fetch-webview2-sdk.ps1 -Destination $sdk");
+    expect(workflow).toContain("steps.exe.outcome == 'success' && steps.webview2.outcome == 'success'");
+    // The Windows job limit is unchanged.
+    expect(workflow).toContain("    timeout-minutes: 200\n");
+  });
+
+  it("stage 11C: the memory probe counts the WebView2 window's processes", () => {
+    expect(browserProcessToken("webview2")).toBe("msedgewebview2");
+    expect(browserProcessToken("chromium")).toBe("chrom");
+    expect(browserProcessToken("firefox")).toBe("firefox");
+  });
+
+  it("stage 11B: packages the WebView2 SDK files beside the EXE, all or none", () => {
+    const tempOut = mkdtempSync(join(tmpdir(), "lcxxvi-pkg-wv2-"));
+    try {
+      const exeDir = join(tempOut, "exe");
+      const files = ["Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "webview2/x64/WebView2Loader.dll", "webview2/x86/WebView2Loader.dll", "webview2/arm64/WebView2Loader.dll", "webview2/LICENSE.txt", "webview2/NOTICE.txt"];
+      mkdirSync(exeDir, { recursive: true });
+      writeFileSync(join(exeDir, "LordCricketXXVI.exe"), "stand-in EXE");
+      // Only some of the files: refused.
+      writeFileSync(join(exeDir, files[0]!), "stand-in");
+      const partial = spawnSync(process.execPath, ["scripts/package-game.mjs", join(tempOut, "out-partial")], {
+        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordCricketXXVI.exe") },
+      });
+      expect(partial.status).toBe(1);
+      expect(partial.stderr).toContain("only some WebView2 SDK files");
+      for (const f of files) {
+        mkdirSync(join(exeDir, ...f.split("/").slice(0, -1)), { recursive: true });
+        writeFileSync(join(exeDir, ...f.split("/")), `stand-in ${f}`);
+      }
+      const res = spawnSync(process.execPath, ["scripts/package-game.mjs", join(tempOut, "out")], {
+        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordCricketXXVI.exe") },
+      });
+      expect(res.status).toBe(0);
+      const match = res.stdout.match(/Wrote (.+lord-cricket-xxvi-windows-[a-f0-9]+\.zip)/);
+      expect(match).not.toBeNull();
+      const zipText = readFileSync(match![1]!.trim()).toString("latin1");
+      expect(zipText).toContain("lord-cricket-xxvi-game/LordCricketXXVI.exe");
+      for (const f of files) expect(zipText).toContain(`lord-cricket-xxvi-game/${f}`);
+      expect(res.stdout).toContain("Packaged the WebView2 window: 7 SDK files beside the EXE.");
     } finally {
       rmSync(tempOut, { recursive: true, force: true });
     }
