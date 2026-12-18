@@ -158,10 +158,8 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     await expect(page.getByRole("button", { name: /Quick match/ })).toBeVisible({ timeout: 60_000 });
     expect(existsSync(join(dataRoot, "WebView2", "EBWebView")), `user data folder under ${dataRoot}`).toBe(true);
 
-    // Workers: the offline service worker becomes active, and the game's dedicated worker starts with the page.
+    // The offline service worker becomes active.
     await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)), { timeout: 60_000 }).toBe(true);
-    await page.reload();
-    await expect.poll(() => page.workers().length, { timeout: 60_000 }).toBeGreaterThan(0);
 
     // A save is created.
     await page.evaluate(() => { location.hash = "#exhibition"; });
@@ -171,6 +169,16 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 60_000 });
     const before = await savedRows(page);
     expect(Object.keys(before)).toHaveLength(1);
+
+    // Workers: the browser lists the game's dedicated worker (the match runs in it) and its service worker. Playwright's
+    // page.workers() does not report them for a page it attached to over CDP, so the browser's own target list is read.
+    const cdp = await running.browser.newBrowserCDPSession();
+    const targets = (await cdp.send("Target.getTargets")) as { targetInfos: { type: string; url: string }[] };
+    await cdp.detach();
+    const kinds = targets.targetInfos.filter((t) => t.url.startsWith(base)).map((t) => t.type);
+    console.log(`WebView2 targets on ${base}: ${kinds.join(", ")}`);
+    expect(kinds).toContain("worker");
+    expect(kinds).toContain("service_worker");
 
     // The first-run notice's Restore offer opens Settings at Save safety.
     const click = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "tools", "windows", "click-window-button.ps1"), "-ProcessId", String(child.pid), "-Name", "Restore from a backup..."], { encoding: "utf8", timeout: 60_000 });
