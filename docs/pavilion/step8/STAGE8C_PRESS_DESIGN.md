@@ -279,7 +279,7 @@ Runs: six seeds of 20 seasons as V18 with the assistant, against the same seeds 
 
 ### 13.2 New questions from the revision
 
-Each question has a recommended option. Nothing below is decided.
+Each question has a recommended option. **Answered on 18 December (items 177 to 181, on draft pull request 327 when written):** the owner chose the recommended option (a) for all five, Q13 to Q17. The build follows option (a) in each.
 
 **Q13. Where the round 1 season target is asked.** With no pre-match conference, the round 1 target has no pre-match slot. (a) **The second question of round 1's post-match conference is always TARGET; the run-in TARGET is a drawn second question after rounds 9 to 13 (Recommended):** no new command, no new record shape, and the run-in falls on the same match days as before; the cost is that the target is set after the first result is known. (b) A one-question target conference at the season opening, before round 1: needs a press entry with no fixture, which the opening does not hold (item 173, Q9 keeps the record in the match-day save), so a new record shape and check. (c) The target question shown with round 1's selection room and sent with that day's ADVANCE or APPLY: brings back a pre-match send path for one question, which item 172 removed.
 
