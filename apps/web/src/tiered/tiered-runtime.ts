@@ -34,10 +34,16 @@
  * From stage 8B (docs/pavilion/step8/STAGE8B_TRAITS_DESIGN.md) a new career is a world state V17 career, with the name
  * layer or without it: every player has five personality traits. It exports as V18. A world state V15 or V16 career
  * stays as it is until the user adds traits at a season opening (`addTraits`, item 161).
+ *
+ * From stage 8C (docs/pavilion/step8/STAGE8C_PRESS_DESIGN.md) a new career is a world state V18 career: after each of
+ * the club's tier matches the press asks one or two questions (`answerPress`), and every club's answers move its players'
+ * morale. It exports as V19. A world state V17 career stays as it is until the user adds press conferences at a season
+ * opening (`addPress`); an earlier career takes the earlier upgrades first.
  */
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
@@ -53,10 +59,12 @@ import {
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
+  answerTieredPress, migrateTieredWorldStateV17ToV18,
 } from "@lcxxvi/simulation/tiered";
+import { pressView, type PressView } from "./tiered-press-view.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
-import { clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
+import { PRESS_OFFICER, clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
@@ -209,6 +217,10 @@ export type TieredView = {
   pitch: TieredPitchView;
   /** Stage 8B (item 161): a career saved before traits (world state V15 or V16), at a season opening, which the user may upgrade. */
   canAddTraits: boolean;
+  /** Stage 8C: the club's press conferences this season; null for a career saved before press. */
+  press: PressView | null;
+  /** Stage 8C (item 173, Q10): a career saved before press (world state V17), at a season opening, which the user may upgrade. */
+  canAddPress: boolean;
 };
 
 /**
@@ -434,6 +446,7 @@ export function createTieredRuntime(input: {
       nameLayer: nameLayerView(saved, clubId),
       pitch: tieredPitchView(opening, lastPlayed),
       canAddTraits: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION),
+      press: pressView(display), canAddPress: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION,
     };
   }
 
@@ -482,7 +495,7 @@ export function createTieredRuntime(input: {
   }
 
   function userMatchOf(saved: TieredCareerSaveState): TieredView["userMatch"] {
-    const setup = prepareTieredUserMatch({ state: saved, nationPack });
+    const setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
     return setup && { fixtureId: setup.fixtureId, suggested: [...setup.suggested.playerIds], unavailable: [...setup.unavailableIds] };
   }
 
@@ -615,7 +628,7 @@ export function createTieredRuntime(input: {
     }
     const engine = await import("./tiered-auction.js");
     if (!auctionCache || auctionCache.saveId !== saveId || auctionCache.stateSha256 !== saved.stateSha256) {
-      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions: [] }, ...(renewals ? { renewals } : {}) });
+      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions: [] }, ...(renewals ? { renewals } : {}) });
       auctionCache = { saveId, stateSha256: saved.stateSha256, setup: seen.setup };
     }
     const setup = auctionCache.setup;
@@ -634,7 +647,7 @@ export function createTieredRuntime(input: {
     const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName, characterOf);
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
-    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
+    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
     await lease(saveId);
     const { summary } = await repo.commit({
       saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
@@ -685,7 +698,7 @@ export function createTieredRuntime(input: {
     if (!isTieredSeasonFinished(saved) || !isTieredMatchDaySave(saved) || !tieredSaveHasRenewals(saved)) throw new Error("There are no renewals to decide now.");
     await lease(saveId);
     if (!renewalCache || renewalCache.saveId !== saveId || renewalCache.stateSha256 !== saved.stateSha256) {
-      renewalCache = { saveId, stateSha256: saved.stateSha256, setup: previewTieredRenewals({ state: saved as TieredMatchDayState, nationPack }) };
+      renewalCache = { saveId, stateSha256: saved.stateSha256, setup: previewTieredRenewals({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER }) };
     }
     const setup = renewalCache.setup;
     let chosen = await readRenewalProgress(saveId, saved);
@@ -723,7 +736,7 @@ export function createTieredRuntime(input: {
     current,
 
     /**
-     * Starts a new career with the club: a world state V17 career (stage 8B, traits). With `names` "AUSTRALIAN_DOMESTIC"
+     * Starts a new career with the club: a world state V18 career (stage 8C, press; stage 8B, traits). With `names` "AUSTRALIAN_DOMESTIC"
      * it keeps the name layer's reference and is shown with the layer (owner decisions of 17 December 2026); otherwise
      * it has the fictional names.
      */
@@ -734,7 +747,7 @@ export function createTieredRuntime(input: {
       if (withLayer) await loadLayer();
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V17_VERSION, nameLayer: withLayer,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V18_VERSION, nameLayer: withLayer,
       });
       const clubName = (withLayer ? layer!.teams.get(teamId) : world.teams.find((t) => t.teamId === teamId)?.name) ?? teamId;
       await lease(saveId);
@@ -757,14 +770,14 @@ export function createTieredRuntime(input: {
         // Step 6: a world state V12 season closes only through its auction (the auction room's last decision).
         if (tieredSaveHasRenewals(saved)) throw new Error("Your club's renewals come first. Review them, then open the auction room.");
         if (tieredSaveHasAuction(saved)) throw new Error("The pre-season auction comes first. Open the auction room.");
-        const closed = closeTieredWorldSeason({ state: saved, nationPack });
+        const closed = closeTieredWorldSeason({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
         const { summary } = await repo.commit({
           saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
           updatedAt: input.isoNow(), completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
         });
         return viewOf(saveId, closed.state, summary);
       }
-      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack }, async (p) => {
+      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER }, async (p) => {
         onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
         await input.turn();
       });
@@ -784,7 +797,7 @@ export function createTieredRuntime(input: {
       const { saveId, saved } = await openSave();
       let setup;
       try {
-        setup = prepareTieredUserMatch({ state: saved, nationPack, playerIds });
+        setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds });
       } catch (error) {
         throw xiProblem(error);
       }
@@ -817,12 +830,12 @@ export function createTieredRuntime(input: {
       const loaded = (await repo.load(saveId))!;
       const progress = isTieredMatchDaySave(saved) ? saved.progress : null;
       const done = progress?.tierCompletions.flat().find((c) => c.fixtureId === launch.fixtureId);
-      const playable = prepareTieredUserMatch({ state: saved, nationPack });
+      const playable = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
       if (done || playable?.fixtureId !== launch.fixtureId) {
         return { applied: done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V2", view: viewOf(saveId, saved, loaded.summary) };
       }
       await lease(saveId);
-      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
+      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
         onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
         await input.turn();
       });
@@ -858,7 +871,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -917,10 +930,39 @@ export function createTieredRuntime(input: {
       return upgrade(from, (s) => migrateTieredWorldStateV15OrV16ToV17(s as PersistentWorldStateV15 | PersistentWorldStateV16), refusal);
     },
 
+    /**
+     * Stage 8C (item 173, Q10): upgrades a career saved before press conferences (world state V17) to V18, at a season
+     * opening, when the user asks. Morale, traits, captains, friends and rivals are unchanged. No way back.
+     */
+    addPress: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V17_VERSION, (s) => migrateTieredWorldStateV17ToV18(s as PersistentWorldStateV17),
+      "Press conferences can be added only to a career saved before them, at a season opening."),
+
+    /**
+     * Stage 8C: the user's answers to the club's open press conference (one per question, 0 to 2), or the assistant's
+     * when `answers` is null. Saved at once as the next revision; nothing is played.
+     */
+    async answerPress(answers: number[] | null): Promise<TieredView> {
+      const { saveId, saved } = await openSave();
+      const open = pressView(saved)?.open ?? null;
+      if (!open) throw new Error("There is no press conference to answer now.");
+      let state: TieredCareerSaveState;
+      try {
+        state = answerTieredPress(saved, answers, PRESS_OFFICER);
+      } catch {
+        throw new Error("Choose one answer for each question.");
+      }
+      await lease(saveId);
+      const loaded = (await repo.load(saveId))!;
+      const { summary } = await repo.commit({
+        saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(),
+      });
+      return viewOf(saveId, state, summary);
+    },
+
     /** Stage 8A (item 130): names the club's captain, at a season opening. */
     async nameCaptain(playerId: string): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION)) throw new Error("The captain can be named only at a season opening.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION)) throw new Error("The captain can be named only at a season opening.");
       let state: TieredCareerSaveState;
       try {
         state = nameTieredUserClubCaptain(saved, playerId);

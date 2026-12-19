@@ -36,6 +36,11 @@ const NextPitch = lazy(() => pitchChunk().then((m) => ({ default: m.NextPitch })
 const GroundGuide = lazy(() => pitchChunk().then((m) => ({ default: m.GroundGuide })));
 const TraitsOffer = lazy(() => morale().then((m) => ({ default: m.TraitsOffer })));
 const PlayerTraits = lazy(() => morale().then((m) => ({ default: m.PlayerTraits })));
+/** Stage 8C: the press conference panel, the season's press and the upgrade offer, their own chunk. */
+const press = () => import("./TieredPress.js");
+const PressPanel = lazy(() => press().then((m) => ({ default: m.PressPanel })));
+const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason })));
+const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -365,7 +370,9 @@ export function TieredCareerApp() {
             <button type="button" disabled={busy} data-testid="tiered-add-renewals" onClick={() => void run({ type: "ADD_RENEWALS" }).then((r) => r && heading.current?.focus())}>Add the renewal screen</button></p>}
           {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
+        {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
             <h3 id="tiered-next-heading">Next fixture</h3>
@@ -407,6 +414,7 @@ export function TieredCareerApp() {
           </ul>
           {um && (
             <>
+              {v.press?.promise && <p data-testid="tiered-press-promise">{v.press.promise}</p>}
               <div className="action-row">
                 <button type="button" className="primary" disabled={busy} data-testid="tiered-play-match" onClick={() => void play()}>Play match</button>
                 <button type="button" disabled={busy} data-testid="tiered-pick-for-me" onClick={() => setXi(um.suggested)}>Pick for me</button>
@@ -623,6 +631,7 @@ export function TieredCareerApp() {
         {v.morale && <Suspense fallback={<p role="status">Loading morale...</p>}>
           <SquadMorale morale={v.morale} names={new Map(v.players.map((p) => [p.playerId, p.name]))} run={run} busy={busy} link={(id, name) => playerLink(id, name, "squad-morale")} />
         </Suspense>}
+        {v.press && <Suspense fallback={null}><PressSeason press={v.press} /></Suspense>}
       </>
     );
   }
