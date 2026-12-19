@@ -15,11 +15,13 @@ const ATTACK_CORE = 4;
 export const ELEVEN_ALL_ROUND_BATTING_WEIGHT = 3;
 export const ELEVEN_ALL_ROUND_BOWLING_WEIGHT = 4;
 
-const battingScore = (p: Player, format: ElevenFormat) => {
+/** The suggested eleven's batting score: timing + power + defence + rotation (four skills). */
+export const battingScore = (p: Player, format: ElevenFormat) => {
   const s = p.skills[format];
   return s.timing + s.power + s.defence + s.rotation;
 };
-const bowlingScore = (p: Player, format: ElevenFormat) => {
+/** The suggested eleven's bowling score: control + movement + variation (three skills). */
+export const bowlingScore = (p: Player, format: ElevenFormat) => {
   const s = p.skills[format];
   return s.control + s.movement + s.variation;
 };
