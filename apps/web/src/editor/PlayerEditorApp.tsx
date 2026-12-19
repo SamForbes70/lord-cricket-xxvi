@@ -5,8 +5,9 @@ import { PlayerEditSetStore } from "@lcxxvi/persistence";
 import {
   applyPlayerEditSet, checkPlayerEditSet, clonePlayerIntoSquad, newPlayerEditSet, PLAYER_EDIT_FORMATS, PLAYER_EDIT_REALISM_AGE_REFERENCE_YEAR,
   PLAYER_EDIT_RULES, playerAgeInSeason, playerEditDerived, removeCreatedPlayer, restorePlayerEditAll, restorePlayerEditFields, scaleSkillGroup,
-  setPlayerEditField, setPlayerEditIdentity, setPlayerEditLabel, setPlayerEditMode, verifyPlayerEditSet, type PlayerEditDescriptiveField, type PlayerEditPath,
+  setPlayerEditField, setPlayerEditIdentity, setPlayerEditLabel, setPlayerEditMode, setPlayerEditTraits, verifyPlayerEditSet, type PlayerEditDescriptiveField, type PlayerEditPath,
 } from "@lcxxvi/simulation";
+import type { TieredEditBase } from "./tiered-base.js";
 import "../career/career.css";
 import "./player-editor.css";
 import { careerWorld } from "../career/world-state.js";
@@ -16,15 +17,20 @@ import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.
 import { RadarChart } from "./RadarChart.js";
 import { PLAYER_EDITOR_FOCUS_KEY } from "./editor-route.js";
 import {
-  FORMAT_LABELS, IDENTITY_NUMBER_FIELDS, IDENTITY_TEXT_FIELDS, MODE_HELP, MODE_LABELS, ROLE_LABELS, SECTOR_LABELS, SKILL_HELP, SKILL_LABELS, STYLE_LABELS,
+  EDITOR_TRAIT_NAMES, EDITOR_TRAIT_WORDS, FORMAT_LABELS, IDENTITY_NUMBER_FIELDS, IDENTITY_TEXT_FIELDS, MODE_HELP, MODE_LABELS, ROLE_LABELS, SECTOR_LABELS, SKILL_HELP, SKILL_LABELS, STYLE_LABELS,
   TAB_LABELS, TAB_SKILLS, type EditorTab, type SkillKey,
 } from "./editor-fields.js";
 
 type Player = WorldPack["players"][number];
 type Format = (typeof PLAYER_EDIT_FORMATS)[number];
 
-const base = careerWorld;
+const eightBase = careerWorld;
+/** Stage E2b: a set on the three-tier world starts new three-tier careers; its base is loaded when first needed. */
+const TIERS = "fictional-tiers-24-01";
+type BaseKind = "EIGHT" | "TIERS";
 const store = new PlayerEditSetStore();
+let tieredLoad: Promise<TieredEditBase> | null = null;
+const loadTiered = () => (tieredLoad ??= import("./tiered-base.js").then(m => m.loadTieredEditBase()).catch(reason => { tieredLoad = null; throw reason; }));
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -34,16 +40,21 @@ function newEditSetId(): string {
   crypto.getRandomValues(bytes);
   return `es-${Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")}`;
 }
-function freshSet(label: string): PlayerEditSetV1 {
-  return newPlayerEditSet({ editSetId: newEditSetId(), label, base, baseWorldCanonicalSha256: FROZEN_WORLD_PINS.worldCanonicalSha256, mode: "REALISM", now: nowIso() });
+function freshSet(label: string, tiered: TieredEditBase | null = null): PlayerEditSetV1 {
+  return tiered
+    ? newPlayerEditSet({ editSetId: newEditSetId(), label, base: tiered.world, baseWorldCanonicalSha256: tiered.baseWorldCanonicalSha256, mode: "REALISM", now: nowIso() })
+    : newPlayerEditSet({ editSetId: newEditSetId(), label, base: eightBase, baseWorldCanonicalSha256: FROZEN_WORLD_PINS.worldCanonicalSha256, mode: "REALISM", now: nowIso() });
 }
+const baseKindOf = (set: PlayerEditSetV1): BaseKind => (set.baseWorldPackId === TIERS ? "TIERS" : "EIGHT");
 const teamOf = (world: WorldPack, playerId: string) => world.teams.find(team => team.squadIds.includes(playerId));
 const ageOf = (player: Player) => playerAgeInSeason(player.birthDate, PLAYER_EDIT_REALISM_AGE_REFERENCE_YEAR);
 
 /**
  * Player Editor stage E2a (docs/pavilion/editor/STAGE_E2A_BUILD.md): edit sets over the eight-team world used by
  * exhibitions. Every change is an override beside the untouched base world, so any field, player or the whole set can
- * be restored. Undo and redo are for this visit; the saved set keeps its own change log.
+ * be restored. Undo and redo are for this visit; the saved set keeps its own change log. Stage E2b
+ * (docs/pavilion/editor/STAGE_E2B_BUILD.md): a set may instead be made on the three-tier world, to start new three-tier
+ * careers; it can also fix players' five traits, and is checked as the world edit set a career wraps it in.
  */
 export function PlayerEditorApp() {
   const [sets, setSets] = useState<PlayerEditSetV1[]>([]);
@@ -52,7 +63,8 @@ export function PlayerEditorApp() {
   const [draft, setDraft] = useState<PlayerEditSetV1 | null>(null);
   const [undo, setUndo] = useState<PlayerEditSetV1[]>([]);
   const [redo, setRedo] = useState<PlayerEditSetV1[]>([]);
-  const [selectedId, setSelectedId] = useState<string>(base.players[0]!.playerId);
+  const [selectedId, setSelectedId] = useState<string>(eightBase.players[0]!.playerId);
+  const [tiered, setTiered] = useState<TieredEditBase | null>(null);
   const [tab, setTab] = useState<EditorTab>("batting");
   const [format, setFormat] = useState<Format>("T20");
   const [search, setSearch] = useState("");
@@ -73,10 +85,11 @@ export function PlayerEditorApp() {
       try {
         const listing = await store.list();
         if (!live) return;
-        const usable = listing.sets.filter(set => set.baseWorldCanonicalSha256 === FROZEN_WORLD_PINS.worldCanonicalSha256);
+        const usable = listing.sets.filter(set => set.baseWorldCanonicalSha256 === FROZEN_WORLD_PINS.worldCanonicalSha256 || set.baseWorldPackId === TIERS);
         setSets(usable);
         setDamaged(listing.damaged.length);
         const first = usable[0] ?? null;
+        if (first && baseKindOf(first) === "TIERS") { const loaded = await loadTiered(); if (!live) return; setTiered(loaded); }
         setSaved(first);
         setDraft(first ?? freshSet("My players"));
       } catch (reason) {
@@ -84,7 +97,7 @@ export function PlayerEditorApp() {
         setMessage({ kind: "alert", text: `Saved edit sets could not be read: ${reason instanceof Error ? reason.message : String(reason)}` });
         setDraft(freshSet("My players"));
       }
-      if (focus && base.players.some(player => player.playerId === focus)) setSelectedId(focus);
+      if (focus && eightBase.players.some(player => player.playerId === focus)) setSelectedId(focus);
     })();
     return () => { live = false; };
   }, []);
@@ -97,14 +110,25 @@ export function PlayerEditorApp() {
     heading.current?.focus();
   }, [selectedId]);
 
-  const check = useMemo(() => (draft ? checkPlayerEditSet(base, draft) : null), [draft]);
+  const kind: BaseKind = draft ? baseKindOf(draft) : "EIGHT";
+  const base: WorldPack = kind === "TIERS" && tiered ? tiered.world : eightBase;
+  const ready = draft !== null && (kind === "EIGHT" || tiered !== null);
+  const check = useMemo(() => {
+    if (!draft || !ready) return null;
+    const own = checkPlayerEditSet(base, draft);
+    if (kind === "EIGHT" || !tiered) return own;
+    // Stage E2b: the three-tier checks of the wrapped set, beside E2a's own (whose codes R13, W2 and W3 repeat them).
+    const extra = tiered.check(draft).filter(issue => !["R13", "W2", "W3", "W7"].includes(issue.code))
+      .map(issue => ({ severity: issue.severity, playerId: issue.targetId, field: issue.field, message: issue.message }));
+    return { ...own, issues: [...own.issues, ...extra], errors: [...own.errors, ...extra.filter(issue => issue.severity === "error")] };
+  }, [draft, ready, kind, tiered, base]);
   const world = useMemo(() => {
-    if (!draft) return base;
+    if (!draft || !ready) return base;
     try { return applyPlayerEditSet(base, draft); } catch { return base; }
-  }, [draft]);
+  }, [draft, ready, base]);
   const dirty = draft !== null && (saved === null ? draft.overrides.length + draft.created.length + draft.descriptive.length > 0 || draft.label !== "My players" : draft.editSetSha256 !== saved.editSetSha256);
 
-  if (!draft || !check) {
+  if (!draft || !check || !ready) {
     return <main className="career-shell player-editor" aria-labelledby="player-editor-title" data-testid="player-editor"><ModeMasthead titleId="player-editor-title" title="Player editor" back={{ label: "Title screen", href: "#title" }} /><p role="status">Loading edit sets…</p></main>;
   }
 
@@ -151,6 +175,7 @@ export function PlayerEditorApp() {
   async function save() {
     try {
       verifyPlayerEditSet(draft, base);
+      if (kind === "TIERS") tiered!.verify(draft!);
       await store.put(draft!);
       setSaved(draft);
       setSets(list => [draft!, ...list.filter(set => set.editSetId !== draft!.editSetId)]);
@@ -165,14 +190,25 @@ export function PlayerEditorApp() {
   function cancel() {
     setUndo([]);
     setRedo([]);
-    setDraft(saved ?? freshSet("My players"));
+    setDraft(saved ?? freshSet("My players", kind === "TIERS" ? tiered : null));
     setMessage({ kind: "status", text: "Unsaved changes discarded." });
   }
-  function openSet(editSetId: string) {
+  async function openSet(editSetId: string) {
     if (dirty && !window.confirm("Discard unsaved changes to this edit set?")) return;
-    const next = editSetId === "" ? null : sets.find(set => set.editSetId === editSetId) ?? null;
+    const next = editSetId === "" || editSetId === "new-tiers" ? null : sets.find(set => set.editSetId === editSetId) ?? null;
+    let three = tiered;
+    if (editSetId === "new-tiers" || (next && baseKindOf(next) === "TIERS")) {
+      try {
+        setMessage({ kind: "status", text: "Loading the three-tier world…" });
+        three = await loadTiered();
+        setTiered(three);
+      } catch (reason) {
+        setMessage({ kind: "alert", text: reason instanceof Error ? reason.message : String(reason) });
+        return;
+      }
+    }
     setSaved(next);
-    setDraft(next ?? freshSet(`My players ${sets.length + 1}`));
+    setDraft(next ?? freshSet(`My players ${sets.length + 1}`, editSetId === "new-tiers" ? three : null));
     setUndo([]);
     setRedo([]);
     setMessage(null);
@@ -183,7 +219,8 @@ export function PlayerEditorApp() {
     const rest = sets.filter(set => set.editSetId !== saved.editSetId);
     setSets(rest);
     setSaved(rest[0] ?? null);
-    setDraft(rest[0] ?? freshSet("My players"));
+    setDraft(rest[0] && (baseKindOf(rest[0]) === "EIGHT" || tiered) ? rest[0] : freshSet("My players"));
+    if (rest[0] && baseKindOf(rest[0]) === "TIERS" && !tiered) setSaved(null);
     setUndo([]);
     setRedo([]);
     setMessage({ kind: "status", text: "Edit set deleted." });
@@ -246,6 +283,23 @@ export function PlayerEditorApp() {
     );
   }
 
+  /** Stage E2b (owner item 175, Q11): the five traits a new three-tier career gives this player, or the career's own draw. */
+  function traitsControl() {
+    const traits = draft!.traits?.find(entry => entry.playerId === player.playerId)?.traits ?? null;
+    const setTraits = (next: string | null) => attempt(() => setPlayerEditTraits(draft!, player.playerId, next, nowIso()));
+    return (
+      <fieldset className="pe-traits" data-testid="player-editor-traits">
+        <legend>Personality traits in a new career</legend>
+        <label className="pe-check"><input type="checkbox" checked={traits !== null} onChange={event => setTraits(event.currentTarget.checked ? "11111" : null)} /> Set this player's traits (otherwise each career draws them)</label>
+        {traits !== null && EDITOR_TRAIT_NAMES.map((name, index) => (
+          <label key={name}>{name} <select aria-label={name} value={traits[index]} onChange={event => setTraits(traits.slice(0, index) + event.currentTarget.value + traits.slice(index + 1))}>
+            {EDITOR_TRAIT_WORDS[index]!.map((word, level) => <option key={word} value={String(level)}>{word}</option>)}
+          </select></label>
+        ))}
+      </fieldset>
+    );
+  }
+
   const changes: { label: string; was: string; now: string }[] = [];
   if (player.name !== original.name) changes.push({ label: "Name", was: original.name, now: player.name });
   for (const field of ["role", "bowlingStyle", "batHand", "bowlHand"] as const) if (player[field] !== original[field]) changes.push({ label: field, was: String(original[field] ?? "none"), now: String(player[field] ?? "none") });
@@ -259,10 +313,11 @@ export function PlayerEditorApp() {
       <ModeMasthead titleId="player-editor-title" title="Player editor" back={{ label: "Title screen", href: "#title" }} />
       <section className="career-panel pe-setbar" aria-label="Edit set controls">
         <div className="pe-setbar-row">
-          <label>Edit set <select aria-label="Edit set" value={saved?.editSetId ?? ""} onChange={event => openSet(event.currentTarget.value)}>
-            {saved === null && <option value="">{draft.label} (not saved yet)</option>}
-            {sets.map(set => <option key={set.editSetId} value={set.editSetId}>{set.label}</option>)}
-            {saved !== null && <option value="">New edit set</option>}
+          <label>Edit set <select aria-label="Edit set" value={saved?.editSetId ?? (kind === "TIERS" ? "new-tiers" : "")} onChange={event => void openSet(event.currentTarget.value)}>
+            {saved === null && <option value={kind === "TIERS" ? "new-tiers" : ""}>{draft.label} (not saved yet)</option>}
+            {sets.map(set => <option key={set.editSetId} value={set.editSetId}>{set.label}{baseKindOf(set) === "TIERS" ? " (three-tier world)" : ""}</option>)}
+            {(saved !== null || kind === "TIERS") && <option value="">New edit set (exhibition world)</option>}
+            {(saved !== null || kind === "EIGHT") && <option value="new-tiers">New edit set (three-tier world)</option>}
           </select></label>
           <label>Name of this set <input aria-label="Name of this set" maxLength={80} value={draft.label} onChange={event => { const value = event.currentTarget.value; if (value.trim().length > 0) attempt(() => setPlayerEditLabel(draft, value, nowIso())); }} /></label>
           <fieldset className="pe-modes">
@@ -276,7 +331,10 @@ export function PlayerEditorApp() {
           <strong>Mode: {MODE_LABELS[draft.mode]}.</strong> {MODE_HELP[draft.mode]}
           {check.requiredMode !== draft.mode && check.errors.length > 0 && <> These values need <strong>{MODE_LABELS[check.requiredMode]}</strong>.</>}
         </p>
-        <p className="muted">Edits apply to new exhibitions with the world's clubs. The original world is never changed. A set that changes ratings, roles or styles, or creates players, plays as an imported roster. Careers and scenarios are not affected.</p>
+        {kind === "TIERS" && draft.mode !== "NAME_CORRECTION" && <p className="pe-development" data-testid="player-editor-development" role="note">{tiered!.developmentLine(draft.mode)}</p>}
+        {kind === "TIERS"
+          ? <p className="muted">This set is on the three-tier world. Choose it when starting a new three-tier career; the career keeps a copy, so later changes here do not change it. The original world is never changed. Player names must all be different, and each club keeps 14 players of its home nation and 6 from 6 other nations. A created player takes the nation of the player replaced.</p>
+          : <p className="muted">Edits apply to new exhibitions with the world's clubs. The original world is never changed. A set that changes ratings, roles or styles, or creates players, plays as an imported roster. Careers and scenarios are not affected.</p>}
         {damaged > 0 && <p role="alert">{damaged} saved edit set{damaged === 1 ? " is" : "s are"} damaged and not shown. They are kept as stored.</p>}
         {message && <p role={message.kind} className={message.kind === "alert" ? "career-error" : undefined} data-testid="player-editor-message">{message.text}</p>}
         <div className="action-row pe-actions">
@@ -387,6 +445,7 @@ export function PlayerEditorApp() {
                   }} /></label>
                 ))}
                 <p className="pe-help">Identity text is kept with the edit set and shown here only; nothing in a match reads it.</p>
+                {kind === "TIERS" && traitsControl()}
               </div>
             )}
             {tab === "style" && (

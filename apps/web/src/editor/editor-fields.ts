@@ -95,3 +95,17 @@ export const MODE_HELP = {
   REALISM: "Every rating 10 to 95, a rating's three formats within 37 of each other, a T20 total of at most 810, keepers' keeping at least 55, shot directions 200 to 1000.",
   UNRESTRICTED: "Any rating 0 to 100. Games that use this set are marked Unrestricted for good.",
 } as const;
+
+/**
+ * Stage E2b (owner item 175, Q11): the five stage 8B traits a three-tier set may fix, with each level's word, in the
+ * order of the traits string. The same names and words as the career's (apps/web/src/tiered/tiered-traits-view.ts),
+ * copied so the editor does not load the career's code; a unit test keeps the two the same.
+ */
+export const EDITOR_TRAIT_NAMES = ["Temperament", "Ambition", "Loyalty", "Leadership", "Sociability"] as const;
+export const EDITOR_TRAIT_WORDS = [
+  ["Fiery", "Even-tempered", "Calm"],
+  ["Content", "Keen", "Ambitious"],
+  ["Itchy feet", "Steady", "Loyal"],
+  ["Quiet presence", "Team player", "Natural leader"],
+  ["Private", "Easy-going", "Sociable"],
+] as const;

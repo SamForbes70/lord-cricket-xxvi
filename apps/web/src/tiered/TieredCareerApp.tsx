@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import type { TieredClubChoice, TieredProgress, TieredView } from "./tiered-runtime.js";
+import type { TieredClubChoice, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -140,6 +140,10 @@ export function TieredCareerApp() {
   // The optional name layer (owner decisions of 17 December 2026): the names a new career is started with.
   const [names, setNames] = useState<"FICTIONAL" | "AUSTRALIAN_DOMESTIC">("FICTIONAL");
   const [layerClubs, setLayerClubs] = useState<TieredClubChoice[]>([]);
+  // Stage E2b: the world a new career starts from: the shipped world ("") or a saved three-tier player edit set.
+  const [worlds, setWorlds] = useState<TieredWorldChoice[] | null>(null);
+  const [worldId, setWorldId] = useState("");
+  const [worldClubs, setWorldClubs] = useState<TieredClubChoice[]>([]);
   const [opened, setOpened] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -309,10 +313,26 @@ export function TieredCareerApp() {
       if (r?.clubs) setLayerClubs(r.clubs);
       else setNames("FICTIONAL");
     }
+    if (worldId !== "") await chooseWorld(worldId, choice);
   }
 
+  /** Stage E2b: the world for the new career; a saved edit set's club names come from the worker. */
+  async function chooseWorld(editSetId: string, withNames = names) {
+    setWorldId(editSetId);
+    if (editSetId === "") return;
+    const r = await run(withNames === "AUSTRALIAN_DOMESTIC" ? { type: "WORLD_CLUBS", editSetId, names: withNames } : { type: "WORLD_CLUBS", editSetId });
+    if (r?.clubs) setWorldClubs(r.clubs);
+    else setWorldId("");
+  }
+
+  const pickerOpen = opened && (choosing || view === null);
+  useEffect(() => {
+    if (!pickerOpen || worlds !== null) return;
+    void run({ type: "WORLD_CHOICES" }).then((r) => setWorlds(r?.worlds ?? []));
+  }, [pickerOpen, worlds]);
+
   async function create(teamId: string) {
-    const r = await run(names === "AUSTRALIAN_DOMESTIC" ? { type: "CREATE", teamId, names } : { type: "CREATE", teamId });
+    const r = await run({ type: "CREATE", teamId, ...(names === "AUSTRALIAN_DOMESTIC" ? { names } : {}), ...(worldId !== "" ? { editSetId: worldId } : {}) });
     if (r) {
       setChoosing(false);
       setScreen("HOME");
@@ -332,7 +352,8 @@ export function TieredCareerApp() {
     if (await run({ type: "IMPORT", file })) setChoosing(false);
   }
 
-  const showPicker = opened && (choosing || view === null);
+  const showPicker = pickerOpen;
+  const chosenWorld = worlds?.find((w) => w.editSetId === worldId) ?? null;
   // Stage 4C: an export can be imported from the club picker too, so a fresh profile can take a career in.
   const importer = (
     <label>
@@ -882,6 +903,7 @@ export function TieredCareerApp() {
           <p className="eyebrow">LORD CRICKET XXVI · THREE-TIER CAREER</p>
           <h1>{view && !showPicker ? view.clubName : "Three-tier career"}</h1>
           {view && !showPicker && <p data-testid="tiered-masthead">Season {view.seasonNumber} ({view.calendarYear}) · Tier {view.tierNumber}</p>}
+          {view && !showPicker && view.worldEdit && <p data-testid="tiered-world-edit"><strong>{view.worldEdit.marking}</strong>: {view.worldEdit.label}.{view.worldEdit.development ? ` ${view.worldEdit.development}` : ""}</p>}
         </div>
       </header>
       {!opened && <p role="status">Opening the three-tier world...</p>}
@@ -897,11 +919,24 @@ export function TieredCareerApp() {
             <label><input type="radio" name="tiered-names" checked={names === "AUSTRALIAN_DOMESTIC"} disabled={busy} data-testid="tiered-names-australian" onChange={() => void chooseNames("AUSTRALIAN_DOMESTIC")} /> Australian domestic names</label>
             {names === "AUSTRALIAN_DOMESTIC" && <p data-testid="tiered-names-note">Altered names of real Australian domestic clubs and players, so not fictional. Only the names change: the clubs' ratings, roles and results are the game's own. Saved careers keep the names they were started with.</p>}
           </fieldset>
+          <fieldset data-testid="tiered-world">
+            <legend>World</legend>
+            <label><input type="radio" name="tiered-world" checked={worldId === ""} disabled={busy} data-testid="tiered-world-shipped" onChange={() => void chooseWorld("")} /> The game's world (default)</label>
+            {(worlds ?? []).map((w) => (
+              <label key={w.editSetId}>
+                <input type="radio" name="tiered-world" checked={worldId === w.editSetId} disabled={busy || w.problems.length > 0} data-testid={`tiered-world-${w.editSetId}`} onChange={() => void chooseWorld(w.editSetId)} />{" "}
+                Edit set: {w.label} ({w.mode === "UNRESTRICTED" ? "Unrestricted" : w.mode === "REALISM" ? "Realism" : "Name Correction"})
+                {w.problems.length > 0 && <span> (cannot start a career: {w.problems.join(" ")})</span>}
+              </label>
+            ))}
+            {worlds !== null && worlds.length === 0 && <p>Edit sets made on the three-tier world in the player editor are offered here.</p>}
+            {chosenWorld && <p data-testid="tiered-world-note">{chosenWorld.development}{chosenWorld.mode === "UNRESTRICTED" ? " This career will be marked Unrestricted for good." : " A career with changed ratings or created players is marked as a custom world."} The set is saved with the career; later changes to the set do not change it.</p>}
+          </fieldset>
           {[1, 2, 3].map((tierNumber) => (
             <div key={tierNumber} role="group" aria-labelledby={`tiered-pick-${tierNumber}`}>
               <h3 id={`tiered-pick-${tierNumber}`}>Tier {tierNumber}</h3>
               <div className="team-picker">
-                {(names === "AUSTRALIAN_DOMESTIC" ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
+                {(worldId !== "" ? worldClubs : names === "AUSTRALIAN_DOMESTIC" ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
                   <button key={c.teamId} type="button" className="team-card" disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
                     <strong>{c.name}</strong>
                     <span>{c.listed ? `${c.listed.competition}, ${c.listed.gender} (${c.listed.clubId})` : c.nation}</span>

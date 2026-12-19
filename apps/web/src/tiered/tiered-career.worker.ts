@@ -3,7 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView } from "./tiered-runtime.js";
+import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
@@ -20,9 +20,14 @@ import { pageLaunch } from "../match/tiered-launch.js";
 export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }
   /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
-  | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC" }
+  /** Stage E2b: every new career is world state V19; with `editSetId`, from that saved three-tier player edit set. */
+  | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC"; editSetId?: string }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
   | { id: number; type: "LAYER_CLUBS" }
+  /** Stage E2b: the saved three-tier player edit sets a new career can start from. */
+  | { id: number; type: "WORLD_CHOICES" }
+  /** Stage E2b: the new-career club choice from an edit set (its names, and the layer's when asked). */
+  | { id: number; type: "WORLD_CLUBS"; editSetId: string; names?: "AUSTRALIAN_DOMESTIC" }
   | { id: number; type: "ADVANCE" }
   | { id: number; type: "EXPORT" }
   | { id: number; type: "IMPORT"; file: Blob }
@@ -59,7 +64,7 @@ export type TieredWorkerRequest =
   /** Stage 8A (item 130): names the club's captain, at a season opening. */
   | { id: number; type: "CAPTAIN"; playerId: string };
 export type TieredWorkerDone = {
-  id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
+  id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; worlds?: TieredWorldChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
   /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
   launch?: Record<string, unknown>; port?: MessagePort;
@@ -94,6 +99,11 @@ async function getRuntime(): Promise<TieredRuntime> {
       if (!layerResponse.ok) throw new Error("The Australian domestic names could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
     },
+    // Stage E2b: the player editor's saved sets, read from the game's database when a new career is being chosen.
+    editSets: async () => {
+      const { PlayerEditSetStore } = await import("@lcxxvi/persistence");
+      return (await new PlayerEditSetStore().list()).sets;
+    },
   });
   return runtime;
 }
@@ -110,8 +120,10 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
     try {
       const rt = await getRuntime();
       if (type === "OPEN") done({ view: await rt.current(), clubs: rt.clubs() });
-      else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names) });
+      else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names, request.editSetId) });
       else if (type === "LAYER_CLUBS") done({ clubs: await rt.layerClubs() });
+      else if (type === "WORLD_CHOICES") done({ worlds: await rt.worldChoices() });
+      else if (type === "WORLD_CLUBS") done({ clubs: await rt.worldClubs(request.editSetId, request.names) });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
       else if (type === "EXPORT") {
         const file = await rt.exportCareer(fileProgress);
