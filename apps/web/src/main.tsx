@@ -129,6 +129,8 @@ const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m
 const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m) => ({ default: m.PlayerEditorApp })));
 const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
+// Stage 11A: Settings, "Save safety" (back up all saves, restore, the address and persistent storage), in its own chunk.
+const SaveSafety = lazy(() => import("./save-safety/SaveSafety.js"));
 
 type Body = Request extends infer R
   ? R extends Request
@@ -3395,7 +3397,7 @@ function RootApp() {
           </LeaveControlElsewhere.Provider>
         )}
       </Suspense>
-      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><ResetGameData /></div>}
+      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><Suspense fallback={null}><SaveSafety /></Suspense><ResetGameData /></div>}
     </ScreenBoundary>
   </>;
 }
