@@ -424,6 +424,8 @@ export type View = {
   /** LC_PLAYER_IDENTITY_V1, T20 only: each player's style as a batter and as a bowler, from the match's ratings. Derived for display. */
   playingStyles?: Record<string, { batting: import("@lcxxvi/projections").PlayingStyle; bowling: import("@lcxxvi/projections").PlayingStyle }>;
   ground: string;
+  /** Stage 9A (A3): the live pitch the engine holds and the ground's starting numbers. Derived for display, never saved. */
+  livePitch?: { seamBp: number; turnBp: number; wearPoints: number; startSeamBp: number; startTurnBp: number };
   innings: InningsLedger[];
   activeIndex: number;
   candidates: Candidate[];

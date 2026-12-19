@@ -1137,3 +1137,6 @@ code {
 .about-panel summary {
   cursor: pointer;
 }
+/* Player Editor stage E2a: the pencil beside a player in the exhibition set-up. */
+.player-choice .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }
+.player-choice .pe-pencil:hover { background: var(--accent-soft); }

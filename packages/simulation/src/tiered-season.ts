@@ -17,6 +17,7 @@ import {
   buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult,
 } from "./tiered-match.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
+import { TieredPressSeason, type TieredPressBook, type TieredPressSeasonSetup } from "./tiered-press.js";
 import { nationsTable, playerStatistics, seasonEnd, tierTable, type SeasonEndResult, type TieredPlayerStats } from "./tiered-tables.js";
 
 /**
@@ -82,6 +83,11 @@ export type TieredSeasonInput = Readonly<{
    * as before. Not part of the result.
    */
   morale?: Readonly<{ state: TieredMoraleState; calendarYear: number }>;
+  /**
+   * Stage 8C (world state V18): the season's press, created afresh for each pass over the season. Needs `morale` with a
+   * morale state V3. Absent, the season is played exactly as before. Not part of the result.
+   */
+  press?: () => TieredPressSeasonSetup;
 }>;
 
 /** The inputs a tier fixture is played with on its day. */
@@ -179,6 +185,8 @@ type TieredSeasonContext = Readonly<{
   internationalPacks: Map<number, StagedRosterPack>;
   /** Stage 8A: morale through the season, or null for a season without morale. */
   morale: { tracker: TieredMoraleTracker | null };
+  /** Stage 8C: the season's press, or null. */
+  press: TieredPressSeason | null;
 }>;
 
 function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
@@ -195,7 +203,11 @@ function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   assertSeason(input.managedTeamId === null || managedTierIndex >= 0, "MANAGED_CLUB_NOT_IN_A_TIER");
   const managedTierId: TierId | null = managedTierIndex < 0 ? null : TIER_IDS[managedTierIndex]!;
   const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear }) : null;
-  return { input, model, manual, seasonId, gameId, pack, schedules, calendar, managedTierId, internationalPacks: new Map(), morale: { tracker } };
+  const press = input.press && tracker && input.morale
+    ? createTieredPressSeason(input.press(), tracker, { schedules, calendar, teams: pack.world.teams, players: pack.world.players, morale: input.morale.state, manual })
+    : null;
+  assertSeason(input.press === undefined || press !== null, "PRESS_NEEDS_MORALE");
+  return { input, model, manual, seasonId, gameId, pack, schedules, calendar, managedTierId, internationalPacks: new Map(), morale: { tracker }, press };
 }
 
 /** The window's national roster pack, built once from the squads named for it. */
@@ -244,6 +256,8 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
       keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive, digestWritten: !keepsArchive });
     }
   });
+  // Stage 8C: the day's press after its club matches (the promise, then each club's conference by team id).
+  if (ctx.press && tracker) ctx.press.day(pressBook(tracker), date, tierCompletions, callUps.entries);
   for (const fixture of calendar.fixtures.filter((f) => f.matchDate === date)) {
     const internationalPack = internationalPackFor(ctx, squads, fixture.windowIndex);
     const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId });
@@ -355,7 +369,8 @@ export function* tieredSeasonDaySteps(input: TieredSeasonInput, resume: TieredSe
   if (resume !== null) {
     checkResumeCursor(ctx, resume);
     cursor = resume;
-    if (ctx.morale.tracker) replayTieredSeasonMorale(ctx.morale.tracker, resume, ctx.manual);
+    if (ctx.morale.tracker) replayTieredSeasonMorale(ctx.morale.tracker, resume, ctx.manual, ctx.press);
+    ctx.press?.setup.afterResume?.();
   }
   for (;;) {
     if (cursor !== null && cursor.lastPlayedDate >= cursor.careerState.finalScheduledDate) break;
@@ -375,8 +390,30 @@ export function replayTieredSeasonMorale(
   tracker: TieredMoraleTracker,
   played: Readonly<{ tierCompletions: readonly (readonly T20TierMatchCompletion[])[]; internationalCompletions: readonly T20InternationalMatchCompletion[]; callUps: InternationalCallUps }>,
   manual: readonly ManualUnavailability[] = [],
+  /** Stage 8C: the season's press, applied after each day's club matches. */
+  press: TieredPressSeason | null = null,
 ): TieredMoraleTracker {
-  return applyTieredSeasonMatches(tracker, played.tierCompletions, played.internationalCompletions, (c) => unavailablePlayerIds(c.matchDayDate, manual, played.callUps.entries));
+  const book = pressBook(tracker);
+  return applyTieredSeasonMatches(tracker, played.tierCompletions, played.internationalCompletions, (c) => unavailablePlayerIds(c.matchDayDate, manual, played.callUps.entries),
+    press ? (date) => press.day(book, date, played.tierCompletions.map((list) => list.filter((c) => c.matchDayDate <= date)), played.callUps.entries) : undefined);
+}
+
+/** Stage 8C: a morale tracker's book as the press adds to it. */
+export function pressBook(tracker: TieredMoraleTracker): TieredPressBook {
+  return { has: (id) => tracker.book.m.has(id), add: (id, points, reason) => tracker.book.add(id, points, reason) };
+}
+
+/** Stage 8C: a season's press over a morale tracker of morale state V3 (its captains, bonds and traits). */
+export function createTieredPressSeason(setup: TieredPressSeasonSetup, tracker: TieredMoraleTracker, x: Readonly<{
+  schedules: readonly TierSeasonSchedule[]; calendar: InternationalT20Calendar; teams: readonly Readonly<{ teamId: string; squadIds: readonly string[] }>[];
+  players: readonly Readonly<{ playerId: string; role: string }>[]; morale: TieredMoraleState; manual: readonly ManualUnavailability[];
+}>): TieredPressSeason {
+  assertSeason(x.morale.moraleVersion === "LC_TIERED_MORALE_STATE_V3" && tracker.traits !== null, "PRESS_NEEDS_MORALE_STATE_V3");
+  const roles = new Map(x.players.map((p) => [p.playerId, p.role]));
+  return new TieredPressSeason(setup, {
+    schedules: x.schedules, calendar: x.calendar, teams: x.teams, roleOf: (id) => roles.get(id) ?? "", captains: x.morale.captains, bonds: x.morale.bonds,
+    traits: tracker.traits, manual: x.manual,
+  });
 }
 
 export function* tieredSeasonSteps(input: TieredSeasonInput): Generator<TieredSeasonProgress, TieredSeasonResult, void> {

@@ -1,0 +1,66 @@
+import { useEffect, useState } from "react";
+import type { PlayerEditSetV1, WorldPack } from "@lcxxvi/contracts";
+import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
+import { PlayerEditSetStore } from "@lcxxvi/persistence";
+import { stageEditSetForExhibition, type ExhibitionEditStaging } from "../world/player-edit-staging.js";
+import type { NewGameWorldCopy } from "../world/new-game-world.js";
+import "./player-editor.css";
+
+/**
+ * The exhibition set-up's "Player edits" choice (stage E2a). Loaded on demand so the match screen's first load does not
+ * carry the editor's code. An empty set starts the original world; a names-only set becomes an existing world copy;
+ * a set with ability edits is saved but not playable yet, and only its names can be used.
+ */
+export default function EditSetPicker({ base, disabled, onStage }: {
+  base: WorldPack;
+  disabled: boolean;
+  onStage: (copy: NewGameWorldCopy | null, note: string) => void;
+}) {
+  const [sets, setSets] = useState<PlayerEditSetV1[] | null>(null);
+  const [chosen, setChosen] = useState("");
+  const [result, setResult] = useState<{ staging: ExhibitionEditStaging; label: string } | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    new PlayerEditSetStore().list()
+      .then(listing => { if (live) setSets(listing.sets.filter(set => set.baseWorldCanonicalSha256 === FROZEN_WORLD_PINS.worldCanonicalSha256)); })
+      .catch(() => { if (live) setSets([]); });
+    return () => { live = false; };
+  }, []);
+  if (sets === null) return null;
+  if (sets.length === 0) return <p className="muted pe-picker">No player edit sets yet. Make one in the <a href="#player-editor">Player editor</a>.</p>;
+
+  function use() {
+    const set = sets!.find(candidate => candidate.editSetId === chosen);
+    if (!set) return;
+    try {
+      const staging = stageEditSetForExhibition(set, base);
+      setError("");
+      setResult({ staging, label: set.label });
+      if (staging.kind === "ORIGINAL") onStage(null, `"${set.label}" changes nothing a match uses, so the original world is used.`);
+      if (staging.kind === "WORLD_COPY") onStage(staging.copy, `Names from "${set.label}" are ready for a new exhibition.`);
+    } catch (reason) {
+      setResult(null);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  }
+
+  return (
+    <div className="pe-picker" data-testid="edit-set-picker">
+      <div className="action-row">
+        <label>Player edits <select aria-label="Player edit set" value={chosen} disabled={disabled} onChange={event => { setChosen(event.currentTarget.value); setResult(null); }}>
+          <option value="">Choose an edit set</option>
+          {sets.map(set => <option key={set.editSetId} value={set.editSetId}>{set.label} ({set.mode === "NAME_CORRECTION" ? "names" : set.mode === "REALISM" ? "Realism" : "Unrestricted"})</option>)}
+        </select></label>
+        <button type="button" disabled={disabled || !chosen} onClick={use}>Use player edits</button>
+      </div>
+      {error && <p role="alert" className="career-error">{error}</p>}
+      {result?.staging.kind === "ABILITY_EDITS_HELD" && (
+        <div role="status">
+          <p>"{result.label}" changes ratings, roles or styles, or creates players. Those edits are saved but cannot be played in a match yet: matches with the world's clubs play from the original world file.</p>
+          {result.staging.namesOnly && <button type="button" disabled={disabled} onClick={() => onStage((result.staging as Extract<ExhibitionEditStaging, { kind: "ABILITY_EDITS_HELD" }>).namesOnly, `Names from "${result.label}" are ready; its other edits are not used.`)}>Use its names only</button>}
+        </div>
+      )}
+    </div>
+  );
+}

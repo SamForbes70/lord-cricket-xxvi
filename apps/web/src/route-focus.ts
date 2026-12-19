@@ -17,6 +17,7 @@ export function screenTitle(hash: string): string {
     "#settings": "Settings",
     "#roster-career": "Imported roster career",
     "#tiered-career": "Three-tier career",
+    "#player-editor": "Player editor",
   };
   const name = hash in screen ? screen[hash] : "Career";
   return name ? `${name} | ${GAME}` : GAME;
