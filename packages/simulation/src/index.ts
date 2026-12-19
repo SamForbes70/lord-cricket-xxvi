@@ -35,6 +35,7 @@ export * from "./odi-autopilot-v2.js";
 
 export * from "./roster-import.js";
 export * from "./player-edit-set.js";
+export * from "./player-edit-roster.js";
 export * from "./roster-t20-match.js";
 export * from "./roster-odi-match.js";
 export * from "./roster-red5-match.js";

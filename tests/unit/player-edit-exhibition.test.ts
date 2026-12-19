@@ -1,7 +1,7 @@
 /**
  * Player Editor stage E2a: an exhibition started from an empty edit set, or from one that changes names only, plays
  * exactly as an exhibition does today (the same seed gives the same events, hash and result). A set with ability edits
- * is held back, because exhibitions with the world's clubs play from the pinned world file (STAGE_E2A_BUILD.md).
+ * plays as an imported roster (owner item 182; tests/unit/player-edit-roster.test.ts), and its names can be used alone.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -45,6 +45,7 @@ describe("Player Editor E2a: exhibitions", () => {
     expect(fromEmptySet.lastEventHash).toBe(today.lastEventHash);
     expect(canonicalJson(fromEmptySet.core.result)).toBe(canonicalJson(today.core.result));
     expect(fromEmptySet.events.length).toBe(today.events.length);
+    expect(canonicalJson(fromEmptySet.events)).toBe(canonicalJson(today.events));
   });
   it("a names-only set becomes an existing names-and-colours world copy, and the engine result is unchanged", () => {
     const set = setPlayerEditField(setPlayerEditField(fresh("NAME_CORRECTION"), base, "p001", "name", "Renamed Keeper", AT), base, "p021", "name", "Renamed Opener", AT);
@@ -57,14 +58,19 @@ describe("Player Editor E2a: exhibitions", () => {
     const renamed = play({ worldCopy: staged.copy });
     expect(renamed.lastEventHash).toBe(today.lastEventHash);
     expect(canonicalJson(renamed.core.result)).toBe(canonicalJson(today.core.result));
+    expect(canonicalJson(renamed.events)).toBe(canonicalJson(today.events));
   });
-  it("a set with ability edits is held back; its names can still be used alone", () => {
+  it("a set with ability edits plays as an imported roster; its names can still be used alone", () => {
     let set = setPlayerEditField(fresh("REALISM"), base, "p035", "skills.T20.defence", 90, AT);
-    expect(stageEditSetForExhibition(set, base)).toEqual({ kind: "ABILITY_EDITS_HELD", namesOnly: null });
+    const abilityOnly = stageEditSetForExhibition(set, base);
+    expect(abilityOnly.kind).toBe("ROSTER");
+    if (abilityOnly.kind !== "ROSTER") return;
+    expect(abilityOnly.namesOnly).toBeNull();
+    expect(abilityOnly.pack.version).toBe("LC_STAGED_ROSTER_PACK_V1");
     set = setPlayerEditField(set, base, "p035", "name", "The Wall", AT);
     const staged = stageEditSetForExhibition(set, base);
-    expect(staged.kind).toBe("ABILITY_EDITS_HELD");
-    if (staged.kind !== "ABILITY_EDITS_HELD") return;
+    expect(staged.kind).toBe("ROSTER");
+    if (staged.kind !== "ROSTER") return;
     const p035 = staged.namesOnly!.world.players.find(p => p.playerId === "p035")!;
     expect(p035.name).toBe("The Wall");
     expect(p035.skills.T20!.defence).toBe(base.players.find(p => p.playerId === "p035")!.skills.T20!.defence);

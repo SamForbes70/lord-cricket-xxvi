@@ -70,7 +70,7 @@ The tiered career worker grows because the contracts index it imports now carrie
 
 ## Open questions for the owner
 
-1. **How should ability edits reach exhibition matches?** Exhibitions with the world's clubs simulate from the pinned world file; `LC_NEW_GAME_WORLD_COPY_V1` only changes names and colours on screen, and a V2 copy would not change that. Options: (A) convert the edited world to the existing roster import format, so no new format is needed, but T20 then uses the roster calibration and the players are marked user supplied; (B) a V2 world copy plus new match setup versions for each format and save and archive handling. E2a holds ability edits back until this is decided.
+1. **How should ability edits reach exhibition matches?** Answered by owner item 182 (option A); built in [the roster path note](STAGE_E2A_ROSTER_PATH.md). Exhibitions with the world's clubs simulate from the pinned world file; `LC_NEW_GAME_WORLD_COPY_V1` only changes names and colours on screen, and a V2 copy would not change that. Options: (A) convert the edited world to the existing roster import format, so no new format is needed, but T20 then uses the roster calibration and the players are marked user supplied; (B) a V2 world copy plus new match setup versions for each format and save and archive handling. E2a holds ability edits back until this is decided.
 2. Accept edit sets as rows in the existing `settings` store rather than a new object store?
 3. Accept reference year 2027 for the Realism age check, applied to edited birth dates only?
 4. The career name layer (`LC_PLAYER_NAME_LAYER_V1`) is left to E2b.

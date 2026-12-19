@@ -50,11 +50,11 @@ test("the player editor edits, saves, survives a reload and restores", async ({ 
   await expect(detail.getByRole("heading", { name: /The Wall/ })).toBeVisible();
   await expect(page.locator("#pe-T20-defence")).toHaveValue("75");
 
-  // The exhibition set-up offers the saved set: ability edits are held back, the names can be used alone.
+  // The exhibition set-up offers the saved set: ability edits play as an imported roster (owner item 182), or the names alone.
   await page.goto("/#exhibition");
   await page.getByLabel("Player edit set").selectOption({ label: "Spec set (Realism)" });
   await page.getByRole("button", { name: "Use player edits" }).click();
-  await expect(page.getByTestId("edit-set-picker")).toContainText("cannot be played in a match yet");
+  await expect(page.getByTestId("edit-set-picker")).toContainText("plays as an imported roster");
   await page.getByRole("button", { name: "Use its names only" }).click();
   await expect(page.getByTestId("edit-set-note")).toContainText('Names from "Spec set" are ready');
   await expect(page.locator(".setup .squad").first()).toContainText("The Wall");

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PlayerEditSetV1, WorldPack } from "@lcxxvi/contracts";
+import type { PlayerEditSetV1, StagedRosterPack, WorldPack } from "@lcxxvi/contracts";
 import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
 import { PlayerEditSetStore } from "@lcxxvi/persistence";
 import { stageEditSetForExhibition, type ExhibitionEditStaging } from "../world/player-edit-staging.js";
@@ -9,12 +9,13 @@ import "./player-editor.css";
 /**
  * The exhibition set-up's "Player edits" choice (stage E2a). Loaded on demand so the match screen's first load does not
  * carry the editor's code. An empty set starts the original world; a names-only set becomes an existing world copy;
- * a set with ability edits is saved but not playable yet, and only its names can be used.
+ * a set with ability edits becomes an existing imported roster (owner item 182), with "Use its names only" beside it.
  */
-export default function EditSetPicker({ base, disabled, onStage }: {
+export default function EditSetPicker({ base, disabled, onStage, onStageRoster }: {
   base: WorldPack;
   disabled: boolean;
   onStage: (copy: NewGameWorldCopy | null, note: string) => void;
+  onStageRoster: (pack: StagedRosterPack, note: string) => void;
 }) {
   const [sets, setSets] = useState<PlayerEditSetV1[] | null>(null);
   const [chosen, setChosen] = useState("");
@@ -39,6 +40,7 @@ export default function EditSetPicker({ base, disabled, onStage }: {
       setResult({ staging, label: set.label });
       if (staging.kind === "ORIGINAL") onStage(null, `"${set.label}" changes nothing a match uses, so the original world is used.`);
       if (staging.kind === "WORLD_COPY") onStage(staging.copy, `Names from "${set.label}" are ready for a new exhibition.`);
+      if (staging.kind === "ROSTER") onStageRoster(staging.pack, `Edits from "${set.label}" are ready for a new exhibition, played as an imported roster.`);
     } catch (reason) {
       setResult(null);
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -55,10 +57,10 @@ export default function EditSetPicker({ base, disabled, onStage }: {
         <button type="button" disabled={disabled || !chosen} onClick={use}>Use player edits</button>
       </div>
       {error && <p role="alert" className="career-error">{error}</p>}
-      {result?.staging.kind === "ABILITY_EDITS_HELD" && (
+      {result?.staging.kind === "ROSTER" && (
         <div role="status">
-          <p>"{result.label}" changes ratings, roles or styles, or creates players. Those edits are saved but cannot be played in a match yet: matches with the world's clubs play from the original world file.</p>
-          {result.staging.namesOnly && <button type="button" disabled={disabled} onClick={() => onStage((result.staging as Extract<ExhibitionEditStaging, { kind: "ABILITY_EDITS_HELD" }>).namesOnly, `Names from "${result.label}" are ready; its other edits are not used.`)}>Use its names only</button>}
+          <p>"{result.label}" changes ratings, roles or styles, or creates players, so it plays as an imported roster: its players are marked user supplied, and a T20 match uses the imported-roster engine. Saved matches remain unchanged.</p>
+          {result.staging.namesOnly && <button type="button" disabled={disabled} onClick={() => onStage((result.staging as Extract<ExhibitionEditStaging, { kind: "ROSTER" }>).namesOnly, `Names from "${result.label}" are ready; its other edits are not used.`)}>Use its names only</button>}
         </div>
       )}
     </div>
