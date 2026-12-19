@@ -11,6 +11,8 @@
  *
  * With LCXXVI_PACKAGE_EXE set to a compiled LordCricketXXVI.exe (the Windows CI job builds one), the game zip also
  * holds that EXE and is named lord-cricket-xxvi-windows-<commit>.zip, so it runs on Windows with a double-click.
+ * Stage 11B: the WebView2 SDK files that tools/windows/build-exe.ps1 copies beside a WebView2 build of the EXE
+ * (WEBVIEW2_SDK_FILES below) go into the zip beside it, so the EXE opens the game in its own window.
  */
 import { iconIco } from "./make-icon.mjs";
 import { Buffer } from "node:buffer";
@@ -107,6 +109,17 @@ function walk(dir) {
 }
 
 const folder = "lord-cricket-xxvi-game";
+// Stage 11B: the files tools/windows/fetch-webview2-sdk.ps1 lays out and build-exe.ps1 copies beside the EXE
+// (tools/windows/webview2-sdk.json, "files").
+const WEBVIEW2_SDK_FILES = [
+  "Microsoft.Web.WebView2.Core.dll",
+  "Microsoft.Web.WebView2.WinForms.dll",
+  "webview2/x64/WebView2Loader.dll",
+  "webview2/x86/WebView2Loader.dll",
+  "webview2/arm64/WebView2Loader.dll",
+  "webview2/LICENSE.txt",
+  "webview2/NOTICE.txt",
+];
 const files = walk(dist)
   .sort()
   .map((p) => ({
@@ -188,7 +201,10 @@ const buildExeBat = [
   'if not exist "%CSC%" ( echo .NET Framework 4.x csc.exe not found. & pause & exit /b 1 )',
   'set "ICON="',
   'if exist "%~dp0lord-cricket.ico" set "ICON=/win32icon:%~dp0lord-cricket.ico"',
-  '"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0LordCricketXXVI.exe" %ICON% /r:System.Windows.Forms.dll /r:System.Drawing.dll "%~dp0LordCricketLauncher.cs"',
+  "rem Stage 11B: with the WebView2 SDK files beside it, the EXE opens the game in its own window; without them, in Edge.",
+  "set WV2=",
+  'if exist "%~dp0Microsoft.Web.WebView2.Core.dll" if exist "%~dp0Microsoft.Web.WebView2.WinForms.dll" set WV2=/define:WEBVIEW2 "/r:%~dp0Microsoft.Web.WebView2.Core.dll" "/r:%~dp0Microsoft.Web.WebView2.WinForms.dll"',
+  '"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0LordCricketXXVI.exe" %ICON% %WV2% /r:System.Windows.Forms.dll /r:System.Drawing.dll "%~dp0LordCricketLauncher.cs"',
   "if errorlevel 1 ( pause & exit /b 1 )",
   "echo Built LordCricketXXVI.exe successfully. Double-click LordCricketXXVI.exe to play.",
   "",
@@ -251,7 +267,15 @@ historical statistics & leaderboards, match/season awards and career stories), s
 tournaments (user-made competitions, tours and auctions), and T20, ODI and five-day red-ball exhibitions with optional
 super overs, rain-shortened matches and player reviews.
 
-How to play on Windows (ZERO extra installs required on Windows 10/11)
+The game's own window (Windows 10/11, this zip from the Windows build)
+  Double-click LordCricketXXVI.exe (or use the shortcut Install-Lord-Cricket.bat makes). The game opens in its own
+  window at http://localhost:4181 and keeps its saves in %LOCALAPPDATA%\\LordCricketXXVI, so clearing your browser's
+  data does not delete them. It needs the Microsoft Edge WebView2 Runtime (already on Windows 11 and most Windows 10
+  PCs); without it the EXE opens the game in Edge as before. Careers played in Edge or Chrome do not move by
+  themselves: in the old game choose Settings, Save safety, Back up all saves, then in the window choose Restore from
+  a backup. The EXE is not signed, so Windows may ask you to confirm ("More info", then "Run anyway").
+
+The browser way (as before; ZERO extra installs required on Windows 10/11)
   1. Extract this entire ZIP to a folder on your laptop (do not double-click inside the unextracted ZIP preview).
   2. Double-click Play-Lord-Cricket.bat (or start-game.bat).
      - Uses Node.js 18+ if installed, real Python 3 if installed, or automatically compiles and launches
@@ -262,16 +286,17 @@ How to play on Windows (ZERO extra installs required on Windows 10/11)
 
 Install it like a normal program (optional, Windows, no administrator rights)
   Double-click Install-Lord-Cricket.bat. It copies the game to your user folder, adds Start menu and desktop
-  shortcuts with the game's icon, and lists it under Settings > Apps, where you can uninstall it. Uninstalling does
-  not delete your saves (they live in your browser). The installer is not signed, so Windows may ask you to confirm.
+  shortcuts with the game's icon, and lists it under Settings > Apps, where you can uninstall it. Uninstalling keeps
+  your saves (the window's in %LOCALAPPDATA%\\LordCricketXXVI, and the browser's in your browser) unless you tick
+  "Also delete my saves". The installer is not signed, so Windows may ask you to confirm.
 
 How to play on Mac/Linux (needs Node.js 18+ or Python 3)
   Run ./start-game.sh (or: bash start-game.sh)
 
 Where everything is, and a 30-minute test session: HOW-TO-PLAY.md in this folder.
 
-Your saves live in your browser (IndexedDB), tied to http://127.0.0.1:4180. Use the game's Export buttons to keep
-.lcxxvi backups.
+In the browser, your saves live in that browser (IndexedDB), tied to http://127.0.0.1:4180. In the game's own window
+they live in %LOCALAPPDATA%\\LordCricketXXVI. Use Settings, Save safety, Back up all saves to keep a backup of every save.
 `;
 
 for (const [name, text, mode] of [
@@ -307,6 +332,19 @@ if (exePath) {
     process.exit(1);
   }
   files.push({ name: `${folder}/LordCricketXXVI.exe`, data: readFileSync(exePath), mode: 0o755 });
+  // Stage 11B: the WebView2 SDK files beside a WebView2 build. All or none: a partial set would leave an EXE that
+  // falls back to Edge for a reason the player cannot see.
+  const exeDir = dirname(resolve(exePath));
+  const present = WEBVIEW2_SDK_FILES.filter((f) => existsSync(join(exeDir, ...f.split("/"))));
+  if (present.length > 0 && present.length !== WEBVIEW2_SDK_FILES.length) {
+    const missing = WEBVIEW2_SDK_FILES.filter((f) => !present.includes(f));
+    console.error(`The EXE folder has only some WebView2 SDK files; missing: ${missing.join(", ")}`);
+    process.exit(1);
+  }
+  for (const f of present) {
+    files.push({ name: `${folder}/${f}`, data: readFileSync(join(exeDir, ...f.split("/"))), mode: 0o644 });
+  }
+  if (present.length > 0) console.log(`Packaged the WebView2 window: ${present.length} SDK files beside the EXE.`);
 }
 
 mkdirSync(outDir, { recursive: true });
