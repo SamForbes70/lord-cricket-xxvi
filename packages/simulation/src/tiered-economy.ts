@@ -830,6 +830,7 @@ export function advanceTieredCareerAtRollover(input: {
   // Step 4: the season-close steps. The lifecycle first (the existing function on the V2 view; every club computer-run).
   const priorContractsByPlayer = new Map(economy.contracts.map((c) => [c.playerId, c]));
   const statsMap = new Map(input.seasonPlayerStats.map((s) => [s.playerId, s as RecentPlayerSeasonStatsSummary]));
+  const ceiling = tieredLifecycleSeasonCloseCeiling(lifecycleIn);
   const stage3 = advancePlayerLifecycleAtSeasonClose({
     lifecycle: tieredLifecycleV2View(lifecycleIn),
     worldIdentity: input.worldIdentity,
@@ -839,6 +840,9 @@ export function advanceTieredCareerAtRollover(input: {
     nextCalendarYear: input.nextCalendarYear,
     seasonPlayerStats: input.seasonPlayerStats,
     controlledTeamId: null,
+    // Stage E2b (owner item 194): a career from an edit set (lifecycle V4) develops every player up to the set mode's
+    // maximum; every other career keeps the model's 86.
+    ...(ceiling !== undefined ? { seasonCloseCeiling: ceiling } : {}),
   });
   const stage3Transition = stage3.transitions[stage3.transitions.length - 1]!;
   const newlyRetiredIds = new Set(stage3Transition.retiredPlayerIds);

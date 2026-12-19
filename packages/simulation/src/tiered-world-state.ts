@@ -816,7 +816,6 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
     ...lifecycle.youthAcademy.map((y) => ({ playerId: y.player.playerId, source: "YOUTH_PROSPECT" as const, teamId: y.teamId })),
     ...economy.freeAgents.map((f) => ({ playerId: f.playerId, source: "GENERATED_FREE_AGENT" as const, teamId: null })),
   ], { nationPack: input.nationPack, baseSeed: input.baseSeed, seasonNumber: 1 });
-  if (edit) assertWorld(hash(lifecycle.activeWorld) === edit.ref.effectiveWorldCanonicalSha256, "WORLD_EDIT_EFFECTIVE_WORLD");
   const seasonSeed = deriveTieredSeasonSeed({ baseSeed: input.baseSeed, worldId: input.worldId, seasonNumber: 1, priorSeasonResultSha256: null });
   const opening = openTieredSeason({
     worldId: input.worldId, careerId: input.careerId, controlledTeamId: input.controlledTeamId, seasonNumber: 1, seasonSeed, startDate: input.startDate,

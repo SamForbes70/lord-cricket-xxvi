@@ -137,8 +137,8 @@ export function applyWorldEditSet(base: WorldPack, set: WorldEditSetV1Core): Wor
 }
 
 /**
- * Every created player's nation, resolved and sorted by player id: his `createdNationality` entry, otherwise the nation
- * of the player he replaces (owner item 197). Three-tier base only.
+ * Every created player's nation, resolved and sorted by player id: the player's `createdNationality` entry, otherwise the nation
+ * of the player it replaces (owner item 197). Three-tier base only.
  */
 export function resolvedCreatedNationality(set: WorldEditSetV1Core, nationPack: NationPack): WorldEditCreatedNationality[] {
   const given = new Map(set.createdNationality.map((entry) => [entry.playerId, entry.nationId]));
@@ -160,7 +160,7 @@ export function effectiveWorldNationality(set: WorldEditSetV1Core, nationPack: N
 }
 
 /**
- * The edited players of owner item 195: every player whose override changes at least one of his 42 ratings from the base
+ * The edited players of owner item 195: every player whose override changes at least one of their 42 ratings from the base
  * value, and every created player; sorted. It decides marking only.
  */
 export function ratingEditedPlayerIds(base: WorldPack, players: PlayerEditSetV1Core): string[] {

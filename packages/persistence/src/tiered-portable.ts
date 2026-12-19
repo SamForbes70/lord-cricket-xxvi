@@ -724,7 +724,17 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
  * save names until the commit writes the game record, and deleted again if any check or the commit fails.
  */
 export async function importPortableStreamed(
-  repo: TieredWorldRepository, bytes: Uint8Array | Blob, input: { saveId: string; title: string; ownerId: string; now: number; updatedAt: string }, options: TieredStreamedOptions = {},
+  repo: TieredWorldRepository, bytes: Uint8Array | Blob,
+  input: {
+    saveId: string; title: string; ownerId: string; now: number; updatedAt: string;
+    /**
+     * Stage E2b (stage 10A section 3.7): called before the commit with the state read and its world edit set (null for a
+     * career not from one), so the caller can re-apply the set to its pinned base world, which this package cannot do.
+     * A throw refuses the import and deletes the rows staged so far.
+     */
+    checkWorldEdit?: (state: TieredCareerSaveState, worldEditSet: WorldEditSetV1 | null) => void | Promise<void>;
+  },
+  options: TieredStreamedOptions = {},
 ): Promise<{ summary: TieredWorldSaveSummary; state: TieredCareerSaveState }> {
   const opened = await openPortable(bytes);
   const archiveVersion = String(opened.manifestRaw.archiveVersion);
@@ -743,6 +753,7 @@ export async function importPortableStreamed(
       staged.push(...rows);
     });
     options.signal?.throwIfAborted();
+    await input.checkWorldEdit?.(read.state, read.worldEditSet ?? null);
     assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
     const { summary } = await repo.commit({
       saveId: input.saveId, kind: "IMPORTED", title: input.title, expectedRevision: null, state: read.state, ownerId: input.ownerId, now: input.now,
