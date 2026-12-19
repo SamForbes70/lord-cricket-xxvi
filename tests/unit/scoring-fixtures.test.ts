@@ -198,7 +198,8 @@ it("accounts for all exported schema definitions", () => {
   // (LC_T20_SUPER_OVER_RECORD_V3).
   // ADR 049: the LC_DIRECTIVE_JOURNAL_V2 schemas (journal, entry, sheet entry, applied entry, sheet, source, kind), the
   // two new order enums and AnyDirectiveJournalSchema.
-  expect(names).toHaveLength(468);
+  // Player Editor stage E2a: PlayerEditModeSchema and LC_PLAYER_EDIT_SET_V1 (PlayerEditSetV1CoreSchema, PlayerEditSetV1Schema).
+  expect(names).toHaveLength(471);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.

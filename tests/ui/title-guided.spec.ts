@@ -6,7 +6,7 @@ test("the title screen starts a quick match in one click and the career from its
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#title");
   await expect(page.getByRole("heading", { name: /Lord Cricket/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("navigation", { name: "Game modes" }).getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("navigation", { name: "Game modes" }).getByRole("link")).toHaveCount(6);
   // One switch turns all game sound on; it is stored with the match audio preferences.
   const sound = page.getByRole("button", { name: /^Sound:/ });
   await expect(sound).toHaveAttribute("aria-pressed", "false");

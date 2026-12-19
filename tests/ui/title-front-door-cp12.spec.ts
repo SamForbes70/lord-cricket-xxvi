@@ -22,9 +22,10 @@ test("the bare address opens the title screen, with the wordmark as the first he
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("sound-question")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Quick match/ })).toBeFocused();
-  // Nothing saved yet: no Continue. Settings is offered beside the sound switch, outside the five game modes.
+  // Nothing saved yet: no Continue. Settings is offered beside the sound switch, outside the six game modes (the Player
+  // editor joined them in stage E2a).
   await expect(page.getByTestId("title-continue")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Game modes" }).getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("navigation", { name: "Game modes" }).getByRole("link")).toHaveCount(6);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#settings");
   expect(pageErrors).toEqual([]);
 });
