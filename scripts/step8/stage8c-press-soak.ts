@@ -10,9 +10,11 @@
  * command does: `assistant` (the assistant's answers), `praise` (A to WIN, LOSS, STAR, FORM, MISFIRE, CAPTAIN and
  * TARGET, the assistant's choice for SLUMP), `critic` (B to LOSS, SLUMP, CAPTAIN and MISFIRE, the assistant's choice
  * elsewhere) or `promise-break` (A to every SLUMP, the assistant's choice elsewhere). [Inference] `promise-break`
- * plays the next match with the computer's eleven, as the page does when the user plays on without choosing one; the
- * design's variant (the computer's eleven minus the subject) needs a custom eleven and is not played by this script.
- * Computer clubs answer by their rule.
+ * plays the next match with the computer's eleven, as the page does when the user plays on without choosing one. With
+ * `--break-eleven` it plays the design's variant instead: at the managed club's next tier fixture after a promise, the
+ * computer's eleven with the subject swapped for the first available squad player of the same kind (keeper or not,
+ * bowling-capable or not), played as a user match on the fixture autopilot, so the promise is broken unless the subject
+ * is unavailable. Computer clubs answer by their rule.
  *
  * Per season it records item 153's refusals and champions (as 8B's soak), refusals at every club, renewals, auction
  * lots, squad sizes and clubs below the floor, morale at the season end; and, with press: conferences a season by club
@@ -22,25 +24,34 @@
  * every managed conference answered by PRESS with the assistant's answers, once left open for the next ADVANCE, and
  * the two closed openings must be byte-identical but for the revision and its hash (the late-answer rule of design 3.3). With `--version 17
  * --upgrade-at N` the career is upgraded to V18 at season N's opening (twice, which must give the same state, with the
- * old state unchanged), then plays on as V18.
+ * old state unchanged), then plays on as V18. With `--version 15 --upgrade-at N` the career first takes 8B's upgrade to
+ * V17 at season N's opening, then 8C's to V18 at the same opening (each twice, with the old state unchanged).
+ *
+ * Each row also carries the next opening's morale hash (`moraleSha256`); a `--layer` career's must equal the fictional
+ * career's on the same seed. With `--checkpoint <file>` each season's next opening is written there (overwritten), and
+ * `--resume <file> --from N` starts at season N from such a file, for a run stopped by a container restart; the rows of
+ * a resumed run continue the file and the summary then covers the resumed seasons only.
  *
  *   NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/step8/stage8c-press-soak.ts \
  *     [--version 18] [--press assistant] [--layer] [--seasons 20] [--seed lcxxvi-stage8a-soak-a] [--managed team-12]
- *     [--upgrade-at N] [--late N] [--output <rows.jsonl>]
+ *     [--upgrade-at N] [--late N] [--break-eleven] [--checkpoint <file>] [--resume <file> --from N] [--output <rows.jsonl>]
  *
  * Nothing is written to the repository. Exit 1 on any failed check.
  */
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { canonicalJson } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V17_VERSION, PERSISTENT_WORLD_STATE_V18_VERSION, TIERED_PRESS_REASONS, type PersistentWorldStateV17, type TieredAuctionDecision,
+  PERSISTENT_WORLD_STATE_V15_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, PERSISTENT_WORLD_STATE_V18_VERSION, TIERED_PRESS_REASONS, type PersistentWorldStateV15,
+  type PersistentWorldStateV17, type TieredAuctionDecision,
   type TieredMatchDayState, type TieredOpeningState,
 } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
+import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2 } from "@lcxxvi/simulation";
 import { runTieredAuction } from "@lcxxvi/simulation/auction";
 import * as sim from "@lcxxvi/simulation/tiered";
-import type { TieredCareerSaveState, TieredPressConferenceQuestions } from "@lcxxvi/simulation/tiered";
+import type { TieredCareerSaveState, TieredPressConferenceQuestions, TieredUserMatch, TieredUserMatchSetup } from "@lcxxvi/simulation/tiered";
 import { tieredSaveOpening, validateTieredCareerSaveState } from "@lcxxvi/persistence/tiered";
 
 const argValue = (flag: string) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -53,10 +64,16 @@ const managed = argValue("--managed") ?? "team-12";
 const upgradeAt = argValue("--upgrade-at") ? Number(argValue("--upgrade-at")) : null;
 const late = argValue("--late") ? Number(argValue("--late")) : null;
 const output = argValue("--output");
-const worldStateVersion = { 17: PERSISTENT_WORLD_STATE_V17_VERSION, 18: PERSISTENT_WORLD_STATE_V18_VERSION }[version];
-if (!worldStateVersion || !["assistant", "praise", "critic", "promise-break"].includes(strategy) || (upgradeAt !== null && version !== 17)) {
-  throw new Error("usage: --version 17 or 18; --press assistant, praise, critic or promise-break; --upgrade-at with 17 only");
+const breakEleven = process.argv.includes("--break-eleven");
+const checkpoint = argValue("--checkpoint");
+const resume = argValue("--resume");
+const from = Number(argValue("--from") ?? "1");
+const worldStateVersion = { 15: PERSISTENT_WORLD_STATE_V15_VERSION, 17: PERSISTENT_WORLD_STATE_V17_VERSION, 18: PERSISTENT_WORLD_STATE_V18_VERSION }[version];
+if (!worldStateVersion || !["assistant", "praise", "critic", "promise-break"].includes(strategy) || (upgradeAt !== null && version === 18) || (version === 15 && upgradeAt === null)
+  || (breakEleven && strategy !== "promise-break") || (resume !== undefined) !== (argValue("--from") !== undefined)) {
+  throw new Error("usage: --version 15, 17 or 18; --press assistant, praise, critic or promise-break; --upgrade-at with 15 or 17 (15 needs it); --break-eleven with promise-break; --resume with --from");
 }
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const { world, nationPack } = sim.verifyTieredWorldBytes(
@@ -90,11 +107,50 @@ function answersOf(open: TieredPressConferenceQuestions, mode: string): number[]
   });
 }
 
+/** A user match played on the fixture autopilot, as `scripts/step5/tiered-proof-soak.ts` plays one. */
+function playUserSession(setup: TieredUserMatchSetup): unknown {
+  let session = createRosterT20Session(setup.rosterPack, {
+    gameId: setup.gameId, matchId: setup.matchId, seed: setup.matchSeed, format: "T20", selection: { groundId: setup.groundId, teams: setup.selections },
+  }, { modelId: setup.modelId, modelHash: setup.modelHash } as never);
+  while (session.core.phase !== "COMPLETE") session = executeRosterT20Command(session, fixtureAutopilotStepV2(session as never)).session;
+  return JSON.parse(JSON.stringify(session));
+}
+
+const breaks = { fixtures: 0, subjectInEleven: 0, swapped: 0, noLikeForLike: 0, noSetup: 0 };
+/**
+ * `--break-eleven`: the managed club's next tier fixture after a promise, played with the computer's eleven minus the
+ * subject (swapped like for like), or undefined when the next match day is not that fixture or nothing is promised.
+ */
+function breakingMatch(state: TieredCareerSaveState): TieredUserMatch | undefined {
+  if (!breakEleven || !hasPress(state)) return undefined;
+  const subject = sim.tieredSavePress(state, officer)?.press?.promise ?? null;
+  const fixtureId = subject === null ? null : sim.tieredUserMatchFixtureId(state);
+  if (subject === null || fixtureId === null) return undefined;
+  const policy = sim.prepareTieredUserMatch({ state, nationPack, pressOfficer: officer });
+  if (policy === null) return undefined;
+  breaks.fixtures += 1;
+  const xi = policy.suggested.playerIds;
+  if (!xi.includes(subject)) return { fixtureId, session: playUserSession(policy) };
+  breaks.subjectInEleven += 1;
+  const o = tieredSaveOpening(state);
+  const players = new Map(o.lifecycle.activeWorld.players.map((p) => [p.playerId, p]));
+  const squad = o.lifecycle.activeWorld.teams.find((t) => t.teamId === managed)!.squadIds;
+  const unavailable = new Set(policy.unavailableIds);
+  const kind = (id: string) => { const p = players.get(id)!; return `${p.role === "KEEPER"}-${isBowlingCapable(p)}`; };
+  const into = [...squad].filter((id) => !xi.includes(id) && !unavailable.has(id)).sort().find((id) => kind(id) === kind(subject));
+  if (into === undefined) { breaks.noLikeForLike += 1; return { fixtureId, session: playUserSession(policy) }; }
+  const changed = sim.prepareTieredUserMatch({ state, nationPack, pressOfficer: officer, playerIds: xi.map((id) => (id === subject ? into : id)) });
+  if (changed === null) { breaks.noSetup += 1; return { fixtureId, session: playUserSession(policy) }; }
+  breaks.swapped += 1;
+  return { fixtureId, session: playUserSession(changed) };
+}
+
 /** Plays a season from an opening; `answer` false leaves every managed conference to the next ADVANCE. */
 async function playSeason(opening: TieredOpeningState, mode: string, answer: boolean): Promise<TieredMatchDayState> {
   let state: TieredCareerSaveState = opening;
   while (!sim.isTieredSeasonFinished(state)) {
-    state = (await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, ...(hasPress(state) ? { pressOfficer: officer } : {}) }, turn)).state;
+    const userMatch: TieredUserMatch | undefined = mode === "promise-break" ? breakingMatch(state) : undefined;
+    state = (await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, ...(hasPress(state) ? { pressOfficer: officer } : {}), ...(userMatch ? { userMatch } : {}) }, turn)).state;
     if (!answer || !hasPress(state)) continue;
     const open = sim.tieredSavePress(state, officer)?.press?.open ?? null;
     if (open) state = sim.answerTieredPress(state, answersOf(open, mode), officer);
@@ -122,7 +178,9 @@ const moraleVector = (s: TieredCareerSaveState) => {
   return tieredSaveOpening(s).lifecycle.activeWorld.players.map((p) => t.moraleOf(p.playerId));
 };
 
-let opening = sim.createNewTieredWorldState({ ...career, worldStateVersion, ...(layer ? { nameLayer: true } : {}) } as never).state as TieredOpeningState;
+let opening = resume !== undefined
+  ? (await validateTieredCareerSaveState(JSON.parse(readFileSync(resume, "utf8")))) as TieredOpeningState
+  : sim.createNewTieredWorldState({ ...career, worldStateVersion, ...(layer ? { nameLayer: true } : {}) } as never).state as TieredOpeningState;
 const champions: string[] = [];
 const totals = {
   refusals: 0, managedRefusals: 0, championRefusals: 0, bottomFourRefusals: 0, renewed: 0, lots: 0, sold: 0, squadFloorBreaks: 0, conferences: 0, managedConferences: 0, oneQuestion: 0,
@@ -133,6 +191,23 @@ const managedSeasonEndMeans: number[] = [];
 const squadSizes: number[] = [];
 
 function upgradeTo18(season: number): void {
+  // Stage 8B first for a V15 career (item 161), then 8C at the same opening (item 173).
+  if (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION) {
+    const before15 = canonicalJson(opening);
+    const old15 = opening as PersistentWorldStateV15;
+    const up17 = sim.migrateTieredWorldStateV15OrV16ToV17(old15);
+    const again17 = sim.migrateTieredWorldStateV15OrV16ToV17(old15);
+    if (canonicalJson(up17) !== canonicalJson(again17)) fail(`upgrade to V17 at ${season}: two upgrades differ`);
+    if (canonicalJson(opening) !== before15) fail(`upgrade to V17 at ${season}: the old state changed`);
+    const drawn = up17.morale.players.every((p) => p[6] === sim.tieredInitialTraits(seed, p[0]));
+    if (!drawn) fail(`upgrade to V17 at ${season}: traits are not the career-start draws`);
+    const kept15 = canonicalJson(up17.morale.players.map((p) => p.slice(0, 6))) === canonicalJson(old15.morale.players) && canonicalJson(up17.morale.captains) === canonicalJson(old15.morale.captains)
+      && canonicalJson(up17.morale.bonds) === canonicalJson(old15.morale.bonds) && canonicalJson(up17.lifecycle) === canonicalJson(old15.lifecycle);
+    if (!kept15) fail(`upgrade to V17 at ${season}: morale, captains, bonds or players changed`);
+    console.log(JSON.stringify({ upgradedAt: season, from: old15.worldStateVersion, to: up17.worldStateVersion, identical: canonicalJson(up17) === canonicalJson(again17), oldUnchanged: canonicalJson(opening) === before15, drawn, kept: kept15, stateSha256: up17.stateSha256 }));
+    if (output) appendFileSync(output, `${JSON.stringify({ upgradedAt: season, from: old15.worldStateVersion, to: up17.worldStateVersion, drawn, kept: kept15, stateSha256: up17.stateSha256 })}\n`);
+    opening = up17;
+  }
   const before = canonicalJson(opening);
   const old = opening as PersistentWorldStateV17;
   const started = Date.now();
@@ -143,11 +218,13 @@ function upgradeTo18(season: number): void {
   const kept = canonicalJson(up.morale.players) === canonicalJson(old.morale.players) && canonicalJson(up.morale.captains) === canonicalJson(old.morale.captains)
     && canonicalJson(up.morale.bonds) === canonicalJson(old.morale.bonds) && canonicalJson(up.lifecycle) === canonicalJson(old.lifecycle);
   if (!kept) fail(`upgrade at ${season}: morale, captains, bonds or players changed`);
-  console.log(JSON.stringify({ upgradedAt: season, from: old.worldStateVersion, upgradeMs: Date.now() - started, identical: canonicalJson(up) === canonicalJson(again), oldUnchanged: canonicalJson(opening) === before, kept, stateSha256: up.stateSha256 }));
+  const line = { upgradedAt: season, from: old.worldStateVersion, to: up.worldStateVersion, upgradeMs: Date.now() - started, identical: canonicalJson(up) === canonicalJson(again), oldUnchanged: canonicalJson(opening) === before, kept, stateSha256: up.stateSha256 };
+  console.log(JSON.stringify(line));
+  if (output) appendFileSync(output, `${JSON.stringify(line)}\n`);
   opening = up;
 }
 
-for (let season = 1; season <= seasons; season += 1) {
+for (let season = from; season <= seasons; season += 1) {
   if (upgradeAt !== null && season === upgradeAt) upgradeTo18(season);
   const started = Date.now();
   const finished = await playSeason(opening, strategy, true);
@@ -250,10 +327,14 @@ for (let season = 1; season <= seasons; season += 1) {
     season, version: opening.worldStateVersion, strategy, playedSeconds: Math.round(playedSeconds), refusals: refused.length, managedRefusals: refused.filter((e) => e.teamId === managed).length,
     championRefusals, bottomFourRefusals, bottomFour, renewed: renewed.length, lots: auction?.lots.length ?? 0, sold: auction?.lots.filter((l) => l.winnerTeamId !== null).length ?? 0,
     squadSizes: { min: Math.min(...sizes), max: Math.max(...sizes) }, floorBreaks, champion: record.championTeamId, tierWinners: record.tiers.map((t) => t.championTeamId),
-    seasonEnd, managedSeasonEndMean: managedMean, press, openingSha256: next.stateSha256, replayIdentical, reloadIdentical, lateIdentical,
+    seasonEnd, managedSeasonEndMean: managedMean, press, openingSha256: next.stateSha256,
+    moraleSha256: "morale" in next ? sha256(canonicalJson((next as { morale: unknown }).morale)) : null,
+    ...(breakEleven ? { breaks: { ...breaks } } : {}), replayIdentical, reloadIdentical, lateIdentical, maxRssMiB: Math.round(process.resourceUsage().maxRSS / 1024),
   };
+  if (breakEleven) Object.assign(breaks, { fixtures: 0, subjectInEleven: 0, swapped: 0, noLikeForLike: 0, noSetup: 0 });
   console.log(JSON.stringify(row));
   if (output) appendFileSync(output, `${JSON.stringify(row)}\n`);
+  if (checkpoint) { writeFileSync(`${checkpoint}.tmp`, JSON.stringify(next)); renameSync(`${checkpoint}.tmp`, checkpoint); }
   opening = next;
 }
 const titles: Record<string, number> = {};
@@ -262,7 +343,7 @@ const repeats = champions.filter((c, i) => i > 0 && champions[i - 1] === c).leng
 let streak = 1, longest = 1;
 for (let i = 1; i < champions.length; i += 1) { streak = champions[i] === champions[i - 1] ? streak + 1 : 1; longest = Math.max(longest, streak); }
 const summary = {
-  summary: true, seed, version, strategy, layer, upgradeAt, seasons, ...totals, linesByCode, champions, titles, mostTitles: Math.max(...Object.values(titles)), team05Titles: titles["team-05"] ?? 0,
+  summary: true, seed, version, strategy, layer, upgradeAt, breakEleven, from, seasons, ...totals, linesByCode, champions, titles, mostTitles: Math.max(...Object.values(titles)), team05Titles: titles["team-05"] ?? 0,
   repeatChampions: repeats, distinctChampions: new Set(champions).size, longestStreak: longest, squadMin: Math.min(...squadSizes), squadMax: Math.max(...squadSizes),
   managedSeasonEndMean: managedSeasonEndMeans.length ? Math.round((managedSeasonEndMeans.reduce((t, x) => t + x, 0) / managedSeasonEndMeans.length) * 10) / 10 : null, failed,
 };
