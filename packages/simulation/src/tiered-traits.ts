@@ -1,5 +1,5 @@
 import {
-  TIERED_BOND_FLIP_DRAW_VERSION, TIERED_TRAIT_DRAW_VERSION, type TieredMoraleReasonV2, type TieredTraitChangeCode,
+  TIERED_BOND_FLIP_DRAW_VERSION, TIERED_TRAIT_DRAW_VERSION, type TieredMoraleReasonV3, type TieredTraitChangeCode,
 } from "@lcxxvi/contracts/tiered";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
@@ -70,7 +70,7 @@ export function tieredInitialTraits(baseSeed: string, playerId: string): string 
 }
 
 /** Item 155: the scale a player's traits give a driver, in tenths (10 as written). Drivers of 2 points or more only. */
-export function tieredTraitScaleTenths(traits: string, reason: TieredMoraleReasonV2): number {
+export function tieredTraitScaleTenths(traits: string, reason: TieredMoraleReasonV3): number {
   switch (reason) {
     case "PROMOTED": case "RELEGATED": case "CHAMPIONS": return T.ambitionTenths[traitLevel(traits, TRAIT_AMBITION)]!;
     case "UNDERPAID": return T.underpaidTenths[traitLevel(traits, TRAIT_LOYALTY)]!;
