@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "SAVE",
+    "RECORD",
+    "PACKS",
+    "SETTINGS"
+  ],
+  "$id": "urn:lcxxvi:SaveBundleUnitKind:1",
+  "title": "SaveBundleUnitKind"
+}

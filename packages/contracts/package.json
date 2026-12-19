@@ -16,6 +16,10 @@
       "types": "./dist/m7j-adjudication.d.ts",
       "default": "./dist/m7j-adjudication.js"
     },
+    "./save-bundle": {
+      "types": "./dist/save-bundle.d.ts",
+      "default": "./dist/save-bundle.js"
+    },
     "./match-saved-reply": {
       "types": "./dist/match-saved-reply.d.ts",
       "default": "./dist/match-saved-reply.js"
