@@ -25,3 +25,5 @@ export * from "./tiered-morale.js";
 export * from "./tiered-name-layer.js";
 /** Stage 8B: personality traits (draws, scales, changes, bond flips and the reveal). */
 export * from "./tiered-traits.js";
+/** Stage 8C: press conferences (topics, answers, events, caps and the press record). */
+export * from "./tiered-press.js";

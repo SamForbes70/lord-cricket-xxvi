@@ -305,10 +305,15 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // Stage 8B adds 17: the traits, the morale reason V2 and player V2, the trait change code and change, morale state V2
   // (core, sealed), the renewal entry V3 and record V3 (core, sealed), world state V17 (core, sealed), the V17 match-day
   // save (core, stored, in memory), the stored opening V8 and the export V18 manifest. Every earlier schema file is byte-identical.
+  // Stage 8C adds 16: the morale reason V3 and player V3, morale state V3 (core, sealed), the press topic, answer and
+  // conference, the press record V1 (core, sealed), world state V18 (core, sealed), the V18 match-day save (core, stored,
+  // in memory), the stored opening V9 and the export V19 manifest. Every earlier schema file is byte-identical.
+  for (const name of ["TieredMoraleStateV3Schema.json", "TieredPressRecordV1Schema.json", "PersistentWorldStateV18Schema.json", "PersistentWorldStateV18MatchDayStoredSchema.json", "TieredStoredOpeningV9Schema.json", "PersistentWorldPortableV19ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredTraitsSchema.json", "TieredMoraleStateV2Schema.json", "TieredRenewalRecordV3Schema.json", "PersistentWorldStateV17Schema.json", "PersistentWorldStateV17MatchDayStoredSchema.json", "TieredStoredOpeningV8Schema.json", "PersistentWorldPortableV18ManifestSchema.json"]) expect(files).toContain(name);
   // Stage 11A adds 5 on their own entry, @lcxxvi/contracts/save-bundle: the LC_SAVE_BUNDLE_V1 manifest, its unit and unit
-  // kind, the row and the store name. Every earlier schema file is byte-identical. With owner decision 198's 1 above, 684.
-  expect(files.length).toBe(684);
+  // kind, the row and the store name. Every earlier schema file is byte-identical. With owner decision 198's 1 and stage
+  // 8C's 16 above: 678 + 1 + 16 + 5 = 700.
+  expect(files.length).toBe(700);
   for (const name of ["SaveBundleManifestV1Schema.json", "SaveBundleUnitSchema.json", "SaveBundleUnitKindSchema.json", "SaveBundleRowV1Schema.json", "SaveBundleStoreNameSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredAuctionRecordV1Schema.json", "TieredAuctionProgressV1Schema.json", "ClubCashLedgerEntryV3Schema.json", "SquadEconomyStateV4Schema.json", "PersistentWorldStateV12Schema.json", "PersistentWorldStateV12MatchDayStoredSchema.json", "TieredStoredOpeningV3Schema.json", "PersistentWorldPortableV13ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredScoutingStateV1Schema.json", "ScoutingKnowledgeEntrySchema.json", "ClubCashLedgerEntryV2Schema.json", "SquadEconomyStateV3Schema.json", "PersistentWorldStateV11Schema.json", "PersistentWorldStateV11MatchDayStoredSchema.json", "TieredStoredOpeningV2Schema.json", "PersistentWorldPortableV12ManifestSchema.json"]) expect(files).toContain(name);

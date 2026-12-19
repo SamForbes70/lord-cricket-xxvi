@@ -3,7 +3,9 @@ import {
   TIERED_MORALE_MAX, TIERED_MORALE_MIN, TIERED_MORALE_NEUTRAL, TIERED_MORALE_RULES_VERSION, TIERED_MORALE_STATE_VERSION, TieredMoraleStateV1CoreSchema,
   TieredMoraleStateV1Schema, type TieredBond, type TieredClubCaptain, type TieredMoraleStateV1,
   TIERED_MORALE_RULES_V2_VERSION, TIERED_MORALE_STATE_V2_VERSION, TIERED_TRAIT_CHANGE_KEPT_SEASONS, TieredMoraleStateV2CoreSchema, TieredMoraleStateV2Schema,
-  type TieredMoraleReasonV2, type TieredMoraleStateV2, type TieredTraitChange,
+  type TieredMoraleStateV2, type TieredTraitChange,
+  TIERED_MORALE_RULES_V3_VERSION, TIERED_MORALE_STATE_V3_VERSION, TieredMoraleStateV3CoreSchema, TieredMoraleStateV3Schema, type TieredMoraleReasonV3,
+  type TieredMoraleStateV3,
 } from "@lcxxvi/contracts/tiered";
 import { rankedEleven } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
@@ -15,10 +17,13 @@ import {
   traitLevel, withTraitLevel,
 } from "./tiered-traits.js";
 
-/** Stage 8B: a morale state of rules V1 (stage 8A) or rules V2 (with traits). */
-export type TieredMoraleState = TieredMoraleStateV1 | TieredMoraleStateV2;
-/** Stage 8B: reason codes V2 hold V1's codes. */
-type TieredMoraleReason = TieredMoraleReasonV2;
+/** Stage 8B: a morale state of rules V1 (stage 8A) or rules V2 (with traits); stage 8C: rules V3 (traits and press). */
+export type TieredMoraleState = TieredMoraleStateV1 | TieredMoraleStateV2 | TieredMoraleStateV3;
+/** Stage 8B: reason codes V2 hold V1's codes; stage 8C: codes V3 hold V2's. */
+type TieredMoraleReason = TieredMoraleReasonV3;
+/** Stage 8C: a morale state with traits (rules V2 or V3). */
+const withTraits = (m: TieredMoraleState): m is TieredMoraleStateV2 | TieredMoraleStateV3 =>
+  m.moraleVersion === TIERED_MORALE_STATE_V2_VERSION || m.moraleVersion === TIERED_MORALE_STATE_V3_VERSION;
 
 /** What the season end needs of a season's end: its champion, the tier winners and the clubs that moved. */
 export type TieredMoraleSeasonEndFacts = Readonly<{
@@ -94,7 +99,7 @@ export type TieredMoraleHooks = Readonly<{
 
 /** Stage 8B: each live player's traits in a morale state V2, by player id; null for a state V1. */
 export function tieredMoraleTraits(morale: TieredMoraleState): Map<string, string> | null {
-  return morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION ? new Map(morale.players.map((p) => [p[0], p[6]])) : null;
+  return withTraits(morale) ? new Map(morale.players.map((p) => [p[0], p[6]])) : null;
 }
 
 /** Stage 8B: rules V2's hooks over a traits map (read when called, so players added to the map later are scaled too). */
@@ -267,8 +272,13 @@ export function tieredOpeningMorale(morale: TieredMoraleState, teams: readonly T
 /** A morale state's hash seal. */
 export function sealTieredMoraleState(core: Omit<TieredMoraleStateV1, "moraleSha256">): TieredMoraleStateV1;
 export function sealTieredMoraleState(core: Omit<TieredMoraleStateV2, "moraleSha256">): TieredMoraleStateV2;
+export function sealTieredMoraleState(core: Omit<TieredMoraleStateV3, "moraleSha256">): TieredMoraleStateV3;
 export function sealTieredMoraleState(core: Omit<TieredMoraleState, "moraleSha256">): TieredMoraleState;
 export function sealTieredMoraleState(core: Omit<TieredMoraleState, "moraleSha256">): TieredMoraleState {
+  if (core.moraleVersion === TIERED_MORALE_STATE_V3_VERSION) {
+    const parsed = TieredMoraleStateV3CoreSchema.parse(core);
+    return TieredMoraleStateV3Schema.parse({ ...parsed, moraleSha256: sha256Hex(canonicalStateBytes(parsed)) });
+  }
   if (core.moraleVersion === TIERED_MORALE_STATE_V2_VERSION) {
     const parsed = TieredMoraleStateV2CoreSchema.parse(core);
     return TieredMoraleStateV2Schema.parse({ ...parsed, moraleSha256: sha256Hex(canonicalStateBytes(parsed)) });
@@ -297,6 +307,16 @@ export function tieredMoraleStateV2FromV1(morale: TieredMoraleStateV1, baseSeed:
     players: morale.players.map((p) => [...p, tieredInitialTraits(baseSeed, p[0])] as TieredMoraleStateV2["players"][number]),
     captains: morale.captains.map((c) => [...c] as TieredClubCaptain), bonds: morale.bonds.map((b) => [...b] as TieredBond), traitChanges: [],
   });
+}
+
+/**
+ * Stage 8C (item 173, Q10): a morale state V2 as morale state V3 for the one-way upgrade: the version labels change and
+ * every value is kept (reason codes V3 hold V2's).
+ */
+export function tieredMoraleStateV3FromV2(morale: TieredMoraleStateV2): TieredMoraleStateV3 {
+  const { moraleSha256: _seal, moraleVersion: _v, rulesVersion: _r, ...rest } = morale;
+  void _seal; void _v; void _r;
+  return sealTieredMoraleState({ ...rest, moraleVersion: TIERED_MORALE_STATE_V3_VERSION, rulesVersion: TIERED_MORALE_RULES_V3_VERSION });
 }
 
 /** What a club match gives morale: its selected sides and its result. */
@@ -396,6 +416,8 @@ export type TieredMoraleCarry = {
   clubOf: Map<string, string | null>;
   /** Stage 8B (rules V2): the traits, the kept trait changes and what the rollover's trait changes read of the season. */
   v2?: TieredMoraleCarryV2;
+  /** Stage 8C: the carry of a rules V3 season (traits and press); the next opening is morale state V3. */
+  v3?: boolean;
 };
 
 /** Stage 8B: rules V2's part of a carry. */
@@ -421,6 +443,8 @@ export function tieredMoraleSeasonEnd(input: Readonly<{
   extraEvents?: readonly TieredMoraleEvent[];
   /** Stage 8B (rules V2): the base seed and the clubs of tiers 2 and 3 in the season just played. */
   baseSeed?: string; lowerTierTeamIds?: readonly string[];
+  /** Stage 8C (rules V3): the season's missed targets, applied after "Wants to play at a higher level" (design 3.3). */
+  pressEnd?: (book: TieredMoraleBook) => void;
 }>): TieredMoraleCarry {
   const fresh = input.tracker.book.fork();
   const carry: TieredMoraleCarry = {
@@ -458,7 +482,7 @@ export function tieredMoraleSeasonEnd(input: Readonly<{
   for (const [id, [g, other]] of [...gain].sort((p, q) => compare(p[0], q[0]))) fresh.add(id, g, "PLAYED_WITH_FRIEND", other);
   const traits = input.tracker.traits;
   if (traits) {
-    assertMorale(input.morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION && input.baseSeed !== undefined && input.lowerTierTeamIds, "RULES_V2_SEASON_END");
+    assertMorale(withTraits(input.morale) && input.baseSeed !== undefined && input.lowerTierTeamIds, "RULES_V2_SEASON_END");
     const { regulars } = input.tracker;
     const of = (id: string) => traits.get(id) ?? TIERED_MIDDLE_TRAITS;
     // (a) Item 155: an Ambitious regular of a tier 2 or 3 club that was not promoted.
@@ -469,6 +493,10 @@ export function tieredMoraleSeasonEnd(input: Readonly<{
         if (regulars.has(id) && traitLevel(of(id), TRAIT_AMBITION) === 2) fresh.add(id, MORALE_TRAIT_RULES_V2.wantsHigherTier, "WANTS_HIGHER_TIER");
       }
     }
+    // Stage 8C (rules V3): a missed season target (design 3.3), before friendships sour.
+    const v3 = input.morale.moraleVersion === TIERED_MORALE_STATE_V3_VERSION;
+    assertMorale(v3 === (input.pressEnd !== undefined), "RULES_V3_SEASON_END");
+    input.pressEnd?.(fresh);
     // (b) Item 159 (4.1): a friendship of a regular and a squad player of his role at his club, 4 or more matches apart, sours.
     const hasRival = (id: string) => bondsOf(carry.bonds, id).some((x) => x.kind === "RIVAL");
     for (const x of [...carry.bonds.values()].sort((p, q) => compare(pairKey(p.a, p.b), pairKey(q.a, q.b)))) {
@@ -487,7 +515,8 @@ export function tieredMoraleSeasonEnd(input: Readonly<{
       fresh.add(x.b, MORALE_TRAIT_RULES_V2.sourPoints, "FELL_OUT", x.a);
     }
     const lifted = new Set<string>([...input.end.movements.filter((mv) => mv.direction === "PROMOTED").map((mv) => mv.teamId), ...input.end.tierWinners]);
-    carry.v2 = { traits, changes: input.morale.moraleVersion === TIERED_MORALE_STATE_V2_VERSION ? input.morale.traitChanges.map((c) => [...c] as TieredTraitChange) : [], regulars, lifted };
+    carry.v2 = { traits, changes: withTraits(input.morale) ? input.morale.traitChanges.map((c) => [...c] as TieredTraitChange) : [], regulars, lifted };
+    if (input.morale.moraleVersion === TIERED_MORALE_STATE_V3_VERSION) carry.v3 = true;
   }
   for (const [id, p, reason] of input.extraEvents ?? []) if (fresh.m.has(id)) fresh.add(id, p, reason);
   return carry;
@@ -605,12 +634,17 @@ export function tieredMoraleOpening(input: Readonly<{
   carry: TieredMoraleCarry | null; world: TieredMoraleOpeningWorld; freshCaptains?: boolean; skipUnderpaid?: boolean; formBonds?: boolean; hooks?: TieredMoraleHooks;
   /** Stage 8B: rules V2 at a career's first opening (later openings follow the carry). */
   traits?: boolean;
+  /** Stage 8C: rules V3 (traits and press) at a career's first opening; needs `traits`. */
+  press?: boolean;
 }>): { state: TieredMoraleState; regulars: ReadonlySet<string>; carry: TieredMoraleCarry } {
   const { world } = input;
   const prev = input.carry;
   // Stage 8B: rules V2's traits, with a draw for each player new to the career (item 157).
   const v2: TieredMoraleCarryV2 | null = prev ? prev.v2 ?? null : input.traits ? { traits: new Map(), changes: [], regulars: new Set(), lifted: new Set() } : null;
   const traits = v2?.traits ?? null;
+  // Stage 8C: rules V3 follow the carry, or the first opening's option.
+  const press = prev ? prev.v3 === true : input.press === true;
+  assertMorale(!press || v2 !== null, "RULES_V3_NEEDS_TRAITS");
   const book = prev?.book ?? new TieredMoraleBook(traits ? traitHooks(traits) : input.hooks);
   const traitsOf = (id: string) => traits!.get(id) ?? TIERED_MIDDLE_TRAITS;
   const byId = new Map(world.players.map((p) => [p.playerId, p]));
@@ -728,18 +762,23 @@ export function tieredMoraleOpening(input: Readonly<{
   if (v2) {
     // Item 158: the latest change of each live player, kept for 3 seasons.
     v2.changes = v2.changes.filter((c) => clubOf.has(c[0]) && world.seasonNumber - c[4] <= TIERED_TRAIT_CHANGE_KEPT_SEASONS);
-    state = sealTieredMoraleState({
-      moraleVersion: TIERED_MORALE_STATE_V2_VERSION, rulesVersion: TIERED_MORALE_RULES_V2_VERSION, seasonNumber: world.seasonNumber,
-      players: players.map((p) => [...p, traitsOf(p[0])]) as TieredMoraleStateV2["players"], captains, bonds: bondRows,
-      traitChanges: v2.changes.map((c) => [...c] as TieredTraitChange),
-    });
+    const traitChanges = v2.changes.map((c) => [...c] as TieredTraitChange);
+    state = press
+      ? sealTieredMoraleState({
+        moraleVersion: TIERED_MORALE_STATE_V3_VERSION, rulesVersion: TIERED_MORALE_RULES_V3_VERSION, seasonNumber: world.seasonNumber,
+        players: players.map((p) => [...p, traitsOf(p[0])]) as TieredMoraleStateV3["players"], captains, bonds: bondRows, traitChanges,
+      })
+      : sealTieredMoraleState({
+        moraleVersion: TIERED_MORALE_STATE_V2_VERSION, rulesVersion: TIERED_MORALE_RULES_V2_VERSION, seasonNumber: world.seasonNumber,
+        players: players.map((p) => [...p, traitsOf(p[0])]) as TieredMoraleStateV2["players"], captains, bonds: bondRows, traitChanges,
+      });
   } else {
     state = sealTieredMoraleState({
       moraleVersion: TIERED_MORALE_STATE_VERSION, rulesVersion: TIERED_MORALE_RULES_VERSION, seasonNumber: world.seasonNumber,
       players: players.map((p) => [...p]) as TieredMoraleStateV1["players"], captains, bonds: bondRows,
     });
   }
-  const carry: TieredMoraleCarry = { seasonNumber: world.seasonNumber, book, tenure, bonds, captains: new Map(captains.map((c) => [c[0], c[1]])), clubOf, ...(v2 ? { v2 } : {}) };
+  const carry: TieredMoraleCarry = { seasonNumber: world.seasonNumber, book, tenure, bonds, captains: new Map(captains.map((c) => [c[0], c[1]])), clubOf, ...(v2 ? { v2 } : {}), ...(press ? { v3: true } : {}) };
   return { state, regulars, carry };
 }
 
@@ -768,6 +807,8 @@ export function applyTieredSeasonMatches(
   tierCompletions: readonly (readonly TieredMoraleClubMatch[])[],
   internationalCompletions: readonly Readonly<{ matchDate: string; selectedTeams: readonly T20TeamSelection[] }>[],
   unavailableOf: (match: TieredMoraleClubMatch) => ReadonlySet<string>,
+  /** Stage 8C: called after the last club match of each day with club matches (the day's press). */
+  afterClubDay?: (date: string) => void,
 ): TieredMoraleTracker {
   type Item = { date: string; club: TieredMoraleClubMatch | null; intl: Readonly<{ selectedTeams: readonly T20TeamSelection[] }> | null };
   const items: Item[] = [
@@ -775,10 +816,13 @@ export function applyTieredSeasonMatches(
     ...internationalCompletions.map((c): Item => ({ date: c.matchDate, club: null, intl: c })),
   ];
   items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.club ? 0 : 1) - (b.club ? 0 : 1)));
-  for (const item of items) {
-    if (item.club) tracker.club(item.club, unavailableOf(item.club));
-    else tracker.international(item.intl!);
-  }
+  items.forEach((item, i) => {
+    if (item.club) {
+      tracker.club(item.club, unavailableOf(item.club));
+      const next = items[i + 1];
+      if (afterClubDay && (!next || next.date !== item.date || !next.club)) afterClubDay(item.date);
+    } else tracker.international(item.intl!);
+  });
   return tracker;
 }
 

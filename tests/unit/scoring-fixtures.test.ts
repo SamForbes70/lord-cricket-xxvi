@@ -236,7 +236,10 @@ it("accounts for all exported schema definitions", () => {
   // Stage 8B adds 17: the traits, the morale reason V2 and player V2, the trait change code and change, morale state V2
   // (core, sealed), the renewal entry V3 and record V3 (core, sealed), world state V17 (core, sealed), the V17 match-day
   // save (core, stored, in memory), the stored opening V8 and the export V18 manifest.
-  expect(tieredNames).toHaveLength(206);
+  // Stage 8C adds 16: the morale reason V3 and player V3, morale state V3 (core, sealed), the press topic, answer and
+  // conference, the press record V1 (core, sealed), world state V18 (core, sealed), the V18 match-day save (core, stored,
+  // in memory), the stored opening V9 and the export V19 manifest.
+  expect(tieredNames).toHaveLength(222);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)
