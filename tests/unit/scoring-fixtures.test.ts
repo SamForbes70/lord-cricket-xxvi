@@ -7,6 +7,7 @@ import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
 import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
+import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
   validateDeliveryResolution,
   ResolutionValidationError,
@@ -243,6 +244,14 @@ it("accounts for all exported schema definitions", () => {
     .map(([name]) => name);
   expect(saveBundleNames).toHaveLength(5);
   expect(saveBundleNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
+  // Owner decision 198: 1 more on its own entry, @lcxxvi/contracts/match-saved-reply, for the slim reply a new match
+  // command record keeps (LC_MATCH_SAVED_REPLY_SLIM_V1). It is kept off the package entry so only the match worker
+  // carries it.
+  const savedReplyNames = Object.entries(matchSavedReplyContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(savedReplyNames).toEqual(["MatchSavedReplySlimV1Schema"]);
+  expect(savedReplyNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");
