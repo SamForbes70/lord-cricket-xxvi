@@ -1,6 +1,6 @@
 # Stages 11B and 11C: the game's own WebView2 window and its CI smoke test. Build note
 
-Branch `step11/webview2-window`, from `step11/save-safety` (stage 11A, pull request #330, not yet merged). Design: [STEP11_DESKTOP_WRAPPER_OPTIONS.md](STEP11_DESKTOP_WRAPPER_OPTIONS.md) sections 1, 3, 4 (stages 11B and 11C) and 6. Owner decision: item 169 of 7 December 2026 ([record](../../decisions/OWNER_DECISIONS_2026-12-07.md)), "Accept all": Q1 a WebView2 window grown from the existing C# launcher; Q3 its own folder under `%LOCALAPPDATA%\LordCricketXXVI` on its own port, kept on uninstall; Q4 unsigned; Q5 no automatic updates; Q6 keep the old launch paths with Edge as the fallback; Q8 the CI steps in the core leg with their own limits, no timeout raised; Q9 the owner runs 11D.
+Branch `step11/webview2-window`, from `step11/save-safety` (stage 11A, pull request #330, since merged into `main`). Design: [STEP11_DESKTOP_WRAPPER_OPTIONS.md](STEP11_DESKTOP_WRAPPER_OPTIONS.md) sections 1, 3, 4 (stages 11B and 11C) and 6. Owner decision: item 169 of 7 December 2026 ([record](../../decisions/OWNER_DECISIONS_2026-12-07.md)), "Accept all": Q1 a WebView2 window grown from the existing C# launcher; Q3 its own folder under `%LOCALAPPDATA%\LordCricketXXVI` on its own port, kept on uninstall; Q4 unsigned; Q5 no automatic updates; Q6 keep the old launch paths with Edge as the fallback; Q8 the CI steps in the core leg with their own limits, no timeout raised; Q9 the owner runs 11D.
 
 Nothing here is accepted or passed by the owner. Stage 11D (the owner's PC) is NOT RUN and only the owner can run it.
 
@@ -77,6 +77,24 @@ Local runs in the worktree, Linux container, Node 22. The C# and PowerShell cann
 | The rest of that run | same run | `3c19384` | see the pull request |
 | 11D on the owner's PC | | | NOT RUN (owner only) |
 
-## Open points for the owner
+## Owner answers (decision 200)
 
-See the pull request: the first-run wording, Smart App Control, whether the notice should stop showing after a restore, and the WebView2 runtime install in CI.
+The owner accepted all six recommendations of the pull request: item 200 of 7 December 2026 ([record](../../decisions/OWNER_DECISIONS_2026-12-07.md)), "Accept all".
+
+1. The draft first-run wording in `FirstRunNotice` stays.
+2. The notice shows at every start until **Hide this message** is pressed; a restore does not hide it.
+3. The EXE stays unsigned. [HOW_TO_PLAY.md](../../HOW_TO_PLAY.md) says that with Smart App Control on, `Play-Lord-Cricket.bat` (Node.js or Python) still works.
+4. CI installs Microsoft's signed Evergreen WebView2 runtime when the runner lacks it (`tools/windows/ensure-webview2-runtime.ps1`).
+5. The CI-only test hook stays in the EXE, answering only when started with `LCXXVI_TEST_HOOKS=1`, from this machine and with its own header.
+6. The 11D check below includes the Tab check.
+
+## Owner check (11D)
+
+Only the owner can run this, on their own PC; an agent cannot mark it passed. Design: [STEP11_DESKTOP_WRAPPER_OPTIONS.md](STEP11_DESKTOP_WRAPPER_OPTIONS.md) section 4.
+
+1. Note whether Smart App Control is on (Windows Security, App and browser control) and which address the current careers are on.
+2. Install from the `windows-game` zip with `Install-Lord-Cricket.bat` and start the game from its shortcut: it opens in its own window with the first-run notice above the game.
+3. Press Tab until each of the notice's three buttons (**Restore from a backup...**, **Open the old game in Edge**, **Hide this message**) has the focus in turn, and check each can be pressed from the keyboard. If you use a screen reader, check that it reads the three buttons.
+4. Move the careers: **Open the old game in Edge**, then Settings, Save safety, **Back up all saves**; then in the window **Restore from a backup...** and pick that file.
+5. Play a match in the window, close it, start it again, and confirm the careers and the match are there.
+6. Press **Hide this message** and confirm the notice does not show at the next start.

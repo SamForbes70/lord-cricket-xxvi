@@ -19,6 +19,8 @@ Saves live in that browser, tied to that address. Clearing browser data deletes 
 
 The zip built by the Windows CI (`lord-cricket-xxvi-windows-<commit>.zip`) has **LordCricketXXVI.exe** with the files it needs beside it. Double-click it (or use the shortcut the installer makes) and the game opens in **its own window** at `http://localhost:4181`, keeping its saves in **`%LOCALAPPDATA%\LordCricketXXVI`** instead of in Edge, so clearing Edge's browsing data no longer deletes them. It needs the free Microsoft Edge WebView2 Runtime, already on Windows 11 and most Windows 10 PCs; without it the program opens the game in Edge on `http://127.0.0.1:4180` as before. It is unsigned, so SmartScreen may ask you to confirm, and it never updates itself: a newer zip and the installer update it.
 
+If Windows' **Smart App Control** is on (Windows Security, App and browser control), it blocks unsigned programs such as `LordCricketXXVI.exe` and offers no exception for one program. `Play-Lord-Cricket.bat` still works then if Node.js or Python is installed, because it starts no unsigned program; it uses the browser and its saves.
+
 **Your careers do not move by themselves.** The first time the window opens, a notice at the top explains this. To bring careers across: press **Open the old game in Edge** (or start `Play-Lord-Cricket.bat`), go to **Settings, Save safety** and press **Back up all saves**; then in the window press **Restore from a backup...** and pick that file. Nothing is deleted from Edge. Press **Hide this message** when you are done. `Play-Lord-Cricket.bat` and the other old launch paths still work and still use the browser and its saves.
 
 ### Installing it like a normal program (optional, Windows)

@@ -663,7 +663,7 @@ namespace LordCricketLauncher
             catch { }
         }
 
-        // Draft wording, an owner question in the stage 11B pull request.
+        // Wording accepted by the owner (decision 200, question 1 of the stage 11B pull request).
         internal const string Heading = "Your saves now stay with this program";
         internal static string Body(string dataRoot)
         {
