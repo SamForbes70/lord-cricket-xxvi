@@ -132,11 +132,18 @@ if ((Test-Path $csPath) -and $csc -and -not (Test-Path $exePath)) {
   $iconPath = Join-Path $GameRoot 'lord-cricket.ico'
   $iconArgs = @()
   if (Test-Path $iconPath) { $iconArgs = @("/win32icon:$iconPath") }
-  & $csc /nologo /optimize+ /target:winexe /out:$exePath @iconArgs /r:System.Windows.Forms.dll /r:System.Drawing.dll $csPath
+  # Stage 11B: with the WebView2 SDK files in the folder, the EXE can also open its own window (the shortcut's way).
+  $wv2Args = @()
+  $wv2Core = Join-Path $GameRoot 'Microsoft.Web.WebView2.Core.dll'
+  $wv2Forms = Join-Path $GameRoot 'Microsoft.Web.WebView2.WinForms.dll'
+  if ((Test-Path $wv2Core) -and (Test-Path $wv2Forms)) { $wv2Args = @('/define:WEBVIEW2', "/r:$wv2Core", "/r:$wv2Forms") }
+  & $csc /nologo /optimize+ /target:winexe /out:$exePath @iconArgs @wv2Args /r:System.Windows.Forms.dll /r:System.Drawing.dll $csPath
 }
 
 if (Test-Path $exePath) {
-  Start-Process -FilePath $exePath -WorkingDirectory $GameRoot | Out-Null
+  # This is the browser launch path (owner decision 169, Q6): --browser keeps the EXE on this address in Edge or
+  # Chrome, as before stage 11B. The game's own window is the EXE started without it (the installer's shortcut).
+  Start-Process -FilePath $exePath -ArgumentList @('--browser', "--port=$Port") -WorkingDirectory $GameRoot | Out-Null
   exit 0
 }
 

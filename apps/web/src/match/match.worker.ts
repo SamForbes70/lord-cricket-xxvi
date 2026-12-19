@@ -21,6 +21,7 @@ import {
   type ManagedBinding,
 } from "@lcxxvi/persistence";
 import { createMatchController } from "./controller.js";
+import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet } from "./directive-runtime.js";
@@ -679,7 +680,8 @@ async function commitCandidate(
             ? request.command.commandId
             : request.requestId,
         requestCanonical: canonicalJson(request),
-        responseJson: canonicalJson(response),
+        // Owner decision 198: the record keeps the reply without the match view and catalogue.
+        responseJson: slimMatchReplyJson(response),
         committedRevision: session.revision,
       },
       metadata: metadata(session, activeWorldCopy),
@@ -822,7 +824,7 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
           session,
           revision: session.revision,
           events: session.events,
-          command: { commandId, requestCanonical: canonicalJson(engineRequest), responseJson: canonicalJson(response), committedRevision: session.revision },
+          command: { commandId, requestCanonical: canonicalJson(engineRequest), responseJson: slimMatchReplyJson(response), committedRevision: session.revision },
           ...(journal ? { directiveJournal: journal } : {}),
           metadata: metadata(session, activeWorldCopy),
           worldCopy: persistedWorldCopy(),
@@ -1496,7 +1498,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (!session)
       return decorate(controller.currentResponse(request.requestId, "Start an active match before checking weather."));
     if (session.setup.format !== "RED_BALL")
-      return decorate(controller.currentResponse(request.requestId, "Seeded weather interruptions are enabled only for five-day red-ball matches; limited-overs rain remains disabled."));
+      return decorate(controller.currentResponse(request.requestId, "The weather check is for five-day red-ball matches only. This match is played without rain; rain-shortened T20 and one-day matches are played from Rain and reviews."));
     if (request.expectedRevision !== session.revision)
       return decorate(controller.currentResponse(request.requestId, "Stale weather check revision."));
     if (readOnly || !activeSaveId)

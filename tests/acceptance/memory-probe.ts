@@ -34,6 +34,17 @@ export function parseConfiguredMemoryBudgetBytes(envValue = process.env.LCXXVI_M
   return Math.round(mb * 1024 * 1024);
 }
 
+/**
+ * The process-name token whose processes are summed for a browser. Stage 11C: the game's own window (stage 11B) runs
+ * its pages in WebView2, whose processes are msedgewebview2.exe; "chrom" would not match them, and Budget 8 would read
+ * zero (docs/pavilion/step11/STEP11_DESKTOP_WRAPPER_OPTIONS.md, 1.3 item 5).
+ */
+export function browserProcessToken(browserName: string): string {
+  if (browserName === "firefox") return "firefox";
+  if (browserName === "webview2") return "msedgewebview2";
+  return "chrom";
+}
+
 function sampleLinuxBrowserMemory(browserName: string): {
   count: number;
   rssBytes: number | null;
@@ -41,7 +52,7 @@ function sampleLinuxBrowserMemory(browserName: string): {
 } {
   const ps = spawnSync("ps", ["-eo", "pid=,rss=,comm=,args="], { encoding: "utf8", timeout: 5000 });
   if (ps.status !== 0 || !ps.stdout) return { count: 0, rssBytes: null, pssBytes: null };
-  const token = browserName === "firefox" ? "firefox" : "chrom";
+  const token = browserProcessToken(browserName);
   let count = 0;
   let rssKb = 0;
   let pssKb = 0;
@@ -80,7 +91,7 @@ function sampleWindowsBrowserMemory(browserName: string): {
   workingSetBytes: number | null;
   privateBytes: number | null;
 } {
-  const filterToken = browserName === "firefox" ? "firefox" : "chrom";
+  const filterToken = browserProcessToken(browserName);
   const script = `Get-CimInstance Win32_Process | Where-Object { $_.Name -match '${filterToken}' } | Select-Object WorkingSetSize,PrivatePageCount | ConvertTo-Json -Compress`;
   const res = spawnSync("powershell.exe", ["-NoProfile", "-Command", script], {
     encoding: "utf8",

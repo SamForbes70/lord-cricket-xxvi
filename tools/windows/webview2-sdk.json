@@ -1,0 +1,21 @@
+{
+  "version": "LC_WEBVIEW2_SDK_PIN_V1",
+  "purpose": "Stage 11B: the WebView2 SDK that LordCricketXXVI.exe is compiled against and ships beside it. Fetched by tools/windows/fetch-webview2-sdk.ps1, which refuses any file whose SHA-512 differs.",
+  "package": "Microsoft.Web.WebView2",
+  "packageVersion": "1.0.4370.26",
+  "publishedUtc": "2026-11-21T11:14:34Z",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg",
+  "sizeBytes": 9829410,
+  "sha512": "eb2faf9a00433ffd5879266242df494528f7c397df7622ffbaefd2c08437852832bea727446ba784ebf01861b958eac3a75e741ba30ff098d11bc02d5b9159e7",
+  "sha512Source": "packageHash in the NuGet catalog entry https://api.nuget.org/v3/catalog0/data/2026.11.21.11.19.26/microsoft.web.webview2.1.0.4370.26.json (base64 6y+vmgBDP/1YeSZiQt9JRSj3w5ffdiL/uu/SwIQ3hSgyvqcnRGunhOvwGGG5WOrDp150G6MP8JjRG8AtW5FZ5w==), matched by a download on 18 December 2026",
+  "licence": "LICENSE.txt in the package: Microsoft's BSD-style licence, redistribution in binary form allowed with the copyright notice and licence reproduced; shipped as webview2/LICENSE.txt and webview2/NOTICE.txt",
+  "files": {
+    "lib/net462/Microsoft.Web.WebView2.Core.dll": "Microsoft.Web.WebView2.Core.dll",
+    "lib/net462/Microsoft.Web.WebView2.WinForms.dll": "Microsoft.Web.WebView2.WinForms.dll",
+    "runtimes/win-x64/native/WebView2Loader.dll": "webview2/x64/WebView2Loader.dll",
+    "runtimes/win-x86/native/WebView2Loader.dll": "webview2/x86/WebView2Loader.dll",
+    "runtimes/win-arm64/native/WebView2Loader.dll": "webview2/arm64/WebView2Loader.dll",
+    "LICENSE.txt": "webview2/LICENSE.txt",
+    "NOTICE.txt": "webview2/NOTICE.txt"
+  }
+}

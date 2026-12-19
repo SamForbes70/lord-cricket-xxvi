@@ -6,6 +6,8 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
+import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
+import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
   validateDeliveryResolution,
   ResolutionValidationError,
@@ -235,8 +237,25 @@ it("accounts for all exported schema definitions", () => {
   // Stage 8B adds 17: the traits, the morale reason V2 and player V2, the trait change code and change, morale state V2
   // (core, sealed), the renewal entry V3 and record V3 (core, sealed), world state V17 (core, sealed), the V17 match-day
   // save (core, stored, in memory), the stored opening V8 and the export V18 manifest.
-  expect(tieredNames).toHaveLength(206);
+  // Stage 8C adds 16: the morale reason V3 and player V3, morale state V3 (core, sealed), the press topic, answer and
+  // conference, the press record V1 (core, sealed), world state V18 (core, sealed), the V18 match-day save (core, stored,
+  // in memory), the stored opening V9 and the export V19 manifest.
+  expect(tieredNames).toHaveLength(222);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
+  // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
+  const saveBundleNames = Object.entries(saveBundleContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(saveBundleNames).toHaveLength(5);
+  expect(saveBundleNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
+  // Owner decision 198: 1 more on its own entry, @lcxxvi/contracts/match-saved-reply, for the slim reply a new match
+  // command record keeps (LC_MATCH_SAVED_REPLY_SLIM_V1). It is kept off the package entry so only the match worker
+  // carries it.
+  const savedReplyNames = Object.entries(matchSavedReplyContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(savedReplyNames).toEqual(["MatchSavedReplySlimV1Schema"]);
+  expect(savedReplyNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
   expect(names).toContain("T20MatchSetupRequestV3Schema");
   expect(names).toContain("T20SuperOverRecordV3Schema");
   expect(names).toContain("ExtraRulesRecordV3Schema");

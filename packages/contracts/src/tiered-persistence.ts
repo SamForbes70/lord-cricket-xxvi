@@ -21,6 +21,7 @@ import type { PersistentWorldStateV14 } from "./tiered-renewals.js";
 import type { PersistentWorldStateV15 } from "./tiered-morale.js";
 import type { PersistentWorldStateV16 } from "./tiered-name-layer.js";
 import type { PersistentWorldStateV17 } from "./tiered-traits.js";
+import type { PersistentWorldStateV18 } from "./tiered-press.js";
 
 /**
  * Plan step 5, stage 3 part C (docs/pavilion/step5/STAGE3C_PERSISTENCE_AND_STORAGE.md): the world state the 24-club
@@ -109,7 +110,7 @@ export type PersistentWorldStateV9 = z.infer<typeof PersistentWorldStateV9Schema
 /**
  * A 24-club career's season opening: world state V8 with lifecycle V3 (stages 3C to 4B), V9 (stage 4C), V10 (stage 5E)
  * V11 (stage 7A, scouted estimates), V12 (plan step 6, the auction), V13 (stage 7D, targeted scouting), V14 (stage 7F,
- * the managed club's own renewals), V15 (stage 8A, morale), V16 (V15 with the optional name layer) or V17 (stage 8B, traits).
+ * the managed club's own renewals), V15 (stage 8A, morale), V16 (V15 with the optional name layer), V17 (stage 8B, traits) or V18 (stage 8C, press).
  */
 export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9 | PersistentWorldStateV10 | PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 |
-  PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17;
+  PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18;
