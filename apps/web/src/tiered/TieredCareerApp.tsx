@@ -30,6 +30,10 @@ const morale = () => import("./TieredMorale.js");
 const MoraleOffer = lazy(() => morale().then((m) => ({ default: m.MoraleOffer })));
 const SquadMorale = lazy(() => morale().then((m) => ({ default: m.SquadMorale })));
 const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale })));
+/** Stage 9A: the pitch report, selection advice and home grounds, their own chunk. */
+const pitchChunk = () => import("../match/PitchPanels.js");
+const NextPitch = lazy(() => pitchChunk().then((m) => ({ default: m.NextPitch })));
+const GroundGuide = lazy(() => pitchChunk().then((m) => ({ default: m.GroundGuide })));
 const TraitsOffer = lazy(() => morale().then((m) => ({ default: m.TraitsOffer })));
 const PlayerTraits = lazy(() => morale().then((m) => ({ default: m.PlayerTraits })));
 /** Stage 8C: the press conference panel, the season's press and the upgrade offer, their own chunk. */
@@ -393,6 +397,7 @@ export function TieredCareerApp() {
             <button type="button" onClick={() => go("CONTRACTS")}>Contracts and money</button>
           </section>
         </div>
+        {v.pitch?.next && <Suspense fallback={null}><NextPitch pitch={v.pitch} xi={um ? xi : null} unavailable={um?.unavailable ?? []} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-selection-heading">
           <h3 id="tiered-selection-heading">Selection room{v.nextFixture ? `, round ${v.nextFixture.roundNumber}` : ""}</h3>
           <p data-testid="tiered-xi-count">
@@ -458,6 +463,7 @@ export function TieredCareerApp() {
             <TierTable tier={v.tiers[n - 1]!} finished={finished} />
           </section>
         ))}
+        {v.pitch && <Suspense fallback={<p role="status">Loading the home grounds...</p>}><GroundGuide pitch={v.pitch} /></Suspense>}
       </>
     );
   }

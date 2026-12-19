@@ -6,9 +6,22 @@ import "./pitch-inspection.css";
 export type PitchInspectionProps = {
   ground: WorldPack["grounds"][number] | undefined;
   format: "T20" | "ODI" | "RED_BALL";
+  /** Stage 9A: where the panel is shown, for the weather line (exhibition set-up by default). */
+  setting?: "EXHIBITION" | "CAREER";
 };
 
-export function PitchInspection({ ground, format }: PitchInspectionProps) {
+/**
+ * Stage 9A (A2): the weather line. Limited-overs rain exists since Stage 14 as its own opt-in exhibitions, and a
+ * red-ball match shows an uncertain forecast and offers the weather check during play, so the old "disabled" and
+ * "no forecast" words were out of date.
+ */
+export function weatherLine(format: PitchInspectionProps["format"], setting: PitchInspectionProps["setting"] = "EXHIBITION"): string {
+  if (setting === "CAREER") return "Career matches are played without rain.";
+  if (format === "RED_BALL") return "Weather stays off unless you check it during play: the match screen shows an uncertain forecast, and the weather check brings seeded rain delays only at safe over boundaries.";
+  return "This match is played without rain. Rain-shortened T20 and one-day matches are played from Rain and reviews on the title screen.";
+}
+
+export function PitchInspection({ ground, format, setting = "EXHIBITION" }: PitchInspectionProps) {
   return <section className="pitch-inspection" aria-label="Pitch and conditions" aria-live="polite">
     <h3>Pitch and conditions</h3>
     {ground ? <>
@@ -28,7 +41,7 @@ export function PitchInspection({ ground, format }: PitchInspectionProps) {
         <p>The seam and spin numbers set how much the ball moves for pace and spin bowlers.</p>
         <p>Moisture, bounce variability and outfield speed have no effect in the current model.</p>
       </details>
-      <p>{format === "RED_BALL" ? "Red-ball delays are not scheduled automatically; no forecast is available." : "Rain interruptions are disabled for this format; no forecast is available."}</p>
+      <p data-testid="pitch-weather-line">{weatherLine(format, setting)}</p>
     </> : <p>Pitch details are unavailable for this ground.</p>}
   </section>;
 }

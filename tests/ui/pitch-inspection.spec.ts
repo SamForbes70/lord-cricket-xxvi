@@ -18,8 +18,8 @@ test("shows the selected ground's effective pitch before the toss in every forma
       await expect(panel).toContainText(`${Math.round(ground.pitchPrior.seamBp / 100)} / 100`);
       await expect(panel).toContainText(`${Math.round(ground.pitchPrior.turnBp / 100)} / 100`);
       await expect(panel).toContainText("Moisture, bounce variability and outfield speed have no effect");
-      await expect(panel).toContainText(format === "RED_BALL" ? "delays are not scheduled automatically" : "Rain interruptions are disabled");
-      await expect(panel).toContainText("no forecast is available");
+      await expect(panel).toContainText(format === "RED_BALL" ? "the match screen shows an uncertain forecast" : "Rain-shortened T20 and one-day matches are played from Rain and reviews");
+      await expect(panel).not.toContainText("no forecast is available");
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });

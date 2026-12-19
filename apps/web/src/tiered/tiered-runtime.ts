@@ -70,6 +70,7 @@ import type { AuctionRoomView } from "./tiered-auction.js";
 import type { SeasonPlayerStats } from "@lcxxvi/contracts";
 import { replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
 import type { ShownInspection } from "../match/scouted-inspection.js";
+import { tieredPitchView, type TieredPitchView } from "./tiered-pitch-view.js";
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
@@ -212,6 +213,8 @@ export type TieredView = {
   canAddMorale: boolean;
   /** The name layer's list details (world state V16 only); null for a career with the fictional names. */
   nameLayer: NameLayerView | null;
+  /** Stage 9A: the next fixture's ground, every club's home ground and the own squad's pace or spin (never saved). */
+  pitch: TieredPitchView;
   /** Stage 8B (item 161): a career saved before traits (world state V15 or V16), at a season opening, which the user may upgrade. */
   canAddTraits: boolean;
   /** Stage 8C: the club's press conferences this season; null for a career saved before press. */
@@ -441,6 +444,7 @@ export function createTieredRuntime(input: {
       morale: clubMoraleView(display, clubId),
       canAddMorale: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION,
       nameLayer: nameLayerView(saved, clubId),
+      pitch: tieredPitchView(opening, lastPlayed),
       canAddTraits: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION),
       press: pressView(display), canAddPress: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION,
     };
