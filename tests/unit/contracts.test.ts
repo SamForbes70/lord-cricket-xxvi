@@ -315,7 +315,12 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   // 8C's 16 above: 678 + 1 + 16 + 5 = 700.
   // Player Editor stage E2a adds 3: the edit mode, and LC_PLAYER_EDIT_SET_V1 (core, sealed). Every earlier schema file is
   // byte-identical. 700 + 3 = 703.
-  expect(files.length).toBe(703);
+  // Player Editor stage E2b adds 24 on @lcxxvi/contracts/tiered: LC_WORLD_EDIT_SET_V1 and its parts (10), identity V3 and
+  // its world edit reference, lifecycle model V2, lifecycle state V4 (core, sealed), the identity and lifecycle unions,
+  // world state V19 (core, sealed), the V19 match-day save (core, stored, in memory), the stored opening V10 and the
+  // export V20 manifest. Every earlier schema file is byte-identical. 703 + 24 = 727.
+  expect(files.length).toBe(727);
+  for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["SaveBundleManifestV1Schema.json", "SaveBundleUnitSchema.json", "SaveBundleUnitKindSchema.json", "SaveBundleRowV1Schema.json", "SaveBundleStoreNameSchema.json"]) expect(files).toContain(name);
   for (const name of ["PlayerEditModeSchema.json", "PlayerEditSetV1CoreSchema.json", "PlayerEditSetV1Schema.json"]) expect(files).toContain(name);
   for (const name of ["TieredAuctionRecordV1Schema.json", "TieredAuctionProgressV1Schema.json", "ClubCashLedgerEntryV3Schema.json", "SquadEconomyStateV4Schema.json", "PersistentWorldStateV12Schema.json", "PersistentWorldStateV12MatchDayStoredSchema.json", "TieredStoredOpeningV3Schema.json", "PersistentWorldPortableV13ManifestSchema.json"]) expect(files).toContain(name);

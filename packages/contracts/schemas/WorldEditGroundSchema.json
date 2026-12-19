@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "groundId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "pitchPrior": {
+      "type": "object",
+      "properties": {
+        "seamBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "turnBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "variabilityBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "moistureBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "groundId"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:WorldEditGround:1",
+  "title": "WorldEditGround"
+}

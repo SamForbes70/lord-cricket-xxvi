@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "EDITOR",
+    "PLAYER_SET_WRAP",
+    "SHIPPED_PRESET"
+  ],
+  "$id": "urn:lcxxvi:WorldEditOrigin:1",
+  "title": "WorldEditOrigin"
+}
