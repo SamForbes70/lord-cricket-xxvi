@@ -126,6 +126,8 @@ const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
+// Stage 11A: Settings, "Save safety" (back up all saves, restore, the address and persistent storage), in its own chunk.
+const SaveSafety = lazy(() => import("./save-safety/SaveSafety.js"));
 
 type Body = Request extends infer R
   ? R extends Request
@@ -3378,7 +3380,7 @@ function RootApp() {
           </LeaveControlElsewhere.Provider>
         )}
       </Suspense>
-      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><ResetGameData /></div>}
+      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><Suspense fallback={null}><SaveSafety /></Suspense><ResetGameData /></div>}
     </ScreenBoundary>
   </>;
 }

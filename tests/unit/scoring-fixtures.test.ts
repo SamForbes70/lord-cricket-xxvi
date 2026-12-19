@@ -6,6 +6,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
+import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
 import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
   validateDeliveryResolution,
@@ -240,6 +241,12 @@ it("accounts for all exported schema definitions", () => {
   // in memory), the stored opening V9 and the export V19 manifest.
   expect(tieredNames).toHaveLength(222);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
+  // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
+  const saveBundleNames = Object.entries(saveBundleContracts)
+    .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
+    .map(([name]) => name);
+  expect(saveBundleNames).toHaveLength(5);
+  expect(saveBundleNames.filter((name) => names.includes(name) || tieredNames.includes(name))).toEqual([]);
   // Owner decision 198: 1 more on its own entry, @lcxxvi/contracts/match-saved-reply, for the slim reply a new match
   // command record keeps (LC_MATCH_SAVED_REPLY_SLIM_V1). It is kept off the package entry so only the match worker
   // carries it.

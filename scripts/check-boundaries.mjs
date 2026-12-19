@@ -48,6 +48,8 @@ for (const name of names) {
             !(name === "domain" && mod === "@lcxxvi/contracts/m7j") &&
             // Plan step 5, stage 2: the tiered world's contracts and data sit on their own entries, off the web bundle.
             !(["data", "simulation", "persistence"].includes(name) && mod === "@lcxxvi/contracts/tiered") &&
+            // Stage 11A: the save bundle contract sits on its own entry too, read only by the persistence package.
+            !(name === "persistence" && mod === "@lcxxvi/contracts/save-bundle") &&
             !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
             !(name === "simulation" && ["@lcxxvi/data", "@lcxxvi/domain"].includes(mod))
           )
