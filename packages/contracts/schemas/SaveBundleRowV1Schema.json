@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "store": {
+          "type": "string",
+          "enum": [
+            "games",
+            "snapshots",
+            "events",
+            "commands",
+            "projections",
+            "worldPacks",
+            "modelPacks",
+            "rulePacks",
+            "settings"
+          ]
+        },
+        "value": {}
+      },
+      "required": [
+        "store",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "store": {
+          "type": "string",
+          "const": "localStorage"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 16777216
+        }
+      },
+      "required": [
+        "store",
+        "key",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$id": "urn:lcxxvi:SaveBundleRowV1:1",
+  "title": "SaveBundleRowV1"
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "savedReplyVersion": {
+      "type": "string",
+      "const": "LC_MATCH_SAVED_REPLY_SLIM_V1"
+    },
+    "version": {
+      "type": "string",
+      "const": "LC_T20_UI_V2"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "pins": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "type": "string",
+          "pattern": "^LC_[A-Z0-9_]+$"
+        },
+        "eventChain": {
+          "type": "string",
+          "pattern": "^LC_[A-Z0-9_]+$"
+        },
+        "worldHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "rulesHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "modelHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "stagePackHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "engine",
+        "eventChain",
+        "worldHash",
+        "rulesHash",
+        "modelHash",
+        "stagePackHash"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verification": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "eventsSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "scorecardSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "eventCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "replay": {
+              "type": "boolean",
+              "const": true
+            },
+            "resimulation": {
+              "type": "boolean",
+              "const": true
+            },
+            "humanRequests": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "systemAutopilotRequests": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "revision",
+            "eventsSha256",
+            "scorecardSha256",
+            "eventCount",
+            "replay",
+            "resimulation",
+            "humanRequests",
+            "systemAutopilotRequests"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "savedReplyVersion",
+    "version",
+    "requestId",
+    "revision",
+    "pins",
+    "error",
+    "verification"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MatchSavedReplySlimV1:1",
+  "title": "MatchSavedReplySlimV1"
+}
