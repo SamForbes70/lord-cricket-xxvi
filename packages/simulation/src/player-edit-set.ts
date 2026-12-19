@@ -529,6 +529,24 @@ export function removeCreatedPlayer(set: PlayerEditSetV1Core, playerId: string, 
   return sealPlayerEditSet(core);
 }
 
+/**
+ * Stage E2b (owner item 175, Q11): sets one player's five stage 8B traits (each 0, 1 or 2, as `^[0-2]{5}$`) for new
+ * three-tier careers, or restores the drawn traits with null. Refused on the eight-team base. Entries stay sorted by id.
+ */
+export function setPlayerEditTraits(set: PlayerEditSetV1Core, playerId: string, traits: string | null, now: string): PlayerEditSetV1 {
+  const core = playerEditSetCore(set);
+  if (core.baseWorldPackId === "fictional-eight-01") throw new Error("PLAYER_EDIT_TRAITS_THREE_TIER_ONLY");
+  if (traits !== null && !/^[0-2]{5}$/.test(traits)) throw new Error("PLAYER_EDIT_TRAITS_FORMAT");
+  const before = core.traits?.find(entry => entry.playerId === playerId)?.traits ?? null;
+  const rest = (core.traits ?? []).filter(entry => entry.playerId !== playerId);
+  const next = traits === null ? rest : [...rest, { playerId, traits }].sort((a, b) => codePointOrder(a.playerId, b.playerId));
+  if (next.length > 0) core.traits = next;
+  else delete core.traits;
+  core.history = appendHistory(core, { at: now, playerId, path: "traits", before, after: traits });
+  core.modifiedAt = now;
+  return sealPlayerEditSet(core);
+}
+
 export function setPlayerEditMode(set: PlayerEditSetV1Core, mode: PlayerEditMode, now: string): PlayerEditSetV1 {
   const core = playerEditSetCore(set);
   if (core.mode === mode) return sealPlayerEditSet(core);

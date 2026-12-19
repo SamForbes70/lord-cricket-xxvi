@@ -1,5 +1,5 @@
 import { canonicalJson, PERSISTENT_WORLD_IDENTITY_VERSION, type PersistentWorldIdentity, type WorldPack } from "@lcxxvi/contracts";
-import type { CashTopUpSetting, NationalityLedgerEntry, NationPack, PlayerLifecycleStateV3 } from "@lcxxvi/contracts/tiered";
+import type { CashTopUpSetting, NationalityLedgerEntry, NationPack, TieredLifecycleState } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
 import type { RosterGameplayModel } from "./roster-t20-match.js";
@@ -50,7 +50,7 @@ export type TieredCareerSeason = Readonly<{
   season: TieredSeasonResult;
   /** The economy in force during the season (budgets, cash) and the lifecycle the season was played with. */
   economyDuring: TieredEconomyState;
-  lifecycleDuring: PlayerLifecycleStateV3;
+  lifecycleDuring: TieredLifecycleState;
   rollover: TieredRolloverResult;
   nationalityLedger: readonly NationalityLedgerEntry[];
   /** The hash of the season result, the states after the rollover and the ledger: what "the same season" compares. */
@@ -87,7 +87,7 @@ export function* tieredCareerRunSteps(input: TieredCareerRunInput): Generator<Ti
   const identity = tieredWorldIdentity(input.worldId, input.baseSeed, input.world);
   let startDate = input.startDate;
   let calendarYear = Number(startDate.slice(0, 4));
-  let lifecycle = createInitialTieredLifecycleState({ worldIdentity: identity, baseWorld: input.world, calendarYear });
+  let lifecycle: TieredLifecycleState = createInitialTieredLifecycleState({ worldIdentity: identity, baseWorld: input.world, calendarYear });
   let tiers = T20_TIERED_LEAGUE_COMPETITION.initialTiers.map((t) => [...t.teamIds]) as unknown as TieredTiers;
   let economy = createInitialTieredEconomyState({
     worldIdentity: identity, lifecycle, tiers, calendarYear, currentDate: startDate, ...(input.userTopUpSetting ? { userTopUpSetting: input.userTopUpSetting } : {}),
