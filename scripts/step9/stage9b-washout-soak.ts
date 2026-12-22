@@ -212,7 +212,8 @@ async function season(career: Career, number: number): Promise<readonly TieredSe
   if (next.worldStateVersion !== opening.worldStateVersion) fail(`${career.name} season ${number}: the opening is ${next.worldStateVersion}`);
 
   const refusals = next.economy.ledger.filter((e) => e.seasonNumber === number + 1 && e.summary.includes("refused a renewal")).length;
-  const now = sim.tieredSavePress(finished, officer);
+  // Counted after the last conference, which the close leaves to the assistant in the same way.
+  const now = sim.tieredSavePress(sim.tieredSavePress(finished, officer)?.press?.open ? sim.answerTieredPress(finished, null, officer) : finished, officer);
   const people = finished.opening.lifecycle.activeWorld.players;
   const morale = now ? Math.round((people.reduce((t, p) => t + now.tracker.moraleOf(p.playerId), 0) / people.length) * 10) / 10 : null;
   const topics: Record<string, number> = {};
@@ -292,7 +293,7 @@ for (const [name, t] of Object.entries(totalsOf)) {
   const titles: Record<string, number> = {};
   for (const c of t.champions) titles[c] = (titles[c] ?? 0) + 1;
   emit({
-    summary: true, career: name, seed, version, upgradeAt, layer, edited: useEdits, from, seasons: t.seasons, washouts: t.washouts, fixtures: t.fixtures, rate: t.fixtures ? t.washouts / t.fixtures : null, byTier: t.byTier,
+    summary: true, career: name, seed, version: name === "v19-pair" ? 19 : version, upgradeAt, layer, edited: useEdits, from, seasons: t.seasons, washouts: t.washouts, fixtures: t.fixtures, rate: t.fixtures ? t.washouts / t.fixtures : null, byTier: t.byTier,
     byClub: t.byClub, clubBand999: band, clubsOutside: band ? world.teams.map((x) => x.teamId).filter((id) => (t.byClub[id] ?? 0) < band[0] || (t.byClub[id] ?? 0) > band[1]) : [], managedWashouts: t.byClub[managed] ?? 0,
     bands: t.bands, closeTitles: t.closeTitles, closePlaces: t.closePlaces, places: t.places, refusals: t.refusals, champions: t.champions, titles, team05Titles: titles["team-05"] ?? 0,
     promisesMade: t.promisesMade, promisesExcused: t.promisesExcused, seasonEndMorale: t.morale.length ? Math.round((t.morale.reduce((a, b) => a + b, 0) / t.morale.length) * 10) / 10 : null, minAvailable: t.minAvailable, failed,
