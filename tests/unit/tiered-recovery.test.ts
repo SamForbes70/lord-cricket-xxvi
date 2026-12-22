@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "@lcxxvi/contracts";
-import { CAREER_MATCH_EVENTS_GZIP_SCOPE, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
+import { CAREER_MATCH_EVENTS_GZIP_SCOPE, ManagedMatchBindings, MemoryManagedBindingKv, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
 import { MemoryTieredWorldStore, TieredWorldRepository, type TieredProjectionRow } from "@lcxxvi/persistence/tiered";
+import { takeFinishedMatch } from "../../apps/web/src/tiered/tiered-link.js";
 import { describeTieredProblem } from "../../apps/web/src/tiered/tiered-problem.js";
 import { RECOVERY_READ_ONLY } from "../../apps/web/src/tiered/tiered-recovery.js";
 import { createTieredRuntime, type TieredRuntime, type TieredView } from "../../apps/web/src/tiered/tiered-runtime.js";
@@ -132,5 +133,63 @@ describe("continuing mid-season", () => {
     expect(dump(store, saveId)).toBe(original);
     const file = await runtime.exportCareer(none);
     expect(file.fileName).toBe(`${copy.saveId}.lcxxvi-world`);
+  }, 300_000);
+});
+
+describe("a finished match still linked to the career a copy was made from", () => {
+  it("is taken only by the recovered copy, and only while that career is damaged", async () => {
+    const { store, runtime } = career();
+    const { saveId: from } = await runtime.create("team-17");
+    await runtime.advance(none);
+    const setTitle = (id: string, title: string) => store.tamper("games", id, (v) => ({ ...v, title }));
+
+    // The same career imported from a file: it shares every match id, and is not the recovered copy.
+    const twin = (await runtime.importCareer((await runtime.exportCareer(none)).bytes, none)).saveId;
+    await runtime.openCareer(from);
+    damageCheckpoint(store, from, 1);
+    await runtime.openCareer(from);
+    const copy = await runtime.recoverCopy(none);
+    const launch = (await runtime.prepareMatch(copy.userMatch!.suggested)).launch as { saveId: string; fixtureId: string; matchGameId: string; matchId: string; seasonId: string; scheduleSha256: string; careerStateSha256: string };
+
+    const kv = new MemoryManagedBindingKv();
+    const links = new ManagedMatchBindings(kv, () => "2027-03-02T00:00:00.000Z");
+    const linkTo = async (careerSaveId: string, applied = true) => {
+      kv.rows.clear();
+      const { matchGameId, matchId, fixtureId, seasonId, scheduleSha256, careerStateSha256 } = launch;
+      await links.create({ careerKind: "STANDARD", careerSaveId, matchGameId, matchId, fixtureId, seasonId, scheduleSha256, careerStateSha256, launch: { saveId: careerSaveId, fixtureId } });
+      if (applied) await links.resolve(matchGameId, "APPLIED", "RESULT_APPLIED");
+    };
+    const refused = async () => {
+      const before = structuredClone(kv.rows);
+      const error = await takeFinishedMatch(links, launch, runtime.copiedFrom).then(() => null, (e: Error) => e);
+      expect(kv.rows).toEqual(before);
+      expect(describeTieredProblem(error!.message, "PREPARE").message).toMatch(/^This fixture's match belongs to another of your saved careers, .*Neither career was changed\./);
+    };
+
+    expect(await takeFinishedMatch(links, launch, runtime.copiedFrom)).toBe(false);
+    // The imported career is whole: its result is not taken, even under the title of the copy's own source.
+    await linkTo(twin);
+    await refused();
+    setTitle(twin, "Three-tier career: Lanternfield");
+    await refused();
+    // Nor is one of a career that is no longer saved.
+    await linkTo("tiered-gone");
+    await refused();
+    // The source's own link, but this career is not named as its copy.
+    await linkTo(from);
+    setTitle(copy.saveId, "Another career");
+    await refused();
+    setTitle(copy.saveId, "Three-tier career: Lanternfield (Recovered)");
+    // A failed write leaves the link as it was.
+    const write = kv.compareAndPut.bind(kv);
+    kv.compareAndPut = async () => false;
+    await expect(takeFinishedMatch(links, launch, runtime.copiedFrom)).rejects.toThrow("BINDING_RACE");
+    expect(await links.get(launch.matchGameId)).toMatchObject({ careerSaveId: from, status: "APPLIED" });
+    kv.compareAndPut = write;
+    // The copy takes it from its damaged source.
+    expect(await takeFinishedMatch(links, launch, runtime.copiedFrom)).toBe(true);
+    expect(await links.get(launch.matchGameId)).toMatchObject({ careerSaveId: copy.saveId, status: "PENDING", resolution: null, launch: { saveId: copy.saveId } });
+    // Its own link, now under way, is launched as before.
+    expect(await takeFinishedMatch(links, launch, runtime.copiedFrom)).toBe(false);
   }, 300_000);
 });

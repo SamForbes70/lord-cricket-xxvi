@@ -1495,3 +1495,6 @@ export class TieredWorldRepository {
     return this.store.readOnly(["projections"], (tx) => tx.projectionRows(saveId, scope));
   }
 }
+
+/** The title of the copy recovered from a damaged career with this title. */
+export const recoveredTitle = (title: string): string => `${title.slice(0, 220)} (Recovered)`;

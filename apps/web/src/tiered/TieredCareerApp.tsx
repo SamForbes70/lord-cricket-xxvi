@@ -5,9 +5,10 @@ import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineV
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
-import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
+import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
+import { takeFinishedMatch } from "./tiered-link.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -318,8 +319,16 @@ export function TieredCareerApp() {
     const { port1, port2 } = new MessageChannel();
     const r = await run({ type: "PREPARE", playerIds: xi, ports: [port1] });
     if (!r?.launch) return;
-    await (await managed()).launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
-    window.location.hash = "#exhibition";
+    try {
+      const { launchTieredMatch, managedBindings } = await managed();
+      // A copy whose page closed before its links moved: the finished match is added instead of being played again.
+      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => (await run({ type: "COPIED_FROM", saveId }))?.applied === true);
+      if (taken) return void await settle(view);
+      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
+      window.location.hash = "#exhibition";
+    } catch (error) {
+      setProblem(describeTieredProblem(errorText(error), "PREPARE"));
+    }
   }
 
   async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
@@ -364,7 +373,7 @@ export function TieredCareerApp() {
       await managedBindings.rekeyCareer(from, saveId);
       await settle(v);
     } catch {
-      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. If Play match does nothing for that fixture, press Play to the next match day.", code: null });
+      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. Press Play match to try again, or Play to the next match day to leave the fixture to the computer.", code: null });
     }
   }
 

@@ -61,7 +61,7 @@ import {
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
 } from "@lcxxvi/simulation/tiered";
-import { RECOVERY_READ_ONLY } from "./tiered-recovery.js";
+import { RECOVERY_READ_ONLY, isRecoveredCopyOf } from "./tiered-recovery.js";
 import { pressView, type PressView } from "./tiered-press-view.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
@@ -1060,6 +1060,9 @@ export function createTieredRuntime(input: {
       await ready(state);
       return viewOf(summary.saveId, state, summary);
     },
+
+    /** Whether the open career is the copy recovered from that one, which is still damaged. */
+    copiedFrom: async (sourceId: string): Promise<boolean> => isRecoveredCopyOf(repo, (await activeSaveId()) ?? "", sourceId),
 
     /** Stage 4B: a player's profile. Each finished season's internationals are read from its record, once a session. */
     async player(playerId: string, onProgress: (done: number, total: number) => void): Promise<PlayerProfileView> {

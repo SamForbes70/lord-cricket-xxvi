@@ -6,7 +6,7 @@ import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "./persistent-world.js";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gunzipBase64ToText, seasonSha256Text } from "./season.js";
 import { PREPARED_IMPORTS, assertTiered, type PreparedRow, type PreparedTieredImport } from "./tiered-internal.js";
 import {
-  completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, tieredRecordScopeOf, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredMatchEventArchive,
+  completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, recoveredTitle, tieredRecordScopeOf, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredMatchEventArchive,
   type TieredCareerSaveState, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
 
@@ -103,7 +103,7 @@ export async function copyRecoveredSave(
     PREPARED_IMPORTS.add(prepared);
     assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
     const { summary } = await repo.commit({
-      ...input, kind: loaded.summary.kind, title: `${loaded.summary.title.slice(0, 220)} (Recovered)`, expectedRevision: null, state: saved, preparedImport: prepared,
+      ...input, kind: loaded.summary.kind, title: recoveredTitle(loaded.summary.title), expectedRevision: null, state: saved, preparedImport: prepared,
     });
     return { summary, state: saved };
   } catch (error) {
