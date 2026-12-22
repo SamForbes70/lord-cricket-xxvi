@@ -21,7 +21,7 @@ A browser-based statistical cricket management game: a TypeScript monorepo with 
 
 **Not on `main` yet:** the Player Editor in careers (E2b, branch `editor/e2b-careers`, world state V19), the full stage 8C soak (branch `step8/press-soak`), and a fix for a run-out that can stop a match with player reviews for good (draft #350).
 
-**Next after those:** stage 9B, wash-outs ([plan](pavilion/step9/STAGE9B_WASHOUT_PLAN.md)). Only one stage that adds a world state version may be in the merge queue at a time.
+**Next after those:** stage 9B, wash-outs, is built on branch `step9/washouts` (world state V20, export V21; [build note](pavilion/step9/STAGE9B_WASHOUTS.md), [plan](pavilion/step9/STAGE9B_WASHOUT_PLAN.md)). It merges after E2b, and only once its full soak has finished and been checked (item 206, Q12). Only one stage that adds a world state version may be in the merge queue at a time.
 
 **Biggest risk:** no human playtest, owner-PC measurement or screen-reader walkthrough is recorded. Stage 16 was passed by the owner's direction with none of its parts run ([record](verification-stage16/OWNER_DIRECTION_2026-11-18.md)); never call those measured. Stage 11D, the owner's check of the Windows window, is NOT RUN.
 
