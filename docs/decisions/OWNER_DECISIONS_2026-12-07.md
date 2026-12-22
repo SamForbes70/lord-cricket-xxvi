@@ -587,6 +587,12 @@ The reviewing AI session put thirteen numbered questions to the owner in chat, e
 
 Question 13 asked whether the production directive "Path to 85%+" has steps after 11. The owner does not remember. The reviewing session's own working notes list eleven steps and none after: 1 T20 -04; 2 one-day rollout; 3 red-ball calibration (stopped after E7); 4 second-seed soak; 5 multi-tier world and international calendar; 6 live T20 auction room; 7 scouting with hidden information; 8 morale, personalities and press; 9 weather and pitch wear; 10 world pack editor; 11 desktop wrapper. The original text is not in the repository, so this list is [Unverified] against it.
 
+## Fifty-second answer, 22 December: the size limits for pull requests 353 and 357
+
+The question asked whether to raise the bundle limits for pull requests 353 (the Player Editor in careers) and 357 (damaged-save recovery) to the measured size rounded up to the next 100, in budget-only commits with the numbers reported, up to 642,000 bytes compressed in total, and to merge each one once its review was finished and all 21 checks passed. The owner answered: "raise the limits to accomidate".
+
+220. **The limits for pull requests 353 and 357 may be raised** as asked, to a total of at most 642,000 bytes compressed. A larger total, or a raise for any other pull request, needs a new answer. The answer names the limits only; both pull requests merge under the standing approval once reviewed and checked.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

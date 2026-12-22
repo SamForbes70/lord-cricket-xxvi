@@ -104,7 +104,7 @@ The first unit test run in CI (run 50382993688) failed one assertion: a changed 
 
 Script changes in `1434f21` (soak only): `--version 15 --upgrade-at N` takes a V15 career through 8B's upgrade and then 8C's at one opening; `--break-eleven` plays `promise-break` as the design asks, with the computer's eleven minus the promised player (swapped like for like with the first available squad player of the same kind, played as a user match on the fixture autopilot); each row carries the next opening's morale hash and the process's peak memory; `--checkpoint` and `--resume --from` let a run stopped by a container restart continue from the last season's opening. Resuming was checked once: a name layer run resumed at season 2 from its checkpoint passed every check.
 
-**Scope change, not a full pass.** The design's set (section 11 of the design) is six seeds of 20 seasons as V18 with the assistant and as V17, two seeds of 10 seasons for each user strategy, the upgrade at season 3, the V15 career through 8B and 8C, and a name layer career of 5 seasons. Two container restarts stopped the runs; V17 seed f stopped at season 18 of 20 and is being resumed. The strategy runs are 10 seasons on two seeds, as the design says; at the coordinator's direction they are not extended to 20 seasons, because the drift below is flat from season 1. The strategy, upgrade, V15 and name layer runs were still running when this section was written; their results follow in a later commit of this pull request.
+**Scope change, not a full pass.** The design's set (section 11 of the design) is six seeds of 20 seasons as V18 with the assistant and as V17, two seeds of 10 seasons for each user strategy, the upgrade at season 3, the V15 career through 8B and 8C, and a name layer career of 5 seasons. Two container restarts stopped the runs; they were resumed from their checkpoints, and every run in the set has now finished with exit code 0. The strategy runs are 10 seasons on two seeds, as the design says; at the coordinator's direction they are not extended to 20 seasons, because the drift below is flat from season 1. The strategy, upgrade, V15 and name layer runs finished on 22 December 2026 at `5d5c9aa` (the same code; only this document changed).
 
 #### Drift: V18 with the assistant against V17
 
@@ -117,11 +117,11 @@ Season-end mean morale of every player in the league (about 480), the mean over 
 | c | 20 | 50.4 (47.5 to 51.6) | 56.1 (51.9 to 57.0) | +5.66, +4.4, +6.3 | +5.63 / +5.68 | 34.4, 64.5 / 39.9, 68.2 | 51.4 / 58.0 | 57.4 / 60.3 | 323 / 257 | 6, 7 / 6, 10 |
 | d | 20 | 50.3 (47.5 to 51.2) | 55.8 (51.4 to 57.1) | +5.55, +3.9, +6.0 | +5.32 / +5.78 | 34.4, 64.2 / 40.1, 68.5 | 51.4 / 57.5 | 52.5 / 57.1 | 342 / 255 | 9, 7 / 8, 7 |
 | e | 20 | 50.3 (47.4 to 51.3) | 55.7 (51.4 to 57.1) | +5.38, +4.0, +5.9 | +5.33 / +5.44 | 34.7, 64.2 / 39.9, 68.2 | 51.4 / 57.5 | 55.4 / 58.9 | 308 / 273 | 8, 4 / 8, 9 |
-| f | 18 of 20 | 50.5 (47.5 to 51.5) | 55.6 (51.7 to 56.9) | +5.18, +4.2, +5.9 | +5.17 / +5.20 | 34.8, 64.1 / 39.8, 67.8 | 51.5 / 57.6 | 53.9 / 59.2 | 272 / 238 | 7, 5 / 10, 3 |
+| f | 20 | 50.6 (47.5 to 51.6) | 55.8 (51.7 to 57.3) | +5.22, +4.2, +5.9 | +5.17 / +5.27 | 34.9, 64.0 / 40.1, 67.8 | 51.6 / 57.6 | 54.8 / 59.3 | 295 / 263 | 8, 5 / 12, 3 |
 
-Seed f is compared over its first 18 seasons on both versions (V18 played all 20). Over the 118 paired seasons the difference is +5.43 on average (standard deviation 0.46), between +3.9 and +6.3 in every season, and the same in the first and second halves of each run. Morale bands (0 to 19, 20 to 39, 40 to 59, 60 to 79, 80 to 100), mean players a season over the six seeds: V17 about 1, 93, 267, 115, 1; V18 about 0, 46, 230, 198, 3. Refusals, all clubs: 1,863 in 118 seasons with V17 (15.8 a season), 1,527 with V18 (12.9 a season), 18% fewer. Every V18 run: every close twice identical, every finished save reloaded and replayed to the same morale, no cap broken, 13 or 14 conferences for every club every season (13 when one match gave no question), 17 one-question conferences of the managed club in all, squads 18 to 22, no floor break; seed a `--late 1` and seed b `--late 10` gave the same opening by PRESS and by ADVANCE but for the revision and its hash. Peak memory of one soak process at most 1,235 MiB.
+Over the 120 paired seasons the difference is +5.43 on average (standard deviation 0.46), between +3.9 and +6.3 in every season, and the same in the first and second halves of each run. Morale bands (0 to 19, 20 to 39, 40 to 59, 60 to 79, 80 to 100), mean players a season over the six seeds: V17 about 1, 93, 267, 115, 1; V18 about 0, 45, 230, 198, 3. Refusals, all clubs: 1,886 in 120 seasons with V17 (15.7 a season), 1,552 with V18 (12.9 a season), 18% fewer. Every V18 run: every close twice identical, every finished save reloaded and replayed to the same morale, no cap broken, 13 or 14 conferences for every club every season (13 when one match gave no question), 17 one-question conferences of the managed club in all, squads 18 to 22, no floor break; seed a `--late 1` and seed b `--late 10` gave the same opening by PRESS and by ADVANCE but for the revision and its hash. Peak memory of one soak process at most 1,235 MiB.
 
-**Verdict: the drift holds across seeds.** Press lifts league season-end mean morale by about 5.4 points on all six seeds, with little spread between seeds (+5.18 to +5.66) and no growth over 20 seasons. The design expected press to be close to neutral (design section 6 and its "Champion loop" risk). [Inference] It is a level shift bounded by the season caps, not a runaway: the gap is reached in season 1 (+3.9 to +4.4) and stays flat. The champion measures move both ways by seed (titles more concentrated on seeds c and e, less on a, b and f), so this soak shows no clear effect on item 153's champion loop.
+**Verdict: the drift holds across seeds.** Press lifts league season-end mean morale by about 5.4 points on all six seeds, with little spread between seeds (+5.22 to +5.66) and no growth over 20 seasons. The design expected press to be close to neutral (design section 6 and its "Champion loop" risk). [Inference] It is a level shift bounded by the season caps, not a runaway: the gap is reached in season 1 (+3.9 to +4.4) and stays flat. The champion measures move both ways by seed (titles more concentrated on seeds c and e, less on a, b and f), so this soak shows no clear effect on item 153's champion loop.
 
 #### Where the +5 comes from
 
@@ -152,14 +152,32 @@ Any change to the numbers is a new rules version (morale rules V4 or a new press
 
 #### Other runs
 
+All finished on 22 December 2026 with exit code 0 and every check passed: every close twice identical, every save reloaded and replayed to the same morale, no cap broken, 14 conferences a club a season, squads 18 to 20, no floor break, peak memory of one process at most 966 MiB.
+
 | Run | Seasons | Result |
 | --- | --- | --- |
-| `praise`, seeds a and b | 10 each | Running (seed a resumed at season 6, seed b at season 3) |
-| `critic`, seeds a and b | 10 each | Queued |
-| `promise-break` with `--break-eleven`, seeds a and b | 10 each | Queued. A smoke run of 2 seasons on seed a passed: 6 promises made, 2 kept, 4 broken (the subject was in the computer's eleven at 4 of 6 next fixtures; 2 were swapped, 2 had no like-for-like player) |
-| V17 upgraded to V18 at season 3, seed a | 5 | Queued |
-| V15 through 8B and 8C at season 3, seed a | 5 | Queued. A smoke run upgrading at season 2 passed: both upgrades the same twice, the old states unchanged, traits the career-start draws, morale, captains, bonds and players kept |
-| Name layer, seed a | 5 | Queued. A smoke run of 1 season passed with the same season-end morale as the fictional career |
+| `praise`, seeds a and b | 10 each | PASS |
+| `critic`, seeds a and b | 10 each | PASS |
+| `promise-break` with `--break-eleven`, seeds a and b | 10 each | PASS. 52 promises made, 16 kept, 2 excused, 34 broken |
+| V17 upgraded to V18 at season 3, seed a | 5 | PASS. The upgrade gave the same state twice, the old state was unchanged, and morale, captains, bonds and players were kept |
+| V15 through 8B and 8C at season 3, seed a | 5 | PASS. V15 to V17: traits were the career-start draws, and the career's own records were kept. V17 to V18: as in the row above |
+| Name layer, seed a | 5 | PASS. The managed club's morale is the same as the fictional career's in all five seasons |
+
+#### How much the managed club's own answers matter
+
+Season-end mean morale of the managed club over seasons 1 to 10 on the same seeds. The computer plays its matches.
+
+| Answers | Seed a | Seed b | Mean | Above V17 (no press) |
+| --- | --- | --- | --- | --- |
+| No press (V17) | 51.0 | 54.0 | 52.5 | |
+| Assistant | 56.0 | 59.0 | 57.5 | +5.0 |
+| `praise` | 54.1 | 57.3 | 55.7 | +3.2 |
+| `critic` | 54.1 | 58.8 | 56.4 | +4.0 |
+| `promise-break` (assistant elsewhere) | 57.5 | 60.3 | 58.9 | +6.4 |
+
+**What this shows.** Every style of answering lifts the club above V17. A manager who criticises at every chance does no worse than one who praises, and one who breaks two promises in three has the highest figure. **What it does not show:** an order between the styles. There are two seeds, one club's mean moves by up to about 11 points from one season to the next, and a different answer also changes later results and squads. The finding is that any effect of the style is small beside that movement, not that breaking promises helps.
+
+[Inference] From the rules: a criticised, doubted or misled player is one person in a squad of about 19, and criticism of a player or of a beaten side also gives the players left out +1 each, so an answer meant to be harsh is often neutral or positive for the squad as a whole. The design expected the strategies to differ (section 11 of the design). A smaller league-wide shift (options B and D above) does not by itself make the choice matter more.
 
 `PRESS_WORD_BROKEN` is applied as an event when the next match is played, not as a conference line, so the soak's lines by code show 0 for it; the promise counts give the broken words.
 
@@ -173,7 +191,13 @@ All from the branch worktree with `NODE_OPTIONS=--max-old-space-size=4096`, at m
 | `--version 18 --press assistant --seasons 20 --late 10 --seed lcxxvi-stage8a-soak-b` | `1434f21` | 0 | PASS |
 | `--version 18 --press assistant --seasons 20 --seed lcxxvi-stage8a-soak-c` (and `-d`, `-e`, `-f`) | `1434f21` | 0 each | PASS |
 | `--version 17 --seasons 20 --seed lcxxvi-stage8a-soak-a` (and `-b` to `-e`) | `1434f21` | 0 each | PASS |
-| `--version 17 --seasons 20 --seed lcxxvi-stage8a-soak-f` | `1434f21` | none (stopped by a container restart at season 18; resumed with `--resume v17-f.ckpt.json --from 19`) | 18 of 20 seasons PASS; seasons 19 and 20 running |
+| `--version 17 --seasons 20 --seed lcxxvi-stage8a-soak-f` | `1434f21`, then `5d5c9aa` | none (stopped by a container restart at season 18); resumed with `--resume v17-f.ckpt.json --from 19`: 0 | PASS |
+| `--version 18 --press praise --seasons 10 --seed lcxxvi-stage8a-soak-a` (and `-b`) | `1434f21`, then `5d5c9aa` | 0 each; both resumed after a container restart | PASS |
+| `--version 18 --press critic --seasons 10 --seed lcxxvi-stage8a-soak-a` (and `-b`) | `5d5c9aa` | 0 each | PASS |
+| `--version 18 --press promise-break --break-eleven --seasons 10 --seed lcxxvi-stage8a-soak-a` (and `-b`) | `5d5c9aa` | 0 each | PASS |
+| `--version 17 --upgrade-at 3 --seasons 5 --seed lcxxvi-stage8a-soak-a` | `5d5c9aa` | 0 | PASS |
+| `--version 15 --upgrade-at 3 --seasons 5 --seed lcxxvi-stage8a-soak-a` | `5d5c9aa` | 0 | PASS |
+| `--version 18 --press assistant --layer --seasons 5 --seed lcxxvi-stage8a-soak-a` | `5d5c9aa` | 0 | PASS |
 | `--version 18 --layer --seasons 2 --resume <season-1 checkpoint> --from 2 --seed lcxxvi-stage8a-soak-a` (resume check) | `1434f21` | 0 | PASS |
 | Smoke: `--version 18 --press promise-break --break-eleven --seasons 2`, `--version 15 --upgrade-at 2 --seasons 2`, `--version 18 --layer --seasons 1`, seed a | working tree of `1434f21` before its last edit | 0 each | PASS |
 | `npx tsc -p tsconfig.tools.json --noEmit`; `npm run lint` | `1434f21` working tree | 0 each | PASS |
