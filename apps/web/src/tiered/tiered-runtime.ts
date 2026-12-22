@@ -348,7 +348,8 @@ export function createTieredRuntime(input: {
     try {
       return verifyWorldEditCareer(opening.worldIdentity, opening.lifecycle, set, world, nationPack);
     } catch (reason) {
-      throw new Error(`This career's edit set does not match the career (${reason instanceof Error ? reason.message.slice(0, 200) : String(reason)}).`);
+      // A code, so tiered-problem.ts gives the plain words for opening or importing and keeps the code to report.
+      throw new Error(`WORLD_EDIT_CAREER_MISMATCH: ${reason instanceof Error ? reason.message.slice(0, 200) : String(reason)}`);
     }
   }
   /**

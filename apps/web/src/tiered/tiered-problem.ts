@@ -30,6 +30,12 @@ const RULES: readonly [RegExp, string | ((step: Step) => string)][] = [
   [/_IMPORT_(ARCHIVE_VERSION|STATE_VERSION|MANIFEST|FILE_SET)|^ARCHIVE_EMPTY/, "This file is not a three-tier career that this version of the game can read. Nothing was imported, and your saved careers are unchanged. An eight-team career is imported on the Career screen, and a backup of all saves is restored in Settings, under Save safety."],
   [/^(LC_TIERED_WORLD_IMPORT_|ARCHIVE_|COMPRESSED_)/, DAMAGED_FILE],
   [/_(RECORD|DIGEST|ARCHIVE|ROSTER_PACK|SEASON_HISTORY)_ROW|_ROSTER_PACK_MISSING|_ARCHIVE_MISSING/, "Part of this career's stored records is missing or damaged, so this could not be done. This attempt changed nothing. Import an exported copy if you have one."],
+  // Stage E2b: a career started from an edit set keeps a copy of the set, checked on every opening and import.
+  [/WORLD_EDIT_|PLAYER_EDIT_SET_(SEAL|KEY)_MISMATCH/, (step) => step === "IMPORT"
+    ? "This file holds a career started from an edit set, and the set in the file is missing, damaged or does not match the career. Nothing was imported, and your saved careers are unchanged. Export the career again, then import the new file."
+    : step === "CREATE"
+      ? "That edit set is damaged or cannot be used by this version of the game, so no career was started. Choose another world, or open the set in the player editor and save it again."
+      : "This career was started from an edit set, and the copy saved with it is missing, damaged or does not match the career, so it cannot be opened. The game has not changed or deleted it. Open another saved career, start a new one, or import an exported copy of this one."],
   [/fetch|NetworkError|Load failed|importing a module|dynamically imported/i, "A part of the game could not be loaded. Check that the game is still running, then reload this page. Loading does not change a saved career."],
   [/QuotaExceededError|IndexedDB transaction/, (step) => `The browser could not store the save. Its storage is probably full. ${step === "IMPORT" ? "The file was not imported, and your saved careers are unchanged." : step === "AUCTION" ? "Reload this page to see the career as last saved." : KEPT} Free some space on this device, then try again.`],
   [/IndexedDB|^(InvalidState|Security|Unknown|Abort|Version|TransactionInactive)Error/, "The browser's storage could not be used. The game cannot tell whether this step was saved. Reload this page to see the career as last saved. Private windows and blocked site data can cause this."],

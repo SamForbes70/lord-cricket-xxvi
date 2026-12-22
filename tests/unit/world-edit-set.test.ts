@@ -34,6 +34,7 @@ import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveV
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import { TRAIT_NAMES, TRAIT_WORDS } from "../../apps/web/src/tiered/tiered-traits-view.js";
 import { EDITOR_TRAIT_NAMES, EDITOR_TRAIT_WORDS } from "../../apps/web/src/editor/editor-fields.js";
+import { describeTieredProblem } from "../../apps/web/src/tiered/tiered-problem.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const { world, nationPack } = verifyTieredWorldBytes(
@@ -359,6 +360,9 @@ describe("stage E2b: the page's runtime starts, marks, reopens, exports and impo
     expect(view.worldEdit).toEqual({ label: editedPlayers.label, mode: "REALISM", ratingEdited: true, marking: "Custom world", development: worldEditDevelopmentLine("REALISM") });
     const reopened = await runtimeOn(store, "e2b0000000000002").current();
     expect(reopened!.worldEdit!.marking).toBe("Custom world");
+    // Pull request 355's saved list opens a career by its id; an edited one is verified and marked the same way.
+    const opened = await runtimeOn(store, "e2b0000000000007").openCareer(view.saveId);
+    expect(opened.worldEdit!.marking).toBe("Custom world");
     // A career from the shipped world is V19 and unmarked.
     const plain = await runtimeOn(new MemoryTieredWorldStore(), "e2b0000000000003").create("team-12");
     expect(plain.worldEdit).toBeNull();
@@ -384,6 +388,17 @@ describe("stage E2b: the page's runtime starts, marks, reopens, exports and impo
     expect(view.players.find((p) => p.playerId === "p005")!.name).toBe("Unit Renamed");
     expect(view.worldEdit!.marking).toBe("Custom world (no ratings changed)");
   }, 300_000);
+
+  it("an edit set error a player can meet has plain words, with its code kept (tiered-problem.ts)", () => {
+    const mismatch = "WORLD_EDIT_CAREER_MISMATCH: WORLD_EDIT_SET_HASH";
+    for (const step of ["OPEN", "OPEN_SAVE"]) {
+      const problem = describeTieredProblem(mismatch, step);
+      expect(problem.code).toBe(mismatch);
+      expect(problem.message).toMatch(/^This career was started from an edit set.*cannot be opened\. The game has not changed or deleted it\./);
+    }
+    expect(describeTieredProblem(mismatch, "IMPORT").message).toMatch(/Nothing was imported, and your saved careers are unchanged\./);
+    expect(describeTieredProblem("PLAYER_EDIT_SET_SEAL_MISMATCH", "CREATE").message).toMatch(/no career was started/);
+  });
 
   it("the editor's trait names and words are the career's", () => {
     expect(EDITOR_TRAIT_NAMES).toEqual(TRAIT_NAMES);
