@@ -22,6 +22,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }
   /** Opens another saved three-tier career, which becomes the one Continue resumes. */
   | { id: number; type: "OPEN_SAVE"; saveId: string }
+  /** Continues the open career, whose newest save is damaged, from its earlier save in a new copy. */
+  | { id: number; type: "RECOVER" }
   /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
   | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC" }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
@@ -119,6 +121,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       } else if (type === "OPEN_SAVE") done({ view: await rt.openCareer(request.saveId) });
       else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names) });
       else if (type === "LAYER_CLUBS") done({ clubs: await rt.layerClubs() });
+      else if (type === "RECOVER") done({ view: await rt.recoverCopy(fileProgress) });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
       else if (type === "EXPORT") {
         const file = await rt.exportCareer(fileProgress);

@@ -61,6 +61,7 @@ import {
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
 } from "@lcxxvi/simulation/tiered";
+import { RECOVERY_READ_ONLY } from "./tiered-recovery.js";
 import { pressView, type PressView } from "./tiered-press-view.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
@@ -157,6 +158,8 @@ export type NameLayerView = {
 
 export type TieredView = {
   saveId: string;
+  /** The newest save is damaged and this is an earlier one: nothing can be saved until it is continued in a new copy. */
+  recovered?: boolean;
   clubId: string;
   clubName: string;
   tierNumber: number;
@@ -380,6 +383,13 @@ export function createTieredRuntime(input: {
   // The career this page has open. The stored setting is shared by every tab, so another tab opening or starting a
   // career must not change which one this page plays.
   let openId: string | null = null;
+  /** Careers opened at an earlier save because their newest one is damaged. */
+  const damaged = new Set<string>();
+  async function loadSave(saveId: string) {
+    const loaded = await repo.load(saveId);
+    damaged[loaded?.recovered ? "add" : "delete"](saveId);
+    return loaded;
+  }
 
   async function activeSaveId(): Promise<string | null> {
     if (openId !== null) return openId;
@@ -538,7 +548,7 @@ export function createTieredRuntime(input: {
   async function openSave(): Promise<{ saveId: string; saved: TieredCareerSaveState }> {
     const saveId = await activeSaveId();
     if (saveId === null) throw new Error("No three-tier career is open.");
-    const loaded = await repo.load(saveId);
+    const loaded = await loadSave(saveId);
     if (!loaded) throw new Error("The three-tier career could not be found.");
     await ready(loaded.state);
     return { saveId, saved: loaded.state };
@@ -724,23 +734,24 @@ export function createTieredRuntime(input: {
   }
 
   async function lease(saveId: string) {
+    if (damaged.has(saveId)) throw new Error(RECOVERY_READ_ONLY);
     if (!(await repo.acquireLease(saveId, input.ownerId, input.now()))) throw new Error("This career is open in another tab. Close it there to continue here.");
   }
 
   async function current(): Promise<TieredView | null> {
     const saveId = await activeSaveId();
     if (saveId === null) return null;
-    const loaded = await repo.load(saveId);
+    const loaded = await loadSave(saveId);
     if (loaded) await ready(loaded.state);
-    return loaded ? viewOf(saveId, loaded.state, loaded.summary) : null;
+    return loaded ? { ...viewOf(saveId, loaded.state, loaded.summary), ...(loaded.recovered && { recovered: true }) } : null;
   }
 
   /** Opens another saved career and makes it the one Continue resumes. One that cannot be read changes nothing. */
   async function openCareer(saveId: string): Promise<TieredView> {
-    const loaded = await repo.load(saveId);
+    const loaded = await loadSave(saveId);
     if (!loaded) throw new Error("This career is no longer saved in this browser.");
     await ready(loaded.state);
-    const view = viewOf(saveId, loaded.state, loaded.summary);
+    const view = { ...viewOf(saveId, loaded.state, loaded.summary), ...(loaded.recovered && { recovered: true }) };
     await input.store.readWrite(["settings"], async (tx) => tx.put("settings", { key: TIERED_ACTIVE_SAVE_KEY, value: saveId }));
     openId = saveId;
     return view;
@@ -813,6 +824,7 @@ export function createTieredRuntime(input: {
      */
     async prepareMatch(playerIds: readonly string[]): Promise<{ launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null }> {
       const { saveId, saved } = await openSave();
+      if (damaged.has(saveId)) throw new Error(RECOVERY_READ_ONLY);
       let setup;
       try {
         setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds });
@@ -1034,6 +1046,19 @@ export function createTieredRuntime(input: {
       // second copy of the career while the import's own memory is still being freed.
       await ready(state);
       return viewOf(saveId, state, summary);
+    },
+
+    /** Continues the open career, whose newest save is damaged, from its earlier save in a new copy. The original is only read. */
+    async recoverCopy(onProgress: (done: number, total: number) => void): Promise<TieredView> {
+      const from = await activeSaveId();
+      if (from === null) throw new Error("No three-tier career is open.");
+      const { copyRecoveredSave } = await import("@lcxxvi/persistence/tiered-portable");
+      const { summary, state } = await copyRecoveredSave(repo, from, { saveId: `tiered-${input.newId()}`, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
+        onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
+      });
+      openId = summary.saveId;
+      await ready(state);
+      return viewOf(summary.saveId, state, summary);
     },
 
     /** Stage 4B: a player's profile. Each finished season's internationals are read from its record, once a session. */
