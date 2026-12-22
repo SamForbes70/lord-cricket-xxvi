@@ -193,21 +193,21 @@ export function CareerScreen(props: CareerScreenProps) {
                           <td data-testid={`season-awards-cell-${record.seasonNumber}`}>
                             {(() => {
                               const summary = service.getSeasonAwards(record.seasonNumber);
-                              if (!summary) {
-                                return <span aria-label="Season awards pending">Pending</span>;
-                              }
-                              const awarded = summary.awards.filter(
-                                (award) => award.status === "AWARDED" && award.winnerPlayerId,
-                              );
+                              // One box for both states: the awards load after the row, and must not move its button.
                               return (
                                 <small className="season-awards-list">
-                                  {awarded.map((award, index) => (
-                                    <span key={award.category}>
-                                      {index > 0 && " · "}
-                                      <strong>{service.playerName(award.winnerPlayerId!)}</strong>{" "}
-                                      ({award.label})
-                                    </span>
-                                  ))}
+                                  {summary ? (
+                                    summary.awards
+                                      .filter((award) => award.status === "AWARDED" && award.winnerPlayerId)
+                                      .map((award) => (
+                                        <span key={award.category}>
+                                          <strong>{service.playerName(award.winnerPlayerId!)}</strong>{" "}
+                                          ({award.label})
+                                        </span>
+                                      ))
+                                  ) : (
+                                    <span aria-label="Season awards pending">Pending</span>
+                                  )}
                                 </small>
                               );
                             })()}
