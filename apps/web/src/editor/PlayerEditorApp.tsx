@@ -331,7 +331,7 @@ export function PlayerEditorApp() {
           <strong>Mode: {MODE_LABELS[draft.mode]}.</strong> {MODE_HELP[draft.mode]}
           {check.requiredMode !== draft.mode && check.errors.length > 0 && <> These values need <strong>{MODE_LABELS[check.requiredMode]}</strong>.</>}
         </p>
-        {kind === "TIERS" && draft.mode !== "NAME_CORRECTION" && <p className="pe-development" data-testid="player-editor-development" role="note">{tiered!.developmentLine(draft.mode)}</p>}
+        {kind === "TIERS" && draft.mode !== "NAME_CORRECTION" && <p className="pe-development" data-testid="player-editor-development" role="note">{tiered!.developmentLine(draft)}</p>}
         {kind === "TIERS"
           ? <p className="muted">This set is on the three-tier world. Choose it when starting a new three-tier career; the career keeps a copy, so later changes here do not change it. The original world is never changed. Player names must all be different, and each club keeps 14 players of its home nation and 6 from 6 other nations. A created player takes the nation of the player replaced.</p>
           : <p className="muted">Edits apply to new exhibitions with the world's clubs. The original world is never changed. A set that changes ratings, roles or styles, or creates players, plays as an imported roster. Careers and scenarios are not affected.</p>}

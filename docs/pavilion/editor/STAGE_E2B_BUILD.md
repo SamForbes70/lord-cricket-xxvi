@@ -1,6 +1,6 @@
 # Player Editor stage E2b: build note
 
-**Headline.** Every new three-tier career now starts on world state V19 (owner item 196). It can start from the game's world, exactly as before but with a new version label, or from a player edit set saved on the three-tier world. The set is wrapped in the world edit format `LC_WORLD_EDIT_SET_V1` of stage 10A (`docs/pavilion/step10/STAGE10A_WORLD_EDIT_FORMAT.md`), checked, applied to the pinned base world by the pure `applyWorldEditSet` (player edits first, tier swaps last, item 197), and stored beside the save. On every load and import the stored set is checked against its hash and re-applied to the pinned base. The result must match the career's identity. A career from a set exports as V20. In a career from a Realism or Unrestricted set, every player may develop up to the mode's maximum at each season close: 95 for Realism, 100 for Unrestricted (item 194). Every other career keeps 86. The floor stays 18. Section 4 measures the effect, as item 194 asks.
+**Headline.** Every new three-tier career now starts on world state V19 (owner item 196). It can start from the game's world, exactly as before but with a new version label, or from a player edit set saved on the three-tier world. The set is wrapped in the world edit format `LC_WORLD_EDIT_SET_V1` of stage 10A (`docs/pavilion/step10/STAGE10A_WORLD_EDIT_FORMAT.md`), checked, applied to the pinned base world by the pure `applyWorldEditSet` (player edits first, tier swaps last, item 197), and stored beside the save. On every load and import the stored set is checked against its hash and re-applied to the pinned base. The result must match the career's identity. A career from a set exports as V20. In a career from a Realism or Unrestricted set that changes a rating or adds a player, every player may develop up to the mode's maximum at each season close: 95 for Realism, 100 for Unrestricted (item 194, as the owner narrowed it on 22 December 2026 in answer to Q1). Every other career keeps 86, including one from a set that changes no rating. The floor stays 18. Section 4 measures the effect, as item 194 asks.
 
 Decisions applied: items 174 and 175, 188 to 197 and 201 of `docs/decisions/OWNER_DECISIONS_2026-12-07.md`. Built on `main` `1e957d7`, branch `editor/e2b-careers`, then merged with `main` at `10896e9` (pull request 349, docs only; owner decisions 206 and 207).
 
@@ -43,16 +43,16 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 
 ## 2. Readings of the owner's decisions
 
-- **Item 194, whose ceiling.** The ceiling follows the set's declared mode: Realism 95, Unrestricted 100. A Name Correction set changes no rating, so its career keeps lifecycle V3 and model V1, with today's rule and 86. The career is still identity V3 and marked "Custom names". [Inference] Item 194 says "the edit mode's maximum"; Name Correction has no rating range of its own. Q1 asks the owner to confirm.
-- **Item 194, a set with no rating edits.** A Realism set that only renames, or is empty, still gives the 95 ceiling to every player, because the career is "started from an edit set". The shipped preset (item 190, no rating edits) would therefore develop to 95 too. Q1 asks.
-- **Item 195.** `editedPlayerIds` (ratings changed, or created) is fixed at creation and kept in model V2. With item 194 it decides only `ratingEdited` and the "Custom world" marking.
+- **Item 194, whose ceiling (owner's answer to Q1, option (b), 22 December 2026).** The ceiling applies only when the set changes a rating or adds a player (`ratingEdited`, item 195): then every player may reach the mode's maximum, Realism 95 and Unrestricted 100. An empty set, a set that only renames or sets traits, and any Name Correction set keep lifecycle V3 and model V1, the lifecycle a career from the game's world has, with today's rule and 86. Such a career is still identity V3 and marked ("Custom world (no ratings changed)" or "Custom names"). The rule lives in one function, `worldEditSeasonCloseCeiling` in `packages/simulation/src/world-edit-set.ts`, which creation, the lifecycle check on load and import, the editor's development line and the new-career page all use. No format changed: model V2 already records the edited players, and `ceilingRule: "ALL_PLAYERS_MODE_MAX"` still describes the rule once it applies. The shipped preset (item 190, no rating edits) will therefore develop as the game's world does.
+- **The development line.** With the ceiling, the editor and the new-career page say ratings can rise to 95 (or 100); without it, that ratings develop as in the game's world (86), and, for Realism and Unrestricted, that changing a rating or adding a player raises the limit. Both lines state the floor of 18 (item 197).
+- **Item 195.** `editedPlayerIds` (ratings changed, or created) is fixed at creation and kept in model V2. It decides `ratingEdited`, the "Custom world" marking and, after the owner's Q1 answer, whether the ceiling applies.
 - **Item 196.** An unedited new career is V19 with lifecycle V3: the unit test shows it is the V18 career byte for byte apart from the version label and the hash over it.
 - **Item 197.** Floor 18, stated in the editor's line; layer club entries swap with the clubs; swaps in pairs of clubs with the same home nation in different starting tiers; duplicate names refused on the three-tier base; a created player without a nation takes the replaced player's; player edits first, swaps last.
 - **Model V2 field names.** The stage 10A sketch had `EDITED_PLAYERS_MODE_MAX` and `editedPlayerCeiling`. Item 194 makes the ceiling apply to every player, so the build names them `ALL_PLAYERS_MODE_MAX` and `seasonCloseCeiling`. Q2 asks.
 
 ## 3. Tests
 
-`tests/unit/world-edit-set.test.ts` (new, 16 tests in 6 groups):
+`tests/unit/world-edit-set.test.ts` (new, 17 tests in 6 groups):
 - the format in Zod and in the generated JSON Schema (strict AJV 2020-12), the seal, and wrap determinism;
 - the Realism pitch range equals the pinned pack's;
 - an empty set gives the base world;
@@ -64,6 +64,7 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 - an edited career's identity, lifecycle, effective world and traits;
 - refusal of a different set, and of a set on V18;
 - a Name Correction set;
+- the owner's Q1 answer: an empty set and a set that only renames and sets traits leave the lifecycle exactly as a career from the game's world has it (V3, model V1, 86), and still verify; one changed rating, or one created player, gives lifecycle V4 at 95 (100 for Unrestricted) with that player as the edited one; the development lines;
 - save, load, play a day, export V20 and import, byte-stable from the first import on;
 - the page's runtime: the choices, the club names, marking, reopening, export and import, and the layer swap with the set's names winning;
 - the editor's trait words match the career's.
@@ -75,7 +76,7 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 Script: `scripts/editor/e2b-ceiling-soak.ts` (run with `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/editor/e2b-ceiling-soak.ts --seasons 10 --seed lcxxvi-e2b-soak-a --managed team-12 --output <file>` at revision `6b9f2b0`, one process). It plays three careers from the same seed, managing `team-12`, with the assistant answering the press:
 
 - **unedited**: the game's world (lifecycle V3, ceiling 86);
-- **empty**: an empty Realism set (lifecycle V4, ceiling 95 for every player, no rating changed);
+- **empty**: an empty Realism set (lifecycle V4, ceiling 95 for every player, no rating changed). After the owner's Q1 answer this career would now start on lifecycle V3 and match **unedited**; the readings below describe the behaviour as built at `6b9f2b0`, before that change;
 - **edited**: a Realism set with the base world's best batter at timing 95 and power 92, its best bowler at control 95 and movement 90 with traits 22222, its youngest batter at timing 90, a copy of the best batter replacing `team-20`'s last squad player, and `team-03` swapped with `team-16`.
 
 The run was stopped by a container restart after the season 7 close; seasons 8 to 10 were NOT RUN. The script cannot resume, and a fresh run would take about two hours on this shared machine, so the measurement reports seasons 0 (the opening) to 7. "Unedited players" are players outside the set's edited list.
@@ -121,7 +122,7 @@ Champions of tiers 1, 2 and 3, and the tier means of each club's best 11 by summ
 Readings:
 
 - The ceiling reaches the season close: in the unedited career no rating ever passes 86; in the edited career the edited players keep their 90 to 95 ratings through seven closes.
-- The 95 ceiling alone changes unedited players. With no rating edited (the empty set), 2 players pass 86 after the first close, 10 after the fourth and 17 after the seventh, with 24 ratings above 86, the highest 95. By season 7 the empty world differs from the game's world in 233 of 434 shared players and 4,531 ratings. This is item 194 as built; it is why Q1 recommends (b).
+- The 95 ceiling alone changes unedited players. With no rating edited (the empty set), 2 players pass 86 after the first close, 10 after the fourth and 17 after the seventh, with 24 ratings above 86, the highest 95. By season 7 the empty world differs from the game's world in 233 of 434 shared players and 4,531 ratings. This was item 194 as first built; it is why Q1 recommended (b), which the owner chose and which is now built: an empty or name-only set no longer gets the ceiling.
 - The edited world's own edits add little on top: by season 7 it has 33 ratings above 86, of which 24 belong to unedited players, the same count as the empty world.
 - Strength by tier stays close: in any season the three careers' tier top-11 means differ by at most 2.5 per cent. The tiers are not always in order of strength: in the empty and edited worlds a lower tier's mean passes a higher one's in four readings (empty seasons 4, 6 and 7, edited season 6); the unedited world stays in order. Promotion and relegation are by results, not ratings, so this is allowed, but [Inference] the raised ceiling may let strong clubs in lower tiers grow faster than the tier above. Seven seasons are not enough to see whether this compounds; Q7 proposes the 20-season run.
 - Champions diverge once ratings differ: from season 3 the empty world's tier 2 champions differ from the unedited career's, through the match draws, not through a different rule.
@@ -145,6 +146,12 @@ Run locally in a Linux container (4 cores, shared with other work). Revisions: `
 | `npx eslint` on the 28 added or changed `.ts`, `.tsx` and `.mjs` files | `85e55fa` | 1 | FAIL (two unused imports in `tiered-world-state.ts`) |
 | the same | tree of `8954164` | 0 | PASS |
 | VITEST `tests/unit/world-edit-set.test.ts` (16 tests, 67 s) | `57b6612` | 0 | PASS |
+| `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | tree of the Q1 commit | 0 | PASS |
+| `npx eslint` on the six files the Q1 commit changes | tree of the Q1 commit | 0 | PASS |
+| `npm run build` | tree of the Q1 commit | 0 | PASS |
+| VITEST `tests/unit/world-edit-set.test.ts` (17 tests, 54 s) | tree of the Q1 commit | 0 | PASS |
+| the browser spec, Chromium then Firefox (temporary config on port 4191, not committed) | tree of the Q1 commit | 0, 0 | PASS (17.2 s, 24.4 s) |
+| `npm run budgets:check` | tree of the Q1 commit | 1 | FAIL: 6 problems, `tiered-base.js` 59,899 raw / 19,074 gzip against 59,000 / 18,800, the worker 673,069 / 203,767 against 672,700 / 203,700, total script 2,371,665 / 636,422 against 2,370,800 / 636,200. No further raise is committed: the raise in section 6 is not yet approved, and the numbers are to be measured again after pull request 355 merges |
 | VITEST `tests/unit/contracts.test.ts`, `scoring-fixtures.test.ts`, `tiered-world-contracts.test.ts` | `85e55fa` | 1 | FAIL: 29 passed, 1 timed out |
 | VITEST `tests/unit/contracts.test.ts` alone | tree of `8954164` | 1 | FAIL: the same test timed out (62 s) |
 | VITEST `tests/unit/tiered-close-leaks.test.ts`, `player-edit-set.test.ts` (114 tests) | tree of `8954164` | 0 | PASS |
@@ -177,22 +184,13 @@ The worker grows by about 9.5 KB gzip: the world edit checks, `applyWorldEditSet
 
 ## 7. Questions for the owner
 
-Each question has options and a recommendation. Nothing here is decided by this build.
+Each question has options and a recommendation. The owner answered Q1, Q3, Q4, Q5 and Q6 on 22 December 2026 (being recorded as items 209 to 211 in a separate pull request); Q2, Q7 and Q8 are open.
 
-- **Q1. Item 194 for sets without rating edits, and for Name Correction.** As built, any Realism or Unrestricted set gives every player the mode's ceiling. That includes a set with no rating edits and the future shipped preset (item 190). A Name Correction set keeps today's rule (86). Options:
-  - (a) as built;
-  - (b) the ceiling only when the set has rating edits or created players (`ratingEdited`), otherwise today's rule;
-  - (c) Name Correction also at 95.
-  
-  **Recommended: (b).** An unedited or name-only world would then develop exactly as the game's world. The preset would raise nothing (item 192 Q4), and the measurement in section 4 shows the ceiling alone changes unedited players. [Inference] (b) needs no new format: model V2 already records the edited players. Only the choice at creation changes, so it is cheap to adopt before merge.
+- **Q1. Item 194 for sets without rating edits, and for Name Correction.** **Answered 22 December 2026: (b).** The ceiling applies only when the set changes a rating or adds a player; built as described in section 2.
 - **Q2. Model V2's field names.** The build has `ceilingRule: "ALL_PLAYERS_MODE_MAX"` and `seasonCloseCeiling`, where stage 10A sketched `EDITED_PLAYERS_MODE_MAX` and `editedPlayerCeiling`. **Recommended: accept the built names.** They describe item 194's rule, and the format is not yet released.
-- **Q3. Approval of the new formats** in section 1: world edit set V1, wrap V1, identity V3, lifecycle model V2, lifecycle state V4, world state V19 with its match day, stored opening V10, export V20, and the stored set row. **Recommended: approve as built.** No existing format is widened, every version is new, and old saves load as before (the V18 and earlier load paths are unchanged).
-- **Q4. Offer the V18 to V19 upgrade on the page?** It changes only the label, so it adds nothing a V18 player can use until world editing of an existing career exists. **Recommended: do not offer it on the page now.** Keep the tested function for a later stage. Note: decision 206 (stage 9B, Q9) says every earlier three-tier career upgrades through the chain at a season opening; [Inference] 9B, which merges after E2b, can call `migrateTieredWorldStateV18ToV19` as that chain's V18 to V19 step.
-- **Q5. Youth and the academy under item 194.** As built, youth prospects are generated and bumped within 18 to 86 in every career. They can grow past 86 only after promotion, at season closes. Options:
-  - (a) as built;
-  - (b) the mode's ceiling for the academy bump too.
-  
-  **Recommended: (a).** Item 194 speaks of development at the season close, and generated players stay on today's footing.
-- **Q6. Balance flags B1 to B3** are not computed in this stage. **Recommended: build them with stage 10D**, when clubs and swaps can be edited in the UI. A player-only set cannot move a club's top 11 much. [Unverified]
+- **Q3. Approval of the new formats** in section 1: world edit set V1, wrap V1, identity V3, lifecycle model V2, lifecycle state V4, world state V19 with its match day, stored opening V10, export V20, and the stored set row. **Answered 22 December 2026: approved as built.** No existing format is widened, every version is new, and old saves load as before (the V18 and earlier load paths are unchanged).
+- **Q4. Offer the V18 to V19 upgrade on the page?** It changes only the label, so it adds nothing a V18 player can use until world editing of an existing career exists. **Answered 22 December 2026: no upgrade button yet.** Keep the tested function for a later stage. Note: decision 206 (stage 9B, Q9) says every earlier three-tier career upgrades through the chain at a season opening; [Inference] 9B, which merges after E2b, can call `migrateTieredWorldStateV18ToV19` as that chain's V18 to V19 step.
+- **Q5. Youth and the academy under item 194.** **Answered 22 December 2026: (a).** Youth prospects are generated and bumped within 18 to 86 in every career, and can pass 86 only after promotion, at season closes.
+- **Q6. Balance flags B1 to B3** are not computed in this stage. **Answered 22 December 2026: they wait for stage 10D**, when clubs and swaps can be edited in the UI. A player-only set cannot move a club's top 11 much. [Unverified]
 - **Q7. The 20-season soak and the 21-season import within 768 MiB** (stage 10A test list). This build measured 7 seasons of three careers (section 4; a container restart stopped the 10-season run after season 7). **Recommended: run the 20-season pair in CI or on a quiet machine before the shipped preset, not before this merge.**
-- **Q8. Budget raise.** See section 6 (decision 201): the measured sizes, rounded up to the next 100, in a budget-only commit.
+- **Q8. Budget raise.** See section 6 (decision 201): the measured sizes, rounded up to the next 100, in a budget-only commit. **Not yet approved.** Pull request 355 merges first and changes the same files; the budgets are to be measured again on this branch merged with that `main`, and the old, measured and proposed numbers taken to the owner. The Q1 change adds about 900 bytes raw to `tiered-base.js` (see section 5).

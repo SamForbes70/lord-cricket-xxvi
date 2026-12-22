@@ -66,7 +66,7 @@ import {
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
-  applyWorldEditSet, checkWorldEditSet, verifyWorldEditCareer, worldEditDevelopmentLine, wrapPlayerEditSet,
+  applyWorldEditSet, checkWorldEditSet, ratingEditedPlayerIds, verifyWorldEditCareer, worldEditDevelopmentNote, wrapPlayerEditSet,
 } from "@lcxxvi/simulation/tiered";
 import { pressView, type PressView } from "./tiered-press-view.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
@@ -379,7 +379,7 @@ export function createTieredRuntime(input: {
     if (!set || identity.worldIdentityVersion !== PERSISTENT_WORLD_IDENTITY_V3_VERSION) return null;
     const { mode, ratingEdited } = identity.worldEdit;
     const marking = mode === "UNRESTRICTED" ? "Custom world, Unrestricted" : ratingEdited ? "Custom world" : mode === "NAME_CORRECTION" ? "Custom names" : "Custom world (no ratings changed)";
-    return { label: set.label, mode, ratingEdited, marking, development: mode === "NAME_CORRECTION" ? null : worldEditDevelopmentLine(mode) };
+    return { label: set.label, mode, ratingEdited, marking, development: mode === "NAME_CORRECTION" ? null : worldEditDevelopmentNote(identity.worldEdit) };
   }
 
   /** Stage E2b: the saved three-tier player edit sets, each wrapped and checked as a new career would check it. */
@@ -868,7 +868,7 @@ export function createTieredRuntime(input: {
         const errors = checkWorldEditSet(world, set, nationPack).errors;
         return {
           editSetId: players.editSetId, label: players.label, mode: players.mode,
-          development: players.mode === "NAME_CORRECTION" ? "Development follows the usual rule." : worldEditDevelopmentLine(players.mode),
+          development: worldEditDevelopmentNote({ mode: players.mode, ratingEdited: ratingEditedPlayerIds(world, players).length > 0 }),
           problems: errors.slice(0, 5).map((e) => e.message),
         };
       });

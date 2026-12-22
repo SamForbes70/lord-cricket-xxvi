@@ -25,7 +25,8 @@ import {
 import {
   advanceTieredCareerAtRollover, createInitialTieredEconomyState, createInitialTieredLifecycleState, fictionalLifecycleModelV2, tieredWorldIdentity, type TieredTiers,
   applyWorldEditSet, checkWorldEditSet, createNewTieredWorldState, lifecycleIdentityOf, migrateTieredWorldStateV18ToV19, playTieredWorldToNextMatchDaySteps,
-  sealWorldEditSet, verifyTieredWorldBytes, verifyWorldEditCareer, verifyWorldEditSet, worldEditDevelopmentLine, worldEditSetCore, wrapPlayerEditSet,
+  sealWorldEditSet, verifyTieredWorldBytes, verifyWorldEditCareer, verifyWorldEditSet, worldEditDevelopmentLine, worldEditDevelopmentNote, worldEditSeasonCloseCeiling,
+  worldEditSetCore, wrapPlayerEditSet,
   type TieredCareerSaveState,
 } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, validateTieredCareerSaveState } from "@lcxxvi/persistence/tiered";
@@ -261,6 +262,43 @@ describe("stage E2b: three-tier careers on world state V19 (items 194 to 196)", 
     expect(nc.worldIdentity.worldIdentityVersion).toBe(PERSISTENT_WORLD_IDENTITY_V3_VERSION);
     expect(nc.lifecycle.lifecycleVersion).not.toBe(PLAYER_LIFECYCLE_STATE_V4_VERSION);
   });
+
+  it("item 194 as narrowed by the owner's Q1 answer: only a set that changes a rating or adds a player gets the ceiling", () => {
+    expect(worldEditSeasonCloseCeiling({ mode: "REALISM", ratingEdited: true })).toBe(95);
+    expect(worldEditSeasonCloseCeiling({ mode: "UNRESTRICTED", ratingEdited: true })).toBe(100);
+    expect(worldEditSeasonCloseCeiling({ mode: "REALISM", ratingEdited: false })).toBeNull();
+    expect(worldEditSeasonCloseCeiling({ mode: "UNRESTRICTED", ratingEdited: false })).toBeNull();
+    expect(worldEditSeasonCloseCeiling({ mode: "NAME_CORRECTION", ratingEdited: false })).toBeNull();
+    expect(worldEditDevelopmentNote({ mode: "REALISM", ratingEdited: true })).toBe(worldEditDevelopmentLine("REALISM"));
+    expect(worldEditDevelopmentNote({ mode: "REALISM", ratingEdited: false })).toMatch(/rise to 86 .*below 18 rise to 18\. Changing a rating or adding a player raises the limit to 95/);
+    const careerOf = (set: WorldEditSetV1) => createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V19_VERSION, worldEditSet: set }).state as PersistentWorldStateV19;
+    // No rating changed: an empty set, and one that only renames a player and sets traits. The lifecycle is the one a
+    // career from the game's world has (V3, model V1, 86); the career is still identity V3, marked, and verified.
+    const empty = wrapPlayerEditSet(players());
+    const namesAndTraits = wrapPlayerEditSet(setPlayerEditTraits(setPlayerEditField(players(), world, "p005", "name", "Unit Renamed", LATER), "p004", "22222", LATER));
+    for (const set of [empty, namesAndTraits]) {
+      const state = careerOf(set);
+      if (state.worldIdentity.worldIdentityVersion !== PERSISTENT_WORLD_IDENTITY_V3_VERSION) throw new Error("identity");
+      expect(state.worldIdentity.worldEdit.ratingEdited).toBe(false);
+      expect(state.lifecycle.lifecycleVersion).toBe(v19.state.lifecycle.lifecycleVersion);
+      expect(state.lifecycle.lifecycleVersion).not.toBe(PLAYER_LIFECYCLE_STATE_V4_VERSION);
+      expect(canonicalJson(state.lifecycle.model)).toBe(canonicalJson(v19.state.lifecycle.model));
+      expect(state.lifecycle.model.maxPermanentSkill).toBe(86);
+      expect(verifyWorldEditCareer(state.worldIdentity, state.lifecycle, set, world, nationPack)).toEqual(set);
+      expect(checkWorldEditSet(world, set, nationPack).issues.find((i) => i.code === "W7")!.message).toBe(worldEditDevelopmentNote({ mode: "REALISM", ratingEdited: false }));
+    }
+    // One rating changed, or one player created (and nothing else): lifecycle V4 at the mode's maximum.
+    const rated = wrapPlayerEditSet(rating(players(), "p020", "timing", 90));
+    const created = clonePlayerIntoSquad(players(), world, "p001", "p002", LATER);
+    const ratedUnrestricted = wrapPlayerEditSet(rating(players("UNRESTRICTED"), "p020", "timing", 90));
+    for (const [set, ceiling, ids] of [[rated, 95, ["p020"]], [wrapPlayerEditSet(created), 95, [created.created[0]!.player.playerId]], [ratedUnrestricted, 100, ["p020"]]] as const) {
+      const state = careerOf(set);
+      if (state.lifecycle.lifecycleVersion !== PLAYER_LIFECYCLE_STATE_V4_VERSION) throw new Error("lifecycle V4 expected");
+      expect(state.lifecycle.model.seasonCloseCeiling).toBe(ceiling);
+      expect(state.lifecycle.model.editedPlayerIds).toEqual(ids);
+      expect(verifyWorldEditCareer(state.worldIdentity, state.lifecycle, set, world, nationPack)).toEqual(set);
+    }
+  }, 120_000);
 
   it("saved with its set, loaded, played a day, exported as V20 and imported unchanged; a commit without the set is refused", async () => {
     const OWNER = "owner-e2b";

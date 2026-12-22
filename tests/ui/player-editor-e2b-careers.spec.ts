@@ -46,13 +46,17 @@ test("a three-tier edit set starts a marked career that reloads, exports and imp
   // The editor: a new set on the three-tier world.
   await page.goto("/#player-editor");
   await page.getByLabel("Edit set", { exact: true }).selectOption("new-tiers", { timeout: 30_000 });
-  await expect(page.getByTestId("player-editor-development")).toContainText("18", { timeout: 60_000 });
+  // Owner's Q1 answer: the raised limit applies only once a rating is changed or a player added.
+  const development = page.getByTestId("player-editor-development");
+  await expect(development).toContainText("rise to 86", { timeout: 60_000 });
+  await expect(development).toContainText("below 18 rise to 18");
   await page.getByLabel("Search players").fill(player.playerId);
   await page.locator(".pe-players li").first().getByRole("button").click();
   const detail = page.locator(".pe-detail");
   await expect(detail.getByRole("heading", { name: new RegExp(player.name) })).toBeVisible();
   await page.locator("#pe-T20-timing").fill(String(timing));
   await expect(detail.locator(".pe-marker")).toHaveText("Edited");
+  await expect(development).toContainText("can rise to 95");
   await page.getByRole("tab", { name: "Identity" }).click();
   await page.getByLabel("Display name").fill(RENAMED);
   const traits = page.getByTestId("player-editor-traits");

@@ -178,9 +178,14 @@ export function ratingEditedPlayerIds(base: WorldPack, players: PlayerEditSetV1C
   return [...ids].sort(codePointOrder);
 }
 
-/** 95 for a Realism set, 100 for an Unrestricted one, null for Name Correction (no rating can change: model V1). */
-export function worldEditSeasonCloseCeiling(set: Pick<WorldEditSetV1Core, "mode">): 95 | 100 | null {
-  return set.mode === "NAME_CORRECTION" ? null : WORLD_EDIT_SEASON_CLOSE_CEILING[set.mode];
+/**
+ * Who gets the season-close ceiling (owner item 194, narrowed by the owner's answer to the E2b build note's Q1 on
+ * 22 December 2026): 95 for a Realism set and 100 for an Unrestricted one, but only when the set changes a rating or
+ * creates a player (`ratingEdited`, item 195). Otherwise null: the career keeps lifecycle V3, model V1 and today's
+ * rule (86), as a career from the game's world does. This is the only place that decides it.
+ */
+export function worldEditSeasonCloseCeiling(set: Readonly<{ mode: WorldEditSetV1Core["mode"]; ratingEdited: boolean }>): 95 | 100 | null {
+  return set.mode === "NAME_CORRECTION" || !set.ratingEdited ? null : WORLD_EDIT_SEASON_CLOSE_CEILING[set.mode];
 }
 
 export type WorldEditIssue = {
@@ -356,7 +361,9 @@ export function checkWorldEditSet(base: WorldPack, set: WorldEditSetV1Core, nati
     }
   }
   if (set.mode === "UNRESTRICTED") add("warning", "W5", "world", "mode", "This set is Unrestricted: careers and matches from it are marked Unrestricted for good.");
-  if (set.mode !== "NAME_CORRECTION" && threeTier) add("warning", "W7", "world", "development", worldEditDevelopmentLine(set.mode));
+  if (set.mode !== "NAME_CORRECTION" && threeTier) {
+    add("warning", "W7", "world", "development", worldEditDevelopmentNote({ mode: set.mode, ratingEdited: ratingEditedPlayerIds(base, players).length > 0 }));
+  }
   return { world, issues, errors: issues.filter((issue) => issue.severity === "error"), requiredMode };
 }
 
@@ -364,6 +371,16 @@ export function checkWorldEditSet(base: WorldPack, set: WorldEditSetV1Core, nati
 export function worldEditDevelopmentLine(mode: PlayerEditMode): string {
   const ceiling = mode === "UNRESTRICTED" ? 100 : 95;
   return `In a career from this set, every player's ratings can rise to ${ceiling} and fall with age from about 31; ratings below 18 rise to 18.`;
+}
+
+/**
+ * The one line on development for a set as it stands (owner items 189, 194, 197 and the Q1 answer): the raised line when
+ * the set gets the ceiling, otherwise today's rule, with the floor either way.
+ */
+export function worldEditDevelopmentNote(set: Readonly<{ mode: WorldEditSetV1Core["mode"]; ratingEdited: boolean }>): string {
+  if (worldEditSeasonCloseCeiling(set) !== null) return worldEditDevelopmentLine(set.mode);
+  const usual = "In a career from this set, ratings develop as in the game's world: they can rise to 86 and fall with age from about 31; ratings below 18 rise to 18.";
+  return set.mode === "NAME_CORRECTION" ? usual : `${usual} Changing a rating or adding a player raises the limit to ${WORLD_EDIT_SEASON_CLOSE_CEILING[set.mode]} for every player.`;
 }
 
 /** The least permissive mode the set's parts need: the player set's, raised by pitch values and tier swaps. */
@@ -403,7 +420,7 @@ export type WorldEditCareerStart = Readonly<{
   world: WorldPack;
   /** Identity V3's `worldEdit`. */
   ref: WorldEditIdentityRef;
-  /** Lifecycle model V2 (owner item 194), or null for a Name Correction set (lifecycle V3, model V1, today's rule). */
+  /** Lifecycle model V2 (owner item 194), or null when the set gets no ceiling (lifecycle V3, model V1, today's rule). */
   modelV2: FictionalPlayerLifecycleModelV2 | null;
   /** The player set's traits (owner item 175, Q11), set at the first opening. */
   traits: ReadonlyMap<string, string>;
@@ -417,7 +434,7 @@ export function worldEditCareerStart(raw: unknown, base: WorldPack, nationPack: 
   const { set, world } = verifyWorldEditSet(raw, base, nationPack);
   if (set.baseWorldPackId !== "fictional-tiers-24-01") throw new Error("WORLD_EDIT_THREE_TIER_BASE_ONLY");
   const edited = ratingEditedPlayerIds(base, set.players);
-  const ceiling = worldEditSeasonCloseCeiling(set);
+  const ceiling = worldEditSeasonCloseCeiling({ mode: set.mode, ratingEdited: edited.length > 0 });
   return {
     world,
     ref: {
@@ -436,8 +453,8 @@ export function worldEditCareerStart(raw: unknown, base: WorldPack, nationPack: 
 
 /**
  * The identity and lifecycle of a world state V19 opening agree (`WORLD_EDIT_LIFECYCLE_MISMATCH`,
- * `WORLD_EDIT_CEILING_MISMATCH`): identity V2 with lifecycle V3; identity V3 with lifecycle V3 for a Name Correction set
- * and otherwise lifecycle V4 whose ceiling is the set mode's (95 or 100).
+ * `WORLD_EDIT_CEILING_MISMATCH`): identity V2 with lifecycle V3; identity V3 with lifecycle V4 whose ceiling is the set
+ * mode's (95 or 100) when `worldEditSeasonCloseCeiling` gives one, and otherwise lifecycle V3.
  */
 export function assertWorldEditLifecycle(identity: TieredWorldIdentity, lifecycle: TieredLifecycleState): void {
   const v4 = lifecycle.lifecycleVersion === PLAYER_LIFECYCLE_STATE_V4_VERSION;
@@ -446,7 +463,7 @@ export function assertWorldEditLifecycle(identity: TieredWorldIdentity, lifecycl
     return;
   }
   const ceiling = worldEditSeasonCloseCeiling(identity.worldEdit);
-  if ((ceiling !== null) !== v4) throw new Error("WORLD_EDIT_LIFECYCLE_MISMATCH: the lifecycle does not follow the set's mode");
+  if ((ceiling !== null) !== v4) throw new Error("WORLD_EDIT_LIFECYCLE_MISMATCH: the lifecycle does not follow the set's mode and edits");
   if (v4 && lifecycle.model.seasonCloseCeiling !== ceiling) throw new Error("WORLD_EDIT_CEILING_MISMATCH");
 }
 
