@@ -501,9 +501,14 @@ export function createTieredRuntime(input: {
     });
   }
 
+  // The career this page has open. The stored setting is shared by every tab, so another tab opening or starting a
+  // career must not change which one this page plays.
+  let openId: string | null = null;
+
   async function activeSaveId(): Promise<string | null> {
+    if (openId !== null) return openId;
     const row = await input.store.readOnly(["settings"], (tx) => tx.get("settings", TIERED_ACTIVE_SAVE_KEY)) as { value?: unknown } | undefined;
-    return typeof row?.value === "string" ? row.value : null;
+    return (openId = typeof row?.value === "string" ? row.value : null);
   }
 
   function viewOf(saveId: string, saved: TieredCareerSaveState, summary: TieredWorldSaveSummary): TieredView {
@@ -855,11 +860,23 @@ export function createTieredRuntime(input: {
     return loaded ? viewOf(saveId, loaded.state, loaded.summary) : null;
   }
 
+  /** Opens another saved career and makes it the one Continue resumes. One that cannot be read changes nothing. */
+  async function openCareer(saveId: string): Promise<TieredView> {
+    const loaded = await repo.load(saveId);
+    if (!loaded) throw new Error("This career is no longer saved in this browser.");
+    await ready(saveId, loaded.state);
+    const view = viewOf(saveId, loaded.state, loaded.summary);
+    await input.store.readWrite(["settings"], async (tx) => tx.put("settings", { key: TIERED_ACTIVE_SAVE_KEY, value: saveId }));
+    openId = saveId;
+    return view;
+  }
+
   return {
     clubs,
     layerClubs,
     worldClubs,
     current,
+    openCareer,
 
     /** Stage E2b: the saved three-tier player edit sets a new career can start from, with any reason one cannot. */
     async worldChoices(): Promise<TieredWorldChoice[]> {
@@ -899,6 +916,7 @@ export function createTieredRuntime(input: {
         ...(worldEditSet ? { worldEditSet } : {}),
       });
       if (worldEditSet) verifiedEdits.set(`${saveId}:${worldEditSet.worldEditSetSha256}`, worldEditSet);
+      openId = saveId;
       return viewOf(saveId, created.state, summary);
     },
 
@@ -1159,6 +1177,7 @@ export function createTieredRuntime(input: {
       const { summary, state } = await importPortableStreamed(repo, bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(), checkWorldEdit }, {
         onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
       });
+      openId = saveId;
       // Stage 5F: the view is of the state the import checked and stored; loading it straight back would only add a
       // second copy of the career while the import's own memory is still being freed.
       await ready(saveId, state);
