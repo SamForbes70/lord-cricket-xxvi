@@ -52,7 +52,7 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 
 ## 3. Tests
 
-`tests/unit/world-edit-set.test.ts` (new, 17 tests in 6 groups):
+`tests/unit/world-edit-set.test.ts` (new, 18 tests in 6 groups):
 - the format in Zod and in the generated JSON Schema (strict AJV 2020-12), the seal, and wrap determinism;
 - the Realism pitch range equals the pinned pack's;
 - an empty set gives the base world;
@@ -67,6 +67,7 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 - the owner's Q1 answer: an empty set and a set that only renames and sets traits leave the lifecycle exactly as a career from the game's world has it (V3, model V1, 86), and still verify; one changed rating, or one created player, gives lifecycle V4 at 95 (100 for Unrestricted) with that player as the edited one; the development lines;
 - save, load, play a day, export V20 and import, byte-stable from the first import on;
 - the page's runtime: the choices, the club names, marking, reopening, export and import, and the layer swap with the set's names winning;
+- after merging pull request 355: an edited career opened through `openCareer` (the saved list) is verified and marked; edit set errors have plain words for opening, importing and starting a career, with the code kept;
 - the editor's trait words match the career's.
 
 `tests/ui/player-editor-e2b-careers.spec.ts` (new, one test, Chromium and Firefox): in the editor, a new set on the three-tier world with one player renamed, one T20 rating changed and traits set, saved with the development line shown; a stored set with two players of one name listed on the new-career page with its reason and disabled; a career from the saved set with its marking and development line, kept after a reload; export, and import into a fresh profile with the marking and the new name. It checks for visible controls with no accessible name, the rule the neighbouring three-tier specs use (`tiered-career-stage4b.spec.ts`); the repository has no axe-core dependency, so no axe scan was added. Locally (Linux container, `vite preview` on port 4191 through a temporary config, not committed) it took 23.4 s in Chromium and 31.0 s in Firefox.
@@ -158,6 +159,15 @@ Run locally in a Linux container (4 cores, shared with other work). Revisions: `
 | VITEST `tests/unit/tiered-press.test.ts`, `tiered-world-names.test.ts` (28 tests) | tree of `8954164` | 0 | PASS |
 | VITEST `tests/unit/contracts.test.ts` after splitting the schema compile into eight size-balanced tests (39 tests, verbose reporter) | tree of the split commit | 0 | PASS: groups took 5.95, 5.36, 6.11, 6.83, 6.86, 6.13, 6.71 and 6.40 s; with an unknown keyword added to `WorldEditSetV1Schema.json` (not committed) group 4 failed with `strict mode: unknown keyword` |
 | CI `windows-acceptance (unit-4)` | `29047b3` | 1 | FAIL: the single compile-all test timed out (60,965 ms), now split as above |
+| `git merge origin/main` (`5382ef4`), then `git merge origin/fix/tiered-saves` (`41c8088`), conflicts read and resolved by keeping both sides | `6dc98f9`, `6cf8730` | 0 | PASS |
+| `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | tree of `d8cee1c` | 0 | PASS |
+| `npm run build` | `d8cee1c` | 0 | PASS |
+| `npm run budgets:check` | `d8cee1c` | 1 | FAIL: 9 problems, raised in `b49d536` |
+| `npm run budgets:check` (113 metrics) | `b49d536` | 0 | PASS |
+| `npm run lint` | `b49d536` | 0 | PASS |
+| VITEST `tests/unit/world-edit-set.test.ts` (18 tests: an edited career opened through `openCareer`, and the plain words for edit set errors) | `b49d536` | 0 | PASS |
+| VITEST `tests/unit/tiered-saves.test.ts`, `title-continue.test.ts` (11 tests); `tiered-close-leaks.test.ts` (5 tests) | `b49d536` | 0, 0 | PASS |
+| the browser specs `player-editor-e2b-careers` and `tiered-career-saves`, Chromium then Firefox (temporary config on port 4191, not committed) | `b49d536` | 0, 0, 0, 0 | PASS (27.6 s, 35.2 s, 20.3 s, 30.1 s) |
 | Other browser specs | | | NOT RUN locally (left to `verify.yml`) |
 | Full unit suite | | | NOT RUN locally (machine rule; left to `verify.yml`) |
 
@@ -184,9 +194,23 @@ Decision 201: the limits are the size measured on this branch merged with `main`
 
 The worker grows by about 9.5 KB gzip: the world edit checks, `applyWorldEditSet`, and the V19, identity V3 and lifecycle V4 schemas. The first page load does not change: every changed file is loaded on the three-tier or editor pages only. [Inference] from the file list; the first-load metric passed unchanged.
 
+
+### After merging `main` at `5382ef4` and pull request 355 at `41c8088` (owner approval, to be item 220)
+
+The owner approved the raise on 22 December 2026 (in the owner's words, "raise the limits to accomidate"). The merge took pull request 355's limits where both branches had changed one; the budget-only commit `b49d536` then raised only the limits that needed it, measured on `d8cee1c` (`node scripts/bundle-budgets.mjs --measure`), rounded up to the next 100, file counts exact. Total script gzip is 639,756, under the 640,300 the coordinator set aside for this branch.
+
+| Entry | Old budget (after the merge) | Measured | New budget |
+| --- | --- | --- | --- |
+| `assets/TieredCareerApp.js` raw / gzip | 49,700 / 13,100 | 52,240 / 13,861 | 52,300 / 13,900 |
+| `assets/tiered-base.js` raw / gzip | 59,000 / 18,800 | 59,899 / 19,073 | 59,900 / 19,100 |
+| `assets/tiered-career.worker.js` raw / gzip | 641,500 / 194,200 | 673,577 / 203,908 | 673,600 / 204,000 |
+| `total:script` raw / gzip / files | 2,307,700 / 615,700 / 21 | 2,380,793 / 639,756 / 24 | 2,380,800 / 639,800 / 24 |
+
+The other E2b entries of `85e55fa` that the merge kept still hold. `npm run budgets:check` passes (113 metrics).
+
 ## 7. Questions for the owner
 
-Each question has options and a recommendation. The owner answered Q1, Q3, Q4, Q5 and Q6 on 22 December 2026 (being recorded as items 209 to 211 in a separate pull request); Q2, Q7 and Q8 are open.
+Each question has options and a recommendation. The owner answered Q1, Q3, Q4, Q5 and Q6 on 22 December 2026 (being recorded as items 209 to 211 in a separate pull request) and approved the budget raise of Q8 (item 220); Q2 and Q7 are open.
 
 - **Q1. Item 194 for sets without rating edits, and for Name Correction.** **Answered 22 December 2026: (b).** The ceiling applies only when the set changes a rating or adds a player; built as described in section 2.
 - **Q2. Model V2's field names.** The build has `ceilingRule: "ALL_PLAYERS_MODE_MAX"` and `seasonCloseCeiling`, where stage 10A sketched `EDITED_PLAYERS_MODE_MAX` and `editedPlayerCeiling`. **Recommended: accept the built names.** They describe item 194's rule, and the format is not yet released.
@@ -195,4 +219,4 @@ Each question has options and a recommendation. The owner answered Q1, Q3, Q4, Q
 - **Q5. Youth and the academy under item 194.** **Answered 22 December 2026: (a).** Youth prospects are generated and bumped within 18 to 86 in every career, and can pass 86 only after promotion, at season closes.
 - **Q6. Balance flags B1 to B3** are not computed in this stage. **Answered 22 December 2026: they wait for stage 10D**, when clubs and swaps can be edited in the UI. A player-only set cannot move a club's top 11 much. [Unverified]
 - **Q7. The 20-season soak and the 21-season import within 768 MiB** (stage 10A test list). This build measured 7 seasons of three careers (section 4; a container restart stopped the 10-season run after season 7). **Recommended: run the 20-season pair in CI or on a quiet machine before the shipped preset, not before this merge.**
-- **Q8. Budget raise.** See section 6 (decision 201): the measured sizes, rounded up to the next 100, in a budget-only commit. **Not yet approved.** Pull request 355 merges first and changes the same files; the budgets are to be measured again on this branch merged with that `main`, and the old, measured and proposed numbers taken to the owner. The Q1 change adds about 900 bytes raw to `tiered-base.js` (see section 5).
+- **Q8. Budget raise.** See section 6 (decision 201): the measured sizes, rounded up to the next 100, in a budget-only commit. **Answered 22 December 2026: approved** (to be item 220). Measured again after merging `main` and pull request 355; see the end of section 6.
