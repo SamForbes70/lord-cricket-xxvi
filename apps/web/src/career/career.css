@@ -91,7 +91,13 @@
 .award-provenance-tag { display:inline-block; padding:2px 9px; border-radius:999px; border:1px solid #8ea896; background:#fff; color:#143d2d; font-size:.82em; font-weight:600; }
 .match-award-explain, .match-award-breakdown, .award-notice { margin:5px 0; font-size:.92em; color:#243b2f; }
 .award-notice { font-size:.84em; color:#354f41; }
-.season-awards-list { display:inline-block; line-height:1.4; }
+/* Five awards, one line each. "Pending" reserves the same five lines, so the row keeps its height when they load. */
+.season-awards-list { display:block; min-height:7em; line-height:1.4; }
+.season-awards-list > span { display:block; min-height:1.4em; }
+.season-awards-list strong { line-height:1; }
+.career-shell [aria-labelledby="season-history-heading"] > .table-wrap > table { min-width:84em; }
+[aria-labelledby="season-history-heading"] > .table-wrap th:first-child { width:17%; }
+[aria-labelledby="season-history-heading"] > .table-wrap th:nth-child(7) { width:24%; }
 .season-awards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 240px),1fr)); gap:12px; margin-bottom:10px; }
 .season-award-card h4 { margin:0 0 6px; font-size:1em; }
 .season-award-winner { margin:4px 0; }
