@@ -1,6 +1,6 @@
 # Hosted Windows `net::ERR_CONNECTION_FAILED` on the browser suite (Directive 02, item E1)
 
-Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-system error captured on 30 November (10055, `WSAENOBUFS`); [Inference] a transient resource shortage on the hosted runner; diagnostics added, not a fix.**
+Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-system error captured on 30 November and again on 22 December (10055, `WSAENOBUFS`); [Inference] a transient resource shortage on the hosted runner; diagnostics added, not a fix.**
 
 ## Summary
 
@@ -16,6 +16,7 @@ All `verify` workflow runs listed by the REST API from 10 to 26 November 2026 (3
 | 25 Nov 07:11:46 | `b564908` | 45563229102 / 139031701984 | `tests\ui\audio-stage8.spec.ts:3` | test 5 of 228, about 4 minutes into `match-ui` (step started 07:07:27) | console `Failed to load resource: net::ERR_CONNECTION_FAILED` |
 | 26 Nov 04:23:40 | `2c15c95` | 45750418506 / 139676582966 | `tests\ui\pavilion-opposition-watch.spec.ts:4` | test 65 of 234, about 21 minutes into `match-ui` (step started 04:02:25) | `page.goto: net::ERR_CONNECTION_FAILED at http://127.0.0.1:4180/#title` |
 | 28 Nov 14:04:51 | `412f19c` | 46150358986 / 140995434925 | `tests\ui\roster-career.spec.ts:4` | about 28 minutes into `match-ui` (preview server started 13:36:37) | console `Failed to load resource: net::ERR_CONNECTION_FAILED` for `/assets/reviews-Ds4KmCho.js`; the page never rendered and `setInputFiles` on `Roster JSON` timed out |
+| 22 Dec 10:58:03 | `50ff1bb` | 51037542889 / 157577099913 | `tests\m4\slim-saved-replies.spec.ts` new saves keep slim replies | `persistence-m4`, 51 seconds into the step; artifact 17539237963 | console `Failed to load resource: net::ERR_CONNECTION_FAILED` for `/src/match/DeliveryInspector.tsx`; `os_error` 10055 captured (see "Occurrence of 22 December 2026") |
 
 About three in 380 hosted Windows runs. The run after each one passed. The brief described the 26 November failure as about 1.5 hours into the run; that is when Playwright printed its summary. The failure itself was test 65, 21 minutes in, as `match-ui.json` (`startTime` 04:23:40.863Z, duration 195 ms) and `match-ui.log` in the run's `windows-browser-acceptance` artifact show.
 
@@ -108,6 +109,16 @@ What the diagnostics recorded:
 What it means. [Inference] `WSAENOBUFS` on a connect with a few dozen sockets in use points away from the game, the preview server and ephemeral-port exhaustion, and towards a transient shortage of a kernel resource on the hosted runner (non-paged memory for socket buffers, or a limit imposed by a network filter driver on the image). That is outside this repository's control. It fits the earlier findings: one connect fails within milliseconds while connections opened in the same millisecond succeed, only on hosted Windows, about once in a hundred runs.
 
 Decision for now: keep treating it as a known infrastructure fault. One re-run of the failed job is allowed after the failure has been shown to be this signature (the failing request's `TCP_CONNECT_ATTEMPT` has `os_error` 10055, or the NetLog does not cover it). Still no retry inside the tests, so a different cause cannot hide behind it. If the rate rises, the next step is to record the runner's non-paged pool and socket counts at the moment of failure, not only before and after the step.
+
+## Occurrence of 22 December 2026: 10055 again, in `persistence-m4`
+
+Run 51037542889 on `main` at `50ff1bb`, first attempt, job `windows-acceptance (core)` 157577099913, artifact 17539237963. In the `persistence-m4` step (10:57:12 to 10:58:21 UTC, the development server on 4190) 18 tests passed and `tests\m4\slim-saved-replies.spec.ts` ("new saves keep slim replies") failed: "Confirm XIs and start" never appeared, because one module of the page, `/src/match/DeliveryInspector.tsx`, failed to load with `net::ERR_CONNECTION_FAILED`.
+
+- **The operating-system error is 10055 (`WSAENOBUFS`), as in the sixth occurrence.** `persistence-m4-chromium-netlog-summary.json` holds, at 10:58:03.274Z, `TCP_CONNECT_ATTEMPT` with `os_error` 10055, then `TCP_CONNECT`, `TRANSPORT_CONNECT_JOB_CONNECT`, `SOCKET_POOL`, `URL_REQUEST_START_JOB` and `REQUEST_ALIVE`, all `ERR_CONNECTION_FAILED` (`net_error` -104), within 3 ms. It is the only connect failure in the step. `uncoveredRanges` and `filesWithOverlappingWriters` are empty.
+- **The server was alive.** `persistence-m4-preview-server.jsonl` has one start, no exit and no `probe-error` line, and the next test passed against the same server.
+- **Local ports were not exhausted.** Connections in `TIME_WAIT` went from 11 before the step to 130 after it, of a dynamic range of 16,384; active opens went from 308 to 495. These are taken before and after the step, not at the failure.
+
+This is the first occurrence with the error captured on the development server. It supports the reading above: [Inference] a transient resource shortage on the hosted runner, not a fault in the game or its servers. No retry was added.
 
 ## Not this fault: a Firefox stall on `main` at `543ec4a` (28 November 2026)
 
