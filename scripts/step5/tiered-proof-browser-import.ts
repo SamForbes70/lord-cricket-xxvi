@@ -11,7 +11,10 @@
  * main-thread JS heap is read through the DevTools protocol. Linux only. Nothing is written to the repository.
  *
  *   node --import tsx scripts/step5/tiered-proof-browser-import.ts --export <season-21-opening.lcxxvi> --season 21 \
- *     [--port 4195] [--interval-ms 200] [--output <result.json>]
+ *     [--port 4195] [--interval-ms 200] [--recover] [--output <result.json>]
+ *
+ * With `--recover` it measures continuing a damaged career in a new copy instead: the import, one match day and a
+ * damaged newest checkpoint come first and are not measured, then the page is loaded again and the copy is made.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
@@ -26,6 +29,7 @@ const expectedSeason = Number(argValue("--season") ?? "21");
 const port = Number(argValue("--port") ?? "4195");
 const intervalMs = Number(argValue("--interval-ms") ?? "200");
 const outputPath = argValue("--output");
+const recover = process.argv.includes("--recover");
 const BUDGET_BYTES = 768 * 1024 * 1024;
 if (platform() !== "linux") throw new Error("Linux only: the sampler reads /proc");
 
@@ -91,6 +95,28 @@ try {
   await page.goto(`${base}/#tiered-career`);
   await page.getByTestId("tiered-import").waitFor({ state: "attached", timeout: 120_000 });
   await page.waitForFunction(() => !(document.querySelector("[data-testid=tiered-import]") as HTMLInputElement | null)?.disabled, null, { timeout: 120_000 });
+  const status = page.getByTestId("tiered-status");
+  const problem = page.getByTestId("tiered-problem");
+  if (recover) {
+    await page.getByTestId("tiered-import").setInputFiles(exportPath);
+    await status.filter({ hasText: `Season ${expectedSeason} ` }).waitFor({ timeout: 1_800_000 });
+    await page.getByTestId("tiered-advance").click();
+    await status.filter({ hasText: "Saved after the matches of" }).waitFor({ timeout: 600_000 });
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => { const q = indexedDB.open("lord-cricket-xxvi", 1); q.onsuccess = () => resolve(q.result); });
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction("snapshots", "readwrite");
+        tx.objectStore("snapshots").getAll().onsuccess = (e) => {
+          const newest = (e.target as IDBRequest<{ checkpointSerial: number }[]>).result.sort((a, b) => b.checkpointSerial - a.checkpointSerial)[0]!;
+          tx.objectStore("snapshots").put({ ...newest, payload: "{}" });
+        };
+        tx.oncomplete = () => resolve();
+      });
+      db.close();
+    });
+    await page.reload();
+    await page.getByTestId("tiered-recover").waitFor({ timeout: 600_000 });
+  }
   await page.waitForTimeout(3_000);
   const cdp = await context.newCDPSession(page);
   const jsHeap = async () => { const m = await cdp.send("Performance.getMetrics"); return m.metrics.find((x) => x.name === "JSHeapUsedSize")?.value ?? null; };
@@ -103,12 +129,11 @@ try {
   const timer = setInterval(() => { samples.push(sampleTree(browserPid)); }, intervalMs);
   const heapTimer = setInterval(() => { void jsHeap().then((v) => { if (v !== null) peakPageHeap = Math.max(peakPageHeap, v); }).catch(() => undefined); }, 1_000);
   const started = Date.now();
-  await page.getByTestId("tiered-import").setInputFiles(exportPath);
-  const status = page.getByTestId("tiered-status");
-  const problem = page.getByTestId("tiered-problem");
+  if (recover) await page.getByTestId("tiered-recover").click();
+  else await page.getByTestId("tiered-import").setInputFiles(exportPath);
   await Promise.race([
-    status.filter({ hasText: `Season ${expectedSeason} ` }).waitFor({ timeout: 1_800_000 }),
-    problem.waitFor({ timeout: 1_800_000 }).then(async () => { throw new Error(`import refused: ${await problem.textContent()}`); }),
+    (recover ? page.getByTestId("tiered-recovered") : status.filter({ hasText: `Season ${expectedSeason} ` })).waitFor({ timeout: 1_800_000 }),
+    problem.waitFor({ timeout: 1_800_000 }).then(async () => { throw new Error(`refused: ${await problem.textContent()}`); }),
   ]);
   const importMs = Date.now() - started;
   // Keep sampling while the page settles after the import.

@@ -7,7 +7,6 @@ import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
-import { reopenAppliedMatch } from "./tiered-recovery.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 
 /**
@@ -356,16 +355,16 @@ export function TieredCareerApp() {
     const { saveId } = v;
     setCopyId(saveId);
     go("HOME");
-    const { managedBindings } = await managed();
     try {
-      for (let before = ""; v?.userMatch && v.userMatch.fixtureId !== before && await reopenAppliedMatch(managedBindings, from, saveId, v.userMatch.fixtureId);) {
+      const { managedBindings } = await managed();
+      for (let before = ""; v?.userMatch && v.userMatch.fixtureId !== before && await managedBindings.reopenApplied(from, saveId, v.userMatch.fixtureId);) {
         before = v.userMatch.fixtureId;
         v = await settle(v);
       }
       await managedBindings.rekeyCareer(from, saveId);
       await settle(v);
     } catch {
-      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. Play the fixture again, or leave it to the computer.", code: null });
+      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. If Play match does nothing for that fixture, press Play to the next match day.", code: null });
     }
   }
 

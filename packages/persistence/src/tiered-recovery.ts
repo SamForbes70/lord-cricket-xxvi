@@ -1,5 +1,7 @@
 import { MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES } from "@lcxxvi/contracts";
-import { TIERED_MATCH_DIGEST_SET_ROW_SCOPE, type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import {
+  TIERED_MATCH_DIGEST_SET_ROW_SCOPE, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredWorldSaveSummary,
+} from "@lcxxvi/contracts/tiered";
 import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "./persistent-world.js";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gunzipBase64ToText, seasonSha256Text } from "./season.js";
 import { PREPARED_IMPORTS, assertTiered, type PreparedRow, type PreparedTieredImport } from "./tiered-internal.js";
@@ -8,8 +10,8 @@ import {
   type TieredCareerSaveState, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
 
-/** As much row text as one storage transaction of the copy holds (the streamed import's own batch size). */
-const BATCH_BYTES = 1 << 23;
+/** As much row text as one storage transaction of the copy holds, but for a single larger row. */
+const BATCH_BYTES = 1 << 21;
 
 /**
  * Continues a career whose newest checkpoint is damaged: copies the newest whole checkpoint, and the rows it needs, to
@@ -42,6 +44,15 @@ export async function copyRecoveredSave(
     needed.push({ scope, key, payload: "", sha256: row.sha256 });
     return value;
   };
+  // World state V10 and later: the opening's own rows, which `load` has just joined and checked against the state. They
+  // are copied as stored, and first: building them again at the commit, with every other row stored, set the peak memory.
+  const textRow = async (row: TieredProjectionRow) => assertTiered((await seasonSha256Text(row.payload)) === row.sha256, "ROW_HASH");
+  let openingSha256: string | undefined;
+  if (await repo.store.readOnly(["projections"], async (tx) => (await tx.get("projections", [sourceSaveId, TIERED_STORED_OPENING_ROW_SCOPE, state.stateSha256])) !== undefined)) {
+    await check(TIERED_STORED_OPENING_ROW_SCOPE, state.stateSha256, textRow);
+    openingSha256 = needed[0]!.sha256;
+    for (const ref of state.completedSeasons) await check(TIERED_SEASON_HISTORY_ROW_SCOPE, ref.seasonId, textRow);
+  }
   const packs = new Set<string>();
   const total = state.seasonArchiveIndex.reduce((n, e) => n + e.keptFixtureIds.length, 0) + (isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).length : 0);
   let done = 0;
@@ -88,7 +99,7 @@ export async function copyRecoveredSave(
       batch = [];
       bytes = 0;
     }
-    const prepared: PreparedTieredImport = { stateSha256: saved.stateSha256, rows: needed, packs: [...packs] };
+    const prepared: PreparedTieredImport = { stateSha256: saved.stateSha256, rows: needed, packs: [...packs], openingSha256 };
     PREPARED_IMPORTS.add(prepared);
     assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");
     const { summary } = await repo.commit({

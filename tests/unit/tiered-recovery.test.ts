@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "@lcxxvi/contracts";
-import { CAREER_MATCH_EVENTS_GZIP_SCOPE, ManagedMatchBindings, MemoryManagedBindingKv, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
+import { CAREER_MATCH_EVENTS_GZIP_SCOPE, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
 import { MemoryTieredWorldStore, TieredWorldRepository, type TieredProjectionRow } from "@lcxxvi/persistence/tiered";
 import { describeTieredProblem } from "../../apps/web/src/tiered/tiered-problem.js";
-import { RECOVERY_READ_ONLY, reopenAppliedMatch } from "../../apps/web/src/tiered/tiered-recovery.js";
+import { RECOVERY_READ_ONLY } from "../../apps/web/src/tiered/tiered-recovery.js";
 import { createTieredRuntime, type TieredRuntime, type TieredView } from "../../apps/web/src/tiered/tiered-runtime.js";
 
 /**
@@ -133,22 +133,4 @@ describe("continuing mid-season", () => {
     const file = await runtime.exportCareer(none);
     expect(file.fileName).toBe(`${copy.saveId}.lcxxvi-world`);
   }, 300_000);
-});
-
-describe("the match links of a recovered career", () => {
-  it("reopens a finished match for the copy, and only the one asked for", async () => {
-    const bindings = new ManagedMatchBindings(new MemoryManagedBindingKv(), () => "2027-03-01T00:00:00.000Z");
-    const link = (fixtureId: string, careerSaveId = "tiered-a") => ({
-      careerKind: "STANDARD" as const, careerSaveId, matchGameId: `game-${fixtureId}`, matchId: `match-${fixtureId}`, fixtureId, seasonId: "s001",
-      scheduleSha256: "a".repeat(64), careerStateSha256: "b".repeat(64), launch: { saveId: careerSaveId, fixtureId },
-    });
-    for (const f of ["f1", "f2", "f3"]) await bindings.create(link(f));
-    for (const f of ["f1", "f2"]) await bindings.resolve(`game-${f}`, "APPLIED", "RESULT_APPLIED");
-    expect(await reopenAppliedMatch(bindings, "tiered-a", "tiered-b", "f2")).toBe(true);
-    expect(await bindings.get("game-f2")).toMatchObject({ ...link("f2", "tiered-b"), status: "PENDING", resolution: null });
-    expect(await bindings.get("game-f1")).toMatchObject({ careerSaveId: "tiered-a", status: "APPLIED" });
-    // A match still under way is moved by `rekeyCareer`, and another career's match is left alone.
-    expect(await reopenAppliedMatch(bindings, "tiered-a", "tiered-b", "f3")).toBe(false);
-    expect(await reopenAppliedMatch(bindings, "tiered-c", "tiered-b", "f1")).toBe(false);
-  });
 });

@@ -97,6 +97,29 @@ describe("managed match bindings", () => {
     expect((await store.get("career-match-f0"))?.careerSaveId).toBe("career-1");
   });
 
+  test("the link of an applied match is handed to a recovered copy in one write, and only the one asked for", async () => {
+    const { kv, store } = make();
+    for (const f of ["f1", "f2", "f3"]) await store.create(input({ matchGameId: `career-match-${f}`, matchId: `match-${f}`, fixtureId: f, launch: { saveId: "career-1", fixtureId: f } }));
+    for (const f of ["f1", "f2"]) await store.resolve(`career-match-${f}`, "APPLIED", "RESULT_APPLIED");
+    const before = structuredClone(kv.rows);
+    // A write that fails, or that finds the link changed, leaves every link as it was.
+    const write = kv.compareAndPut.bind(kv);
+    kv.compareAndPut = async () => { throw new Error("IndexedDB transaction aborted"); };
+    await expect(store.reopenApplied("career-1", "recovered-9", "f2")).rejects.toThrow("IndexedDB transaction aborted");
+    expect(kv.rows).toEqual(before);
+    kv.compareAndPut = async () => false;
+    await expect(store.reopenApplied("career-1", "recovered-9", "f2")).rejects.toMatchObject({ code: "BINDING_RACE" });
+    expect(kv.rows).toEqual(before);
+    expect(await store.get("career-match-f2")).toMatchObject({ careerSaveId: "career-1", status: "APPLIED", resolution: "RESULT_APPLIED" });
+    kv.compareAndPut = write;
+    expect(await store.reopenApplied("career-1", "recovered-9", "f2")).toBe(true);
+    expect(await store.get("career-match-f2")).toMatchObject({ careerSaveId: "recovered-9", status: "PENDING", resolution: null, launch: { saveId: "recovered-9", fixtureId: "f2" } });
+    expect(await store.get("career-match-f1")).toMatchObject({ careerSaveId: "career-1", status: "APPLIED" });
+    // A match still under way is moved by `rekeyCareer`, and another career's match is left alone.
+    expect(await store.reopenApplied("career-1", "recovered-9", "f3")).toBe(false);
+    expect(await store.reopenApplied("career-2", "recovered-9", "f1")).toBe(false);
+  });
+
   test("filters pending bindings by career and removes them with the career", async () => {
     const { store } = make();
     await store.create(input());
