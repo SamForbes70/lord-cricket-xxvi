@@ -133,6 +133,10 @@ Run locally in a Linux container (4 cores, shared with other work). Revisions: `
 | Command | Revision | Exit | Result |
 | --- | --- | --- | --- |
 | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc -b` | `57b6612`, again on the tree of `8954164` | 0, 0 | PASS |
+| `npm run typecheck` (`tsc -b`, then `tsc -p tsconfig.tools.json --noEmit`, which covers `tests/` and `scripts/`) | `8b7959f`, in the pull request's `static-checks` job | 2 | FAIL: TS2322 in `tests/unit/tiered-economy.test.ts` and TS2345 in `tests/unit/tiered-targeting.test.ts`; the rollover's lifecycle is now V3 or V4, and both tests declared V3. The earlier local runs above were `tsc -b` only |
+| `NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck` | tree of the fix commit (the two tests declare the union) | 0 | PASS |
+| VITEST `tests/unit/tiered-economy.test.ts` (12 tests), `tests/unit/tiered-targeting.test.ts` (17 tests), one process each | tree of the fix commit | 0, 0 | PASS |
+| `npx playwright test tests/ui/player-editor-e2b-careers.spec.ts --trace off`, Chromium, then Firefox (temporary config on port 4191, not committed) | `d54d273` | 0, 0 | PASS (23.4 s, 31.0 s) |
 | `npm run schemas:check` (727 JSON Schemas verified) | `57b6612` | 0 | PASS |
 | `npm run build` | `57b6612` | 0 | PASS |
 | `npm run budgets:check` | `57b6612` | 1 | FAIL (25 problems: growth and new files, section 6) |
@@ -145,7 +149,7 @@ Run locally in a Linux container (4 cores, shared with other work). Revisions: `
 | VITEST `tests/unit/contracts.test.ts` alone | tree of `8954164` | 1 | FAIL: the same test timed out (62 s) |
 | VITEST `tests/unit/tiered-close-leaks.test.ts`, `player-edit-set.test.ts` (114 tests) | tree of `8954164` | 0 | PASS |
 | VITEST `tests/unit/tiered-press.test.ts`, `tiered-world-names.test.ts` (28 tests) | tree of `8954164` | 0 | PASS |
-| Browser specs | | | NOT RUN locally (left to `verify.yml`) |
+| Other browser specs | | | NOT RUN locally (left to `verify.yml`) |
 | Full unit suite | | | NOT RUN locally (machine rule; left to `verify.yml`) |
 
 VITEST stands for `npx vitest run <files> --pool=forks --poolOptions.forks.singleFork=true`. The one local failure is "every generated schema compiles with strict AJV 2020-12", which compiles all 727 schemas inside a 60 s test limit. On this machine (load average about 5.5 on 4 cores, from other work) compiling the 727 schemas one by one took 64 s, of which the 24 new schemas took 4.5 s; the 703 schemas already on `main` took about 59 s. [Inference] The test sits at its limit on a loaded machine with or without this build; `scripts/ci-unit-weights.json` lists the whole file at 9 s in CI. The test limit was not raised (agent rules). `verify.yml` is the deciding run; its result is in the pull request.
