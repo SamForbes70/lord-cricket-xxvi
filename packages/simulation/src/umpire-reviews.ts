@@ -134,9 +134,14 @@ export function outResolution(r: DeliveryResolution, c: DeliveryContext, kind: A
     : { ...common, dismissal: { kind: "CAUGHT", playerId: c.strikerId, fielderId: c.keeperId, wicketEnd: c.strikerEnd }, batContact: true, attemptedStroke: true, trajectory: "EDGE", fieldOutcome: "CATCH" };
 }
 
-/** The ball as recorded when the batter is given not out: unchanged if the generator had no dismissal, else a dot ball. */
+/**
+ * The ball as recorded when the batter is given not out: unchanged if the generator had no dismissal, or if its dismissal
+ * is a run-out (a leg-before appeal on a ball that also ran a batter out: the appeal decides only the leg before, so the
+ * run-out stands, as runs do); else a dot ball. Before this rule the run-out was removed but the ball stayed marked as
+ * one, which the scoring kernel refuses, so no stored record can hold such a ball.
+ */
 export function notOutResolution(r: DeliveryResolution, c: DeliveryContext): DeliveryResolution {
-  if (r.dismissal === null) return r;
+  if (r.dismissal === null || r.dismissal.kind === "RUN_OUT") return r;
   return {
     ...r,
     dismissal: null,

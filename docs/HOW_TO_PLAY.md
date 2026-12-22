@@ -1,6 +1,6 @@
 # How to play Lord Cricket XXVI
 
-A guide for testing the latest build on a laptop. Everything in the game is fictional: eight clubs, their players and grounds, and every result. It makes no claim to match real cricket.
+A guide for testing the latest build on a laptop. The clubs, players, grounds and results are fictional: eight clubs in the main world, 24 in the three-tier world. The one exception is an optional set of altered Australian domestic names for the three-tier career, which you choose when you start one. The game makes no claim to match real cricket.
 
 **Match engines.** A new T20 exhibition with the world's clubs (Quick match, Guided first match or a custom T20 match) uses **calibrated 2026, fourth version** (`calibrated-t20-04`): calibrated 2026 with fields set for the batter on strike, a line choice that matters (off stump brings more edges, bowled and lbw chances, and more fours; leg stump more pad and aerial contact and fewer fours) and batters who get used to a yorker or bouncer repeated in a spell. It does not pass every calibration check either: its one holdout check failed, and that result and every miss are published. Its likely total and win chance are measured on it; its post-match notes are not yet, and say they were measured on another engine. A new T20 exhibition with an imported roster, all six T20 scenario challenges, every **new management career**, every **new T20 tournament, tour or auctioned tournament** and every **new T20 rain or player-review exhibition** use **calibrated 2026** (`calibrated-t20-03`), a model calibrated against real men's T20 international ball by ball records that does not pass every calibration check. In a new career every T20 fixture of every season is played on it, and in a new T20 tournament every match is: the matches you play and the ones the computer plays. Everything else uses the synthetic alpha (`synthetic-alpha-01`): careers, tournaments, rain or review matches and imported-roster matches started before this change (for ever, including their later seasons and remaining fixtures), a career copied from a finished single season, one-day matches, one-day tournaments and one-day scenario attempts started before the calibrated one-day model, five-day matches (with or without an imported roster), and every match saved before this change. A new **one-day exhibition** (with the world's clubs or an imported roster), all four **one-day scenario challenges**, every **new one-day rain or player-review exhibition**, and every match of a new **one-day tournament, tour or auctioned tournament**, use **calibrated one-day 2026** (`calibrated-odi-01`), calibrated against real men's ODI ball by ball records; its one holdout check failed and the result is published, so it too does not pass every calibration check. A match, a career and a tournament keep the engine they started with, super overs included. The exhibition set-up screen, the scenario cards, the match diagnostic, a career's Settings screen and model disclosure, each tournament's page and the Rain and player reviews screen say which engine is used.
 
@@ -13,7 +13,7 @@ A guide for testing the latest build on a laptop. Everything in the game is fict
 
 **If the game window does not open,** the game is usually already running: open **http://127.0.0.1:4180/** in Edge or Chrome yourself. (Builds before 20 November 2026 could stop with "Start-Process : The system cannot find the file specified" on a laptop with one Edge install; that is fixed.)
 
-Saves live in that browser, tied to that address. Clearing browser data deletes them, so use **Settings, Export .lcxxvi** to keep a backup.
+Saves live in that browser, tied to that address. Clearing browser data deletes them, so keep a backup: **Settings, Save safety, Back up all saves** puts every save in one file, and **Restore from a backup** brings them back one at a time. A single career can also be exported as an `.lcxxvi` file.
 
 ### The game's own window (Windows, the `windows-game` zip)
 
@@ -34,7 +34,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 - **Continue** appears once you have something to go back to: it resumes the match or career you played most recently (an unfinished match, or the career you last had open). If you left your careers with Choose career, it opens the list of saved careers instead.
 - **Quick match** starts a T20 straight away with the suggested XIs. Quick match, Guided first match and Custom match always start a new match: an unfinished one is kept in **Saved games** on the match screen (Load it there), and Continue resumes it until you start another.
 - **Guided first match** is the same match with a coach above the decisions explaining each one (toss, bat or bowl, batters, bowlers, playing on). Press **End the guide** when you no longer need it.
-- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Tactical captain in Match settings hands a side to the computer).
+- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews**, **Player editor** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Tactical captain in Match settings hands a side to the computer).
 - **Settings**, beside the Sound switch, opens the display, match and sound settings: the career's own Settings screen when a career is open, otherwise the same settings on their own page.
 
 **Career** opens **Start a Career**, the club selection screen (`#career`). Pick a club to start a career; the buttons at the top lead to exhibitions, scenarios, tournaments, rain matches and back to the title screen. Inside a career, the club row is Clubhouse, Squad, Office, Season (Fixtures, Statistics, Stories) and Settings; the row below, "Away from the club", leads to Exhibition, Scenarios, Tournaments, Rain matches, the Title screen and Choose career.
@@ -42,6 +42,8 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 | You want to | Go to | Notes |
 | --- | --- | --- |
 | Manage a club over many seasons | Pick a club, then **Home** | 14 rounds a season, then the off-season: ageing, youth intake, contracts and retirements |
+| Manage one of 24 clubs, with promotion and relegation | **Career**, New career, **Three-tier world** | See [The three-tier career](#the-three-tier-career) below |
+| Change players' names, ratings or styles | **Player editor**, then **Use player edits** on the exhibition set-up screen | Exhibitions only for now. A set that changes ratings plays as an imported roster, on that roster's match engine. The original players are never changed |
 | Choose your XI for a match day | **Home**, before a managed fixture | The selection room offers the regular or an available reserve for one place, with last time out's figures |
 | Play your club's match | **Home**, then play the fixture | Play ball by ball, or press **Play captain's highlights** to play in short passages with plans |
 | See your squad, youth and contracts | **Squad**, **Contracts** | Promote youth players in Squad; renew contracts and sign free agents in Contracts |
@@ -52,6 +54,22 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 | Run a tournament | **Tournaments** | Built-in competitions, your own, tours against a touring XI, and auctions before your own tournament. Pick **Your team** to play your matches yourself |
 | Use an imported squad list | **Imported roster career** | Load a roster file and play a career with it |
 | Change text size, sound, commentary | **Settings** | Text scale, layout, commentary, sound and narration, tactical briefings |
+
+## The three-tier career
+
+Choose **Career**, then **Three-tier world** under New career, then any of the 24 clubs. It is a separate career from the eight-team one, with its own screens: Home, Tables, Results, Internationals, Squad, Contracts, Scouting and History.
+
+- **The season.** Three tiers of eight clubs play 14 rounds each. Two clubs go up and two go down between tiers. The computer plays the internationals, and a called-up player misses two club rounds.
+- **Your matches.** On Home, pick 11 (a wicketkeeper and at least five others who can bowl) and press **Play match**, or press **Play to the next match day** to leave the match to the computer. The computer sets the batting order, and the keeper and captain on the field.
+- **Pitch report.** Home shows the next ground, how the pitch should wear and selection advice.
+- **Press.** After each of your club's 14 matches the press asks one or two questions. Your answers move morale a little. If you play on without answering, your assistant answers.
+- **Morale and traits.** Squad and player pages show each player's morale with the main reason, and five traits. You name your club captain before a season starts.
+- **Scouting.** You see your own players exactly and everyone else as a range. At a season's start you can pay for better scouting and choose players to watch.
+- **The end of a season.** Review your own renewals first, then bid in the live auction, then start the next season. The auction clock can be lengthened or turned off.
+- **Older careers.** A career saved by an earlier build plays on as it was. At a season's start, Home may offer to add a newer feature; each step cannot be undone, so back up first.
+- **One at a time.** The game shows only the latest three-tier career. Export or back up your career before you press **Start another three-tier career**, because no screen lists the earlier one yet.
+
+Practice, promoting youth players by hand, season awards and story cards belong to the eight-team career only.
 
 ## Playing a match
 
@@ -67,7 +85,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 - **Leave and go to title** is at the top of every screen except the title. It asks first, then stops the match where it is, keeps it in **Saved games** on the match screen and takes you to the title screen, where Continue no longer drops you back into it. It never deletes a save or a career. In a career match it offers two choices: leave and keep the career match as it is, or abandon it (the match is kept as an exhibition in Saved games and the career fixture stays unplayed, as **Abandon career match** does).
 - The match screen now says when it is waiting: if the match engine has not answered for 30 seconds, or the match is open in another tab or window (read only), it says so in plain words with what to do.
 - **Updating to a new build.** The game keeps an offline copy of itself in the browser. Builds before this fix kept serving that older copy after an update, even after a restart, so a fault already fixed could stay. After installing this build, **close the game window and open it again** (or press **Apply update safely** on the title screen when the banner offers it); the next start then runs the new build. If an older frozen match is still in the way, **Leave and go to title**.
-- **Last resort: Settings, Reset game data.** Type RESET and press the button. It downloads a backup file of everything first (recommended, on by default), then clears this game's saves, careers, settings and offline copy in this browser and starts again at the title screen. The backup is a plain copy for recovery by hand; the game does not import it, so export any career you want to keep playing from its own screen first.
+- **Last resort: Settings, Reset game data.** Type RESET and press the button. It downloads a backup file of everything first (recommended, on by default), then clears this game's saves, careers, settings and offline copy in this browser and starts again at the title screen. That backup is a plain copy for recovery by hand; the game does not import it. To keep playing your saves, use **Back up all saves** in Save safety first, which the game can restore.
 
 ## A 30-minute test session
 
@@ -81,8 +99,9 @@ For each step, note anything confusing, slow or broken (with the screen it was o
 
 ## Known limits
 
-- Tested by automated runs on Linux and Windows (Chromium and Firefox) only. Nobody has playtested the captaincy features yet, and nothing has been run on Safari or macOS.
+- Tested by automated runs on Linux and Windows (Chromium and Firefox) only. No playtest by a person is recorded yet, and nothing has been run on Safari or macOS.
 - Rain-shortened matches and player reviews are exhibition-only. Tour and auction squads have no super over: a tied knockout goes to the higher-placed side.
 - An older build cannot read saves made by this one.
+- Player edits cannot be used in careers yet, or moved between computers as files.
 
 More detail: [verification-captains-pavilion/PLAY.md](verification-captains-pavilion/PLAY.md) for captaincy, [HANDOVER.md](HANDOVER.md) for where the project stands.

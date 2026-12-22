@@ -568,6 +568,25 @@ The red-ball Firefox fix (pull request 341, `docs/pavilion/RED_BALL_FINISH_OVER_
 
 207. **Stage 9B forecast strength (Q2).** Choice: "Wet about 39%". The bands are those in section 7.1 of the plan: Fair about 0.7%, Unsettled about 7%, Wet about 39% chance of a wash-out, with the overall rate staying at 5%. Every band can come with either outcome, so no band reveals the draw.
 
+## Fifty-first answer, 22 December: the completion review and the open pull requests
+
+The reviewing AI session put thirteen numbered questions to the owner in chat, each with a recommendation. The owner's words, verbatim: "1. Yes 2.yes 3. Yes 4. Yes 5. yes 6. yes 7. yes 8. yes 9. no, drop 10. 10. yes 11. yes 11. yes 12. yes 13 I don't remember, what do you recommend?" The session reads "drop 10." in answer 9 as "drop it" followed by the start of answer 10, because answer 10 is then given as "yes"; and it reads "yes" to question 8 as the recommendation, because the question offered both.
+
+208. **The run-out crash fix changes the match engine and is approved (pull request 350).** It merges once all 21 checks pass.
+209. **Player Editor E2b, the 95 rating limit** applies only when an edit set changes ratings or adds players (pull request 353).
+210. **Player Editor E2b's new save formats are approved as built** (pull request 353).
+211. **Three smaller E2b choices are approved:** youth and academy players are capped at 86 until promoted; there is no upgrade button from world state V18 to V19 yet; balance warnings wait for stage 10D.
+212. **The bundle raise for the three-tier saved list, Continue and plain error messages is approved (pull request 355),** in a commit touching only `docs/BUNDLE_BUDGETS.json` (old, measured, new; bytes): `TieredCareerApp.js` 43,300 / 49,612 / 49,700 raw and 10,800 / 13,079 / 13,100 gzip; `tiered-career.worker.js` 640,900 / 641,458 / 641,500 raw and 194,100 / 194,190 / 194,200 gzip; total script 2,299,300 / 2,307,663 / 2,307,700 raw and 612,500 / 615,603 / 615,700 gzip. The pull request merges once all 21 checks pass. Item 201 names pull requests 329, 330, 331 and 337 only, so the raise for pull request 353 still comes to the owner.
+213. **A three-tier career whose newest checkpoint is damaged** gets a way to continue from the earlier checkpoint in a new copy, leaving the original as it is. It is built as its own pull request.
+214. **What "finished" means:** the remaining-work list given to the owner on 22 December, from the [completion review](../COMPLETION_REVIEW_2026-12-22.md): the fixes under way; press and morale; the Player Editor in careers; wash-outs; the world editor (balance report, exhibitions, then careers); import and export of edits; the preset world; then the owner's check on their own PC, a playtest and a new release. Stages 9C, 9D and E4 and one-click transfer wait until after release.
+215. **Morale, traits and press in the eight-team career (items 126 and 127):** decided after the owner has played them in the three-tier career.
+216. **The upgrade for world state V8 and V9 careers (item 39) is dropped.** The owner has no such career to keep playing.
+217. **Practice, manual youth promotion, season awards and story cards in the three-tier career** wait until after release.
+218. **One-day standing orders (2 December, C6)** are still wanted, after the Player Editor and wash-out stages.
+219. **The red-ball captain change of 4 December is closed** as overtaken, because red-ball calibration stopped.
+
+Question 13 asked whether the production directive "Path to 85%+" has steps after 11. The owner does not remember. The reviewing session's own working notes list eleven steps and none after: 1 T20 -04; 2 one-day rollout; 3 red-ball calibration (stopped after E7); 4 second-seed soak; 5 multi-tier world and international calendar; 6 live T20 auction room; 7 scouting with hidden information; 8 morale, personalities and press; 9 weather and pitch wear; 10 world pack editor; 11 desktop wrapper. The original text is not in the repository, so this list is [Unverified] against it.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
