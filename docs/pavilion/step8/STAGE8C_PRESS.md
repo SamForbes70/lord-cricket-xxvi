@@ -39,7 +39,7 @@ These follow the design's words; none adds a rule. Each is a place an owner may 
 | Export V19 (`LC_PERSISTENT_WORLD_PORTABLE_V19_WORLD_V18`) | Carries a V18 save |
 | Draw `LC_TIERED_PRESS_V1`, rule `LC_TIERED_PRESS_OFFICER_V1` | Section 1 |
 
-16 new JSON schemas (694 in all; the pins in `tests/unit/contracts.test.ts` and `tests/unit/scoring-fixtures.test.ts` move with their comments). Every earlier schema file is byte-identical. New load codes: `PRESS_RECORD_MISSING`, `PRESS_RECORD_UNEXPECTED`, `PRESS_HASH_MISMATCH`, `PRESS_SEASON`, `PRESS_ORDER`; on replay `LC_TIERED_PRESS_TOPIC` and `LC_TIERED_PRESS_ORDER`. New careers start as V18; no new career starts as V17.
+16 new JSON schemas (the pins in `tests/unit/contracts.test.ts` and `tests/unit/scoring-fixtures.test.ts` move with their comments). The branch counted 694 before `main` was merged into it; **700** in all on `main` at `4fa693b` after the merge (`npm run schemas:check`: "700 JSON Schemas verified", exit 0, 19 December 2026). Every earlier schema file is byte-identical. New load codes: `PRESS_RECORD_MISSING`, `PRESS_RECORD_UNEXPECTED`, `PRESS_HASH_MISMATCH`, `PRESS_SEASON`, `PRESS_ORDER`; on replay `LC_TIERED_PRESS_TOPIC` and `LC_TIERED_PRESS_ORDER`. New careers start as V18; no new career starts as V17.
 
 ## 3. The upgrade (item 173, Q10)
 
@@ -56,20 +56,24 @@ Every new line uses names or no person at all (item 164). Views carry the club's
 
 ## 5. Budgets
 
-**Bundle (item 173, Q11).** Measured with `npm run build` then `node scripts/bundle-budgets.mjs --measure` on `6cc6a38`; the raise is the separate budget-file-only commit `8648b3e`, for the owner to approve.
+**Bundle (item 173, Q11).** First measured with `npm run build` then `node scripts/bundle-budgets.mjs --measure` on `6cc6a38` and proposed in `8648b3e`; the owner approved the raise (item 205), and under item 201 the final limits were set at the size measured after `main` was merged into the branch, in the budget-file-only commit `8f62410` (merged with pull request #346 at `4fa693b`). Final limits in `docs/BUNDLE_BUDGETS.json`:
 
-| File | Budget before | Measured | Proposed |
+| File | Limit before | First measured (`6cc6a38`) | Final limit (`8f62410`) |
 | --- | --- | --- | --- |
 | `tiered-career.worker.js` raw / gzip | 616,000 / 186,200 | 638,220 / 193,135 | 638,300 / 193,200 |
 | `TieredPress.js` raw / gzip (new) | none | 6,223 / 2,536 | 6,300 / 2,600 |
 | `TieredCareerApp.js` raw / gzip | 42,100 / 10,500 | 42,756 / 10,623 | 42,800 / 10,700 |
 | `tiered-portable.js` raw | 18,300 | 18,391 | 18,400 |
-| `offline-manifest.json` raw | 2,000 | 2,033 | 2,100 |
-| Script files / precache files | 15 / 40 | 16 / 41 | 16 / 41 |
+| `offline-manifest.json` raw / gzip | 2,000 / 780 | 2,033 / | 2,100 / 800 |
+| Total script gzip, across script files | 587,700, 16 files | | 590,400, 17 files |
+| Total other gzip | 85,000 | | 85,100 |
+| Precache files | 41 | | 42 |
+
+The first measure proposed 16 script files and 41 precache files; the final limits, measured after `main` was merged in, are 17 and 42. `node scripts/bundle-budgets.mjs` after `npm run build` on `4fa693b` (19 December 2026): exit 0, "Bundle budgets PASS: 95 metrics within budget".
 
 The worker grew by 22,220 raw and 6,935 gzip bytes, above the design's estimate of 9 to 15 KB raw. [Inference] Most of it is the V18 world state paths (play, prepare, close, previews and the upgrade), the new schemas and the press season; the words are in the lazy chunk as planned.
 
-**Import memory (768 MiB).** NOT RUN: `scripts/step8/stage8c-upgrade-export.ts` makes the V19 input from a V17 export of a long career, and `scripts/step5/tiered-proof-browser-import.ts` measures it; no such V17 export was available in this container.
+**Import memory (768 MiB, not raised).** Run on `main` at `4fa693b` after the merge (19 December 2026). The input is stage 8B's season-21 export V18 of a V17 career (`s21-v18-of-v16.lcxxvi`, 64,280,017 bytes, sha256 `febd12d7...`, the same file as 8B's measure). `node --import tsx scripts/step8/stage8c-upgrade-export.ts --input s21-v18-of-v16.lcxxvi --output s21-v19-of-v18.lcxxvi`: exit 0; imported in 95 s, upgraded to V18 at the season-21 opening in 3.7 s (the same twice, the V17 state unchanged), wrote export V19 (`LC_PERSISTENT_WORLD_PORTABLE_V19_WORLD_V18`, 64,280,018 bytes, sha256 `6b267332...`) and re-imported it to the same state (Node import 71 s). Then `npm run build` and `node --import tsx scripts/step5/tiered-proof-browser-import.ts --export s21-v19-of-v18.lcxxvi --season 21 --port 4298`, Chromium 141: exit 0, **PASS, peak PSS 653 MiB** of 768 (peak RSS 860 MiB; before 361 MiB, after 614 MiB; import 62 s; page JS heap at most 29 MiB; no page errors; status "Season 21 (2047), tier 2"). One run, with three soak jobs loading the four-core machine; 8B's run of its V18 file peaked at 629 MiB and 8A's at 596 MiB. The input files and the result JSON stay in the agent's scratch folder and are not committed.
 
 ## 6. Verification
 
@@ -88,7 +92,9 @@ Linux container, 4 shared cores. Each line: result, command, revision.
 | Browser, Chromium | PASS (2) | `npx playwright test -c playwright.ui.config.ts tests/ui/tiered-career-stage8c-press.spec.ts --project=chromium --trace off` | `6cc6a38` (working tree) |
 | Browser, Firefox | NOT RUN locally (the CI suite runs it) | | |
 | Full unit and browser suites | CI only, see the pull request | `gh workflow run verify.yml --ref step8/press` | final head |
-| Import memory | NOT RUN (no long V17 export here) | `scripts/step8/stage8c-upgrade-export.ts`, then `scripts/step5/tiered-proof-browser-import.ts` | |
+| Import memory | PASS, peak PSS 653 MiB of 768 (section 5) | `scripts/step8/stage8c-upgrade-export.ts`, then `npm run build` and `scripts/step5/tiered-proof-browser-import.ts` | `4fa693b` |
+| Schemas after the merge | PASS (700 verified) | `npm run schemas:check` | `4fa693b` |
+| Bundle budgets after the merge | PASS (95 metrics) | `npm run build`, `node scripts/bundle-budgets.mjs` | `4fa693b` |
 
 The first unit test run in CI (run 50382993688) failed one assertion: a changed answer in a save whose own hash was left as it was is refused by the save's hash, which the load checks first (as for every match-day version), not by the press record's seal. The test now checks both cases with one exact code each: the untouched save gives `LC_TIERED_WORLD_MATCH_DAY_STATE_HASH_MISMATCH`; the save resealed over the changed record gives `LC_TIERED_WORLD_PRESS_HASH_MISMATCH`. The load order is unchanged.
 
