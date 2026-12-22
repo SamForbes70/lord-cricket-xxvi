@@ -156,10 +156,12 @@ Run locally in a Linux container (4 cores, shared with other work). Revisions: `
 | VITEST `tests/unit/contracts.test.ts` alone | tree of `8954164` | 1 | FAIL: the same test timed out (62 s) |
 | VITEST `tests/unit/tiered-close-leaks.test.ts`, `player-edit-set.test.ts` (114 tests) | tree of `8954164` | 0 | PASS |
 | VITEST `tests/unit/tiered-press.test.ts`, `tiered-world-names.test.ts` (28 tests) | tree of `8954164` | 0 | PASS |
+| VITEST `tests/unit/contracts.test.ts` after splitting the schema compile into eight size-balanced tests (39 tests, verbose reporter) | tree of the split commit | 0 | PASS: groups took 5.95, 5.36, 6.11, 6.83, 6.86, 6.13, 6.71 and 6.40 s; with an unknown keyword added to `WorldEditSetV1Schema.json` (not committed) group 4 failed with `strict mode: unknown keyword` |
+| CI `windows-acceptance (unit-4)` | `29047b3` | 1 | FAIL: the single compile-all test timed out (60,965 ms), now split as above |
 | Other browser specs | | | NOT RUN locally (left to `verify.yml`) |
 | Full unit suite | | | NOT RUN locally (machine rule; left to `verify.yml`) |
 
-VITEST stands for `npx vitest run <files> --pool=forks --poolOptions.forks.singleFork=true`. The one local failure is "every generated schema compiles with strict AJV 2020-12", which compiles all 727 schemas inside a 60 s test limit. On this machine (load average about 5.5 on 4 cores, from other work) compiling the 727 schemas one by one took 64 s, of which the 24 new schemas took 4.5 s; the 703 schemas already on `main` took about 59 s. [Inference] The test sits at its limit on a loaded machine with or without this build; `scripts/ci-unit-weights.json` lists the whole file at 9 s in CI. The test limit was not raised (agent rules). `verify.yml` is the deciding run; its result is in the pull request.
+VITEST stands for `npx vitest run <files> --pool=forks --poolOptions.forks.singleFork=true`. The one local failure is "every generated schema compiles with strict AJV 2020-12", which compiles all 727 schemas inside a 60 s test limit. On this machine (load average about 5.5 on 4 cores, from other work) compiling the 727 schemas one by one took 64 s, of which the 24 new schemas took 4.5 s; the 703 schemas already on `main` took about 59 s. [Inference] The test sits at its limit on a loaded machine with or without this build; `scripts/ci-unit-weights.json` lists the whole file at 9 s in CI. The test limit was not raised (agent rules). `verify.yml` then showed it was not only load: on a hosted Windows runner the test took 60,965 ms at `29047b3`. The compile now runs in eight tests (section 5 table).
 
 ## 6. Bundle budgets
 
