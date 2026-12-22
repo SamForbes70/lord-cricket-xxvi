@@ -117,7 +117,7 @@ async function start(name: string, startVersion: string): Promise<Career> {
 async function playSeason(career: Career): Promise<TieredMatchDayState> {
   let state: TieredCareerSaveState = career.opening;
   while (!sim.isTieredSeasonFinished(state)) {
-    const step = await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, pressOfficer: officer }, turn);
+    const step: Awaited<ReturnType<typeof sim.playTieredWorldToNextMatchDayAsync>> = await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, pressOfficer: officer }, turn);
     career.clock += 1;
     await career.repo.acquireLease(SAVE, OWNER, career.clock);
     await career.repo.commit({ saveId: SAVE, kind: "AUTO", title: "Stage 9B soak", expectedRevision: state.revision, state: step.state, ownerId: OWNER, now: career.clock, updatedAt: AT, archives: step.archives, rosterPacks: step.rosterPacks });
