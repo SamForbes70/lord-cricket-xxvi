@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "worldIdentityVersion": {
+      "type": "string",
+      "const": "LC_PERSISTENT_WORLD_IDENTITY_V3_EDITED"
+    },
+    "worldId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nationPackId": {
+      "type": "string",
+      "const": "fictional-nations-08-01"
+    },
+    "nationPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "competitionId": {
+      "type": "string",
+      "const": "LC_T20_TIERED_LEAGUE_01"
+    },
+    "baseSeed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "originKind": {
+      "type": "string",
+      "const": "NEW_PERSISTENT_CAREER"
+    },
+    "worldEdit": {
+      "type": "object",
+      "properties": {
+        "worldEditSetId": {
+          "type": "string",
+          "pattern": "^ws-[a-f0-9]{16}$"
+        },
+        "worldEditSetSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "EDITOR",
+            "PLAYER_SET_WRAP",
+            "SHIPPED_PRESET"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "NAME_CORRECTION",
+            "REALISM",
+            "UNRESTRICTED"
+          ]
+        },
+        "ratingEdited": {
+          "type": "boolean"
+        },
+        "effectiveWorldCanonicalSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdNationality": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playerId": {
+                "type": "string",
+                "pattern": "^ed-[a-f0-9]{12}$"
+              },
+              "nationId": {
+                "type": "string",
+                "enum": [
+                  "nation-01",
+                  "nation-02",
+                  "nation-03",
+                  "nation-04",
+                  "nation-05",
+                  "nation-06",
+                  "nation-07",
+                  "nation-08"
+                ]
+              }
+            },
+            "required": [
+              "playerId",
+              "nationId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "worldEditSetId",
+        "worldEditSetSha256",
+        "origin",
+        "mode",
+        "ratingEdited",
+        "effectiveWorldCanonicalSha256",
+        "createdNationality"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "worldIdentityVersion",
+    "worldId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "nationPackId",
+    "nationPackCanonicalSha256",
+    "competitionId",
+    "baseSeed",
+    "originKind",
+    "worldEdit"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:PersistentWorldIdentityV3:1",
+  "title": "PersistentWorldIdentityV3"
+}

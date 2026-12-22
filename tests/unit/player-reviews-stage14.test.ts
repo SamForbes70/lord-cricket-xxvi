@@ -72,6 +72,17 @@ describe("Stage 14 player reviews", () => {
     expect(rainMatchRecord(setup, state, record.commands)).toEqual(record);
   });
 
+  it("lets a run-out stand when the leg-before appeal on the same ball is given not out", () => {
+    // Found by hosted CI on 19 December 2026: the match stopped with INVALID_DISMISSAL and could never be finished.
+    for (const format of ["T20", "ODI"] as const) {
+      const seed = "runout-b-19";
+      const setup = buildRainSetup({ format, gameId: `g-${seed}`, matchId: `m-${seed}`, seed, groundId: "ground-01", selectedTeams: [pick("team-01"), pick("team-02")] }, worldBytes, manifest);
+      const { state, commands } = runAutopilotRainMatch(setup, { rain: true, reviews: true });
+      expect(state.phase).toBe("COMPLETE");
+      expect(rainStateSha256(verifyRainMatchRecord(setup, rainMatchRecord(setup, state, commands)))).toBe(rainStateSha256(state));
+    }
+  });
+
   it("plays T20 and one-day matches with reviews to a result, counting reviews correctly", () => {
     let appeals = 0;
     let reviewed = 0;

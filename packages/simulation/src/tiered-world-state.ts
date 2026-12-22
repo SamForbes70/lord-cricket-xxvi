@@ -43,6 +43,9 @@ import {
   PersistentWorldStateV17Schema, type PersistentWorldStateV17, type PersistentWorldStateV17MatchDay, type TieredRenewalRecordV3,
   PERSISTENT_WORLD_STATE_V18_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V18_VERSION, PersistentWorldStateV18CoreSchema, PersistentWorldStateV18MatchDayCoreSchema,
   PersistentWorldStateV18Schema, type PersistentWorldStateV18, type PersistentWorldStateV18MatchDay, type TieredPressConference, type TieredPressRecordV1,
+  PERSISTENT_WORLD_IDENTITY_V3_VERSION, PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION,
+  PersistentWorldStateV19CoreSchema, PersistentWorldStateV19MatchDayCoreSchema, PersistentWorldStateV19Schema,
+  type PersistentWorldStateV19, type PersistentWorldStateV19MatchDay, type TieredLifecycleState, type TieredWorldIdentity, type WorldEditSetV1,
 } from "@lcxxvi/contracts/tiered";
 import {
   checkTieredPressRecordSeal, sealTieredPressRecord, tieredPressOfficerAnswers, tieredPressRecordEntry, type TieredPressConferenceQuestions,
@@ -75,7 +78,8 @@ import {
 } from "./tiered-scouting.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import { createInitialTieredLifecycleState, recordTieredSeasonTraining } from "./tiered-lifecycle.js";
-import { appendNationalityEntries, ledgerNationality, nationPoolCounts } from "./tiered-nationality.js";
+import { assertWorldEditLifecycle, worldEditCareerStart } from "./world-edit-set.js";
+import { appendNationalityEntries, careerNationality, nationPoolCounts } from "./tiered-nationality.js";
 import {
   DEFAULT_TIERED_GAMEPLAY_MODEL, createTieredPressSeason, deriveTieredSeasonSeed, isTieredMatchDay, replayTieredSeasonMorale, tieredSeasonDaySteps, tieredSeasonIds, tieredSeasonSteps, type KeptMatch,
   type TieredSeasonCursor, type TieredSeasonInput, type TieredSeasonProgress, type TieredSeasonResult,
@@ -120,7 +124,7 @@ export function tieredWorldIdentityV2(worldId: string, baseSeed: string): Persis
 }
 
 /** The V1 identity the existing lifecycle and economy functions read; the same object `tieredWorldIdentity` builds. */
-export function lifecycleIdentityOf(identity: PersistentWorldIdentityV2): PersistentWorldIdentity {
+export function lifecycleIdentityOf(identity: TieredWorldIdentity): PersistentWorldIdentity {
   return {
     worldIdentityVersion: PERSISTENT_WORLD_IDENTITY_VERSION, worldId: identity.worldId, worldPackId: identity.worldPackId,
     worldCanonicalSha256: identity.worldCanonicalSha256, baseSeed: identity.baseSeed, originKind: "NEW_PERSISTENT_CAREER",
@@ -561,8 +565,10 @@ export function sealTieredWorldState(core: PersistentWorldStateV8Lifecycle3Core)
 }
 
 /** The fields of any season opening before its hash (stage 7A: V11 adds the scouting state and economy V3). */
-export type TieredOpeningCoreInput = Omit<PersistentWorldStateV8Lifecycle3Core, "worldStateVersion" | "economy"> & {
+export type TieredOpeningCoreInput = Omit<PersistentWorldStateV8Lifecycle3Core, "worldStateVersion" | "economy" | "worldIdentity" | "lifecycle"> & {
   worldStateVersion: TieredOpeningState["worldStateVersion"]; economy: TieredEconomyState; scouting?: TieredScoutingState;
+  /** Stage E2b: identity V3 and lifecycle V4 in world state V19 only (the schemas of earlier versions refuse them). */
+  worldIdentity: TieredWorldIdentity; lifecycle: TieredLifecycleState;
   /** Plan step 6: world state V12 only. */
   lastAuction?: TieredAuctionRecordV1 | null;
   /** Stage 7F: world state V14 only; stage 8A: V15 too (record V2 once a V15 season has ended); stage 8B: V3 in V17. */
@@ -575,6 +581,13 @@ export type TieredOpeningCoreInput = Omit<PersistentWorldStateV8Lifecycle3Core, 
 
 /** Stage 4C: seals a season opening in the version its core names (world state V8 with lifecycle V3, V9, V10 (stage 5E) or V11 (stage 7A)). */
 export function sealTieredOpeningState(core: TieredOpeningCoreInput): TieredOpeningState {
+  // Stage E2b: world state V19 is V18 with identity V2 or V3 and lifecycle V3 or V4 (a career from a world edit set).
+  if (core.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION) {
+    const v19 = PersistentWorldStateV19CoreSchema.parse(core);
+    assertWorld(v19.nameLayer === null || canonicalJson(v19.nameLayer) === canonicalJson(tieredNameLayerRef()), "NAME_LAYER_NOT_PINNED");
+    assertWorldEditLifecycle(v19.worldIdentity, v19.lifecycle);
+    return PersistentWorldStateV19Schema.parse({ ...v19, stateSha256: hash(v19) });
+  }
   // Stage 8C: world state V18 is V17 with morale state V3 (press conferences).
   if (core.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION) {
     const v18 = PersistentWorldStateV18CoreSchema.parse(core);
@@ -649,22 +662,25 @@ function playsAsV9(opening: TieredOpeningState): boolean {
 }
 
 /** Stage 7A: world state V11 has scouting; plan step 6: V12 has scouting and the auction; stage 7D: V13 adds targets. */
-const hasScouting = (opening: TieredOpeningState): opening is PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasScouting = (opening: TieredOpeningState): opening is PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V11_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION || hasTargets(opening);
 /** Stage 7D: world state V13 has targeted scouting; stage 7F: V14 too. */
-const hasTargets = (opening: TieredOpeningState): opening is PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasTargets = (opening: TieredOpeningState): opening is PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V13_VERSION || hasRenewals(opening);
 /** Stage 7F: world state V14 has the managed club's own renewals; stage 8A: V15 too. */
-const hasRenewals = (opening: TieredOpeningState): opening is PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasRenewals = (opening: TieredOpeningState): opening is PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V14_VERSION || hasMorale(opening);
 /** Stage 8A: world state V15 has morale, club captains and named friends and rivals; stage 8B: V17 too, with traits. */
-const hasMorale = (opening: TieredOpeningState): opening is PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasMorale = (opening: TieredOpeningState): opening is PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION || hasTraits(opening);
 /** Stage 8B: world state V17 has personality traits (morale state V2); stage 8C: V18 too (morale state V3). */
-const hasTraits = (opening: TieredOpeningState): opening is PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasTraits = (opening: TieredOpeningState): opening is PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION || hasPress(opening);
 /** Stage 8C: world state V18 has press conferences. */
-const hasPress = (opening: TieredOpeningState): opening is PersistentWorldStateV18 => opening.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION;
+const hasPress = (opening: TieredOpeningState): opening is PersistentWorldStateV18 | PersistentWorldStateV19 =>
+  opening.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION || hasWorldEdit(opening);
+/** Stage E2b: world state V19 takes a world edit set (identity V3, lifecycle V4); every new three-tier career starts on it. */
+const hasWorldEdit = (opening: TieredOpeningState): opening is PersistentWorldStateV19 => opening.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION;
 
 /**
  * Whether a save's career shows the optional name layer (world state V16, or V17 with a layer), and the layer it names;
@@ -675,7 +691,7 @@ export function tieredSaveNameLayer(state: TieredCareerSaveState): TieredNameLay
   return opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION || hasTraits(opening) ? opening.nameLayer : null;
 }
 /** Plan step 6: world state V12 holds the pre-season auction; stage 7D: V13 too; stage 7F: V14 too. */
-const hasAuction = (opening: TieredOpeningState): opening is PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 =>
+const hasAuction = (opening: TieredOpeningState): opening is PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 =>
   opening.worldStateVersion === PERSISTENT_WORLD_STATE_V12_VERSION || hasTargets(opening);
 
 /** Stage 7A: whether a save's career has scouted estimates (world state V11, or V12 from plan step 6). */
@@ -717,8 +733,10 @@ export function tieredSaveHasPress(state: TieredCareerSaveState): boolean {
 export function tieredMoraleOpeningWorld(x: Readonly<{
   seasonNumber: number; calendarYear: number; baseSeed: string; lifecycle: TieredOpeningState["lifecycle"]; economy: Readonly<{ freeAgents: readonly Readonly<{ playerId: string; player: Player }>[]; contracts: TieredMoraleOpeningWorld["contracts"] }>;
   nationalityLedger: TieredOpeningState["nationalityLedger"];
+  /** Stage E2b: a career from a world edit set adds its created players' nations. */
+  worldIdentity?: TieredWorldIdentity;
 }>, nationPack: NationPack): TieredMoraleOpeningWorld {
-  const ledger = ledgerNationality(x.nationalityLedger);
+  const ledger = careerNationality(x.nationalityLedger, x.worldIdentity ?? null);
   return {
     seasonNumber: x.seasonNumber, calendarYear: x.calendarYear, baseSeed: x.baseSeed, teams: x.lifecycle.activeWorld.teams,
     players: livePlayersOf(x.lifecycle, x.economy), freeAgentIds: x.economy.freeAgents.map((f) => f.playerId), contracts: x.economy.contracts,
@@ -750,6 +768,12 @@ export type NewTieredCareerInput = Readonly<{
   worldStateVersion?: TieredOpeningState["worldStateVersion"];
   /** Stage 8B: a V17 career with the pinned name layer (otherwise its `nameLayer` is null); stage 8C: V18 too. */
   nameLayer?: boolean;
+  /**
+   * Stage E2b: a world state V19 career started from this world edit set over `world` (the pinned three-tier base). The
+   * set is checked again (R1 to R17); the career plays its effective world, records the set in identity V3, takes
+   * lifecycle V4 with model V2 unless the set is in Name Correction, and sets the set's traits at its first opening.
+   */
+  worldEditSet?: WorldEditSetV1;
 }>;
 
 export type NewTieredCareer = Readonly<{ state: TieredOpeningState; seasonPack: StagedRosterPack }>;
@@ -760,15 +784,22 @@ export function createNewTieredWorldState(
 ): Readonly<{ state: PersistentWorldStateV8Lifecycle3; seasonPack: StagedRosterPack }>;
 export function createNewTieredWorldState(input: NewTieredCareerInput): NewTieredCareer;
 export function createNewTieredWorldState(input: NewTieredCareerInput): NewTieredCareer {
-  const identity = tieredWorldIdentityV2(input.worldId, input.baseSeed);
   assertWorld(input.world.packId === TIERED_WORLD_PINS.worldPackId, "WORLD_PACK");
+  // Stage E2b: every new career may start on world state V19; one from a world edit set must.
+  const v19 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION;
+  assertWorld(!input.worldEditSet || v19, "WORLD_EDIT_SET_ONLY_FOR_WORLD_STATE_V19");
+  const edit = input.worldEditSet ? worldEditCareerStart(input.worldEditSet, input.world, input.nationPack) : null;
+  const identity: TieredWorldIdentity = edit
+    ? { ...tieredWorldIdentityV2(input.worldId, input.baseSeed), worldIdentityVersion: PERSISTENT_WORLD_IDENTITY_V3_VERSION, worldEdit: edit.ref }
+    : tieredWorldIdentityV2(input.worldId, input.baseSeed);
+  const world = edit ? edit.world : input.world;
   const v1 = lifecycleIdentityOf(identity);
   const calendarYear = Number(input.startDate.slice(0, 4));
-  const lifecycle = createInitialTieredLifecycleState({ worldIdentity: v1, baseWorld: input.world, calendarYear });
+  const lifecycle = createInitialTieredLifecycleState({ worldIdentity: v1, baseWorld: world, calendarYear, modelV2: edit?.modelV2 ?? null });
   const tiers = COMPETITION.initialTiers.map((t) => [...t.teamIds]) as unknown as TieredTiers;
   // Stage 7D: a V13 career is a V12 career (economy V4, the auction) on scouting state V2. Stage 7F: V14 is V13 with renewals.
   // Stage 8C: a V18 career is a V17 career with press conferences (morale state V3).
-  const v18 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION;
+  const v18 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION || v19;
   const v17 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION || v18;
   assertWorld(!input.nameLayer || v17, "NAME_LAYER_OPTION_ONLY_FOR_WORLD_STATE_V17");
   const v16 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION;
@@ -805,7 +836,8 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
     // Stage 8B: a V17 career's players get their traits at its first opening (item 157), by base seed and player id.
     ...(v15 ? { morale: tieredMoraleOpening({
       carry: null, freshCaptains: true, ...(v17 ? { traits: true } : {}), ...(v18 ? { press: true } : {}),
-      world: tieredMoraleOpeningWorld({ seasonNumber: 1, calendarYear, baseSeed: input.baseSeed, lifecycle, economy, nationalityLedger }, input.nationPack),
+      ...(edit && edit.traits.size > 0 ? { traitOverrides: edit.traits } : {}),
+      world: tieredMoraleOpeningWorld({ seasonNumber: 1, calendarYear, baseSeed: input.baseSeed, lifecycle, economy, nationalityLedger, worldIdentity: identity }, input.nationPack),
     }).state } : {}),
     // The optional name layer: a V16 career is a V15 career that keeps a reference to the pinned layer.
     ...(v16 ? { nameLayer: tieredNameLayerRef() } : {}),
@@ -874,7 +906,7 @@ type TieredPressRun = Readonly<{
 }>;
 
 /** Stage 8C: a match-day save's press record, checked against its opening (seal, season and managed club). */
-function checkedPressRecord(opening: PersistentWorldStateV18, record: TieredPressRecordV1 | null): readonly TieredPressConference[] {
+function checkedPressRecord(opening: PersistentWorldStateV18 | PersistentWorldStateV19, record: TieredPressRecordV1 | null): readonly TieredPressConference[] {
   if (opening.controlledTeamId === null) {
     assertWorld(record === null, "PRESS_RECORD_WITHOUT_A_MANAGED_CLUB");
     return [];
@@ -886,7 +918,7 @@ function checkedPressRecord(opening: PersistentWorldStateV18, record: TieredPres
   return record.conferences;
 }
 
-function tieredPressRun(opening: PersistentWorldStateV18, play: TieredPressPlay): TieredPressRun {
+function tieredPressRun(opening: PersistentWorldStateV18 | PersistentWorldStateV19, play: TieredPressPlay): TieredPressRun {
   const managed = opening.controlledTeamId;
   const recorded = play.record === null ? [] : checkedPressRecord(opening, play.record);
   let pos = 0;
@@ -934,7 +966,7 @@ function pressPlayOf(state: TieredCareerSaveState, officer: TieredPressOfficer |
   const opening = openingOfTieredSave(state);
   if (!hasPress(opening)) return undefined;
   assertWorld(officer !== undefined, "PRESS_NEEDS_THE_OFFICER_RULE");
-  const md = isTieredMatchDayState(state) ? state as PersistentWorldStateV18MatchDay : null;
+  const md = isTieredMatchDayState(state) ? state as PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay : null;
   const fillThrough = fill === "ALL" ? opening.currentSeason.careerState.finalScheduledDate : fill === "PLAYED" ? md?.progress.lastPlayedDate ?? null : null;
   return { officer, record: md ? md.press : null, fillThrough, ...(strategy ? { strategy } : {}) };
 }
@@ -959,7 +991,7 @@ function planTieredWorldSeason(input: Readonly<{ state: TieredOpeningState; nati
   const economy = closeTieredNegotiationWindow(state.economy as TieredEconomyState, lifecycle, seasonNumber);
   // Stage 7A: a V11 career's scouting must be this season's, on the rules in force, with its fees in the cash ledger.
   if (hasScouting(state)) validateScoutingOf(state);
-  const nationality = ledgerNationality(state.nationalityLedger);
+  const nationality = careerNationality(state.nationalityLedger, state.worldIdentity);
   for (const p of lifecycle.activeWorld.players) assertWorld(input.nationPack.nationality[p.playerId] !== undefined || nationality[p.playerId] !== undefined, `NO_NATIONALITY:${p.playerId}`);
   const seasonInput: TieredSeasonInput = {
     worldId, careerId: state.careerId, seasonNumber, seasonSeed: state.currentSeasonSeed, startDate, world: lifecycle.activeWorld, nationPack: input.nationPack,
@@ -977,7 +1009,7 @@ function planTieredWorldSeason(input: Readonly<{ state: TieredOpeningState; nati
 }
 
 /** Stage 8A: a V15 opening's morale state, checked to be this season's and to name exactly its live players and clubs. */
-function moraleOfOpening(state: PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18): Readonly<{ state: TieredMoraleState; calendarYear: number }> {
+function moraleOfOpening(state: PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19): Readonly<{ state: TieredMoraleState; calendarYear: number }> {
   const m = state.morale;
   assertWorld(m.seasonNumber === state.currentSeasonNumber, "MORALE_SEASON");
   const live = livePlayersOf(state.lifecycle, state.economy).map((p) => p.playerId).sort(compareCodePoints);
@@ -988,7 +1020,7 @@ function moraleOfOpening(state: PersistentWorldStateV15 | PersistentWorldStateV1
 }
 
 /** Stage 7A: checks a V11 opening's scouting state against its season, its clubs and its cash ledger. */
-function validateScoutingOf(state: PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18): TieredScoutingState {
+function validateScoutingOf(state: PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19): TieredScoutingState {
   const fees = new Map<string, number>();
   for (const e of state.economy.cash.ledger) if (e.type === "SCOUTING_FEE" && e.seasonNumber === state.currentSeasonNumber) fees.set(e.teamId, (fees.get(e.teamId) ?? 0) + e.debitK);
   return validateTieredScoutingState(state.scouting, {
@@ -1064,7 +1096,7 @@ function finishTieredWorldSeason(
       players: livePlayersOf(rollover.lifecycle, rollover.economy), ...(rollover.scoutingTargets ? { targets: rollover.scoutingTargets } : {}),
     })
     : null;
-  const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, plan.nationPack, ledgerNationality(state.nationalityLedger));
+  const poolCounts = nationPoolCounts(rollover.lifecycle.activeWorld.players, plan.nationPack, careerNationality(state.nationalityLedger, state.worldIdentity));
   const nationalityLedger = appendNationalityEntries(state.nationalityLedger, rollover.createdPlayers, { nationPack: plan.nationPack, baseSeed, seasonNumber: seasonNumber + 1, poolCounts });
   // Stage 8A: the rollover's renewals, team-mates who left and the off-season, then the next opening's morale.
   const nextMorale = moraleCarry ? (() => {
@@ -1076,7 +1108,7 @@ function finishTieredWorldSeason(
       renewedIds, nextClubOf, ...(moraleCarry.v2 ? { traitWorld: { baseSeed, players: livePlayersOf(rollover.lifecycle, rollover.economy), calendarYear: calendarYear + 1 } } : {}),
     });
     return tieredMoraleOpening({
-      carry, world: tieredMoraleOpeningWorld({ seasonNumber: seasonNumber + 1, calendarYear: calendarYear + 1, baseSeed, lifecycle: rollover.lifecycle, economy: rollover.economy, nationalityLedger }, plan.nationPack),
+      carry, world: tieredMoraleOpeningWorld({ seasonNumber: seasonNumber + 1, calendarYear: calendarYear + 1, baseSeed, lifecycle: rollover.lifecycle, economy: rollover.economy, nationalityLedger, worldIdentity: state.worldIdentity }, plan.nationPack),
     }).state;
   })() : null;
   const careerSeasonCore = {
@@ -1181,7 +1213,7 @@ export function isTieredMatchDayState(state: TieredCareerSaveState): state is Ti
     state.worldStateVersion === PERSISTENT_WORLD_STATE_V12_MATCH_DAY_VERSION || state.worldStateVersion === PERSISTENT_WORLD_STATE_V13_MATCH_DAY_VERSION ||
     state.worldStateVersion === PERSISTENT_WORLD_STATE_V14_MATCH_DAY_VERSION || state.worldStateVersion === PERSISTENT_WORLD_STATE_V15_MATCH_DAY_VERSION ||
     state.worldStateVersion === PERSISTENT_WORLD_STATE_V16_MATCH_DAY_VERSION || state.worldStateVersion === PERSISTENT_WORLD_STATE_V17_MATCH_DAY_VERSION ||
-    state.worldStateVersion === PERSISTENT_WORLD_STATE_V18_MATCH_DAY_VERSION;
+    state.worldStateVersion === PERSISTENT_WORLD_STATE_V18_MATCH_DAY_VERSION || state.worldStateVersion === PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION;
 }
 
 /** The season-opening state a save belongs to. */
@@ -1283,8 +1315,34 @@ export function sealTieredMatchDayStateV18(input: Readonly<{
   return { ...core, stateSha256: hash(core), opening: input.opening };
 }
 
-/** The match-day save for a season cursor: V8 beside a V8 opening, V9 beside V9, and so on to V18 beside V18. */
+/** Stage E2b: seals a world state V19 match-day save, as `sealTieredMatchDayStateV18` seals a V18 one. */
+export function sealTieredMatchDayStateV19(input: Readonly<{
+  opening: PersistentWorldStateV19; progress: TieredSeasonProgressV2Record; revision: number; press: TieredPressRecordV1 | null;
+}>): PersistentWorldStateV19MatchDay {
+  const core = PersistentWorldStateV19MatchDayCoreSchema.parse({
+    worldStateVersion: PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, openingStateSha256: input.opening.stateSha256, progress: input.progress, revision: input.revision,
+    press: input.press,
+  });
+  return { ...core, stateSha256: hash(core), opening: input.opening };
+}
+
+/** A press match-day save (V18 or V19) beside its opening. */
+function sealPressMatchDay(input: Readonly<{
+  opening: PersistentWorldStateV18 | PersistentWorldStateV19; progress: TieredSeasonProgressV2Record; revision: number; press: TieredPressRecordV1 | null;
+}>): PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay {
+  const opening = input.opening;
+  return opening.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION ? sealTieredMatchDayStateV19({ ...input, opening }) : sealTieredMatchDayStateV18({ ...input, opening });
+}
+
+/** The match-day save for a season cursor: V8 beside a V8 opening, V9 beside V9, and so on to V19 beside V19. */
 function sealMatchDayFromCursor(core: Readonly<{ opening: TieredOpeningState; cursor: TieredSeasonCursor; revision: number; press?: TieredPressRecordV1 | null }>): TieredMatchDayState {
+  if (core.opening.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION) {
+    assertWorld(core.press !== undefined, "PRESS_RECORD_MISSING");
+    return sealTieredMatchDayStateV19({
+      opening: core.opening, progress: TieredSeasonProgressV2Schema.parse({ progressVersion: TIERED_SEASON_PROGRESS_V2_VERSION, ...core.cursor }), revision: core.revision,
+      press: core.press,
+    });
+  }
   if (core.opening.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION) {
     assertWorld(core.press !== undefined, "PRESS_RECORD_MISSING");
     return sealTieredMatchDayStateV18({
@@ -1689,6 +1747,9 @@ function besideOpening(state: TieredCareerSaveState, next: TieredOpeningState): 
   if (!isTieredMatchDayState(state)) return next;
   const progress = state.progress as TieredSeasonProgressV2Record;
   // Plan step 6: a V12 match-day save is sealed beside its V12 opening; stage 7D: V13 beside V13; stage 7F: V14 beside V14.
+  if (next.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION) {
+    return sealTieredMatchDayStateV19({ opening: next, progress, revision: state.revision, press: (state as PersistentWorldStateV19MatchDay).press });
+  }
   if (next.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION) {
     return sealTieredMatchDayStateV18({ opening: next, progress, revision: state.revision, press: (state as PersistentWorldStateV18MatchDay).press });
   }
@@ -1734,8 +1795,8 @@ export function buyTieredUserScoutingTargets(state: PersistentWorldStateV15, pla
 export function buyTieredUserScoutingTargets(state: PersistentWorldStateV16, playerIds: readonly string[]): PersistentWorldStateV16;
 export function buyTieredUserScoutingTargets(state: PersistentWorldStateV17, playerIds: readonly string[]): PersistentWorldStateV17;
 export function buyTieredUserScoutingTargets(state: PersistentWorldStateV18, playerIds: readonly string[]): PersistentWorldStateV18;
-export function buyTieredUserScoutingTargets(state: TieredCareerSaveState, playerIds: readonly string[]): PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18;
-export function buyTieredUserScoutingTargets(state: TieredCareerSaveState, playerIds: readonly string[]): PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 {
+export function buyTieredUserScoutingTargets(state: TieredCareerSaveState, playerIds: readonly string[]): PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19;
+export function buyTieredUserScoutingTargets(state: TieredCareerSaveState, playerIds: readonly string[]): PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 {
   assertWorld(!isTieredMatchDayState(state) && hasTargets(state), "TARGETS_ONLY_AT_A_WORLD_STATE_V13_OPENING");
   const opening = state;
   const season = opening.currentSeason;
@@ -1760,7 +1821,7 @@ export function buyTieredUserScoutingTargets(state: TieredCareerSaveState, playe
   const scouting = withClubScoutingTargets(opening.scouting, teamId, playerIds.map((id) => [id, rounds] as ScoutingTarget));
   const { stateSha256: _s, ...core } = opening;
   void _s;
-  return sealTieredOpeningState({ ...core, economy, scouting }) as PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18;
+  return sealTieredOpeningState({ ...core, economy, scouting }) as PersistentWorldStateV13 | PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19;
 }
 
 // ----- Stage 7F: the managed club's own renewals ---------------------------------------------------------------------
@@ -1840,7 +1901,7 @@ export function migrateTieredWorldStateV14ToV15(state: PersistentWorldStateV14, 
  * Stage 8A (item 130): the user names the managed club's captain at a season's opening. Any player of the squad may be
  * named; only the captain changes (the captaincy's effect follows from the captain before him). The revision is kept.
  */
-export function nameTieredUserClubCaptain(state: TieredCareerSaveState, playerId: string): PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 {
+export function nameTieredUserClubCaptain(state: TieredCareerSaveState, playerId: string): PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 {
   assertWorld(!isTieredMatchDayState(state) && hasMorale(state), "CAPTAIN_ONLY_AT_A_WORLD_STATE_V15_OPENING");
   const season = state.currentSeason;
   assertWorld(season.revision === 0 && season.tiers.every((t) => t.completedMatches.length === 0), "CAPTAIN_ONLY_AT_A_WORLD_STATE_V15_OPENING");
@@ -1849,7 +1910,7 @@ export function nameTieredUserClubCaptain(state: TieredCareerSaveState, playerId
   const team = state.lifecycle.activeWorld.teams.find((t) => t.teamId === teamId)!;
   const { stateSha256: _s, ...core } = state;
   void _s;
-  return sealTieredOpeningState({ ...core, morale: nameTieredClubCaptain<TieredMoraleState>(state.morale, team, playerId) }) as PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18;
+  return sealTieredOpeningState({ ...core, morale: nameTieredClubCaptain<TieredMoraleState>(state.morale, team, playerId) }) as PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19;
 }
 
 /**
@@ -1884,6 +1945,21 @@ export function migrateTieredWorldStateV17ToV18(state: PersistentWorldStateV17):
   const { stateSha256: _s, worldStateVersion: _v, morale, ...rest } = opening;
   void _s; void _v;
   return sealTieredOpeningState({ ...rest, worldStateVersion: PERSISTENT_WORLD_STATE_V18_VERSION, morale: tieredMoraleStateV3FromV2(morale) }) as PersistentWorldStateV18;
+}
+
+/**
+ * Stage E2b (stage 10A section 3.4): the one-way upgrade of a world state V18 career to V19, at a season opening. A label
+ * step only: every field is kept unchanged (identity V2, lifecycle V3 with model V1, the revision), so the career
+ * develops, plays and hashes its contents exactly as on V18. Existing careers are never given an edited world. The V18
+ * state is read, never changed, and the same V18 state gives the same V19 state. There is no way back.
+ */
+export function migrateTieredWorldStateV18ToV19(state: PersistentWorldStateV18): PersistentWorldStateV19 {
+  const opening = PersistentWorldStateV18Schema.parse(state);
+  const season = opening.currentSeason;
+  assertWorld(season.revision === 0 && season.internationalCompletions.length === 0 && season.tiers.every((t) => t.completedMatches.length === 0), "MIGRATION_NOT_AT_SEASON_OPENING");
+  const { stateSha256: _s, worldStateVersion: _v, ...rest } = opening;
+  void _s; void _v;
+  return sealTieredOpeningState({ ...rest, worldStateVersion: PERSISTENT_WORLD_STATE_V19_VERSION }) as PersistentWorldStateV19;
 }
 
 /**
@@ -1934,17 +2010,17 @@ export function tieredSavePress(state: TieredCareerSaveState, pressOfficer?: Tie
  * user or assistant) and the revision goes up by one; nothing is played. Refused when no conference is open
  * (`PRESS_NOTHING_OPEN`) or the answers do not fit its questions (`PRESS_ANSWER`).
  */
-export function answerTieredPress(state: TieredCareerSaveState, answers: readonly number[] | null, pressOfficer: TieredPressOfficer): PersistentWorldStateV18MatchDay {
+export function answerTieredPress(state: TieredCareerSaveState, answers: readonly number[] | null, pressOfficer: TieredPressOfficer): PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay {
   assertWorld(isTieredMatchDayState(state) && hasPress(state.opening), "PRESS_ONLY_ON_A_WORLD_STATE_V18_MATCH_DAY");
   const now = tieredSavePress(state, pressOfficer);
   const open = now?.press?.open ?? null;
   assertWorld(open !== null && now?.press?.record, "PRESS_NOTHING_OPEN");
   const given = answers ?? tieredPressOfficerAnswers(pressOfficer, open);
   assertWorld(given.length === open.questions.length && given.every((a) => Number.isInteger(a) && a >= 0 && a <= 2), "PRESS_ANSWER");
-  const md = state as PersistentWorldStateV18MatchDay;
+  const md = state as PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay;
   const record = sealTieredPressRecord({
     seasonNumber: md.opening.currentSeasonNumber, managedTeamId: md.opening.controlledTeamId!,
     conferences: [...now.press.record.conferences, tieredPressRecordEntry(open, given, answers === null ? "ASSISTANT" : "USER")],
   });
-  return sealTieredMatchDayStateV18({ opening: md.opening, progress: md.progress, revision: md.revision + 1, press: record });
+  return sealPressMatchDay({ opening: md.opening, progress: md.progress, revision: md.revision + 1, press: record });
 }

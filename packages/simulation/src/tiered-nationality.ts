@@ -118,3 +118,20 @@ export function ledgerNationality(ledger: readonly NationalityLedgerEntry[]): Re
   });
   return out;
 }
+
+/**
+ * Stage E2b: the nationalities a career adds to the nation pack: the ledger's (players created during the career) and,
+ * for a career from a world edit set (identity V3), its created players' resolved nations. The nation pack stays the
+ * pinned one.
+ */
+export function careerNationality(
+  ledger: readonly NationalityLedgerEntry[],
+  identity: Readonly<{ worldIdentityVersion: string; worldEdit?: Readonly<{ createdNationality: readonly Readonly<{ playerId: string; nationId: NationId }>[] }> }> | null,
+): Record<string, NationId> {
+  const out = ledgerNationality(ledger);
+  for (const entry of identity?.worldEdit?.createdNationality ?? []) {
+    assertNationality(out[entry.playerId] === undefined, `DUPLICATE:${entry.playerId}`);
+    out[entry.playerId] = entry.nationId;
+  }
+  return out;
+}

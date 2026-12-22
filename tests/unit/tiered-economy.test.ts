@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalJson, RetiredPlayerRecordSchema } from "@lcxxvi/contracts";
 import {
   PlayerLifecycleStateV3Schema, RetiredPlayerRecordV2Schema, SquadEconomyStateV2Schema,
+  type TieredLifecycleState,
 } from "@lcxxvi/contracts/tiered";
 import { cashTopUpLimitK, relegationCushionBudgetK, T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1, tierWageBudgetK } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "@lcxxvi/simulation";
@@ -46,7 +47,8 @@ function syntheticEnd(order: TieredTiers): SeasonEndResult {
 const orderFor = (tiers: TieredTiers, season: number): TieredTiers =>
   tiers.map((tier) => [...tier].sort((a, b) => (hash({ season, a }) < hash({ season, a: b }) ? -1 : 1))) as unknown as TieredTiers;
 
-function newCareer(managedSetting?: Parameters<typeof setTieredCashTopUpSetting>[1]) {
+// Stage E2b: a rollover returns either three-tier lifecycle version (V3 or V4), so the career holds the union.
+function newCareer(managedSetting?: Parameters<typeof setTieredCashTopUpSetting>[1]): { lifecycle: TieredLifecycleState; economy: ReturnType<typeof createInitialTieredEconomyState> } {
   const lifecycle = createInitialTieredLifecycleState({ worldIdentity: identity, baseWorld: world, calendarYear: 2027 });
   let economy = createInitialTieredEconomyState({ worldIdentity: identity, lifecycle, tiers: INITIAL_TIERS, calendarYear: 2027, currentDate: "2027-03-01" });
   if (managedSetting) economy = setTieredCashTopUpSetting(economy, managedSetting);

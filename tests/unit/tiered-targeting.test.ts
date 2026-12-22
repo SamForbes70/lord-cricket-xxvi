@@ -46,7 +46,7 @@ const scoutingFees = (state: { economy: { cash: { ledger: readonly { type: strin
   for (const e of state.economy.cash.ledger) if (e.type === "SCOUTING_FEE" && e.seasonNumber === seasonNumber) fees.set(e.teamId, (fees.get(e.teamId) ?? 0) + e.debitK);
   return fees;
 };
-const squadsOf = (state: { lifecycle: PersistentWorldStateV13["lifecycle"] }) => new Map(state.lifecycle.activeWorld.teams.map((t) => [t.teamId, new Set(t.squadIds)]));
+const squadsOf = (state: { lifecycle: { activeWorld: { teams: readonly { teamId: string; squadIds: readonly string[] }[] } } }) => new Map(state.lifecycle.activeWorld.teams.map((t) => [t.teamId, new Set(t.squadIds)]));
 
 describe("owner items 93 and 94: the config V2 numbers", () => {
   it("keeps every item 63 number and adds slots 1, 2, 4, 50k a target, 1 point a round and floors 4, 3, 2", () => {

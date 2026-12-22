@@ -1096,6 +1096,12 @@ export function advancePlayerLifecycleAtSeasonClose(input: {
     bowlingLegalBalls: number;
   }[];
   controlledTeamId: string | null;
+  /**
+   * Player Editor stage E2b (owner item 194): the upper bound of every rating when active players develop at this close,
+   * for a career on lifecycle model V2 (95 or 100). Absent, the model's `maxPermanentSkill` (86), exactly as before. Youth
+   * generation and the academy's training bump keep the model's bound either way.
+   */
+  seasonCloseCeiling?: number;
 }): PlayerLifecycleState {
   const validated = validatePlayerLifecycleState(input.lifecycle);
   assertLifecycle(input.toSeasonNumber === input.fromSeasonNumber + 1, "NON_SEQUENTIAL_SEASON");
@@ -1105,6 +1111,7 @@ export function advancePlayerLifecycleAtSeasonClose(input: {
   );
 
   const model = validated.model;
+  const developModel = input.seasonCloseCeiling === undefined ? model : { ...model, maxPermanentSkill: input.seasonCloseCeiling };
   const statsMap = new Map(input.seasonPlayerStats.map((s) => [s.playerId, s]));
   const exposureMap = new Map(validated.seasonTrainingExposure.map((e) => [e.playerId, e]));
   const ledgerMap = new Map(validated.skillLedger.map((l) => [l.playerId, l]));
@@ -1145,7 +1152,7 @@ export function advancePlayerLifecycleAtSeasonClose(input: {
       nextCalendarYear: input.nextCalendarYear,
       exposure,
       seasonStats,
-      model,
+      model: developModel,
     });
     developedById.set(player.playerId, updatedPlayer);
     reports.push(report);
