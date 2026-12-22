@@ -1,4 +1,4 @@
-import type { TieredWeatherView } from "../tiered/tiered-weather-view.js";
+import type { TieredWeatherView } from "./tiered-weather-view.js";
 
 /** Stage 9B: the forecast's words (docs/pavilion/step9/STAGE9B_WASHOUT_PLAN.md, section 7.1). */
 const BAND_NAME = { FAIR: "Fair", UNSETTLED: "Unsettled", WET: "Wet" } as const;

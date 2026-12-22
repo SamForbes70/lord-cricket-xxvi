@@ -7,7 +7,7 @@ import { tieredForecastChanceBp, tieredNextForecasts, tieredSaveHasWashouts } fr
  * Plan step 9, stage 9B (docs/pavilion/step9/STAGE9B_WASHOUT_PLAN.md, section 7): the forecast for the page. Worked out
  * in the worker and never saved. A forecast is a fixture id and its public band, nothing more: no draw, seed or outcome
  * leaves the worker. The chances are the config's, the same for every fixture of a band. The fixtures are the public
- * schedule of the next match day in the club's tier. The words are written on the page, in the pitch report's lazy chunk.
+ * schedule of the next match day in the club's tier. The words are written on the page.
  */
 export type TieredWeatherView = {
   /** The chance of a wash-out for any fixture, in basis points. */
@@ -16,7 +16,7 @@ export type TieredWeatherView = {
   chanceBp: Record<TieredForecastBand, number>;
   /** The next match day in the club's tier: each fixture's id and band. Empty when no fixture is left. */
   forecasts: { fixtureId: string; band: TieredForecastBand }[];
-  /** The same fixtures by name. */
+  /** The same fixtures by name, in the same order. */
   fixtures: { fixtureId: string; home: string; away: string; isUser: boolean }[];
 };
 

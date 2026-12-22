@@ -8,7 +8,7 @@ import type { PressConferenceView, PressQuestionView, PressView } from "./tiered
  * answer), the names a question uses and the morale lines of the club's own players; the words are here. Every line
  * avoids pronouns (item 164).
  */
-type Send = (command: { type: "PRESS"; answers: number[] | null } | { type: "ADD_PRESS" }) => Promise<TieredWorkerDone | null>;
+type Send = (command: { type: "PRESS"; answers: number[] | null } | { type: "ADD_PRESS" | "ADD_WEATHER" }) => Promise<TieredWorkerDone | null>;
 
 const TARGET_WORDS: Record<string, string> = { TITLE: "the title", PROMOTION: "promotion", SURVIVAL: "staying up" };
 
@@ -131,6 +131,15 @@ export function PressOffer({ run, busy, done }: { run: Send; busy: boolean; done
   return (
     <p data-testid="tiered-press-offer">Add press conferences. After each of the club's tier matches the press asks one or two questions, and the answers move players' morale a little. Morale, traits, captains, friends and rivals are unchanged. This cannot be undone.{" "}
       <button type="button" disabled={busy} data-testid="tiered-add-press" onClick={() => void run({ type: "ADD_PRESS" }).then((r) => r && done())}>Add press conferences</button>
+    </p>
+  );
+}
+
+/** Stage 9B (item 206, Q9): the offer to add wash-outs, here because it is as rarely needed as the one above. */
+export function WeatherOffer({ run, busy, done }: { run: Send; busy: boolean; done: () => void }) {
+  return (
+    <p data-testid="tiered-weather-offer">Add wash-outs. Each club fixture has a fictional 5% chance of being abandoned without a ball: no result, 1 point each. A forecast shows before each match day. Nothing else in the career changes. This cannot be undone.{" "}
+      <button type="button" disabled={busy} data-testid="tiered-add-weather" onClick={() => void run({ type: "ADD_WEATHER" }).then((r) => r && done())}>Add wash-outs</button>
     </p>
   );
 }

@@ -7,6 +7,7 @@ import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
+import { Forecast } from "./TieredForecast.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -35,7 +36,6 @@ const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale 
 /** Stage 9A: the pitch report, selection advice and home grounds, their own chunk. */
 const pitchChunk = () => import("../match/PitchPanels.js");
 const NextPitch = lazy(() => pitchChunk().then((m) => ({ default: m.NextPitch })));
-const WeatherOffer = lazy(() => pitchChunk().then((m) => ({ default: m.WeatherOffer })));
 const GroundGuide = lazy(() => pitchChunk().then((m) => ({ default: m.GroundGuide })));
 const TraitsOffer = lazy(() => morale().then((m) => ({ default: m.TraitsOffer })));
 const PlayerTraits = lazy(() => morale().then((m) => ({ default: m.PlayerTraits })));
@@ -44,6 +44,7 @@ const press = () => import("./TieredPress.js");
 const PressPanel = lazy(() => press().then((m) => ({ default: m.PressPanel })));
 const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason })));
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
+const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -423,7 +424,7 @@ export function TieredCareerApp() {
           {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
-          {v.canAddWeather && <Suspense fallback={null}><WeatherOffer busy={busy} add={() => void run({ type: "ADD_WEATHER" }).then((r) => r && heading.current?.focus())} /></Suspense>}
+          {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
@@ -450,7 +451,7 @@ export function TieredCareerApp() {
             <button type="button" onClick={() => go("CONTRACTS")}>Contracts and money</button>
           </section>
         </div>
-        {v.pitch?.next && <Suspense fallback={null}><NextPitch pitch={v.pitch} weather={v.weather} xi={um ? xi : null} unavailable={um?.unavailable ?? []} /></Suspense>}
+        {v.pitch?.next && <Suspense fallback={null}><NextPitch pitch={v.pitch} xi={um ? xi : null} unavailable={um?.unavailable ?? []} note={v.weather && v.weather.forecasts.length > 0 && <Forecast weather={v.weather} />} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-selection-heading">
           <h3 id="tiered-selection-heading">Selection room{v.nextFixture ? `, round ${v.nextFixture.roundNumber}` : ""}</h3>
           <p data-testid="tiered-xi-count">

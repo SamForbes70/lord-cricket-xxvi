@@ -29,7 +29,7 @@ import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persisten
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
 import { createTieredRuntime, type TieredRuntime, type TieredView } from "../../apps/web/src/tiered/tiered-runtime.js";
 import { tieredWeatherView } from "../../apps/web/src/tiered/tiered-weather-view.js";
-import { forecastText } from "../../apps/web/src/match/forecast-words.js";
+import { forecastText } from "../../apps/web/src/tiered/forecast-words.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const worldBytes = () => new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json"));
