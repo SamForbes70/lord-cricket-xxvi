@@ -43,8 +43,8 @@ import {
   PersistentWorldStateV17Schema, type PersistentWorldStateV17, type PersistentWorldStateV17MatchDay, type TieredRenewalRecordV3,
   PERSISTENT_WORLD_STATE_V18_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V18_VERSION, PersistentWorldStateV18CoreSchema, PersistentWorldStateV18MatchDayCoreSchema,
   PersistentWorldStateV18Schema, type PersistentWorldStateV18, type PersistentWorldStateV18MatchDay, type TieredPressConference, type TieredPressRecordV1,
-  PERSISTENT_WORLD_IDENTITY_V3_VERSION, PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION, PLAYER_LIFECYCLE_STATE_V4_VERSION,
-  PersistentWorldStateV19CoreSchema, PersistentWorldStateV19MatchDayCoreSchema, PersistentWorldStateV19Schema, type PersistentWorldIdentityV3,
+  PERSISTENT_WORLD_IDENTITY_V3_VERSION, PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION,
+  PersistentWorldStateV19CoreSchema, PersistentWorldStateV19MatchDayCoreSchema, PersistentWorldStateV19Schema,
   type PersistentWorldStateV19, type PersistentWorldStateV19MatchDay, type TieredLifecycleState, type TieredWorldIdentity, type WorldEditSetV1,
 } from "@lcxxvi/contracts/tiered";
 import {
