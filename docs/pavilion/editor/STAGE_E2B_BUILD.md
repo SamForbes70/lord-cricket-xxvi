@@ -68,6 +68,8 @@ No existing format was widened. 24 JSON Schemas were generated (703 to 727; the 
 - the page's runtime: the choices, the club names, marking, reopening, export and import, and the layer swap with the set's names winning;
 - the editor's trait words match the career's.
 
+`tests/ui/player-editor-e2b-careers.spec.ts` (new, one test, Chromium and Firefox): in the editor, a new set on the three-tier world with one player renamed, one T20 rating changed and traits set, saved with the development line shown; a stored set with two players of one name listed on the new-career page with its reason and disabled; a career from the saved set with its marking and development line, kept after a reload; export, and import into a fresh profile with the marking and the new name. It checks for visible controls with no accessible name, the rule the neighbouring three-tier specs use (`tiered-career-stage4b.spec.ts`); the repository has no axe-core dependency, so no axe scan was added. Locally (Linux container, `vite preview` on port 4191 through a temporary config, not committed) it took 23.4 s in Chromium and 31.0 s in Firefox.
+
 ## 4. Item 194 measured
 
 Script: `scripts/editor/e2b-ceiling-soak.ts` (run with `NODE_OPTIONS=--max-old-space-size=6144 node --import tsx scripts/editor/e2b-ceiling-soak.ts --seasons 10 --seed lcxxvi-e2b-soak-a --managed team-12 --output <file>` at revision `6b9f2b0`, one process). It plays three careers from the same seed, managing `team-12`, with the assistant answering the press:
