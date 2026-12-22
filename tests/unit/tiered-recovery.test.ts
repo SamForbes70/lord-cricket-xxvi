@@ -1,8 +1,13 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "@lcxxvi/contracts";
+import { PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, TIERED_WORLD_EDIT_SET_ROW_SCOPE } from "@lcxxvi/contracts/tiered";
+import { TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, ManagedMatchBindings, MemoryManagedBindingKv, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
+import { newPlayerEditSet, PLAYER_EDIT_FORMATS, setPlayerEditField, type PlayerEditPath } from "@lcxxvi/simulation";
+import { verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, type TieredProjectionRow } from "@lcxxvi/persistence/tiered";
 import { takeFinishedMatch } from "../../apps/web/src/tiered/tiered-link.js";
 import { describeTieredProblem } from "../../apps/web/src/tiered/tiered-problem.js";
@@ -21,12 +26,25 @@ const none = () => undefined;
 const dump = (store: MemoryTieredWorldStore, saveId = "") => canonicalJson(Object.entries((store as unknown as { data: Record<string, Map<string, unknown>> }).data)
   .map(([name, rows]) => [name, [...rows].filter(([key]) => key.includes(saveId)).sort(([a], [b]) => (a < b ? -1 : 1))]));
 
+const WORLD = [
+  new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.manifest.json").toString("utf8")), new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")),
+] as const;
+const EDIT_SET = "es-0000000000000213";
+/** A saved player edit set with one rating of one player of the club changed. */
+function editedPlayers() {
+  const { world } = verifyTieredWorldBytes(...WORLD);
+  const player = world.teams.find((t) => t.teamId === "team-17")!.squadIds[0]!;
+  const now = "2026-12-22T00:00:00.000Z";
+  let set = newPlayerEditSet({ editSetId: EDIT_SET, label: "Recovery set", base: world, baseWorldCanonicalSha256: TIERED_WORLD_PINS.worldCanonicalSha256, mode: "REALISM", now });
+  for (const format of PLAYER_EDIT_FORMATS) set = setPlayerEditField(set, world, player, `skills.${format}.power` as PlayerEditPath, 61, now);
+  return set;
+}
+
 function career() {
   const store = new MemoryTieredWorldStore();
   let id = 0;
   const runtime = createTieredRuntime({
-    worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.manifest.json").toString("utf8")),
-    nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), store, ownerId: "tab-1", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z",
+    worldBytes: WORLD[0], manifest: WORLD[1], nationBytes: WORLD[2], editSets: async () => [editedPlayers()], store, ownerId: "tab-1", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z",
     newId: () => `rescue${(id += 1)}`, turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
   });
   return { store, runtime };
@@ -191,5 +209,48 @@ describe("a finished match still linked to the career a copy was made from", () 
     expect(await links.get(launch.matchGameId)).toMatchObject({ careerSaveId: copy.saveId, status: "PENDING", resolution: null, launch: { saveId: copy.saveId } });
     // Its own link, now under way, is launched as before.
     expect(await takeFinishedMatch(links, launch, runtime.copiedFrom)).toBe(false);
+  }, 300_000);
+});
+
+describe("a career made from an edit set (world state V19)", () => {
+  it("is copied with its edit set's row, and refused, writing nothing, when that row is missing or changed", async () => {
+    const { store, runtime } = career();
+    const { saveId } = await runtime.create("team-17", undefined, EDIT_SET);
+    const day1 = await runtime.advance(none);
+    const day2 = await runtime.advance(none);
+    damageCheckpoint(store, saveId, 2);
+    const repo = new TieredWorldRepository(store);
+    expect((await repo.load(saveId))!.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION);
+    const [row, ...more] = await repo.listRows(saveId, TIERED_WORLD_EDIT_SET_ROW_SCOPE);
+    expect(more).toEqual([]);
+    const { saveId: _s, ...stored } = row!; void _s;
+    const key = [saveId, TIERED_WORLD_EDIT_SET_ROW_SCOPE, row!.key];
+    const text = String(row!.payload).replace("Recovery set", "Tampered set");
+    expect(text).not.toBe(row!.payload);
+    const textSha = createHash("sha256").update(text).digest("hex");
+    const before = dump(store);
+
+    for (const change of [
+      () => undefined,
+      (v: Record<string, unknown>) => ({ ...v, payload: text }),
+      // The changed text under its own right hash: the set no longer has the hash the career names.
+      (v: Record<string, unknown>) => ({ ...v, payload: text, sha256: textSha }),
+    ]) {
+      store.tamper("projections", key, change);
+      const damaged = dump(store);
+      await expect(runtime.recoverCopy(none)).rejects.toThrow(`RECOVERY_SOURCE_ROW:${row!.key}`);
+      expect(dump(store)).toBe(damaged);
+      await store.readWrite(["projections"], async (tx) => tx.put("projections", row!));
+    }
+    expect(dump(store)).toBe(before);
+
+    const original = dump(store, saveId);
+    const copy = await runtime.recoverCopy(none);
+    expect(game(copy)).toEqual(game(day1));
+    expect(await repo.listRows(copy.saveId, TIERED_WORLD_EDIT_SET_ROW_SCOPE)).toEqual([{ ...stored, saveId: copy.saveId }]);
+    expect(game(await runtime.advance(none))).toEqual(game(day2));
+    expect(dump(store, saveId)).toBe(original);
+    // The copy stands on its own: opened afresh it is verified against its own row, and it exports.
+    expect((await career().runtime.importCareer((await runtime.exportCareer(none)).bytes, none)).seasonNumber).toBe(1);
   }, 300_000);
 });

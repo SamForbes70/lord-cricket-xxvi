@@ -1,6 +1,6 @@
 import { MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES } from "@lcxxvi/contracts";
 import {
-  TIERED_MATCH_DIGEST_SET_ROW_SCOPE, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredWorldSaveSummary,
+  PERSISTENT_WORLD_IDENTITY_V3_VERSION, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TIERED_WORLD_EDIT_SET_ROW_SCOPE, type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredWorldSaveSummary,
 } from "@lcxxvi/contracts/tiered";
 import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "./persistent-world.js";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gunzipBase64ToText, seasonSha256Text } from "./season.js";
@@ -52,6 +52,10 @@ export async function copyRecoveredSave(
     await check(TIERED_STORED_OPENING_ROW_SCOPE, state.stateSha256, textRow);
     openingSha256 = needed[0]!.sha256;
     for (const ref of state.completedSeasons) await check(TIERED_SEASON_HISTORY_ROW_SCOPE, ref.seasonId, textRow);
+  }
+  // Stage E2b: a career made from an edit set keeps the set in its own row, which the state names by hash.
+  if (state.worldIdentity.worldIdentityVersion === PERSISTENT_WORLD_IDENTITY_V3_VERSION) {
+    await check(TIERED_WORLD_EDIT_SET_ROW_SCOPE, state.worldIdentity.worldEdit.worldEditSetSha256, () => repo.loadWorldEditSet(sourceSaveId, saved));
   }
   const packs = new Set<string>();
   const total = state.seasonArchiveIndex.reduce((n, e) => n + e.keptFixtureIds.length, 0) + (isTieredMatchDaySave(saved) ? saved.progress.keepRecords.filter((r) => r.keepsArchive).length : 0);
