@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import * as c from "@lcxxvi/contracts";
@@ -226,7 +226,7 @@ describe("normative Appendix A/B/G boundary", () => {
   });
 });
 
-it("every generated schema compiles with strict AJV 2020-12", () => {
+it("every generated schema file is there: the count and the names each stage added", () => {
   const files = readdirSync("packages/contracts/schemas").filter((f) =>
     f.endsWith("Schema.json"),
   );
@@ -385,10 +385,44 @@ it("every generated schema compiles with strict AJV 2020-12", () => {
   ]) {
     expect(files).toContain(`${added}Schema.json`);
   }
-  for (const f of files)
-    expect(schema(f.replace("Schema.json", ""))).toBeTypeOf("function");
-  // Compiling every schema under strict AJV can exceed the 5 s default on a loaded machine.
+  // The compile itself runs in the groups below, one test each.
 }, 60_000);
+
+/**
+ * Every generated schema compiles under strict AJV 2020-12 (strict and allErrors, the shared instance of `schema()`).
+ * Compiling all of them in one test passed its 60 s limit on a hosted Windows runner (stage E2b took the count from 703
+ * to 727), so they compile in eight tests, grouped by file size: largest first, each into the group with the fewest
+ * bytes so far. Each group stays well under the limit, and the first test below proves the groups hold every schema
+ * file exactly once, so a new schema cannot be left out.
+ */
+const SCHEMA_DIR = "packages/contracts/schemas";
+const COMPILE_GROUP_COUNT = 8;
+const schemaFilesNow = () => readdirSync(SCHEMA_DIR).filter((f) => f.endsWith("Schema.json")).sort();
+const compileGroups: string[][] = (() => {
+  const groups = Array.from({ length: COMPILE_GROUP_COUNT }, () => ({ bytes: 0, files: [] as string[] }));
+  const sized = schemaFilesNow().map((f) => ({ f, bytes: statSync(`${SCHEMA_DIR}/${f}`).size })).sort((a, b) => b.bytes - a.bytes || (a.f < b.f ? -1 : 1));
+  for (const { f, bytes } of sized) {
+    const smallest = groups.reduce((min, g) => (g.bytes < min.bytes ? g : min));
+    smallest.bytes += bytes;
+    smallest.files.push(f);
+  }
+  return groups.map((g) => g.files);
+})();
+
+it("the schema compile groups hold every generated schema file exactly once", () => {
+  const grouped = compileGroups.flat();
+  expect(new Set(grouped).size).toBe(grouped.length);
+  expect([...grouped].sort()).toEqual(schemaFilesNow());
+  expect(compileGroups.every((g) => g.length > 0)).toBe(true);
+});
+
+it.each(compileGroups.map((files, index) => [index + 1, files] as const))(
+  "every generated schema compiles with strict AJV 2020-12, group %i of 8",
+  (_group, files) => {
+    for (const f of files) expect(schema(f.replace("Schema.json", ""))).toBeTypeOf("function");
+  },
+  60_000,
+);
 
 it("the delegation change schema rejects duplicate categories", () => {
   const validate = schema("DelegationChange");
