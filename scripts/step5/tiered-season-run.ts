@@ -56,7 +56,7 @@ function checkSeason(r: TieredSeasonResult) {
   check(r.digests.length === 192 - kept, `${s}: a digest for every match without a kept archive`);
   check(r.keepRecords.filter((k) => k.kind === "CLUB" && k.keepsArchive).length === (r.managedTierId ? 56 : 0), `${s}: the managed tier's 56 fixtures keep archives`);
   const clubMatches = new Map(r.clubStatistics.map((p) => [p.playerId, p.matches]));
-  const appearances = club.flatMap((c) => c.selectedTeams.flatMap((t) => t.playerIds)).length;
+  const appearances = club.flatMap((c) => ("selectedTeams" in c ? c.selectedTeams : []).flatMap((t) => t.playerIds)).length;
   check([...clubMatches.values()].reduce((a, b) => a + b, 0) === appearances, `${s}: club statistics count club fixtures only`);
   check(r.internationalStatistics.reduce((a, p) => a + p.matches, 0) === r.internationalCompletions.length * 22, `${s}: international statistics count internationals only`);
 }

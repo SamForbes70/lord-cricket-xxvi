@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { canonicalJson } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V14_VERSION, type PersistentWorldStateV14 } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V14_VERSION, type PersistentWorldStateV14, type T20TierMatchCompletion } from "@lcxxvi/contracts/tiered";
 import { migrateTieredWorldStateV14ToV15, verifyTieredWorldBytes, type TieredMoraleUpgradeSource } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, isTieredMatchDaySave } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
@@ -39,7 +39,7 @@ console.log(`imported ${inputPath} (${portableArchiveVersion(bytes)}) season ${s
 const ref = saved.completedSeasons.at(-1)!;
 const record = await repo.loadCompletedSeason(SAVE, ref.seasonId, ref.recordSha256);
 const entry = saved.seasonArchiveIndex.find((e) => e.seasonId === ref.seasonId)!;
-const completions = new Map(record.tiers.flatMap((t) => t.completedMatches).map((c) => [c.fixtureId, c]));
+const completions = new Map((record.tiers.flatMap((t) => t.completedMatches) as readonly T20TierMatchCompletion[]).map((c) => [c.fixtureId, c]));
 let source: TieredMoraleUpgradeSource | null = null;
 for (const fixtureId of entry.keptFixtureIds) {
   const completion = completions.get(fixtureId);

@@ -178,6 +178,7 @@ describe("the career page's runtime with the layer", () => {
 
     // The match screen's names for the club's next match: by id and as text, for both clubs and their players.
     const prepared = await runtime.prepareMatch(day.userMatch!.suggested);
+    if ("abandoned" in prepared) throw new Error("the fixture was washed out");
     expect(prepared.displayNames!.ids[MANAGED]).toBe(club.name);
     expect(prepared.displayNames!.ids[day.userMatch!.suggested[0]!]).toBe(layerName.get(day.userMatch!.suggested[0]!));
     expect(prepared.displayNames!.text[fictionalName.get(day.userMatch!.suggested[0]!)!]).toBe(layerName.get(day.userMatch!.suggested[0]!));
@@ -186,7 +187,7 @@ describe("the career page's runtime with the layer", () => {
     const plain = await runtime.create(MANAGED);
     expect(plain.clubName).toBe(world.teams.find((t) => t.teamId === MANAGED)!.name);
     expect(plain.nameLayer).toBeNull();
-    expect((await runtime.prepareMatch(plain.userMatch!.suggested)).displayNames).toBeNull();
+    expect(await runtime.prepareMatch(plain.userMatch!.suggested)).toMatchObject({ displayNames: null });
   }, 300_000);
 
   it("refuses a V16 career when the layer cannot be loaded", async () => {

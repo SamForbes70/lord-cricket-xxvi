@@ -122,7 +122,7 @@ describe("the projection rules copied into simulation agree with the projections
       const teamIds = tier.table.map((row) => row.teamId);
       let core = createEmptyPersistentCareerProjectionCore({ worldId: "w", teamIds });
       const seen = new Set<string>();
-      const ordered = [...tier.completedMatches].sort((a, b) => a.fixtureOrdinal - b.fixtureOrdinal || (a.fixtureId < b.fixtureId ? -1 : 1));
+      const ordered = [...tier.completedMatches as readonly T20TierMatchCompletion[]].sort((a, b) => a.fixtureOrdinal - b.fixtureOrdinal || (a.fixtureId < b.fixtureId ? -1 : 1));
       for (const c of ordered) {
         core = applyCompletionToPersistentCareerProjectionCore({ previous: core, completion: v1(c), alreadySeenSeasonForPlayers: seen });
         for (const team of c.selectedTeams) for (const id of team.playerIds) seen.add(id);
@@ -135,7 +135,7 @@ describe("the projection rules copied into simulation agree with the projections
       }
       for (const p of core.players) expect(career.players.find((q) => q.playerId === p.playerId)).toEqual(p);
     }
-    expect(career.players).toHaveLength(new Set(record.tiers.flatMap((t) => t.completedMatches.flatMap((c) => c.selectedTeams.flatMap((s) => s.playerIds)))).size);
+    expect(career.players).toHaveLength(new Set(record.tiers.flatMap((t) => (t.completedMatches as readonly T20TierMatchCompletion[]).flatMap((c) => c.selectedTeams.flatMap((s) => s.playerIds)))).size);
   });
 });
 
