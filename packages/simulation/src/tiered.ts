@@ -27,5 +27,7 @@ export * from "./tiered-name-layer.js";
 export * from "./tiered-traits.js";
 /** Stage 8C: press conferences (topics, answers, events, caps and the press record). */
 export * from "./tiered-press.js";
+/** Stage 9B: whole-fixture wash-outs (the draw, the forecast and the abandoned fixture). */
+export * from "./tiered-weather.js";
 /** Player Editor stage E2b: the world edit set (LC_WORLD_EDIT_SET_V1): seal, wrap, apply and check. */
 export * from "./world-edit-set.js";

@@ -321,6 +321,8 @@ export function tieredMoraleStateV3FromV2(morale: TieredMoraleStateV2): TieredMo
 
 /** What a club match gives morale: its selected sides and its result. */
 export type TieredMoraleClubMatch = Readonly<{ matchDayDate: string; selectedTeams: readonly T20TeamSelection[]; scorecard: { result: { kind: string; winnerTeamId?: string | null } | null } }>;
+/** Stage 9B: a washed-out tier fixture, which has no elevens and no morale step. */
+export type TieredMoraleWashout = Readonly<{ matchDayDate: string; outcome: "ABANDONED_WITHOUT_A_BALL" }>;
 
 /** A season under way: morale after each match, from the opening (item 128). */
 export type TieredMoraleTracker = Readonly<{
@@ -807,17 +809,18 @@ export function tieredBondCapsHold(morale: TieredMoraleState): boolean {
 /**
  * A season's matches applied to a tracker in play order: day by day, the club matches (each tier's in its list order)
  * and then the internationals. A club plays at most once a day and internationals fall only on days with no club match,
- * so this is the order the season applied them in. `unavailableOf` gives a club match's unavailable players.
+ * so this is the order the season applied them in. `unavailableOf` gives a club match's unavailable players. Stage 9B: a
+ * wash-out has no morale step (item 206, Q5), but its day still ends with the day's press.
  */
 export function applyTieredSeasonMatches(
   tracker: TieredMoraleTracker,
-  tierCompletions: readonly (readonly TieredMoraleClubMatch[])[],
+  tierCompletions: readonly (readonly (TieredMoraleClubMatch | TieredMoraleWashout)[])[],
   internationalCompletions: readonly Readonly<{ matchDate: string; selectedTeams: readonly T20TeamSelection[] }>[],
   unavailableOf: (match: TieredMoraleClubMatch) => ReadonlySet<string>,
   /** Stage 8C: called after the last club match of each day with club matches (the day's press). */
   afterClubDay?: (date: string) => void,
 ): TieredMoraleTracker {
-  type Item = { date: string; club: TieredMoraleClubMatch | null; intl: Readonly<{ selectedTeams: readonly T20TeamSelection[] }> | null };
+  type Item = { date: string; club: TieredMoraleClubMatch | TieredMoraleWashout | null; intl: Readonly<{ selectedTeams: readonly T20TeamSelection[] }> | null };
   const items: Item[] = [
     ...tierCompletions.flat().map((c): Item => ({ date: c.matchDayDate, club: c, intl: null })),
     ...internationalCompletions.map((c): Item => ({ date: c.matchDate, club: null, intl: c })),
@@ -825,7 +828,7 @@ export function applyTieredSeasonMatches(
   items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.club ? 0 : 1) - (b.club ? 0 : 1)));
   items.forEach((item, i) => {
     if (item.club) {
-      tracker.club(item.club, unavailableOf(item.club));
+      if ("selectedTeams" in item.club) tracker.club(item.club, unavailableOf(item.club));
       const next = items[i + 1];
       if (afterClubDay && (!next || next.date !== item.date || !next.club)) afterClubDay(item.date);
     } else tracker.international(item.intl!);
@@ -857,7 +860,7 @@ export function replayTieredMoraleSeason(input: Readonly<{
   calendarYear: number;
   teams: readonly Team[];
   players: readonly Player[];
-  tierCompletions: readonly (readonly TieredMoraleClubMatch[])[];
+  tierCompletions: readonly (readonly (TieredMoraleClubMatch | TieredMoraleWashout)[])[];
   internationalCompletions: readonly Readonly<{ matchDate: string; windowIndex: number; selectedTeams: readonly T20TeamSelection[] }>[];
   end: TieredMoraleSeasonEndFacts;
   ledger: readonly TieredMoraleLedgerLine[];

@@ -1,5 +1,5 @@
 import type { AppliedSeasonMatch, SeasonTeamTableRow, T20Scorecard, T20TeamSelection } from "@lcxxvi/contracts";
-import type { T20InternationalMatchCompletion, T20TierMatchCompletion, TierId } from "@lcxxvi/contracts/tiered";
+import { tierFixturePlayed, type T20InternationalMatchCompletion, type T20TierMatchCompletionV3, type TieredSeasonCompletion, type TierId } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 
 /**
@@ -56,6 +56,20 @@ function roundSignedRatio(numerator: bigint, denominator: bigint): number {
   return Number(sign * ((abs * 2n + denominator) / (denominator * 2n)));
 }
 
+/** Stage 9B: a wash-out's applied-match row: a no result, a point each, no runs, balls or net run rate. */
+function appliedWashout(c: T20TierMatchCompletionV3): AppliedSeasonMatch {
+  return {
+    fixtureId: c.fixtureId, matchId: c.matchId, fixtureOrdinal: c.fixtureOrdinal, roundNumber: c.roundNumber, homeTeamId: c.homeTeamId, awayTeamId: c.awayTeamId,
+    sourceCompletionSha256: c.sourceCompletionSha256, resultKind: "NO_RESULT", winnerTeamId: null, homePoints: POINTS.noResult, awayPoints: POINTS.noResult,
+    nrrEligible: false, homeRuns: 0, homeBalls: 0, awayRuns: 0, awayBalls: 0,
+  };
+}
+
+/** The applied-match row of any tier completion, played or washed out. */
+export function appliedTierMatch(completion: TieredSeasonCompletion): AppliedSeasonMatch {
+  return tierFixturePlayed(completion) ? appliedMatchFromResult(completion) : appliedWashout(completion);
+}
+
 /** The ranked table of `teamIds` after `applied` (the league rule; see the file comment). */
 export function rankLeagueTable(teamIds: readonly string[], applied: readonly AppliedSeasonMatch[]): SeasonTeamTableRow[] {
   const rows = new Map<string, SeasonTeamTableRow>(teamIds.map((teamId) => [teamId, {
@@ -104,8 +118,8 @@ export function rankLeagueTable(teamIds: readonly string[], applied: readonly Ap
 }
 
 /** A tier's table from its club completions. */
-export function tierTable(teamIds: readonly string[], completions: readonly T20TierMatchCompletion[]): SeasonTeamTableRow[] {
-  return rankLeagueTable(teamIds, completions.map(appliedMatchFromResult));
+export function tierTable(teamIds: readonly string[], completions: readonly TieredSeasonCompletion[]): SeasonTeamTableRow[] {
+  return rankLeagueTable(teamIds, completions.map(appliedTierMatch));
 }
 
 /** The nations table, for display only (design section 6.5): the same rows over the 24 internationals. */
