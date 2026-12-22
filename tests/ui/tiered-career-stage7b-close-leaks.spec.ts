@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * Plan step 7, stage 7B (docs/pavilion/step7/STAGE7B_CLOSE_LEAKS.md, owner items 61, 65, 85 and 86): the true skills
@@ -116,11 +117,15 @@ async function reloadMatch(page: Page) {
   await expect(page.locator("#decision")).not.toHaveAttribute("data-phase", "TOSS");
 }
 
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
+
 test("no roster pack, skills or session of the other club reaches the page, its storage or the links it reads", async ({ page }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await watchWorkerMessages(page);
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
   await expect(club).toBeEnabled({ timeout: 60_000 });

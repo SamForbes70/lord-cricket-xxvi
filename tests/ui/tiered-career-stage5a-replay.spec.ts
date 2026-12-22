@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * Plan step 5, stage 5A (docs/pavilion/step5/STAGE5A_REPLAY_VIEWER.md, owner decision 41): the three-tier Results screen
@@ -7,10 +8,14 @@ import { expect, test } from "@playwright/test";
  * viewer replays the match from the save (both innings, ball by ball), the eight-team delivery inspector explains a
  * ball, and Back returns to Results with the focus on the button that opened it. Viewing changes nothing in the save.
  */
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
+
 test("a kept tier match opens in the replay viewer, read only, and Back returns to Results", async ({ page }) => {
   test.setTimeout(600_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
   await expect(club).toBeEnabled({ timeout: 60_000 });

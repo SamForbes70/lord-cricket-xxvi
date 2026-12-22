@@ -380,8 +380,8 @@ describe("stage 9B: the forecast and the club's own fixture (plan 6.6 and 7)", (
       const text = JSON.stringify(view);
       expect(text).not.toContain((state as unknown as PersistentWorldStateV20).currentSeasonSeed);
       expect(text).not.toMatch(/abandoned/i);
-      // The only field about it anywhere in the view is the public 5% rate.
-      expect([...new Set(keys(view))].filter((k) => /wash|seed|draw|wet/i.test(k))).toEqual([".weather.washoutBp"]);
+      // The only fields about it anywhere in the view are the public 5% rate and the three bands' public chances.
+      expect([...new Set(keys(view))].filter((k) => /wash|seed|draw|wet/i.test(k)).sort()).toEqual([".weather.chanceBp.WET", ".weather.washoutBp"]);
     }
   }, 300_000);
 

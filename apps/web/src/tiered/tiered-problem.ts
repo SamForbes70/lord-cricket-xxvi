@@ -29,7 +29,7 @@ const RULES: readonly [RegExp, string | ((step: Step) => string)][] = [
   [/_ARCHIVE_TOTAL_SIZE_EXCEEDED/, `This career has reached the limit on stored match records. ${KEPT} Export it to keep a copy, then start another career.`],
   [/_IMPORT_(ARCHIVE_VERSION|STATE_VERSION|MANIFEST|FILE_SET)|^ARCHIVE_EMPTY/, "This file is not a three-tier career that this version of the game can read. Nothing was imported, and your saved careers are unchanged. An eight-team career is imported on the Career screen, and a backup of all saves is restored in Settings, under Save safety."],
   [/^(LC_TIERED_WORLD_IMPORT_|ARCHIVE_|COMPRESSED_)/, DAMAGED_FILE],
-  [/_(RECORD|DIGEST|ARCHIVE|ROSTER_PACK|SEASON_HISTORY)_ROW|_ROSTER_PACK_MISSING|_ARCHIVE_MISSING/, "Part of this career's stored records is missing or damaged, so this could not be done. This attempt changed nothing. Import an exported copy if you have one."],
+  [/_(RECORD|DIGEST|ARCHIVE|ROSTER_PACK|SEASON_HISTORY)_ROW|_ROSTER_PACK_MISSING|_ARCHIVE_MISSING|_RESUME_WASHOUT_MISMATCH/, "Part of this career's stored records is missing or damaged, so this could not be done. This attempt changed nothing. Import an exported copy if you have one."],
   // Stage E2b: a career started from an edit set keeps a copy of the set, checked on every opening and import.
   [/WORLD_EDIT_|PLAYER_EDIT_SET_(SEAL|KEY)_MISMATCH/, (step) => step === "IMPORT"
     ? "This file holds a career started from an edit set, and the set in the file is missing, damaged or does not match the career. Nothing was imported, and your saved careers are unchanged. Export the career again, then import the new file."

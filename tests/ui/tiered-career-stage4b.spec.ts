@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * Plan step 5, stage 4B (docs/pavilion/step5/STAGE4B_SCREENS.md): the three-tier career's display screens. A tier 1
@@ -54,10 +55,14 @@ async function openScreen(page: Page, name: string, heading: string) {
   return semantics;
 }
 
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
+
 test("the three-tier screens show tables, results, internationals, duty, profiles, money and history", async ({ page }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-01");
   await expect(club).toBeEnabled({ timeout: 60_000 });
