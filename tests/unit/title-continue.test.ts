@@ -34,4 +34,20 @@ describe("title screen Continue", () => {
     // An active pointer to a save that no longer exists falls back to the list.
     expect(chooseContinue({ ...base, careerActiveId: "gone", careers: [career] })?.kind).toBe("CAREER_LIST");
   });
+
+  it("counts the three-tier career last open by when it was saved, and opens it on its own page", () => {
+    const row = { saveId: "tiered-1", title: "Three-tier career: Lanternfield", imported: false, teamId: "team-17", tierNumber: "3", seasonNumber: 2, calendarYear: 2028, completedSeasons: 1, completedFixtures: 12, phase: "ACTIVE", currentDate: "2028-03-04", updatedAt: "2026-11-28T09:30:00.000Z" };
+    const other = { ...row, saveId: "tiered-2", title: "Three-tier career: Aster Harbour", updatedAt: "2026-11-28T09:45:00.000Z" };
+    const tiered = { activeId: "tiered-1", saves: [other, row] };
+    expect(chooseContinue({ ...base, tiered })).toMatchObject({ kind: "TIERED_CAREER", href: "#tiered-career", action: "Continue career", title: row.title, detail: "Season 2 · 12/168 club matches · Sat 4 March 2028" });
+    // The newest save of any kind wins, in each direction.
+    const all = { matchActiveId: "auto:g1", matches: [match], careerActiveId: "career-1", careers: [career], tiered };
+    expect(chooseContinue(all)?.kind).toBe("MATCH");
+    expect(chooseContinue({ ...all, matchActiveId: null })?.kind).toBe("TIERED_CAREER");
+    expect(chooseContinue({ ...all, matchActiveId: null, careers: [{ ...career, updatedAt: "2026-11-28T09:40:00.000Z" }] })?.kind).toBe("CAREER");
+    // The career last open is missing or unreadable: the list of the kind saved most recently.
+    expect(chooseContinue({ ...base, tiered: { activeId: "gone", saves: [other, row] } })).toMatchObject({ kind: "CAREER_LIST", href: "#tiered-career", title: "Choose from 2 saved careers", detail: `Most recent: ${other.title}` });
+    expect(chooseContinue({ ...base, careers: [{ ...career, updatedAt: "2026-11-28T11:00:00.000Z" }], tiered: { activeId: null, saves: [row] } })).toMatchObject({ kind: "CAREER_LIST", href: "#career", title: "Choose from 1 saved career" });
+    expect(chooseContinue({ ...base, tiered: { activeId: "gone", saves: [] } })).toBeNull();
+  });
 });

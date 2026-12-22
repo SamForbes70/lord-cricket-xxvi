@@ -5,6 +5,8 @@ import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineV
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
+import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
+import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -144,7 +146,7 @@ export function TieredCareerApp() {
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(true);
   const [progress, setProgress] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<TieredProblem | null>(null);
   const [download, setDownload] = useState<{ url: string; fileName: string } | null>(null);
   const [screen, setScreen] = useState<Screen>("HOME");
   const [profile, setProfile] = useState<PlayerProfileView | null>(null);
@@ -163,7 +165,16 @@ export function TieredCareerApp() {
   // Stage 7D: the targets being picked at a season opening, and the group (free agents or a club) on show.
   const [pick, setPick] = useState<string[]>([]);
   const [group, setGroup] = useState(0);
-  useEffect(() => setXi(view?.userMatch?.suggested ?? []), [view?.userMatch?.fixtureId]);
+  useEffect(() => setXi(view?.userMatch?.suggested ?? []), [view?.saveId, view?.userMatch?.fixtureId]);
+  // Another career on the page: nothing picked, opened or exported for the last one stays with it.
+  useEffect(() => {
+    setPick([]);
+    setGroup(0);
+    setResultsTier(null);
+    setOpenSquads(new Set());
+    if (download) URL.revokeObjectURL(download.url);
+    setDownload(null);
+  }, [view?.saveId]);
 
   useEffect(() => {
     const w = new Worker(new URL("./tiered-career.worker.ts", import.meta.url), { type: "module", name: writerOwner() });
@@ -213,7 +224,9 @@ export function TieredCareerApp() {
     setBusy(false);
     setProgress(null);
     if (reply.error !== null) {
-      setProblem(reply.error);
+      // The clubs still come when the career last open cannot be read, so another can be opened or started.
+      if (reply.clubs) setClubs(reply.clubs);
+      setProblem(describeTieredProblem(reply.error, command.type));
       return null;
     }
     if (reply.view) {
@@ -285,7 +298,7 @@ export function TieredCareerApp() {
       if (!r) throw new Error("The finished match could not be added to the career.");
       return r.applied === true;
     });
-    if (errors.length) setProblem(errors.join(" "));
+    if (errors.length) setProblem((p) => p ? { ...p, message: `The finished match could not be added to the career. ${p.message}` } : describeTieredProblem(errors.join(" "), "APPLY"));
   }
 
   async function advance() {
@@ -318,6 +331,14 @@ export function TieredCareerApp() {
       setScreen("HOME");
       setProfile(null);
     }
+  }
+
+  async function openCareer(saveId: string) {
+    const r = await run({ type: "OPEN_SAVE", saveId });
+    if (!r) return;
+    setChoosing(false);
+    go("HOME");
+    await settle(r.view);
   }
 
   async function exportCareer() {
@@ -362,6 +383,7 @@ export function TieredCareerApp() {
               {v.renewals ? "Review renewals" : v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : "Play to the next match day"}
             </button>
             <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
+            <button type="button" disabled={busy} data-testid="tiered-open-saves" onClick={() => setChoosing(true)}>Saved careers</button>
           </div>
           <p>{v.notes[0]}</p>
           {v.canAddAuction && <p data-testid="tiered-auction-offer">Add the pre-season auction? From this season's end, unrenewed players and free agents are auctioned, fees paid from club cash. This cannot be undone.{" "}
@@ -885,8 +907,9 @@ export function TieredCareerApp() {
         </div>
       </header>
       {!opened && <p role="status">Opening the three-tier world...</p>}
-      {problem && <p role="alert" className="career-error" data-testid="tiered-problem">{problem}</p>}
+      {problem && <ProblemBanner problem={problem} />}
       {progress && <p role="status" data-testid="tiered-progress">{progress}</p>}
+      {showPicker && <SavedCareers clubs={clubs} openId={view?.saveId ?? null} busy={busy} problem={problem} open={(id) => void openCareer(id)} />}
       {showPicker && (
         <section className="career-panel">
           <h2>New three-tier career</h2>

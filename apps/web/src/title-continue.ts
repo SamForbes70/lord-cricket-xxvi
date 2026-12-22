@@ -5,17 +5,18 @@ import {
 } from "@lcxxvi/persistence";
 import { formatGameDate } from "./career/format.js";
 import { matchPhaseLabel } from "./display-labels.js";
+import { readTieredSaves, type TieredSaves } from "./tiered-saves.js";
 
 /**
  * CP12 (CD-046): what the title screen's Continue action resumes. Read only from what the game already stores: the
  * match and career "active save" pointers the match worker and the career screen already keep, and the save catalogue
  * rows with their `updatedAt` stamps. Nothing is written, and no new key, field or preference is added: following the
  * link opens the screen that already resumes the active save on its own (`#exhibition` restores the active match,
- * `#career` loads the active career).
+ * `#career` loads the active career, `#tiered-career` the three-tier career last open).
  */
 export type ContinueTarget = {
-  kind: "MATCH" | "CAREER" | "CAREER_LIST";
-  href: "#exhibition" | "#career";
+  kind: "MATCH" | "CAREER" | "TIERED_CAREER" | "CAREER_LIST";
+  href: "#exhibition" | "#career" | "#tiered-career";
   /** Short label for the button, such as "Continue match". */
   action: string;
   /** The save's own title. */
@@ -40,6 +41,8 @@ export type ContinueInput = {
   matches: readonly ContinueMatchRow[];
   careerActiveId: string | null;
   careers: readonly ContinueCareerRow[];
+  /** The three-tier careers' readable rows, newest first, and the one last open. */
+  tiered?: Pick<TieredSaves, "activeId" | "saves"> | null;
 };
 
 /** Where a saved match stands, in words for the Continue detail line. */
@@ -58,7 +61,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /**
  * Picks the Continue target. A match counts only when it is the active match and is not finished (a finished match has
  * nothing to resume); a career counts when it is the active career. When both exist, the one saved most recently wins.
- * When no career is active but careers are saved, Continue opens the saved-career list, newest first. Exported for tests.
+ * A three-tier career counts in the same way. When no career is active but careers are saved, Continue opens the
+ * saved-career list that holds the newest one, newest first. Exported for tests.
  */
 export function chooseContinue(input: ContinueInput): ContinueTarget | null {
   const candidates: ContinueTarget[] = [];
@@ -85,17 +89,33 @@ export function chooseContinue(input: ContinueInput): ContinueTarget | null {
       updatedAt: career.updatedAt,
     });
   }
+  const tieredSaves = input.tiered?.saves ?? [];
+  const tiered = tieredSaves.find((row) => row.saveId === input.tiered?.activeId);
+  if (tiered) {
+    candidates.push({
+      kind: "TIERED_CAREER",
+      href: "#tiered-career",
+      action: "Continue career",
+      title: tiered.title,
+      detail: `Season ${tiered.seasonNumber} · ${tiered.completedFixtures}/168 club matches · ${formatGameDate(tiered.currentDate)}`,
+      updatedAt: tiered.updatedAt,
+    });
+  }
   if (candidates.length > 0) {
     // ISO timestamps compare by code point; the newest save wins, and a tie keeps the match (the more specific place).
     return candidates.reduce((best, next) => (next.updatedAt > best.updatedAt ? next : best));
   }
-  if (input.careers.length > 0) {
-    const newest = [...input.careers].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))[0]!;
+  const newestOf = (rows: readonly { title: string; updatedAt: string }[]) => [...rows].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))[0];
+  const newestCareer = newestOf(input.careers);
+  const newestTiered = newestOf(tieredSaves);
+  const inTiered = newestTiered !== undefined && (newestCareer === undefined || newestTiered.updatedAt > newestCareer.updatedAt);
+  const newest = inTiered ? newestTiered : newestCareer;
+  if (newest) {
     return {
       kind: "CAREER_LIST",
-      href: "#career",
+      href: inTiered ? "#tiered-career" : "#career",
       action: "Saved careers",
-      title: `Choose from ${plural(input.careers.length, "saved career")}`,
+      title: `Choose from ${plural(inTiered ? tieredSaves.length : input.careers.length, "saved career")}`,
       detail: `Most recent: ${newest.title}`,
       updatedAt: newest.updatedAt,
     };
@@ -128,9 +148,12 @@ export async function readContinueTarget(): Promise<ContinueTarget | null> {
       worldRepository.list(),
       seasonRepository.list(),
     ]);
+    // After the repositories, which create the database when it is new. Unreadable three-tier rows never hide the rest.
+    const tiered = await readTieredSaves().catch(() => null);
     return chooseContinue({
       matchActiveId,
       matches,
+      tiered,
       // The same order the career screen boots in: a persistent world first, then a single-season save.
       careerActiveId: worldActiveId ?? seasonActiveId,
       careers: [

@@ -9,6 +9,7 @@ import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-vie
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
 import { pageLaunch } from "../match/tiered-launch.js";
+import { errorText } from "./tiered-problem.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -19,6 +20,8 @@ import { pageLaunch } from "../match/tiered-launch.js";
  */
 export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }
+  /** Opens another saved three-tier career, which becomes the one Continue resumes. */
+  | { id: number; type: "OPEN_SAVE"; saveId: string }
   /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
   | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC" }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
@@ -109,7 +112,11 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
     const fileProgress = (n: number, total: number) => progress({ done: n, total });
     try {
       const rt = await getRuntime();
-      if (type === "OPEN") done({ view: await rt.current(), clubs: rt.clubs() });
+      if (type === "OPEN") {
+        const clubs = rt.clubs();
+        // With the clubs even when the career last open cannot be read: the page can still open or start another.
+        await rt.current().then((view) => done({ view, clubs }), (error: unknown) => done({ clubs, error: errorText(error) }));
+      } else if (type === "OPEN_SAVE") done({ view: await rt.openCareer(request.saveId) });
       else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names) });
       else if (type === "LAYER_CLUBS") done({ clubs: await rt.layerClubs() });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
@@ -146,7 +153,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });
       else done({ view: await rt.importCareer(request.file, fileProgress) });
     } catch (error) {
-      done({ error: error instanceof Error ? error.message : "The three-tier career could not continue." });
+      done({ error: errorText(error) });
     }
   });
 };
