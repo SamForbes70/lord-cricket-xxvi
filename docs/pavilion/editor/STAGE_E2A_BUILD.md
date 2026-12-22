@@ -2,11 +2,11 @@
 
 Stage E2a adds the Player Editor for exhibitions: Name Correction, Realism and Unrestricted edit sets, stored as overrides beside the untouched shipped world. Careers, development rules, import and export are not touched (E2b and E3).
 
-Branch `editor/e2a`, based on `main` at `7758177`. Commits:
+Branch `editor/e2a`, based on `main` at `7758177`; merged as pull request #331 (`4dc34a6`, 19 December 2026). First commits:
 
 - `38fb0b3` contract, edit logic, store and unit tests
 - `046aad8` editor screen, exhibition picker, pencil links, Playwright spec
-- `331d947` bundle budgets (only `docs/BUNDLE_BUDGETS.json`)
+- `331d947` first bundle budgets (only `docs/BUNDLE_BUDGETS.json`), later replaced; see below
 - this note
 
 ## What was built
@@ -43,30 +43,29 @@ All run on this machine in `/home/user/lcxxvi-e2a`. Revision is the commit the w
 | Contract pins | `npx vitest run tests/unit/contracts.test.ts tests/unit/scoring-fixtures.test.ts --maxWorkers=1` | `38fb0b3` tree | PASS (114) |
 | Browser spec | `npx playwright test tests/ui/player-editor-e2a.spec.ts --config playwright.ui.config.ts --project=chromium --reporter=list` | `046aad8` tree | PASS (1) after three earlier failing runs fixed in the same tree (argument order, a Realism spread refusal in the spec, phone-width table overflow) |
 | Build | `npm run build` | `046aad8` | PASS (exit 0) |
-| Budgets | `npm run budgets:check` | `046aad8` | FAIL (18 problems, listed below) |
-| Budgets after raise | `npm run budgets:check` | `331d947` | PASS (99 metrics) |
+| Budgets | `npm run budgets:check` | `046aad8` | FAIL (18 problems) |
+| Budgets after the first raise (since replaced) | `npm run budgets:check` | `331d947` | PASS (99 metrics) |
 | Full unit suite, other browser specs, soak | | | NOT RUN locally (machine shared with a soak); left to CI `verify.yml` |
 
-## Bundle budgets (owner approval needed)
+## Bundle budgets
 
-Raised with the script's own rule (about ten per cent above measured, rounded), in a commit that touches only `docs/BUNDLE_BUDGETS.json`. `--update` was not used.
+Current limits, read from [BUNDLE_BUDGETS.json](../../BUNDLE_BUDGETS.json) on `main` at `10896e9` (22 December 2026). They replace the figures first written here, which were about ten per cent above the first build's sizes and were not used: the owner approved measured sizes rounded up to the next 100 (item 183), then raises per merge (item 201). "First build" is the size measured on `046aad8`. The shared entries also carry later stages (8B, 8C, 9A, 11A and the roster path), so their limits are not E2a's size alone.
 
-| Metric | Old budget | Measured | New budget |
-| --- | --- | --- | --- |
-| `assets/PlayerEditorApp.js` raw / gzip | none | 24328 / 7913 | 27000 / 8800 |
-| `assets/EditSetPicker.js` raw / gzip | none | 2652 / 1317 | 3000 / 1500 |
-| `assets/player-editor.js` raw / gzip | none | 3877 / 1458 | 4300 / 1700 |
-| `assets/player-editor.css` raw / gzip | none | 7005 / 1537 | 7800 / 1700 |
-| `assets/tiered-career.worker.js` raw | 599700 | 601225 | 665000 |
-| `assets/tiered-career.worker.js` gzip | 180600 | 181091 | 200000 |
-| `offline-manifest.json` raw / gzip | 2000 / 780 | 2161 / 815 | 2400 / 900 |
-| `sw.js` raw / gzip | 4100 / 1700 | 4171 / 1715 | 4600 / 1900 |
-| `total:script` gzip | 580000 | 593631 | 655000 |
-| `total:script` files | 15 | 18 | 20 |
-| `total:other` gzip | 85000 | 85039 | 94000 |
-| `total:precache` files | 40 | 44 | 49 |
+| Metric | First build | Limit on `main` |
+| --- | --- | --- |
+| `assets/PlayerEditorApp.js` raw / gzip | 24328 / 7913 | 24400 / 8000 |
+| `assets/EditSetPicker.js` raw / gzip | 2652 / 1317 | 3400 / 1600 |
+| `assets/player-editor.js` raw / gzip | 3877 / 1458 | 3900 / 1500 |
+| `assets/player-editor.css` raw / gzip | 7005 / 1537 | 7100 / 1600 |
+| `assets/tiered-career.worker.js` raw / gzip | 601225 / 181091 | 640900 / 194100 |
+| `offline-manifest.json` raw / gzip | 2161 / 815 | 2300 / 900 |
+| `sw.js` raw / gzip | 4171 / 1715 | 4300 / 1800 |
+| `total:script` gzip | 593631 | 612500 |
+| `total:script` files | 18 | 21 |
+| `total:other` gzip | 85039 | 85100 |
+| `total:precache` files | 44 | 47 |
 
-The tiered career worker grows because the contracts index it imports now carries the edit set schema (the built worker contains `LC_PLAYER_EDIT_SET_V1`). The main chunk stayed within budget.
+The tiered career worker grew in E2a because the contracts index it imports carries the edit set schema (the built worker contained `LC_PLAYER_EDIT_SET_V1`). The main chunk stayed within budget.
 
 ## Open questions for the owner
 
