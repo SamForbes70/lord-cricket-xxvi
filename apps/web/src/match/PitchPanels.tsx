@@ -1,6 +1,8 @@
 import { groundCharacter, groundReport, livePitchReport, pitchScore, pitchSelectionAdvice } from "@lcxxvi/projections";
 import type { View } from "./protocol.js";
 import type { TieredPitchView } from "../tiered/tiered-pitch-view.js";
+import type { TieredWeatherView } from "../tiered/tiered-weather-view.js";
+import { forecastText, wholePercent } from "./forecast-words.js";
 
 /**
  * Plan step 9, stage 9A (owner item 171, docs/pavilion/step9/STAGE9A_PITCH_DISPLAY.md): every stage 9A panel in one
@@ -19,8 +21,34 @@ export function LivePitch({ format, pitch }: { format: View["format"]; pitch: No
   );
 }
 
+/** Stage 9B: the forecast for the club's next fixture, then each other fixture of that match day in its tier. */
+function Forecast({ weather }: { weather: TieredWeatherView }) {
+  const bandOf = new Map(weather.forecasts.map((f) => [f.fixtureId, f.band]));
+  const own = weather.fixtures.find((f) => f.isUser);
+  return (
+    <div data-testid="tiered-forecast">
+      <h4>Weather forecast</h4>
+      {own && <p data-testid="tiered-forecast-own"><strong>{forecastText(weather, bandOf.get(own.fixtureId)!)}.</strong></p>}
+      <p>Your tier's next match day:</p>
+      <ul data-testid="tiered-forecast-list">
+        {weather.fixtures.map((f) => <li key={f.fixtureId}>{f.home} v {f.away}. {forecastText(weather, bandOf.get(f.fixtureId)!)}.</li>)}
+      </ul>
+      <p>Wash-outs are fictional: each fixture has a {wholePercent(weather.washoutBp)}% chance. The forecast is a guide, not a promise.</p>
+    </div>
+  );
+}
+
+/** Stage 9B (item 206, Q9): the offer to add wash-outs to a career saved before them. */
+export function WeatherOffer({ busy, add }: { busy: boolean; add: () => void }) {
+  return (
+    <p data-testid="tiered-weather-offer">Add wash-outs. Each club fixture has a fictional 5% chance of being abandoned without a ball: no result, 1 point each. A forecast shows before each match day. Nothing else in the career changes. This cannot be undone.{" "}
+      <button type="button" disabled={busy} data-testid="tiered-add-weather" onClick={add}>Add wash-outs</button>
+    </p>
+  );
+}
+
 /** A1 and C1: the three-tier career's pitch report for the next fixture, with selection advice for the user's XI. */
-export function NextPitch({ pitch, xi, unavailable }: { pitch: TieredPitchView; xi: readonly string[] | null; unavailable: readonly string[] }) {
+export function NextPitch({ pitch, weather, xi, unavailable }: { pitch: TieredPitchView; weather: TieredWeatherView | null; xi: readonly string[] | null; unavailable: readonly string[] }) {
   const next = pitch.next;
   if (!next) return null;
   const g = next.ground;
@@ -41,6 +69,7 @@ export function NextPitch({ pitch, xi, unavailable }: { pitch: TieredPitchView; 
       <p data-testid="tiered-pitch-verdict"><strong>{report.headline}.</strong> {report.detail}</p>
       <p data-testid="tiered-pitch-numbers">{report.numbers} {report.overallText}</p>
       <p data-testid="tiered-pitch-wear">{report.wear}</p>
+      {weather && weather.forecasts.length > 0 && <Forecast weather={weather} />}
       {advice && (
         <div data-testid="tiered-selection-advice" role="note" aria-label="Selection advice">
           <h4>Selection advice</h4>
