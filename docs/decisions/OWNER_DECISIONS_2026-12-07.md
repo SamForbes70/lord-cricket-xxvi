@@ -593,6 +593,9 @@ The question asked whether to raise the bundle limits for pull requests 353 (the
 
 220. **The limits for pull requests 353 and 357 may be raised** as asked, to a total of at most 642,000 bytes compressed. A larger total, or a raise for any other pull request, needs a new answer. The answer names the limits only; both pull requests merge under the standing approval once reviewed and checked.
 
+221. **Damaged-save recovery's memory result is accepted as measured** (pull request 357). Question: accept the small overshoot, up to 14 MiB above the 768 MiB limit, seen in 1 of 5 strict test runs, for damaged-save recovery only. Answer: "yes accept the overshoot". The strict runs keep the saves in memory (740, 747, 782, 736 and 753 MiB); with the saves on disk, as in a normal window, all four runs were under (644, 720, 657 and 649 MiB). The limit stays at 768 MiB, and any other import must still meet it.
+222. **Press conference morale stays as built until the owner has played it.** Answer: "yes leave morale as is". The trial it rests on is in `docs/pavilion/step8/STAGE8C_PRESS.md`, "Trial of smaller caps". Any later change is a new rules version for new careers only.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
