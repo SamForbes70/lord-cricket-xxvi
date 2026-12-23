@@ -45,7 +45,8 @@
 - **Home, next match:** "Wet: about a 39% chance of no play." beside the pitch report, the same line for each match in the club's tier that day, and "Wash-outs are fictional: each fixture has a 5% chance. The forecast is a guide, not a promise."
 - **"Play match" on a washed-out fixture:** the eleven is checked, no match screen opens, the day is played, and Home says "HOME v AWAY: abandoned without a ball (rain). No result, 1 point each."
 - **Results:** the same line, with "No ball bowled" where a match offers its replay. **Tables:** the NR column counts it.
-- **An earlier career at a season opening:** the offer "Add wash-outs", which cannot be undone. While a match already started for the club's next fixture waits for its result, the offer is refused: finish that match or play the day first, and wash-outs can be added at the next season opening. The words are the same whether or not the fixture would be a wash-out. The page checks this, because only it can see the match link; the career worker does not hold it.
+- **An earlier career at a season opening:** the offer "Add wash-outs", which cannot be undone. While a match already started for the club's next fixture waits for its result, the offer is refused: finish that match or play the day first, and wash-outs can be added at the next season opening. The words are the same whether or not the fixture would be a wash-out. The page checks this, because only it can see the match link; the career worker does not hold it. "Play match" keeps the page busy until that link is saved.
+- **A damaged career continued in a new copy (#357):** the copy takes each finished season's record as it was stored, V3 for seasons finished with wash-outs and V2 for those before.
 
 ## 4. Rates measured
 
@@ -64,20 +65,22 @@ Every count is within 1.6 standard deviations of its expected value. A smaller s
 
 - `tests/unit/stage9b-washouts.test.ts` (new, 24 tests): the draw, the forecast, the rate-0 season, the day, tables, morale, press, statistics, head-to-head, replayed days, forged saves, the upgrade, the club's own fixture, what a view may carry, and a whole V20 season played, exported and imported.
 - `tests/ui/stage9b-washouts.spec.ts` (new, 4 tests, Chromium and Firefox): the forecast, "Play match" on a washed-out fixture, the table, a reload, an export and an import; the upgrade offer; its refusal while a started match waits, for a washed-out and a dry fixture, with the finished match's result kept.
+- `tests/unit/stage9b-recovery.test.ts` (new, 2 tests): a career with season 1 finished on V19 and season 2 with wash-outs, its newest save damaged with a wash-out in the season under way and again after that season: the copy holds the same records, opens, plays the lost day the same, and exports. The damaged original is unchanged row for row.
+- `tests/unit/tiered-recovery.test.ts` (from #357): its edit set test now makes a V20 career, as the game does, and its edit set row is still copied.
 - **Existing browser specs.** Six start a career with a random id and then need matches with a ball bowled, so about one run in twenty or more would have met rain. `dryStart` in `tests/ui/tiered-career-helpers.ts` fixes that first id in the test, on a season with no wash-out before round 8. They now block the offline copy in Chromium as every Firefox context already does. No assertion changed.
 - **Existing unit specs.** A season's completions may now be wash-outs, so six tests and three scripts narrow or cast the type. No assertion changed but the two schema counts.
 
 ## 6. Bundle
 
-Measured with `npm run build`, then `npm run budgets:check`, at `fde1508` (#353 merged, #357 not yet): **FAIL**, 10 limits exceeded. No limit is raised here; the owner decides, and item 201 has the final limits measured after `main` is merged.
+Measured with `npm run build`, then `npm run budgets:check`, at `a869442` (#353, #357 and #359 merged): **FAIL**, 10 limits exceeded. No limit is raised here; the owner decides, and item 201 has the final limits measured after `main` is merged.
 
-| File (raw / gzip) | Limit | Before 9B (`dc467d3`) | Measured | What the growth buys |
+| File (raw / gzip) | Limit | Measured | Proposed | What the growth buys |
 | --- | --- | --- | --- | --- |
-| `TieredCareerApp.js` | 52,300 / 13,900 | 52,240 / 13,861 | 54,088 / 14,546 | The forecast, the abandonment line, the results wording and the refusal while a started match waits |
-| `TieredPress.js` | 6,300 / 2,600 | 6,223 / 2,534 | 6,728 / 2,675 | The "Add wash-outs" offer |
-| `tiered-base.js` | 59,900 / 19,100 | 59,899 / 19,073 | 62,517 / 19,810 | The V20 format checks |
-| `tiered-career.worker.js` | 673,600 / 204,000 | 673,577 / 203,908 | 686,820 / 207,403 | The draw, forecast, tables, morale, press, upgrade, export and import |
-| Total script | 2,380,800 / 639,800 | 2,380,793 / 639,756 | 2,386,209 / 641,489 | All of the above but the worker |
+| `TieredCareerApp.js` | 55,200 / 14,900 | 56,955 / 15,458 | 57,000 / 15,500 | The forecast, the abandonment line, the results wording and the refusal while a started match waits |
+| `TieredPress.js` | 6,300 / 2,600 | 6,728 / 2,675 | 6,800 / 2,700 | The "Add wash-outs" offer |
+| `tiered-base.js` | 59,900 / 19,100 | 62,517 / 19,810 | 62,600 / 19,900 | The V20 format checks |
+| `tiered-career.worker.js` | 674,900 / 204,400 | 688,122 / 207,818 | 688,200 / 207,900 | The draw, forecast, tables, morale, press, upgrade, export and import |
+| Total script | 2,387,000 / 641,700 | 2,392,600 / 643,444 | 2,392,700 / 643,500 | All of the above but the worker |
 
 The forecast was first built into `PitchPanels.js`, which exhibitions and the eight-team career also load. It now sits in the three-tier page's own code, and `PitchPanels.js` is within its limit.
 
@@ -137,6 +140,12 @@ Local runs on a shared Linux container. `7accbb8` and `34e50b4` came before the 
 | `npx vitest run tests/unit/stage9b-washouts.test.ts tests/unit/managed-binding.test.ts` | `fde1508` | PASS, 35 tests |
 | `typecheck`, `lint`, `build`, `schemas:check` (747) | `fde1508` | PASS |
 | `npm run budgets:check` | `fde1508` | **FAIL**: the same 10 limits, section 6 |
+| `typecheck`, `lint`, `build`, `schemas:check` (747) | `a869442` | PASS |
+| `npm run budgets:check` | `a869442` | **FAIL**: the same 10 limits, section 6 |
+| `stage9b-washouts`, `tiered-career-saves` (recovery), `tiered-career-stage4c`, `break-glass` and `player-editor-e2b-careers` specs, Chromium and Firefox | `a869442` | PASS, 30 tests |
+| Unit: `stage9b-washouts`, `tiered-user-match`, `tiered-saves`, `title-continue` | `a869442` | PASS, 59 tests |
+| Unit: `tiered-recovery`, `managed-binding` | the working tree committed as `24c879c` | PASS, 18 tests |
+| Unit: `stage9b-recovery` | `a869442` and the new test file | PASS, 2 tests |
 | The other 18 specs that open a three-tier career, Chromium | `5af4d75` | PASS |
 | `tiered-career-stage5a-replay.spec.ts`, Firefox | `5af4d75` | PASS |
 | The other changed specs in Firefox; every spec on Windows | | NOT RUN |
