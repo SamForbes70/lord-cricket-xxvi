@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "worldEditSetId": {
+      "type": "string",
+      "pattern": "^ws-[a-f0-9]{16}$"
+    },
+    "worldEditSetSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "EDITOR",
+        "PLAYER_SET_WRAP",
+        "SHIPPED_PRESET"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "NAME_CORRECTION",
+        "REALISM",
+        "UNRESTRICTED"
+      ]
+    },
+    "ratingEdited": {
+      "type": "boolean"
+    },
+    "effectiveWorldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "createdNationality": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "pattern": "^ed-[a-f0-9]{12}$"
+          },
+          "nationId": {
+            "type": "string",
+            "enum": [
+              "nation-01",
+              "nation-02",
+              "nation-03",
+              "nation-04",
+              "nation-05",
+              "nation-06",
+              "nation-07",
+              "nation-08"
+            ]
+          }
+        },
+        "required": [
+          "playerId",
+          "nationId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "worldEditSetId",
+    "worldEditSetSha256",
+    "origin",
+    "mode",
+    "ratingEdited",
+    "effectiveWorldCanonicalSha256",
+    "createdNationality"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:WorldEditIdentityRef:1",
+  "title": "WorldEditIdentityRef"
+}

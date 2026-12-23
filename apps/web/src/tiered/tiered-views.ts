@@ -11,7 +11,7 @@ import type {
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import {
-  exactScoutedPlayer, knowledgeOf, ledgerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
+  exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 
@@ -211,7 +211,7 @@ export function contextHelpers(ctx: ViewContext) {
   const players = new Map(world.players.map((p) => [p.playerId, p]));
   const grounds = new Map(world.grounds.map((g) => [g.groundId, g.name]));
   const nations = new Map(nationPack.nations.map((n) => [n.nationId as string, n.name]));
-  const ledger = ledgerNationality(opening.nationalityLedger);
+  const ledger = careerNationality(opening.nationalityLedger, opening.worldIdentity); // stage E2b: with created players' nations
   const clubOf = new Map<string, string>();
   for (const t of world.teams) for (const id of t.squadIds) clubOf.set(id, t.teamId);
   const teamName = (id: string) => teams.get(id)?.name ?? id;

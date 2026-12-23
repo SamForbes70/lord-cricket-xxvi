@@ -39,17 +39,23 @@
  * the club's tier matches the press asks one or two questions (`answerPress`), and every club's answers move its players'
  * morale. It exports as V19. A world state V17 career stays as it is until the user adds press conferences at a season
  * opening (`addPress`); an earlier career takes the earlier upgrades first.
+ *
+ * From Player Editor stage E2b (docs/pavilion/editor/STAGE_E2B_BUILD.md; owner items 174, 175 and 188 to 197) a new
+ * career is a world state V19 career, from the shipped world or from a saved three-tier player edit set (wrapped as an
+ * `LC_WORLD_EDIT_SET_V1`). An unedited V19 career is the V18 career with a new label; one from a set starts from the
+ * set's effective world, stores the set beside the save, verifies it again on every load and import, and exports as V20.
+ * A world state V18 career stays as it is.
  */
-import { canonicalJson } from "@lcxxvi/contracts";
+import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
-  PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17,
+  PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
 } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletion, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
-import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
+import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
@@ -60,6 +66,7 @@ import {
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
+  applyWorldEditSet, checkWorldEditSet, ratingEditedPlayerIds, verifyWorldEditCareer, worldEditDevelopmentNote, wrapPlayerEditSet,
 } from "@lcxxvi/simulation/tiered";
 import { pressView, type PressView } from "./tiered-press-view.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
@@ -136,6 +143,14 @@ export const TIERED_WORDS = [
   "No finished seasons yet. A season finishes after its last match day and the rollover.", // 7 noHistory
   "Contracts are honoured in full, so the club cannot add wages until some end.", // 8 held, on Contracts
 ] as const;
+
+/**
+ * Stage E2b: a saved three-tier player edit set a new career can start from. `problems` lists why it cannot (the
+ * stage 10A refusals, in words); a set with problems is shown but cannot be chosen.
+ */
+export type TieredWorldChoice = { editSetId: string; label: string; mode: PlayerEditSetV1["mode"]; development: string; problems: string[] };
+/** Stage E2b: how a career from an edit set is marked (owner items 174, 175 and 195). Null for the shipped world. */
+export type WorldEditView = { label: string; mode: PlayerEditSetV1["mode"]; ratingEdited: boolean; marking: string; development: string | null };
 
 export type TieredClubChoice = {
   teamId: string; name: string; tierNumber: number; colours: readonly string[]; nation: string;
@@ -221,6 +236,8 @@ export type TieredView = {
   press: PressView | null;
   /** Stage 8C (item 173, Q10): a career saved before press (world state V17), at a season opening, which the user may upgrade. */
   canAddPress: boolean;
+  /** Stage E2b: the edit set this career was started from, and how it is marked; null for the shipped world. */
+  worldEdit: WorldEditView | null;
 };
 
 /**
@@ -260,6 +277,8 @@ export function createTieredRuntime(input: {
   now: () => number; isoNow: () => string; newId: () => string; turn: () => Promise<void>;
   /** The name layer's bytes, read the first time a career with it is started or opened; absent, such a career is refused. */
   nameLayerBytes?: () => Promise<Uint8Array>;
+  /** Stage E2b: the saved player edit sets (any base; only three-tier ones are offered). Absent, only the shipped world. */
+  editSets?: () => Promise<PlayerEditSetV1[]>;
 }) {
   const { world, nationPack } = verifyTieredWorldBytes(input.worldBytes, input.manifest, input.nationBytes);
   const repo = new TieredWorldRepository(input.store);
@@ -269,25 +288,113 @@ export function createTieredRuntime(input: {
    * only in copies made for the screens (`shown`); the saved state, the simulation and every hash keep the fictional
    * names. Players made during the career (youth, new free agents) are not in the layer and keep their own names.
    */
-  let layer: { data: TieredNameLayerV1; players: Map<string, string>; teams: Map<string, string>; grounds: Map<string, string> } | null = null;
-  async function loadLayer() {
-    if (layer) return layer;
+  type Layer = { data: TieredNameLayerV1; players: Map<string, string>; teams: Map<string, string>; grounds: Map<string, string> };
+  /** The layer as shipped, and the layer as the open career shows it (with its edit set's names and swaps, stage E2b). */
+  let baseLayer: Layer | null = null;
+  let layer: Layer | null = null;
+  async function loadLayer(): Promise<Layer> {
+    if (baseLayer) return baseLayer;
     if (!input.nameLayerBytes) throw new Error("The Australian domestic names could not be loaded.");
     const data = verifyTieredNameLayerBytes(await input.nameLayerBytes(), world);
-    layer = {
+    baseLayer = {
       data, players: new Map(data.players.map((p) => [p.playerId, p.name])), teams: new Map(data.clubs.map((c) => [c.teamId, c.name])),
       grounds: new Map(data.clubs.map((c) => [c.groundId, c.groundName])),
     };
-    return layer;
+    return baseLayer;
+  }
+  /**
+   * Stage E2b (owner item 175 Q13 and item 197): the layer with an edit set. A name the set gives (a player's, a club's
+   * or a ground's) wins over the layer's; then each tier swap moves the two clubs' layer entries, with their home
+   * grounds, as it moves the clubs. Players keep their ids, so their layer names follow them.
+   */
+  function layerWith(from: Layer, set: WorldEditSetV1 | null): Layer {
+    if (!set) return from;
+    const players = new Map(from.players);
+    const teams = new Map(from.teams);
+    const grounds = new Map(from.grounds);
+    for (const o of set.players.overrides) if (o.name !== undefined) players.delete(o.playerId);
+    for (const c of set.clubs) if (c.name !== undefined) teams.delete(c.teamId);
+    for (const g of set.grounds) if (g.name !== undefined) grounds.delete(g.groundId);
+    const ground = (teamId: string) => `ground-${teamId.slice("team-".length)}`;
+    const exchange = (map: Map<string, string>, a: string, b: string) => {
+      const [va, vb] = [map.get(a), map.get(b)];
+      map.delete(a); map.delete(b);
+      if (vb !== undefined) map.set(a, vb);
+      if (va !== undefined) map.set(b, va);
+    };
+    const moved = new Map<string, string>();
+    for (const swap of set.tierSwaps) {
+      exchange(teams, swap.teamIdA, swap.teamIdB);
+      exchange(grounds, ground(swap.teamIdA), ground(swap.teamIdB));
+      moved.set(swap.teamIdA, swap.teamIdB).set(swap.teamIdB, swap.teamIdA);
+    }
+    const clubs = from.data.clubs.map((c) => {
+      const to = moved.get(c.teamId);
+      return to ? { ...c, teamId: to, groundId: ground(to) } : c;
+    });
+    return { data: { ...from.data, clubs }, players, teams, grounds };
   }
   const usesLayer = (saved: TieredCareerSaveState) => tieredSaveNameLayer(saved) !== null;
-  /** Before a save with the layer is shown: loads the layer, and refuses a save whose layer is not the pinned one. */
-  async function ready(saved: TieredCareerSaveState): Promise<void> {
+
+  /** Stage E2b: each career's verified edit set, by save id and set hash, so a set is re-applied once a session. */
+  const verifiedEdits = new Map<string, WorldEditSetV1>();
+  const editKey = (saveId: string, saved: TieredCareerSaveState) => {
+    const identity = tieredSaveOpening(saved).worldIdentity;
+    return identity.worldIdentityVersion === PERSISTENT_WORLD_IDENTITY_V3_VERSION ? `${saveId}:${identity.worldEdit.worldEditSetSha256}` : null;
+  };
+  /** Stage 10A section 3.7: the stored set's hash, its effective world and the identity and lifecycle that name it. */
+  function verifyEdit(saved: TieredCareerSaveState, set: WorldEditSetV1 | null): WorldEditSetV1 {
+    const opening = tieredSaveOpening(saved);
+    try {
+      return verifyWorldEditCareer(opening.worldIdentity, opening.lifecycle, set, world, nationPack);
+    } catch (reason) {
+      // A code, so tiered-problem.ts gives the plain words for opening or importing and keeps the code to report.
+      throw new Error(`WORLD_EDIT_CAREER_MISMATCH: ${reason instanceof Error ? reason.message.slice(0, 200) : String(reason)}`);
+    }
+  }
+  /**
+   * Before a save is shown: a career from an edit set has its stored set verified again (stage E2b); a save with the
+   * layer loads the layer, and a save whose layer is not the pinned one is refused.
+   */
+  async function ready(saveId: string, saved: TieredCareerSaveState): Promise<void> {
+    const key = editKey(saveId, saved);
+    let set: WorldEditSetV1 | null = null;
+    if (key) {
+      set = verifiedEdits.get(key) ?? null;
+      if (!set) {
+        set = verifyEdit(saved, await repo.loadWorldEditSet(saveId, saved).catch(() => null));
+        verifiedEdits.set(key, set);
+      }
+    }
     const ref = tieredSaveNameLayer(saved);
     if (!ref) return;
     const pinned = tieredNameLayerRef();
     if (ref.nameLayerId !== pinned.nameLayerId || ref.nameLayerCanonicalSha256 !== pinned.nameLayerCanonicalSha256) throw new Error("This career's names are not the Australian domestic names this game holds.");
-    await loadLayer();
+    layer = layerWith(await loadLayer(), set);
+  }
+  /** Stage E2b: the marking of a career from an edit set (items 174, 175 and 195). */
+  function worldEditView(saveId: string, saved: TieredCareerSaveState): WorldEditView | null {
+    const key = editKey(saveId, saved);
+    const set = key ? verifiedEdits.get(key) : undefined;
+    const identity = tieredSaveOpening(saved).worldIdentity;
+    if (!set || identity.worldIdentityVersion !== PERSISTENT_WORLD_IDENTITY_V3_VERSION) return null;
+    const { mode, ratingEdited } = identity.worldEdit;
+    const marking = mode === "UNRESTRICTED" ? "Custom world, Unrestricted" : ratingEdited ? "Custom world" : mode === "NAME_CORRECTION" ? "Custom names" : "Custom world (no ratings changed)";
+    return { label: set.label, mode, ratingEdited, marking, development: mode === "NAME_CORRECTION" ? null : worldEditDevelopmentNote(identity.worldEdit) };
+  }
+
+  /** Stage E2b: the saved three-tier player edit sets, each wrapped and checked as a new career would check it. */
+  async function tieredEditSets(): Promise<PlayerEditSetV1[]> {
+    const sets = input.editSets ? await input.editSets() : [];
+    return sets.filter((s) => s.baseWorldPackId === TIERED_WORLD_PINS.worldPackId && s.baseWorldCanonicalSha256 === TIERED_WORLD_PINS.worldCanonicalSha256);
+  }
+  async function chosenSet(editSetId: string): Promise<WorldEditSetV1> {
+    const players = (await tieredEditSets()).find((s) => s.editSetId === editSetId);
+    if (!players) throw new Error("That edit set could not be found. It may have been deleted in the player editor.");
+    const set = wrapPlayerEditSet(players);
+    const problems = checkWorldEditSet(world, set, nationPack).errors;
+    if (problems.length > 0) throw new Error(`That edit set cannot start a career: ${problems.slice(0, 3).map((p) => p.message).join(" ")}`);
+    return set;
   }
   /** A copy of `value` with the layer's name on every club, ground and starting player in it. */
   function renamed<T>(value: T): T {
@@ -377,6 +484,24 @@ export function createTieredRuntime(input: {
     });
   }
 
+  /**
+   * Stage E2b: the new-career choice from an edit set: the same club ids and tiers, with the set's effective names and
+   * colours (tier swaps included), and with the layer when asked (the set's names win).
+   */
+  async function worldClubs(editSetId: string, names?: "AUSTRALIAN_DOMESTIC"): Promise<TieredClubChoice[]> {
+    const set = await chosenSet(editSetId);
+    const effective = applyWorldEditSet(world, set);
+    const l = names === "AUSTRALIAN_DOMESTIC" ? layerWith(await loadLayer(), set) : null;
+    return clubs().map((c) => {
+      const team = effective.teams.find((t) => t.teamId === c.teamId)!;
+      const club = l?.data.clubs.find((x) => x.teamId === c.teamId);
+      return {
+        ...c, name: l?.teams.get(c.teamId) ?? team.name, colours: team.colours,
+        ...(club ? { listed: { clubId: club.listedClubId, competition: club.competition, gender: club.gender } } : {}),
+      };
+    });
+  }
+
   // The career this page has open. The stored setting is shared by every tab, so another tab opening or starting a
   // career must not change which one this page plays.
   let openId: string | null = null;
@@ -452,6 +577,7 @@ export function createTieredRuntime(input: {
       pitch: tieredPitchView(opening, lastPlayed),
       canAddTraits: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V15_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION),
       press: pressView(display), canAddPress: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION,
+      worldEdit: worldEditView(saveId, saved),
     };
   }
 
@@ -540,7 +666,7 @@ export function createTieredRuntime(input: {
     if (saveId === null) throw new Error("No three-tier career is open.");
     const loaded = await repo.load(saveId);
     if (!loaded) throw new Error("The three-tier career could not be found.");
-    await ready(loaded.state);
+    await ready(saveId, loaded.state);
     return { saveId, saved: loaded.state };
   }
 
@@ -731,7 +857,7 @@ export function createTieredRuntime(input: {
     const saveId = await activeSaveId();
     if (saveId === null) return null;
     const loaded = await repo.load(saveId);
-    if (loaded) await ready(loaded.state);
+    if (loaded) await ready(saveId, loaded.state);
     return loaded ? viewOf(saveId, loaded.state, loaded.summary) : null;
   }
 
@@ -739,7 +865,7 @@ export function createTieredRuntime(input: {
   async function openCareer(saveId: string): Promise<TieredView> {
     const loaded = await repo.load(saveId);
     if (!loaded) throw new Error("This career is no longer saved in this browser.");
-    await ready(loaded.state);
+    await ready(saveId, loaded.state);
     const view = viewOf(saveId, loaded.state, loaded.summary);
     await input.store.readWrite(["settings"], async (tx) => tx.put("settings", { key: TIERED_ACTIVE_SAVE_KEY, value: saveId }));
     openId = saveId;
@@ -749,29 +875,48 @@ export function createTieredRuntime(input: {
   return {
     clubs,
     layerClubs,
+    worldClubs,
     current,
     openCareer,
 
+    /** Stage E2b: the saved three-tier player edit sets a new career can start from, with any reason one cannot. */
+    async worldChoices(): Promise<TieredWorldChoice[]> {
+      return (await tieredEditSets()).map((players) => {
+        const set = wrapPlayerEditSet(players);
+        const errors = checkWorldEditSet(world, set, nationPack).errors;
+        return {
+          editSetId: players.editSetId, label: players.label, mode: players.mode,
+          development: worldEditDevelopmentNote({ mode: players.mode, ratingEdited: ratingEditedPlayerIds(world, players).length > 0 }),
+          problems: errors.slice(0, 5).map((e) => e.message),
+        };
+      });
+    },
+
     /**
-     * Starts a new career with the club: a world state V18 career (stage 8C, press; stage 8B, traits). With `names` "AUSTRALIAN_DOMESTIC"
-     * it keeps the name layer's reference and is shown with the layer (owner decisions of 17 December 2026); otherwise
-     * it has the fictional names.
+     * Starts a new career with the club: a world state V19 career (stage E2b; stage 8C, press; stage 8B, traits). With
+     * `names` "AUSTRALIAN_DOMESTIC" it keeps the name layer's reference and is shown with the layer (owner decisions of
+     * 17 December 2026); otherwise it has the fictional names. With `editSetId` it starts from that saved three-tier
+     * player edit set (owner items 174 to 197), which is stored with the career.
      */
-    async create(teamId: string, names?: "AUSTRALIAN_DOMESTIC"): Promise<TieredView> {
+    async create(teamId: string, names?: "AUSTRALIAN_DOMESTIC", editSetId?: string): Promise<TieredView> {
       const id = input.newId();
       const saveId = `tiered-${id}`;
       const withLayer = names === "AUSTRALIAN_DOMESTIC";
-      if (withLayer) await loadLayer();
+      const worldEditSet = editSetId ? await chosenSet(editSetId) : null;
+      if (withLayer) layer = layerWith(await loadLayer(), worldEditSet);
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V18_VERSION, nameLayer: withLayer,
+        worldStateVersion: PERSISTENT_WORLD_STATE_V19_VERSION, nameLayer: withLayer, ...(worldEditSet ? { worldEditSet } : {}),
       });
-      const clubName = (withLayer ? layer!.teams.get(teamId) : world.teams.find((t) => t.teamId === teamId)?.name) ?? teamId;
+      const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
+      const clubName = (withLayer ? layer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
       await lease(saveId);
       const { summary } = await repo.commit({
         saveId, kind: "AUTO", title: `Three-tier career: ${clubName}`, expectedRevision: null,
         state: created.state, ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(), rosterPacks: [created.seasonPack],
+        ...(worldEditSet ? { worldEditSet } : {}),
       });
+      if (worldEditSet) verifiedEdits.set(`${saveId}:${worldEditSet.worldEditSetSha256}`, worldEditSet);
       openId = saveId;
       return viewOf(saveId, created.state, summary);
     },
@@ -889,7 +1034,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V19_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -980,7 +1125,7 @@ export function createTieredRuntime(input: {
     /** Stage 8A (item 130): names the club's captain, at a season opening. */
     async nameCaptain(playerId: string): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION)) throw new Error("The captain can be named only at a season opening.");
+      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V19_VERSION)) throw new Error("The captain can be named only at a season opening.");
       let state: TieredCareerSaveState;
       try {
         state = nameTieredUserClubCaptain(saved, playerId);
@@ -1026,13 +1171,17 @@ export function createTieredRuntime(input: {
       const id = input.newId();
       const saveId = `tiered-${id}`;
       const { importPortableStreamed } = await import("@lcxxvi/persistence/tiered-portable");
-      const { summary, state } = await importPortableStreamed(repo, bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow() }, {
+      // Stage E2b: a career from an edit set is refused before it is stored unless its set re-applies to this build's world.
+      const checkWorldEdit = (state: TieredCareerSaveState, set: WorldEditSetV1 | null) => {
+        if (tieredSaveOpening(state).worldIdentity.worldIdentityVersion === PERSISTENT_WORLD_IDENTITY_V3_VERSION) verifiedEdits.set(`${saveId}:${verifyEdit(state, set).worldEditSetSha256}`, set!);
+      };
+      const { summary, state } = await importPortableStreamed(repo, bytes, { saveId, title: "Imported three-tier career", ownerId: input.ownerId, now: input.now(), updatedAt: input.isoNow(), checkWorldEdit }, {
         onArchive: async (done, total) => { onProgress(done, total); if (done % 25 === 0) await input.turn(); },
       });
       openId = saveId;
       // Stage 5F: the view is of the state the import checked and stored; loading it straight back would only add a
       // second copy of the career while the import's own memory is still being freed.
-      await ready(state);
+      await ready(saveId, state);
       return viewOf(saveId, state, summary);
     },
 

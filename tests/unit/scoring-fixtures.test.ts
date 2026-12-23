@@ -240,7 +240,11 @@ it("accounts for all exported schema definitions", () => {
   // Stage 8C adds 16: the morale reason V3 and player V3, morale state V3 (core, sealed), the press topic, answer and
   // conference, the press record V1 (core, sealed), world state V18 (core, sealed), the V18 match-day save (core, stored,
   // in memory), the stored opening V9 and the export V19 manifest.
-  expect(tieredNames).toHaveLength(222);
+  // Player Editor stage E2b adds 24: LC_WORLD_EDIT_SET_V1 (set id, origin, club, pitch, ground, tier swap, created
+  // nationality, history entry, core, sealed), the world edit reference, identity V3, lifecycle model V2, lifecycle
+  // state V4 (core, sealed), the identity and lifecycle unions, world state V19 (core, sealed), the V19 match-day save
+  // (core, stored, in memory), the stored opening V10 and the export V20 manifest.
+  expect(tieredNames).toHaveLength(246);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)

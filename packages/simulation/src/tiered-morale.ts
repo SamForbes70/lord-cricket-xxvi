@@ -636,6 +636,11 @@ export function tieredMoraleOpening(input: Readonly<{
   traits?: boolean;
   /** Stage 8C: rules V3 (traits and press) at a career's first opening; needs `traits`. */
   press?: boolean;
+  /**
+   * Stage E2b (owner item 175, Q11): a career from an edit set sets these players' five traits at its first opening, in
+   * place of the drawn ones, before captains and bonds are chosen. Needs `traits`; ids not live are ignored.
+   */
+  traitOverrides?: ReadonlyMap<string, string>;
 }>): { state: TieredMoraleState; regulars: ReadonlySet<string>; carry: TieredMoraleCarry } {
   const { world } = input;
   const prev = input.carry;
@@ -675,7 +680,9 @@ export function tieredMoraleOpening(input: Readonly<{
   if (traits) {
     for (const id of [...traits.keys()]) if (!clubOf.has(id)) traits.delete(id);
     for (const id of [...clubOf.keys()].sort(compare)) if (!traits.has(id)) traits.set(id, tieredInitialTraits(world.baseSeed, id));
+    for (const [id, set] of input.traitOverrides ?? []) if (clubOf.has(id)) traits.set(id, set);
   }
+  assertMorale(!input.traitOverrides || input.traitOverrides.size === 0 || traits !== null, "TRAIT_OVERRIDES_NEED_TRAITS");
   const regulars = new Set<string>();
   const regularsOf = new Map<string, string[]>();
   for (const t of world.teams) {

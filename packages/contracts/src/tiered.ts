@@ -17,3 +17,5 @@ export * from "./tiered-morale.js";
 export * from "./tiered-name-layer.js";
 export * from "./tiered-traits.js";
 export * from "./tiered-press.js";
+export * from "./world-edit-set.js";
+export * from "./tiered-world-edit.js";

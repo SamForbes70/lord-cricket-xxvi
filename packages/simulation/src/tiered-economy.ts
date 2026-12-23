@@ -34,7 +34,7 @@ import {
   type ClubCashState,
   type FreeAgentRecordV2,
   type PlayerContractV2,
-  type PlayerLifecycleStateV3,
+  type TieredLifecycleState,
   type RetiredPlayerRecordV2,
   type SquadEconomyStateV2,
   type SquadEconomyStateV2Core,
@@ -91,7 +91,7 @@ import {
   verifyEconomyLedgerChain,
   type RecentPlayerSeasonStatsSummary,
 } from "./squad-economy.js";
-import { tieredLifecycleFromV2View, tieredLifecycleV2View, validateTieredLifecycleState } from "./tiered-lifecycle.js";
+import { tieredLifecycleFromV2View, tieredLifecycleSeasonCloseCeiling, tieredLifecycleV2View, validateTieredLifecycleState } from "./tiered-lifecycle.js";
 import type { SeasonEndResult } from "./tiered-tables.js";
 import type { TieredMoraleReasonLine } from "./tiered-morale.js";
 import {
@@ -396,11 +396,11 @@ export function sealTieredEconomyState(coreInput: TieredEconomyCore): TieredEcon
  * each club budget recomputed: committed wages and space, never overspent, the tier figure, cushion, top-up limit, the
  * basis, and the season's top-up and charge equal to the cash ledger's entries.
  */
-export function validateTieredEconomyState(raw: SquadEconomyStateV2, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV2;
-export function validateTieredEconomyState(raw: SquadEconomyStateV3, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV3;
-export function validateTieredEconomyState(raw: SquadEconomyStateV4, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): SquadEconomyStateV4;
-export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): TieredEconomyState;
-export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifecycleStateV3, seasonNumber?: number): TieredEconomyState {
+export function validateTieredEconomyState(raw: SquadEconomyStateV2, lifecycle?: TieredLifecycleState, seasonNumber?: number): SquadEconomyStateV2;
+export function validateTieredEconomyState(raw: SquadEconomyStateV3, lifecycle?: TieredLifecycleState, seasonNumber?: number): SquadEconomyStateV3;
+export function validateTieredEconomyState(raw: SquadEconomyStateV4, lifecycle?: TieredLifecycleState, seasonNumber?: number): SquadEconomyStateV4;
+export function validateTieredEconomyState(raw: unknown, lifecycle?: TieredLifecycleState, seasonNumber?: number): TieredEconomyState;
+export function validateTieredEconomyState(raw: unknown, lifecycle?: TieredLifecycleState, seasonNumber?: number): TieredEconomyState {
   const fast = typeof raw === "object" && raw !== null && verifiedTieredEconomies.has(raw);
   const v4 = typeof raw === "object" && raw !== null && isV4Economy(raw as { economyVersion: string });
   const v3 = !v4 && typeof raw === "object" && raw !== null && isV3Economy(raw as { economyVersion: string });
@@ -469,7 +469,7 @@ export function validateTieredEconomyState(raw: unknown, lifecycle?: PlayerLifec
  */
 export function createInitialTieredEconomyState(input: {
   worldIdentity: PersistentWorldIdentity;
-  lifecycle: PlayerLifecycleStateV3;
+  lifecycle: TieredLifecycleState;
   tiers: TieredTiers;
   calendarYear: number;
   currentDate: string;
@@ -547,7 +547,7 @@ export function createInitialTieredEconomyState(input: {
  * Closes the pre-season negotiation window when match play starts (as `closeNegotiationWindowForMatchPlay` does for
  * the eight-team economy). No negotiation round is resolved in part B, so the window holds no offers.
  */
-export function closeTieredNegotiationWindow<E extends TieredEconomyState>(economy: E, lifecycle: PlayerLifecycleStateV3, seasonNumber: number): E {
+export function closeTieredNegotiationWindow<E extends TieredEconomyState>(economy: E, lifecycle: TieredLifecycleState, seasonNumber: number): E {
   const validated = validateTieredEconomyState(economy as unknown, lifecycle, seasonNumber);
   if (validated.negotiationWindow.windowPhase === "CLOSED") return validated as E;
   const { economySha256: _hash, ...core } = validated;
@@ -719,7 +719,7 @@ export class TieredAuctionPending extends Error {
 export type TieredSeasonPlayerStats = Readonly<{ playerId: string; matches: number; runs: number; wickets: number; ballsFaced: number; bowlingLegalBalls: number }>;
 
 export type TieredRolloverResult = Readonly<{
-  lifecycle: PlayerLifecycleStateV3;
+  lifecycle: TieredLifecycleState;
   economy: TieredEconomyState;
   /** Stage 7A: the scouting level each club bought at this pre-season (a V3 economy only). */
   scoutingPurchases: readonly ClubScoutingPurchase[] | null;
@@ -743,7 +743,7 @@ export type TieredRolloverResult = Readonly<{
  * person managing a club); the managed club differs only in following the user's cash setting.
  */
 export function advanceTieredCareerAtRollover(input: {
-  lifecycle: PlayerLifecycleStateV3;
+  lifecycle: TieredLifecycleState;
   economy: TieredEconomyState;
   worldIdentity: PersistentWorldIdentity;
   fromSeasonNumber: number;
@@ -830,6 +830,7 @@ export function advanceTieredCareerAtRollover(input: {
   // Step 4: the season-close steps. The lifecycle first (the existing function on the V2 view; every club computer-run).
   const priorContractsByPlayer = new Map(economy.contracts.map((c) => [c.playerId, c]));
   const statsMap = new Map(input.seasonPlayerStats.map((s) => [s.playerId, s as RecentPlayerSeasonStatsSummary]));
+  const ceiling = tieredLifecycleSeasonCloseCeiling(lifecycleIn);
   const stage3 = advancePlayerLifecycleAtSeasonClose({
     lifecycle: tieredLifecycleV2View(lifecycleIn),
     worldIdentity: input.worldIdentity,
@@ -839,6 +840,9 @@ export function advanceTieredCareerAtRollover(input: {
     nextCalendarYear: input.nextCalendarYear,
     seasonPlayerStats: input.seasonPlayerStats,
     controlledTeamId: null,
+    // Stage E2b (owner item 194): a career from an edit set (lifecycle V4) develops every player up to the set mode's
+    // maximum; every other career keeps the model's 86.
+    ...(ceiling !== undefined ? { seasonCloseCeiling: ceiling } : {}),
   });
   const stage3Transition = stage3.transitions[stage3.transitions.length - 1]!;
   const newlyRetiredIds = new Set(stage3Transition.retiredPlayerIds);
@@ -1302,7 +1306,7 @@ export function advanceTieredCareerAtRollover(input: {
     lifecycle: withRetired, worldId: input.worldIdentity.worldId, seasonNumber: input.toSeasonNumber, nextTeams: finalTeams, nextPlayers: finalActivePlayers,
     addedPlayers: finalActivePlayers.filter((p) => !existingActive.has(p.playerId)),
   });
-  const lifecycle = tieredLifecycleFromV2View(synced, retiredFull);
+  const lifecycle = tieredLifecycleFromV2View(synced, retiredFull, lifecycleIn);
 
   const finalContracts = [...workingContracts.values()].sort((a, b) => compareCodePoints(a.playerId, b.playerId));
   const plans = [...planOf.values()];
