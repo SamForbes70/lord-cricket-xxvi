@@ -5,7 +5,7 @@ import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineV
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
-import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
+import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { Forecast } from "./TieredForecast.js";
 
@@ -328,6 +328,16 @@ export function TieredCareerApp() {
     window.location.hash = "#exhibition";
   }
 
+  /** Stage 9B: not while a started match waits for its result, which a wash-out could not take. Dry or not, the words are the same. */
+  async function addWeather(command: Command) {
+    setBusy(true);
+    const waiting = await managed().then((m) => m.tieredMatchWaiting(view!.saveId, view!.userMatch?.fixtureId)).catch(errorText);
+    setBusy(false);
+    if (waiting === false) return run(command);
+    setProblem(typeof waiting === "string" ? describeTieredProblem(waiting, "OPEN") : { message: "Your club's next match has already been started, so wash-outs cannot be added now. Finish that match or play the day first. Wash-outs can then be added at the next season opening.", code: null });
+    return null;
+  }
+
   async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
     setNames(choice);
     if (choice === "AUSTRALIAN_DOMESTIC" && layerClubs.length === 0) {
@@ -424,7 +434,7 @@ export function TieredCareerApp() {
           {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
-          {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">

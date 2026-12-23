@@ -140,6 +140,11 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
   writeMatchDisplayNames(launch.matchGameId, displayNames);
 }
 
+/** Stage 9B: whether a match already started for this fixture still waits for its result (only the page can see the link). */
+export async function tieredMatchWaiting(careerSaveId: string, fixtureId: string | undefined): Promise<boolean> {
+  return (await managedBindings.pendingForCareer(careerSaveId)).bindings.some((b) => b.fixtureId === fixtureId);
+}
+
 let settleSerial = 0;
 /** Stage 7B: one request to a match worker started to settle three-tier matches, with its port. */
 function askSettler(worker: Worker, request: Record<string, unknown>, port: MessagePort): Promise<Response> {
