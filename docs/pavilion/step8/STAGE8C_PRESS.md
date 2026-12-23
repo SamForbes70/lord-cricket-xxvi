@@ -203,3 +203,16 @@ All from the branch worktree with `NODE_OPTIONS=--max-old-space-size=4096`, at m
 | `npx tsc -p tsconfig.tools.json --noEmit`; `npm run lint` | `1434f21` working tree | 0 each | PASS |
 
 Before the merge (`6cc6a38`, kept for the record): V18 assistant and V17 on seed a for 10 seasons, `praise` 5, `critic` 3 of 5 (stopped by a container restart), `promise-break` with the computer's eleven 2, the upgrade at season 2. The V18 assistant and V17 runs are reproduced exactly by the runs above (the same opening hashes, seasons 1 to 10); the praise runs match where they overlap.
+
+## Trial of smaller caps (22 December 2026)
+
+A throwaway copy of the build, not on any branch, played ten seasons on two seeds (`lcxxvi-stage8a-soak-a` and `-b`) with the assistant answering, two processes at a time. A control run with no rule change reproduced the original season exactly. Every run exited 0. "Lift" is the league's mean season-end morale less that of the same seed's V17 career without press, averaged over the ten seasons.
+
+| Variant | Lift, seed a | Lift, seed b |
+| --- | --- | --- |
+| As built | +5.24 | +5.33 |
+| B: `PRESS_CHANCE` capped at 2 points a player a season | +4.10 | +4.04 |
+| D: season caps of 4 points a player and 2 a squad | +3.99 | +3.99 |
+| B and D together | +3.42 | +3.22 |
+
+Two seeds are enough to show the size of the lift, not to rank B against D. None of the variants was meant to make the answers matter more, and the soak above found that they barely do. The owner left the rules as built until they have played them (item 222).
