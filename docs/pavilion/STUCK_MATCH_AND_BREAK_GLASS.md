@@ -115,6 +115,7 @@ On any other screen it only goes to the title screen.
 `apps/web/src/ResetGameData.tsx`, `apps/web/src/reset-game-data.ts`. At the foot of Settings, for when leaving is not enough.
 
 - Two deliberate steps: type RESET, then press Reset game data.
+- It draws before the rest of Settings, which loads in pieces above it, and it stays when one of those pieces cannot be loaded. While the focus is in it, everything above keeps its height, so nothing that arrives late moves the button during a press; what arrived is shown once the focus moves elsewhere.
 - **Backup first, on by default:** a download, `lord-cricket-backup-<date>.json` (`LC_BROWSER_DATA_BACKUP_V1`), a plain copy of every row in the game's IndexedDB database and of its local storage. The game does not import it; it is for recovery by hand. A match or career is still exported for play from its own screen. If the backup fails, nothing is cleared.
 - **Then it clears** this game's IndexedDB database (every match save, career, tournament, scenario record and binding), local and session storage, and the offline copy (its caches and service worker), and starts again at the title screen. The deletion runs first thing after a reload, before anything opens the database; if another window of the game holds it open, the title says to close it and the reset finishes when it closes.
 

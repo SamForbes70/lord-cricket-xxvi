@@ -205,6 +205,70 @@ test("Reset game data needs the typed word, downloads a backup first and clears 
   await expect(page.getByText(/^Saved games \(/)).toHaveCount(0);
 });
 
+test.describe("Reset game data while the rest of Settings loads", () => {
+  // The offline copy would answer for the chunks these tests hold back or block.
+  test.use({ serviceWorkers: "block" });
+
+  test("nothing that arrives above it moves the button out from under a press", async ({ page }) => {
+    // The career chunk (the Settings screen itself), the Save safety chunk and Save safety's storage figures all wait.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/assets\/(CareerApp|SaveSafety)-[^/]*\.js$/, async (route) => { await released; await route.continue(); });
+    await page.addInitScript(() => {
+      const estimate = navigator.storage.estimate.bind(navigator.storage);
+      navigator.storage.estimate = async () => {
+        await new Promise((resolve) => window.addEventListener("release-estimate", resolve, { once: true }));
+        return estimate();
+      };
+    });
+    await page.goto("/#settings", { waitUntil: "commit" });
+    const section = page.getByTestId("reset-game-data");
+    await section.getByLabel("Type RESET to confirm").fill("RESET");
+    const button = section.getByRole("button", { name: "Reset game data" });
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId("save-safety")).toHaveCount(0);
+    const top = async () => (await section.boundingBox())!.y;
+    const before = await top();
+
+    const download = page.waitForEvent("download");
+    download.catch(() => undefined);
+    await button.hover();
+    await page.mouse.down();
+    release();
+    await expect(page.getByTestId("settings-screen")).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByTestId("save-safety-persist")).toHaveText("Checking…");
+    await page.evaluate(() => window.dispatchEvent(new Event("release-estimate")));
+    await expect(page.getByTestId("save-safety-persist")).not.toHaveText("Checking…");
+    const after = await top();
+    await page.mouse.up();
+    expect((await download).suggestedFilename()).toMatch(/^lord-cricket-backup-.*\.json$/);
+    expect(Math.abs(after - before)).toBeLessThan(1);
+  });
+
+  test("it stays usable when another part of Settings cannot be loaded", async ({ page }) => {
+    let blocked = /\/assets\/SaveSafety-[^/]*\.js$/;
+    await page.route((url) => blocked.test(url.pathname), (route) => route.abort());
+    await page.goto("/#settings");
+    await expect(page.getByText("Save safety could not be loaded.")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("settings-screen")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("reset-game-data")).toBeVisible();
+
+    // What arrived while Reset had the focus is shown again once the focus leaves it.
+    await page.getByLabel("Type RESET to confirm").fill("RESET");
+    await page.getByLabel("Text scale").focus();
+    await expect(page.getByTestId("settings-screen")).toBeVisible();
+
+    blocked = /\/assets\/CareerApp-[^/]*\.js$/;
+    await page.reload();
+    await expect(page.getByTestId("screen-failed")).toBeVisible({ timeout: 30_000 });
+    await page.getByLabel("Type RESET to confirm").fill("RESET");
+    const download = page.waitForEvent("download");
+    await page.getByTestId("reset-game-data").getByRole("button", { name: "Reset game data" }).click();
+    await download;
+    await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 30_000 });
+  });
+});
+
 test("a reply the worker cannot build is still answered, so a damaged save list is not a silent freeze", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/#exhibition");
