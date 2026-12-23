@@ -332,20 +332,29 @@ export function TieredCareerApp() {
       heading.current?.focus();
     }
     if (!r?.launch) return;
+    // Stage 9B: busy until the link is saved, so nothing changes the career (wash-outs added) between the two.
+    setBusy(true);
     try {
       const { launchTieredMatch, managedBindings } = await managed();
       // A copy whose page closed before its links moved: the finished match is added instead of being played again.
-      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => (await run({ type: "COPIED_FROM", saveId }))?.applied === true);
+      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => {
+        const copied = (await run({ type: "COPIED_FROM", saveId }))?.applied === true;
+        setBusy(true);
+        return copied;
+      });
       if (taken) return void await settle(view);
       await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
+    } finally {
+      setBusy(false);
     }
   }
 
   /** Stage 9B: not while a started match waits for its result, which a wash-out could not take. Dry or not, the words are the same. */
   async function addWeather(command: Command) {
+    if (view!.recovered) return run(command); // Refused by the worker: nothing can be saved to a damaged career.
     setBusy(true);
     const waiting = await managed().then((m) => m.tieredMatchWaiting(view!.saveId, view!.userMatch?.fixtureId)).catch(errorText);
     setBusy(false);
