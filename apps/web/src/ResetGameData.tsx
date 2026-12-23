@@ -1,7 +1,19 @@
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 import { downloadBrowserBackup, scheduleReset } from "./reset-game-data.js";
 
 const CONFIRM_WORD = "RESET";
+
+/**
+ * Settings above this section arrives in pieces (chunks, the career, storage figures). A piece that arrived between
+ * mouse down and mouse up moved the button away, so the press did nothing. While the focus is in this section, which
+ * typing the word needs, everything before it keeps the height it had (career.css clips the rest).
+ */
+function holdAbove({ currentTarget, relatedTarget }: FocusEvent<HTMLElement>) {
+  const above = currentTarget.parentElement!.previousElementSibling as HTMLElement;
+  // ":active": some browsers do not focus a pressed button, so the word's focus is simply lost; that press still counts.
+  const hold = currentTarget.contains(relatedTarget) || currentTarget.matches(":focus-within,:active");
+  above.style.height = hold ? `${above.offsetHeight}px` : "";
+}
 
 /**
  * Settings: the last resort when "Leave and go to title" is not enough (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md).
@@ -31,7 +43,7 @@ export function ResetGameData() {
     }
   }
   return (
-    <section className="reset-game-data panel" aria-labelledby="reset-game-data-heading" data-testid="reset-game-data">
+    <section className="reset-game-data panel" aria-labelledby="reset-game-data-heading" data-testid="reset-game-data" onFocus={holdAbove} onBlur={holdAbove}>
       <h2 id="reset-game-data-heading">Reset game data</h2>
       <p>
         The last resort if the game will not start or stays stuck after Leave and go to title. This clears every match,

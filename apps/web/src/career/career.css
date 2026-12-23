@@ -1,4 +1,9 @@
 .career-shell { max-width: 1440px; margin: 0 auto; padding: 20px 32px 48px; }
+/* Settings: the box above "Reset game data" (ResetGameData.tsx sets its height while that section has the focus). */
+:has(+ * > .reset-game-data) { display: flow-root; }
+[style]:has(+ * > .reset-game-data) { overflow: clip; }
+.career-shell:has(> .reset-game-data) { padding-top: 0; }
+:has(+ * > .reset-game-data) .career-shell:last-child { padding-bottom: 0; }
 .career-masthead { display:flex; gap:20px; align-items:center; justify-content:space-between; border-bottom:1px solid #d2d5c9; padding-bottom:14px; }
 .career-masthead h1 { margin-bottom: .15em; }
 .career-masthead > div:first-child { min-width:0; max-width:100%; }

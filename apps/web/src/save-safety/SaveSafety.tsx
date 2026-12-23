@@ -74,7 +74,7 @@ function when(text: string | null): string {
 }
 
 async function readPersistState(): Promise<PersistState> {
-  const storage = typeof navigator === "undefined" ? undefined : navigator.storage;
+  const { storage } = navigator;
   let usage: string | null = null;
   try {
     const estimate = await storage?.estimate?.();
@@ -102,7 +102,7 @@ function persistText(state: PersistState | null): string {
 }
 
 export default function SaveSafety() {
-  const origin = typeof location === "undefined" ? "" : location.origin;
+  const { origin } = location;
   const [persist, setPersist] = useState<PersistState | null>(null);
   const [persistNote, setPersistNote] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
@@ -150,8 +150,8 @@ export default function SaveSafety() {
       backend = await IndexedDbBundleBackend.open(false);
       const built = await createSaveBundle(backend, {
         createdAt: new Date().toISOString(),
-        origin: origin || null,
-        localStorageEntries: bundledLocalStorageEntries(typeof localStorage === "undefined" ? undefined : localStorage),
+        origin,
+        localStorageEntries: bundledLocalStorageEntries(localStorage),
         onProgress: ({ done, total, label }) => setBackupStatus(done < total ? `Backing up ${done + 1} of ${total}: ${label}` : "Finishing the file…"),
       });
       if (downloadUrl.current) URL.revokeObjectURL(downloadUrl.current);
@@ -186,7 +186,6 @@ export default function SaveSafety() {
       backend.close();
     }
   }
-  const local = () => (typeof localStorage === "undefined" ? null : localStorage);
 
   async function chooseFile(file: File | null) {
     reader.current = null;
@@ -207,7 +206,7 @@ export default function SaveSafety() {
         for (const unit of opened.manifest.units) {
           let next: UnitState;
           try {
-            next = { kind: "STATUS", status: await opened.status(backend, local(), unit.unitId) };
+            next = { kind: "STATUS", status: await opened.status(backend, localStorage, unit.unitId) };
           } catch (error) {
             next = { kind: "FAILED", text: saveSafetyErrorText(error) };
           }
@@ -229,13 +228,11 @@ export default function SaveSafety() {
     setUnits((current) => ({ ...current, [unit.unitId]: { kind: "WORKING" } }));
     let next: UnitState;
     try {
-      const result = await withBackend((backend) => opened.restore(backend, local(), unit.unitId, { replace }));
+      const result = await withBackend((backend) => opened.restore(backend, localStorage, unit.unitId, { replace }));
       next =
         result.outcome === "RESTORED"
           ? { kind: "DONE", text: replace ? "Replaced with the backup's version" : "Restored" }
-          : result.outcome === "ALREADY_HERE"
-            ? { kind: "STATUS", status: "ALREADY_HERE" }
-            : { kind: "STATUS", status: "DIFFERENT" };
+          : { kind: "STATUS", status: result.outcome === "ALREADY_HERE" ? result.outcome : "DIFFERENT" };
     } catch (error) {
       next = { kind: "FAILED", text: saveSafetyErrorText(error) };
     }
@@ -252,25 +249,18 @@ export default function SaveSafety() {
     }
   }
 
+  const pending = (manifest?.units ?? []).filter((unit) => {
+    const state = units[unit.unitId];
+    return state?.kind === "STATUS" && state.status === "NEW";
+  });
+
   async function restoreAllNew() {
-    if (!manifest) return;
-    const pending = manifest.units.filter((unit) => {
-      const state = units[unit.unitId];
-      return state?.kind === "STATUS" && state.status === "NEW";
-    });
     for (const [index, unit] of pending.entries()) {
       setRestoreStatus(`Restoring ${index + 1} of ${pending.length}: ${unit.label}`);
       await restoreOne(unit, false);
     }
     setRestoreStatus(pending.length === 0 ? "Nothing new to restore." : "Finished. Saves with a different version here were left alone.");
   }
-
-  const newCount = manifest
-    ? manifest.units.filter((unit) => {
-        const state = units[unit.unitId];
-        return state?.kind === "STATUS" && state.status === "NEW";
-      }).length
-    : 0;
 
   function unitControls(unit: SaveBundleUnit, state: UnitState | undefined) {
     if (!state) return null;
@@ -389,8 +379,8 @@ export default function SaveSafety() {
             Backup made {when(manifest.createdAt)} UTC at <code>{manifest.origin ?? "an unknown address"}</code>
             {manifest.origin && manifest.origin !== origin ? `, not at this address (${origin}).` : "."}
           </p>
-          <button type="button" disabled={busy || newCount === 0} data-testid="save-safety-restore-all" onClick={() => void run(restoreAllNew)}>
-            Restore everything not here yet ({newCount})
+          <button type="button" disabled={busy || pending.length === 0} data-testid="save-safety-restore-all" onClick={() => void run(restoreAllNew)}>
+            Restore everything not here yet ({pending.length})
           </button>
           <ul className="save-safety-units">
             {manifest.units.map((unit) => (

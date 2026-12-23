@@ -132,7 +132,8 @@ const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m
 const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
 // Stage 11A: Settings, "Save safety" (back up all saves, restore, the address and persistent storage), in its own chunk.
-const SaveSafety = lazy(() => import("./save-safety/SaveSafety.js"));
+// If the chunk cannot be loaded, the rest of Settings stays.
+const SaveSafety = lazy((): Promise<{ default: () => ReactNode }> => import("./save-safety/SaveSafety.js").catch(() => ({ default: () => "Save safety could not be loaded." })));
 
 type Body = Request extends infer R
   ? R extends Request
@@ -3363,8 +3364,11 @@ function RootApp() {
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
   const finish = (route: string) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = route; };
-  const careerRoute = hash !== "#exhibition" && hash !== "#title" && hash !== "#scenarios" && hash !== "#tournaments" && hash !== "#rain" && hash !== PLAYER_EDITOR_ROUTE;
+  const careerRoute = !["#exhibition", "#title", "#scenarios", "#tournaments", "#rain", PLAYER_EDITOR_ROUTE].includes(hash);
+  const settings = hash === "#settings";
   return <>
+    {/* One box for all that comes before "Reset game data", which holds the box's height while it has the focus. */}
+    <div>
     {offlineState.waitingWorkerPresent && (
       <section role="status" aria-live="polite" className="panel" data-testid="safe-update-banner">
         <strong>Application update staged.</strong>{" "}
@@ -3400,12 +3404,15 @@ function RootApp() {
             <LeaveToTitle variant="strip" />
             {hash === "#tiered-career"
               ? <TieredCareerApp />
-              : hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={hash === "#settings"} />}
+              : hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={settings} />}
           </LeaveControlElsewhere.Provider>
         )}
       </Suspense>
-      {hash === "#settings" && <div className="career-shell reset-game-data-shell"><Suspense fallback={null}><SaveSafety /></Suspense><ResetGameData /></div>}
+      {settings && <div className="career-shell"><Suspense fallback={null}><SaveSafety /></Suspense></div>}
     </ScreenBoundary>
+    </div>
+    {/* The last resort, so outside the boundary: it stays when another part of Settings fails. */}
+    {settings && <div className="career-shell"><ResetGameData /></div>}
   </>;
 }
 
