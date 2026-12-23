@@ -69,6 +69,7 @@ Choose **Career**, then **Three-tier world** under New career, then any of the 2
 - **The end of a season.** Review your own renewals first, then bid in the live auction, then start the next season. The auction clock can be lengthened or turned off.
 - **Older careers.** A career saved by an earlier build plays on as it was. At a season's start, Home may offer to add a newer feature; each step cannot be undone, so back up first.
 - **More than one career.** **Start another three-tier career** keeps the earlier one. **Saved careers** on Home lists them all, newest save first; press one to open it. A save that cannot be read says so and is kept.
+- **A damaged save.** If only the newest save of a career is damaged, it opens at an earlier one and says so. Press **Continue from the earlier save in a new copy** to play on: the copy has "(Recovered)" in its name, and the damaged career is kept.
 
 Practice, promoting youth players by hand, season awards and story cards belong to the eight-team career only.
 

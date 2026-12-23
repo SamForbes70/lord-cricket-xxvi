@@ -1022,7 +1022,7 @@ function storedRecordSha256(row: TieredProjectionRow): string | null {
 }
 
 /** The first of a finished season's rows, over the scopes its career may use, whose record is the one the state names. */
-function recordRowNamed(rows: readonly (TieredProjectionRow | undefined)[], recordSha256: unknown): TieredProjectionRow | undefined {
+export function recordRowNamed(rows: readonly (TieredProjectionRow | undefined)[], recordSha256: unknown): TieredProjectionRow | undefined {
   return rows.find((r) => r !== undefined && storedRecordSha256(r) === recordSha256);
 }
 
@@ -1644,3 +1644,6 @@ async function worldEditSetRowFor(state: TieredOpeningState, set: WorldEditSetV1
   const payload = canonicalJson(checked);
   return { scope: TIERED_WORLD_EDIT_SET_ROW_SCOPE, key: checked.worldEditSetSha256, payload, sha256: await seasonSha256Text(payload) };
 }
+
+/** The title of the copy recovered from a damaged career with this title. */
+export const recoveredTitle = (title: string): string => `${title.slice(0, 220)} (Recovered)`;

@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The saved three-tier careers, Continue on the title screen, and plain error messages. Two careers are started and
- * the first is reopened; no match day is played, to keep it short. The rules are in tests/unit/tiered-saves.test.ts
- * and tests/unit/title-continue.test.ts.
+ * the first is reopened, then one match day is played, its save damaged and the career continued in a new copy. The
+ * rules are in tests/unit/tiered-saves.test.ts, tests/unit/tiered-recovery.test.ts and tests/unit/title-continue.test.ts.
  */
 
 /** Visible controls with no accessible name (the release audit's rule, tests/ui/accessibility-release-audit.spec.ts). */
@@ -14,15 +14,15 @@ async function unlabelledControls(page: Page): Promise<string[]> {
     .map((el) => el.outerHTML.slice(0, 120)));
 }
 
-/** Damages every stored checkpoint of a career, as a fault on the device would. */
+/** Damages the newest stored checkpoint of a career (a new career has no other), as a fault on the device would. */
 async function damage(page: Page, title: string) {
   await page.evaluate(async (wanted) => {
     const db = await new Promise<IDBDatabase>((resolve) => { const q = indexedDB.open("lord-cricket-xxvi", 1); q.onsuccess = () => resolve(q.result); });
     await new Promise<void>((resolve) => {
       const tx = db.transaction(["games", "snapshots"], "readwrite");
       tx.objectStore("games").getAll().onsuccess = (e) => {
-        const { saveId } = (e.target as IDBRequest<{ title: string; saveId: string }[]>).result.find((g) => g.title === wanted)!;
-        tx.objectStore("snapshots").put({ saveId, generation: 0, checkpointSerial: 0, revision: 0, payload: "{}", sha256: "", createdAt: "" });
+        const { saveId, checkpointGeneration: generation } = (e.target as IDBRequest<{ title: string; saveId: string; checkpointGeneration: number }[]>).result.find((g) => g.title === wanted)!;
+        tx.objectStore("snapshots").put({ saveId, generation, checkpointSerial: generation, revision: 0, payload: "{}", sha256: "", createdAt: "" });
       };
       tx.oncomplete = () => resolve();
     });
@@ -84,5 +84,24 @@ test("a saved three-tier career is listed, reopened and continued from the title
   await saves.getByRole("button", { name: /Lanternfield/ }).click();
   await expect(status).toBeVisible({ timeout: 60_000 });
   await expect(problem).toHaveCount(0);
+
+  // Only the newest save damaged: the page says it shows an earlier one, saves nothing to it, and plays on in a copy.
+  await page.getByTestId("tiered-advance").click();
+  await expect(status).toContainText("Saved after the matches of", { timeout: 60_000 });
+  await damage(page, "Three-tier career: Lanternfield");
+  await page.reload();
+  const offer = page.getByTestId("tiered-recovery");
+  await expect(offer).toContainText("The newest save of this career is damaged. This page shows an earlier save, from the start of season 1.", { timeout: 60_000 });
+  await page.getByTestId("tiered-advance").click();
+  await expect(problem).toContainText("nothing more can be saved to it", { timeout: 30_000 });
+  await offer.getByRole("button", { name: "Continue from the earlier save in a new copy" }).click();
+  await expect(page.getByTestId("tiered-recovered")).toContainText("The damaged career was not changed", { timeout: 60_000 });
+  await expect(offer).toHaveCount(0);
+  await expect(problem).toHaveCount(0);
+  await expect(status).toContainText("The season starts on 2027-03-01.");
+  await page.getByTestId("tiered-open-saves").click();
+  await expect(saves.getByRole("button")).toHaveCount(3);
+  await expect(saves.getByRole("button", { name: /Lanternfield \(Recovered\)/ })).toContainText("Open now");
+  expect(await unlabelledControls(page)).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

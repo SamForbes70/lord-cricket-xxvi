@@ -49,10 +49,10 @@ import {
 import { TIERED_SCOUTING_CONFIG_V1 } from "@lcxxvi/data/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, makeZip, parseZip } from "@lcxxvi/persistence";
 import {
-  MemoryTieredWorldStore, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
+  MemoryTieredWorldStore, tieredSaveOpening, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TieredWorldRepository,
   type TieredCareerSaveState, type TieredMatchEventArchive, type TieredProjectionRow,
 } from "@lcxxvi/persistence/tiered";
-import { exportPortableCurrentStreamed, exportPortableV10Streamed, exportPortableV11Streamed, exportPortableV12Streamed, exportPortableV9Streamed, importPortableStreamed, portableArchiveVersion, readPortableV10Prepared, readPortableV11Prepared, readPortableV9Prepared } from "@lcxxvi/persistence/tiered-portable";
+import { copyRecoveredSave, exportPortableCurrentStreamed, exportPortableV10Streamed, exportPortableV11Streamed, exportPortableV12Streamed, exportPortableV9Streamed, importPortableStreamed, portableArchiveVersion, readPortableV10Prepared, readPortableV11Prepared, readPortableV9Prepared } from "@lcxxvi/persistence/tiered-portable";
 import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2, replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
 import { inspectDelivery } from "@lcxxvi/simulation/inspector";
 import {
@@ -610,6 +610,28 @@ describe("world state V10: the same game, stored smaller (stage 5E)", () => {
     const recovered = (await repo.load(SAVE_ID))!;
     expect(recovered.recovered).toBe(true);
     expect(recovered.corruptedGenerations).toEqual([generation]);
+    // Continued in a new copy, with season 1's record, digests and kept matches. The original is only read.
+    const original = () => canonicalJson(Object.values((store as unknown as { data: Record<string, Map<string, { saveId?: string }>> }).data).flatMap((m) => [...m.values()].filter((v) => v.saveId === SAVE_ID)));
+    const before = original();
+    const COPY_ID = "tiered-v10-copy";
+    const batches: number[] = [];
+    const readWrite = store.readWrite.bind(store);
+    store.readWrite = (names, run) => readWrite(names, (tx) => { let bytes = 0; return run({ ...tx, put: (name, value) => { bytes += (value as { payload?: string }).payload?.length ?? 0; tx.put(name, value); } }).finally(() => batches.push(bytes)); });
+    const copied = await copyRecoveredSave(repo, SAVE_ID, { saveId: COPY_ID, ownerId: OWNER, now: 4_000, updatedAt: EXPORTED_AT });
+    store.readWrite = readWrite;
+    expect(copied.summary).toMatchObject({ title: "Stage 4C (Recovered)", kind: "AUTO", completedSeasonCount: 1, revision: recovered.state.revision });
+    expect(Math.max(...batches)).toBeLessThan(9 * 1024 * 1024);
+    expect(canonicalJson((await repo.load(COPY_ID))!.state)).toBe(canonicalJson(recovered.state));
+    expect(original()).toBe(before);
+    // Its export holds every finished season, digest and kept match, and is checked as it is written.
+    expect((await exportPortableCurrentStreamed(repo, COPY_ID, EXPORTED_AT)).byteLength).toBeGreaterThan(0);
+    // A kept match of the finished season missing: refused, and nothing is stored under the new id.
+    const keptId = tieredSaveOpening(recovered.state).seasonArchiveIndex[0]!.keptFixtureIds[0]!;
+    const keptRow = (await store.readOnly(["projections"], (tx) => tx.get("projections", [SAVE_ID, CAREER_MATCH_EVENTS_GZIP_SCOPE, keptId])))!;
+    store.tamper("projections", [SAVE_ID, CAREER_MATCH_EVENTS_GZIP_SCOPE, keptId], () => undefined);
+    await expect(copyRecoveredSave(repo, SAVE_ID, { saveId: `${COPY_ID}-2`, ownerId: OWNER, now: 4_000, updatedAt: EXPORTED_AT })).rejects.toThrow(`RECOVERY_SOURCE_ROW:${keptId}`);
+    expect(store.sizeReport(`${COPY_ID}-2`)).toEqual({});
+    await store.readWrite(["projections"], async (tx) => tx.put("projections", keptRow));
     const damage = (scope: string) => (row: Record<string, unknown>) => {
       const r = row as TieredProjectionRow;
       return r.scope === scope ? { ...r, payload: r.payload.replace(/"seasonNumber":2/, '"seasonNumber":1') } : r;
