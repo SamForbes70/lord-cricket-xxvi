@@ -22,6 +22,10 @@ export type TieredWorkerRequest =
   | { id: number; type: "OPEN" }
   /** Opens another saved three-tier career, which becomes the one Continue resumes. */
   | { id: number; type: "OPEN_SAVE"; saveId: string }
+  /** Continues the open career, whose newest save is damaged, from its earlier save in a new copy. */
+  | { id: number; type: "RECOVER" }
+  /** Whether the open career is the copy recovered from that one (the answer is `applied`). */
+  | { id: number; type: "COPIED_FROM"; saveId: string }
   /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
   /** Stage E2b: every new career is world state V19; with `editSetId`, from that saved three-tier player edit set. */
   | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC"; editSetId?: string }
@@ -129,6 +133,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       } else if (type === "OPEN_SAVE") done({ view: await rt.openCareer(request.saveId) });
       else if (type === "CREATE") done({ view: await rt.create(request.teamId, request.names, request.editSetId) });
       else if (type === "LAYER_CLUBS") done({ clubs: await rt.layerClubs() });
+      else if (type === "COPIED_FROM") done({ applied: await rt.copiedFrom(request.saveId) });
+      else if (type === "RECOVER") done({ view: await rt.recoverCopy(fileProgress) });
       else if (type === "WORLD_CHOICES") done({ worlds: await rt.worldChoices() });
       else if (type === "WORLD_CLUBS") done({ clubs: await rt.worldClubs(request.editSetId, request.names) });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });

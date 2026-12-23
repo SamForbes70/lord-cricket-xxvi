@@ -35,6 +35,9 @@ import {
   type StoredOpeningRows, type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
 
+/** Continuing a damaged career in a new copy: in this entry, and so in its chunk, because it is as rarely needed. */
+export { copyRecoveredSave } from "./tiered-recovery.js";
+
 /**
  * Stage 7A.0 (owner decision 62 of 7 December 2026, docs/pavilion/step7/STAGE7A0_SAVE_CHUNK.md): the 24-club career's
  * portable export (V9, V10, V11) and import, moved unchanged out of `TieredWorldRepository` (tiered-world.ts) into their

@@ -5,8 +5,10 @@ import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineV
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
-import { describeTieredProblem, type TieredProblem } from "./tiered-problem.js";
+import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
+import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
+import { takeFinishedMatch } from "./tiered-link.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -160,6 +162,8 @@ export function TieredCareerApp() {
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
+  /** The new copy a damaged career was continued in on this page. */
+  const [copyId, setCopyId] = useState<string | null>(null);
   const [inRoom, setInRoom] = useState(false);
   const [inRenewals, setInRenewals] = useState(false);
   // Open squads stay open when the page comes back from a player, so the link that was used can take the focus again.
@@ -295,14 +299,18 @@ export function TieredCareerApp() {
   }
 
   /** Stage 4C: applies a match finished on the match screen, and sets aside one whose fixture was played without it. */
-  async function settle(v: TieredView | null | undefined) {
-    if (!v?.userMatches) return;
+  async function settle(v: TieredView | null | undefined): Promise<TieredView | null | undefined> {
+    // A career at an earlier save takes no match: its links wait for the copy.
+    if (!v?.userMatches || v.recovered) return v;
+    let latest = v;
     const errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, ports) => {
       const r = await run({ type: "APPLY", launch, ports });
       if (!r) throw new Error("The finished match could not be added to the career.");
+      latest = r.view ?? latest;
       return r.applied === true;
     });
     if (errors.length) setProblem((p) => p ? { ...p, message: `The finished match could not be added to the career. ${p.message}` } : describeTieredProblem(errors.join(" "), "APPLY"));
+    return latest;
   }
 
   async function advance() {
@@ -315,8 +323,16 @@ export function TieredCareerApp() {
     const { port1, port2 } = new MessageChannel();
     const r = await run({ type: "PREPARE", playerIds: xi, ports: [port1] });
     if (!r?.launch) return;
-    await (await managed()).launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
-    window.location.hash = "#exhibition";
+    try {
+      const { launchTieredMatch, managedBindings } = await managed();
+      // A copy whose page closed before its links moved: the finished match is added instead of being played again.
+      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => (await run({ type: "COPIED_FROM", saveId }))?.applied === true);
+      if (taken) return void await settle(view);
+      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
+      window.location.hash = "#exhibition";
+    } catch (error) {
+      setProblem(describeTieredProblem(errorText(error), "PREPARE"));
+    }
   }
 
   async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
@@ -359,6 +375,26 @@ export function TieredCareerApp() {
     setChoosing(false);
     go("HOME");
     await settle(r.view);
+  }
+
+  /** Continues a damaged career in a new copy. Its match links follow: first the ones it had finished, then the one under way. */
+  async function recover(from: string) {
+    let v = (await run({ type: "RECOVER" }))?.view;
+    if (!v) return;
+    const { saveId } = v;
+    setCopyId(saveId);
+    go("HOME");
+    try {
+      const { managedBindings } = await managed();
+      for (let before = ""; v?.userMatch && v.userMatch.fixtureId !== before && await managedBindings.reopenApplied(from, saveId, v.userMatch.fixtureId);) {
+        before = v.userMatch.fixtureId;
+        v = await settle(v);
+      }
+      await managedBindings.rekeyCareer(from, saveId);
+      await settle(v);
+    } catch {
+      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. Press Play match to try again, or Play to the next match day to leave the fixture to the computer.", code: null });
+    }
   }
 
   async function exportCareer() {
@@ -980,6 +1016,8 @@ export function TieredCareerApp() {
             ))}
             <a href="#title">Title screen</a>
           </nav>
+          {view.recovered && <RecoveryOffer view={view} busy={busy} recover={() => void recover(view.saveId)} />}
+          {view.saveId === copyId && <RecoveredNote />}
           {inRenewals ? <Suspense fallback={<p role="status">Opening the renewals...</p>}><Renewals run={run} openAuction={() => { setInRenewals(false); setInRoom(true); }} /></Suspense>
             : inRoom ? <Suspense fallback={<p role="status">Opening the auction room...</p>}><AuctionRoom run={run} done={() => setInRoom(false)} /></Suspense> : profile ? player(profile) : replay ? replayPage(replay) : screens[screen](view)}
         </>

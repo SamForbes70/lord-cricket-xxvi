@@ -204,6 +204,23 @@ export class ManagedMatchBindings {
     return moved;
   }
 
+  /**
+   * Hands the link of a match already applied to one career to the copy that career was recovered into, as PENDING, so
+   * the finished match can be applied there. For a match id both careers share (the three-tier career's): the applied
+   * link would otherwise stop the copy from ever launching the fixture. One write: if it fails, the link is as it was.
+   */
+  async reopenApplied(fromSaveId: string, toSaveId: string, fixtureId: string): Promise<boolean> {
+    const prior = (await this.list()).bindings.find((b) => b.careerSaveId === fromSaveId && b.fixtureId === fixtureId && b.status === "APPLIED");
+    if (!prior) return false;
+    const { sha256, ...rest } = prior;
+    const content: Omit<ManagedBinding, "sha256"> = {
+      ...rest, careerSaveId: toSaveId, launch: { ...(prior.launch as Record<string, unknown>), saveId: toSaveId }, status: "PENDING", updatedAt: this.clock(), resolution: null,
+    };
+    const next: ManagedBinding = { ...content, sha256: await bindingHash(content) };
+    if (!(await this.kv.compareAndPut(managedBindingKey(prior.matchGameId), sha256, next))) throw new ManagedBindingError("BINDING_RACE", `Binding for ${prior.matchGameId} changed while it was being reopened.`);
+    return true;
+  }
+
   async remove(matchGameId: string): Promise<void> {
     await this.kv.delete(managedBindingKey(matchGameId));
   }

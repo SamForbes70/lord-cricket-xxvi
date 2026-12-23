@@ -1564,3 +1564,6 @@ async function worldEditSetRowFor(state: TieredOpeningState, set: WorldEditSetV1
   const payload = canonicalJson(checked);
   return { scope: TIERED_WORLD_EDIT_SET_ROW_SCOPE, key: checked.worldEditSetSha256, payload, sha256: await seasonSha256Text(payload) };
 }
+
+/** The title of the copy recovered from a damaged career with this title. */
+export const recoveredTitle = (title: string): string => `${title.slice(0, 220)} (Recovered)`;
