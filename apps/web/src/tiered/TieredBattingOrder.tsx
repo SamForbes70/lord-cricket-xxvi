@@ -1,18 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { T20TeamSelection } from "@lcxxvi/contracts";
-
-/** The eleven for the club's next match as the player has it, beside the computer's suggestion for the same 11. */
-export type OwnEleven = { eleven: T20TeamSelection; suggested: T20TeamSelection };
+import type { TieredOrderView } from "./tiered-runtime.js";
 
 /**
  * Items 230 to 234 (docs/pavilion/step5/TIER_BATTING_ORDER_STAGE1.md): the batting order, keeper and captain for a match
- * the player plays. The page above holds the order, so another starting order can be put there; when it holds none, this
- * list asks the worker for the suggested one. A match already started only shows what it started with.
+ * the player plays. The page above holds the order; when it holds none, this list asks the worker for the one to start
+ * from: the computer's, or (items 235 to 239, TIER_SAVED_ORDER_STAGE2.md) the one the career remembers, which is asked
+ * for with the list closed too, to say who is new to it. A match already started only shows what it started with.
  */
-export function BattingOrder({ xi, own, setOwn, started, players, clubCaptain, busy, suggest }: {
-  xi: readonly string[]; own: OwnEleven | null; setOwn: (own: OwnEleven) => void; started: T20TeamSelection | null;
-  players: readonly { playerId: string; name: string; role: string }[]; clubCaptain: { captainId: string; captainName: string } | null;
-  busy: boolean; suggest: (playerIds: string[]) => Promise<T20TeamSelection | null>;
+export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, remembers, busy, suggest }: {
+  xi: readonly string[]; own: TieredOrderView | null; setOwn: (own: TieredOrderView) => void; started: T20TeamSelection | null;
+  players: readonly { playerId: string; name: string; role: string }[]; fixtureId: string; remembers: boolean;
+  busy: boolean; suggest: (playerIds: string[], quiet: boolean) => Promise<TieredOrderView | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [said, setSaid] = useState("");
@@ -20,11 +19,11 @@ export function BattingOrder({ xi, own, setOwn, started, players, clubCaptain, b
   const picked = xi.join();
   useEffect(() => {
     setSaid("");
-    if (!open || own || started || xi.length !== 11) return;
+    if (!(open || remembers) || own || started || xi.length !== 11) return;
     let live = true;
-    void suggest([...xi]).then((eleven) => { if (live && eleven) setOwn({ eleven, suggested: eleven }); });
+    void suggest([...xi], !open).then((order) => { if (live && order) setOwn(order); });
     return () => { live = false; };
-  }, [open, own === null, started === null, picked]);
+  }, [open, own === null, started === null, picked, fixtureId, remembers]);
   // A row that moves down is put back into the page, which drops its focus.
   useLayoutEffect(() => {
     if (focusId.current) document.getElementById(focusId.current)?.focus();
@@ -39,7 +38,7 @@ export function BattingOrder({ xi, own, setOwn, started, players, clubCaptain, b
     </p>
   );
   const change = (part: Partial<T20TeamSelection>, words: string) => {
-    setOwn({ ...own!, eleven: { ...own!.eleven, ...part } });
+    setOwn({ ...own!, eleven: { ...own!.eleven, ...part }, notes: [] });
     setSaid(words);
   };
   const move = (from: number, step: -1 | 1, buttonId: string) => {
@@ -55,11 +54,14 @@ export function BattingOrder({ xi, own, setOwn, started, players, clubCaptain, b
   return (
     <div>
       <button type="button" aria-expanded={open} data-testid="tiered-set-order" onClick={() => setOpen(!open)}>Set batting order</button>
+      {own && (own.notes.length > 0 || own.remembered) && <p data-testid="tiered-order-notes">{[...(own.remembered ? ["Your remembered order is filled in."] : []), ...own.notes].join(" ")}</p>}
       {open && !eleven && <p>{xi.length === 11 ? "Working out the suggested order..." : "Pick 11 players to set their order."}</p>}
       {open && own && eleven && (
         <section aria-labelledby="tiered-order-heading">
           <h4 id="tiered-order-heading">Batting order</h4>
-          <p>This order is for this match only, and only if you play it. If you change it, your two openers go in on their own while the computer makes your routine picks.</p>
+          <p>{remembers
+            ? "This order is used only if you play the match. If you change it, the order, keeper and captain are remembered once the match is over or rained off, and your two openers go in on their own while the computer makes your routine picks. A captain is remembered only for matches your club captain misses."
+            : "This order is for this match only, and only if you play it. If you change it, your two openers go in on their own while the computer makes your routine picks."}</p>
           <ol data-testid="tiered-order">
             {eleven.playerIds.map((id, i) => (
               <li key={id} data-player={id}>
@@ -85,9 +87,8 @@ export function BattingOrder({ xi, own, setOwn, started, players, clubCaptain, b
               {eleven.playerIds.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
             </select>
           </label>
-          <p>The captain on the day is for the record. It does not change play.
-            {clubCaptain && !xi.includes(clubCaptain.captainId) && ` Your club captain, ${clubCaptain.captainName}, is not in this eleven, so the keeper is suggested as captain.`}</p>
-          <button type="button" disabled={busy} data-testid="tiered-order-reset" onClick={() => { setOwn({ ...own, eleven: own.suggested }); setSaid("The suggested order is back."); }}>Use the suggested order</button>
+          <p>The captain on the day is for the record. It does not change play.</p>
+          <button type="button" disabled={busy} data-testid="tiered-order-reset" onClick={() => { setOwn({ ...own, eleven: own.suggested, remembered: false, forgets: false, notes: [] }); setSaid(`The suggested order is back.${own.forgets ? " Play the match with it and your remembered order is forgotten." : ""}`); }}>Use the suggested order</button>
         </section>
       )}
     </div>

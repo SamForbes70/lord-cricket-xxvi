@@ -13,6 +13,9 @@ import { dryStart } from "./tiered-career-helpers.js";
  * Items 230 to 234 (docs/pavilion/step5/TIER_BATTING_ORDER_STAGE1.md): in round 1 the player sets the batting order from
  * the keyboard and names a captain, and their openers go in on their own. In round 5, in the fresh profile, a reload at
  * the choice of openers moves nothing on, and a match already started keeps its eleven and says so.
+ *
+ * Items 235 to 239 (docs/pavilion/step5/TIER_SAVED_ORDER_STAGE2.md): once round 1 is over the order is remembered, so
+ * round 2 starts from it, a reload included, and so does round 5 in the fresh profile, from the exported file.
  */
 
 /** Moves a player with the keyboard, focus staying on the button pressed. */
@@ -132,6 +135,19 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
 
+  // Round 2 starts from the order they used in round 1, after a reload too, with the list still closed.
+  for (let load = 0; load < 2; load += 1) {
+    await expect(page.getByTestId("tiered-order-notes")).toContainText("Your remembered order is filled in.", { timeout: 60_000 });
+    if (load === 0) await page.reload();
+  }
+  await page.getByTestId("tiered-set-order").click();
+  await expect(page.getByTestId("tiered-order").locator("li")).toHaveCount(11);
+  const filled = await battingOrder(page);
+  expect(filled.filter((id) => mine.includes(id))).toEqual(mine.filter((id) => filled.includes(id)));
+  await page.getByTestId("tiered-order-reset").click();
+  await expect(orderStatus).toHaveText("The suggested order is back. Play the match with it and your remembered order is forgotten.");
+  await expect(page.getByTestId("tiered-order-notes")).toHaveCount(0);
+
   // The user's match keeps its ball-by-ball, as every match of the user's club does.
   await page.getByTestId("tiered-nav-results").click();
   const results = page.getByTestId("tiered-results");
@@ -194,7 +210,11 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   // Round 5 in the player's own order. A reload at the toss and at the choice of openers moves nothing on.
   await other.getByTestId("tiered-set-order").click();
   await expect(other.getByTestId("tiered-order").locator("li")).toHaveCount(11);
-  await moveInOrder(other, (await battingOrder(other))[10]!, "up", 10);
+  // The export carried the remembered order, and the computer-run matches between left it alone.
+  await expect(other.getByTestId("tiered-order-notes")).toContainText("Your remembered order is filled in.");
+  const carried = await battingOrder(other);
+  expect(carried.filter((id) => mine.includes(id))).toEqual(mine.filter((id) => carried.includes(id)));
+  await moveInOrder(other, carried[10]!, "up", 10);
   const order = await battingOrder(other);
   const names = await Promise.all(order.map((id) => playerName(other, id)));
   await other.getByTestId("tiered-play-match").click();
