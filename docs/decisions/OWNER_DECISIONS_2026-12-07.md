@@ -609,6 +609,16 @@ The reviewing session asked twelve numbered questions with a recommendation each
 228. **A new public alpha is published from the current `main` once its last checks pass,** labelled as not playtested. This comes before the owner's PC check and the playtest, which item 214 had put first; the finished release still waits for both.
 229. **Setting the batting order, keeper and captain for a tier match (item 40) comes before one-day standing orders.**
 
+## Fifty-sixth answer, 24 December: the batting order, keeper and captain for a tier match
+
+Five numbered questions from the [design](../pavilion/step5/TIER_BATTING_ORDER_DESIGN.md), with question 3 changed by the reviewing session. The owner answered: "1 a, 2 c, 3 a, 4 a, 5 a,".
+
+230. **The player's order, keeper and captain apply only to matches the player plays.** A skipped match keeps the computer's eleven.
+231. **The game remembers the order inside the career save** (2c), not in the browser as the design recommended. This needs a new save version, designed and built as a second stage.
+232. **Once an order is set, and while routine picks are on, the openers go in automatically.** The game still asks after the fifth wicket, in the last five overs and in a tight chase. With routine picks off it asks every time.
+233. **If a remembered player is missing,** the rest of the order stays and the replacement goes where the computer would bat them.
+234. **The player may name someone other than the club captain for one match,** with a note that it is for the record only.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
