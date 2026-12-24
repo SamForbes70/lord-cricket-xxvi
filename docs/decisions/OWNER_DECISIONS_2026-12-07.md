@@ -631,6 +631,18 @@ Seven numbered questions: five from the [saved order design](../pavilion/step5/T
 240. **The size limits for the batting order screen (pull request 370) are raised, and it merges once all 21 checks pass.** Total script 2,408,100 raw and 649,600 gzip, 26 files; precache 53 files; `TieredBattingOrder.js` (new) 3,300 and 1,500; `TieredCareerApp.js` 58,000 and 15,900; `tiered-career.worker.js` 688,900 and 208,100; `offline-manifest.json` 2,600 raw; other files 1,084,400 raw. This pull request only.
 241. **A chase that is tight from the first ball (180 or more to win) still asks who opens,** even when the player has set an order.
 
+## Fifty-eighth answer, 24 December: real-style names by default, and an IPL second tier
+
+While playing the latest build the owner asked why it was "still full of elven names", and asked: "the second tier, woman's tier replace it with IPL Teams and Players". Seven numbered questions followed. The owner answered: "yes, all recommended, build the IPL second tier".
+
+242. **The real-style names become the default for new three-tier careers,** with the fictional names as the option. This changes the default set in item 144. Careers already started keep the names they were started with.
+243. **IPL team and player names are slightly altered,** as the Australian names are (item 145). The owner was told that real names in a public game carry more trademark and publicity risk (not legal advice).
+244. **Tier 2 becomes eight IPL teams** in place of the eight Women's Big Bash League clubs (changes item 146). The IPL has ten; Gujarat and Lucknow, the two newest, are left out.
+245. **The session drafts 20 players for each of the eight teams, and the owner checks the list before it goes in.**
+246. **The ACT women's side in tier 3 is replaced with a men's side.**
+247. **Youth players and new free agents get ordinary-sounding names** in place of the invented ones (changes item 152). The invented names in other modes and the eight nations are looked at later.
+248. **One new save version for the new name list is approved.** Built after the saved batting order, because both change the save format. Nothing existing is widened, and existing careers keep the earlier list.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
