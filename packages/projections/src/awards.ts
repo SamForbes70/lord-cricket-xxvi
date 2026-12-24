@@ -21,7 +21,7 @@ import {
   type T20SeasonMatchCompletion,
   compareCodePoints,
 } from "@lcxxvi/contracts";
-import { pureSha256Hex } from "./audio-cues.js";
+import { pureSha256Hex } from "./pure-sha256.js";
 import type { AnyCareerMatchEventArchive, AnyPersistentWorldState } from "./historical-stats.js";
 import type { CareerMatchDigest } from "@lcxxvi/contracts";
 

@@ -1,6 +1,6 @@
 {
   "version": "LC_CI_UNIT_WEIGHTS_V1",
-  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; tiered-saved-order from a local run",
+  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; tiered-saved-order and tiered-day-report from local runs",
   "defaultSeconds": 2,
   "seconds": {
     "tests/unit/tiered-user-match.test.ts": 497,
@@ -58,6 +58,7 @@
     "tests/unit/field-presentation-stage6.test.ts": 14,
     "tests/unit/roster-odi-match.test.ts": 14,
     "tests/unit/tiered-auction.test.ts": 14,
+    "tests/unit/tiered-day-report.test.ts": 14,
     "tests/unit/tiered-saves.test.ts": 14,
     "tests/unit/calibrated-odi-01.test.ts": 13,
     "tests/unit/rollout-odi-tournaments-compat.test.ts": 12,

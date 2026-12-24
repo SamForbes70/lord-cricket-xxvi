@@ -108,6 +108,9 @@ test("a finished three-tier match is added once, plays nothing else, and lets ot
   await expect(page.getByTestId("tiered-abandoned")).toHaveText("Your match result is in. Nothing else was played.", { timeout: 240_000 });
   await expect(status).toContainText("Saved after the matches of 2027-03-01.");
   await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
+  // The report of the day says who played it, with both scores.
+  await expect(page.getByTestId("tiered-day-result")).toContainText("You played this match.");
+  await expect(page.getByTestId("tiered-day-innings").getByRole("heading", { level: 4 })).toHaveCount(2);
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(await matchKeys(page)).toEqual([]);
 

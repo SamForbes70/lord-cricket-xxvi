@@ -50,6 +50,8 @@ const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason }))
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
+/** The report of the day (playability brief, task 5), its own chunk. */
+const DayReport = lazy(() => import("./TieredDayReport.js").then((m) => ({ default: m.DayReport })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
 const BattingOrder = lazy(() => import("./TieredBattingOrder.js").then((m) => ({ default: m.BattingOrder })));
 
@@ -561,6 +563,7 @@ export function TieredCareerApp() {
           {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
+        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} /></Suspense>}
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
