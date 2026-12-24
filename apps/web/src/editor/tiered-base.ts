@@ -3,8 +3,8 @@ import nationsUrl from "../../../../packages/data/worlds/fictional-nations-08-01
 import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
 import type { PlayerEditSetV1, WorldPack } from "@lcxxvi/contracts";
 import type { NationPack } from "@lcxxvi/contracts/tiered";
-import { TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
-import { checkWorldEditSet, ratingEditedPlayerIds, verifyTieredWorldBytes, verifyWorldEditSet, worldEditDevelopmentNote, wrapPlayerEditSet, type WorldEditIssue } from "@lcxxvi/simulation/tiered";
+import { TIERED_WORLD_INITIAL_TIER_TEAM_IDS, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
+import { checkWorldEditSet, ratingEditedPlayerIds, verifyTieredWorldBytes, verifyWorldEditSet, worldEditDevelopmentNote, worldEditSeasonCloseCeiling, wrapPlayerEditSet, type WorldEditIssue } from "@lcxxvi/simulation/tiered";
 
 /**
  * Player Editor stage E2b (docs/pavilion/editor/STAGE_E2B_BUILD.md): the three-tier world as an edit set's base, loaded
@@ -17,12 +17,16 @@ export type TieredEditBase = Readonly<{
   world: WorldPack;
   nationPack: NationPack;
   baseWorldCanonicalSha256: string;
+  /** Stage 10B: the starting tiers' club ids. */
+  tiers: readonly (readonly string[])[];
   /** Every issue of the wrapped set, refusals first. */
   check: (draft: PlayerEditSetV1) => WorldEditIssue[];
   /** Throws as a new career would refuse the set. */
   verify: (draft: PlayerEditSetV1) => void;
   /** The one line on development for the set as it stands: the raised limit only once it changes a rating or adds a player. */
   developmentLine: (draft: PlayerEditSetV1) => string;
+  /** Stage 10B: the season-close ceiling a career from the set would have, for the report's "five seasons on"; null for today's 86. */
+  ratingCeiling: (draft: PlayerEditSetV1) => number | null;
 }>;
 
 async function bytesOf(url: string, what: string): Promise<Uint8Array> {
@@ -35,12 +39,13 @@ export async function loadTieredEditBase(): Promise<TieredEditBase> {
   const [worldBytes, nationBytes] = await Promise.all([bytesOf(worldUrl, "three-tier world"), bytesOf(nationsUrl, "nation pack")]);
   const { world, nationPack } = verifyTieredWorldBytes(worldBytes, worldManifest, nationBytes);
   return {
-    world, nationPack, baseWorldCanonicalSha256: TIERED_WORLD_PINS.worldCanonicalSha256,
+    world, nationPack, baseWorldCanonicalSha256: TIERED_WORLD_PINS.worldCanonicalSha256, tiers: TIERED_WORLD_INITIAL_TIER_TEAM_IDS,
     check: (draft) => {
       const { issues } = checkWorldEditSet(world, wrapPlayerEditSet(draft), nationPack);
       return [...issues.filter((i) => i.severity === "error"), ...issues.filter((i) => i.severity !== "error")];
     },
     verify: (draft) => { verifyWorldEditSet(wrapPlayerEditSet(draft), world, nationPack); },
     developmentLine: (draft) => worldEditDevelopmentNote({ mode: draft.mode, ratingEdited: ratingEditedPlayerIds(world, draft).length > 0 }),
+    ratingCeiling: (draft) => worldEditSeasonCloseCeiling({ mode: draft.mode, ratingEdited: ratingEditedPlayerIds(world, draft).length > 0 }),
   };
 }
