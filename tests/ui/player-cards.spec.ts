@@ -123,6 +123,8 @@ test.describe("three-tier career", () => {
       const squad = page.getByTestId("tiered-squad");
       await expect(page.getByTestId("tiered-xi-count")).toContainText("11 of 11 picked.", { timeout: 60_000 });
       const rows = squad.locator("li");
+      // The list loads as its own chunk, and count() does not wait for it.
+      await expect(rows.nth(15)).toBeVisible();
       const count = await rows.count();
       expect(count).toBeGreaterThan(15);
 

@@ -75,6 +75,8 @@ test("the three-tier career shows the next fixture's pitch, selection advice and
   await expect(advice).toContainText("Advice only: your picked XI is yours to choose, and computer clubs do not pick by the pitch.");
   const before = (await advice.textContent()) ?? "";
   expect(before).toContain("Your XI has ");
+  // The squad list loads as its own chunk, and count() does not wait for it.
+  await expect(page.locator("input[data-testid^='tiered-pick-']").first()).toBeVisible();
   const picked = await page.locator("input[data-testid^='tiered-pick-']:checked").count();
   expect(picked).toBe(11);
   // The advice reads the picked XI: dropping a player and picking again gives the same words back.

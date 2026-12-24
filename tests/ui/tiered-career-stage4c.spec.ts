@@ -54,6 +54,8 @@ async function playToEnd(page: Page) {
 
 async function picked(page: Page): Promise<string[]> {
   const boxes = page.locator("[data-testid^='tiered-pick-p']");
+  // The squad list loads as its own chunk, and all() does not wait for it.
+  await expect(boxes.first()).toBeVisible();
   const ids: string[] = [];
   for (const box of await boxes.all()) if (await box.isChecked()) ids.push((await box.getAttribute("data-testid"))!.replace("tiered-pick-", ""));
   return ids.sort();
