@@ -1,4 +1,5 @@
 import { groundCharacter, groundReport, livePitchReport, pitchScore, pitchSelectionAdvice } from "@lcxxvi/projections";
+import type { ReactNode } from "react";
 import type { View } from "./protocol.js";
 import type { TieredPitchView } from "../tiered/tiered-pitch-view.js";
 
@@ -20,7 +21,7 @@ export function LivePitch({ format, pitch }: { format: View["format"]; pitch: No
 }
 
 /** A1 and C1: the three-tier career's pitch report for the next fixture, with selection advice for the user's XI. */
-export function NextPitch({ pitch, xi, unavailable }: { pitch: TieredPitchView; xi: readonly string[] | null; unavailable: readonly string[] }) {
+export function NextPitch({ pitch, xi, unavailable, note }: { pitch: TieredPitchView; xi: readonly string[] | null; unavailable: readonly string[]; note?: ReactNode }) {
   const next = pitch.next;
   if (!next) return null;
   const g = next.ground;
@@ -41,6 +42,7 @@ export function NextPitch({ pitch, xi, unavailable }: { pitch: TieredPitchView; 
       <p data-testid="tiered-pitch-verdict"><strong>{report.headline}.</strong> {report.detail}</p>
       <p data-testid="tiered-pitch-numbers">{report.numbers} {report.overallText}</p>
       <p data-testid="tiered-pitch-wear">{report.wear}</p>
+      {note}
       {advice && (
         <div data-testid="tiered-selection-advice" role="note" aria-label="Selection advice">
           <h4>Selection advice</h4>

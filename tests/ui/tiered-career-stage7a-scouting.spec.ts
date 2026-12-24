@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md, owner item 65): in a three-tier career the
@@ -130,11 +131,15 @@ async function bowl(page: Page, balls: number) {
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
 }
 
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
+
 test("the match screen and the replay show the other club's players as scouted ranges, never their true ratings", async ({ page }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await recordWorkerMessages(page);
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
   await expect(club).toBeEnabled({ timeout: 60_000 });

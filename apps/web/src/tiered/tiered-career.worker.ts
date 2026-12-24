@@ -27,7 +27,7 @@ export type TieredWorkerRequest =
   /** Whether the open career is the copy recovered from that one (the answer is `applied`). */
   | { id: number; type: "COPIED_FROM"; saveId: string }
   /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
-  /** Stage E2b: every new career is world state V19; with `editSetId`, from that saved three-tier player edit set. */
+  /** Stage E2b: every new career is world state V19 (from stage 9B, V20); with `editSetId`, from that saved three-tier player edit set. */
   | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC"; editSetId?: string }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
   | { id: number; type: "LAYER_CLUBS" }
@@ -66,6 +66,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "ADD_TRAITS" }
   /** Stage 8C (item 173, Q10): the one-way upgrade of a V17 career to press conferences, at a season opening. */
   | { id: number; type: "ADD_PRESS" }
+  /** Stage 9B (item 206, Q9): the one-way upgrade of a V18 or V19 career to wash-outs, at a season opening. */
+  | { id: number; type: "ADD_WEATHER" }
   /** Stage 8C: the answers to the club's open press conference (one per question, 0 to 2), or null for the assistant's. */
   | { id: number; type: "PRESS"; answers: number[] | null }
   /** Stage 8A (item 130): names the club's captain, at a season opening. */
@@ -75,6 +77,8 @@ export type TieredWorkerDone = {
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
   /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
   launch?: Record<string, unknown>; port?: MessagePort;
+  /** Stage 9B: the answer to PREPARE when the fixture is washed out: its result line. The day is saved and in `view`. */
+  abandoned?: string;
   replay?: ReplayView;
   /** Stage 7A: with `launch`, the user's club's range text for the other eleven (never a true rating). */
   scouted?: Record<string, string>;
@@ -146,7 +150,9 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "PREPARE") {
         // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
-        const { launch, scouted, displayNames } = await rt.prepareMatch(request.playerIds);
+        const prepared = await rt.prepareMatch(request.playerIds, progress);
+        if ("abandoned" in prepared) return done(prepared);
+        const { launch, scouted, displayNames } = prepared;
         const port = request.ports![0]!;
         port.postMessage(launch);
         done({ launch: await pageLaunch(launch), scouted, displayNames, port }, [port]);
@@ -166,6 +172,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "ADD_MORALE") done({ view: await rt.addMorale() });
       else if (type === "ADD_TRAITS") done({ view: await rt.addTraits() });
       else if (type === "ADD_PRESS") done({ view: await rt.addPress() });
+      else if (type === "ADD_WEATHER") done({ view: await rt.addWeather() });
       else if (type === "PRESS") done({ view: await rt.answerPress(request.answers) });
       else if (type === "CAPTAIN") done({ view: await rt.nameCaptain(request.playerId) });
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });

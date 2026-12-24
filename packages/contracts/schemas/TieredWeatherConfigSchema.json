@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "configVersion": {
+      "type": "string",
+      "const": "LC_TIERED_WEATHER_CONFIG_V1"
+    },
+    "drawVersion": {
+      "type": "string",
+      "const": "LC_TIERED_WASHOUT_DRAW_V1"
+    },
+    "forecastVersion": {
+      "type": "string",
+      "const": "LC_TIERED_WASHOUT_FORECAST_V1"
+    },
+    "washoutBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "forecast": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "band": {
+              "type": "string",
+              "enum": [
+                "FAIR",
+                "UNSETTLED",
+                "WET"
+              ]
+            },
+            "ifWashedOutBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ifPlayedBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "band",
+            "ifWashedOutBp",
+            "ifPlayedBp"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "band": {
+              "type": "string",
+              "enum": [
+                "FAIR",
+                "UNSETTLED",
+                "WET"
+              ]
+            },
+            "ifWashedOutBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ifPlayedBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "band",
+            "ifWashedOutBp",
+            "ifPlayedBp"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "band": {
+              "type": "string",
+              "enum": [
+                "FAIR",
+                "UNSETTLED",
+                "WET"
+              ]
+            },
+            "ifWashedOutBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ifPlayedBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "band",
+            "ifWashedOutBp",
+            "ifPlayedBp"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    }
+  },
+  "required": [
+    "configVersion",
+    "drawVersion",
+    "forecastVersion",
+    "washoutBp",
+    "forecast"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredWeatherConfig:1",
+  "title": "TieredWeatherConfig"
+}

@@ -19,3 +19,4 @@ export * from "./tiered-traits.js";
 export * from "./tiered-press.js";
 export * from "./world-edit-set.js";
 export * from "./tiered-world-edit.js";
+export * from "./tiered-washouts.js";

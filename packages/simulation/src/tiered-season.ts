@@ -1,7 +1,7 @@
 import { canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
-import type {
-  InternationalCallUpEntry, InternationalCallUps, InternationalT20Calendar, NationPack, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredCareerDayState, TierId, TierSeasonSchedule,
+import {
+  tierFixturePlayed, type InternationalCallUpEntry, type InternationalCallUps, type InternationalT20Calendar, type NationPack, type T20InternationalMatchCompletion, type T20TierMatchCompletion,
+  type TieredCareerDayState, type TieredSeasonCompletion, type TieredWeatherConfig, type TierId, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
@@ -19,6 +19,7 @@ import {
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { TieredPressSeason, type TieredPressBook, type TieredPressSeasonSetup } from "./tiered-press.js";
 import { nationsTable, playerStatistics, seasonEnd, tierTable, type SeasonEndResult, type TieredPlayerStats } from "./tiered-tables.js";
+import { tieredFixtureWashedOut, tieredWashoutsMatchDraws, washOutTierFixture, type TieredSeasonWeather } from "./tiered-weather.js";
 
 /**
  * Plan step 5, stage 3 part A: the headless driver of a multi-tier season (192 matches) and of a run of seasons that
@@ -38,6 +39,8 @@ const COMPETITION = T20_TIERED_LEAGUE_COMPETITION;
 const TIER_IDS = ["tier-1", "tier-2", "tier-3"] as const;
 const NATION_IDS = ["nation-01", "nation-02", "nation-03", "nation-04", "nation-05", "nation-06", "nation-07", "nation-08"] as const;
 export const TIERED_SEASON_RESULT_VERSION = "LC_STEP5_TIERED_SEASON_RESULT_V1" as const;
+/** Stage 9B: the result of a season played with weather (world state V20), whose completions may be wash-outs. */
+export const TIERED_SEASON_RESULT_V2_VERSION = "LC_STEP5_TIERED_SEASON_RESULT_V2" as const;
 export const DEFAULT_TIERED_GAMEPLAY_MODEL: RosterGameplayModel = Object.freeze({ modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH });
 
 function assertSeason(condition: unknown, code: string): asserts condition {
@@ -88,6 +91,11 @@ export type TieredSeasonInput = Readonly<{
    * morale state V3. Absent, the season is played exactly as before. Not part of the result.
    */
   press?: () => TieredPressSeasonSetup;
+  /**
+   * Stage 9B (world state V20): the weather rules. Each tier fixture is drawn once (`tieredFixtureWashedOut`); a washed-out
+   * fixture is a no result with no cricket. Absent, the season is played exactly as before.
+   */
+  weather?: TieredWeatherConfig;
 }>;
 
 /** The inputs a tier fixture is played with on its day. */
@@ -105,8 +113,11 @@ export type KeptMatch =
 
 export type MatchKeepRecord = Readonly<{ fixtureId: string; kind: "CLUB" | "INTERNATIONAL"; tierId: TierId | null; keepsArchive: boolean; digestWritten: boolean }>;
 
+/** Each tier's completions in play order: played (V1 or V2) or, from stage 9B, washed out (V3). */
+export type TieredSeasonCompletions = readonly [readonly TieredSeasonCompletion[], readonly TieredSeasonCompletion[], readonly TieredSeasonCompletion[]];
+
 export type TieredSeasonResult = Readonly<{
-  resultVersion: typeof TIERED_SEASON_RESULT_VERSION;
+  resultVersion: typeof TIERED_SEASON_RESULT_VERSION | typeof TIERED_SEASON_RESULT_V2_VERSION;
   seasonId: string;
   gameId: string;
   seasonNumber: number;
@@ -123,7 +134,7 @@ export type TieredSeasonResult = Readonly<{
   callUps: InternationalCallUps;
   squads: readonly NationalSquad[];
   protectionHits: readonly ProtectionHit[];
-  tierCompletions: readonly [readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[]];
+  tierCompletions: TieredSeasonCompletions;
   internationalCompletions: readonly T20InternationalMatchCompletion[];
   /** Digests written at simulation time, for the matches that do not keep a full archive. */
   digests: readonly CareerMatchDigest[];
@@ -164,7 +175,7 @@ export type TieredSeasonCursor = Readonly<{
   callUps: InternationalCallUps;
   squads: readonly NationalSquad[];
   protectionHits: readonly ProtectionHit[];
-  tierCompletions: readonly [readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[], readonly T20TierMatchCompletion[]];
+  tierCompletions: TieredSeasonCompletions;
   internationalCompletions: readonly T20InternationalMatchCompletion[];
   digests: readonly CareerMatchDigest[];
   keepRecords: readonly MatchKeepRecord[];
@@ -187,6 +198,8 @@ type TieredSeasonContext = Readonly<{
   morale: { tracker: TieredMoraleTracker | null };
   /** Stage 8C: the season's press, or null. */
   press: TieredPressSeason | null;
+  /** Stage 9B: the season's weather, or null for a season without wash-outs. */
+  weather: TieredSeasonWeather | null;
 }>;
 
 function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
@@ -207,7 +220,7 @@ function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
     ? createTieredPressSeason(input.press(), tracker, { schedules, calendar, teams: pack.world.teams, players: pack.world.players, morale: input.morale.state, manual })
     : null;
   assertSeason(input.press === undefined || press !== null, "PRESS_NEEDS_MORALE");
-  return { input, model, manual, seasonId, gameId, pack, schedules, calendar, managedTierId, internationalPacks: new Map(), morale: { tracker }, press };
+  return { input, model, manual, seasonId, gameId, pack, schedules, calendar, managedTierId, internationalPacks: new Map(), morale: { tracker }, press, weather: input.weather ? { config: input.weather, seasonSeed: input.seasonSeed, seasonNumber: input.seasonNumber } : null };
 }
 
 /** The window's national roster pack, built once from the squads named for it. */
@@ -228,7 +241,7 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   let callUps = before?.callUps ?? emptyInternationalCallUps(ctx.seasonId, calendar);
   const squads: NationalSquad[] = [...(before?.squads ?? [])];
   const hits: ProtectionHit[] = [...(before?.protectionHits ?? [])];
-  const tierCompletions: T20TierMatchCompletion[][] = [0, 1, 2].map((i) => [...(before?.tierCompletions[i] ?? [])]);
+  const tierCompletions: TieredSeasonCompletion[][] = [0, 1, 2].map((i) => [...(before?.tierCompletions[i] ?? [])]);
   const internationalCompletions: T20InternationalMatchCompletion[] = [...(before?.internationalCompletions ?? [])];
   const digests: CareerMatchDigest[] = [...(before?.digests ?? [])];
   const keepRecords: MatchKeepRecord[] = [...(before?.keepRecords ?? [])];
@@ -243,6 +256,17 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   schedules.forEach((schedule, tierIndex) => {
     const tierId = TIER_IDS[tierIndex]!;
     for (const fixture of schedule.fixtures.filter((f) => f.matchDayDate === date)) {
+      // Stage 9B: a washed-out fixture is abandoned before a ball: no elevens, session, morale step, archive or digest.
+      if (ctx.weather && tieredFixtureWashedOut(ctx.weather, fixture.fixtureId)) {
+        assertSeason(input.userMatch?.fixtureId !== fixture.fixtureId, "USER_MATCH_WASHED_OUT");
+        const off = washOutTierFixture({ pack, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries, config: ctx.weather.config });
+        careerState = off.careerState;
+        tierCompletions[tierIndex]!.push(off.completion);
+        noteAvailable(fixture.homeTeamId, off.availableCounts[0]);
+        noteAvailable(fixture.awayTeamId, off.availableCounts[1]);
+        keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive: false, digestWritten: false });
+        continue;
+      }
       const fixtureInput: TierFixtureContext = { pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries, ...morale };
       const played = input.userMatch?.fixtureId === fixture.fixtureId ? input.userMatch.play(fixtureInput) : simulateTierFixture(fixtureInput);
       tracker?.club(played.completion, unavailablePlayerIds(date, manual, callUps.entries));
@@ -311,12 +335,12 @@ function finishTieredSeason(ctx: TieredSeasonContext, cursor: TieredSeasonCursor
   const minimumAvailableForAnyFixture = Math.min(...Object.values(minimumAvailableByClub));
   assertSeason(minimumAvailableForAnyFixture >= 11, "CLUB_BELOW_ELEVEN");
   const core: Omit<TieredSeasonResult, "resultSha256"> = {
-    resultVersion: TIERED_SEASON_RESULT_VERSION, seasonId: ctx.seasonId, gameId: ctx.gameId, seasonNumber: input.seasonNumber, seasonSeedHash: hash({ seasonSeed: input.seasonSeed }),
+    resultVersion: ctx.weather ? TIERED_SEASON_RESULT_V2_VERSION : TIERED_SEASON_RESULT_VERSION, seasonId: ctx.seasonId, gameId: ctx.gameId, seasonNumber: input.seasonNumber, seasonSeedHash: hash({ seasonSeed: input.seasonSeed }),
     startDate: input.startDate, managedTeamId: input.managedTeamId, managedTierId: ctx.managedTierId, modelId: model.modelId, modelHash: model.modelHash,
     rosterPackSha256: hash(ctx.pack), tiers: input.tiers.map((t) => [...t]) as unknown as TieredSeasonResult["tiers"], schedules, calendar, callUps,
     squads: cursor.squads, protectionHits: cursor.protectionHits, tierCompletions, internationalCompletions, digests: cursor.digests,
     keepRecords: cursor.keepRecords, careerState, tables, nationsTable: nationsTable(NATION_IDS, internationalCompletions),
-    clubStatistics: playerStatistics(tierCompletions.flat()), internationalStatistics: playerStatistics(internationalCompletions),
+    clubStatistics: playerStatistics(tierCompletions.flat().filter(tierFixturePlayed)), internationalStatistics: playerStatistics(internationalCompletions),
     end, minimumAvailableForAnyFixture, minimumAvailableByClub, callUpsByClub,
   };
   return { ...core, resultSha256: hash(core) };
@@ -325,7 +349,7 @@ function finishTieredSeason(ctx: TieredSeasonContext, cursor: TieredSeasonCursor
 /**
  * Checks that a saved cursor is a point of this season: its season, a day of the season, the condition state on that
  * day, the call-ups and squads of the windows named by then, and exactly the matches due by then, in play order, with
- * a keep record for each and a digest for each that keeps no archive. Results themselves are bound by their hashes.
+ * a keep record for each and a digest for each match played that keeps no archive. Results themselves are bound by their hashes.
  */
 function checkResumeCursor(ctx: TieredSeasonContext, cursor: TieredSeasonCursor): void {
   const { schedules, calendar, input } = ctx;
@@ -352,7 +376,11 @@ function checkResumeCursor(ctx: TieredSeasonContext, cursor: TieredSeasonCursor)
   assertSeason(canonicalJson(cursor.internationalCompletions.map((c) => c.internationalFixtureId)) === canonicalJson(dueIntl.map((f) => f.internationalFixtureId)), "RESUME_INTERNATIONAL_COMPLETIONS");
   const played = cursor.tierCompletions.flat().length + cursor.internationalCompletions.length;
   assertSeason(cursor.keepRecords.length === played && cursor.careerState.appliedMatchConditions.length === played, "RESUME_MATCH_COUNT");
-  const unkept = cursor.keepRecords.filter((r) => !r.keepsArchive).map((r) => r.fixtureId);
+  // Stage 9B: a due fixture is a wash-out exactly when its draw says so, and a wash-out has neither archive nor digest.
+  assertSeason(tieredWashoutsMatchDraws(ctx.weather, cursor.tierCompletions.flat()), "RESUME_WASHOUT_MISMATCH");
+  const washedOut = new Set(cursor.tierCompletions.flat().filter((c) => !tierFixturePlayed(c)).map((c) => c.fixtureId));
+  assertSeason(cursor.keepRecords.every((r) => !washedOut.has(r.fixtureId) || (!r.keepsArchive && !r.digestWritten)), "RESUME_WASHOUT_KEEP_RECORD");
+  const unkept = cursor.keepRecords.filter((r) => !r.keepsArchive && !washedOut.has(r.fixtureId)).map((r) => r.fixtureId);
   assertSeason(canonicalJson(cursor.digests.map((d) => d.fixtureId)) === canonicalJson(unkept), "RESUME_DIGESTS");
 }
 
@@ -388,7 +416,7 @@ export function* tieredSeasonDaySteps(input: TieredSeasonInput, resume: TieredSe
  */
 export function replayTieredSeasonMorale(
   tracker: TieredMoraleTracker,
-  played: Readonly<{ tierCompletions: readonly (readonly T20TierMatchCompletion[])[]; internationalCompletions: readonly T20InternationalMatchCompletion[]; callUps: InternationalCallUps }>,
+  played: Readonly<{ tierCompletions: readonly (readonly TieredSeasonCompletion[])[]; internationalCompletions: readonly T20InternationalMatchCompletion[]; callUps: InternationalCallUps }>,
   manual: readonly ManualUnavailability[] = [],
   /** Stage 8C: the season's press, applied after each day's club matches. */
   press: TieredPressSeason | null = null,

@@ -28,6 +28,7 @@ import {
   TieredSeasonStateSchema,
   TierIdSchema,
 } from "./tiered-world.js";
+import type { CompletedTieredSeasonRecordV3 } from "./tiered-washouts.js";
 
 /**
  * Plan step 5, stage 2: world state V8 and export V9 for the three-tier world (docs/design/MULTI_TIER_WORLD_AND_INTERNATIONALS.md,
@@ -289,8 +290,8 @@ export type CompletedTieredSeasonRecordCore = z.infer<typeof CompletedTieredSeas
 export type CompletedTieredSeasonRecordV1 = z.infer<typeof CompletedTieredSeasonRecordSchema>;
 export type CompletedTieredSeasonRecordV2Core = z.infer<typeof CompletedTieredSeasonRecordV2CoreSchema>;
 export type CompletedTieredSeasonRecordV2 = z.infer<typeof CompletedTieredSeasonRecordV2Schema>;
-/** A finished season's record: V1 (world state V8) or V2 (world state V9, stage 4C). */
-export type CompletedTieredSeasonRecord = CompletedTieredSeasonRecordV1 | CompletedTieredSeasonRecordV2;
+/** A finished season's record: V1 (world state V8), V2 (world state V9, stage 4C) or V3 (world state V20, stage 9B). */
+export type CompletedTieredSeasonRecord = CompletedTieredSeasonRecordV1 | CompletedTieredSeasonRecordV2 | CompletedTieredSeasonRecordV3;
 export type PersistentWorldIdentityV2 = z.infer<typeof PersistentWorldIdentityV2Schema>;
 export type TieredRollOfHonourEntry = z.infer<typeof TieredRollOfHonourEntrySchema>;
 export type TieredTeamHistoryRow = z.infer<typeof TieredTeamHistoryRowSchema>;

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION, TIERED_WORLD_EDIT_SET_ROW_SCOPE } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V20_MATCH_DAY_VERSION, TIERED_WORLD_EDIT_SET_ROW_SCOPE } from "@lcxxvi/contracts/tiered";
 import { TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, ManagedMatchBindings, MemoryManagedBindingKv, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "@lcxxvi/persistence";
 import { newPlayerEditSet, PLAYER_EDIT_FORMATS, setPlayerEditField, type PlayerEditPath } from "@lcxxvi/simulation";
@@ -167,7 +167,9 @@ describe("a finished match still linked to the career a copy was made from", () 
     damageCheckpoint(store, from, 1);
     await runtime.openCareer(from);
     const copy = await runtime.recoverCopy(none);
-    const launch = (await runtime.prepareMatch(copy.userMatch!.suggested)).launch as { saveId: string; fixtureId: string; matchGameId: string; matchId: string; seasonId: string; scheduleSha256: string; careerStateSha256: string };
+    const prepared = await runtime.prepareMatch(copy.userMatch!.suggested);
+    if (!("launch" in prepared)) throw new Error("the fixture was washed out");
+    const launch = prepared.launch as { saveId: string; fixtureId: string; matchGameId: string; matchId: string; seasonId: string; scheduleSha256: string; careerStateSha256: string };
 
     const kv = new MemoryManagedBindingKv();
     const links = new ManagedMatchBindings(kv, () => "2027-03-02T00:00:00.000Z");
@@ -212,7 +214,7 @@ describe("a finished match still linked to the career a copy was made from", () 
   }, 300_000);
 });
 
-describe("a career made from an edit set (world state V19)", () => {
+describe("a career made from an edit set (world state V20)", () => {
   it("is copied with its edit set's row, and refused, writing nothing, when that row is missing or changed", async () => {
     const { store, runtime } = career();
     const { saveId } = await runtime.create("team-17", undefined, EDIT_SET);
@@ -220,7 +222,7 @@ describe("a career made from an edit set (world state V19)", () => {
     const day2 = await runtime.advance(none);
     damageCheckpoint(store, saveId, 2);
     const repo = new TieredWorldRepository(store);
-    expect((await repo.load(saveId))!.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V19_MATCH_DAY_VERSION);
+    expect((await repo.load(saveId))!.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V20_MATCH_DAY_VERSION);
     const [row, ...more] = await repo.listRows(saveId, TIERED_WORLD_EDIT_SET_ROW_SCOPE);
     expect(more).toEqual([]);
     const { saveId: _s, ...stored } = row!; void _s;

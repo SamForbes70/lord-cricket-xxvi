@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "band": {
+      "type": "string",
+      "enum": [
+        "FAIR",
+        "UNSETTLED",
+        "WET"
+      ]
+    },
+    "ifWashedOutBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "ifPlayedBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  },
+  "required": [
+    "band",
+    "ifWashedOutBp",
+    "ifPlayedBp"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredForecastBandRule:1",
+  "title": "TieredForecastBandRule"
+}

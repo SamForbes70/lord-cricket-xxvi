@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * The optional name layer (owner decisions of 17 December 2026): at a new three-tier career the user chooses between
@@ -39,6 +40,9 @@ async function playToEnd(page: Page) {
   }
 }
 const CLUB = "team-11";
+
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
 
 test("a new career with the Australian domestic names shows them, and the listed captain as information only", async ({ page }) => {
   test.setTimeout(600_000);
@@ -80,6 +84,7 @@ test("the match screen of a career with the Australian domestic names shows the 
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await dryStart(page);
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-names-australian").check();

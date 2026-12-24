@@ -38,7 +38,7 @@ import { canonicalJson, type StagedRosterPack, type T20TeamSelection } from "@lc
 import {
   COMPLETED_TIERED_SEASON_RECORD_V2_VERSION, PERSISTENT_WORLD_PORTABLE_V10_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V8_LIFECYCLE_V3_VERSION,
   PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V9_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION,
-  TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState,
+  TIER_MATCH_COMPLETION_V2_VERSION, type T20TierMatchCompletion, type TieredMatchDayState,
   PERSISTENT_WORLD_PORTABLE_V11_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V10_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V10_VERSION,
   PersistentWorldStateV10MatchDayStoredSchema, TIERED_SEASON_HISTORY_ROW_SCOPE, TIERED_STORED_OPENING_ROW_SCOPE, TieredOpeningCheckpointSchema,
   TieredSeasonHistorySchema, TieredStoredOpeningSchema, type PersistentWorldStateV10,
@@ -166,7 +166,7 @@ describe("a new career with every match on auto (stage 4C)", () => {
     expect(autoClosed.careerSeason.careerSeasonSha256).toBe(SEASON_1_CAREER_SHA256);
     expect(autoClosed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
     // No user match: every completion is V1 OFFSCREEN (and the finished season state, hashed in the record, stays V1).
-    expect(autoClosed.completedRecord.tiers.flatMap((t) => t.completedMatches).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
+    expect((autoClosed.completedRecord.tiers.flatMap((t) => t.completedMatches) as readonly T20TierMatchCompletion[]).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
     expect(autoClosed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
   });
 });
@@ -237,7 +237,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
     const user = all.filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
     expect(user.map((c) => c.fixtureId)).toEqual(setups.map((s) => s.fixtureId));
     expect(user.every((c) => c.source === "USER_MATCH" && "tierId" in c && c.tierId === "tier-3")).toBe(true);
-    expect(all.filter((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION).every((c) => c.source === "OFFSCREEN")).toBe(true);
+    expect((all as readonly T20TierMatchCompletion[]).filter((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION).every((c) => c.source === "OFFSCREEN")).toBe(true);
     // Matches in which the user's club does not play are the auto season's, while no user match has touched them:
     // tiers 1 and 2 on match day 1 are played before tier 3.
     const auto1 = completions(autoDays[0]!);
@@ -351,7 +351,7 @@ describe("stage 4A saves load and play on, on their own version (stage 4C)", () 
     expect(canonicalJson((await imported.load("v8"))!.state)).toBe(canonicalJson(v8.state));
     const first = await playDay(imported, "v8", 3_000, new Map());
     expect(first.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V8_MATCH_DAY_VERSION);
-    expect(completions(first.state).every((c) => c.source === "OFFSCREEN" && c.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V1")).toBe(true);
+    expect((completions(first.state) as readonly T20TierMatchCompletion[]).every((c) => c.source === "OFFSCREEN" && c.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V1")).toBe(true);
     // The V8 match day is the V9 career's auto match day: the same progress.
     expect(canonicalJson(first.state.progress)).toBe(canonicalJson({ ...autoDays[0]!.progress, progressVersion: first.state.progress.progressVersion }));
     // A user match on a stage 4A save is refused.

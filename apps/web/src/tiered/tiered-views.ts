@@ -6,8 +6,9 @@
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredOpeningState, TieredSeasonProgressRecord, TieredSeasonProgressV2Record,
+  TieredOpeningState, TieredSeasonCompletion, TieredSeasonProgressRecord, TieredSeasonProgressV2Record, TieredSeasonProgressV3Record,
 } from "@lcxxvi/contracts/tiered";
+import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import {
@@ -21,7 +22,8 @@ export type TableRowView = {
   place: MovementPlace; isUser: boolean; isChampion: boolean;
 };
 export type TierTableView = { tierNumber: number; rows: TableRowView[]; champion: string | null };
-export type ResultLineView = { fixtureId: string; round: number; date: string; text: string; involvesUser: boolean; kept: boolean };
+/** Stage 9B: `washedOut` marks a fixture abandoned without a ball, which has no ball-by-ball record to keep. */
+export type ResultLineView = { fixtureId: string; round: number; date: string; text: string; involvesUser: boolean; kept: boolean; washedOut?: true };
 export type InternationalMatchView = { fixtureId: string; matchNumber: number; date: string; venue: string; result: string | null; kept: boolean | null };
 export type InternationalSeriesView = { seriesIndex: number; host: string; away: string; score: string | null; matches: InternationalMatchView[] };
 export type InternationalWindowView = {
@@ -158,6 +160,12 @@ export function resultText(scorecard: T20Scorecard, homeId: string, awayId: stri
   return `${name(homeId)} ${score(homeId)} and ${name(awayId)} ${score(awayId)}: no result`;
 }
 
+/** Stage 9B (plan section 6.1): a tier fixture's one-line result; a wash-out has its own line, for it has no scorecard. */
+export function tierResultText(c: TieredSeasonCompletion, name: (id: string) => string): string {
+  return tierFixturePlayed(c) ? resultText(c.scorecard, c.homeTeamId, c.awayTeamId, name)
+    : `${name(c.homeTeamId)} v ${name(c.awayTeamId)}: abandoned without a ball (rain). No result, 1 point each.`;
+}
+
 /** The place a final rank earns (owner Q1: two up, two down, no play-off). Tier 1 has no promotion; tier 3 no relegation. */
 export function movementPlace(tierNumber: number, rank: number): MovementPlace {
   if (tierNumber > 1 && rank <= 2) return "PROMOTION";
@@ -198,7 +206,7 @@ export function statLine(label: string, s: Stats): StatLineView {
 
 export type ViewContext = {
   opening: TieredOpeningState;
-  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | null;
+  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | TieredSeasonProgressV3Record | null;
   nationPack: NationPack;
   finished: boolean;
 };
@@ -247,7 +255,7 @@ export function contextHelpers(ctx: ViewContext) {
 export function tierTablesView(ctx: ViewContext, userId: string | null): TierTableView[] {
   const h = contextHelpers(ctx);
   return h.season.tiers.map((tier, i) => {
-    const completions: readonly T20TierMatchCompletion[] = ctx.progress ? ctx.progress.tierCompletions[i]! : [];
+    const completions: readonly TieredSeasonCompletion[] = ctx.progress ? ctx.progress.tierCompletions[i]! : [];
     const rows = tableRows(i + 1, tierTable(tier.teamIds, completions), h.teamName, userId, ctx.finished);
     return { tierNumber: i + 1, rows, champion: ctx.finished ? rows[0]!.name : null };
   });
@@ -256,9 +264,9 @@ export function tierTablesView(ctx: ViewContext, userId: string | null): TierTab
 export function resultsView(ctx: ViewContext, userId: string | null): ResultLineView[][] {
   const h = contextHelpers(ctx);
   const kept = new Map((ctx.progress?.keepRecords ?? []).map((r) => [r.fixtureId, r.keepsArchive]));
-  return h.season.tiers.map((_, i) => (ctx.progress ? ctx.progress.tierCompletions[i]! : []).map((c) => ({
-    fixtureId: c.fixtureId, round: c.roundNumber, date: c.matchDayDate, text: resultText(c.scorecard, c.homeTeamId, c.awayTeamId, h.teamName),
-    involvesUser: c.homeTeamId === userId || c.awayTeamId === userId, kept: kept.get(c.fixtureId) ?? false,
+  return h.season.tiers.map((_, i) => ((ctx.progress ? ctx.progress.tierCompletions[i]! : []) as readonly TieredSeasonCompletion[]).map((c) => ({
+    fixtureId: c.fixtureId, round: c.roundNumber, date: c.matchDayDate, text: tierResultText(c, h.teamName),
+    involvesUser: c.homeTeamId === userId || c.awayTeamId === userId, kept: kept.get(c.fixtureId) ?? false, ...(tierFixturePlayed(c) ? {} : { washedOut: true as const }),
   })));
 }
 
@@ -374,7 +382,7 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
   const h = contextHelpers(ctx);
   const p = h.players.get(playerId);
   if (!p) throw new Error("This player is not with a club in this career.");
-  const clubThis = tierSeasonPlayers((ctx.progress?.tierCompletions ?? []).flat()).find((s) => s.playerId === playerId);
+  const clubThis = tierSeasonPlayers(((ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[]).filter(tierFixturePlayed)).find((s) => s.playerId === playerId);
   const career = ctx.opening.careerProjection.players.find((s) => s.playerId === playerId);
   const clubCareerFinished: Stats = career
     ? { matches: career.matches, runs: career.runs, dismissals: career.dismissals, ballsFaced: career.ballsFaced, wickets: career.bowlingWickets, legalBalls: career.bowlingLegalBalls, runsConceded: career.bowlingRunsConceded }

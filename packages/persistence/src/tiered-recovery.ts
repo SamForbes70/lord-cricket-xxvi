@@ -6,7 +6,7 @@ import { PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE } from "./persistent-world.js";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gunzipBase64ToText, seasonSha256Text } from "./season.js";
 import { PREPARED_IMPORTS, assertTiered, type PreparedRow, type PreparedTieredImport } from "./tiered-internal.js";
 import {
-  completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, recoveredTitle, tieredRecordScopeOf, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredMatchEventArchive,
+  completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, recordRowNamed, recoveredTitle, tieredRecordRowsOf, tieredSaveOpening, validateCompletedTieredSeasonRecord, validateTieredMatchEventArchive,
   type TieredCareerSaveState, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
 
@@ -71,9 +71,17 @@ export async function copyRecoveredSave(
       await options.onArchive?.(++done, total);
     }
   };
-  const records = tieredRecordScopeOf(state);
+  // Stage 9B: a world state V20 career may hold V3 and V2 records, so each season's row is the one the state names.
+  const kinds = tieredRecordRowsOf(state.worldStateVersion);
+  const recordScope = async (seasonId: string, recordSha256: string) => {
+    for (const { scope } of kinds) {
+      const row = await repo.store.readOnly(["projections"], (tx) => tx.get("projections", [sourceSaveId, scope, seasonId])) as TieredProjectionRow | undefined;
+      if (recordRowNamed([row], recordSha256)) return scope;
+    }
+    return kinds[0]!.scope;
+  };
   for (const [i, ref] of state.completedSeasons.entries()) {
-    const record = await check(records.scope, ref.seasonId, async (row) => {
+    const record = await check(await recordScope(ref.seasonId, ref.recordSha256), ref.seasonId, async (row) => {
       assertTiered((await seasonSha256Text(row.payload)) === row.sha256, "RECORD_ROW_HASH");
       return validateCompletedTieredSeasonRecord(JSON.parse(row.payload), ref.recordSha256);
     });

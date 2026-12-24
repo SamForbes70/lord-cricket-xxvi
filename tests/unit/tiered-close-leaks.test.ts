@@ -51,6 +51,7 @@ beforeAll(async () => {
   });
   const view = await runtime.create("team-17");
   const prepared = await runtime.prepareMatch(view.userMatch!.suggested);
+  if ("abandoned" in prepared) throw new Error("the fixture was washed out");
   full = CareerFixtureLaunchSchema.parse(prepared.launch) as Full;
   scouted = prepared.scouted;
   page = CareerFixtureLaunchSchema.parse(await pageLaunch(prepared.launch)) as Page;

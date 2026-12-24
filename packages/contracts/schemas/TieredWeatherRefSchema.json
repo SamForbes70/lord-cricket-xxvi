@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "configVersion": {
+      "type": "string",
+      "const": "LC_TIERED_WEATHER_CONFIG_V1"
+    },
+    "configSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "configVersion",
+    "configSha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredWeatherRef:1",
+  "title": "TieredWeatherRef"
+}

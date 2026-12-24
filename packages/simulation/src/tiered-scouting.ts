@@ -1,7 +1,7 @@
 import { compareCodePoints, type Player } from "@lcxxvi/contracts";
 import {
   TIERED_SCOUTING_STATE_VERSION, TieredScoutingStateV1CoreSchema, TieredScoutingStateV1Schema, type ClubScouting, type ScoutingKnowledgeEntry, type ScoutingLevel,
-  type ScoutingLevelBasis, type T20TierMatchCompletion, type TieredScoutingConfig, type TieredScoutingStateV1, type TieredScoutingStateV1Core,
+  type ScoutingLevelBasis, type T20TierMatchCompletion, type T20TierMatchCompletionV3, type TieredScoutingConfig, type TieredScoutingStateV1, type TieredScoutingStateV1Core,
   TIERED_SCOUTING_STATE_V2_VERSION, TieredScoutingStateV2CoreSchema, TieredScoutingStateV2Schema, type ClubScoutingV2, type ScoutingTarget,
   type TieredScoutingConfigV2, type TieredScoutingStateV2, type TieredScoutingStateV2Core,
 } from "@lcxxvi/contracts/tiered";
@@ -212,15 +212,16 @@ export function userScoutingLevel(config: ScoutingRules, setting: ScoutingLevel,
 
 /**
  * The matches each club saw of each player in a finished season (item 60): every tier fixture is seen by the eight
- * clubs of its tier, so each player in either eleven counts one match for each of those clubs.
+ * clubs of its tier, so each player in either eleven counts one match for each of those clubs. Stage 9B: nobody is seen
+ * at a wash-out, which has no elevens.
  */
 export function matchesSeenInSeason(
-  tiers: readonly (readonly string[])[], tierCompletions: readonly (readonly Pick<T20TierMatchCompletion, "selectedTeams">[])[],
+  tiers: readonly (readonly string[])[], tierCompletions: readonly (readonly (Pick<T20TierMatchCompletion, "selectedTeams"> | Pick<T20TierMatchCompletionV3, "outcome">)[])[],
 ): Map<string, Map<string, number>> {
   const byClub = new Map<string, Map<string, number>>();
   tiers.forEach((teamIds, i) => {
     const counts = new Map<string, number>();
-    for (const c of tierCompletions[i] ?? []) for (const team of c.selectedTeams) for (const id of team.playerIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    for (const c of tierCompletions[i] ?? []) if ("selectedTeams" in c) for (const team of c.selectedTeams) for (const id of team.playerIds) counts.set(id, (counts.get(id) ?? 0) + 1);
     for (const teamId of teamIds) byClub.set(teamId, counts);
   });
   return byClub;

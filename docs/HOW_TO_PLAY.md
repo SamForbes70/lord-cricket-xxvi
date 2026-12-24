@@ -62,6 +62,7 @@ Choose **Career**, then **Three-tier world** under New career, then any of the 2
 - **The season.** Three tiers of eight clubs play 14 rounds each. Two clubs go up and two go down between tiers. The computer plays the internationals, and a called-up player misses two club rounds.
 - **Your matches.** On Home, pick 11 (a wicketkeeper and at least five others who can bowl) and press **Play match**, or press **Play to the next match day** to leave the match to the computer. The computer sets the batting order, and the keeper and captain on the field.
 - **Pitch report.** Home shows the next ground, how the pitch should wear and selection advice.
+- **Weather.** In a new career, each club match has a fictional 5% chance of being washed out before a ball is bowled: no result, and 1 point to each club. Home shows a forecast (Fair, Unsettled or Wet) with its chance for your next match and the others in your tier that day. It is a guide, not a promise: you learn of a wash-out when you press **Play match** or play the day.
 - **Press.** After each of your club's 14 matches the press asks one or two questions. Your answers move morale a little. If you play on without answering, your assistant answers.
 - **Morale and traits.** Squad and player pages show each player's morale with the main reason, and five traits. You name your club captain before a season starts.
 - **Scouting.** You see your own players exactly and everyone else as a range. At a season's start you can pay for better scouting and choose players to watch.

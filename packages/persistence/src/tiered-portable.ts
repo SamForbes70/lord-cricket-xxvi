@@ -18,6 +18,7 @@ import {
   PERSISTENT_WORLD_PORTABLE_V18_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, PersistentWorldPortableV18ManifestSchema, type PersistentWorldPortableV18Manifest,
   PERSISTENT_WORLD_PORTABLE_V19_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V18_VERSION, PersistentWorldPortableV19ManifestSchema, type PersistentWorldPortableV19Manifest,
   PERSISTENT_WORLD_PORTABLE_V20_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION, PersistentWorldPortableV20ManifestSchema, type PersistentWorldPortableV20Manifest,
+  PERSISTENT_WORLD_PORTABLE_V21_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, PersistentWorldPortableV21ManifestSchema, type PersistentWorldPortableV21Manifest,
   PERSISTENT_WORLD_IDENTITY_V3_VERSION, TIERED_WORLD_EDIT_SET_EXPORT_ENTRY, type WorldEditSetV1,
 } from "@lcxxvi/contracts/tiered";
 import { indexZip, makeZip, makeZipFromParts, parseZip, zipSourceOf, type ZipSource } from "./zip.js";
@@ -30,7 +31,7 @@ import {
 } from "./tiered-internal.js";
 import {
   TIERED_EXPORT_REQUIRES_SEASON_OPENING, TIERED_EXPORT_V9_REQUIRES_WORLD_STATE_V8, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9,
-  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, TIERED_EXPORT_V14_REQUIRES_WORLD_STATE_V13, TIERED_EXPORT_V15_REQUIRES_WORLD_STATE_V14, TIERED_EXPORT_V16_REQUIRES_WORLD_STATE_V15, TIERED_EXPORT_V17_REQUIRES_WORLD_STATE_V16, TIERED_EXPORT_V18_REQUIRES_WORLD_STATE_V17, TIERED_EXPORT_V19_REQUIRES_WORLD_STATE_V18, TIERED_EXPORT_V20_REQUIRES_WORLD_STATE_V19, parseWorldEditSetOf, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, openingRowsFor, tieredRecordScopeOf, tieredSaveOpening,
+  TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12, TIERED_EXPORT_V14_REQUIRES_WORLD_STATE_V13, TIERED_EXPORT_V15_REQUIRES_WORLD_STATE_V14, TIERED_EXPORT_V16_REQUIRES_WORLD_STATE_V15, TIERED_EXPORT_V17_REQUIRES_WORLD_STATE_V16, TIERED_EXPORT_V18_REQUIRES_WORLD_STATE_V17, TIERED_EXPORT_V19_REQUIRES_WORLD_STATE_V18, TIERED_EXPORT_V20_REQUIRES_WORLD_STATE_V19, TIERED_EXPORT_V21_REQUIRES_WORLD_STATE_V20, parseWorldEditSetOf, completionsOfProgress, completionsOfRecord, isTieredMatchDaySave, openingRowsFor, recordFollows, tieredRecordRowOf, tieredSaveOpening,
   validateCompletedTieredSeasonRecord, validateTieredCareerSaveState, validateTieredDigestSet, validateTieredMatchEventArchive, validateTieredWorldState,
   type StoredOpeningRows, type TieredCareerSaveState, type TieredGameRecord, type TieredMatchEventArchive, type TieredProjectionRow, type TieredStreamedOptions, type TieredWorldRepository,
 } from "./tiered-world.js";
@@ -54,12 +55,13 @@ export { copyRecoveredSave } from "./tiered-recovery.js";
  * Stage 8B (owner items 154 to 165) added export V18 (world state V17, personality traits) in the same style.
  * Stage 8C (owner items 172, 173 and 177 to 181) added export V19 (world state V18, press conferences) in the same style.
  * Stage E2b added export V20 (world state V19), which also carries a career's world edit set as `world-edit-set.json`.
+ * Stage 9B (owner items 171 and 206) added export V21 (world state V20, wash-outs) in the same style.
  */
 const MAX_PORTABLE_V9_BYTES = 160 * 1024 * 1024;
-type PortableFormat = "V9" | "V10" | "V11" | "V12" | "V13" | "V14" | "V15" | "V16" | "V17" | "V18" | "V19" | "V20";
+type PortableFormat = "V9" | "V10" | "V11" | "V12" | "V13" | "V14" | "V15" | "V16" | "V17" | "V18" | "V19" | "V20" | "V21";
 type PortableManifest = PersistentWorldPortableV9Manifest | PersistentWorldPortableV10Manifest | PersistentWorldPortableV11Manifest | PersistentWorldPortableV12Manifest |
   PersistentWorldPortableV13Manifest | PersistentWorldPortableV14Manifest | PersistentWorldPortableV15Manifest | PersistentWorldPortableV16Manifest | PersistentWorldPortableV17Manifest |
-  PersistentWorldPortableV18Manifest | PersistentWorldPortableV19Manifest | PersistentWorldPortableV20Manifest;
+  PersistentWorldPortableV18Manifest | PersistentWorldPortableV19Manifest | PersistentWorldPortableV20Manifest | PersistentWorldPortableV21Manifest;
 const MAX_PORTABLE_V9_EXPANDED_BYTES = 1024 * 1024 * 1024;
 /** Each export format's archive version and manifest schema (stage 7D: one table in place of a chain for each use). */
 const PORTABLE_FORMATS: Record<PortableFormat, readonly [string, { parse: (raw: unknown) => PortableManifest }]> = {
@@ -75,6 +77,7 @@ const PORTABLE_FORMATS: Record<PortableFormat, readonly [string, { parse: (raw: 
   V18: [PERSISTENT_WORLD_PORTABLE_V18_ARCHIVE_VERSION, PersistentWorldPortableV18ManifestSchema],
   V19: [PERSISTENT_WORLD_PORTABLE_V19_ARCHIVE_VERSION, PersistentWorldPortableV19ManifestSchema],
   V20: [PERSISTENT_WORLD_PORTABLE_V20_ARCHIVE_VERSION, PersistentWorldPortableV20ManifestSchema],
+  V21: [PERSISTENT_WORLD_PORTABLE_V21_ARCHIVE_VERSION, PersistentWorldPortableV21ManifestSchema],
 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -269,7 +272,7 @@ export async function exportPortableV13Streamed(repo: TieredWorldRepository, sav
   return exportStreamed(repo, saveId, exportedAt, options, "V13");
 }
 
-/** Stage 5E, 7A, step 6, 7D, 7F, 8A, the name layer, 8B and 8C: a save's export in the version its world state takes: V19 for V18, V18 for V17, V17 for V16, V16 for V15, V15 for V14, V14 for V13, V13 for V12, V12 for V11, V11 for V10, V10 otherwise. */
+/** Stage 5E, 7A, step 6, 7D, 7F, 8A, the name layer, 8B, 8C, E2b and 9B: a save's export in the version its world state takes: V21 for V20, V20 for V19, V19 for V18, V18 for V17, V17 for V16, V16 for V15, V15 for V14, V14 for V13, V13 for V12, V12 for V11, V11 for V10, V10 otherwise. */
 export async function exportPortableCurrentStreamed(repo: TieredWorldRepository, saveId: string, exportedAt: string, options: TieredStreamedOptions = {}): Promise<Uint8Array> {
   const game = await repo.store.readOnly(["games"], (tx) => tx.get("games", saveId)) as TieredGameRecord | undefined;
   assertTiered(game, "EXPORT_SAVE_NOT_FOUND");
@@ -283,7 +286,8 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   const loaded = await repo.load(saveId);
   // "STORED": a save kept with an opening checkpoint (world state V10 or V11) takes V11 or V12 by its opening's version.
   const format: PortableFormat = asked === "STORED" && loaded
-    ? (tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION ? "V20"
+    ? (tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V20_VERSION ? "V21"
+      : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION ? "V20"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION ? "V19"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION ? "V18"
       : tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION ? "V17"
@@ -309,7 +313,8 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   const isV17State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V17_VERSION;
   const isV18State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION;
   const isV19State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION;
-  if (format === "V10") assertTiered(!isV10State && !isV11State && !isV12State && !isV13State && !isV14State && !isV15State && !isV16State && !isV17State && !isV18State && !isV19State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
+  const isV20State = tieredSaveOpening(loaded.state).worldStateVersion === PERSISTENT_WORLD_STATE_V20_VERSION;
+  if (format === "V10") assertTiered(!isV10State && !isV11State && !isV12State && !isV13State && !isV14State && !isV15State && !isV16State && !isV17State && !isV18State && !isV19State && !isV20State, TIERED_EXPORT_V10_REQUIRES_WORLD_STATE_V8_OR_V9);
   if (format === "V11") assertTiered(isV10State, TIERED_EXPORT_V11_REQUIRES_WORLD_STATE_V10);
   if (format === "V12") assertTiered(isV11State, TIERED_EXPORT_V12_REQUIRES_WORLD_STATE_V11);
   if (format === "V13") assertTiered(isV12State, TIERED_EXPORT_V13_REQUIRES_WORLD_STATE_V12);
@@ -320,9 +325,10 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   if (format === "V18") assertTiered(isV17State, TIERED_EXPORT_V18_REQUIRES_WORLD_STATE_V17);
   if (format === "V19") assertTiered(isV18State, TIERED_EXPORT_V19_REQUIRES_WORLD_STATE_V18);
   if (format === "V20") assertTiered(isV19State, TIERED_EXPORT_V20_REQUIRES_WORLD_STATE_V19);
+  if (format === "V21") assertTiered(isV20State, TIERED_EXPORT_V21_REQUIRES_WORLD_STATE_V20);
   const saved = loaded.state;
-  // Stage E2b: export V20 carries the career's world edit set, the stored row checked against the identity's hash.
-  const worldEditSet = format === "V20" ? await repo.loadWorldEditSet(saveId, saved) : null;
+  // Stage E2b: export V20 (and V21, stage 9B) carries the career's world edit set, the stored row checked against the identity's hash.
+  const worldEditSet = format === "V20" || format === "V21" ? await repo.loadWorldEditSet(saveId, saved) : null;
   const state = tieredSaveOpening(saved);
   // The kept archives in file order: each finished season's, then (V10) those the season under way has kept so far.
   const kept = [
@@ -402,7 +408,7 @@ async function exportStreamed(repo: TieredWorldRepository, saveId: string, expor
   const [archiveVersion, manifestSchema] = PORTABLE_FORMATS[format];
   const manifest = manifestSchema.parse({
     archiveVersion, ...manifestFields, ...(format === "V9" ? {} : { stateVersion: saved.worldStateVersion }),
-    ...(format === "V20" ? { worldEditSetSha256: worldEditSet?.worldEditSetSha256 ?? null } : {}),
+    ...(format === "V20" || format === "V21" ? { worldEditSetSha256: worldEditSet?.worldEditSetSha256 ?? null } : {}),
   });
   options.signal?.throwIfAborted();
   return makeZipFromParts([{ name: "manifest.json", parts: [encoder.encode(canonicalJson(manifest))] }, ...entries]);
@@ -498,7 +504,7 @@ async function readPrepared(bytes: Uint8Array, options: TieredStreamedOptions, f
  * decompressed text, parsed object and row is let go once it is checked and stored, so the import holds little more
  * than the state.
  */
-async function readPortable(opened: { source: ZipSource; zip: Map<string, { start: number; size: number }>; manifestRaw: { archiveVersion?: unknown } }, options: TieredStreamedOptions, format: PortableFormat, stage?: (rows: PreparedRow[]) => Promise<void>): Promise<{
+async function readPortable(opened: { source: ZipSource; zip: Map<string, { start: number; size: number }>; manifestRaw: { archiveVersion?: unknown } }, options: TieredStreamedOptions, format: PortableFormat, stage?: (rows: PreparedRow[]) => Promise<void>, washouts?: TieredWashoutCheck): Promise<{
   manifest: PortableManifest; state: TieredCareerSaveState; records: CompletedTieredSeasonRecord[];
   digestSets: TieredMatchDigestSet[]; prepared: PreparedTieredImport; archives: PreparedTieredArchives; rosterPacks: StagedRosterPack[];
   /** Stage E2b: the world edit set an export V20 carries, checked against the state's identity; null otherwise. */
@@ -510,7 +516,7 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
   assertTiered(manifestRaw.archiveVersion === expectedVersion, `IMPORT_ARCHIVE_VERSION:${String(manifestRaw.archiveVersion)}`);
   const manifest = manifestSchema.parse(manifestRaw);
   // Stage E2b: an export V20 of a career from a world edit set holds the set too (the match events stay last).
-  const editSetSha = format === "V20" ? (manifest as PersistentWorldPortableV20Manifest).worldEditSetSha256 : null;
+  const editSetSha = format === "V20" || format === "V21" ? (manifest as PersistentWorldPortableV20Manifest | PersistentWorldPortableV21Manifest).worldEditSetSha256 : null;
   const names = ["game.json", "completed-seasons.ndjson", "match-digests.ndjson", "lifecycle-roster-packs.ndjson", ...(editSetSha ? [TIERED_WORLD_EDIT_SET_EXPORT_ENTRY] : []), "match-events.ndjson"];
   assertTiered(canonicalJson(Object.keys(manifest.files).sort()) === canonicalJson([...names].sort()), "IMPORT_FILE_SET");
   assertTiered(canonicalJson([...zip.keys()].sort()) === canonicalJson(["manifest.json", ...names.map((n) => `${n}.gz`)].sort()), "IMPORT_ZIP_ENTRIES");
@@ -615,6 +621,8 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
       manifest.nationPackCanonicalSha256 === state.worldIdentity.nationPackCanonicalSha256,
     "IMPORT_MANIFEST_STATE_BINDING",
   );
+  // Stage 9B: the wash-outs of the season under way are its fixtures' draws (the caller draws them; this package cannot).
+  washouts?.state(saved);
   // Stage E2b: the set the export carries is the one the career's identity V3 names, whole and sealed.
   const identity = state.worldIdentity;
   assertTiered((identity.worldIdentityVersion === PERSISTENT_WORLD_IDENTITY_V3_VERSION ? identity.worldEdit.worldEditSetSha256 : null) === editSetSha, "IMPORT_WORLD_EDIT_SET_BINDING");
@@ -631,14 +639,15 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
     batch = [];
     batchBytes = 0;
   };
-  const recordScope = tieredRecordScopeOf(state);
   assertTiered((await checkLines("completed-seasons.ndjson")) === state.completedSeasons.length, "IMPORT_RECORD_COUNT");
   let records: CompletedTieredSeasonRecord[] = [];
   for await (const raw of parsedLines("completed-seasons.ndjson")) {
     const record = await validateCompletedTieredSeasonRecord(raw, state.completedSeasons[records.length]!.recordSha256);
-    assertTiered(record.completedSeasonVersion === recordScope.version, `IMPORT_RECORD_VERSION:${record.seasonId}`);
+    const kind = tieredRecordRowOf(state, record);
+    assertTiered(kind && recordFollows(records.at(-1)?.completedSeasonVersion ?? null, record.completedSeasonVersion), `IMPORT_RECORD_VERSION:${record.seasonId}`);
+    washouts?.record(record);
     records.push(record);
-    if (!keep) { const text = canonicalJson(record); await store({ scope: recordScope.scope, key: record.seasonId, payload: text, sha256: await seasonSha256Text(text) }); }
+    if (!keep) { const text = canonicalJson(record); await store({ scope: kind.scope, key: record.seasonId, payload: text, sha256: await seasonSha256Text(text) }); }
   }
   assertTiered((await checkLines("match-digests.ndjson")) === state.seasonArchiveIndex.length, "IMPORT_DIGEST_SET_COUNT");
   // Stage 7C (item 68): after its digest set, a finished season is needed only for the completions its kept archives
@@ -721,7 +730,13 @@ async function readPortable(opened: { source: ZipSource; zip: Map<string, { star
 }
 
 /**
- * Imports an export V9, V10 (stage 4C), V11 (stage 5E), V12 (stage 7A), V13 (step 6), V14 (stage 7D), V15 (stage 7F), V16 (stage 8A), V17 (name layer), V18 (stage 8B), V19 (stage 8C) or V20 (stage E2b) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
+ * Stage 9B: what an import asks its caller about wash-outs: each finished season's record in turn, and the save's own season
+ * under way. Either throws (`IMPORT_WASHOUT_MISMATCH`) when a fixture is a wash-out and its draw is not, or the other way.
+ */
+export type TieredWashoutCheck = Readonly<{ record: (record: CompletedTieredSeasonRecord) => void; state: (state: TieredCareerSaveState) => void }>;
+
+/**
+ * Imports an export V9, V10 (stage 4C), V11 (stage 5E), V12 (stage 7A), V13 (step 6), V14 (stage 7D), V15 (stage 7F), V16 (stage 8A), V17 (name layer), V18 (stage 8B), V19 (stage 8C), V20 (stage E2b) or V21 (stage 9B) as a new save, read with `readPortableV9Prepared` or `readPortableV10Prepared`
  * by the archive version its manifest names. No save exists unless the whole file validates. Stage 5F: the file may be
  * a `Blob` (the browser's `File`), read in pieces; its rows are stored as it is read and checked, under a save id no
  * save names until the commit writes the game record, and deleted again if any check or the commit fails.
@@ -736,6 +751,8 @@ export async function importPortableStreamed(
      * A throw refuses the import and deletes the rows staged so far.
      */
     checkWorldEdit?: (state: TieredCareerSaveState, worldEditSet: WorldEditSetV1 | null) => void | Promise<void>;
+    /** Stage 9B: draws every fixture's weather again as an export V21 is read. Required for one, so none is imported unchecked. */
+    checkWashouts?: TieredWashoutCheck;
   },
   options: TieredStreamedOptions = {},
 ): Promise<{ summary: TieredWorldSaveSummary; state: TieredCareerSaveState }> {
@@ -743,6 +760,7 @@ export async function importPortableStreamed(
   const archiveVersion = String(opened.manifestRaw.archiveVersion);
   // An archive version no format names is read as V9, whose check then refuses it.
   const format = ((Object.keys(PORTABLE_FORMATS) as PortableFormat[]).find((f) => f !== "V9" && PORTABLE_FORMATS[f][0] === archiveVersion) ?? "V9");
+  assertTiered(format !== "V21" || input.checkWashouts, "IMPORT_WASHOUT_CHECK_MISSING");
   options.signal?.throwIfAborted();
   // Stage 5F: the rows are stored as the file is read and checked, under a save id no save names until the commit
   // writes its game record. If anything fails they are deleted again; a save already at this id is never touched.
@@ -754,7 +772,7 @@ export async function importPortableStreamed(
         for (const row of rows) tx.put("projections", { saveId: input.saveId, ...row } satisfies TieredProjectionRow);
       });
       staged.push(...rows);
-    });
+    }, format === "V21" ? input.checkWashouts : undefined);
     options.signal?.throwIfAborted();
     await input.checkWorldEdit?.(read.state, read.worldEditSet ?? null);
     assertTiered(await repo.acquireLease(input.saveId, input.ownerId, input.now), "IMPORT_LEASE");

@@ -244,7 +244,11 @@ it("accounts for all exported schema definitions", () => {
   // nationality, history entry, core, sealed), the world edit reference, identity V3, lifecycle model V2, lifecycle
   // state V4 (core, sealed), the identity and lifecycle unions, world state V19 (core, sealed), the V19 match-day save
   // (core, stored, in memory), the stored opening V10 and the export V20 manifest.
-  expect(tieredNames).toHaveLength(246);
+  // Stage 9B adds 20: the forecast band, its rule, the weather config and reference, tier match completion V3 (core,
+  // sealed), season progress V3, the season block V3, season state V3 (core, sealed), the finished-season record V3 (tier,
+  // core, sealed), world state V20 (core, sealed), the V20 match-day save (core, stored, in memory), the stored opening
+  // V11 and the export V21 manifest.
+  expect(tieredNames).toHaveLength(266);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)

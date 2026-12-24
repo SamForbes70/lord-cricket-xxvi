@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked } from "./computer-opponent-helpers.js";
+import { dryStart } from "./tiered-career-helpers.js";
 
 /**
  * Plan step 5, stage 4C (docs/pavilion/step5/STAGE4C_PLAY_OWN_MATCHES.md): the user plays the club's tier fixtures
@@ -35,10 +36,14 @@ async function picked(page: Page): Promise<string[]> {
   return ids.sort();
 }
 
+// Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
+test.use({ serviceWorkers: "block" });
+
 test("the user picks an eleven, plays a tier match on the match screen, exports mid-season and continues in a fresh profile", async ({ page, browser }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
   await expect(club).toBeEnabled({ timeout: 60_000 });

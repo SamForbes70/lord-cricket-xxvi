@@ -7,6 +7,7 @@ import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
+import { Forecast } from "./TieredForecast.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 import { takeFinishedMatch } from "./tiered-link.js";
 
@@ -45,6 +46,7 @@ const press = () => import("./TieredPress.js");
 const PressPanel = lazy(() => press().then((m) => ({ default: m.PressPanel })));
 const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason })));
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
+const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 
 function writerOwner(): string {
   const key = "lcxxvi-writer-owner";
@@ -157,6 +159,8 @@ export function TieredCareerApp() {
   const [screen, setScreen] = useState<Screen>("HOME");
   const [profile, setProfile] = useState<PlayerProfileView | null>(null);
   // Stage 5A: a kept match opened from Results in the replay viewer, and the ball its inspector explains.
+  /** Stage 9B: the result line of the club's fixture just washed out, until the next command. */
+  const [abandoned, setAbandoned] = useState<string | null>(null);
   const [replay, setReplay] = useState<ReplayView | null>(null);
   const [why, setWhy] = useState<{ sequence: number; inspection: ShownInspection | null } | null>(null);
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
@@ -222,6 +226,7 @@ export function TieredCareerApp() {
     if (!w) return null;
     setBusy(true);
     setProblem(null);
+    setAbandoned(null);
     running.current = command.type;
     const id = nextId.current++;
     const reply = await new Promise<TieredWorkerDone>((resolve) => {
@@ -322,17 +327,40 @@ export function TieredCareerApp() {
   async function play() {
     const { port1, port2 } = new MessageChannel();
     const r = await run({ type: "PREPARE", playerIds: xi, ports: [port1] });
+    if (r?.abandoned) {
+      setAbandoned(r.abandoned);
+      heading.current?.focus();
+    }
     if (!r?.launch) return;
+    // Stage 9B: busy until the link is saved, so nothing changes the career (wash-outs added) between the two.
+    setBusy(true);
     try {
       const { launchTieredMatch, managedBindings } = await managed();
       // A copy whose page closed before its links moved: the finished match is added instead of being played again.
-      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => (await run({ type: "COPIED_FROM", saveId }))?.applied === true);
+      const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => {
+        const copied = (await run({ type: "COPIED_FROM", saveId }))?.applied === true;
+        setBusy(true);
+        return copied;
+      });
       if (taken) return void await settle(view);
       await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames);
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
+    } finally {
+      setBusy(false);
     }
+  }
+
+  /** Stage 9B: not while a started match waits for its result, which a wash-out could not take. Dry or not, the words are the same. */
+  async function addWeather(command: Command) {
+    if (view!.recovered) return run(command); // Refused by the worker: nothing can be saved to a damaged career.
+    setBusy(true);
+    const waiting = await managed().then((m) => m.tieredMatchWaiting(view!.saveId, view!.userMatch?.fixtureId)).catch(errorText);
+    setBusy(false);
+    if (waiting === false) return run(command);
+    setProblem(typeof waiting === "string" ? describeTieredProblem(waiting, "OPEN") : { message: "Your club's next match has already been started, so wash-outs cannot be added now. Finish that match or play the day first. Wash-outs can then be added at the next season opening.", code: null });
+    return null;
   }
 
   async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
@@ -427,6 +455,7 @@ export function TieredCareerApp() {
     return (
       <>
         {h2("Home")}
+        {abandoned && <p role="status" data-testid="tiered-abandoned">{abandoned}</p>}
         <section className="career-panel emphasis" aria-labelledby="tiered-season-heading">
           <h3 id="tiered-season-heading">Season {v.seasonNumber}</h3>
           <p data-testid="tiered-status">
@@ -450,6 +479,7 @@ export function TieredCareerApp() {
           {v.canAddMorale && <Suspense fallback={null}><MoraleOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
@@ -476,7 +506,7 @@ export function TieredCareerApp() {
             <button type="button" onClick={() => go("CONTRACTS")}>Contracts and money</button>
           </section>
         </div>
-        {v.pitch?.next && <Suspense fallback={null}><NextPitch pitch={v.pitch} xi={um ? xi : null} unavailable={um?.unavailable ?? []} /></Suspense>}
+        {v.pitch?.next && <Suspense fallback={null}><NextPitch pitch={v.pitch} xi={um ? xi : null} unavailable={um?.unavailable ?? []} note={v.weather && v.weather.forecasts.length > 0 && <Forecast weather={v.weather} />} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-selection-heading">
           <h3 id="tiered-selection-heading">Selection room{v.nextFixture ? `, round ${v.nextFixture.roundNumber}` : ""}</h3>
           <p data-testid="tiered-xi-count">
@@ -571,7 +601,7 @@ export function TieredCareerApp() {
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
                       <td className="num">{r.round}</td><td>{r.date}</td><td>{r.text}</td>
                       <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
-                      <td>{r.kept ? "Kept in this save" : NOT_KEPT}</td>
+                      <td>{r.kept ? "Kept in this save" : r.washedOut ? "No ball bowled" : NOT_KEPT}</td>
                     </tr>
                   ))}
                 </tbody>

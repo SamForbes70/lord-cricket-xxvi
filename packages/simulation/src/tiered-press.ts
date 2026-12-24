@@ -1,6 +1,6 @@
 import {
-  TIERED_PRESS_DRAW_VERSION, TIERED_PRESS_OFFICER_VERSION, TIERED_PRESS_RECORD_VERSION, TieredPressRecordV1CoreSchema, TieredPressRecordV1Schema,
-  type InternationalCallUpEntry, type InternationalT20Calendar, type T20TierMatchCompletion, type TierSeasonSchedule,
+  TIERED_PRESS_DRAW_VERSION, TIERED_PRESS_OFFICER_VERSION, TIERED_PRESS_RECORD_VERSION, TieredPressRecordV1CoreSchema, TieredPressRecordV1Schema, tierFixturePlayed,
+  type InternationalCallUpEntry, type InternationalT20Calendar, type T20TierMatchCompletion, type TieredSeasonCompletion, type TierSeasonSchedule,
   type TieredBond, type TieredClubCaptain, type TieredMoraleReasonV3, type TieredPressConference, type TieredPressRecordV1, type TieredPressTopic,
 } from "@lcxxvi/contracts/tiered";
 import type { ManualUnavailability } from "@lcxxvi/contracts";
@@ -92,13 +92,14 @@ export function tieredPressDraw(baseSeed: string, seasonNumber: number, fixtureI
   return Number.parseInt(sha256Hex(canonicalStateBytes([TIERED_PRESS_DRAW_VERSION, baseSeed, seasonNumber, fixtureId, teamId, slot, kind])).slice(0, 8), 16);
 }
 
-/** A club's result in a tier match: W, L or N (a no result or a tie). */
-export function tieredPressResultOf(completion: T20TierMatchCompletion, teamId: string): "W" | "L" | "N" {
+/** A club's result in a tier match: W, L or N (a no result, a tie or, from stage 9B, a wash-out). */
+export function tieredPressResultOf(completion: TieredSeasonCompletion, teamId: string): "W" | "L" | "N" {
+  if (!tierFixturePlayed(completion)) return "N";
   const r = completion.scorecard.result;
   return r.kind === "WIN" ? (r.winnerTeamId === teamId ? "W" : "L") : "N";
 }
 
-const clubIn = (c: T20TierMatchCompletion, teamId: string) => c.homeTeamId === teamId || c.awayTeamId === teamId;
+const clubIn = (c: TieredSeasonCompletion, teamId: string) => c.homeTeamId === teamId || c.awayTeamId === teamId;
 
 /** Each player's form score (runs + 20 per wicket) and matches picked over the club's given tier matches. */
 function formOf(matches: readonly T20TierMatchCompletion[], teamId: string): Map<string, { form: number; picked: number; runs: number; conceded: number; wickets: number; out: boolean }> {
@@ -147,8 +148,8 @@ export function tieredPressTargetMet(target: TieredPressTarget, teamId: string, 
 export type TieredPressFacts = Readonly<{
   baseSeed: string; seasonNumber: number; tierNumber: 1 | 2 | 3; tierTeamIds: readonly string[];
   /** The tier's completions so far in play order, this day's included. */
-  tierCompletions: readonly T20TierMatchCompletion[];
-  completion: T20TierMatchCompletion;
+  tierCompletions: readonly TieredSeasonCompletion[];
+  completion: TieredSeasonCompletion;
   teamId: string;
   captainId: string | null;
   /** The club's players unavailable for its next tier match as known after the day (SLUMP only). */
@@ -159,12 +160,16 @@ export type TieredPressFacts = Readonly<{
  * The topic step (design 3.1, items 177 to 179): the conference's questions from public facts. Slot 1 is the result
  * (none after a no result or a tie); slot 2 is TARGET in round 1, otherwise drawn with equal weights from the eligible
  * topics in the order TARGET (run-in), CAPTAIN, SLUMP, FORM, STAR, MISFIRE. No question at all gives null.
+ *
+ * Stage 9B (item 206, Q6): a wash-out is a no result. It shows as N in the last results, but it is left out of the form
+ * span and neither breaks nor extends a losing streak, because no cricket was played.
  */
 export function tieredPressConference(f: TieredPressFacts): TieredPressConferenceQuestions | null {
   const c = f.completion;
   const teamId = f.teamId;
   const round = c.roundNumber;
   const mine = f.tierCompletions.filter((x) => clubIn(x, teamId));
+  const played = mine.filter(tierFixturePlayed);
   const results = mine.map((x) => tieredPressResultOf(x, teamId));
   const result = tieredPressResultOf(c, teamId);
   const table = tierTable(f.tierTeamIds, f.tierCompletions);
@@ -188,9 +193,9 @@ export function tieredPressConference(f: TieredPressFacts): TieredPressConferenc
       if (t) eligible.push({ topic: "TARGET", subjectId: null, target: t.target, inside: t.inside });
     }
     let losses = 0;
-    for (let i = results.length - 1; i >= 0 && results[i] === "L"; i -= 1) losses += 1;
+    for (let i = played.length - 1; i >= 0 && tieredPressResultOf(played[i]!, teamId) === "L"; i -= 1) losses += 1;
     if (losses >= P.captainMinLosses && f.captainId !== null) eligible.push({ topic: "CAPTAIN", subjectId: f.captainId, target: null, inside: null });
-    const span = formOf(mine.slice(-P.formSpan), teamId);
+    const span = formOf(played.slice(-P.formSpan), teamId);
     if (round < P.lastRound) {
       const slump = [...span].filter(([id, s]) => s.picked >= P.slumpMinPicked && s.form <= P.slumpMaxForm && !f.unavailableNext.has(id))
         .sort((a, b) => a[1].form - b[1].form || b[1].picked - a[1].picked || compare(a[0], b[0]))[0];
@@ -199,7 +204,7 @@ export function tieredPressConference(f: TieredPressFacts): TieredPressConferenc
     const form = [...span].filter(([, s]) => s.form >= P.formMinForm).sort((a, b) => b[1].form - a[1].form || compare(a[0], b[0]))[0];
     if (form) eligible.push({ topic: "FORM", subjectId: form[0], target: null, inside: null });
   }
-  if (round !== 1) {
+  if (round !== 1 && tierFixturePlayed(c)) {
     const match = formOf([c], teamId);
     const star = [...match].filter(([, s]) => s.form >= P.starMinForm).sort((a, b) => b[1].form - a[1].form || compare(a[0], b[0]))[0];
     if (star) eligible.push({ topic: "STAR", subjectId: star[0], target: null, inside: null });
@@ -364,20 +369,21 @@ export class TieredPressSeason {
    * A day's press after its club matches: the managed club's promise, then each club's conference by team id. `tier`
    * is each tier's completions so far (this day's included); `entries` the call-ups named so far.
    */
-  day(book: TieredPressBook, date: string, tier: readonly (readonly T20TierMatchCompletion[])[], entries: readonly InternationalCallUpEntry[]): void {
+  day(book: TieredPressBook, date: string, tier: readonly (readonly TieredSeasonCompletion[])[], entries: readonly InternationalCallUpEntry[]): void {
     const named = new Set(this.world.calendar.windows.filter((w) => w.namingDate < date).map((w) => w.windowIndex));
     const known = entries.filter((e) => named.has(e.windowIndex));
-    const today: { teamId: string; tierIndex: number; completion: T20TierMatchCompletion }[] = [];
+    const today: { teamId: string; tierIndex: number; completion: TieredSeasonCompletion }[] = [];
     tier.forEach((list, i) => { for (const c of list) if (c.matchDayDate === date) for (const teamId of [c.homeTeamId, c.awayTeamId]) today.push({ teamId, tierIndex: i, completion: c }); });
     if (today.length === 0) return;
     const managed = this.setup.managedTeamId;
-    // (2) The promise: judged by the managed club's eleven in its next tier match.
+    // (2) The promise: judged by the managed club's eleven in its next tier match; excused when that is washed out (9B).
     const mine = today.find((t) => t.teamId === managed);
     if (this.promise && mine) {
       const { subjectId } = this.promise;
       this.promise = null;
-      const eleven = new Set(mine.completion.selectedTeams.find((s) => s.teamId === managed)!.playerIds);
-      if (eleven.has(subjectId)) this.counts.promisesKept += 1;
+      const eleven = new Set(tierFixturePlayed(mine.completion) ? mine.completion.selectedTeams.find((s) => s.teamId === managed)!.playerIds : []);
+      if (!tierFixturePlayed(mine.completion)) this.counts.promisesExcused += 1;
+      else if (eleven.has(subjectId)) this.counts.promisesKept += 1;
       else if (unavailablePlayerIds(date, this.world.manual, entries).has(subjectId)) this.counts.promisesExcused += 1;
       else {
         this.counts.promisesBroken += 1;
@@ -406,7 +412,9 @@ export class TieredPressSeason {
         answers = tieredPressOfficerAnswers(this.setup.officer, conference);
         source = "COMPUTER";
       }
-      const eleven = t.completion.selectedTeams.find((sel) => sel.teamId === t.teamId)!.playerIds;
+      // Stage 9B: after a wash-out the bench is still the one of the club's last match played.
+      const last = tier[t.tierIndex]!.filter(tierFixturePlayed).filter((c) => clubIn(c, t.teamId)).at(-1);
+      const eleven = last?.selectedTeams.find((sel) => sel.teamId === t.teamId)!.playerIds ?? [];
       this.log.push({ ...conference, answers, source, lines: this.answer(book, conference, answers, new Set(eleven)) });
     }
   }

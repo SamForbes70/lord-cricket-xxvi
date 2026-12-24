@@ -1,0 +1,20 @@
+import type { Page } from "@playwright/test";
+
+/**
+ * Stage 9B: a new three-tier career can lose any fixture to rain (5% each), and its draws follow from its random career
+ * id. A spec that starts a career on the page and then needs matches with a ball bowled calls `dryStart` before the
+ * page opens: the first career started gets this id, whose season 1 has no wash-out before round 8 in any tier (found
+ * by trying ids in order). Every later id is random as usual, and the game's own code is unchanged.
+ *
+ * It rewrites the career worker's script on its way to the page, so the spec must keep the offline copy out of the way:
+ * `test.use({ serviceWorkers: "block" })`, as every Firefox context already does.
+ */
+const DRY_UUID = "9bdry000-0000-0072-0000-000000000000";
+
+export async function dryStart(page: Page): Promise<void> {
+  await page.route(/\/assets\/tiered-career\.worker[^/]*\.js$/, async (route) => {
+    const response = await route.fetch();
+    const patch = `\n;{const real=crypto.randomUUID.bind(crypto);let first=true;crypto.randomUUID=()=>{if(first){first=false;return ${JSON.stringify(DRY_UUID)};}return real();};}\n`;
+    await route.fulfill({ response, body: `${await response.text()}${patch}` });
+  }, { times: 1 });
+}

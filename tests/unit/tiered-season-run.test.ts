@@ -11,6 +11,7 @@ import {
   type TieredSeasonInput, type TieredSeasonProgress, type TieredSeasonResult,
 } from "@lcxxvi/simulation/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
+import type { T20TierMatchCompletion } from "@lcxxvi/contracts/tiered";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const { world, nationPack } = verifyTieredWorldBytes(
@@ -67,7 +68,7 @@ describe("a full multi-tier season", () => {
     for (const entry of result.callUps.entries) {
       const tier = result.tierCompletions.flat().filter((c) => c.matchDayDate >= entry.startDate && c.matchDayDate <= entry.endDate);
       expect(tier.length).toBe(24);
-      for (const c of tier) expect(c.selectedTeams.flatMap((t) => t.playerIds)).not.toContain(entry.playerId);
+      for (const c of tier) expect((c as T20TierMatchCompletion).selectedTeams.flatMap((t) => t.playerIds)).not.toContain(entry.playerId);
     }
     for (const w of [1, 2] as const) {
       expect(result.squads.filter((q) => q.windowIndex === w)).toHaveLength(8);
@@ -90,7 +91,7 @@ describe("a full multi-tier season", () => {
 
   it("ranks each tier exactly as the projections package does, crowns the tier 1 winner and moves 2 and 2", () => {
     result.tables.forEach((table, i) => {
-      expect(table).toEqual(seasonTableAfter(result.schedules[i]!.teamIds, result.tierCompletions[i]!.map(appliedMatchFromResult)));
+      expect(table).toEqual(seasonTableAfter(result.schedules[i]!.teamIds, (result.tierCompletions[i]! as readonly T20TierMatchCompletion[]).map(appliedMatchFromResult)));
       expect(table.every((row) => row.played === 14)).toBe(true);
     });
     expect(result.end.championTeamId).toBe(result.tables[0][0]!.teamId);
@@ -104,7 +105,7 @@ describe("a full multi-tier season", () => {
     const clubAppearances = result.tierCompletions.flat().length * 22;
     expect(result.clubStatistics.reduce((n, p) => n + p.matches, 0)).toBe(clubAppearances);
     expect(result.internationalStatistics.reduce((n, p) => n + p.matches, 0)).toBe(24 * 22);
-    const clubRuns = result.tierCompletions.flat().reduce((n, c) => n + c.scorecard.innings.reduce((m, i) => m + Object.values(i.batting).reduce((k, l) => k + l.runs, 0), 0), 0);
+    const clubRuns = (result.tierCompletions.flat() as readonly T20TierMatchCompletion[]).reduce((n, c) => n + c.scorecard.innings.reduce((m, i) => m + Object.values(i.batting).reduce((k, l) => k + l.runs, 0), 0), 0);
     expect(result.clubStatistics.reduce((n, p) => n + p.runs, 0)).toBe(clubRuns);
   });
 

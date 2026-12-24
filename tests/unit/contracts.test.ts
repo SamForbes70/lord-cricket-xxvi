@@ -319,7 +319,13 @@ it("every generated schema file is there: the count and the names each stage add
   // its world edit reference, lifecycle model V2, lifecycle state V4 (core, sealed), the identity and lifecycle unions,
   // world state V19 (core, sealed), the V19 match-day save (core, stored, in memory), the stored opening V10 and the
   // export V20 manifest. Every earlier schema file is byte-identical. 703 + 24 = 727.
-  expect(files.length).toBe(727);
+  // Plan step 9, stage 9B adds 20 on @lcxxvi/contracts/tiered: the weather config, its forecast rule and band, and the
+  // weather reference (4), the tier match completion V3 (core, sealed), season progress V3, the season block, season state
+  // V3 (core, sealed), the tier record V3 and season record V3 (core, sealed), world state V20 (core, sealed), the V20
+  // match-day save (core, stored, in memory), the stored opening V11 and the export V21 manifest. Every earlier schema
+  // file is byte-identical. 727 + 20 = 747.
+  expect(files.length).toBe(747);
+  for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["SaveBundleManifestV1Schema.json", "SaveBundleUnitSchema.json", "SaveBundleUnitKindSchema.json", "SaveBundleRowV1Schema.json", "SaveBundleStoreNameSchema.json"]) expect(files).toContain(name);
   for (const name of ["PlayerEditModeSchema.json", "PlayerEditSetV1CoreSchema.json", "PlayerEditSetV1Schema.json"]) expect(files).toContain(name);
