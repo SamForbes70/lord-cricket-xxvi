@@ -19,6 +19,10 @@
     "./auction": {
       "types": "./dist/auction.d.ts",
       "default": "./dist/auction.js"
+    },
+    "./balance": {
+      "types": "./dist/balance.d.ts",
+      "default": "./dist/balance.js"
     }
   },
   "dependencies": {

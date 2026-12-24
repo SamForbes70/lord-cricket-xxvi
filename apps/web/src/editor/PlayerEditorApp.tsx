@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FormatSkills, PlayerEditMode, PlayerEditSetV1, WorldPack } from "@lcxxvi/contracts";
 import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
 import { PlayerEditSetStore } from "@lcxxvi/persistence";
@@ -20,6 +20,9 @@ import {
   EDITOR_TRAIT_NAMES, EDITOR_TRAIT_WORDS, FORMAT_LABELS, IDENTITY_NUMBER_FIELDS, IDENTITY_TEXT_FIELDS, MODE_HELP, MODE_LABELS, ROLE_LABELS, SECTOR_LABELS, SKILL_HELP, SKILL_LABELS, STYLE_LABELS,
   TAB_LABELS, TAB_SKILLS, type EditorTab, type SkillKey,
 } from "./editor-fields.js";
+
+/** Plan step 10, stage 10B: the strength and age report, loaded when it is first opened. */
+const BalanceReport = lazy((): Promise<Pick<typeof import("./BalanceReport.js"), "default">> => import("./BalanceReport.js").catch(() => ({ default: () => <p role="alert">The strength and age report could not be loaded.</p> })));
 
 type Player = WorldPack["players"][number];
 type Format = (typeof PLAYER_EDIT_FORMATS)[number];
@@ -74,6 +77,7 @@ export function PlayerEditorApp() {
   const [editedOnly, setEditedOnly] = useState(false);
   const [message, setMessage] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
   const [replaceId, setReplaceId] = useState("");
+  const [showBalance, setShowBalance] = useState(false);
   const [reducedMotion] = useState(readReducedMotionSetting);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -346,6 +350,12 @@ export function PlayerEditorApp() {
           {saved && <button type="button" onClick={() => void deleteSet()}>Delete set</button>}
           <span className="pe-dirty" aria-live="polite">{dirty ? "Unsaved changes" : "All changes saved"}</span>
         </div>
+      </section>
+
+      <section className="career-panel" aria-labelledby="pe-balance-heading">
+        <h2 id="pe-balance-heading">Strength and age report</h2>
+        <button type="button" aria-expanded={showBalance} onClick={() => setShowBalance(open => !open)}>{showBalance ? "Hide the report" : "Show the report"}</button>
+        {showBalance && <Suspense fallback={<p role="status">Loading the report…</p>}><BalanceReport base={base} world={world} tiers={kind === "TIERS" ? tiered!.tiers : null} ratingCeiling={kind === "TIERS" ? tiered!.ratingCeiling(draft) : null} problems={check.errors.length > 0} /></Suspense>}
       </section>
 
       <div className="pe-layout">
