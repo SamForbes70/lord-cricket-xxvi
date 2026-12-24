@@ -84,7 +84,6 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .match-shell .match-score .active .active-player .player-portrait { width: 28px; height: 28px; }
 .match-shell .match-score .situation-strip { margin: 0; padding: var(--space-1) var(--space-4); border-width: 1px 0 0; border-radius: 0; }
 .match-shell .match-score .win-chance { grid-column: 1 / -1; order: 5; margin: 0; padding: 2px var(--space-4); font-size: var(--type-xs); }
-.match-shell .match-score .active { order: 0; }
 .match-shell .match-score .situation-strip { order: 2; }
 .match-shell .match-score:has(.scorestrip[data-stage="toss"]) { grid-template-columns: 1fr; }
 .last-six { grid-column: -2 / -1; order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1) var(--space-4); border-top: 1px solid var(--border-subtle); min-width: 0; }
@@ -134,22 +133,34 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .match-dock .captain-station > header { padding: var(--space-1) var(--space-3); justify-content: space-between; }
 .match-dock .captain-station > header > div { display: none; }
 .match-dock .captain-station > header label { order: -1; min-width: 0; }
-.match-dock[data-highlights="true"] .captain-station { flex: 1 1 50%; min-height: 12rem; display: flex; flex-direction: column; }
-.match-dock[data-highlights="true"] .captain-station > * { flex: none; }
-.match-shell .match-dock[data-highlights="true"] .decision:not(:has(.candidates, .result-moment)) { flex: none; min-height: 0; }
-.match-dock[data-highlights="true"] .captain-station .close-finish { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; }
+.match-dock[data-highlights] .captain-station { flex: 1 1 50%; min-height: 12rem; display: flex; flex-direction: column; }
+.match-dock[data-highlights] .captain-station > * { flex: none; }
+.match-shell .match-dock[data-highlights] .decision:not(:has(.candidates, .result-moment)) { flex: none; min-height: 0; }
+.match-dock[data-highlights] .captain-station .close-finish { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; }
 /* The choices come before the reading, so they are never below the fold of the dock. */
 .match-dock .close-finish :is(.field-read, .action-row ~ p, p:has(+ .action-row)) { order: 2; }
-.match-dock .close-finish .action-row { flex: none; margin: var(--space-1) 0; }
 .match-dock .close-finish h2 { font-size: var(--type-md); margin: 0; }
 .match-shell .match-dock .close-finish p { margin: var(--space-1) 0; }
 .match-shell .match-dock .field-read { float: none; width: auto; margin: var(--space-1) 0; padding: var(--space-1) var(--space-2); }
-.match-dock .close-finish .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.match-dock .close-finish .action-row { flex: none; margin: var(--space-1) 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .match-shell .match-dock .close-finish .action-row button { padding: 6px 8px; font-size: var(--type-sm); }
 .match-dock .captain-station-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-1) var(--space-3); }
 .match-dock .guided-coach { margin: 0; padding: var(--space-2) var(--space-3); gap: var(--space-1) var(--space-3); font-size: var(--type-sm); }
 .match-dock .guided-coach h2 { font-size: var(--type-lg); }
 .match-dock .guided-coach::after { display: none; }
+
+/* A player to pick: nothing else in the panel can be used until then, so the choices have its room. */
+.match-shell .match-dock[data-picking] .advance { display: none; }
+.match-dock[data-picking] .routine-picks { display: contents; }
+.match-dock[data-picking] .routine-picks label { order: 1; margin-top: auto; padding-top: var(--space-1); font-size: var(--type-xs); }
+.match-dock[data-picking][data-highlights] .captain-station { flex: 0 0 auto; }
+.match-dock[data-picking][data-highlights] .close-finish { overflow: visible; }
+/* The score bar and the Field tab say the same; the links and the tick box are back once play is ready. */
+.match-dock[data-picking][data-highlights] :is(.captain-station-links, .routine-picks label) { display: none; }
+.match-dock[data-picking] .close-finish > :is(h2, h2 + p:not([role]), .field-read) { display: none; }
+/* Full time: the look back is short, the result has the room. */
+.match-dock[data-highlights]:has(.decision[data-phase="COMPLETE"]) .captain-station { flex: none; min-height: 0; }
+.match-dock:has(.decision[data-phase="COMPLETE"]) .field-read { display: none; }
 
 /* A phone or a narrow window: tabs, ground, score, then the controls at the foot where the thumb is. */
 @media (max-width: 899px) {
@@ -163,7 +174,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .match-shell .match-tabs button { min-height: 44px; }
   .match-score { grid-template-columns: minmax(0, 1fr); }
   .match-shell .match-score .scorestrip { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 10px var(--space-3) var(--space-1); }
-  .match-shell .match-score .scorestrip .score { font-size: calc(1.8rem * var(--text-scale)); }
+  .match-shell .match-score .scorestrip .score { font-size: calc(1.8rem * var(--text-scale)); white-space: nowrap; }
   .match-shell .match-score .active { grid-template-columns: 1.2fr 1fr; padding: var(--space-1) var(--space-3); gap: 0 var(--space-3); }
   .match-shell .match-score .active > div > span { display: none; }
   .match-shell .match-score .active .player-portrait { display: none; }
@@ -173,11 +184,13 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .last-six { padding: 2px var(--space-3); flex-wrap: nowrap; }
   .last-six-label { display: none; }
   .match-shell .match-score .scorestrip .broadcast-line { flex-wrap: nowrap; }
-  .match-shell .match-score .scorestrip .score { white-space: nowrap; }
   .match-shell .match-score .scorestrip .over { white-space: nowrap; font-size: var(--type-sm); }
   /* A tab is open: the score stays, the rest of the bar gives its room to what is being read. */
   .match-stage:not([data-tab="ground"]) + .match-score > :not(.scorestrip) { display: none; }
   .match-dock:has(.decision[data-phase="COMPLETE"]) { max-height: 40dvh; }
+  .match-dock:has(.decision[data-phase="COMPLETE"]) .captain-station:not(:has(button)) { display: none; }
+  .match-shell[data-live="true"]:has(.match-dock:is([data-picking], [data-highlights])) { grid-template-rows: auto auto minmax(96px, 1fr) auto auto; }
+  .match-dock:is([data-picking], [data-highlights]):not(:has(.decision[data-phase="COMPLETE"])) { max-height: 58dvh; }
   .match-shell .match-score .scorestrip > div:first-child { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 var(--space-2); }
   .match-shell .match-score .scorestrip > div:first-child > :is(p, h2) { grid-column: 1 / -1; font-size: var(--type-xs); margin: 0; }
   .match-shell .match-score .scorestrip > div:first-child > p { display: none; }
@@ -201,7 +214,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .match-shell .match-dock .advance { gap: 6px; padding-top: 4px; }
   .match-shell .match-dock .advance-skip { padding-top: 0; }
   .match-shell .match-dock .advance-skip-label, .match-shell .match-dock #advance-reason { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .match-dock[data-highlights="true"] .captain-station { min-height: 9rem; }
+  .match-dock[data-highlights] .captain-station { min-height: 0; }
   /* The guide is short, and has the highlights bar's room until it ends, so the advance buttons it points at stay in view. */
   .match-dock .guided-coach { flex-wrap: nowrap; align-items: flex-start; max-height: 7.5rem; overflow-y: auto; font-size: var(--type-xs); }
   .match-dock .guided-coach .guided-step { display: none; }

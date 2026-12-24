@@ -18,14 +18,14 @@ export function coachTip(view: Pick<View, "phase" | "fieldPresentation" | "activ
         ? { title: "Wicket: who's next in?", text: "Choose the next batter. Keep your best hitters for the last overs if you want quick runs at the end.", control: "a name in the list" }
         : { title: "Choose a batter", text: "Pick who walks out to bat. Openers face the new ball, so steady batters often go first.", control: "a name in the list" };
     case "AWAITING_BOWLER":
-      return { title: "Choose the bowler", text: "Pick who bowls this over. Greyed-out names can't bowl right now (for example, nobody bowls two overs in a row); the reason shows under each one.", control: "a name in the list" };
+      return { title: "Choose the bowler", text: "Pick who bowls this over. Some names can't bowl right now (for example, nobody bowls two overs in a row): they come last, or under Show all, with the reason.", control: "a name in the list" };
     case "READY":
-      if (last?.boundary === "SIX" || last?.boundary === "FOUR") return { title: "Boundary!", text: "The This ball panel calls each delivery, and the strip beside it shows the over so far. Keep going with Next delivery, or speed up with Finish over.", control: "Next delivery" };
+      if (last?.boundary === "SIX" || last?.boundary === "FOUR") return { title: "Boundary!", text: "The ground shows each delivery, and the last six balls are with the score. Keep going with Next delivery, or speed up with Finish over.", control: "Next delivery" };
       return view.innings.length > 0 && (view.innings[view.activeIndex]?.innings.legalBalls ?? 0) > 0
         ? { title: "Keep the match moving", text: "Next delivery plays one ball. Finish over plays to the end of the over. Next decision plays until you're needed again. The buttons above them change the plan, and the Tactics tab changes the field, at any time.", control: "Next delivery, Finish over or Next decision" }
         : { title: "Play the first ball", text: "Press Next delivery to bowl the first ball. Each ball is decided by the match engine from the players' skills and your plans.", control: "Next delivery" };
     case "COMPLETE":
-      return { title: "That's the match", text: "Scroll down for the scorecard, the player of the match and the analytics. When you're ready, try a career from the title screen." };
+      return { title: "That's the match", text: "The tabs have the match report, the scorecard and the analysis. When you're ready, try a career from the title screen." };
     default:
       return { title: "Your call", text: "The next decision is shown below. Pick an option to carry on.", control: "an option" };
   }

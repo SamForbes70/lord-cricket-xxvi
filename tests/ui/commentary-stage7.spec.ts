@@ -82,7 +82,7 @@ test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and
 
   // Switch to Off mode -> hides list cleanly while match controls stay usable
   await commentarySelect.selectOption("off");
-  await expect(panel).toContainText("Commentary hidden. Match decisions remain above.");
+  await expect(panel).toContainText("Commentary hidden. Match decisions stay on screen.");
   await expect(panel.locator("ol")).toHaveCount(0);
 
   // Restore Detailed mode and verify 150% zoom (910x512) has zero horizontal overflow

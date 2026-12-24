@@ -76,10 +76,12 @@ test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", 
   };
   await expectNoScroll(page, "on arrival");
   const plansUsed = new Set<string>();
+  const advanceAt: number[] = [];
   for (let n = 0; n < 400; n += 1) {
     const phase = await phaseOf(page);
     if (phase === "COMPLETE") break;
     if (phase !== "READY") { await press(await offered(page), `${phase} ${n}`); continue; }
+    advanceAt.push((await decision.getByRole("button", { name: "Next delivery", exact: true }).boundingBox())!.y);
     // A plan for each new spell or batter, one over ball by ball in each innings, then an over at a time.
     const side = await page.getByTestId("plan-buttons").getAttribute("data-side");
     const plan = page.getByTestId("plan-buttons").getByRole("button").nth(n % 5);
@@ -96,6 +98,11 @@ test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", 
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
   expect(steps).toBeGreaterThan(50);
   expect([...plansUsed].sort()).toEqual(["BATTING", "BOWLING"]);
+  // A button under the pointer lifts by a pixel.
+  expect(Math.max(...advanceAt) - Math.min(...advanceAt), "Next delivery stays in one place whenever play is ready").toBeLessThanOrEqual(1.5);
+  // Nothing is offered that a finished match cannot use.
+  await expect(page.getByRole("button", { name: /Play captain/ })).toHaveCount(0);
+  await expect(page.getByLabel("Opposition difficulty")).toHaveCount(0);
   // Full time: the report has the ground's place, and the next steps are in view.
   await expect(page.getByRole("tab", { name: "Report", exact: true })).toHaveAttribute("aria-selected", "true");
   await expectWhollyVisible(decision.getByRole("button", { name: "Scorecard and match report" }), "full time");
@@ -173,7 +180,7 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
   let sawShowAll = false;
   for (let n = 0; n < 200 && innings === 0; n += 1) {
     const phase = await phaseOf(page);
-    if (await page.getByTestId("plan-buttons").count()) {
+    if (phase === "READY") {
       await expectNoScroll(page, `${phase} ${n}`);
       await expectWhollyVisible(page.getByTestId("scorestrip"), `score, ${phase} ${n}`);
       for (const button of await page.getByTestId("plan-buttons").getByRole("button").all()) await expectWhollyVisible(button, `plan, ${phase} ${n}`);
@@ -192,6 +199,14 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
       await expect(candidates).toHaveCount(first);
       sawShowAll = true;
     }
+    if (/^AWAITING_BA|^AWAITING_BO/.test(phase!)) {
+      // The buttons that cannot be used until the pick give way to the names.
+      await expect(page.getByTestId("advance-controls")).toBeHidden();
+      await expectWhollyVisible(page.getByTestId("scorestrip"), `score, ${phase} ${n}`);
+      const names = await decision.locator("[data-candidate]:enabled").all();
+      for (const name of names.slice(0, 6)) await expectWhollyVisible(name, `pick, ${phase} ${n}`);
+      await expectNoScroll(page, `${phase} ${n}`);
+    }
     if (phase !== "READY") await (await offered(page)).click();
     else await decision.getByRole("button", { name: n < 12 ? "Next delivery" : "Finish over", exact: true }).click();
     await settled(page);
@@ -205,6 +220,43 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
   });
   expect(innings).toBe(1);
   expect(sawShowAll).toBe(true);
+});
+
+test("captain's highlights at 1366 by 768: every choice is wholly in view on arrival, from the toss to full time", async ({ page }) => {
+  test.setTimeout(300_000);
+  await quickMatch(page, "off");
+  await page.getByRole("button", { name: /Play captain/ }).click();
+  await settled(page);
+  const decision = decisionOf(page);
+  const station = page.getByRole("region", { name: "Match pace" });
+  const choices = station.locator(".action-row button");
+  const seen = new Set<string>();
+  for (let n = 0; n < 300; n += 1) {
+    const phase = (await phaseOf(page))!;
+    if (phase === "COMPLETE") break;
+    await expectNoScroll(page, `highlights ${phase} ${n}`);
+    if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER" || phase === "READY") {
+      const offeredNow = await choices.all();
+      expect(offeredNow.length, `highlights ${phase} ${n}`).toBeGreaterThan(0);
+      for (const choice of offeredNow) await expectWhollyVisible(choice, `highlights choice, ${phase} ${n}`);
+      for (const name of await decision.locator("[data-candidate]").all()) await expectWhollyVisible(name, `pick, ${phase} ${n}`);
+      seen.add(phase);
+    }
+    if (phase === "READY") {
+      await expectWhollyVisible(decision.getByRole("button", { name: "Next delivery", exact: true }), `highlights ball ${n}`);
+      // A passage first, then an over at a time.
+      if (n < 6) await choices.last().click();
+      else await decision.getByRole("button", { name: "Finish over", exact: true }).click();
+    } else if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") await choices.nth(n % (await choices.count())).click();
+    else await (await offered(page)).click();
+    await expect(station.getByRole("button", { name: "Stop after this command" })).toHaveCount(0, { timeout: 60_000 });
+    await settled(page);
+  }
+  await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
+  expect([...seen].sort()).toEqual(["AWAITING_BATTER", "AWAITING_BOWLER", "READY"]);
+  await expect(page.getByRole("button", { name: "Return to manual pace" })).toHaveCount(0);
+  await expect(page.getByLabel("Opposition difficulty")).toHaveCount(0);
+  await expectNoScroll(page, "highlights full time");
 });
 
 test("on a phone the guide leaves the plan and advance buttons it points at in view", async ({ page }) => {

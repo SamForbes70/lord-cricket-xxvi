@@ -307,8 +307,8 @@ export function CloseFinish({
         view.phase === "AWAITING_BOWLER" ? (
         <div>
           <p>
-            Compare spells, or use the full XI below to choose another bowler
-            and set a custom plan.
+            Compare spells, or pick another bowler from the list below. The
+            Tactics tab sets a custom plan.
           </p>
           <div className="action-row">
             {variedWorkloads.map((c) => {

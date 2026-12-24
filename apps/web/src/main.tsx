@@ -1245,6 +1245,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const opponentLocked = Boolean(careerLaunch.current?.managedTeamId) || Boolean(scenario) || Boolean(tournamentOpponent);
   /** CP12 (CD-052): the decision on screen is the player's (not the computer captain's), so the guided coach points at it. */
   const playerDecides = !aiTeamId || view?.decisionTeamId !== aiTeamId;
+  // The player has a batter or bowler to pick: the choices take the room of the buttons that cannot be used until then.
+  // Held for the revision once the panel has settled, so a pick the computer makes never moves the buttons.
+  const pickingAt = useRef<number | null>(null);
+  const awaitingPick = view?.phase === "AWAITING_BATTER" || view?.phase === "AWAITING_BOWLER";
+  if (view && awaitingPick && playerDecides && !decisionLocked) pickingAt.current = view.revision;
+  const picking = awaitingPick && pickingAt.current === view?.revision;
   function changeAiOpponent(id: string) {
     if (opponentLocked) return;
     const next = id || null;
@@ -1556,7 +1562,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   });
   const pacePanel = view && limitedOvers && captainedTeam && (
     <section className="captain-station" aria-label="Match pace">
-      <header>
+      {view.phase !== "COMPLETE" && <header>
         <div>
           <p className="eyebrow">CAPTAIN’S PAVILION</p>
           <strong>
@@ -1603,7 +1609,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             </select>
           </label>
         )}
-      </header>
+      </header>}
       {highlights && (
         <>
           <CloseFinish
@@ -1625,7 +1631,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             }
             select={(action: Action) => (panelMustWait() ? holdPanelClick({ kind: "select", action }) : act(action))}
           />
-          <p className="captain-station-links">
+          {view.phase !== "COMPLETE" && <p className="captain-station-links">
           <a
             href="#decision"
             onClick={(e) => {
@@ -1651,7 +1657,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           >
             Choose delegated decisions
           </a>
-          </p>
+          </p>}
         </>
       )}
     </section>
@@ -2551,7 +2557,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </section>
             <LastSix view={view} />
           </div>
-          <div className="match-dock" data-highlights={highlights ? "true" : undefined}>
+          <div className="match-dock" data-highlights={highlights ? "true" : undefined} data-picking={picking ? "true" : undefined}>
           {guided && <GuidedCoach view={view} yourMove={playerDecides} onEnd={() => { try { localStorage.removeItem(GUIDED_MATCH_KEY); } catch { /* ignore */ } setGuided(false); }} />}
           {highlights && pacePanel}
           <section
@@ -2707,7 +2713,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 <PickList
                   key={`${view.phase}:${view.revision}`}
                   view={view}
-                  narrow={narrow}
+                  narrow={narrow || highlights}
                   nextInOrder={nextInOrder}
                   onPick={(id) =>
                     act(
@@ -2815,7 +2821,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               )}
             </fieldset>
           </section>
-          {!highlights && pacePanel}
+          {!highlights && view.phase !== "COMPLETE" && pacePanel}
           {careerLaunch.current && careerLaunchRoute(careerLaunch.current) !== "#tiered-career" && !view.resultText && onInspectCareer && <button type="button" disabled={busy || fatal} onClick={() => onInspectCareer(careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER")}>Inspect career</button>}
           </div>
         </>
