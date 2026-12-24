@@ -1,0 +1,988 @@
+{
+ "version": "LC_ONE_DAY_DIRECTIVES_STAGE1_SUMMARY_V1",
+ "model": "calibrated-odi-01",
+ "corpus": "tests/fixtures/t20/seed_corpus.json",
+ "firstRepeat": 41,
+ "arms": [
+  {
+   "baseline": "captain",
+   "arm": "anchor-top3",
+   "description": "Batters 1 to 3 Anchor (1, 2, 3)",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1978,
+   "resultsChanged": 382,
+   "ordersNeverChangedAnything": 20,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0026,
+     "ci95": [
+      -0.0049,
+      0.0101
+     ]
+    },
+    "ownRuns": {
+     "mean": 1.8317,
+     "ci95": [
+      0.9646,
+      2.6989
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.1175,
+     "ci95": [
+      -0.1527,
+      -0.0823
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.599,
+     "ci95": [
+      -0.0052,
+      1.2032
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.0003,
+     "ci95": [
+      -0.0292,
+      0.0287
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "farm-top4",
+   "description": "Batters 1 to 4 farm the strike",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 2017,
+   "resultsChanged": 321,
+   "ordersNeverChangedAnything": 11,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0115,
+     "ci95": [
+      0.0045,
+      0.0185
+     ]
+    },
+    "ownRuns": {
+     "mean": 2.3047,
+     "ci95": [
+      1.7551,
+      2.8544
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.103,
+     "ci95": [
+      -0.1293,
+      -0.0767
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.6593,
+     "ci95": [
+      0.1187,
+      1.1998
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.032,
+     "ci95": [
+      0.0048,
+      0.0592
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "finisher-5to7",
+   "description": "Batters 5 to 7 Finisher (2, 3, 4)",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 526,
+   "resultsChanged": 124,
+   "ordersNeverChangedAnything": 122,
+   "change": {
+    "matchPoints": {
+     "mean": 0.029,
+     "ci95": [
+      0.0101,
+      0.0479
+     ]
+    },
+    "ownRuns": {
+     "mean": -0.103,
+     "ci95": [
+      -1.8322,
+      1.6262
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.352,
+     "ci95": [
+      0.2903,
+      0.4137
+     ]
+    },
+    "theirRuns": {
+     "mean": -0.674,
+     "ci95": [
+      -2.3025,
+      0.9545
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.066,
+     "ci95": [
+      -0.0214,
+      0.1534
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "floater-3to5",
+   "description": "Batters 3 to 5 Floater (2, 2, 4)",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 490,
+   "resultsChanged": 36,
+   "ordersNeverChangedAnything": 414,
+   "change": {
+    "matchPoints": {
+     "mean": -0.0045,
+     "ci95": [
+      -0.0146,
+      0.0056
+     ]
+    },
+    "ownRuns": {
+     "mean": 1.234,
+     "ci95": [
+      0.1376,
+      2.3304
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.129,
+     "ci95": [
+      0.0783,
+      0.1797
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.114,
+     "ci95": [
+      -0.3045,
+      0.5325
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.002,
+     "ci95": [
+      -0.03,
+      0.034
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "protect-top3",
+   "description": "Batters 1 to 3 protect the wicket",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 536,
+   "resultsChanged": 103,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.043,
+     "ci95": [
+      0.0262,
+      0.0598
+     ]
+    },
+    "ownRuns": {
+     "mean": 7.023,
+     "ci95": [
+      5.3706,
+      8.6754
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.174,
+     "ci95": [
+      -0.2349,
+      -0.1131
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.155,
+     "ci95": [
+      -0.3617,
+      2.6717
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.113,
+     "ci95": [
+      0.0508,
+      0.1752
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "rotate-all",
+   "description": "Every batter rotates the strike",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 472,
+   "resultsChanged": 61,
+   "ordersNeverChangedAnything": 113,
+   "change": {
+    "matchPoints": {
+     "mean": -0.022,
+     "ci95": [
+      -0.0341,
+      -0.0099
+     ]
+    },
+    "ownRuns": {
+     "mean": -3.396,
+     "ci95": [
+      -4.551,
+      -2.241
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.089,
+     "ci95": [
+      0.0421,
+      0.1359
+     ]
+    },
+    "theirRuns": {
+     "mean": -0.971,
+     "ci95": [
+      -2.0314,
+      0.0894
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.093,
+     "ci95": [
+      -0.1499,
+      -0.0361
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "see-off-strongest",
+   "description": "See off their strongest bowler, -1",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1997,
+   "resultsChanged": 406,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0091,
+     "ci95": [
+      0.0014,
+      0.0168
+     ]
+    },
+    "ownRuns": {
+     "mean": 2.5088,
+     "ci95": [
+      1.7139,
+      3.3036
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.23,
+     "ci95": [
+      -0.2631,
+      -0.1969
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.777,
+     "ci95": [
+      0.1212,
+      1.4328
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.019,
+     "ci95": [
+      -0.012,
+      0.05
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "see-off-strongest-2",
+   "description": "See off their strongest bowler, -2",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1991,
+   "resultsChanged": 504,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0061,
+     "ci95": [
+      -0.0025,
+      0.0148
+     ]
+    },
+    "ownRuns": {
+     "mean": 2.411,
+     "ci95": [
+      1.5037,
+      3.3183
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.356,
+     "ci95": [
+      -0.396,
+      -0.316
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.1078,
+     "ci95": [
+      0.3666,
+      1.8489
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.0205,
+     "ci95": [
+      -0.0142,
+      0.0552
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "target-fifth",
+   "description": "Target their fifth bowler, +1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 512,
+   "resultsChanged": 90,
+   "ordersNeverChangedAnything": 29,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0165,
+     "ci95": [
+      0.0005,
+      0.0325
+     ]
+    },
+    "ownRuns": {
+     "mean": 0.57,
+     "ci95": [
+      -0.6019,
+      1.7419
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.213,
+     "ci95": [
+      0.161,
+      0.265
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.027,
+     "ci95": [
+      -1.2652,
+      1.3192
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.042,
+     "ci95": [
+      -0.0244,
+      0.1084
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "target-fifth-2",
+   "description": "Target their fifth bowler, +2",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 506,
+   "resultsChanged": 142,
+   "ordersNeverChangedAnything": 29,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0125,
+     "ci95": [
+      -0.0066,
+      0.0316
+     ]
+    },
+    "ownRuns": {
+     "mean": -0.204,
+     "ci95": [
+      -1.7339,
+      1.3259
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.512,
+     "ci95": [
+      0.4385,
+      0.5855
+     ]
+    },
+    "theirRuns": {
+     "mean": -0.845,
+     "ci95": [
+      -2.597,
+      0.907
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.065,
+     "ci95": [
+      -0.0208,
+      0.1508
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "anchor-top3",
+   "description": "Batters 1 to 3 Anchor (1, 2, 3)",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 456,
+   "resultsChanged": 81,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0025,
+     "ci95": [
+      -0.0136,
+      0.0186
+     ]
+    },
+    "ownRuns": {
+     "mean": 1.176,
+     "ci95": [
+      -0.1118,
+      2.4638
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.1,
+     "ci95": [
+      -0.1607,
+      -0.0393
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.176,
+     "ci95": [
+      0.1745,
+      2.1775
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.003,
+     "ci95": [
+      -0.0562,
+      0.0502
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "farm-top4",
+   "description": "Batters 1 to 4 farm the strike",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1766,
+   "resultsChanged": 114,
+   "ordersNeverChangedAnything": 376,
+   "change": {
+    "matchPoints": {
+     "mean": 0,
+     "ci95": [
+      -0.0047,
+      0.0047
+     ]
+    },
+    "ownRuns": {
+     "mean": 0.024,
+     "ci95": [
+      -0.2643,
+      0.3123
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.0155,
+     "ci95": [
+      0.002,
+      0.029
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.0018,
+     "ci95": [
+      -0.2936,
+      0.2971
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.0057,
+     "ci95": [
+      -0.0105,
+      0.022
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "finisher-5to7",
+   "description": "Batters 5 to 7 Finisher (2, 3, 4)",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 491,
+   "resultsChanged": 132,
+   "ordersNeverChangedAnything": 80,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0355,
+     "ci95": [
+      0.0124,
+      0.0586
+     ]
+    },
+    "ownRuns": {
+     "mean": 5.669,
+     "ci95": [
+      3.9177,
+      7.4203
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.699,
+     "ci95": [
+      0.6163,
+      0.7817
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.516,
+     "ci95": [
+      -0.975,
+      2.007
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.081,
+     "ci95": [
+      -0.0002,
+      0.1622
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "floater-3to5",
+   "description": "Batters 3 to 5 Floater (2, 2, 4)",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1811,
+   "resultsChanged": 122,
+   "ordersNeverChangedAnything": 2353,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0105,
+     "ci95": [
+      0.0058,
+      0.0152
+     ]
+    },
+    "ownRuns": {
+     "mean": 1.4112,
+     "ci95": [
+      1.1987,
+      1.6238
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.3063,
+     "ci95": [
+      0.284,
+      0.3285
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.2035,
+     "ci95": [
+      -0.1115,
+      0.5185
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.0192,
+     "ci95": [
+      0.0031,
+      0.0354
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "protect-top3",
+   "description": "Batters 1 to 3 protect the wicket",
+   "matches": 4000,
+   "seeds": 2000,
+   "wins": 1859,
+   "resultsChanged": 286,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0236,
+     "ci95": [
+      0.0161,
+      0.0312
+     ]
+    },
+    "ownRuns": {
+     "mean": 4.345,
+     "ci95": [
+      3.7645,
+      4.9255
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.09,
+     "ci95": [
+      -0.1161,
+      -0.0639
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.9885,
+     "ci95": [
+      0.4365,
+      1.5405
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.0998,
+     "ci95": [
+      0.0715,
+      0.128
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "rotate-all",
+   "description": "Every batter rotates the strike",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 423,
+   "resultsChanged": 92,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": -0.0305,
+     "ci95": [
+      -0.0475,
+      -0.0135
+     ]
+    },
+    "ownRuns": {
+     "mean": -5.02,
+     "ci95": [
+      -6.4731,
+      -3.5669
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.196,
+     "ci95": [
+      0.1326,
+      0.2594
+     ]
+    },
+    "theirRuns": {
+     "mean": -0.295,
+     "ci95": [
+      -1.4314,
+      0.8414
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.148,
+     "ci95": [
+      -0.2161,
+      -0.0799
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "see-off-strongest",
+   "description": "See off their strongest bowler, -1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 442,
+   "resultsChanged": 89,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": -0.009,
+     "ci95": [
+      -0.0257,
+      0.0077
+     ]
+    },
+    "ownRuns": {
+     "mean": -0.144,
+     "ci95": [
+      -1.5142,
+      1.2262
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.247,
+     "ci95": [
+      -0.3096,
+      -0.1844
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.773,
+     "ci95": [
+      -0.3433,
+      1.8893
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.035,
+     "ci95": [
+      -0.0985,
+      0.0285
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "see-off-strongest-2",
+   "description": "See off their strongest bowler, -2",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 429,
+   "resultsChanged": 107,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": -0.024,
+     "ci95": [
+      -0.0433,
+      -0.0047
+     ]
+    },
+    "ownRuns": {
+     "mean": -0.438,
+     "ci95": [
+      -2.1124,
+      1.2364
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": -0.482,
+     "ci95": [
+      -0.5597,
+      -0.4043
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.717,
+     "ci95": [
+      0.3656,
+      3.0684
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": -0.015,
+     "ci95": [
+      -0.0888,
+      0.0588
+     ]
+    }
+   },
+   "freeGain": false,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "target-fifth",
+   "description": "Target their fifth bowler, +1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 486,
+   "resultsChanged": 96,
+   "ordersNeverChangedAnything": 33,
+   "change": {
+    "matchPoints": {
+     "mean": 0.033,
+     "ci95": [
+      0.0154,
+      0.0506
+     ]
+    },
+    "ownRuns": {
+     "mean": 6.594,
+     "ci95": [
+      5.5183,
+      7.6697
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.367,
+     "ci95": [
+      0.3012,
+      0.4328
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.866,
+     "ci95": [
+      0.7298,
+      3.0022
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.088,
+     "ci95": [
+      0.0228,
+      0.1532
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "target-fifth-2",
+   "description": "Target their fifth bowler, +2",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 483,
+   "resultsChanged": 133,
+   "ordersNeverChangedAnything": 33,
+   "change": {
+    "matchPoints": {
+     "mean": 0.028,
+     "ci95": [
+      0.0063,
+      0.0497
+     ]
+    },
+    "ownRuns": {
+     "mean": 6.026,
+     "ci95": [
+      4.5554,
+      7.4966
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.916,
+     "ci95": [
+      0.8224,
+      1.0096
+     ]
+    },
+    "theirRuns": {
+     "mean": 1.304,
+     "ci95": [
+      -0.1524,
+      2.7604
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.062,
+     "ci95": [
+      -0.0302,
+      0.1542
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  }
+ ]
+}

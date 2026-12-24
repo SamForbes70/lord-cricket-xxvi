@@ -11,7 +11,7 @@ Built on 24 December 2026 from [ONE_DAY_STANDING_ORDERS.md](ONE_DAY_STANDING_ORD
 
 | New format | Contents |
 |---|---|
-| `LC_DIRECTIVE_JOURNAL_V3` | `format: "ODI"`, the one-day captain (V2, with V3 reserved), and the approved batting orders. No bowling orders |
+| `LC_DIRECTIVE_JOURNAL_V3` | `format: "ODI"`, the one-day captain (V2, with V3 reserved), and the whole approved batting set, including the orders held back below. No bowling orders |
 | `LC_ARCHIVE_V13_ODI_DIRECTIVES` | The V9 export plus the journal, always present. Refuses T20, roster and `synthetic-alpha-01` matches, and a match without a journal |
 
 A one-day match without orders still exports as V9, byte for byte: a unit test pins a match and its export recorded on `main` at `cf3dae8`. Importing a V9 file gives no orders, because the file cannot show whether the match began with them.
@@ -22,14 +22,49 @@ A one-day match without orders still exports as V9, byte for byte: a unit test p
 
 A win is 1 match point and a tie one half. Intervals are 95%, over seeds. With 20 comparisons, about one interval misses zero by chance.
 
-@@RESULTS@@
+**Against the default plan of a player who sets nothing** (what the game does today)
+
+| Order | Matches | Match points | Own runs | Own wickets lost | Free gain |
+|---|---:|---|---|---|---|
+| Target fifth bowler, +1 | 1,000 | +0.0330 (+0.0154 to +0.0506) | +6.59 (+5.52 to +7.67) | +0.37 (+0.30 to +0.43) | **Yes** |
+| Target fifth bowler, +2 | 1,000 | +0.0280 (+0.0063 to +0.0497) | +6.03 (+4.56 to +7.50) | +0.92 (+0.82 to +1.01) | **Yes** |
+| Places 5 to 7 Finisher | 1,000 | +0.0355 (+0.0124 to +0.0586) | +5.67 (+3.92 to +7.42) | +0.70 (+0.62 to +0.78) | **Yes** |
+| Places 3 to 5 Floater | 4,000 | +0.0105 (+0.0058 to +0.0152) | +1.41 (+1.20 to +1.62) | +0.31 (+0.28 to +0.33) | **Yes** |
+| Top three protect | 4,000 | +0.0236 (+0.0161 to +0.0312) | +4.34 (+3.76 to +4.93) | -0.09 (-0.12 to -0.06) | **Yes** |
+| Top four farm the strike | 4,000 | +0.0000 (-0.0047 to +0.0047) | +0.02 (-0.26 to +0.31) | +0.02 (+0.00 to +0.03) | No |
+| See off strongest, -1 | 1,000 | -0.0090 (-0.0257 to +0.0077) | -0.14 (-1.51 to +1.23) | -0.25 (-0.31 to -0.18) | No |
+| See off strongest, -2 | 1,000 | -0.0240 (-0.0433 to -0.0047) | -0.44 (-2.11 to +1.24) | -0.48 (-0.56 to -0.40) | No |
+| Top three Anchor | 1,000 | +0.0025 (-0.0136 to +0.0186) | +1.18 (-0.11 to +2.46) | -0.10 (-0.16 to -0.04) | No |
+| Everyone rotates | 1,000 | -0.0305 (-0.0475 to -0.0135) | -5.02 (-6.47 to -3.57) | +0.20 (+0.13 to +0.26) | No |
+
+**Against the computer captain's plan**
+
+| Order | Matches | Match points | Own runs | Own wickets lost | Free gain |
+|---|---:|---|---|---|---|
+| Target fifth bowler, +1 | 1,000 | +0.0165 (+0.0005 to +0.0325) | +0.57 (-0.60 to +1.74) | +0.21 (+0.16 to +0.27) | **Yes** |
+| Target fifth bowler, +2 | 1,000 | +0.0125 (-0.0066 to +0.0316) | -0.20 (-1.73 to +1.33) | +0.51 (+0.44 to +0.59) | No |
+| Places 5 to 7 Finisher | 1,000 | +0.0290 (+0.0101 to +0.0479) | -0.10 (-1.83 to +1.63) | +0.35 (+0.29 to +0.41) | **Yes** |
+| Places 3 to 5 Floater | 1,000 | -0.0045 (-0.0146 to +0.0056) | +1.23 (+0.14 to +2.33) | +0.13 (+0.08 to +0.18) | No |
+| Top three protect | 1,000 | +0.0430 (+0.0262 to +0.0598) | +7.02 (+5.37 to +8.68) | -0.17 (-0.23 to -0.11) | **Yes** |
+| Top four farm the strike | 4,000 | +0.0115 (+0.0045 to +0.0185) | +2.30 (+1.76 to +2.85) | -0.10 (-0.13 to -0.08) | **Yes** |
+| See off strongest, -1 | 4,000 | +0.0091 (+0.0014 to +0.0168) | +2.51 (+1.71 to +3.30) | -0.23 (-0.26 to -0.20) | **Yes** |
+| See off strongest, -2 | 4,000 | +0.0061 (-0.0025 to +0.0148) | +2.41 (+1.50 to +3.32) | -0.36 (-0.40 to -0.32) | No |
+| Top three Anchor | 4,000 | +0.0026 (-0.0049 to +0.0101) | +1.83 (+0.96 to +2.70) | -0.12 (-0.15 to -0.08) | No |
+| Everyone rotates | 1,000 | -0.0220 (-0.0341 to -0.0099) | -3.40 (-4.55 to -2.24) | +0.09 (+0.04 to +0.14) | No |
+
+Every order got 1,000 matches. Orders near the line, and not already a clear free gain against the other baseline, went to 4,000. Protect was taken to 4,000 against the player's plan although it had already failed against the captain's. Full figures: [both rounds](tactical-directives/one-day-stage1-summary.json), [1,000 matches only](tactical-directives/one-day-stage1-1000-summary.json).
 
 ## Reading
 
-@@READING@@
+- **The gate fails most of the set.** The accepted gate is that no order may have a match-point interval wholly above zero against either baseline. Target, Finisher, Floater, protect, farm and see off (-1) all do. The gains are small: 1 to 4 wins in 100 matches.
+- **Offered now: Anchor and rotate the strike.** Anchor has no clear effect on results, and saves about a tenth of a wicket. Rotating costs 2 to 3 wins in 100.
+- **Held back: everything else.** A custom tempo can copy Finisher, and a named bowler can copy the target and see-off orders, so those are held back too. See off at -2 passed, but it is the same order as -1 at another strength.
+- **Farm and see off fail only against the captain's plan.** That plan rotates through the middle overs, which costs matches in itself, so replacing it helps [Inference]. In this stage a player's orders never sit on top of it: when batting plans are left to the computer captain, the orders stand aside. Against the player's own plan, farm has no clear effect on results, and see off none at -1 and a small loss at -2.
+- **The others beat the player's default plan.** They tell the side to attack or defend where level 2 all innings does not [Inference]. A player can already set the same plans by hand, ball by ball.
+- Nothing was tuned to make an order pass. Changing levels, the gate or the default plan is for the owner.
 
 ## Limits
 
 - `calibrated-odi-01` failed its holdout check, and its tactics terms are design values. These figures show balance inside this game, not real one-day cricket.
-- Each order was measured alone, for the batters named. Combinations, and Anchor or see-off orders for a named player, were not measured.
+- Each order was measured alone, for the batters named. Combinations, and the same order for other batters, were not measured.
 - Adding or restoring an order for the player needs only `apps/web/src/match/one-day-orders-offered.ts`; the saved formats already hold the whole approved set.
