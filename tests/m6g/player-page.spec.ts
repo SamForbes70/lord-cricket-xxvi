@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { playOnWithoutRenewing } from "../ui/contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8")) as {
   grounds: Array<{ name: string; pitchPrior: { seamBp: number; turnBp: number } }>;

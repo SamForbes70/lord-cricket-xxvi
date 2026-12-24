@@ -46,7 +46,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 | Change players' names, ratings or styles | **Player editor**, then **Use player edits** on the exhibition set-up screen | Exhibitions only for now. A set that changes ratings plays as an imported roster, on that roster's match engine. The original players are never changed |
 | Choose your XI for a match day | **Home**, before a managed fixture | The selection room offers the regular or an available reserve for one place, with last time out's figures |
 | Play your club's match | **Home**, then play the fixture | Play ball by ball, or press **Play captain's highlights** to play in short passages with plans |
-| See your squad, youth and contracts | **Squad**, **Contracts** | Promote youth players in Squad; renew contracts and sign free agents in Contracts |
+| See your squad, youth and contracts | **Squad**, **Contracts** | Promote youth players in Squad; renew contracts and sign free agents in Contracts. Before the first match of a season, the Clubhouse names everyone whose contract ends that season and offers to renew your best XI. The contract window closes when you move on to that match. Closing a season lists who will leave and asks first |
 | Read the season and your stories | **Career**, **Fixtures**, **Statistics** | Story cards, past seasons, replays, leaderboards and awards |
 | Play a one-off match | **Exhibition matches** | T20, one-day or five-day. A tied T20 or one-day match goes to a super over, played on the match's own engine |
 | Try a match situation | **Scenario challenges** | 12 challenges. **Death-overs chase** and **Nineteen to defend** open in captain's highlights |

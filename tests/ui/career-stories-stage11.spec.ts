@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 // Stage 11 (docs/ROADMAP_AND_AI_GUIDE.md): the Career Stories & Club Digest panel shows factual stories derived
 // from committed career data, with a category filter and a detail setting.

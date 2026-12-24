@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * Runs in the page: reads of the stored awards ledger wait for one "release-awards-ledger" event. The read's own
@@ -125,7 +128,7 @@ test("Stage 10 career season awards, roll of honour, player honours, replay awar
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
 
-  await page.getByTestId("rollover-next-season-btn").click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", {
     timeout: 30_000,
   });

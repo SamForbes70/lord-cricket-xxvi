@@ -131,6 +131,10 @@ import {
   simulateRosterOffscreenFixtureV4,
   rosterSetupGameplayModel,
   submitContractOffer as applySubmitContractOffer,
+  buildPublicMarketPlayerView,
+  estimatePlayerMarketWageK,
+  preferredContractTermSeasons,
+  selectSeasonXIV2,
   withdrawContractOffer as applyWithdrawContractOffer,
   type CareerArchivedReplaySummary,
   type RecentPlayerSeasonStatsSummary,
@@ -481,6 +485,17 @@ export class CareerArchiveListError extends Error {
     this.causeCode = causeMessage.split(":")[0]?.trim() || "UNKNOWN_ERROR";
   }
 }
+
+/** A managed player who leaves at the season close unless their contract is renewed. */
+export type ContractLeaver = Readonly<{
+  player: WorldPack["players"][number];
+  inBestEleven: boolean;
+  currentWageK: number;
+  askingWageK: number;
+  termSeasons: 1 | 2 | 3;
+  /** An offer has been made but no negotiation round has settled it yet. */
+  offerWaiting: boolean;
+}>;
 
 export class CareerApplicationService {
   private readonly repository: CareerSeasonRepository;
@@ -2308,6 +2323,115 @@ export class CareerApplicationService {
           rosterChanged: applied.rosterChanged,
           idempotentDuplicate: applied.duplicate,
           result: { duplicate: applied.duplicate, rosterChanged: applied.rosterChanged },
+        };
+      },
+    );
+  }
+
+  /**
+   * The managed club's players whose contracts end this season and are not renewed, best eleven first: everyone who
+   * leaves at the season close unless the player acts. Read only. Empty for a career without contracts.
+   */
+  contractLeavers(): ContractLeaver[] {
+    const economy = this.getEconomyState();
+    const world = this.persistentState;
+    const team = this.getWorld().teams.find((t) => t.teamId === world?.controlledTeamId);
+    if (!economy || !world || !team) return [];
+    const players = new Map(this.getWorld().players.map((p) => [p.playerId, p]));
+    const stats = new Map(this.recentPlayerStatsForMarket().map((s) => [s.playerId, s]));
+    const eleven = new Set(this.firstChoiceEleven(team.teamId));
+    return economy.contracts
+      .filter((c) => c.teamId === team.teamId && c.expiresAfterSeasonNumber <= world.currentSeasonNumber)
+      .flatMap((contract): ContractLeaver[] => {
+        const player = players.get(contract.playerId);
+        if (!player) return [];
+        const view = buildPublicMarketPlayerView(player, world.currentCalendarYear, stats.get(player.playerId));
+        return [{
+          player,
+          inBestEleven: eleven.has(player.playerId),
+          currentWageK: contract.annualWageK,
+          askingWageK: estimatePlayerMarketWageK(view, economy.model),
+          termSeasons: preferredContractTermSeasons(view.ageYears),
+          offerWaiting: economy.negotiationWindow.offers.some((o) =>
+            o.offeringTeamId === team.teamId && o.playerId === player.playerId && (o.status === "PENDING_ROUND" || o.status === "COUNTERED")),
+        }];
+      })
+      .sort((a, b) => Number(b.inBestEleven) - Number(a.inBestEleven) || b.askingWageK - a.askingWageK || compareCodePoints(a.player.playerId, b.player.playerId));
+  }
+
+  /** The eleven the season's own selection rule picks from the whole squad when everybody is fresh. */
+  private firstChoiceEleven(teamId: string): readonly string[] {
+    const world = this.getWorld();
+    const players = new Map(world.players.map((p) => [p.playerId, p]));
+    const squad = (world.teams.find((t) => t.teamId === teamId)?.squadIds ?? []).flatMap((id) => players.get(id) ?? []);
+    try {
+      return selectSeasonXIV2(teamId, squad.map((player) => ({
+        player,
+        condition: { fatigueBp: 0, availability: "AVAILABLE" as const, battingReadiness: 0, bowlingReadiness: 0 },
+      }))).playerIds;
+    } catch {
+      return []; // A squad that cannot field an eleven has no best eleven; the warning still names everyone leaving.
+    }
+  }
+
+  /**
+   * Offers every first-choice player whose contract is ending their asking wage and settles one negotiation round, in
+   * one saved step: either all of it is saved or none is. A player the wage budget cannot cover is skipped, never the
+   * whole club. It uses the same offers and the same round as the Contracts screen, other clubs' bids included.
+   */
+  async renewBestEleven(): Promise<{ renewedIds: string[] }> {
+    const economy = this.getEconomyState();
+    const teamId = this.persistentState?.controlledTeamId;
+    if (!economy || !teamId) throw new Error("No managed club with contracts is selected.");
+    const wanted = this.contractLeavers().filter((leaver) => leaver.inBestEleven);
+    const seasonNumber = this.persistentState!.currentSeasonNumber;
+    const expectedRound = economy.negotiationWindow.currentRound;
+    const commandId = `renew-eleven:${this.saveId}:s${seasonNumber}:r${expectedRound}`;
+    return this.commitEconomyMutation(
+      commandId,
+      "RENEW_BEST_ELEVEN",
+      { seasonNumber, expectedRound, playerIds: wanted.map((leaver) => leaver.player.playerId) },
+      (worldState) => {
+        const shared = {
+          seasonNumber: worldState.currentSeasonNumber,
+          calendarYear: worldState.currentCalendarYear,
+          currentDate: worldState.currentSeason.careerState.currentDate,
+          recentStats: this.recentPlayerStatsForMarket(),
+        };
+        let working = worldState.economy;
+        for (const { player, askingWageK, currentWageK, termSeasons } of wanted) {
+          const pending = working.negotiationWindow.offers.find((o) =>
+            o.offeringTeamId === teamId && o.playerId === player.playerId && (o.status === "PENDING_ROUND" || o.status === "COUNTERED"));
+          // An offer already at the asking wage stands; a lower one would be refused, so the asking wage replaces it.
+          if (pending?.status === "PENDING_ROUND" && pending.annualWageK >= askingWageK) continue;
+          if (pending) {
+            working = applyWithdrawContractOffer({
+              ...shared, economy: working, lifecycle: worldState.lifecycle,
+              rawRequest: { command: "WITHDRAW_CONTRACT_OFFER", commandId: `${commandId}:w:${player.playerId}`, offeringTeamId: teamId, offerId: pending.offerId },
+            }).economy;
+          }
+          const free = working.clubBudgets.find((b) => b.teamId === teamId)!.availableWageSpaceK;
+          if (Math.max(0, askingWageK - currentWageK) > free) continue;
+          working = applySubmitContractOffer({
+            ...shared, economy: working, lifecycle: worldState.lifecycle, submittedBy: "HUMAN_MANAGER",
+            rawRequest: { command: "SUBMIT_CONTRACT_OFFER", commandId: `${commandId}:${player.playerId}`, offeringTeamId: teamId, playerId: player.playerId, offerKind: "RENEWAL", annualWageK: askingWageK, termSeasons },
+          }).economy;
+        }
+        const applied = applyResolveNegotiationRound({
+          ...shared, economy: working, lifecycle: worldState.lifecycle,
+          worldIdentity: worldState.worldIdentity,
+          controlledTeamId: worldState.controlledTeamId,
+          rawRequest: { command: "RESOLVE_NEGOTIATION_ROUND", commandId, seasonNumber, expectedRound },
+        });
+        const renewedIds = applied.signedOffers
+          .filter((o) => o.offeringTeamId === teamId && o.offerKind === "RENEWAL")
+          .map((o) => o.playerId);
+        return {
+          economy: applied.economy,
+          lifecycle: applied.lifecycle,
+          rosterChanged: applied.rosterChanged,
+          idempotentDuplicate: applied.duplicate,
+          result: { renewedIds },
         };
       },
     );

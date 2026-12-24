@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("Stage 4 squad economy manages contracts, free-agent offers across reloads, negotiation rounds, off-season rollover, and V3 .lcxxvi round-trip", async ({
   page,
@@ -78,7 +81,7 @@ test("Stage 4 squad economy manages contracts, free-agent offers across reloads,
   }
 
   // Roll over Season 1 -> Season 2 and verify off-season contracts & budget report + reopened window.
-  await page.getByTestId("rollover-next-season-btn").click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", {
     timeout: 30_000,
   });

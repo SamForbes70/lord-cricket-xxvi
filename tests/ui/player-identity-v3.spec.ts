@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * LC_PLAYER_IDENTITY_V3 (docs/pavilion/PLAYER_IDENTITY_V3.md): in a managed career match the chip opens the player's
