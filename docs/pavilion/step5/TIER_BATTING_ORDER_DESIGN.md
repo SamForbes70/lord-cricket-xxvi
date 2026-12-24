@@ -2,6 +2,8 @@
 
 **Status: design only.** Nothing is built and no game file changes. The owner asked for this in item 40 ([record](../../decisions/OWNER_DECISIONS_2026-12-07.md)) and on 24 December moved it ahead of one-day standing orders (item 229, recorded in pull request 366). Code read at `main` `70032c0`; every file and line below is that revision.
 
+Stage 2, remembering the order in the career save: [TIER_SAVED_ORDER_DESIGN.md](TIER_SAVED_ORDER_DESIGN.md).
+
 ## Headline
 
 1. **The batting order matters, the keeper barely, the captain not at all.** The match captain changes no ball. The page must not suggest otherwise.
