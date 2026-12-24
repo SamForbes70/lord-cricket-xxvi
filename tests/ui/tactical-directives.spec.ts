@@ -195,13 +195,13 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   const tempo = panel.getByTestId("tempo-select");
   expect(await tempo.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ANCHOR"]);
   await expect(panel.getByTestId("target-select")).toHaveCount(0);
+  await expect(panel.getByRole("combobox", { name: "See a bowler off" })).toHaveCount(0);
   // Every batter an Anchor: aggression 1 in overs 1 to 10, where the hand plan is 2.
   for (let n = 0; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
-  await panel.getByRole("combobox", { name: "See a bowler off" }).selectOption("STRONGEST");
+  await panel.locator('select[aria-label^="Strike for"]').first().selectOption("ROTATE");
   await panel.getByTestId("orders-apply").focus();
   await page.keyboard.press("Enter");
-  await expect(panel.getByTestId("active-orders")).toContainText("Anchor (1, 2, 3)", { timeout: 30_000 });
-  await expect(panel.getByTestId("active-orders")).toContainText("See off their strongest bowler: -1 aggression");
+  await expect(panel.getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
 
   await bowl(page, 2);
   await expect(panel.getByTestId("orders-applied").locator("li").first())
@@ -217,7 +217,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
 
   await page.reload();
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
+  await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
 
   const exported = await exportMatch();
   const bytes = readFileSync(exported);
@@ -229,7 +229,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
     await imported.goto("/#exhibition");
     await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
     await imported.getByLabel("Import saved game").setInputFiles(exported);
-    await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
+    await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
     await expect(imported.getByRole("alert")).toHaveCount(0);
   } finally {
     await context.close();

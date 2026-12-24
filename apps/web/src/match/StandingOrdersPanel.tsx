@@ -201,7 +201,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                   <option value="1">+1</option><option value="2">+2</option>
                 </select>
               </label></>}
-              <label>
+              {(!oneDay || ONE_DAY_ORDERS_OFFERED.seeOff) && <><label>
                 See a bowler off
                 <select aria-label="See a bowler off"
                   value={draft.seeOff ? (draft.seeOff.bowler === "STRONGEST_BOWLER" ? "STRONGEST" : draft.seeOff.playerId) : ""}
@@ -221,7 +221,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                   onChange={(e) => draft.seeOff && setDraft({ ...draft, seeOff: { ...draft.seeOff, drop: Number(e.target.value) } })}>
                   <option value="1">-1</option><option value="2">-2</option>
                 </select>
-              </label>
+              </label></>}
             </div>
           </fieldset>
           {!oneDay && <fieldset disabled={disabled}>

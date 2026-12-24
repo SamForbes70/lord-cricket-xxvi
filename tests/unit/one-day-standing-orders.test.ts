@@ -62,11 +62,12 @@ describe("LC_DIRECTIVE_JOURNAL_V3", () => {
     expect(AnyDirectiveJournalSchema.safeParse(journal).success).toBe(false);
   });
   it("takes the page's sheet without its empty bowling part, and refuses a bowling order", () => {
-    const page: DirectiveSheet = { ...orders, target: null, seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 }, bowlers: {} };
+    const page: DirectiveSheet = { ...orders, target: null, bowlers: {} };
     expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", page)).toEqual({
-      journal: appendDirectiveEntry(emptyODIDirectiveJournal(), { kind: "SHEET", matchRevision: 3, teamId: "team-01", sheet: sheet({ batters: orders.batters, seeOff: page.seeOff }) }) });
+      journal: appendDirectiveEntry(emptyODIDirectiveJournal(), { kind: "SHEET", matchRevision: 3, teamId: "team-01", sheet: sheet({ batters: orders.batters }) }) });
     // The orders that measured as free gains, and the ways to say the same thing, are not offered; T20 keeps them all.
-    const held: Partial<DirectiveSheet>[] = [{ target: orders.target }, { target: { bowler: "NAMED", playerId: "x", boost: 1 } }, { batters: { x: { strike: "PROTECT" } } },
+    const held: Partial<DirectiveSheet>[] = [{ target: orders.target }, { target: { bowler: "NAMED", playerId: "x", boost: 1 } }, { seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 } },
+      { batters: { x: { strike: "PROTECT" } } }, { batters: { x: { strike: "FARM" } } },
       { batters: { x: { tempo: { role: "FINISHER", levels: [2, 3, 4] } } } }, { batters: { x: { tempo: { role: "FLOATER", levels: [2, 2, 4] } } } }, { batters: { x: { tempo: { role: "CUSTOM", levels: [2, 3, 4] } } } }];
     for (const order of held) {
       expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order })).toEqual({ error: ONE_DAY_ORDER_NOT_OFFERED });
