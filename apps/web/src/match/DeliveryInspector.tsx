@@ -198,6 +198,7 @@ function Directives({ directives, names }: { directives: BallDirectives; names: 
           )))}
         </ul>
       )}
+      {directives.compiler && <p className="delivery-inspector-note" data-testid="inspector-directives-rules">Standing order rules: {directives.compiler}.</p>}
     </section>
   );
 }

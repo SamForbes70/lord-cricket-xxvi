@@ -15,11 +15,14 @@
  * - a computer side: its captain's advice (ai-opponent.ts).
  */
 import {
+  compileODIBattingDirectives,
   compileT20BattingDirectives,
   compileT20BowlingDirectives,
+  ODI_DIRECTIVE_COMPILER_ID,
   t20BowlerStyleOf,
   type BattingPlanValues,
   type BowlingPlanValues,
+  type ODIDirectiveContext,
   type T20DirectiveContext,
 } from "@lcxxvi/ai";
 import {
@@ -31,13 +34,18 @@ import {
   type DirectiveJournal,
   type DirectiveSheet,
   type DirectiveSource,
+  type ODICommand,
+  type ODIDirectiveSheet,
   type T20Command,
 } from "@lcxxvi/contracts";
-import { EXHIBITION_T20_MODEL_ID, type T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
+
+/** The refusal for a bowling order in a one-day match: its journal (LC_DIRECTIVE_JOURNAL_V3) holds batting orders only. */
+export const ODI_BOWLING_ORDERS_REFUSAL = "One-day standing orders are for batting only.";
 
 /**
  * ADR 049: the journal with a new SHEET entry, or the refusal. The bowling-line and death-yorker orders are measured on
@@ -47,6 +55,11 @@ export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker order
 export function journalWithDirectiveSheet(
   journal: DirectiveJournal, model: string, matchRevision: number, teamId: string, sheet: DirectiveSheet,
 ): { journal: DirectiveJournal } | { error: string } {
+  if (journal.version === "LC_DIRECTIVE_JOURNAL_V3") {
+    if (Object.keys(sheet.bowlers).length || directiveSheetNeedsV2(sheet)) return { error: ODI_BOWLING_ORDERS_REFUSAL };
+    const { batters, target, seeOff } = sheet;
+    return { journal: appendDirectiveEntry(journal, { kind: "SHEET", matchRevision, teamId, sheet: { batters, target, seeOff } }) };
+  }
   const needsV2 = directiveSheetNeedsV2(sheet);
   if (needsV2 && model !== EXHIBITION_T20_MODEL_ID) return { error: BOWLING_ORDERS_MODEL_REFUSAL };
   return { journal: appendDirectiveEntry(needsV2 ? upgradeDirectiveJournalToV2(journal) : journal, { kind: "SHEET", matchRevision, teamId, sheet }) };
@@ -114,8 +127,8 @@ export function t20DirectiveContext(session: Readonly<T20Session>): T20Directive
 }
 
 /** The batter's plan as last set by hand (not by the compiler); level 2, NORMAL if never set. */
-export function handBattingBase(session: Readonly<T20Session>, applied: ReadonlySet<string>, playerId: string): BattingPlanValues {
-  const events = session.events as unknown as readonly EventLike[];
+export function handBattingBase(session: Readonly<{ events: readonly unknown[] }>, applied: ReadonlySet<string>, playerId: string): BattingPlanValues {
+  const events = session.events as readonly EventLike[];
   for (let n = events.length - 1; n >= 0; n -= 1) {
     const e = events[n]!;
     if (e.type !== "BATTING_PLAN_CHANGED" || applied.has(e.commandId)) continue;
@@ -184,14 +197,65 @@ export function proposeT20DirectiveCommand(
   return null;
 }
 
+/** One-day standing orders, stage 1: the public context of the ball about to be bowled, with ODI skills, or null. */
+export function odiDirectiveContext(session: Readonly<ODISession>): ODIDirectiveContext | null {
+  const i = session.core.innings[session.core.activeInningsIndex]?.innings;
+  const battingTeam = session.setup.teams.find((t) => t.teamId === i?.battingTeamId);
+  const bowlingTeam = session.setup.teams.find((t) => t.teamId === i?.bowlingTeamId);
+  if (!i || !battingTeam || !bowlingTeam) return null;
+  const skills = (id: string | null) => battingTeam.xi.find((p) => p.playerId === id)?.skills.ODI ?? null;
+  const north = i.strikerEnd === "NORTH";
+  const strikerId = north ? i.northBatterId : i.southBatterId;
+  const partnerId = north ? i.southBatterId : i.northBatterId;
+  return {
+    inningsLegalBalls: i.legalBalls,
+    strikerId,
+    partnerId,
+    strikerSkills: skills(strikerId),
+    partnerSkills: skills(partnerId),
+    bowlerId: i.bowlerId,
+    oppositionBowlers: bowlingTeam.xi.map((p) => ({
+      playerId: p.playerId, bowlingStyle: p.bowlingStyle ?? null, control: p.skills.ODI.control,
+      movement: p.skills.ODI.movement, variation: p.skills.ODI.variation, stamina: p.skills.ODI.stamina,
+    })),
+    oppositionKeeperId: bowlingTeam.keeperId,
+  };
+}
+
+/**
+ * The one-day match's proposeT20DirectiveCommand: the player's batting orders for `teamId` as the ordinary
+ * SET_BATTING_PLAN command before the next ball, or null when the striker's plan already matches. `skipBatting` leaves
+ * a batting plan delegated to the computer captain alone.
+ */
+export function proposeODIDirectiveCommand(
+  session: Readonly<ODISession>, teamId: string, sheet: ODIDirectiveSheet, journal: DirectiveJournal, skipBatting = false,
+): ODICommand | null {
+  if (skipBatting || session.core.phase !== "READY") return null;
+  if (session.core.innings[session.core.activeInningsIndex]?.innings.battingTeamId !== teamId) return null;
+  const ctx = odiDirectiveContext(session);
+  if (!ctx?.strikerId) return null;
+  const applied = new Set(appliedDirectivesByCommand(journal).keys());
+  const out = compileODIBattingDirectives(ctx, sheet, handBattingBase(session, applied, ctx.strikerId));
+  const current = session.core.battingPlans[ctx.strikerId];
+  if ((current?.aggression ?? 2) === out.aggression && (current?.intent ?? "NORMAL") === out.intent) return null;
+  const command: ODICommand = {
+    commandId: `directive-${String(session.revision + 1).padStart(6, "0")}`, expectedRevision: session.revision,
+    actorId: `USER:${teamId}`, kind: "SET_BATTING_PLAN", payload: { playerId: ctx.strikerId, aggression: out.aggression, intent: out.intent },
+  };
+  if (out.sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BATTING", sources: out.sources });
+  return command;
+}
+
 /**
  * The directive explanation of one recorded ball: the APPLIED entries behind the striker's batting plan and the
  * bowler's plan in force when it was bowled. Read only; for the delivery inspector.
  */
-export type BallDirectives = { batting: DirectiveProvenance | null; bowling: DirectiveProvenance | null };
-export function directivesForDelivery(session: Readonly<T20Session>, journal: DirectiveJournal | null, sequence: number): BallDirectives | null {
+export type BallDirectives = { batting: DirectiveProvenance | null; bowling: DirectiveProvenance | null;
+  /** One-day matches: the rule version that worked the orders out. */
+  compiler?: typeof ODI_DIRECTIVE_COMPILER_ID };
+export function directivesForDelivery(session: Readonly<{ events: readonly unknown[] }>, journal: DirectiveJournal | null, sequence: number): BallDirectives | null {
   if (!journal) return null;
-  const events = session.events as unknown as readonly (EventLike & { sequence: number })[];
+  const events = session.events as readonly (EventLike & { sequence: number })[];
   const index = events.findIndex((e) => e.sequence === sequence);
   const ball = events[index];
   if (!ball || ball.type !== "DELIVERY_RECORDED") return null;
@@ -215,5 +279,5 @@ export function directivesForDelivery(session: Readonly<T20Session>, journal: Di
       if (entry && entry.plan === "BATTING") batting = { teamId: entry.teamId, by: entry.by, plan: entry.plan, sources: entry.sources };
     }
   }
-  return { batting, bowling };
+  return { batting, bowling, ...(journal.version === "LC_DIRECTIVE_JOURNAL_V3" ? { compiler: ODI_DIRECTIVE_COMPILER_ID } : {}) };
 }

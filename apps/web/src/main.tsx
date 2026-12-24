@@ -2293,7 +2293,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             />
           )}
           {/* P1 item 3, stage 1: standing orders, for a T20 exhibition whose save has a directive journal. */}
-          {view.format === "T20" && directives && captainedTeam && view.phase !== "COMPLETE" && (
+          {directives?.format === view.format && captainedTeam && view.phase !== "COMPLETE" && (
             <StandingOrdersPanel
               view={view}
               directives={directives}

@@ -185,6 +185,63 @@ export const DirectiveJournalV2Schema = z.strictObject({
 /** Either journal version. */
 export const AnyDirectiveJournalSchema = z.discriminatedUnion("version", [DirectiveJournalSchema, DirectiveJournalV2Schema]);
 
+/**
+ * One-day standing orders, stage 1 (docs/design/ONE_DAY_STANDING_ORDERS.md; owner item 227 of 24 December 2026,
+ * docs/decisions/OWNER_DECISIONS_2026-12-07.md): the order journal of a one-day (50-over) match.
+ *
+ * `LC_DIRECTIVE_JOURNAL_V3` is a journal of its own, never an upgrade of a V1 or V2 one, which stay T20 and unchanged:
+ * - `format` says which overs the three tempo levels mean: 1 to 10, 11 to 40 and 41 to 50, the one-day fielding phases;
+ * - a sheet holds the batting orders only (tempo, rotate, protect, farm the strike, a bowler to target or to see off).
+ *   No bowling order: adding one later needs another version;
+ * - `captain` names the one-day captain the match's computer side uses. Today that is always V2, which gives no
+ *   standing orders. V3 is named from the start so that a later captain that uses them needs no new journal.
+ * Append-only, with the same SHEET and APPLIED entries, the same export rule (directiveJournalNeedsExport) and the same
+ * replay as the T20 journals. It travels only in LC_ARCHIVE_V13_ODI_DIRECTIVES.
+ */
+export const DIRECTIVE_JOURNAL_V3_VERSION = "LC_DIRECTIVE_JOURNAL_V3" as const;
+export const ODI_DIRECTIVE_JOURNAL_CAPTAIN = "LC_ODI_TACTICAL_CAPTAIN_V2" as const;
+export const ODIDirectiveJournalCaptainSchema = z.enum([ODI_DIRECTIVE_JOURNAL_CAPTAIN, "LC_ODI_TACTICAL_CAPTAIN_V3"]);
+export const ODIDirectiveSheetSchema = z.strictObject({
+  batters: z.record(PlayerIdSchema, BatterDirectiveSchema).refine(elevenAtMost, { message: "DIRECTIVE_SHEET_TOO_MANY_BATTERS" }),
+  target: TargetDirectiveSchema.nullable(),
+  seeOff: SeeOffDirectiveSchema.nullable(),
+});
+export const ODIDirectiveKindSchema = z.enum(["TEMPO", "STRIKE", "FARM", "TARGET", "SEE_OFF"]);
+export const ODIDirectiveSourceSchema = z.strictObject({
+  directive: ODIDirectiveKindSchema,
+  field: z.enum(["aggression", "intent"]),
+  value: z.union([z.number().int(), z.string().min(1).max(16)]),
+  base: z.union([z.number().int(), z.string().min(1).max(16)]),
+  subjectId: PlayerIdSchema.nullable(),
+  note: z.string().min(1).max(240),
+});
+export const DirectiveSheetEntryV3Schema = z.strictObject({
+  kind: z.literal("SHEET"),
+  seq: z.number().int().nonnegative(),
+  matchRevision: z.number().int().nonnegative(),
+  teamId: PlayerIdSchema,
+  sheet: ODIDirectiveSheetSchema,
+});
+export const DirectiveAppliedEntryV3Schema = z.strictObject({
+  kind: z.literal("APPLIED"),
+  seq: z.number().int().nonnegative(),
+  matchRevision: z.number().int().positive(),
+  commandId: z.string().min(1).max(128),
+  teamId: PlayerIdSchema,
+  by: z.enum(["USER", "CAPTAIN"]),
+  plan: z.literal("BATTING"),
+  sources: z.array(ODIDirectiveSourceSchema).min(1).max(8),
+});
+export const DirectiveJournalEntryV3Schema = z.discriminatedUnion("kind", [DirectiveSheetEntryV3Schema, DirectiveAppliedEntryV3Schema]);
+export const DirectiveJournalV3Schema = z.strictObject({
+  version: z.literal(DIRECTIVE_JOURNAL_V3_VERSION),
+  format: z.literal("ODI"),
+  captain: ODIDirectiveJournalCaptainSchema,
+  entries: z.array(DirectiveJournalEntryV3Schema).max(20_000),
+});
+/** Every journal version, T20 (V1, V2) and one-day (V3). AnyDirectiveJournalSchema stays the two T20 versions. */
+export const EveryDirectiveJournalSchema = z.discriminatedUnion("version", [DirectiveJournalSchema, DirectiveJournalV2Schema, DirectiveJournalV3Schema]);
+
 export type DirectiveTempoRole = z.infer<typeof DirectiveTempoRoleSchema>;
 export type DirectiveTempo = z.infer<typeof DirectiveTempoSchema>;
 export type DirectiveStrike = z.infer<typeof DirectiveStrikeSchema>;
@@ -204,15 +261,25 @@ export type DirectiveSource = z.infer<typeof DirectiveSourceV2Schema>;
 export type DirectiveSheetEntry = z.infer<typeof DirectiveSheetEntryV2Schema>;
 export type DirectiveAppliedEntry = z.infer<typeof DirectiveAppliedEntryV2Schema>;
 export type DirectiveJournalEntry = z.infer<typeof DirectiveJournalEntryV2Schema>;
-/** A journal of either version (ADR 049). */
-export type DirectiveJournal = z.infer<typeof AnyDirectiveJournalSchema>;
+/** A journal of any version: T20 V1 or V2 (ADR 049), or one-day V3. */
+export type DirectiveJournal = z.infer<typeof EveryDirectiveJournalSchema>;
 export type DirectiveJournalV1 = z.infer<typeof DirectiveJournalSchema>;
 export type DirectiveJournalV2 = z.infer<typeof DirectiveJournalV2Schema>;
+export type DirectiveJournalV3 = z.infer<typeof DirectiveJournalV3Schema>;
+/** A one-day sheet: batting orders only. A T20 sheet without bowling orders has the same three fields. */
+export type ODIDirectiveSheet = z.infer<typeof ODIDirectiveSheetSchema>;
+export type ODIDirectiveSheetEntry = z.infer<typeof DirectiveSheetEntryV3Schema>;
+export type ODIDirectiveJournalCaptain = z.infer<typeof ODIDirectiveJournalCaptainSchema>;
 
 export const EMPTY_DIRECTIVE_SHEET: DirectiveSheet = Object.freeze({ batters: {}, target: null, seeOff: null, bowlers: {} }) as DirectiveSheet;
 
 export function emptyDirectiveJournal(captain: DirectiveJournalCaptain = DIRECTIVE_JOURNAL_CAPTAIN): DirectiveJournal {
   return { version: DIRECTIVE_JOURNAL_VERSION, captain, entries: [] };
+}
+
+/** A new one-day match's journal: no orders yet, the computer side on the present one-day captain. */
+export function emptyODIDirectiveJournal(captain: ODIDirectiveJournalCaptain = ODI_DIRECTIVE_JOURNAL_CAPTAIN): DirectiveJournalV3 {
+  return { version: DIRECTIVE_JOURNAL_V3_VERSION, format: "ODI", captain, entries: [] };
 }
 
 /** ADR 043: whether a journal must travel in an export: only once the player has set standing orders (a SHEET entry). */
@@ -237,13 +304,14 @@ export function directiveSheetNeedsV2(sheet: DirectiveSheet): boolean {
  */
 export function upgradeDirectiveJournalToV2(raw: unknown): DirectiveJournalV2 {
   const journal = replayDirectiveJournal(raw);
+  if (journal.version === DIRECTIVE_JOURNAL_V3_VERSION) throw new Error("DIRECTIVE_JOURNAL_FORMAT_MISMATCH");
   return journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? journal : DirectiveJournalV2Schema.parse({ ...journal, version: DIRECTIVE_JOURNAL_V2_VERSION });
 }
 
 /** Parses a journal and checks it is append-only: entries numbered from 0, match revisions never going back, command ids unique. */
 export function replayDirectiveJournal(raw: unknown): DirectiveJournal {
-  // ADR 049: either version; each version's own schema (a V1 journal never holds a V2-only order).
-  const journal: DirectiveJournal = AnyDirectiveJournalSchema.parse(raw);
+  // Each version's own schema: a V1 journal never holds a V2-only order (ADR 049), and a one-day journal no bowling order.
+  const journal: DirectiveJournal = EveryDirectiveJournalSchema.parse(raw);
   const commandIds = new Set<string>();
   let matchRevision = 0;
   journal.entries.forEach((entry, index) => {
@@ -260,10 +328,11 @@ export function replayDirectiveJournal(raw: unknown): DirectiveJournal {
 /** Appends one entry (without its `seq`, which is its position). Refuses an entry that would go back in match revision. */
 export function appendDirectiveEntry(
   raw: unknown,
-  input: Omit<DirectiveSheetEntry, "seq"> | Omit<DirectiveAppliedEntry, "seq">,
+  input: Omit<DirectiveSheetEntry, "seq"> | Omit<ODIDirectiveSheetEntry, "seq"> | Omit<DirectiveAppliedEntry, "seq">,
 ): DirectiveJournal {
   const journal = replayDirectiveJournal(raw);
-  const entrySchema = journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? DirectiveJournalEntryV2Schema : DirectiveJournalEntrySchema;
+  const entrySchema = journal.version === DIRECTIVE_JOURNAL_V3_VERSION ? DirectiveJournalEntryV3Schema
+    : journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? DirectiveJournalEntryV2Schema : DirectiveJournalEntrySchema;
   const entry = entrySchema.parse({ ...input, seq: journal.entries.length });
   if (entry.matchRevision < (journal.entries.at(-1)?.matchRevision ?? 0)) throw new Error("DIRECTIVE_JOURNAL_STALE_MATCH");
   if (entry.kind === "APPLIED" && journal.entries.some((e) => e.kind === "APPLIED" && e.commandId === entry.commandId)) {
@@ -278,11 +347,11 @@ export function directiveJournalAtRevision(raw: unknown, revision: number): Dire
   return { ...journal, entries: journal.entries.filter((entry) => entry.matchRevision <= revision) } as DirectiveJournal;
 }
 
-/** The orders a side has in force: its latest SHEET entry, or none. */
+/** The orders a side has in force: its latest SHEET entry, or none. A one-day sheet reads as one with no bowling orders. */
 export function directiveSheetForTeam(raw: DirectiveJournal, teamId: string): DirectiveSheet {
   for (let n = raw.entries.length - 1; n >= 0; n -= 1) {
     const entry = raw.entries[n]!;
-    if (entry.kind === "SHEET" && entry.teamId === teamId) return entry.sheet;
+    if (entry.kind === "SHEET" && entry.teamId === teamId) return "bowlers" in entry.sheet ? entry.sheet : { ...entry.sheet, bowlers: {} };
   }
   return EMPTY_DIRECTIVE_SHEET;
 }

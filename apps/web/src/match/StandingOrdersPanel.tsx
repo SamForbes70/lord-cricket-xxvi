@@ -7,6 +7,9 @@
  *
  * ADR 049: on a calibrated-t20-04 match the side also gets a bowling-line order (the off-stump line only) and a
  * death-yorker order (pace bowlers, overs 16 to 20). Elsewhere those controls are not shown and the sheet stays V1.
+ *
+ * In a one-day match (docs/design/ONE_DAY_STANDING_ORDERS.md) the panel has the batting orders only, by the three
+ * one-day phases, and says that a set tempo stands until the last over, even in a chase.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -19,7 +22,7 @@ import {
 } from "@lcxxvi/contracts";
 import type { DirectivesView, View } from "./protocol.js";
 import {
-  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
+  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, ODI_PHASE_SHORT, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
 } from "./standing-orders-text.js";
 import "./standing-orders.css";
 
@@ -42,12 +45,12 @@ function spellPresetOf(spell: BowlerDirective["spell"]): string {
   return "CUSTOM";
 }
 
-function PhaseSelects<T extends string | number>({ idPrefix, label, values, options, onChange }: {
-  idPrefix: string; label: string; values: PhaseValues<T>; options: readonly T[]; onChange: (values: PhaseValues<T>) => void;
+function PhaseSelects<T extends string | number>({ idPrefix, label, phases = PHASE_SHORT, values, options, onChange }: {
+  idPrefix: string; label: string; phases?: readonly string[]; values: PhaseValues<T>; options: readonly T[]; onChange: (values: PhaseValues<T>) => void;
 }) {
   return (
     <span className="standing-orders-phases" role="group" aria-label={label}>
-      {PHASE_SHORT.map((phase, index) => (
+      {phases.map((phase, index) => (
         <label key={phase} htmlFor={`${idPrefix}-${index}`}>
           <span className="sr-only">{label}, </span>{phase}
           <select id={`${idPrefix}-${index}`} value={values[index] === null ? "" : String(values[index])}
@@ -77,6 +80,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
   const ownBowlers = directives.bowlers[teamId]?.ids ?? [];
   const theirs = opposition ? directives.bowlers[opposition.id] : undefined;
   const lines = useMemo(() => sheetLines(saved, nameOf), [savedKey, view.names]);
+  const oneDay = directives.format === "ODI";
   const dirty = JSON.stringify(draft) !== savedKey;
   if (!team || !opposition) return null;
 
@@ -96,13 +100,17 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
   return (
     <section className="panel standing-orders" aria-labelledby="standing-orders-heading" data-testid="standing-orders">
       <h2 id="standing-orders-heading">Standing orders: {team.name}</h2>
-      <p className="standing-orders-intro">
+      {oneDay ? <p className="standing-orders-intro" data-testid="one-day-orders-note">
+        Orders are applied before every ball until you change them. They set the same batting plans you can set by hand;
+        one-day orders are for batting only. <strong>A tempo you set stands until the last over, even in a chase or a
+        collapse.</strong> In the last over every order steps aside. The opposition captain gives no standing orders.
+      </p> : <p className="standing-orders-intro">
         Orders are applied before every ball until you change them. They set the same batting and bowling plans you can set
         by hand, from what both captains can see. In the last over the batting orders step aside. A bowler bowls at most
         one short ball an over. {directives.captain === "LC_T20_TACTICAL_CAPTAIN_V7"
           ? "The opposition captain (captain V7) uses the same orders."
           : "The opposition captain (captain V6, as in the match this was imported from) gives no standing orders."}
-      </p>
+      </p>}
       <h3>In force</h3>
       {lines.length ? (
         <ul data-testid="active-orders">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
@@ -151,7 +159,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                           {TEMPO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                         {order.tempo?.role === "CUSTOM" && (
-                          <PhaseSelects idPrefix={`tempo-${id}`} label={`Aggression for ${nameOf(id)}`} values={order.tempo.levels as PhaseValues<number>} options={LEVELS}
+                          <PhaseSelects idPrefix={`tempo-${id}`} label={`Aggression for ${nameOf(id)}`} phases={oneDay ? ODI_PHASE_SHORT : PHASE_SHORT} values={order.tempo.levels as PhaseValues<number>} options={LEVELS}
                             onChange={(levels) => setBatter(id, { ...order, tempo: { role: "CUSTOM", levels } })} />
                         )}
                       </td>
@@ -217,7 +225,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
               </label>
             </div>
           </fieldset>
-          <fieldset disabled={disabled}>
+          {!oneDay && <fieldset disabled={disabled}>
             <legend>Bowling: each bowler</legend>
             <table className="data-table standing-orders-table">
               <caption className="sr-only">Spell plan and short-ball quota for each bowler</caption>
@@ -294,7 +302,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                 </label>
               </div>
             )}
-          </fieldset>
+          </fieldset>}
           <div className="standing-orders-actions">
             <button type="submit" disabled={disabled || !dirty} data-testid="orders-apply">Apply orders</button>
             <button type="button" disabled={disabled || JSON.stringify(draft) === JSON.stringify(EMPTY_DIRECTIVE_SHEET)}

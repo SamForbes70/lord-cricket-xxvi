@@ -110,7 +110,7 @@ export function directiveFifthBowler(ranked: readonly string[]): string | null {
 }
 
 /** The bowlers a sheet's target and see-off orders name, resolved from public skills. */
-export function resolveDirectiveBowlers(ctx: T20DirectiveContext, sheet: DirectiveSheet): { targetId: string | null; seeOffId: string | null } {
+export function resolveDirectiveBowlers(ctx: Pick<T20DirectiveContext, "oppositionBowlers" | "oppositionKeeperId">, sheet: Pick<DirectiveSheet, "target" | "seeOff">): { targetId: string | null; seeOffId: string | null } {
   const ranked = sheet.target?.bowler === "FIFTH_BOWLER" || sheet.seeOff?.bowler === "STRONGEST_BOWLER"
     ? rankDirectiveBowlers(ctx.oppositionBowlers, ctx.oppositionKeeperId) : [];
   const targetId = sheet.target ? (sheet.target.bowler === "FIFTH_BOWLER" ? directiveFifthBowler(ranked) : sheet.target.playerId ?? null) : null;
@@ -118,7 +118,8 @@ export function resolveDirectiveBowlers(ctx: T20DirectiveContext, sheet: Directi
   return { targetId, seeOffId: seeOff !== null && seeOff !== targetId ? seeOff : null };
 }
 
-function tempoName(order: BatterDirective): string {
+/** The tempo order's name, in either format. */
+export function directiveTempoName(order: BatterDirective): string {
   const role = order.tempo?.role;
   return role === "ANCHOR" ? "Anchor" : role === "FLOATER" ? "Floater" : role === "FINISHER" ? "Finisher" : "custom tempo";
 }
@@ -144,7 +145,7 @@ export function compileT20BattingDirectives(ctx: T20DirectiveContext, sheet: Dir
   const level = order?.tempo?.levels[phase];
   if (order?.tempo && level !== null && level !== undefined && level !== aggression) {
     sources.push({ directive: "TEMPO", field: "aggression", value: level, base: aggression, subjectId: ctx.strikerId,
-      note: `${tempoName(order)}: aggression ${level} in ${PHASE_NAMES[phase]}` });
+      note: `${directiveTempoName(order)}: aggression ${level} in ${PHASE_NAMES[phase]}` });
     aggression = level as Aggression;
   }
   const { targetId, seeOffId } = resolveDirectiveBowlers(ctx, sheet);

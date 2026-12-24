@@ -4,6 +4,8 @@
 import { DIRECTIVE_TEMPO_ROLES, type DirectiveSheet, type DirectiveSource } from "@lcxxvi/contracts";
 
 export const PHASE_SHORT = ["Overs 1 to 6", "Overs 7 to 15", "Overs 16 to 20"] as const;
+/** One-day standing orders: the three one-day fielding phases. */
+export const ODI_PHASE_SHORT = ["Overs 1 to 10", "Overs 11 to 40", "Overs 41 to 50"] as const;
 const FIELD_LABELS: Record<DirectiveSource["field"], string> = { aggression: "Aggression", intent: "Intent", length: "Length", effort: "Effort", line: "Line" };
 const VALUE_LABELS: Record<string, string> = {
   NORMAL: "normal", ROTATE: "rotate", PROTECT: "protect", SHORT: "short", GOOD: "good length", FULL: "full", YORKER: "yorker",
