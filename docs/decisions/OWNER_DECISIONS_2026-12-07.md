@@ -619,6 +619,18 @@ Five numbered questions from the [design](../pavilion/step5/TIER_BATTING_ORDER_D
 233. **If a remembered player is missing,** the rest of the order stays and the replacement goes where the computer would bat them.
 234. **The player may name someone other than the club captain for one match,** with a note that it is for the record only.
 
+## Fifty-seventh answer, 24 December: the saved batting order, and the batting order screen
+
+Seven numbered questions: five from the [saved order design](../pavilion/step5/TIER_SAVED_ORDER_DESIGN.md), two on the batting order screen (pull request 370). The owner answered: "yes, raise the limits and merge, all recommended".
+
+235. **The new save formats for remembering the order are approved:** the order itself, world state V21 with its match-day save, stored opening V12 and export V22. Older versions of the game cannot open these careers.
+236. **The order is remembered when the match finishes or is rained off.** There is no separate save button.
+237. **The computer's pick for the day is ticked for the next match, as now.** The remembered order applies to whoever plays.
+238. **The club captain leads whenever they play.** A stand-in captain is remembered only for matches the club captain misses.
+239. **Careers with wash-outs are offered the remembered order at a season opening,** as a one-way step. Older careers add wash-outs first.
+240. **The size limits for the batting order screen (pull request 370) are raised, and it merges once all 21 checks pass.** Total script 2,408,100 raw and 649,600 gzip, 26 files; precache 53 files; `TieredBattingOrder.js` (new) 3,300 and 1,500; `TieredCareerApp.js` 58,000 and 15,900; `tiered-career.worker.js` 688,900 and 208,100; `offline-manifest.json` 2,600 raw; other files 1,084,400 raw. This pull request only.
+241. **A chase that is tight from the first ball (180 or more to win) still asks who opens,** even when the player has set an order.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
