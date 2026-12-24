@@ -19,7 +19,7 @@ Branch `step5/tier-batting-order`, from `main` at `4a6099e`. Design: [TIER_BATTI
 | Order changed, routine picks off | Asked every time |
 | Order changed, whenever asked for a batter | The next player is marked "Next in your order" instead of "Recommended" |
 
-**A chase that is tight from the first ball** (180 or more to win) still asks for the openers. The answer says both that openers go in and that a tight chase asks; this build takes the second as the exception.
+**A chase that is tight from the first ball** (180 or more to win) still asks for the openers. The answer says both that openers go in and that a tight chase asks; the owner chose to keep asking (item 241).
 
 **How the match screen knows.** No save, link or hash holds it. On "Play match" the career page compares the order the match starts with against the suggestion for the same 11, and leaves a note in the tab's session storage, keyed by the match (`apps/web/src/match/own-order.ts`). The note survives a reload. If it is lost (the tab was closed), the match asks for the openers as it does today, and "Play match" from the career page writes it again.
 
@@ -39,20 +39,22 @@ The suggested order is worked out by the code that checks the eleven. It looks a
 
 ## Bundle size
 
-Measured with `npm run build && npm run budgets:check` on this branch. `docs/BUNDLE_BUDGETS.json` is unchanged, so the check fails until the owner approves a raise. The proposed limits are the measured sizes rounded up to the next 100 (file counts exactly).
+Measured with `npm run build && npm run budgets:check` on this branch with `main` (`cf3dae8`, the balance report) merged in. The owner approved the limits on 24 December (item 240); they are set in their own commit.
 
-| Metric | Measured | Limit now | Proposed |
+| Metric | Measured | Old limit | New limit |
 |---|---:|---:|---:|
 | `assets/TieredBattingOrder.js` raw (new) | 3,209 | none | 3,300 |
 | `assets/TieredBattingOrder.js` gzip (new) | 1,439 | none | 1,500 |
 | `assets/TieredCareerApp.js` raw | 57,998 | 57,000 | 58,000 |
-| `assets/TieredCareerApp.js` gzip | 15,807 | 15,500 | 15,900 |
+| `assets/TieredCareerApp.js` gzip | 15,804 | 15,500 | 15,900 |
 | `assets/tiered-career.worker.js` raw | 688,831 | 688,200 | 688,900 |
 | `assets/tiered-career.worker.js` gzip | 208,026 | 207,900 | 208,100 |
-| `total:script` raw | 2,398,135 | 2,392,700 | 2,398,200 |
-| `total:script` gzip | 645,720 | 643,500 | 645,800 |
-| `total:script` files | 25 | 24 | 25 |
-| `total:precache` files | 52 | 51 | 52 |
+| `offline-manifest.json` raw | 2,520 | 2,500 | 2,600 |
+| `total:script` raw | 2,408,043 | 2,402,600 | 2,408,100 |
+| `total:script` gzip | 649,514 | 647,300 | 649,600 |
+| `total:script` files | 26 | 25 | 26 |
+| `total:other` raw | 1,084,330 | 1,084,300 | 1,084,400 |
+| `total:precache` files | 53 | 52 | 53 |
 
 ## Checks
 
@@ -66,6 +68,6 @@ Run in a shared Linux container on this branch's working tree before its first c
 | `npx playwright test --config playwright.ui.config.ts tests/ui/tiered-career-stage4c.spec.ts`, Chromium and Firefox | PASS, 1.9 and 2.9 minutes |
 | `npx vitest run tests/unit/tiered-close-leaks.test.ts tests/unit/managed-binding.test.ts tests/unit/tiered-recovery.test.ts --maxWorkers=1` | PASS |
 | The wash-out, name layer, close-leak and pitch specs that use the same screen, Chromium | PASS, 9 tests |
-| `npm run budgets:check` | FAIL, the ten metrics above only |
+| `npm run budgets:check` | FAIL before the raise, on size limits only; PASS after it |
 | Abandoning a started match and coming back, by hand-written script in Chromium | PASS: the page shows and keeps the eleven it started with |
 | A real screen reader | NOT RUN (the owner's) |
