@@ -1,11 +1,11 @@
 # Current game and acceptance status
 
-## Current state, 22 December 2026
+## Current state, 24 December 2026
 
-Checked against `main` at `10896e9`. The full table of stages, the remaining work and the risks are in [COMPLETION_REVIEW_2026-12-22.md](COMPLETION_REVIEW_2026-12-22.md).
+Checked against `main` at `a0c2e00`. The table of stages, the remaining work and the risks, as they stood on 22 December, are in [COMPLETION_REVIEW_2026-12-22.md](COMPLETION_REVIEW_2026-12-22.md).
 
-- **Merged since the entries below were written:** the three-tier career (plan step 5, #266 to #286), the auction room (step 6, #292), scouting, targets, drop-out and renewals (step 7, #289 to #305), morale, traits and press (8A #311, 8B #318, 8C #346), Australian domestic names (#314), the pitch report (9A, #329), save safety (11A, #330), the WebView2 window (11B and 11C, #338) and the Player Editor for exhibitions (E2a, #331 and #337). New three-tier careers start on world state V18.
-- **Being built, not on `main`:** Player Editor careers (E2b), the full 8C soak, the run-out fix in draft #350, and stage 9B, wash-outs in three-tier careers ([build note](pavilion/step9/STAGE9B_WASHOUTS.md)); its full soak is NOT RUN.
+- **Merged since the entries below were written:** the three-tier career (plan step 5, #266 to #286), the auction room (step 6, #292), scouting, targets, drop-out and renewals (step 7, #289 to #305), morale, traits and press (8A #311, 8B #318, 8C #346), Australian domestic names (#314), the pitch report (9A, #329), save safety (11A, #330), the WebView2 window (11B and 11C, #338) and the Player Editor for exhibitions (E2a, #331 and #337). New three-tier careers now start on world state V20.
+- **Merged on 23 and 24 December:** Player Editor careers (E2b, #353), recovery of a damaged three-tier save (#357), the Settings reset fix (#359) and wash-outs in three-tier careers (9B, #360), whose 320-season soak and 21-season import passed ([build note](pavilion/step9/STAGE9B_WASHOUTS.md)).
 - **Models for new games:** `calibrated-t20-04` (T20 exhibitions with the world's clubs), `calibrated-t20-03` (other T20 play), `calibrated-odi-01` (one-day), `synthetic-alpha-01` (five-day). No model passes every calibration check.
 - **Human evidence:** none recorded. Stage 16 parts 1 to 3 and stage 11D are NOT RUN.
 
