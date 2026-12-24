@@ -63,7 +63,7 @@ export function MatchTabList({ tab, onSelect, report, keys }: { tab: MatchTab; o
 
 export function MatchTabPanel({ id, tab, children }: { id: MatchTab; tab: MatchTab; children: ReactNode }) {
   return (
-    <div role="tabpanel" id={`match-panel-${id}`} className={`match-panel match-panel-${id}`} aria-labelledby={`match-tab-${id}`} tabIndex={0} hidden={tab !== id}>
+    <div role="tabpanel" id={`match-panel-${id}`} className={`match-panel match-panel-${id}`} aria-label={`${TABS.find((item) => item.id === id)!.label} section`} tabIndex={0} hidden={tab !== id}>
       {children}
     </div>
   );

@@ -97,7 +97,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 /* Control dock: what to do next, always in the same place, with the advance buttons at its foot. */
 .match-dock { grid-row: stage-start / score-end; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow-y: auto; }
 .match-dock > * { flex: none; }
-.match-shell .match-dock .decision { flex: 1 1 auto; min-height: 15rem; margin: 0; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; overflow: hidden; }
+.match-shell .match-dock .decision { flex: 1 1 auto; min-height: 15rem; margin: 0; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; overflow: hidden auto; }
 .match-dock .decision-top { flex: none; position: relative; }
 .match-dock .decision-top .working { position: absolute; top: 0; right: 0; font-size: var(--type-xs); }
 .match-shell .match-dock .decision-top h2 { font-size: var(--type-lg); }
@@ -121,7 +121,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .plan-heading { margin: 0 0 var(--space-1); font-size: var(--type-sm); color: var(--text-muted); }
 .plan-heading strong { color: var(--text-default); }
 .plan-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.match-shell .match-dock .plan-row button { min-width: 0; width: 100%; min-height: 48px; padding: 14px 2px 2px; font-size: var(--type-sm); background-image: none; background-color: var(--surface-2); color: var(--text-default); border: 1px solid var(--border-strong); overflow-wrap: anywhere; }
+.match-shell .match-dock .plan-row button { min-width: 0; width: 100%; min-height: 48px; padding: 14px 1px 2px; font-size: min(var(--type-sm), 1.05rem); letter-spacing: 0; background-image: none; background-color: var(--surface-2); color: var(--text-default); border: 1px solid var(--border-strong); }
 .match-shell .match-dock .plan-row button[data-suggested="true"] { border-bottom: 3px solid var(--colour-positive); }
 .match-shell .match-dock .plan-row button[aria-pressed="true"] { background-color: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
 .match-shell .match-dock .plan-row button:disabled { opacity: 0.6; }
@@ -131,7 +131,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 /* Captain's highlights: the passage and its choices take the dock, the full controls stay below them. */
 .match-shell .match-dock .captain-station { margin: 0; font-size: var(--type-sm); }
 .match-dock .captain-station .eyebrow { display: none; }
-.match-dock .captain-station > header { padding: var(--space-1) var(--space-3); flex-wrap: nowrap; justify-content: space-between; }
+.match-dock .captain-station > header { padding: var(--space-1) var(--space-3); justify-content: space-between; }
 .match-dock .captain-station > header > div { display: none; }
 .match-dock .captain-station > header label { order: -1; min-width: 0; }
 .match-dock[data-highlights="true"] .captain-station { flex: 1 1 50%; min-height: 12rem; display: flex; flex-direction: column; }
@@ -153,11 +153,12 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 
 /* A phone or a narrow window: tabs, ground, score, then the controls at the foot where the thumb is. */
 @media (max-width: 899px) {
-  .match-shell[data-live="true"] { --gap: 6px; grid-template: "head" auto "notices" auto "stage" minmax(0, 1fr) "score" auto "dock" auto / minmax(0, 1fr); }
+  .match-shell[data-live="true"] { --gap: 6px; grid-template: "head" auto "notices" auto "stage" minmax(150px, 1fr) "score" auto "dock" auto / minmax(0, 1fr); }
   .match-notices { max-height: 12vh; }
   .match-dock { grid-row: dock; max-height: 51dvh; margin-top: var(--gap); }
   .match-shell[data-live="true"] .mode-masthead .mode-masthead-end { flex: 1 1 auto; display: contents; }
-  .match-shell[data-live="true"] .mode-masthead .mode-masthead-text { flex: 1 1 0; }
+  .match-shell[data-live="true"] .mode-masthead .mode-masthead-text { flex: 1 1 0; overflow: hidden; }
+  .match-shell[data-live="true"] .mode-masthead h1 { font-size: min(var(--type-lg), 1.125rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .match-tabs { order: 5; flex: 1 0 100%; }
   .match-shell .match-tabs button { min-height: 44px; }
   .match-score { grid-template-columns: minmax(0, 1fr); }
@@ -201,6 +202,11 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .match-shell .match-dock .advance-skip { padding-top: 0; }
   .match-shell .match-dock .advance-skip-label, .match-shell .match-dock #advance-reason { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .match-dock[data-highlights="true"] .captain-station { min-height: 9rem; }
+  /* The guide is short, and has the highlights bar's room until it ends, so the advance buttons it points at stay in view. */
+  .match-dock .guided-coach { flex-wrap: nowrap; align-items: flex-start; max-height: 7.5rem; overflow-y: auto; font-size: var(--type-xs); }
+  .match-dock .guided-coach .guided-step { display: none; }
+  .match-dock .guided-coach .guided-actions { flex: none; flex-direction: column; }
+  .match-dock:has(.guided-coach):not([data-highlights="true"]) .captain-station { display: none; }
   .match-dock .captain-station > header { padding-block: 2px; }
   .match-dock .captain-station-links { margin: 0; }
   .match-dock .close-finish :is(h2, h2 + p) { order: 1; }

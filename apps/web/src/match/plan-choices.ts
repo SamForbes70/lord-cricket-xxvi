@@ -67,7 +67,9 @@ export function planChoices(view: View, own: { batting: boolean; bowling: boolea
   };
 }
 
-/** The players who can be chosen, in their own order, and the rest. */
-export function eligibleFirst<T extends { reason: string }>(candidates: readonly T[]): { eligible: T[]; others: T[] } {
-  return { eligible: candidates.filter((c) => !c.reason), others: candidates.filter((c) => c.reason) };
+/** The players who can be chosen, in their own order (the recommended one first where only a few fit), and the rest. */
+export function eligibleFirst<T extends { reason: string; recommended?: boolean }>(candidates: readonly T[], recommendedFirst = false): { eligible: T[]; others: T[] } {
+  const eligible = candidates.filter((c) => !c.reason);
+  if (recommendedFirst) eligible.sort((a, b) => Number(b.recommended ?? false) - Number(a.recommended ?? false));
+  return { eligible, others: candidates.filter((c) => c.reason) };
 }

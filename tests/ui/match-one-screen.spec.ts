@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMatchTab } from "../helpers/match-tabs.js";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * The match on one screen (owner's playability brief, task 2): a whole T20 without the page scrolling, by mouse and by
@@ -179,8 +179,8 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
       for (const button of await page.getByTestId("plan-buttons").getByRole("button").all()) await expectWhollyVisible(button, `plan, ${phase} ${n}`);
       for (const name of ["Next delivery", "Finish over"]) await expectWhollyVisible(decision.getByRole("button", { name, exact: true }), `${name}, ${phase} ${n}`);
     }
-    if (phase === "AWAITING_BATTER" && !sawShowAll && n > 4) {
-      // Only players who can go in are listed; the others, each with the reason, are one press away.
+    if ((phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") && !sawShowAll && n > 4) {
+      // Whichever side the toss gave the player: only those who can be picked are listed; the others, each with the reason, are one press away.
       const candidates = decision.locator("[data-candidate]");
       await expect(decision.locator("[data-candidate]:disabled")).toHaveCount(0);
       const first = await candidates.count();
@@ -197,8 +197,31 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
     await settled(page);
     if (/Innings 2/.test((await page.getByTestId("scorestrip").textContent()) ?? "")) innings = 1;
   }
+  // Every tab fits the width: its panel scrolls down only, and the page not at all.
+  await inEveryMatchTab(page, async (name) => {
+    const panel = page.locator(`#match-panel-${name.toLowerCase()}`);
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth), `${name} panel width`).toBeLessThanOrEqual(0);
+    await expectNoScroll(page, `${name} tab`);
+  });
   expect(innings).toBe(1);
   expect(sawShowAll).toBe(true);
+});
+
+test("on a phone the guide leaves the plan and advance buttons it points at in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#title");
+  await page.getByRole("button", { name: /Guided first match/ }).click();
+  await expect(decisionOf(page)).toBeVisible({ timeout: 30_000 });
+  await settled(page);
+  await expectWhollyVisible(decisionOf(page).getByRole("button", { name: "Call heads" }), "guided toss");
+  await playToReady(page);
+  await expect(page.getByTestId("guided-coach")).toBeInViewport({ ratio: 1 });
+  await expectWhollyVisible(page.getByTestId("scorestrip"), "guided score");
+  for (const button of await page.getByTestId("plan-buttons").getByRole("button").all()) await expectWhollyVisible(button, "guided plan");
+  for (const name of ["Next delivery", "Finish over"]) await expectWhollyVisible(decisionOf(page).getByRole("button", { name, exact: true }), `guided ${name}`);
+  await expectNoScroll(page, "guided");
+  await page.getByRole("button", { name: "End the guide" }).click();
+  await expect(page.getByRole("button", { name: /Play captain/ })).toBeVisible();
 });
 
 test("the match keys do nothing while the player types or chooses, and Space on a focused button acts once", async ({ page }) => {
@@ -244,6 +267,24 @@ test("the match keys do nothing while the player types or chooses, and Space on 
   await settled(page);
   await page.waitForTimeout(500);
   expect(await ballsBowled(page)).toBe(before + 1);
+
+  // Held down past the reply, when the button is ready again and letting go could press it: still one ball. The same
+  // after a mouse click on the button, when the match key answers instead of the button.
+  await playToReady(page); // a wicket may have asked for a batter
+  await next.focus();
+  await page.keyboard.press("Space", { delay: 900 });
+  await page.waitForTimeout(500);
+  await settled(page);
+  expect(await ballsBowled(page)).toBe(before + 2);
+  await playToReady(page);
+  await next.click();
+  await expect.poll(() => ballsBowled(page)).toBe(before + 3);
+  await settled(page);
+  await playToReady(page);
+  await page.keyboard.press("Space", { delay: 900 });
+  await page.waitForTimeout(500);
+  await settled(page);
+  expect(await ballsBowled(page)).toBe(before + 4);
 
   // F and S open their tabs and close them again; the shortcuts can be switched off.
   await page.keyboard.press("f");

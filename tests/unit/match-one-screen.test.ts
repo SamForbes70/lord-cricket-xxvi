@@ -67,4 +67,8 @@ describe("plan buttons", () => {
 it("lists the players who can be picked first, each group in its own order", () => {
   const list = [{ id: "1", reason: "Keeper" }, { id: "2", reason: "" }, { id: "3", reason: "Not a bowler" }, { id: "4", reason: "" }];
   expect(eligibleFirst(list)).toEqual({ eligible: [list[1], list[3]], others: [list[0], list[2]] });
+  // On a phone, where two rows fit, the recommended player leads.
+  const three = [{ id: "a", reason: "", recommended: false }, { id: "b", reason: "", recommended: true }, { id: "c", reason: "", recommended: false }];
+  expect(eligibleFirst(three, true).eligible.map((c) => c.id)).toEqual(["b", "a", "c"]);
+  expect(eligibleFirst(three).eligible.map((c) => c.id)).toEqual(["a", "b", "c"]);
 });

@@ -1907,8 +1907,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       {setAside && (
         <p className="set-aside-note" role="status" data-testid="set-aside-note" data-kind={setAside.kind}>
           {setAside.kind === "MATCH"
-            ? `Your unfinished match${setAside.title ? `, ${setAside.title},` : ""} is kept in Saved games below. Load it there to carry on.`
-            : "Your career match is still in progress, so a new match cannot start yet. Finish it, or abandon it below."}
+            ? `Your unfinished match${setAside.title ? `, ${setAside.title},` : ""} is kept in Saved games ${view ? "(Saves tab)" : "below"}. Load it there to carry on.`
+            : `Your career match is still in progress, so a new match cannot start yet. Finish it, or abandon it ${view ? "in the Saves tab" : "below"}.`}
         </p>
       )}
       {persistence?.recovered && (

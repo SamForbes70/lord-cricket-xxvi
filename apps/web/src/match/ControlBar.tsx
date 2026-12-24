@@ -56,7 +56,7 @@ export function LastSix({ view }: { view: View }) {
 /** Who bats or bowls next: the players who can be picked first, then the others with the reason; on a phone those wait behind "Show all". */
 export function PickList({ view, narrow, nextInOrder, onPick }: { view: View; narrow: boolean; nextInOrder: boolean; onPick: (id: string) => void }) {
   const [all, setAll] = useState(false);
-  const { eligible, others } = eligibleFirst(view.candidates);
+  const { eligible, others } = eligibleFirst(view.candidates, narrow);
   const list = narrow && !all ? eligible : [...eligible, ...others];
   return (
     <div className="candidates">
