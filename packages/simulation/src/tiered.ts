@@ -31,3 +31,5 @@ export * from "./tiered-press.js";
 export * from "./tiered-weather.js";
 /** Player Editor stage E2b: the world edit set (LC_WORLD_EDIT_SET_V1): seal, wrap, apply and check. */
 export * from "./world-edit-set.js";
+/** The remembered batting order (LC_TIERED_USER_ORDER_V1): filling in an eleven, the change after a match, the rollover. */
+export * from "./tiered-user-order.js";

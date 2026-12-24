@@ -3,8 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
-import type { T20TeamSelection } from "@lcxxvi/contracts";
+import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredUserOrder } from "@lcxxvi/simulation/tiered";
 import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
@@ -44,7 +43,7 @@ export type TieredWorkerRequest =
   | { id: number; type: "HISTORY" }
   /** Stage 7B: the full launch (with the roster pack) is posted into the port in `ports`, which the page passes on unread. */
   | { id: number; type: "PREPARE"; playerIds: string[]; order?: TieredUserOrder; ports: MessagePort[] }
-  /** Items 230 to 234: the batting order, keeper and captain suggested for the picked XI (the answer is `eleven`). */
+  /** Items 230 to 239: the batting order, keeper and captain the picked XI starts from (the answer is `order`). */
   | { id: number; type: "ORDER"; playerIds: string[] }
   /**
    * Stage 7B: the finished match's session (every player's true skills) comes through the port in `ports`, from the
@@ -72,6 +71,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "ADD_PRESS" }
   /** Stage 9B (item 206, Q9): the one-way upgrade of a V18 or V19 career to wash-outs, at a season opening. */
   | { id: number; type: "ADD_WEATHER" }
+  /** Owner item 239: the one-way upgrade of a V20 career to the remembered batting order, at a season opening. */
+  | { id: number; type: "ADD_ORDER" }
   /** Stage 8C: the answers to the club's open press conference (one per question, 0 to 2), or null for the assistant's. */
   | { id: number; type: "PRESS"; answers: number[] | null }
   /** Stage 8A (item 130): names the club's captain, at a season opening. */
@@ -81,7 +82,9 @@ export type TieredWorkerDone = {
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
   /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
   launch?: Record<string, unknown>; port?: MessagePort;
-  eleven?: T20TeamSelection;
+  order?: TieredOrderView;
+  /** With `launch`: the computer's order for the XI, and the remembered one when it was filled in. */
+  orders?: { suggested: string[]; remembered: string[] | null };
   /** Stage 9B: the answer to PREPARE when the fixture is washed out: its result line. The day is saved and in `view`. */
   abandoned?: string;
   replay?: ReplayView;
@@ -157,11 +160,11 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
         const prepared = await rt.prepareMatch(request.playerIds, progress, request.order);
         if ("abandoned" in prepared) return done(prepared);
-        const { launch, scouted, displayNames } = prepared;
+        const { launch, scouted, displayNames, orders } = prepared;
         const port = request.ports![0]!;
         port.postMessage(launch);
-        done({ launch: await pageLaunch(launch), scouted, displayNames, port }, [port]);
-      } else if (type === "ORDER") done({ eleven: await rt.suggestOrder(request.playerIds) });
+        done({ launch: await pageLaunch(launch), scouted, displayNames, orders, port }, [port]);
+      } else if (type === "ORDER") done({ order: await rt.suggestOrder(request.playerIds) });
       else if (type === "APPLY") {
         const port = request.ports?.[0];
         const session = port ? await new Promise((resolve) => { port.onmessage = (e) => resolve(e.data); }) : request.session;
@@ -179,6 +182,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "ADD_TRAITS") done({ view: await rt.addTraits() });
       else if (type === "ADD_PRESS") done({ view: await rt.addPress() });
       else if (type === "ADD_WEATHER") done({ view: await rt.addWeather() });
+      else if (type === "ADD_ORDER") done({ view: await rt.addOrder() });
       else if (type === "PRESS") done({ view: await rt.answerPress(request.answers) });
       else if (type === "CAPTAIN") done({ view: await rt.nameCaptain(request.playerId) });
       else if (type === "WHY") done({ inspection: await rt.why(request.fixtureId, request.sequence) });

@@ -8,11 +8,11 @@ import { createTieredRuntime, type TieredView } from "../../apps/web/src/tiered/
 
 /**
  * Plan step 9, stage 9B (docs/pavilion/step9/STAGE9B_WASHOUTS.md; owner items 171 and 206): wash-outs in the three-tier
- * career's pages. A world state V20 career whose club's round 1 fixture is washed out (the career id was found by trying
+ * career's pages. A new career (world state V21) whose club's round 1 fixture is washed out (the career id was found by trying
  * ids in order) is made in Node with the page's own runtime and exported at its opening. The page imports it: the
  * forecast shows for the club's fixture and its tier, "Play match" gives the abandonment and opens no match screen, the
  * table shows the no result and 1 point, a reload, an export and an import keep it, and no view gave the draw away. A
- * world state V19 career offers the upgrade, but not while a match it has started waits for its result.
+ * world state V19 career offers the upgrade, but not while a match it has started waits for its result; the remembered batting order (owner item 239) is offered after them.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const WET_FIRST = "9b00000000000005";
@@ -134,6 +134,12 @@ test("a career saved before wash-outs offers them at a season opening", async ({
   await expect(offer).toHaveCount(0, { timeout: 120_000 });
   await expect(page.getByTestId("tiered-forecast-own")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("tiered-status")).toContainText("The season starts on");
+  // With wash-outs the career can remember a batting order, in the same season opening.
+  await expect(page.getByTestId("tiered-order-offer")).toContainText("This cannot be undone.");
+  await page.getByTestId("tiered-add-order").click();
+  await expect(page.getByTestId("tiered-order-offer")).toHaveCount(0, { timeout: 120_000 });
+  await expect(page.getByTestId("tiered-forecast-own")).toBeVisible();
+  await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 

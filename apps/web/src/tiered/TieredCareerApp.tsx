@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import type { TieredClubChoice, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
+import type { TieredClubChoice, TieredOrderView, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -8,7 +8,6 @@ import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { Forecast } from "./TieredForecast.js";
-import type { OwnEleven } from "./TieredBattingOrder.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 import { takeFinishedMatch } from "./tiered-link.js";
 
@@ -48,6 +47,7 @@ const PressPanel = lazy(() => press().then((m) => ({ default: m.PressPanel })));
 const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason })));
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
+const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
 const BattingOrder = lazy(() => import("./TieredBattingOrder.js").then((m) => ({ default: m.BattingOrder })));
 
@@ -180,9 +180,9 @@ export function TieredCareerApp() {
   // Stage 7D: the targets being picked at a season opening, and the group (free agents or a club) on show.
   const [pick, setPick] = useState<string[]>([]);
   const [group, setGroup] = useState(0);
-  // Items 230 to 234: the user's order for those 11 (null: the suggested one), or the eleven a match under way started with.
-  const [own, setOwn] = useState<OwnEleven | null>(null);
-  const [started, setStarted] = useState<OwnEleven["eleven"] | null>(null);
+  // Items 230 to 239: the user's order for those 11 (null: the one the worker fills in), or the eleven a match under way started with.
+  const [own, setOwn] = useState<TieredOrderView | null>(null);
+  const [started, setStarted] = useState<TieredOrderView["eleven"] | null>(null);
   function pickXi(ids: string[]) {
     setXi(ids);
     setOwn(null);
@@ -202,8 +202,8 @@ export function TieredCareerApp() {
       setStarted(eleven);
       if (!eleven) return;
       setXi(eleven.playerIds);
-      const suggested = await suggest(eleven.playerIds);
-      if (live && suggested) setOwn({ eleven, suggested });
+      const order = await suggest(eleven.playerIds);
+      if (live && order) setOwn({ ...order, eleven, notes: [] });
     }).catch(() => undefined);
     return () => { live = false; };
   }, [view, busy]);
@@ -258,11 +258,14 @@ export function TieredCareerApp() {
     });
   }
 
-  /** The suggested order for 11 players. The page stays usable, so the control just used keeps the focus. */
-  async function suggest(playerIds: string[]) {
+  /** The order 11 players start from. The page stays usable, so the control just used keeps the focus. */
+  async function suggest(playerIds: string[], quiet = false) {
+    // The computer's pick for the day came with its order: asking again would read the whole save a second time.
+    const um = view?.userMatch;
+    if (um?.order && playerIds.length === 11 && um.suggested.every((id) => playerIds.includes(id))) return um.order;
     const reply = await ask({ type: "ORDER", playerIds });
-    if (reply.error !== null) setProblem(describeTieredProblem(reply.error, "ORDER"));
-    return reply.eleven ?? null;
+    if (reply.error !== null && !quiet) setProblem(describeTieredProblem(reply.error, "ORDER"));
+    return reply.order ?? null;
   }
 
   async function run(command: Command): Promise<TieredWorkerDone | null> {
@@ -365,7 +368,7 @@ export function TieredCareerApp() {
   /** Stage 4C: the picked XI goes to the match screen through the eight-team career's durable match link (stage 7B: its page copy). */
   async function play() {
     const { port1, port2 } = new MessageChannel();
-    const r = await run({ type: "PREPARE", ...(own && JSON.stringify(own.eleven) !== JSON.stringify(own.suggested) ? { playerIds: own.eleven.playerIds, order: own.eleven } : { playerIds: xi }), ports: [port1] });
+    const r = await run({ type: "PREPARE", ...(own ? { playerIds: own.eleven.playerIds, order: own.eleven } : { playerIds: xi }), ports: [port1] });
     if (r?.abandoned) {
       setAbandoned(r.abandoned);
       heading.current?.focus();
@@ -382,7 +385,7 @@ export function TieredCareerApp() {
         return copied;
       });
       if (taken) return void await settle(view);
-      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, own?.suggested.playerIds);
+      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, r.orders);
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
@@ -519,6 +522,7 @@ export function TieredCareerApp() {
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
@@ -563,7 +567,7 @@ export function TieredCareerApp() {
           {um && (
             <>
               {v.press?.promise && <p data-testid="tiered-press-promise">{v.press.promise}</p>}
-              <Suspense fallback={null}><BattingOrder xi={xi} own={own} setOwn={setOwn} started={started} players={v.players} clubCaptain={v.morale} busy={busy} suggest={suggest} /></Suspense>
+              <Suspense fallback={null}><BattingOrder xi={xi} own={own} setOwn={setOwn} started={started} players={v.players} fixtureId={um.fixtureId} remembers={v.remembersOrder} busy={busy} suggest={suggest} /></Suspense>
               <div className="action-row">
                 <button type="button" className="primary" disabled={busy} data-testid="tiered-play-match" onClick={() => void play()}>Play match</button>
                 <button type="button" disabled={busy || started !== null} data-testid="tiered-pick-for-me" onClick={() => pickXi(um.suggested)}>Pick for me</button>
