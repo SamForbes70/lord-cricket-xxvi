@@ -12,7 +12,7 @@ const settled = async (page: Page) => {
   await expect(decisionOf(page)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Stop simulation" })).toHaveCount(0, { timeout: 60_000 });
 };
-const REASON = /^(next in the batting order|your strongest bowler now|best for the (last five|first ten|middle|last ten) overs|better bowlers kept for later|better bowlers need a rest|pace suits the newer ball|spin suits the worn pitch)$/;
+const REASON = /^(next in the batting order|your strongest bowler now|best of those with overs left|best for the (last five|first ten|middle|last ten) overs|better bowlers kept for later|better bowlers need a rest|pace suits the newer ball|spin suits the worn pitch)$/;
 
 /** Every choice that can be made, as a player and a screen reader get it. */
 const cards = (page: Page) => decisionOf(page).locator("[data-candidate]:enabled").evaluateAll((els) => els.map((el) => {

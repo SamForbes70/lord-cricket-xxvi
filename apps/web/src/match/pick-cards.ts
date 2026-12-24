@@ -82,9 +82,13 @@ export function recommendationWhy<S extends Session>(s: S, format: "T20" | "ODI"
     }
     return ask({ core: fresh }) === chosen ? "your strongest bowler now" : "better bowlers need a rest";
   }
-  // Every bowler with a full allocation: nobody's overs need keeping, and the innings can always be finished.
+  // Every bowler with a full allocation: nobody's overs need keeping, and the innings can always be finished. First only
+  // those who may still bowl: a bowler who has finished their overs is not being kept for anything.
+  const quota = format === "T20" ? 24 : 60;
   const unlimited = Object.fromEntries(Object.entries(l.bowling).map(([id, b]) => [id, { ...b, legalBalls: 0 }]));
-  if (ask({ bowling: unlimited }) !== chosen) return "better bowlers kept for later";
+  const stillOn = Object.fromEntries(Object.entries(l.bowling).map(([id, b]) => [id, b.legalBalls < quota ? { ...b, legalBalls: 0 } : b]));
+  if (ask({ bowling: stillOn }) !== chosen) return "better bowlers kept for later";
+  if (ask({ bowling: unlimited }) !== chosen) return "best of those with overs left";
   if (ask({ bowling: unlimited, core: fresh }) !== chosen) return "better bowlers need a rest";
   const ball = i.legalBalls;
   return format === "T20"

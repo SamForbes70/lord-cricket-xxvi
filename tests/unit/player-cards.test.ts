@@ -92,7 +92,18 @@ describe("the reason beside Recommended", () => {
               const innings = (change: object, core: object = {}) => ({ ...s, core: { ...s.core, ...core, innings: s.core.innings.map((x: object, k: number) => (k === s.core.activeInningsIndex ? { ...x, ...change } : x)) } });
               const full = { bowling: Object.fromEntries(Object.entries(line as Record<string, object>).map(([id, b]) => [id, { ...b, legalBalls: 0 }])) };
               const other = (position: unknown) => recommendedPlayerId(propose(position as AnySession, team.teamId));
-              if (why === "better bowlers kept for later") expect(other(innings(full))).not.toBe(chosen);
+              // Said only of a bowler who still has overs to bowl; once they are all bowled the words must change.
+              const quota = f.format === "T20" ? 24 : 60;
+              const bowled = (id: string | null) => (line as Record<string, { legalBalls: number }>)[id!]?.legalBalls ?? 0;
+              const open = { bowling: Object.fromEntries(Object.entries(line as Record<string, { legalBalls: number }>).map(([id, b]) => [id, b.legalBalls < quota ? { ...b, legalBalls: 0 } : b])) };
+              if (why === "better bowlers kept for later") {
+                const kept = other(innings(open));
+                expect(kept).not.toBe(chosen);
+                expect(bowled(kept)).toBeLessThan(quota);
+              }
+              if (why === "best of those with overs left") expect(bowled(other(innings(full)))).toBe(quota);
+              // Nothing is kept for later in the last over.
+              if (i.legalBalls >= quota * 5 - 6) expect(why).not.toBe("better bowlers kept for later");
               if (why === "better bowlers need a rest") {
                 expect(other(innings(f.format === "RED_BALL" ? {} : full, { fatigueBp: {} }))).not.toBe(chosen);
                 expect(Object.values(s.core.fatigueBp as Record<string, number>).some((v) => v > 0)).toBe(true);
@@ -115,6 +126,7 @@ describe("the reason beside Recommended", () => {
       // A reason is the rule, not the exception.
       expect(shown.reasons.get("none") ?? 0).toBeLessThan(shown.bowlerPicks / 2);
       expect(shown.reasons.size).toBeGreaterThan(1);
+      if (f.format !== "RED_BALL") expect(shown.reasons.get("best of those with overs left") ?? 0).toBeGreaterThan(0);
     }, 300_000);
   }
 });
