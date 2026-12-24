@@ -4,7 +4,7 @@ One page for a person or an AI picking this project up. It points at the evidenc
 
 - **To play:** [HOW_TO_PLAY.md](HOW_TO_PLAY.md).
 - **What is finished, what is left and in what order:** [COMPLETION_REVIEW_2026-12-22.md](COMPLETION_REVIEW_2026-12-22.md).
-- **What the owner has decided:** [items 1 to 229](decisions/OWNER_DECISIONS_2026-12-07.md), and the earlier records beside it in `decisions/`.
+- **What the owner has decided:** [items 1 to 234](decisions/OWNER_DECISIONS_2026-12-07.md), and the earlier records beside it in `decisions/`.
 - **The old version of this page** (November history): [HANDOVER_ARCHIVE_2026-12-05.md](HANDOVER_ARCHIVE_2026-12-05.md).
 
 ## What this is
