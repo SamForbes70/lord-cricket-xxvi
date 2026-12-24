@@ -49,7 +49,7 @@ test("a V11 career is offered the pre-season auction at a season opening and tak
   const offer = page.getByTestId("tiered-auction-offer");
   await expect(offer).toBeVisible();
   await expect(offer).toContainText("This cannot be undone.");
-  await expect(page.getByTestId("tiered-advance")).toHaveText("Play to the next match day");
+  await expect(page.getByTestId("tiered-advance")).toHaveText("Let the computer play your match");
 
   // Taken with the keyboard: the offer goes and the page's heading takes the focus.
   const add = page.getByTestId("tiered-add-auction");

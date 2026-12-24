@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 // Youth prospect names come from a per-career seed, so one can share a name with an existing squad player or with
 // another prospect. Target the promoted player's own link by id: prospect "acad-sNNN-team-N" becomes player
@@ -77,7 +80,7 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   // Close Season 1 and run off-season ageing, training development, retirements, and youth intake into Season 2.
   const rolloverBtn = page.getByTestId("rollover-next-season-btn");
   await expect(rolloverBtn).toBeVisible();
-  await rolloverBtn.click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", {
     timeout: 30_000,
   });

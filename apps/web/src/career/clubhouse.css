@@ -49,12 +49,13 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
  */
 .career-shell .clubhouse .clubhouse-front {
   display: grid; grid-template-columns: minmax(0, 1fr) var(--club-rail-width); column-gap: var(--club-gap); row-gap: 0;
-  grid-template-areas: "finale finale" "report report" "lead rail" "squad rail" "prep rail";
-  grid-template-rows: auto auto auto auto 1fr; align-items: start;
+  grid-template-areas: "finale finale" "report report" "contracts contracts" "lead rail" "squad rail" "prep rail";
+  grid-template-rows: auto auto auto auto auto 1fr; align-items: start;
 }
 .career-shell .clubhouse .clubhouse-front > * { min-width: 0; margin: 0 0 var(--club-gap); }
 .career-shell .clubhouse .clubhouse-front > .season-finale { grid-area: finale; }
 .career-shell .clubhouse .clubhouse-front > .match-report { grid-area: report; }
+.career-shell .clubhouse .clubhouse-front > .contract-warning { grid-area: contracts; border-color: var(--club-accent); }
 .career-shell .clubhouse .clubhouse-front > .clubhouse-lead { grid-area: lead; }
 .career-shell .clubhouse .clubhouse-front > .clubhouse-rail { grid-area: rail; display: grid; gap: var(--club-gap); align-content: start; }
 .career-shell .clubhouse .clubhouse-front > .clubhouse-squad { grid-area: squad; }
@@ -154,7 +155,7 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
 /* Narrower screens: one column in reading order (lead, rail, squad, preparation); the painting becomes a banner. */
 @media (max-width: 960px) {
   .career-shell .clubhouse .clubhouse-front {
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: "finale" "report" "lead" "rail" "squad" "prep"; grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "finale" "report" "contracts" "lead" "rail" "squad" "prep"; grid-template-rows: none;
   }
   .career-shell .clubhouse .clubhouse-front > .clubhouse-rail { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
 }
@@ -174,3 +175,12 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
 @media (max-width: 700px) {
   .clubhouse .clubhouse-lead-art::after { background-image: linear-gradient(0deg, var(--club-surface) 0%, rgba(16, 41, 43, 0) 60%); }
 }
+
+/* The players about to leave: a compact grid, so eleven names and the three choices fit above the next match. */
+.career-shell .clubhouse .contract-leavers {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 6px 14px; margin: 8px 0 12px; padding: 0; list-style: none;
+}
+.career-shell .clubhouse .contract-leavers li { display: grid; padding-left: 8px; border-left: 3px solid var(--club-rule); font-size: 0.92em; }
+.career-shell .clubhouse .contract-leavers li[data-eleven] { border-left-color: var(--club-accent); }
+.career-shell .clubhouse .contract-leavers :is(span, small) { color: var(--club-text-muted); }
+.career-shell .clubhouse .contract-warning .action-row { margin-bottom: 6px; }

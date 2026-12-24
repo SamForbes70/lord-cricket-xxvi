@@ -208,7 +208,7 @@ test("the three-tier screens show tables, results, internationals, duty, profile
 
   // History: no season has finished yet.
   await openScreen(page, "History", "History");
-  await expect(page.getByTestId("tiered-history-empty")).toHaveText("No finished seasons yet. A season finishes after its last match day and the rollover.");
+  await expect(page.getByTestId("tiered-history-empty")).toHaveText("No past seasons yet. A season is added here once the next one starts.");
 
   // Keyboard: the navigation is reachable with Tab and works with Enter.
   await page.getByRole("navigation", { name: "Three-tier career navigation" }).getByRole("button", { name: "Home", exact: true }).focus();

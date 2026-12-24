@@ -58,6 +58,7 @@ import { handOverCareerIntro, takeInspectPlayer } from "../match/career-intro-ha
 import { NoValue } from "../NoValue.js";
 import { AWARD_NOTICE_TEXT, careerPhaseLabel, plainDisplayText } from "../display-labels.js";
 import { ModeMasthead } from "../ModeMasthead.js";
+import { forgetSettledMatch, readPageLaunch, resultIsForCareer } from "./match-handoff.js";
 import { CareerBootStatus, resetCareerBootClock, type CareerBootPhase } from "./CareerBootStatus.js";
 
 const OWNER_KEY = "lcxxvi-career-writer-owner";
@@ -393,6 +394,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       const settled = await settleStandard();
       if (settled) {
         if (settled.applied.length) clearLaunchCache();
+        else await forgetSettledMatch(managedBindings, sessionStorage);
         if (alive) setUiError(settled.errors.join(" "));
         if (alive) {
           setPendingMatch(
@@ -408,6 +410,11 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       }
       if (pending && !service.isReadOnly()) {
         const parsed = JSON.parse(pending) as CareerUserMatchResult;
+        // Another career's finished match (a three-tier one, say) waits here for its own career to take it.
+        const season = service.getState();
+        if (!resultIsForCareer(parsed, readPageLaunch(sessionStorage), season && {
+          saveId: service.getSaveId(), seasonId: season.seasonId, scheduleSha256: season.schedule.scheduleSha256,
+        })) return;
         await service.completeUserMatch(parsed);
         clearLaunchCache();
         try {
@@ -1738,6 +1745,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           completedManaged={completedManaged}
           openAnalysis={openAnalysisFromReport}
           openPlayer={(id) => openPlayer(id, "HOME")}
+          openContracts={() => setScreen("CONTRACTS")}
         />
       )}
 

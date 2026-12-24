@@ -10,6 +10,7 @@ import {
 } from "@lcxxvi/persistence";
 import { CareerFixtureLaunchSchema, UI_VERSION, type CareerFixtureLaunch, type Response } from "../match/protocol.js";
 import { regenerateManagedResult, type RegeneratedManagedResult } from "../match/managed-result.js";
+import { forgetSettledMatch } from "./match-handoff.js";
 import { holdLaunchPort } from "../match/launch-port.js";
 import { noteOwnOrder } from "../match/own-order.js";
 import { TIERED_SCOUTED_KEY } from "../match/scouted-inspection.js";
@@ -181,13 +182,21 @@ function askSettler(worker: Worker, request: Record<string, unknown>, port: Mess
  * Stage 7B (item 65, place 3): the page no longer loads the match or its session. A match worker started for the
  * purpose rebuilds each finished match from its save and sends the completed session through a port straight to the
  * career worker (`apply` passes the other end of the port with its APPLY).
+ *
+ * `adding` is called first when a finished match is waiting, for the page to say so: reading it can take many seconds.
+ * The page's own copy of the match goes only once its link is settled here, or was before (`forgetSettledMatch`).
  */
 export async function settleTieredMatches(
-  careerSaveId: string, playableFixtureId: string | null, apply: (launch: { saveId: string; fixtureId: string }, ports: MessagePort[]) => Promise<boolean>,
+  careerSaveId: string, playableFixtureId: string | null, apply: (launch: { saveId: string; fixtureId: string }, ports: MessagePort[]) => Promise<boolean>, adding: () => void,
 ): Promise<string[]> {
   const errors: string[] = [];
   const { bindings } = await managedBindings.pendingForCareer(careerSaveId);
-  if (bindings.length === 0) return errors;
+  if (bindings.length === 0) {
+    await forgetSettledMatch(managedBindings, sessionStorage);
+    return errors;
+  }
+  const finished = new Set((await matchRepository.list().catch(() => [])).filter((save) => save.completed).map((save) => save.matchGameId));
+  if (bindings.some((b) => finished.has(b.matchGameId))) adding();
   const settler = new Worker(new URL("../match/match.worker.ts", import.meta.url), { type: "module", name: "tiered-settle" });
   try {
     for (const binding of bindings) {
@@ -205,5 +214,6 @@ export async function settleTieredMatches(
   } finally {
     settler.terminate();
   }
+  await forgetSettledMatch(managedBindings, sessionStorage);
   return errors;
 }
