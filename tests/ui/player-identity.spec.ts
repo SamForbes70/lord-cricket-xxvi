@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /** E6: the squad list shows what players are known for and their form, and no internal ids. */
 test("the squad list shows tags and form without player ids", async ({ page }) => {

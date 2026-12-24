@@ -4,6 +4,8 @@ import nationsText from "../../../../packages/data/worlds/fictional-nations-08-0
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
+import type { T20TeamSelection } from "@lcxxvi/contracts";
+import type { TieredUserOrder } from "@lcxxvi/simulation/tiered";
 import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import type { HistoryRowView, PlayerProfileView, ReplayView } from "./tiered-views.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
@@ -41,7 +43,9 @@ export type TieredWorkerRequest =
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
   /** Stage 7B: the full launch (with the roster pack) is posted into the port in `ports`, which the page passes on unread. */
-  | { id: number; type: "PREPARE"; playerIds: string[]; ports: MessagePort[] }
+  | { id: number; type: "PREPARE"; playerIds: string[]; order?: TieredUserOrder; ports: MessagePort[] }
+  /** Items 230 to 234: the batting order, keeper and captain suggested for the picked XI (the answer is `eleven`). */
+  | { id: number; type: "ORDER"; playerIds: string[] }
   /**
    * Stage 7B: the finished match's session (every player's true skills) comes through the port in `ports`, from the
    * match worker that rebuilt it; the page never holds it. A session in the message is still taken (unit tests).
@@ -77,6 +81,7 @@ export type TieredWorkerDone = {
   player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
   /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
   launch?: Record<string, unknown>; port?: MessagePort;
+  eleven?: T20TeamSelection;
   /** Stage 9B: the answer to PREPARE when the fixture is washed out: its result line. The day is saved and in `view`. */
   abandoned?: string;
   replay?: ReplayView;
@@ -150,13 +155,14 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "PREPARE") {
         // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.
-        const prepared = await rt.prepareMatch(request.playerIds, progress);
+        const prepared = await rt.prepareMatch(request.playerIds, progress, request.order);
         if ("abandoned" in prepared) return done(prepared);
         const { launch, scouted, displayNames } = prepared;
         const port = request.ports![0]!;
         port.postMessage(launch);
         done({ launch: await pageLaunch(launch), scouted, displayNames, port }, [port]);
-      } else if (type === "APPLY") {
+      } else if (type === "ORDER") done({ eleven: await rt.suggestOrder(request.playerIds) });
+      else if (type === "APPLY") {
         const port = request.ports?.[0];
         const session = port ? await new Promise((resolve) => { port.onmessage = (e) => resolve(e.data); }) : request.session;
         done(await rt.applyMatch(request.launch, session, progress));

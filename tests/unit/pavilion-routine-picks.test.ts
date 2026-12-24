@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { routinePickMoment } from "../../apps/web/src/match/routine-picks.js";
+import { describe, expect, it, vi } from "vitest";
+import { hasOwnOrder, noteOwnOrder } from "../../apps/web/src/match/own-order.js";
+import { routinePickArmed, routinePickMoment } from "../../apps/web/src/match/routine-picks.js";
 
 const t20 = (decision: "BATTER" | "BOWLER", legalBalls: number, wickets = 0, runsNeeded: number | null = null) =>
   routinePickMoment({ format: "T20", decision, legalBalls, wickets, runsNeeded });
@@ -36,5 +37,45 @@ describe("Pavilion B2: routine picks and key moments", () => {
   it("asks for 7 of the 20 bowler choices in a T20 innings with no chase pressure", () => {
     const asked = Array.from({ length: 20 }, (_, over) => t20("BOWLER", over * 6).key).filter(Boolean).length;
     expect(asked).toBe(7);
+  });
+
+  it("sends in the openers of the player's own order, and still asks at the other key moments (item 232)", () => {
+    const own = (legalBalls: number, wickets = 0, runsNeeded: number | null = null) =>
+      routinePickMoment({ format: "T20", decision: "BATTER", legalBalls, wickets, runsNeeded, ownOrder: true }).key;
+    expect(own(0)).toBe(false);
+    expect(own(0, 0, 150)).toBe(false);
+    // A chase of nine an over or more is tight from the first ball.
+    expect(own(0, 0, 180)).toBe(true);
+    expect(own(40, 2)).toBe(false);
+    expect(own(40, 5)).toBe(true);
+    expect(own(90, 1)).toBe(true);
+    expect(routinePickMoment({ format: "T20", decision: "BOWLER", legalBalls: 0, wickets: 0, runsNeeded: null, ownOrder: true }).key).toBe(true);
+  });
+
+  it("makes no pick until the player has acted in this page, so a reload never moves a match on", () => {
+    const openers = { decision: "BATTER" as const, legalBalls: 0, wickets: 0 };
+    const reloaded = { advanced: false, acted: false };
+    const tossed = { advanced: false, acted: true };
+    const playing = { advanced: true, acted: true };
+    expect(routinePickArmed({ ...openers, ownOrder: true }, reloaded)).toBe(false);
+    expect(routinePickArmed({ ...openers, ownOrder: true }, tossed)).toBe(true);
+    // Everything else waits for the player to play on, as before.
+    expect(routinePickArmed({ ...openers, ownOrder: false }, tossed)).toBe(false);
+    expect(routinePickArmed({ decision: "BATTER", legalBalls: 30, wickets: 1, ownOrder: true }, tossed)).toBe(false);
+    expect(routinePickArmed({ decision: "BOWLER", legalBalls: 0, wickets: 0, ownOrder: true }, tossed)).toBe(false);
+    expect(routinePickArmed({ decision: "BOWLER", legalBalls: 30, wickets: 1, ownOrder: false }, playing)).toBe(true);
+  });
+
+  it("knows whose order a match is played in, for that match only and without a save", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+    noteOwnOrder("game-1", ["b", "a", "c"], ["a", "b", "c"]);
+    expect([hasOwnOrder("game-1"), hasOwnOrder("game-2"), hasOwnOrder(undefined)]).toEqual([true, false, false]);
+    noteOwnOrder("game-1", ["a", "b", "c"], ["a", "b", "c"]);
+    expect(hasOwnOrder("game-1")).toBe(false);
+    // Another eleven's suggestion says nothing about this order.
+    noteOwnOrder("game-1", ["b", "a", "d"], ["a", "b", "c"]);
+    expect(hasOwnOrder("game-1")).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

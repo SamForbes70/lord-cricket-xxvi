@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("a managed match stays authoritative while inspecting career screens", async ({ page }) => {
   await page.addInitScript(() => {

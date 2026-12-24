@@ -10,6 +10,8 @@
  *    as it was. The same save and match applied again give the same state. A mid-season export V10 after round 2,
  *    imported into a fresh store and continued with the same inputs, gives the same state at every match day.
  * 3. Closing a season that holds a user match writes record V2 and season state V2.
+ *    Round 2's order, keeper and captain are the player's own (docs/pavilion/step5/TIER_BATTING_ORDER_STAGE1.md), so
+ *    the export, import and repeat checks cover them; round 1 accepts the suggestion and keeps its hashes.
  * 4. The eleven the user may pick, and the user matches refused.
  * 5. Saves of the stage 4A format (world state V8 openings and match days, export V9) still load and play on, on
  *    their own version and with every match on auto, giving the same match days as the V9 career.
@@ -57,7 +59,7 @@ import { createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV2
 import { inspectDelivery } from "@lcxxvi/simulation/inspector";
 import {
   closeTieredWorldSeason, createNewTieredWorldState,
-  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, sealTieredMatchDayStateV10, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, verifyTieredWorldBytes,
+  playTieredWorldToNextMatchDayAsync, prepareTieredUserMatch, sealTieredMatchDayState, sealTieredMatchDayStateV10, tieredSaveAllowsUserMatches, tieredUserMatchFixtureId, tierUserXiPolicyId, verifyTieredWorldBytes,
   type TieredUserMatchSetup, type TieredWorldSeasonAdvance,
   SCOUTED_RATINGS, computerScoutingLevel, knowledgeOf, livePlayersOf, rangesOfEntry, sealTieredMatchDayStateV11, trueScoutedRatings, userScoutingLevel,
   validateTieredScoutingState, type RatingRange,
@@ -93,6 +95,15 @@ const EXPORTED_AT = "2027-12-01T00:00:00.000Z";
 const CHANGED_XI = ["p322", "p323", "p324", "p325", "p326", "p329", "p330", "p333", "p335", "p337", "p338"];
 /** Round 5 (2027-03-13): p321, p323, p324, p328 and p336 are on international duty. */
 const ROUND_5_XI = ["p322", "p325", "p326", "p327", "p329", "p330", "p331", "p332", "p333", "p334", "p335"];
+/** Round 2, the player's own order (items 230 to 234): both specialist keepers play, a bowler opens, the other keeper keeps and a batter captains. */
+const OWN_ORDER = ["p337", "p323", "p321", "p335", "p322", "p333", "p330", "p329", "p326", "p325", "p324"];
+const OWN_ROLES = { captainId: "p335", keeperId: "p322" };
+/**
+ * Round 1's setup with an eleven in the suggested order, and the finished season state holding its completion, as they
+ * were at `main` `4a6099e`, before a player could set the order: accepting the suggestion changes no hash.
+ */
+const SUGGESTED_SETUP_SHA256 = "160285e64c4d78d4331184e907424d2d9adbabb0acf3836dbe486ff518dc8a30";
+const SUGGESTED_SEASON_SHA256 = "758e9b8e2207892f1d68d62f49850e11c0b9341210d0743876b2fdeae6335c47";
 const ROUND_5_CALLED_UP = ["p321", "p323", "p324", "p328", "p336"];
 
 /** The user's match on the match screen, played to the end by the fixture autopilot, as it leaves the screen (JSON). */
@@ -104,6 +115,7 @@ function playUserSession(setup: TieredUserMatchSetup, selections: readonly [T20T
   return JSON.parse(JSON.stringify(session));
 }
 
+const sha = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex");
 const userIndex = (setup: TieredUserMatchSetup) => (setup.homeTeamId === CAREER.controlledTeamId ? 0 : 1);
 const completions = (state: TieredMatchDayState) => state.progress.tierCompletions.flat();
 
@@ -185,14 +197,14 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
   beforeAll(async () => {
     repo = await newRepo(SAVE_ID, initial.state, [initial.seasonPack]);
     // Rounds 1 to 5 (match days 1 to 5): the user plays rounds 1, 2 and 5.
-    const picks: Record<string, readonly string[] | undefined> = { r01: CHANGED_XI, r02: undefined, r05: ROUND_5_XI };
+    const picks: Record<string, readonly string[] | undefined> = { r01: CHANGED_XI, r02: OWN_ORDER, r05: ROUND_5_XI };
     for (let now = 2_000; saves.length < 5; now += 1) {
       const loaded = (await repo.load(SAVE_ID))!;
       const fixtureId = tieredUserMatchFixtureId(loaded.state);
       const round = fixtureId?.match(/-(r\d\d)-/)?.[1];
       if (round !== undefined && round in picks) {
         const playerIds = picks[round];
-        const setup = prepareTieredUserMatch({ state: loaded.state, nationPack, ...(playerIds ? { playerIds } : {}) })!;
+        const setup = prepareTieredUserMatch({ state: loaded.state, nationPack, ...(playerIds ? { playerIds } : {}), ...(round === "r02" ? { order: OWN_ROLES } : {}) })!;
         setups.push(setup);
         sessions.set(setup.fixtureId, playUserSession(setup));
       }
@@ -217,7 +229,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
     const [r01, r02, r05] = setups as [TieredUserMatchSetup, TieredUserMatchSetup, TieredUserMatchSetup];
     expect([...r01.selections[userIndex(r01)]!.playerIds].sort()).toEqual([...CHANGED_XI].sort());
     expect(r01.selections[userIndex(r01)]!.keeperId).toBe("p322");
-    expect(canonicalJson(r02.selections[userIndex(r02)])).toBe(canonicalJson(r02.suggested));
+    expect(r02.selections[userIndex(r02)]).toEqual({ teamId: CAREER.controlledTeamId, playerIds: OWN_ORDER, ...OWN_ROLES });
     expect([...r05.unavailableIds].sort()).toEqual(ROUND_5_CALLED_UP);
     expect([...r05.selections[userIndex(r05)]!.playerIds].sort()).toEqual([...ROUND_5_XI].sort());
     expect(r05.suggested.playerIds.some((id) => ROUND_5_CALLED_UP.includes(id))).toBe(false);
@@ -227,6 +239,16 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
 
   it("applies the same save and match to the same state", () => {
     expect(again).toBe(saves[0]!.stateSha256);
+  });
+
+  it("keeps the hashes of a match played with the suggested order, and plays and stores the player's own", () => {
+    expect(sha(setups[0]!)).toBe(SUGGESTED_SETUP_SHA256);
+    // Sending the suggestion as an order gives the same setup, byte for byte.
+    const mine = setups[0]!.selections[userIndex(setups[0]!)]!;
+    const sent = prepareTieredUserMatch({ state: initial.state, nationPack, playerIds: mine.playerIds, order: mine })!;
+    expect(JSON.stringify(sent)).toBe(JSON.stringify(setups[0]));
+    const played = completions(saves[1]!).find((c) => c.fixtureId === setups[1]!.fixtureId) as T20TierMatchCompletion;
+    expect(played.selectedTeams[userIndex(setups[1]!)]).toEqual({ teamId: CAREER.controlledTeamId, playerIds: OWN_ORDER, ...OWN_ROLES });
   });
 
   it("completes the user's three fixtures as USER_MATCH and leaves every other match as it was", () => {
@@ -319,6 +341,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
     expect(v2.map((c) => [c.fixtureId, c.source])).toEqual([[user.fixtureId, "USER_MATCH"]]);
     expect(closed.completedRecord.finalSeasonStateSha256).not.toBe(autoClosed.completedRecord.finalSeasonStateSha256);
     expect(closed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
+    expect(closed.completedRecord.finalSeasonStateSha256).toBe(SUGGESTED_SEASON_SHA256);
   }, 300_000);
 });
 
@@ -331,6 +354,22 @@ describe("the eleven the user may pick (stage 4C)", () => {
     expect(pick([...CHANGED_XI.slice(1), "p001"])).toThrow(/TIERED_MATCH_USER_XI_NOT_IN_SQUAD:p001/);
     expect(pick(["p323", "p324", "p325", "p326", "p327", "p328", "p329", "p330", "p331", "p332", "p333"])).toThrow(/TIERED_MATCH_USER_XI_NO_KEEPER/);
     expect(pick(["p321", "p323", "p332", "p333", "p334", "p335", "p336", "p337", "p338", "p339", "p340"])).toThrow(/TIERED_MATCH_USER_XI_TOO_FEW_BOWLERS/);
+  });
+
+  it("refuses an order whose keeper is not a wicketkeeper or whose captain is not in the eleven", () => {
+    const pick = (playerIds: readonly string[], order: { captainId: string; keeperId: string }) => () => prepareTieredUserMatch({ state: initial.state, nationPack, playerIds, order });
+    expect(pick(OWN_ORDER, OWN_ROLES)()!.selections[0]).toEqual({ teamId: "team-17", playerIds: OWN_ORDER, ...OWN_ROLES });
+    expect(pick(OWN_ORDER, { ...OWN_ROLES, keeperId: "p323" })).toThrow(/TIERED_MATCH_USER_XI_ORDER_KEEPER/);
+    expect(pick(CHANGED_XI, { captainId: "p322", keeperId: "p321" })).toThrow(/TIERED_MATCH_USER_XI_ORDER_KEEPER/);
+    expect(pick(OWN_ORDER, { ...OWN_ROLES, captainId: "p340" })).toThrow(/TIERED_MATCH_USER_XI_ORDER_CAPTAIN/);
+    expect(pick([...OWN_ORDER.slice(1), "p323"], OWN_ROLES)).toThrow(/TIERED_MATCH_USER_XI_NOT_ELEVEN/);
+  });
+
+  it("labels an accepted order as before and a changed one with its own policy", () => {
+    expect(tierUserXiPolicyId(true, false)).toBe("LC_TIER_USER_XI_V1");
+    expect(tierUserXiPolicyId(true, true)).toBe("LC_TIER_USER_XI_V2");
+    expect(tierUserXiPolicyId(false, false)).toBe("LC_TIER_USER_ORDER_V1");
+    expect(tierUserXiPolicyId(false, true)).toBe("LC_TIER_USER_ORDER_V1");
   });
 });
 

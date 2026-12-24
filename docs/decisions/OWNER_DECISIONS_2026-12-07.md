@@ -619,6 +619,41 @@ Five numbered questions from the [design](../pavilion/step5/TIER_BATTING_ORDER_D
 233. **If a remembered player is missing,** the rest of the order stays and the replacement goes where the computer would bat them.
 234. **The player may name someone other than the club captain for one match,** with a note that it is for the record only.
 
+## Fifty-seventh answer, 24 December: the saved batting order, and the batting order screen
+
+Seven numbered questions: five from the [saved order design](../pavilion/step5/TIER_SAVED_ORDER_DESIGN.md), two on the batting order screen (pull request 370). The owner answered: "yes, raise the limits and merge, all recommended".
+
+235. **The new save formats for remembering the order are approved:** the order itself, world state V21 with its match-day save, stored opening V12 and export V22. Older versions of the game cannot open these careers.
+236. **The order is remembered when the match finishes or is rained off.** There is no separate save button.
+237. **The computer's pick for the day is ticked for the next match, as now.** The remembered order applies to whoever plays.
+238. **The club captain leads whenever they play.** A stand-in captain is remembered only for matches the club captain misses.
+239. **Careers with wash-outs are offered the remembered order at a season opening,** as a one-way step. Older careers add wash-outs first.
+240. **The size limits for the batting order screen (pull request 370) are raised, and it merges once all 21 checks pass.** Total script 2,408,100 raw and 649,600 gzip, 26 files; precache 53 files; `TieredBattingOrder.js` (new) 3,300 and 1,500; `TieredCareerApp.js` 58,000 and 15,900; `tiered-career.worker.js` 688,900 and 208,100; `offline-manifest.json` 2,600 raw; other files 1,084,400 raw. This pull request only.
+241. **A chase that is tight from the first ball (180 or more to win) still asks who opens,** even when the player has set an order.
+
+## Fifty-eighth answer, 24 December: real-style names by default, and an IPL second tier
+
+While playing the latest build the owner asked why it was "still full of elven names", and asked: "the second tier, woman's tier replace it with IPL Teams and Players". Seven numbered questions followed. The owner answered: "yes, all recommended, build the IPL second tier".
+
+242. **The real-style names become the default for new three-tier careers,** with the fictional names as the option. This changes the default set in item 144. Careers already started keep the names they were started with.
+243. **IPL team and player names are slightly altered,** as the Australian names are (item 145). The owner was told that real names in a public game carry more trademark and publicity risk (not legal advice).
+244. **Tier 2 becomes eight IPL teams** in place of the eight Women's Big Bash League clubs (changes item 146). The IPL has ten; Gujarat and Lucknow, the two newest, are left out.
+245. **The session drafts 20 players for each of the eight teams, and the owner checks the list before it goes in.**
+246. **The ACT women's side in tier 3 is replaced with a men's side.**
+247. **Youth players and new free agents get ordinary-sounding names** in place of the invented ones (changes item 152). The invented names in other modes and the eight nations are looked at later.
+248. **One new save version for the new name list is approved.** Built after the saved batting order, because both change the save format. Nothing existing is widened, and existing careers keep the earlier list.
+
+## Fifty-ninth answer, 24 December: the playability brief and the plan to finish
+
+The owner sent "Lord Cricket XXVI: playability brief for Claude", twelve tasks in three parts, then asked for a plan to finish the game. Five numbered questions closed that plan. The owner answered: "1. yes 2 ALL 3. Altered Real Ones 4 Yes 5 yes".
+
+249. **The playability brief sets the order of work.** One pull request at a time, and nothing merges without the owner's word. Part A: contract warnings, the match on one screen, cricket information wherever a player is chosen, plain cricket words, the three-tier home. Then a playtest, then parts B and C. No new game modes until tasks 1 to 7 are done.
+250. **The size limits for the contract warnings (pull request 376) are raised, and it merges once all 21 checks pass.** Total script 2,416,000 raw and 651,900 gzip. This pull request only.
+251. **Graphics: all three directions, combined.** The question offered direction A, night broadcast, with B's daylight grounds and C's club shirts; the answer was "ALL". Read as that combination, not three separate looks. The work starts after part A of the brief.
+252. **Players keep altered real names.** This replaces "Do not use real players' names" in task 11 of the brief, and agrees with items 242 to 245.
+253. **The owner will find five cricket fans for a playtest in early January 2027.**
+254. **Left until after release:** a realistic five-day model, morale and press in the eight-team career, sharing edited worlds, and new game modes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

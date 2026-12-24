@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /** E2: the board states an objective before the first fixture, and the standing against it moves with results. */
 test("a new career shows the board's objective before round 1 and a standing after it", async ({ page }) => {

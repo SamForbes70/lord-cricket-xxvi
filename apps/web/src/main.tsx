@@ -106,7 +106,8 @@ import {
 } from "@lcxxvi/contracts";
 import { RED_BALL_PROFILE_DESCRIPTIONS } from "@lcxxvi/ai";
 import type { DelegationCategory } from "./match/ai-opponent.js";
-import { readRoutinePicks, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
+import { hasOwnOrder } from "./match/own-order.js";
+import { readRoutinePicks, routinePickArmed, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
 import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js";
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
 import { createStagedRosterPack, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
@@ -286,6 +287,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     }
   })());
   const careerStartIssued = useRef(false);
+  /** The three-tier page handed this match over in this page: true after "Play match", false after a reload. */
+  const launchedHere = useRef(false);
   /**
    * Stage 7A (owner item 65): a three-tier fixture's scouted ratings of the other club's eleven, as range text, left by
    * the three-tier career when it launched the match. The match worker removes their true ratings; these show instead.
@@ -777,6 +780,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       } catch { /* cache write failed */ }
       if (r.catalog && !r.view && careerLaunch.current && !careerStartIssued.current) {
         careerStartIssued.current = true;
+        openersArmed.current = launchedHere.current;
         const requestId = `ui-${++serial.current}`;
         inflight.current = requestId;
         setBusy(true);
@@ -902,13 +906,15 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     const id = `ui-${++serial.current}`;
     inflight.current = id;
     // Stage 7B: a three-tier fixture's full launch travels in a port from the career worker, handed on here unread.
+    const launchPorts = takeLaunchPort();
+    launchedHere.current = launchPorts.length > 0;
     w.postMessage({
       version: UI_VERSION,
       requestId: id,
       expectedRevision: 0,
       type: "BOOT",
       careerFixture: careerLaunch.current,
-    }, takeLaunchPort());
+    }, launchPorts);
     return () => {
       unregisterOpenMatch();
       window.removeEventListener("pagehide", releaseLease);
@@ -1147,15 +1153,20 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [routineNote, setRoutineNote] = useState("");
   // Routine picks only follow the player's own play in this page: a reload or recovery never moves the match on.
   const routineArmed = useRef(false);
+  // Item 232: in a match played in the player's own order their openers go in on their own, once they have acted in the
+  // match in this page: pressed Play match (`launchedHere`), called the toss, chosen an innings, picked a player or played on.
+  const openersArmed = useRef(false);
+  const ownOrder = () => hasOwnOrder(careerLaunch.current?.matchGameId);
   const routineDecision = view && (view.phase === "AWAITING_BATTER" || view.phase === "AWAITING_BOWLER") && captainedTeam &&
     view.decisionTeamId === captainedTeam && aiTeamId !== captainedTeam && !scenario && view.format !== "RED_BALL"
     ? (() => {
         const inn = view.innings[view.activeIndex]?.innings;
         const decision = view.phase === "AWAITING_BATTER" ? "BATTER" as const : "BOWLER" as const;
         const runsNeeded = inn?.targetToWin == null ? null : Math.max(0, inn.targetToWin - inn.runs);
-        return { decision, moment: routinePickMoment({ format: view.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded }) };
+        return { decision, moment: routinePickMoment({ format: view.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded, ownOrder: ownOrder() }) };
       })()
     : null;
+  const nextInOrder = routineDecision?.decision === "BATTER" && ownOrder();
   // The worker reply handler is created once, so it reads the current routine-pick context through a ref.
   const routineContext = useRef({ on: routinePicks, captainedTeam, aiTeamId, scenario: Boolean(scenario), delegation });
   routineContext.current = { on: routinePicks, captainedTeam, aiTeamId, scenario: Boolean(scenario), delegation };
@@ -1164,14 +1175,15 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   captainContext.current = { aiTeamId, matchAware, highlights, delegationChanges: delegation.changes.length };
   function routinePickFor(v: View): { decision: "BATTER" | "BOWLER"; playerId: string; name: string } | null {
     const ctx = routineContext.current;
-    if (!ctx.on || !routineArmed.current || ctx.scenario || v.format === "RED_BALL") return null;
+    if (!ctx.on || ctx.scenario || v.format === "RED_BALL") return null;
     if (v.phase !== "AWAITING_BATTER" && v.phase !== "AWAITING_BOWLER") return null;
     if (!ctx.captainedTeam || v.decisionTeamId !== ctx.captainedTeam || ctx.aiTeamId === ctx.captainedTeam) return null;
     const decision = v.phase === "AWAITING_BATTER" ? "BATTER" as const : "BOWLER" as const;
     if (delegationForTeam(ctx.delegation, v.decisionTeamId).includes(decision)) return null;
     const inn = v.innings[v.activeIndex]?.innings;
     const runsNeeded = inn?.targetToWin == null ? null : Math.max(0, inn.targetToWin - inn.runs);
-    if (routinePickMoment({ format: v.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded }).key) return null;
+    const input = { format: v.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded, ownOrder: ownOrder() };
+    if (!routinePickArmed(input, { advanced: routineArmed.current, acted: openersArmed.current }) || routinePickMoment(input).key) return null;
     const pick = v.candidates.find((c) => c.recommended && !c.reason);
     return pick ? { decision, playerId: pick.id, name: pick.name } : null;
   }
@@ -1297,6 +1309,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     // the worker still accepts such commands already in a saved match, so old saves and replays reproduce unchanged.
     if (!mayIssuePlanCommand(action, view.innings[view.activeIndex]?.innings, aiTeamId)) return;
     if (action.kind === "ADVANCE") routineArmed.current = true;
+    if (/^(CALL_TOSS|CHOOSE_INNINGS|SET_BATTER|SET_BOWLER|ADVANCE)$/.test(action.kind)) openersArmed.current = true;
     if (action.kind === "ADVANCE" && !advanceBatch.current) setKeyMoment("");
     if (!advanceBatch.current) resumeAfterAi.current = null;
     if (passage.current && !continuingPassage) endPassage(passageReport(passage.current, view));
@@ -2123,9 +2136,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                         <small
                           id={`recommended-${p.id}`}
                           className="recommended-tag"
-                          title="The computer captain's choice. You decide."
+                          title={nextInOrder ? "The next player in the batting order you set. You decide." : "The computer captain's choice. You decide."}
                         >
-                          Recommended
+                          {nextInOrder ? "Next in your order" : "Recommended"}
                         </small>
                       )}
                     </div>

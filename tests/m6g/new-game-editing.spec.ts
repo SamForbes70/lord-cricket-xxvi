@@ -1,4 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "../ui/contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 const editedTeam = "Harbour <script>window.editedWorldXss=1</script>";
 const editedPlayer = "Rhea Harbour";
