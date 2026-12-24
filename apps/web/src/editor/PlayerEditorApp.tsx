@@ -27,6 +27,25 @@ const BalanceReport = lazy((): Promise<Pick<typeof import("./BalanceReport.js"),
 type Player = WorldPack["players"][number];
 type Format = (typeof PLAYER_EDIT_FORMATS)[number];
 
+/**
+ * A number typed freely: "1", "18", "185". Only a whole number in range (or an empty box) reaches the draft; the rest
+ * stays in the box, with a note once the player leaves it, so a half-typed number is never thrown away.
+ */
+function NumberBox({ label, min, max, saved, save }: Readonly<{ label: string; min: number; max: number; saved: number | undefined; save: (value: number | undefined) => void }>) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const [left, setLeft] = useState(false);
+  const wrong = typed !== null && left;
+  return (
+    <label>{label} <input aria-label={label} inputMode="numeric" maxLength={4} value={typed ?? saved ?? ""} aria-invalid={wrong} onFocus={() => setLeft(false)} onBlur={() => setLeft(true)} onChange={event => {
+      const raw = event.currentTarget.value.trim();
+      const value = Number(raw);
+      const ok = raw === "" || (/^\d+$/.test(raw) && value >= min && value <= max);
+      setTyped(ok ? null : raw);
+      if (ok) save(raw === "" ? undefined : value);
+    }} />{wrong && <span role="alert">Not saved: type a whole number from {min} to {max}.</span>}</label>
+  );
+}
+
 const eightBase = careerWorld;
 /** Stage E2b: a set on the three-tier world starts new three-tier careers; its base is loaded when first needed. */
 const TIERS = "fictional-tiers-24-01";
@@ -448,11 +467,7 @@ export function PlayerEditorApp() {
                   <label key={field}>{label} <input aria-label={label} maxLength={40} value={(identity?.[field] as string | undefined) ?? ""} onChange={event => { const value = event.currentTarget.value; attempt(() => setPlayerEditIdentity(draft, player.playerId, field as PlayerEditDescriptiveField, value.trim() === "" ? undefined : value, nowIso())); }} /></label>
                 ))}
                 {IDENTITY_NUMBER_FIELDS.map(({ field, label, min, max }) => (
-                  <label key={field}>{label} <input aria-label={label} type="number" inputMode="numeric" min={min} max={max} value={(identity?.[field] as number | undefined) ?? ""} onChange={event => {
-                    const raw = event.currentTarget.value;
-                    const value = raw === "" ? undefined : Number(raw);
-                    if (value === undefined || (Number.isInteger(value) && value >= min && value <= max)) attempt(() => setPlayerEditIdentity(draft, player.playerId, field as PlayerEditDescriptiveField, value, nowIso()));
-                  }} /></label>
+                  <NumberBox key={`${player.playerId}-${field}`} label={label} min={min} max={max} saved={identity?.[field]} save={value => attempt(() => setPlayerEditIdentity(draft, player.playerId, field, value, nowIso()))} />
                 ))}
                 <p className="pe-help">Identity text is kept with the edit set and shown here only; nothing in a match reads it.</p>
                 {kind === "TIERS" && traitsControl()}
