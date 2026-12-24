@@ -149,7 +149,7 @@ export const TIERED_WORDS = [
   "Relegated last season: the budget is the tier figure plus half the gap to the tier above, for one season.", // 4 cushion
   "Budget held at wages owed until contracts end.", // 5 held
   "No cash entries yet. Payments are made at the end of a season.", // 6 noCash
-  "No finished seasons yet. A season finishes after its last match day and the rollover.", // 7 noHistory
+  "No past seasons yet. A season is added here once the next one starts.", // 7 noHistory
   "Contracts are honoured in full, so the club cannot add wages until some end.", // 8 held, on Contracts
 ] as const;
 
@@ -195,6 +195,8 @@ export type TieredView = {
   clubMatchesPlayed: number;
   internationalsPlayed: number;
   completedSeasons: number;
+  /** The completed seasons and, once its last match is played, the one on show: what Home counts. */
+  finishedSeasons: number;
   table: { rank: number; teamId: string; name: string; played: number; wins: number; losses: number; ties: number; noResults: number; points: number; isUser: boolean }[];
   lastResults: string[];
   nextFixture: { date: string; roundNumber: number; opponent: string; home: boolean } | null;
@@ -411,17 +413,18 @@ export function createTieredRuntime(input: {
     if (problems.length > 0) throw new Error(`That edit set cannot start a career: ${problems.slice(0, 3).map((p) => p.message).join(" ")}`);
     return set;
   }
-  /** A copy of `value` with the layer's name on every club, ground and starting player in it. */
+  /** A copy of `value` with the layer's name on every club, ground and starting player in it; an auction lot keeps its player's name in `shown`, away from the id. */
   function renamed<T>(value: T): T {
     const l = layer!;
-    const walk = (v: unknown): unknown => {
-      if (Array.isArray(v)) return v.map(walk);
+    const walk = (v: unknown, lotPlayerId?: unknown): unknown => {
+      if (Array.isArray(v)) return v.map((item) => walk(item));
       if (v === null || typeof v !== "object") return v;
       const o = v as Record<string, unknown>;
       const out: Record<string, unknown> = {};
-      for (const k of Object.keys(o)) out[k] = walk(o[k]);
+      for (const k of Object.keys(o)) out[k] = walk(o[k], k === "shown" ? o.playerId : undefined);
       if (typeof o.name === "string") {
-        const name = typeof o.playerId === "string" ? l.players.get(o.playerId)
+        const playerId = o.playerId ?? lotPlayerId;
+        const name = typeof playerId === "string" ? l.players.get(playerId)
           : typeof o.teamId === "string" ? l.teams.get(o.teamId) : typeof o.groundId === "string" ? l.grounds.get(o.groundId) : undefined;
         if (name !== undefined) out.name = name;
       }
@@ -577,12 +580,15 @@ export function createTieredRuntime(input: {
     return {
       saveId, clubId, clubName: teamName(clubId), tierNumber: tierIndex + 1, seasonNumber: opening.currentSeasonNumber, calendarYear: opening.currentCalendarYear,
       stage: finished ? "SEASON_FINISHED" : progress ? "MATCH_DAY" : "OPENING", date: lastPlayed ?? season.careerState.startDate, revision: saved.revision,
-      clubMatchesPlayed: summary.completedFixtures, internationalsPlayed: summary.completedInternationals, completedSeasons: opening.completedSeasons.length,
+      clubMatchesPlayed: summary.completedFixtures, internationalsPlayed: summary.completedInternationals, completedSeasons: opening.completedSeasons.length, finishedSeasons: opening.completedSeasons.length + (finished ? 1 : 0),
       table, lastResults,
       nextFixture: next ? { date: next.matchDayDate, roundNumber: next.roundNumber, opponent: teamName(next.homeTeamId === clubId ? next.awayTeamId : next.homeTeamId), home: next.homeTeamId === clubId } : null,
       squad, canExport: true, userMatches, userMatch, matchSettings: userMatch ? TIERED_MATCH_SETTINGS : [],
       notes: [
-        userMatches ? "Playing to the next match day leaves your club's match to the computer, with the XI it picks." : "This career was saved before you could play your own matches, so they are played automatically.",
+        finished ? tieredSaveHasRenewals(saved) ? "The season is over. Next come the renewals, where you choose which expiring players to keep, then the pre-season auction. After that the next season starts."
+          : tieredSaveHasAuction(saved) ? "The season is over. Next comes the pre-season auction. After that the next season starts." : "The season is over. Closing it moves clubs between the tiers and starts the next season."
+          : !userMatches ? "This career was saved before you could play your own matches, so they are played automatically."
+            : userMatch ? "Press Play match to play your club's next match yourself. If the computer plays it, the computer also picks the XI." : "Your club has no match on the next match day, so the computer plays that day.",
         userMatch ? "Pick 11 for the next match: a wicketkeeper and at least five others who can bowl." : "Availability for the next fixture.",
       ],
       words: TIERED_WORDS, tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),

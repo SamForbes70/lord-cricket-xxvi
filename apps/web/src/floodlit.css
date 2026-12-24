@@ -221,7 +221,7 @@ tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
 .career-shell tbody tr:nth-child(even):not(.managed-fixture) { background-color: rgba(255, 255, 255, 0.025); }
 .career-shell tbody tr:focus-within { background-color: rgba(231, 187, 95, 0.12); }
 /* The gold rule above is more specific than button:disabled, so a locked gold button has to be greyed here. */
-:is(.career-shell, .match-shell) button.primary:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); }
+:is(.career-shell, .match-shell) button.primary:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); box-shadow: none; }
 .fixture-lead[data-quay="true"]::before {
   background: linear-gradient(95deg, #0f2526 19%, rgba(15, 37, 38, 0.92) 45%, rgba(15, 37, 38, 0.45) 72%, transparent),
     url("./art/aster-quay.webp") center 58% / cover !important;
