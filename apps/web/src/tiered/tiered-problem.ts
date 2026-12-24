@@ -16,7 +16,7 @@ export function errorText(error: unknown): string {
 
 export const CORRUPT_SAVE = "SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT";
 /** Steps that only read the career. */
-const READS: readonly Step[] = ["OPEN", "OPEN_SAVE", "LAYER_CLUBS", "PLAYER", "HISTORY", "REPLAY", "WHY", "PREPARE", "EXPORT"];
+const READS: readonly Step[] = ["OPEN", "OPEN_SAVE", "LAYER_CLUBS", "PLAYER", "HISTORY", "REPLAY", "WHY", "PREPARE", "ORDER", "EXPORT"];
 const KEPT = "This step was not saved, and the career is unchanged since its last save.";
 
 const DAMAGED_FILE = "This file is damaged or incomplete. Nothing was imported, and your saved careers are unchanged. Export or copy the career again, then import the new file.";
