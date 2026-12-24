@@ -50,8 +50,8 @@ Local, Linux, on the code of this branch's build commit.
 | Schemas unchanged | `npm run schemas:check` | PASS |
 | New unit tests (about 3 s) | `npx vitest run tests/unit/world-editor.test.ts` | PASS (10) |
 | Affected unit tests | `npx vitest run` on `balance-report`, `player-edit-set`, `player-edit-roster`, `player-edit-exhibition`, `route-focus-cp13`, `world-edit-set`, `contracts`, `scoring-fixtures` | PASS (279) |
-| Browser, Chromium | `npx playwright test <spec> --config playwright.ui.config.ts --project=chromium` on `player-editor-roster-path` (holds the new test), `player-editor-e2a`, `balance-report`, `edited-world`, `roster-import`, `accessibility-release-audit`, `offline-assets`, `title-front-door-cp12` | PASS; the last after its count of title cards went from 6 to 7 |
-| Browser, Firefox | same, on `player-editor-roster-path`, `player-editor-e2a`, `balance-report`, `edited-world`, `title-front-door-cp12` | PASS |
+| Browser, Chromium | `npx playwright test <spec> --config playwright.ui.config.ts --project=chromium` on `player-editor-roster-path` (holds the new test), `player-editor-e2a`, `balance-report`, `edited-world`, `roster-import`, `accessibility-release-audit`, `offline-assets`, `player-editor-e2b-careers`, `save-safety`, `title-new-match-cp12b`, `title-front-door-cp12`, `title-guided` | PASS; the last two failed first, until their count of title cards went from 6 to 7 |
+| Browser, Firefox | same, on `player-editor-roster-path`, `player-editor-e2a`, `balance-report`, `edited-world`, `title-front-door-cp12`, `title-guided` | PASS |
 | Build | `npm run build` | PASS |
 | Budgets | `npm run budgets:check` | FAIL (21 problems, below); needs the owner's approval |
 | Full suite | `verify.yml` | See the pull request |
