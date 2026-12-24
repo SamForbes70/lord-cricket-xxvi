@@ -408,7 +408,11 @@ describe("stage 9B: a whole world state V20 season through the page's runtime", 
     const created = await rt.create(MANAGED);
     // A wrong eleven is refused before the weather is looked at, as for any fixture.
     await expect(rt.prepareMatch(created.userMatch!.suggested.slice(1))).rejects.toThrow("Pick exactly 11 players.");
-    const answer = await rt.prepareMatch(created.userMatch!.suggested);
+    // So is a wrong order, and the suggested order is worked out: neither tells a wash-out from a match.
+    const eleven = await rt.suggestOrder(created.userMatch!.suggested);
+    expect(eleven.playerIds).toEqual(created.userMatch!.suggested);
+    await expect(rt.prepareMatch(eleven.playerIds, undefined, { ...eleven, keeperId: "p323" })).rejects.toThrow("The keeper must be a wicketkeeper in your XI, and the captain must be in your XI.");
+    const answer = await rt.prepareMatch([...eleven.playerIds].reverse(), undefined, eleven);
     if (!("abandoned" in answer)) throw new Error("the fixture was not abandoned");
     const f = created.weather!.fixtures.find((x) => x.isUser)!;
     expect(answer.abandoned).toBe(`${f.home} v ${f.away}: abandoned without a ball (rain). No result, 1 point each.`);

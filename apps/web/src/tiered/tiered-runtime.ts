@@ -68,7 +68,7 @@ import {
 import {
   appliedTierMatch, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, migrateTieredWorldStateV12ToV13, migrateTieredWorldStateV13ToV14, buyTieredUserScoutingTargets, playTieredWorldToNextMatchDayAsync,
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
-  verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup,
+  verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup, type TieredUserOrder,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
@@ -82,7 +82,7 @@ import { displayNameSwapper, type DisplayNames } from "./display-names.js";
 import { PRESS_OFFICER, clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
-import type { SeasonPlayerStats } from "@lcxxvi/contracts";
+import type { SeasonPlayerStats, T20TeamSelection } from "@lcxxvi/contracts";
 import { replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { tieredPitchView, type TieredPitchView } from "./tiered-pitch-view.js";
@@ -675,9 +675,22 @@ export function createTieredRuntime(input: {
     const words = code.includes("NO_KEEPER") ? "Your XI needs a wicketkeeper."
       : code.includes("TOO_FEW_BOWLERS") ? "Your XI needs at least five players who can bowl, besides the keeper."
       : code.includes("NOT_ELEVEN") ? "Pick exactly 11 players."
+      : code.includes("XI_ORDER") ? "The keeper must be a wicketkeeper in your XI, and the captain must be in your XI."
       : code.includes("UNAVAILABLE") ? "A player on international duty cannot be picked."
       : null;
     return words ? new Error(words) : error instanceof Error ? error : new Error("The XI could not be picked.");
+  }
+
+  /** The club's next match with the picked XI, in the policy's order or (with `order`) the user's. */
+  function setupOf(saved: TieredCareerSaveState, playerIds: readonly string[], order?: TieredUserOrder) {
+    let setup;
+    try {
+      setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds, order });
+    } catch (error) {
+      throw xiProblem(error);
+    }
+    if (!setup) throw new Error("The next match day has no fixture for your club to play.");
+    return setup;
   }
 
   function contextOf(saved: TieredCareerSaveState): ViewContext {
@@ -983,6 +996,13 @@ export function createTieredRuntime(input: {
       return playDay(saveId, saved, loaded.summary.title, onProgress);
     },
 
+    /** The batting order, keeper and captain the computer suggests for the picked XI. Nothing is saved. */
+    async suggestOrder(playerIds: readonly string[]): Promise<T20TeamSelection> {
+      const { saved } = await openSave();
+      const clubId = tieredSaveOpening(saved).controlledTeamId;
+      return setupOf(saved, playerIds).selections.find((s) => s.teamId === clubId)!;
+    },
+
     /**
      * Stage 4C: the launch of the club's next tier fixture with the picked XI, for the match screen (the eight-team
      * career's launch V5 fields with the tier, `LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED`). Nothing is saved.
@@ -991,18 +1011,12 @@ export function createTieredRuntime(input: {
      * saved as `advance` does, and the answer is the abandonment and the new view. The eleven is checked first either
      * way, so nothing before the start tells a wash-out from a match.
      */
-    async prepareMatch(playerIds: readonly string[], onProgress: (progress: TieredProgress) => void = () => undefined): Promise<
+    async prepareMatch(playerIds: readonly string[], onProgress: (progress: TieredProgress) => void = () => undefined, order?: TieredUserOrder): Promise<
       { launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null } | { abandoned: string; view: TieredView }
     > {
       const { saveId, saved } = await openSave();
       if (damaged.has(saveId)) throw new Error(RECOVERY_READ_ONLY);
-      let setup;
-      try {
-        setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds });
-      } catch (error) {
-        throw xiProblem(error);
-      }
-      if (!setup) throw new Error("The next match day has no fixture for your club to play.");
+      const setup = setupOf(saved, playerIds, order);
       if (tieredUserMatchWashedOut(saved)) {
         await lease(saveId);
         const view = await playDay(saveId, saved, (await repo.load(saveId))!.summary.title, onProgress);
