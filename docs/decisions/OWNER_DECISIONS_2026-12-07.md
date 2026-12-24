@@ -598,6 +598,17 @@ The question asked whether to raise the bundle limits for pull requests 353 (the
 
 223. **The five limits for wash-outs (pull request 360) are raised, and it merges once everything passes.** Answer: "yes, raise the limits and merge once everything passes". The total goes to 643,500 bytes compressed; the other four are `TieredCareerApp.js`, `TieredPress.js`, `tiered-base.js` and `tiered-career.worker.js`, at the figures in the budget commit. "Everything" is the 21 checks on the final head, the full soak and the 21-season import within 768 MiB. It covers this pull request only.
 
+## Fifty-fifth answer, 24 December: the balance report, one-day standing orders, a fresh alpha and the batting order
+
+The reviewing session asked twelve numbered questions with a recommendation each (items 224 to 227), then, after the owner shared an outside playability review, two more: "Do you want me to publish a new public alpha release from the current main version once its last checks pass, and move batting order, keeper and captain selection ahead of one-day standing orders?" (items 228 and 229). The owner answered both messages at once: "yes to both, and all recommended".
+
+224. **The limits for the balance report (pull request 364) are raised, and it merges once all its checks pass.** `BalanceReport.js` (new) 9,000 raw and 3,600 gzip; `PlayerEditorApp.js` 28,400 and 9,400; total script 2,402,600 and 647,300, 25 files; precache 52 files. This pull request only.
+225. **team-14 also raises a balance warning (B2, expected lead 104 against a threshold of 100).** The threshold stays, and the shipped preset (stage 10F) evens out every club that raises a warning, not team-05 alone.
+226. **The balance report counts keepers and bowlers over the whole squad,** not the best 15.
+227. **One-day standing orders: all nine recommendations accepted** ([design](../design/ONE_DAY_STANDING_ORDERS.md), section 8). First in single exhibitions between the world's clubs; batting orders only; a set tempo stands until the last over, with a note on screen; three parts (overs 1 to 10, 11 to 40, 41 to 50); the computer captain does not use them at first; an order for who bowls when is a later stage with its own design; two new saved formats, for the orders and for exporting a match that has them; 1,000 simulated matches an order and 4,000 for close calls; deeper one-day bowling waits until after release.
+228. **A new public alpha is published from the current `main` once its last checks pass,** labelled as not playtested. This comes before the owner's PC check and the playtest, which item 214 had put first; the finished release still waits for both.
+229. **Setting the batting order, keeper and captain for a tier match (item 40) comes before one-day standing orders.**
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
