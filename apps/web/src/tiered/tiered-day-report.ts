@@ -225,6 +225,10 @@ function playedMatch(mine: T20TierMatchCompletion, clubId: string, h: ReturnType
     award: computeMatchAwardFromCompletion(completion),
   });
   const star = report.playerOfTheMatch;
+  const turned = whereItTurned(mine.scorecard, h.teamName);
+  const stand = report.bestPartnership;
+  // A stand already told as the place the match turned is not told twice.
+  const told = stand !== null && turned?.startsWith(`${h.teamName(stand.battingTeamId)} put on ${stand.runs} `);
   return {
     headline: report.headline, result: `${report.resultLine}.`,
     playedBy: mine.source === "USER_MATCH" ? "You played this match." : "The computer played this match for you.",
@@ -235,7 +239,7 @@ function playedMatch(mine: T20TierMatchCompletion, clubId: string, h: ReturnType
       bowlers: i.topBowlers.map((b) => `${h.playerName(b.playerId)} ${b.wickets}/${b.runsConceded} (${b.overs})`),
     })),
     star: star && `${h.playerName(star.playerId)}${star.teamId ? ` (${h.teamName(star.teamId)})` : ""}: ${dayFigures(mine.scorecard, star.playerId)}`,
-    turned: whereItTurned(mine.scorecard, h.teamName),
-    stand: report.bestPartnership && report.bestPartnership.runs > 0 ? report.bestPartnership.text : null,
+    turned,
+    stand: stand && stand.runs > 0 && !told ? stand.text : null,
   };
 }

@@ -113,6 +113,12 @@ describe("the report of a match day", () => {
     expect(r.table.move).toMatch(/^\d(st|nd|rd|th) after round 1 in tier 2, with 0 points\.$/);
   });
 
+  it("does not tell the same stand twice", () => {
+    const r = reportOf(progressTo(1, (f) => ({ scorecard: card(CLUB, other(f), { ...PLAIN, falls: [[110, 80]] }, { ...LESS, falls: [[30, 30], [70, 60], [100, 90]] }) })));
+    expect(r.turned).toBe(`${name(CLUB)} put on 110 for the 1st wicket.`);
+    expect(r.stand).toBeNull();
+  });
+
   it("tells a tie without a turning point", () => {
     const r = reportOf(progressTo(2, (f) => ({ scorecard: card(CLUB, other(f), PLAIN, { ...PLAIN, falls: [[40, 30], [41, 33], [41, 34]] }) })));
     expect(r.result).toBe("Match tied.");
