@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { playOnWithoutRenewing } from "../ui/contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("M6G management career creates, persists, navigates, progresses and completes", async ({ page, browser }, testInfo) => {
   test.setTimeout(300_000);

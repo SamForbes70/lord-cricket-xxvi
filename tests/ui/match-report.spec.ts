@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /** E1: after a managed fixture, Home opens on a match report built from the recorded scorecard. */
 test("a simulated career match is followed by a match report that can be closed and reopened", async ({ page }) => {

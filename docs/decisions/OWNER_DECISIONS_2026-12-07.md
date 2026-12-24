@@ -643,6 +643,17 @@ While playing the latest build the owner asked why it was "still full of elven n
 247. **Youth players and new free agents get ordinary-sounding names** in place of the invented ones (changes item 152). The invented names in other modes and the eight nations are looked at later.
 248. **One new save version for the new name list is approved.** Built after the saved batting order, because both change the save format. Nothing existing is widened, and existing careers keep the earlier list.
 
+## Fifty-ninth answer, 24 December: the playability brief and the plan to finish
+
+The owner sent "Lord Cricket XXVI: playability brief for Claude", twelve tasks in three parts, then asked for a plan to finish the game. Five numbered questions closed that plan. The owner answered: "1. yes 2 ALL 3. Altered Real Ones 4 Yes 5 yes".
+
+249. **The playability brief sets the order of work.** One pull request at a time, and nothing merges without the owner's word. Part A: contract warnings, the match on one screen, cricket information wherever a player is chosen, plain cricket words, the three-tier home. Then a playtest, then parts B and C. No new game modes until tasks 1 to 7 are done.
+250. **The size limits for the contract warnings (pull request 376) are raised, and it merges once all 21 checks pass.** Total script 2,416,000 raw and 651,900 gzip. This pull request only.
+251. **Graphics: all three directions, combined.** The question offered direction A, night broadcast, with B's daylight grounds and C's club shirts; the answer was "ALL". Read as that combination, not three separate looks. The work starts after part A of the brief.
+252. **Players keep altered real names.** This replaces "Do not use real players' names" in task 11 of the brief, and agrees with items 242 to 245.
+253. **The owner will find five cricket fans for a playtest in early January 2027.**
+254. **Left until after release:** a realistic five-day model, morale and press in the eight-team career, sharing edited worlds, and new game modes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

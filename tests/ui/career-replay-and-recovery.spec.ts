@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("V01-018 completed career match event archives replay in UI, survive .lcxxvi export/import, and handle v1/damaged states explicitly", async ({ page, browser }) => {
   const pageErrors: string[] = [];

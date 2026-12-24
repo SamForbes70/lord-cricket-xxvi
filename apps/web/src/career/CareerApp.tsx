@@ -1738,6 +1738,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           completedManaged={completedManaged}
           openAnalysis={openAnalysisFromReport}
           openPlayer={(id) => openPlayer(id, "HOME")}
+          openContracts={() => setScreen("CONTRACTS")}
         />
       )}
 

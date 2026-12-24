@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserves Roll of Honour + all-time stats + ball-by-ball replay, and round-trips .lcxxvi", async ({ page, browser }) => {
   test.setTimeout(240_000);
@@ -25,7 +28,7 @@ test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserve
   const rolloverBtn = page.getByTestId("rollover-next-season-btn");
   await expect(rolloverBtn).toBeVisible();
   await expect(rolloverBtn).toContainText("Close season & advance to Season 2 (2028)");
-  await rolloverBtn.click();
+  await closeSeason(page);
 
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", { timeout: 30_000 });
   await expect(page.getByText("0/14 managed-team fixtures complete.", { exact: true })).toBeVisible();

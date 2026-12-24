@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { chromium, expect, firefox, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
 import { chromiumNetLogArgs } from "../../scripts/chromium-netlog-args.mjs";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 const BANNER = /this result will return to the management career only after the match is complete/i;
 const COMPLETED = "1/14 managed-team fixtures complete.";
@@ -290,6 +293,7 @@ test("a match survives closing the whole browser with a retained profile", async
   try {
     const first = await launch();
     const page = await first.newPage();
+    await playOnWithoutRenewing(page);
     await startStandardMatch(page);
     await playSome(page, 6);
     const revision = await settledRevision(page);
