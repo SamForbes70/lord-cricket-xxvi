@@ -415,70 +415,11 @@ function FieldRead({
     opposition?.playerIds.includes(c.bowlerId),
   );
   const yorkers = observed.filter((c) => c.executedLength === "YORKER");
-  const dots = cues.slice(-6);
   return (
     <div className="field-read">
-      <svg
-        viewBox="0 0 200 200"
-        role="img"
-        aria-label="Current field placements"
-      >
-        <ellipse
-          cx="100"
-          cy="100"
-          rx="90"
-          ry="82"
-          fill="#266149"
-          stroke="#adcaa0"
-          strokeWidth="2"
-        />
-        <ellipse
-          cx="100"
-          cy="100"
-          rx="50"
-          ry="44"
-          fill="none"
-          stroke="#adcaa0"
-          strokeDasharray="3 4"
-        />
-        <rect x="96" y="88" width="8" height="24" fill="#e2c79a" />
-        {field.positions
-          .filter((p) => p.occupiedByPlayerId)
-          .map((p) => (
-            <circle
-              key={p.slotId}
-              cx={p.point.x10 / 10}
-              cy={p.point.y10 / 10}
-              r="4"
-              fill="#fff6d6"
-            >
-              <title>
-                {p.occupiedByName}: {p.label}
-              </title>
-            </circle>
-          ))}
-      </svg>
       <div>
         <strong>{field.legality.phaseLabel}</strong>
         <p>{field.legality.outsideCircleCount} outside the circle</p>
-        {dots.length > 0 && (
-          <div
-            className="delivery-strip"
-            aria-label="Latest recorded deliveries"
-          >
-            {dots.map((c) => (
-              <span key={c.sequence} title={c.headline}>
-                {c.dismissalKind
-                  ? "W"
-                  : c.legality === "WIDE"
-                    ? "Wd"
-                    : c.legality === "NO_BALL"
-                      ? "Nb"
-                      : c.runsScored || "·"}
-              </span>
-            ))}
-          </div>
-        )}
         {note && (
           <p className="scout-note">
             <b>{view.names[opposition!.captainId]}</b> · {note}

@@ -135,7 +135,7 @@
 }
 /* Headings and anchors that the game focuses for screen readers draw no box: a mouse user never sees a ring, and a
    keyboard user gets a quiet gold underline on the heading instead of an outline round a block of text. */
-:is(h1, h2, h3, h4, [role="group"], .dugout-anchor)[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+:is(h1, h2, h3, h4, [role="group"])[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 :is(h1, h2, h3, h4)[tabindex="-1"]:focus-visible {
   outline: none;
   text-decoration: underline var(--accent) 2px;

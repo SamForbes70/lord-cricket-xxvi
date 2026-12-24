@@ -129,14 +129,10 @@
 .captain-station .close-finish { border:0; padding:14px clamp(12px,2vw,28px); background:var(--surface); display:flow-root; }
 .close-finish h2 { font:600 1.55em var(--display); }
 .field-read { display:flex; align-items:center; gap:.8em; float:right; width:min(37%,360px); margin-left:1.25em; font-size:.85em; border-left:1px solid var(--rule); padding-left:1em; }
-.field-read svg { width:38%; height:auto; flex-shrink:0; }
-.delivery-strip { display:flex; flex-wrap:wrap; gap:3px; }
-.delivery-strip span { background:#164b3e; color:#fff9ea; font:700 1em/1.7 system-ui; min-width:1.7em; border-radius:50%; text-align:center; }
 .close-finish .action-row button { flex:1 1 10rem; text-align:left; border-top:3px solid #63816e; }
 .close-finish .action-row button:hover { border-top-color:#b3863c; }
-.captain-station > a { display:inline-block; margin:0 1.4em .8em; color:var(--pine); }
 .close-finish .passage-report { border-left:3px solid var(--brass); padding:.55em .8em; background:#f1ecdc; }
-@media(max-width:750px){ .field-read {float:none;width:auto;margin:0 0 .6em;padding:0;border:0;} .field-read svg {width:64px;} }
+@media(max-width:750px){ .field-read {float:none;width:auto;margin:0 0 .6em;padding:0;border:0;} }
 .selection-call {margin:1em 0;padding:1em 1.25em;background:#163d35;color:#fff9e9;border-left:4px solid var(--brass);border-radius:4px;}
 .selection-call .eyebrow {color:#e6c886;}
 .selection-call h3,.score-notebook h3 {font:600 1.35em var(--display);margin:.3em 0;}
@@ -255,7 +251,3 @@
 .situation-strip strong {font:600 1.05em var(--display);}
 .situation-pressure {padding:.1em .6em;border:1px solid currentColor;border-radius:999px;font-size:.85em;font-weight:600;}
 /* E3 jump bar: from the decision to each group of panels below. */
-.dugout-jump {display:flex;flex-wrap:wrap;gap:.4em .6em;align-items:center;padding:.4em 0;}
-.dugout-jump span {font-size:.8em;letter-spacing:.1em;text-transform:uppercase;opacity:.75;}
-.dugout-anchor {display:block;height:0;scroll-margin-top:12px;}
-.dugout-anchor:focus-visible {outline:2px solid var(--brass);outline-offset:4px;height:2px;}

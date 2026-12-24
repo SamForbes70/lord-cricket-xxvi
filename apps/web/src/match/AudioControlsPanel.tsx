@@ -13,6 +13,8 @@ export type AudioControlsPanelProps = {
   /** P1 item 4: the player's crowd bed switch (per browser, never in a save). */
   readonly ambienceEnabled?: boolean;
   readonly onChangeAmbience?: (on: boolean) => void;
+  /** False where the screen shows the caption itself (the live match, beside the ground). */
+  readonly showCaption?: boolean;
 };
 
 const PHASE_WORDS: Record<AmbienceRecord["phase"], string> = {
@@ -54,6 +56,19 @@ function statusLabel(
   return "Audio active";
 }
 
+/**
+ * Shown, not announced: what a screen reader hears after each ball is the match screen's own sentence (match-announcer,
+ * ball-announcement.ts), so the caption is not a live region and a ball is never said twice.
+ */
+export function AudioCaption({ caption }: { caption: AudioManagerSnapshot["lastCaption"] }) {
+  return (
+    <p className="audio-caption-banner" data-testid="audio-caption-banner">
+      <strong>Audio caption:</strong>{" "}
+      {caption ? caption : "Ready: match audio captions appear here even in silent mode."}
+    </p>
+  );
+}
+
 export function AudioControlsPanel({
   preferences,
   snapshot,
@@ -63,6 +78,7 @@ export function AudioControlsPanel({
   manifest = ORIGINAL_AUDIO_PROVENANCE_MANIFEST,
   ambienceEnabled = true,
   onChangeAmbience,
+  showCaption = true,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
 
@@ -125,16 +141,7 @@ export function AudioControlsPanel({
         </div>
       </div>
 
-      {preferences.captionsEnabled && (
-        // Shown, not announced: what a screen reader hears after each ball is the match screen's own sentence
-        // (match-announcer, ball-announcement.ts), so the caption is not a live region and a ball is never said twice.
-        <p className="audio-caption-banner" data-testid="audio-caption-banner">
-          <strong>Audio caption:</strong>{" "}
-          {snapshot.lastCaption
-            ? snapshot.lastCaption
-            : "Ready: match audio captions appear here even in silent mode."}
-        </p>
-      )}
+      {showCaption && preferences.captionsEnabled && <AudioCaption caption={snapshot.lastCaption} />}
 
       {snapshot.degradedReason && (
         <p className="audio-fallback-note" role="status" data-testid="audio-fallback-note">

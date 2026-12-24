@@ -211,12 +211,11 @@ tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
 .captain-station { border: 1px solid var(--fl-edge-strong); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow); }
 .captain-station > header { background-color: #0b2a27; background-image: linear-gradient(90deg, #0e3a33, #0b2a27); color: var(--fl-text); }
 .captain-station .eyebrow { color: var(--fl-gold-hi); }
-.captain-station > a, .match-shell a { color: var(--fl-link); }
+.match-shell a { color: var(--fl-link); }
 .close-finish .passage-report { border-left: 3px solid var(--fl-gold); background-color: var(--fl-surface-2); }
 .close-finish .action-row button { border-top: 3px solid var(--fl-green); }
 .close-finish .action-row button:hover:enabled { border-top-color: var(--fl-gold); }
 .field-read { border-left-color: var(--fl-edge); color: var(--fl-muted); }
-.delivery-strip span { background-color: var(--fl-surface-3); color: var(--fl-text); border: 1px solid var(--fl-edge); }
 .career-shell th, .match-shell table th { background-color: #0c2224; color: var(--fl-gold-hi); }
 .career-shell tbody tr:nth-child(even):not(.managed-fixture) { background-color: rgba(255, 255, 255, 0.025); }
 .career-shell tbody tr:focus-within { background-color: rgba(231, 187, 95, 0.12); }
