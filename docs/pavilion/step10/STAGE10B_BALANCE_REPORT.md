@@ -16,7 +16,7 @@ No persisted format, schema, match engine or existing result changes. No warning
 - **Top 11 and top 15:** the club's best players by that sum, equal sums in player id order.
 - **Ages:** at 2027 by birth year, over the top 15. SD is the population standard deviation.
 - **Keepers and bowlers:** counted over the whole squad. The options page does not say which group; only three of the 24 clubs have a keeper in the top 15 by this sum, so a top 15 count would read as "no keeper".
-- **Five seasons on:** each player gets the exact average of the lifecycle's seeded changes at each of five season closes, then the best 11 are chosen again. It assumes a regular on a computer club's training. It leaves out retirement, transfers, auctions and youth. It is an expectation by age, not a simulation, and the screen says so.
+- **Five seasons on:** at each of five season closes a player's ratings move by the lifecycle's average change at the player's expected rating, then the best 11 are chosen again. This is not the exact average over every random path, because growth slows in steps as ratings rise. It assumes a regular on a computer club's training. It leaves out retirement, transfers, auctions and youth. It is an expectation by age, not a simulation, and the screen says so.
 
 Expected change of one rating at one close, for the player's own discipline (batting for a batter or keeper, bowling for a bowler, both for an all-rounder) and for the other:
 
@@ -79,17 +79,18 @@ Local, Linux, on the code at `306c012`.
 | Browser, new spec | `npx playwright test tests/ui/balance-report.spec.ts --config playwright.ui.config.ts --project=chromium`, then `--project=firefox` | PASS (1 each) |
 | Browser, existing editor spec | same with `player-editor-e2a.spec.ts`, Chromium | PASS (1) |
 | Build | `npm run build` | PASS |
-| Budgets | `npm run budgets:check` | FAIL (8 problems, below) |
+| Budgets | `npm run budgets:check`, at `ea2bac9` (merged with `main`) | FAIL (8 problems) before the approved raise; PASS after it |
 | Script on edit set files | `strength-age-report.ts --set` on a scratch player edit set and a scratch world edit set with one tier swap | PASS (exit 0; the swap moved team-05 to tier 2) |
-| Full unit and browser suites | `verify.yml` on the branch | See the pull request |
+| Full suite before the raise | [`verify.yml` run](https://github.com/SamForbes70/lord-cricket-xxvi/actions/runs/51499009334) at `a785467` | FAIL on the budgets step only when last read; every unit shard and the Windows core leg passed, the Windows browser legs were still running, and the Linux steps after the budgets step were skipped |
+| Full suite on the final head | `verify.yml` | See the pull request |
 | Round robin and 20-season soak | Not part of 10B (stage 10F) | NOT RUN |
 | Screen reader | Owner only | NOT RUN |
 
 ## Bundle budgets
 
-No limit was raised. Until the owner approves, `budgets:check` fails. Proposed limits are the measured sizes rounded up to the next 100.
+The owner approved these limits for this pull request only (item 224). They are the measured sizes rounded up to the next 100 (file counts as measured), measured again after merging `main` at `ea2bac9` with no change. The raise is in its own commit.
 
-| Metric | Limit now | Measured | Proposed |
+| Metric | Old limit | Measured | New limit |
 | --- | --- | --- | --- |
 | `assets/BalanceReport.js` raw | none (new file) | 8,995 | 9,000 |
 | `assets/BalanceReport.js` gzip | none (new file) | 3,508 | 3,600 |
@@ -100,8 +101,8 @@ No limit was raised. Until the owner approves, `budgets:check` fails. Proposed l
 | `total:script` files | 24 | 25 | 25 |
 | `total:precache` files | 51 | 52 | 52 |
 
-## Owner questions
+## Owner decisions
 
-1. **Approve the eight budget limits above?** Recommended: yes.
-2. **team-14 raises B2 on the shipped world, by 4.1 points. A shipped preset must raise no flag (item 192), so what should 10F do?** Moving team-05 alone is not enough: with it swapped into tier 2 in a scratch set, B2 rose for team-06 in tier 1 (146.9). (a) Keep the threshold and have the preset even out every flagged club, not team-05 alone. (b) Apply B2 to tier 1 only. (c) Raise the threshold. Recommended: (a); it keeps the approved rule and the preset is not built yet.
-3. **Keepers and bowlers over the whole squad, not the top 15?** Recommended: yes, for the reason under Measures.
+- **Item 224:** the eight limits above are approved, for this pull request only.
+- **Item 225:** B2 keeps its threshold although team-14 raises it on the shipped world by 4.1 points. The stage 10F preset must even out every flagged club, not team-05 alone: with team-05 swapped into tier 2 in a scratch set, B2 rose for team-06 in tier 1 (146.9).
+- **Item 226:** keepers and bowlers are counted over the whole squad, not the top 15.
