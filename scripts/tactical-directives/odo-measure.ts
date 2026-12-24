@@ -94,7 +94,8 @@ export function playFrom(session: ODISession, side: Side, states?: ODISession[])
     states?.push(session);
     const command = nextCommand(session, side, journal);
     if (command.kind === "SET_BATTING_PLAN") changed += 1;
-    session = executeODICommand(session, command).session;
+    // The receipts and the command list only serve repeated requests and saving; dropping them saves copying them a ball.
+    session = { ...executeODICommand(session, command).session, receipts: {}, commands: [] };
     const why = directiveProvenance.get(command);
     if (why) journal = appendDirectiveEntry(journal, { kind: "APPLIED", matchRevision: session.revision, commandId: command.commandId, teamId: why.teamId, by: why.by, plan: why.plan, sources: [...why.sources] });
   }

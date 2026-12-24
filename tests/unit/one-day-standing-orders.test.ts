@@ -18,6 +18,7 @@ import { captainSeats, proposeCaptainCommand } from "../../apps/web/src/match/ad
 import { proposeOpponentODICommand } from "../../apps/web/src/match/ai-opponent.js";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, ODI_BOWLING_ORDERS_REFUSAL } from "../../apps/web/src/match/directive-runtime.js";
+import { ONE_DAY_ORDER_NOT_OFFERED } from "../../apps/web/src/match/one-day-orders-offered.js";
 import { ODI_GAMEPLAY_ARCHIVE_PINS, odiArchivePinsFor, UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { rewriteZipEntryText } from "../helpers/rewrite-zip-entry.js";
 
@@ -61,8 +62,16 @@ describe("LC_DIRECTIVE_JOURNAL_V3", () => {
     expect(AnyDirectiveJournalSchema.safeParse(journal).success).toBe(false);
   });
   it("takes the page's sheet without its empty bowling part, and refuses a bowling order", () => {
-    const page: DirectiveSheet = { ...orders, bowlers: {} };
-    expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", page)).toEqual({ journal });
+    const page: DirectiveSheet = { ...orders, target: null, seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 }, bowlers: {} };
+    expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", page)).toEqual({
+      journal: appendDirectiveEntry(emptyODIDirectiveJournal(), { kind: "SHEET", matchRevision: 3, teamId: "team-01", sheet: sheet({ batters: orders.batters, seeOff: page.seeOff }) }) });
+    // The orders that measured as free gains, and the ways to say the same thing, are not offered; T20 keeps them all.
+    const held: Partial<DirectiveSheet>[] = [{ target: orders.target }, { target: { bowler: "NAMED", playerId: "x", boost: 1 } }, { batters: { x: { strike: "PROTECT" } } },
+      { batters: { x: { tempo: { role: "FINISHER", levels: [2, 3, 4] } } } }, { batters: { x: { tempo: { role: "FLOATER", levels: [2, 2, 4] } } } }, { batters: { x: { tempo: { role: "CUSTOM", levels: [2, 3, 4] } } } }];
+    for (const order of held) {
+      expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order })).toEqual({ error: ONE_DAY_ORDER_NOT_OFFERED });
+      expect(journalWithDirectiveSheet(emptyDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order })).toHaveProperty("journal");
+    }
     for (const bad of [{ bowlers: { x: { spell: ["MAXIMUM", null, null] } } }, { line: "OFF" }, { deathYorkers: "NONE" }])
       expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...bad } as DirectiveSheet)).toEqual({ error: ODI_BOWLING_ORDERS_REFUSAL });
   });

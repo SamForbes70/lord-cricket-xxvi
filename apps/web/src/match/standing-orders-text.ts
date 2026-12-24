@@ -71,6 +71,11 @@ export const TEMPO_OPTIONS = [
   { value: "FINISHER", label: `Finisher (${DIRECTIVE_TEMPO_ROLES.FINISHER.join(", ")})` },
   { value: "CUSTOM", label: "Custom by phase" },
 ] as const;
+export const STRIKE_OPTIONS = [
+  { value: "ROTATE", label: "Rotate the strike" },
+  { value: "PROTECT", label: "Protect the wicket" },
+  { value: "FARM", label: "Farm the strike (keep it)" },
+] as const;
 export const SPELL_PRESETS = {
   SAVE_FOR_DEATH: ["CONSERVE", "NORMAL", "MAXIMUM"],
   FLAT_OUT: ["MAXIMUM", "MAXIMUM", "MAXIMUM"],

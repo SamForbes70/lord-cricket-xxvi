@@ -191,21 +191,21 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   await expect(panel.getByRole("group", { name: "Batting: each batter" })).toBeVisible();
   await expect(panel.getByRole("group", { name: "Bowling: each bowler" })).toHaveCount(0);
   await expect(panel.getByTestId("bowling-side-orders")).toHaveCount(0);
-  // A custom tempo names the one-day phases; every batter then plays it: 4 in overs 1 to 10, where the hand plan is 2.
+  // Only the orders that passed the balance check are offered (docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md).
   const tempo = panel.getByTestId("tempo-select");
-  await tempo.first().selectOption("CUSTOM");
-  await expect(panel.locator(".standing-orders-phases").first()).toContainText(/Overs 1 to 10.*Overs 11 to 40.*Overs 41 to 50/s);
-  await panel.locator(".standing-orders-phases select").first().selectOption("4");
-  for (let n = 1; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
-  await panel.getByTestId("target-select").selectOption("FIFTH");
+  expect(await tempo.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ANCHOR"]);
+  await expect(panel.getByTestId("target-select")).toHaveCount(0);
+  // Every batter an Anchor: aggression 1 in overs 1 to 10, where the hand plan is 2.
+  for (let n = 0; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
+  await panel.getByRole("combobox", { name: "See a bowler off" }).selectOption("STRONGEST");
   await panel.getByTestId("orders-apply").focus();
   await page.keyboard.press("Enter");
-  await expect(panel.getByTestId("active-orders")).toContainText("custom tempo (4, own plan, own plan)", { timeout: 30_000 });
-  await expect(panel.getByTestId("active-orders")).toContainText("Target their fifth bowler: +1 aggression");
+  await expect(panel.getByTestId("active-orders")).toContainText("Anchor (1, 2, 3)", { timeout: 30_000 });
+  await expect(panel.getByTestId("active-orders")).toContainText("See off their strongest bowler: -1 aggression");
 
   await bowl(page, 2);
   await expect(panel.getByTestId("orders-applied").locator("li").first())
-    .toContainText(/Tempo: Aggression [14] \(would have been 2\): .*overs 1 to 10/, { timeout: 30_000 });
+    .toContainText(/Tempo: Aggression 1 \(would have been 2\): .*overs 1 to 10/, { timeout: 30_000 });
   await panel.screenshot({ path: test.info().outputPath("one-day-standing-orders.png") });
 
   await page.getByTestId("why-button").first().click();
@@ -217,7 +217,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
 
   await page.reload();
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Target their fifth bowler", { timeout: 30_000 });
+  await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
 
   const exported = await exportMatch();
   const bytes = readFileSync(exported);
@@ -229,7 +229,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
     await imported.goto("/#exhibition");
     await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
     await imported.getByLabel("Import saved game").setInputFiles(exported);
-    await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Target their fifth bowler", { timeout: 30_000 });
+    await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
     await expect(imported.getByRole("alert")).toHaveCount(0);
   } finally {
     await context.close();

@@ -22,8 +22,9 @@ import {
 } from "@lcxxvi/contracts";
 import type { DirectivesView, View } from "./protocol.js";
 import {
-  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, ODI_PHASE_SHORT, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
+  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, ODI_PHASE_SHORT, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, STRIKE_OPTIONS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
 } from "./standing-orders-text.js";
+import { ONE_DAY_ORDERS_OFFERED } from "./one-day-orders-offered.js";
 import "./standing-orders.css";
 
 type Props = {
@@ -102,7 +103,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
       <h2 id="standing-orders-heading">Standing orders: {team.name}</h2>
       {oneDay ? <p className="standing-orders-intro" data-testid="one-day-orders-note">
         Orders are applied before every ball until you change them. They set the same batting plans you can set by hand;
-        one-day orders are for batting only. <strong>A tempo you set stands until the last over, even in a chase or a
+        one-day orders are for batting only. A tempo&apos;s three levels are for overs 1 to 10, 11 to 40 and 41 to 50. <strong>A tempo you set stands until the last over, even in a chase or a
         collapse.</strong> In the last over every order steps aside. The opposition captain gives no standing orders.
       </p> : <p className="standing-orders-intro">
         Orders are applied before every ball until you change them. They set the same batting and bowling plans you can set
@@ -156,7 +157,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                               : { role: value, levels: [...DIRECTIVE_TEMPO_ROLES[value]] as [number, number, number] };
                             setBatter(id, { ...(tempo ? { tempo } : {}), ...(order.strike ? { strike: order.strike } : {}) });
                           }}>
-                          {TEMPO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          {TEMPO_OPTIONS.filter((o) => !oneDay || !o.value || ONE_DAY_ORDERS_OFFERED.tempo.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                         {order.tempo?.role === "CUSTOM" && (
                           <PhaseSelects idPrefix={`tempo-${id}`} label={`Aggression for ${nameOf(id)}`} phases={oneDay ? ODI_PHASE_SHORT : PHASE_SHORT} values={order.tempo.levels as PhaseValues<number>} options={LEVELS}
@@ -170,9 +171,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                             setBatter(id, { ...(order.tempo ? { tempo: order.tempo } : {}), ...(strike ? { strike } : {}) });
                           }}>
                           <option value="">Own plan</option>
-                          <option value="ROTATE">Rotate the strike</option>
-                          <option value="PROTECT">Protect the wicket</option>
-                          <option value="FARM">Farm the strike (keep it)</option>
+                          {STRIKE_OPTIONS.filter((o) => !oneDay || ONE_DAY_ORDERS_OFFERED.strike.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                       </td>
                     </tr>
@@ -181,7 +180,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
               </tbody>
             </table>
             <div className="standing-orders-side">
-              <label>
+              {(!oneDay || ONE_DAY_ORDERS_OFFERED.target) && <><label>
                 Target a bowler
                 <select aria-label="Target a bowler" data-testid="target-select"
                   value={draft.target ? (draft.target.bowler === "FIFTH_BOWLER" ? "FIFTH" : draft.target.playerId) : ""}
@@ -201,7 +200,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                   onChange={(e) => draft.target && setDraft({ ...draft, target: { ...draft.target, boost: Number(e.target.value) } })}>
                   <option value="1">+1</option><option value="2">+2</option>
                 </select>
-              </label>
+              </label></>}
               <label>
                 See a bowler off
                 <select aria-label="See a bowler off"
