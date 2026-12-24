@@ -1,4 +1,5 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
+import type { T20TeamSelection } from "@lcxxvi/contracts";
 import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
 import {
   IndexedDbSaveRepository,
@@ -10,6 +11,7 @@ import {
 import { CareerFixtureLaunchSchema, UI_VERSION, type CareerFixtureLaunch, type Response } from "../match/protocol.js";
 import { regenerateManagedResult, type RegeneratedManagedResult } from "../match/managed-result.js";
 import { holdLaunchPort } from "../match/launch-port.js";
+import { noteOwnOrder } from "../match/own-order.js";
 import { TIERED_SCOUTED_KEY } from "../match/scouted-inspection.js";
 import { writeMatchDisplayNames, type DisplayNames } from "../tiered/display-names.js";
 
@@ -128,7 +130,7 @@ export async function settleManagedMatches(options: {
  * club's ranges for the other eleven (stage 7A, shown by the match screen's "Why?") in session storage, and holds the
  * port with the full launch for the match screen to hand, unread, to the match worker.
  */
-export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null): Promise<void> {
+export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null, suggested?: readonly string[]): Promise<void> {
   const fresh = CareerFixtureLaunchSchema.parse(rawLaunch);
   const recorded = await recordManagedLaunch(fresh);
   // A binding an earlier build left pending holds the full launch (V6): the page keeps only the new copy, on its game.
@@ -136,6 +138,9 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
   holdLaunchPort(...ports);
   sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
   try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: scouted ?? {} })); } catch { /* the screen then says they are not known */ }
+  // Item 232: a match resumed keeps the order it started with, so that is the one compared with the suggestion.
+  const orderOf = (l: CareerFixtureLaunch) => l.selections.find((s) => s.teamId === l.managedTeamId)?.playerIds ?? [];
+  noteOwnOrder(launch.matchGameId, orderOf(launch), suggested ?? orderOf(fresh));
   // The name layer: the names the match screen shows for a V16 career's match (none for any other match).
   writeMatchDisplayNames(launch.matchGameId, displayNames);
 }
@@ -143,6 +148,17 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
 /** Stage 9B: whether a match already started for this fixture still waits for its result (only the page can see the link). */
 export async function tieredMatchWaiting(careerSaveId: string, fixtureId: string | undefined): Promise<boolean> {
   return (await managedBindings.pendingForCareer(careerSaveId)).bindings.some((b) => b.fixtureId === fixtureId);
+}
+
+/**
+ * The user's eleven in the match already started for this fixture, or null when none was. "Play match" goes on with that
+ * match, whatever is picked: a match waiting for its result, or one abandoned whose saved game is still here.
+ */
+export async function startedEleven(careerSaveId: string, fixtureId: string): Promise<T20TeamSelection | null> {
+  const link = (await managedBindings.list()).bindings.find((b) => b.careerSaveId === careerSaveId && b.fixtureId === fixtureId && b.status !== "APPLIED");
+  if (!link || (link.status === "ABANDONED" && !(await matchRepository.list()).some((save) => save.matchGameId === link.matchGameId))) return null;
+  const launch = CareerFixtureLaunchSchema.safeParse(link.launch).data;
+  return launch?.selections.find((s) => s.teamId === launch.managedTeamId) ?? null;
 }
 
 let settleSerial = 0;

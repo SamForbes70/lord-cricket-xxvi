@@ -90,7 +90,7 @@ import {
   type TieredSeasonCursor, type TieredSeasonInput, type TieredSeasonProgress, type TieredSeasonResult,
 } from "./tiered-season.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
-import { playUserTierFixture, selectTieredEleven, tieredUserEleven, tierUserFixtureSetup } from "./tiered-match.js";
+import { playUserTierFixture, selectTieredEleven, tieredUserEleven, tierUserFixtureSetup, type TieredUserOrder } from "./tiered-match.js";
 import { appliedTierMatch, rankLeagueTable } from "./tiered-tables.js";
 import { TIERED_WEATHER_REF_V1, tieredFixtureForecast, tieredFixtureWashedOut, tieredWashoutsMatchDraws, tieredWeatherConfigOf, type TieredSeasonWeather } from "./tiered-weather.js";
 
@@ -1666,6 +1666,8 @@ const DAY_REACHED = Symbol("DAY_REACHED");
  */
 export function prepareTieredUserMatch(input: Readonly<{
   state: TieredCareerSaveState; nationPack: NationPack; model?: RosterGameplayModel; playerIds?: readonly string[];
+  /** The keeper and captain the user named; `playerIds` is then their batting order. */
+  order?: TieredUserOrder | undefined;
   /** Stage 8C: a V18 career's officer rule; an open conference is answered as playing on would answer it. */
   pressOfficer?: TieredPressOfficer;
 }>): TieredUserMatchSetup | null {
@@ -1684,7 +1686,7 @@ export function prepareTieredUserMatch(input: Readonly<{
     const base = tierUserFixtureSetup({ pack: day.pack, fixture: f, careerState: day.careerState, manualEntries: day.manualEntries, callUpEntries: day.callUps.entries, managedTeamId, morale: day.morale });
     const suggested = selectTieredEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, morale: day.morale }).selection;
     const mine = input.playerIds
-      ? tieredUserEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, playerIds: input.playerIds, morale: day.morale })
+      ? tieredUserEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, playerIds: input.playerIds, morale: day.morale, order: input.order })
       : suggested;
     setup = {
       fixtureId, tierId: next.tierId, scheduleSha256: next.schedule.scheduleSha256, seasonId: next.schedule.seasonId, fixtureOrdinal: f.ordinal,
