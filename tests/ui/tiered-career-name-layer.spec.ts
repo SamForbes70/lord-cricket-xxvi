@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { dryStart } from "./tiered-career-helpers.js";
+import { inEveryMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * The optional name layer (owner decisions of 17 December 2026): at a new three-tier career the user chooses between
@@ -97,11 +98,17 @@ test("the match screen of a career with the Australian domestic names shows the 
   await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
   const own = world.teams.find((t) => t.teamId === "team-17")!.squadIds.map((id) => layer.players.find((p) => p.playerId === id)!.name);
-  let text = await page.locator("body").innerText();
+  /** Everything the match shows, one tab after another. */
+  const matchText = async () => {
+    const shown: string[] = [];
+    await inEveryMatchTab(page, async () => { shown.push(await page.locator("body").innerText()); });
+    return shown.join("\n");
+  };
+  let text = await matchText();
   expect(text).toContain(club.name);
   expect(shownFictional(text)).toEqual([]);
   await playToEnd(page);
-  text = await page.locator("body").innerText();
+  text = await matchText();
   expect(own.filter((name) => text.includes(name)).length).toBeGreaterThanOrEqual(5);
   expect(shownFictional(text)).toEqual([]);
   await page.getByRole("button", { name: "Return result to career" }).click();

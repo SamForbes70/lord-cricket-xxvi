@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and Off verbosity modes, milestone badges, 150% zoom, and Career Settings persistence", async ({
   page,
@@ -31,6 +32,7 @@ test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and
 
   const commentarySelect = page.getByLabel("Commentary", { exact: true });
   const panel = page.getByTestId("match-commentary-panel");
+  await openMatchTab(page, "Commentary");
   await expect(panel).toBeVisible();
   await expect(commentarySelect).toHaveValue("full");
 
@@ -63,6 +65,7 @@ test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and
   expect(standardText).toMatch(/^Innings 1, 0\./);
 
   // Switch to Detailed mode -> includes Score & Stand factual summary
+  await openMatchTab(page, "Settings");
   await commentarySelect.selectOption("detailed");
   await expect(commentarySelect).toHaveValue("detailed");
   const detailedText = ((await firstDeliveryItem.locator("span").first().textContent()) ?? "").trim();
@@ -85,6 +88,7 @@ test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and
   // Restore Detailed mode and verify 150% zoom (910x512) has zero horizontal overflow
   await commentarySelect.selectOption("detailed");
   await page.setViewportSize({ width: 910, height: 512 });
+  await openMatchTab(page, "Commentary");
   await expect(panel).toBeVisible();
   const overflowPx = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

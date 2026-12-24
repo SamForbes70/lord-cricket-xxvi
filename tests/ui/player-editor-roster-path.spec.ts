@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** The stored (uncompressed) entry `name` of a portable archive, read from its local file headers. */
 function storedEntry(bytes: Buffer, name: string): string {
@@ -49,6 +50,7 @@ test("an ability-edited set starts a T20 exhibition through the roster import pa
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Call heads" }).click();
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const bytes = readFileSync((await (await download).path())!);

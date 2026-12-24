@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // Owner order of 20 November 2026, step 2: a title screen, a one-click quick match and a guided first match.
 test("the title screen starts a quick match in one click and the career from its menu", async ({ page }) => {
@@ -82,6 +83,7 @@ test("a quick match gives the second side to the computer captain, which the pla
   }
   expect(offered).toBeGreaterThan(0);
   // The setting stays the player's to change.
+  await openMatchTab(page, "Settings");
   await opponent.selectOption("");
   await expect(opponent.locator("option:checked")).toHaveText("Manual decisions for both teams");
 });

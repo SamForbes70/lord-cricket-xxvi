@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-placement feedback, highlight pacing, reduced motion, and 150% zoom work end-to-end", async ({
   page,
@@ -31,6 +32,7 @@ test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-plac
 
   // 1. Live 2D SVG cricket field, named positions, and RHB/LHB handedness orientation
   const fieldPanel = page.getByTestId("live-field-panel");
+  await openMatchTab(page, "Field");
   await expect(fieldPanel).toBeVisible();
   const fieldSvg = page.getByTestId("live-field-svg");
   await expect(fieldSvg).toBeVisible();

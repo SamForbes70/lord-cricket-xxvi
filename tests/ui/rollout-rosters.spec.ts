@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // Rollout step 5, slice 3 (docs/decisions/ADR-040-GAMEPLAY-MODEL-IMPORTED-ROSTERS.md): a new imported-roster T20
 // exhibition is on calibrated-t20-03, says so before it starts, and exports as LC_ARCHIVE_V7_ROSTER_GAMEPLAY_MODEL.
@@ -21,6 +22,7 @@ test("Rollout 5 an imported-roster T20 exhibition starts on calibrated-t20-03 an
   await expect(page.getByTestId("scorestrip")).toContainText("Imported Harbour", { timeout: 30_000 });
   await page.getByRole("button", { name: "Call heads" }).click();
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();

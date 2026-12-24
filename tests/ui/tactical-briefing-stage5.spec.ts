@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and spell outcome feedback work end-to-end", async ({
   page,
@@ -52,6 +53,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
 
   // 3. In-match tactical assistant shows phase, control trade-offs, and contextual legal presets
   const assistant = page.getByTestId("inmatch-tactical-assistant");
+  await openMatchTab(page, "Tactics");
   await expect(assistant).toBeVisible();
   await expect(assistant).toContainText("Powerplay");
 
@@ -111,6 +113,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
 
   // 5. Hiding tactical briefings does not mutate engine revision; reload preserves factual reviews
   const revBefore = await page.locator("#decision").getAttribute("data-revision");
+  await openMatchTab(page, "Settings");
   await page.getByLabel("Tactical briefings").selectOption("hidden");
   await expect(assistant).toHaveCount(0);
   await expect(page.locator("#decision")).toHaveAttribute("data-revision", revBefore!);

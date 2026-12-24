@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md, section 9): a match WITH a directive journal (standing orders
@@ -59,6 +60,7 @@ test("a match with standing orders recovers from a damaged newest checkpoint and
 
   // Orders that change the very next ball's plan whichever side the toss put the player on.
   const panel = page.getByTestId("standing-orders");
+  await openMatchTab(page, "Tactics");
   await panel.getByTestId("orders-editor").locator("summary").click();
   const tempo = panel.getByTestId("tempo-select");
   for (let n = 0; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
@@ -104,6 +106,7 @@ test("a match with standing orders recovers from a damaged newest checkpoint and
 
   // New orders in the recovered slot are saved there (the other journal write path), then play on with no alert.
   const recoveredPanel = page.getByTestId("standing-orders");
+  await openMatchTab(page, "Tactics");
   await recoveredPanel.getByTestId("orders-editor").locator("summary").click();
   await recoveredPanel.getByTestId("tempo-select").first().selectOption("FLOATER");
   await recoveredPanel.getByTestId("orders-apply").click();

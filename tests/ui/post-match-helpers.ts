@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** The V1 wording checks, shared by the live and the archived analysis: nothing claims a cause, no dashes, no win probability. */
 export async function expectFactualWording(panel: Locator) {
@@ -23,6 +24,7 @@ export async function playToTheEnd(page: Page): Promise<boolean> {
     else if (phase === "READY") {
       const aggression = page.locator("select[aria-label^='Aggression for']:enabled");
       if (!changed && (await aggression.count()) > 0) {
+        await openMatchTab(page, "Tactics");
         await aggression.first().selectOption("4", { timeout: 2_000 }).then(() => { changed = true; }).catch(() => undefined);
         continue;
       }

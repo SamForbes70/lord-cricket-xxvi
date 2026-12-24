@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Owner decision 198 (docs/pavilion/SLIM_SAVED_REPLIES.md): a new match command record keeps the reply without the match
@@ -134,6 +135,7 @@ test("new saves keep slim replies; an old save with whole replies loads, plays o
   const addedBytes = added.reduce((sum, row) => sum + row.responseJson.length, 0);
   expect(addedBytes).toBeLessThan(added.length * 1_000);
 
+  await openMatchTab(page, "Saves");
   // A copy keeps every record as it is: whole replies stay whole, slim replies stay slim.
   await page.getByRole("button", { name: "Save copy" }).click();
   await settled(page);
@@ -146,6 +148,7 @@ test("new saves keep slim replies; an old save with whole replies loads, plays o
   // Export and import round-trip: the archive carries the match, not the command records, so the imported history
   // rebuilds its records with an empty reply, as before; the imported match plays on with slim records.
   const revisionBeforeExport = await revision(page);
+  await openMatchTab(page, "Saves");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Export current", exact: true }).click(),

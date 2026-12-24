@@ -105,7 +105,7 @@ async function layout(page, label) {
       const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
       return {
         scorestrip: box("[data-testid='scorestrip']"), stage: box("[data-testid='broadcast-stage']"), decision: box("#decision"),
-        advance: box("[data-testid='advance-controls']"), field: box("[data-testid='live-field-svg']"), jump: box("[data-testid='dugout-jump']"),
+        advance: box("[data-testid='advance-controls']"), field: box("[data-testid='live-field-svg']"), tabs: box("[data-testid='match-tabs']"),
         pageHeight: document.documentElement.scrollHeight, overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });

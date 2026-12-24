@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md, owner item 65): in a three-tier career the
@@ -80,6 +81,13 @@ const pageWords = (page: Page) => page.evaluate(() => {
   document.querySelectorAll("*").forEach((el) => { for (let i = 0; i < el.attributes.length; i += 1) out.push(el.attributes[i]!.value); });
   return out.join("\n");
 });
+
+/** The same for a match, one tab after another: a closed tab's words are not in the page's visible text. */
+async function matchWords(page: Page): Promise<string> {
+  const out: string[] = [];
+  await inEveryMatchTab(page, async () => { out.push(await pageWords(page)); });
+  return out.join("\n");
+}
 
 async function expectScoutedInspector(page: Page) {
   const dialog = page.getByTestId("delivery-inspector");
@@ -170,9 +178,10 @@ test("the match screen and the replay show the other club's players as scouted r
 
   // A few balls, then "Why?" on the first: the other club's player is shown by the club's ranges.
   await bowl(page, 4);
+  await openMatchTab(page, "Commentary");
   await page.getByTestId("why-button").first().click();
   await expectScoutedInspector(page);
-  const words = await pageWords(page);
+  const words = await matchWords(page);
   for (const t of truths) expect(words).not.toContain(t);
 
   await playToEnd(page);
