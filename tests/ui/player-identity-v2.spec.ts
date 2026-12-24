@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * LC_PLAYER_IDENTITY_V2 (docs/pavilion/PLAYER_IDENTITY_V2.md): selection advice in the selection room, labelled as

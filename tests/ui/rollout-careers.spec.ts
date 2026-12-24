@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * Rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a new career plays on calibrated 2026. Its Settings

@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * Own-side controls: in a match where the computer captain runs one side, the person sets batting aggression, the

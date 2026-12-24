@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /** E7: each fixture on Home carries a preview built from recorded results. The rivalry rule is covered by unit tests. */
 test("the next fixture shows a preview that changes once results exist", async ({ page }) => {

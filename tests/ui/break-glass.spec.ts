@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 // The way out of a stuck screen (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md): "Leave and go to title" on every screen
 // but the title, the match screen saying when it is stuck, and Reset game data in Settings.

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { POST_MATCH_EVIDENCE_V2, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
 import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * Directive 02 item B4, first slice: LC_POST_MATCH_ANALYSIS_V1, now shown as LC_POST_MATCH_ANALYSIS_V2 (Directive 03).
