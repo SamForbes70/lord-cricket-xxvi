@@ -203,6 +203,8 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .match-shell .match-score .active .active-player { margin: 0; gap: 0 var(--space-2); }
   .match-shell .match-score .active .match-style { display: none; }
   .match-shell .match-stage .stage-line { display: none; }
+  /* Highlights leave the ground a strip: the drawing has it, and the last ball is in the score bar. */
+  .match-shell:has(.match-dock[data-highlights]) .match-stage .broadcast-stage { display: none; }
   .match-panel-ground { padding: 0 var(--space-1) var(--space-1); }
   .match-shell .match-dock .decision { min-height: 0; padding: var(--space-1) var(--space-3) var(--space-2); }
   .match-dock .decision-top .eyebrow { display: none; }
