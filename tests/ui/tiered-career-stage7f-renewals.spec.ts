@@ -90,6 +90,11 @@ test("the renewal screen: keep for 1, 2 and 3 seasons, let go, a reload, the cei
   await expect(status).toContainText("The season ended on", { timeout: 240_000 });
   const advance = page.getByTestId("tiered-advance");
   await expect(advance).toHaveText("Review renewals");
+  // Home counts the season just finished and says what the button leads to.
+  const seasonPanel = page.getByRole("region", { name: "Season 1", exact: true });
+  await expect(seasonPanel).toContainText("Finished seasons: 1.");
+  await expect(seasonPanel).toContainText("The season is over. Next come the renewals");
+  await expect(seasonPanel).not.toContainText("next match day");
 
   // Open the screen with the keyboard: the club's expiring players, with what item 109 asks for.
   await advance.focus();
@@ -188,7 +193,7 @@ test("the renewal screen: keep for 1, 2 and 3 seasons, let go, a reload, the cei
   await page.getByTestId("tiered-auction-done").focus();
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Season 2 (2028)", { timeout: 120_000 });
-  await expect(advance).toHaveText("Play to the next match day");
+  await expect(advance).toHaveText("Let the computer play your match");
   for (const p of keeps) await expect(page.getByTestId(`tiered-squad-${p.playerId}`)).toHaveCount(refuses.has(p.playerId) ? 0 : 1);
   await expect(page.getByTestId(`tiered-squad-${gone.playerId}`)).toHaveCount(0);
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);

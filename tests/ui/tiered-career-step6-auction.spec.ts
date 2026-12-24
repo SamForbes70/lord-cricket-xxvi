@@ -157,7 +157,7 @@ test("the auction room: keyboard play, the clock Off, a reload mid-auction, the 
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Season 2 (2028)", { timeout: 60_000 });
   await expect(status).toContainText("The season starts on 2028-03-01.");
-  await expect(page.getByTestId("tiered-advance")).toHaveText("Play to the next match day");
+  await expect(page.getByTestId("tiered-advance")).toHaveText("Let the computer play your match");
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
