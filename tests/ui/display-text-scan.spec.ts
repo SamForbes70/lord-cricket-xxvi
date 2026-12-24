@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playToTheEnd } from "./post-match-helpers.js";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Display text scan (pavilion/projection-text-cleanup): the main screens a player reads show no en or em dashes and no
@@ -83,14 +84,19 @@ test("match, post-match and career home text has no dashes or stored enum spelli
     } else await page.waitForTimeout(200);
   }
   expect(finished).toBe(true);
+  await openMatchTab(page, "Tactics");
   await expect(page.getByTestId("inmatch-tactical-assistant")).toBeVisible();
-  await openEveryDisclosure(page);
-  await expectPlainText(page, "match in progress");
+  await inEveryMatchTab(page, async (tab) => {
+    await openEveryDisclosure(page);
+    await expectPlainText(page, `match in progress, ${tab} tab`);
+  });
 
   await playToTheEnd(page);
   await expect(page.getByTestId("post-match-analysis")).toBeVisible();
-  await openEveryDisclosure(page);
-  await expectPlainText(page, "completed match");
+  await inEveryMatchTab(page, async (tab) => {
+    await openEveryDisclosure(page);
+    await expectPlainText(page, `completed match, ${tab} tab`);
+  });
 
   await page.goto("/#career");
   await page.getByRole("button", { name: /Aster Harbour/i }).first().click();

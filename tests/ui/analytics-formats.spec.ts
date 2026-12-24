@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8")) as { players: { playerId: string; batHand: string }[] };
 const leftHanders = world.players.filter(player => player.batHand === "L").map(player => player.playerId);
@@ -26,6 +27,7 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
     await expect(page.getByRole("alert")).toHaveCount(0);
   }
   const analytics = page.getByRole("region", { name: "Event-derived match analytics" });
+  await openMatchTab(page, "Analysis");
   await expect(analytics).toBeVisible();
   await expect(analytics.getByRole("heading", { name: "Fall of wickets" })).toBeVisible();
   await expect(analytics.getByRole("group", { name: "Over-by-over runs" })).toBeVisible();
@@ -54,10 +56,12 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
     const shown = await analytics.locator(".analytics-sectors > div > strong").allTextContents();
     expect(shown.map(Number)).toEqual(expected);
   }
+  await openMatchTab(page, "Settings");
   await page.getByLabel("Text scale").selectOption("150");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const revision = await page.locator("#decision").getAttribute("data-revision");
+  await openMatchTab(page, "Analysis");
   await analytics.getByRole("button", { name: "Rebuild analytics" }).click();
   await expect(analytics.getByRole("status")).toContainText("Analytics rebuild complete", { timeout: 60_000 });
   await analytics.getByRole("button", { name: "Rebuild analytics" }).click();
@@ -68,6 +72,7 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
   await expect(analytics.getByRole("status")).toContainText(/Analytics rebuild (cancelled|complete)/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("data-revision", revision!);
   // Pavilion B3: the replay check is a technical disclosure under the result.
+  await openMatchTab(page, "Report");
   if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
   await page.getByRole("button", { name: "Verify replay and scorecard" }).click();
   await expect(page.getByTestId("verification")).toBeVisible({ timeout: 60_000 });

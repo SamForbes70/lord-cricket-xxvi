@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 const dir = process.env.LCXXVI_UI_EVIDENCE_DIR ?? "docs/verification-pass08";
 async function ready(page: Page) {
@@ -153,9 +154,11 @@ test("a full keyboard-only human-command match, replay identity and terminal con
   const events = await page.getByTestId("events-hash").textContent(),
     card = await page.getByTestId("card-hash").textContent();
   // Presentation changes send no engine commands. Replay the same chain with different rendering preferences.
+  await openMatchTab(page, "Settings");
   await page.getByLabel("Commentary", { exact: true }).selectOption("off");
   await page.getByLabel("Layout", { exact: true }).selectOption("compact");
   await page.getByLabel("Text scale").selectOption("150");
+  await openMatchTab(page, "Report");
   // Pavilion B3: the replay check is a technical disclosure under the result.
   if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
   await page
@@ -201,7 +204,9 @@ test("desktop essential strip, 150% scale, reduced motion, narrow view and long 
   for (const scale of ["100", "150"]) {
     const bounds: Record<string, { top: number; bottom: number }> = {};
     desktop[scale] = bounds;
+    await openMatchTab(page, "Settings");
     await page.getByLabel("Text scale").selectOption(scale);
+    await openMatchTab(page, "Ground");
     await page.evaluate(() => window.scrollTo(0, 0));
     for (const [name, locator] of [
       ["scorestrip", page.getByTestId("scorestrip")],
@@ -255,6 +260,7 @@ test("desktop essential strip, 150% scale, reduced motion, narrow view and long 
   const longName = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(longName.scrollWidth, "150% long-name document width").toBeLessThanOrEqual(longName.width);
   await shot(page, browserName, "long-name-150");
+  await openMatchTab(page, "Saves");
   await page
     .getByRole("button", { name: "Save copy" })
     .scrollIntoViewIfNeeded();
@@ -289,6 +295,7 @@ test("selection validity, tactics acceptance and explicit rejection of invalid n
   )
     await advance(page);
   const before = await page.locator("#decision").getAttribute("data-revision");
+  await openMatchTab(page, "Tactics");
   const fields = page.getByRole("combobox", { name: /Field for/ });
   const value = await fields.nth(1).inputValue();
   await fields.first().selectOption(value);

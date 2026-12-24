@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("imported T20 roster survives match actions, reload and portable import", async ({ page, browser }) => {
   const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8"));
@@ -27,6 +28,7 @@ test("imported T20 roster survives match actions, reload and portable import", a
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported Harbour", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -94,6 +96,7 @@ test("imported ODI roster survives match actions, reload and portable import", a
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported ODI Club", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -128,6 +131,7 @@ test("imported red-ball roster survives match actions, reload and portable impor
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported Red-ball Club", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();

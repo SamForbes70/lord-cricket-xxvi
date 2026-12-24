@@ -22,6 +22,12 @@ const PARTS = process.argv.slice(2).length ? process.argv.slice(2) : ["main", "o
 const SHOTS = join(OUT, "png");
 mkdirSync(SHOTS, { recursive: true });
 
+/** Opens a tab of the one-screen match; a build from before the tabs has everything on the page already. */
+async function openTab(page, name) {
+  const tab = page.getByTestId("match-tabs").getByRole("tab", { name, exact: true });
+  if ((await tab.count()) > 0) await tab.click();
+}
+
 const FULL = [[1366, 768], [1920, 1080]];
 const KEY = [[1366, 768], [1920, 1080], [1280, 720], [2560, 1440], [390, 844]];
 const metrics = { base: BASE, startedAt: new Date().toISOString(), shots: [], overflow: {}, notCaptured: [], pageErrors: [], consoleErrors: [], perf: {}, a11y: {} };
@@ -214,12 +220,15 @@ async function main() {
     metrics.heap.liveMatch = await heap(page);
     await page.locator("#decision").scrollIntoViewIfNeeded();
     await shot(page, "22-decision-panel-and-tactics", { sizes: FULL });
+    await openTab(page, "Field");
     await shot(page, "23-live-field", { sizes: FULL, element: "[data-testid='live-field-panel']" });
-    await page.locator("#dugout-tactics").scrollIntoViewIfNeeded();
+    await openTab(page, "Tactics");
     await shot(page, "24-tactical-controls", { sizes: FULL });
-    await page.locator("#dugout-scorecard").scrollIntoViewIfNeeded();
+    await openTab(page, "Scorecard");
     await shot(page, "25-scorecard-analysis", { sizes: FULL });
+    await openTab(page, "Analysis");
     await shot(page, "26-analytics-panel", { sizes: [[1366, 768]], element: ".analytics-overs" });
+    await openTab(page, "Ground");
   });
   await step("match-conclusion", async () => {
     const done = await playToEnd(page);

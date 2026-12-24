@@ -7,6 +7,7 @@ import { EXHIBITION_T20_MODEL_HASH, EXHIBITION_T20_MODEL_ID, GAMEPLAY_T20_MODEL_
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, t20ArchivePinsFor } from "../../apps/web/src/match/protocol.js";
 import { scenarioPackEleven } from "../../apps/web/src/match/scenario-runtime.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout"; docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md):
 // a new quick match is played on the gameplay model and keeps it across a reload and an export and import, while a match
@@ -42,6 +43,7 @@ test("a quick match plays on calibrated-t20-04 and keeps it across a reload and 
   await expect(strip).toBeVisible({ timeout: 60_000 });
   await expect(strip).toHaveAttribute("data-match-engine", "calibrated-t20-04");
   // Take the computer's side back so every decision is the player's, then play a few balls.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await playSomeBalls(page, 3);
 
@@ -50,6 +52,7 @@ test("a quick match plays on calibrated-t20-04 and keeps it across a reload and 
   await playSomeBalls(page, 2);
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-04");
 
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
@@ -92,6 +95,7 @@ test("a match exported before this change resumes on synthetic-alpha-01 and stay
   await page.getByLabel("Import saved game").setInputFiles(resolve(root, "tests/fixtures/rollout-step2/t20-v1.lcxxvi"));
   const strip = page.getByTestId("scorestrip");
   await expect(strip).toHaveAttribute("data-match-engine", "synthetic-alpha-01", { timeout: 30_000 });
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await playSomeBalls(page, 2);
   await page.reload();
@@ -164,6 +168,7 @@ for (const [model, modelHash, archiveVersion, recordId] of [
   await expect(page.getByTestId("super-over-round-1")).toHaveText(round);
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", model);
 
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;

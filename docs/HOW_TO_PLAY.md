@@ -32,9 +32,9 @@ Double-click **Install-Lord-Cricket.bat** in the unzipped folder. It copies the 
 The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or at the plain address with no `#title`:
 
 - **Continue** appears once you have something to go back to: it resumes the match or career you played most recently (an unfinished match, or the eight-team or three-tier career you last had open). If you left your careers with Choose career, it opens the list of saved careers instead.
-- **Quick match** starts a T20 straight away with the suggested XIs. Quick match, Guided first match and Custom match always start a new match: an unfinished one is kept in **Saved games** on the match screen (Load it there), and Continue resumes it until you start another.
+- **Quick match** starts a T20 straight away with the suggested XIs. Quick match, Guided first match and Custom match always start a new match: an unfinished one is kept in **Saved games** in the match's Saves tab (Load it there), and Continue resumes it until you start another.
 - **Guided first match** is the same match with a coach above the decisions explaining each one (toss, bat or bowl, batters, bowlers, playing on). Press **End the guide** when you no longer need it.
-- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews**, **Player editor** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Tactical captain in Match settings hands a side to the computer).
+- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews**, **Player editor** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Tactical captain in the match's Settings tab hands a side to the computer).
 - **Settings**, beside the Sound switch, opens the display, match and sound settings: the career's own Settings screen when a career is open, otherwise the same settings on their own page.
 
 **Career** opens **Start a Career**, the club selection screen (`#career`). Pick a club to start a career; the buttons at the top lead to exhibitions, scenarios, tournaments, rain matches and back to the title screen. Inside a career, the club row is Clubhouse, Squad, Office, Season (Fixtures, Statistics, Stories) and Settings; the row below, "Away from the club", leads to Exhibition, Scenarios, Tournaments, Rain matches, the Title screen and Choose career.
@@ -76,12 +76,29 @@ Practice, promoting youth players by hand, season awards and story cards belong 
 
 ## Playing a match
 
+The match fits one screen and the page does not scroll. The **ground** fills the main area, the **score bar** is under it (score, equation, batters, bowler, last six balls), and the **controls** are at the right, or at the bottom on a phone: what to decide next, five plan buttons, **Next delivery** and **Finish over**.
+
+- **Tabs.** Tactics, Field, Scorecard, Commentary, Analysis, Settings and Saves are tabs along the top. Each opens over the ground; the score and the controls stay where they are. Press **Ground** to go back. At full time a **Report** tab opens with the player of the match, the post-match analysis and any super over. Text size, sound, the opponent and the keys are under **Settings**; saving, loading, import, export and the diagnostic are under **Saves**.
+- **Plan buttons.** While your side bats, the five buttons set the aggression of the batter on strike: Defend, Cautious, Balanced, Positive, Attack. The other batter keeps their own plan. While your side bowls, they are five ready-made bowling plans: Conserve, Channel, Stumps, Yorkers, Short. A coloured edge marks what suits the moment. **Tactics** has the full plans and field settings.
+- **Keys.** Each button shows its key on a computer.
+
+| Key | What it does |
+| --- | --- |
+| Space | Next delivery |
+| O | Finish over |
+| 1 to 5 | The five plan buttons, left to right |
+| F | Open or close the Field tab |
+| S | Open or close the Scorecard tab |
+| Esc | Back to the ground |
+
+Keys do nothing while you are typing, choosing from a list or in a dialog. On a button you reached with Tab, Space presses that button. Turn the keys off with **Keyboard shortcuts** under Settings.
+
 - **Toss and choices.** Call the toss, choose to bat or bowl, then pick batters and bowlers when asked. The screen tells you what decision is next.
 - **Captain's highlights.** Choose a batting intent or a bowling plan, then a few balls play out. Play stops at a wicket, a selection, a pressure point or after two overs, with a recap of what happened. **Return to manual pace** goes back to ball by ball.
 - **Standing orders (T20 exhibitions).** Under **Edit standing orders** you can give orders that apply before every ball until you change them: a tempo or strike order per batter, a bowler to target or see off, and a spell plan or short-ball quota per bowler. In a new T20 exhibition with the world's clubs you can also tell every bowler to bowl the off-stump line, and tell pace bowlers in overs 16 to 20 to bowl every ball a yorker or no yorkers. **Why?** on a ball names the order that set its plan.
 - **Opponent.** The other side is played by the tactical captain. Rival captains have tendencies you can read from scouting notes; a match-aware opponent is optional.
-- **Bowlers.** A bowler who cannot bowl now shows why (previous over, over limit, or a choice that would leave overs no one could bowl).
-- **Field and commentary.** The 2D field shows placements and highlights; text commentary follows the play. Sound and narration are optional in Settings.
+- **Bowlers.** Those who can bowl now are listed first. A bowler who cannot shows why (previous over, over limit, or a choice that would leave overs no one could bowl); on a phone, and in Captain's highlights, press **Show all** to see them. While you pick a player, the plan and advance buttons make way for the names; they come back in the same place when play is ready.
+- **Field and commentary.** The ground shows the last ball and the field. The Field tab names every position; the Commentary tab follows the play. Sound and narration are optional in Settings.
 
 ## If the game is stuck
 

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectFactualWording } from "./post-match-helpers.js";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -31,6 +32,7 @@ async function playSettingManagedBatterToAttack(page: Page): Promise<string | nu
         for (const control of await controls.all()) {
           if ((await control.inputValue()) === "4") continue;
           const label = (await control.getAttribute("aria-label"))!.replace(/^Aggression for /, "");
+          await openMatchTab(page, "Tactics");
           await control.selectOption("4", { timeout: 2_000 });
           await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
           await expect(page.getByRole("combobox", { name: `Aggression for ${label}`, exact: true })).toHaveValue("4");

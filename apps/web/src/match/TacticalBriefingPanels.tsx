@@ -234,7 +234,7 @@ export function InMatchTacticalAssistantPanel({
           <div className="tactical-disclosure-body">
             <small>
               Presets submit existing legal match commands with no hidden statistical
-              bonuses. Individual controls and captain delegation remain available above.
+              bonuses. Individual controls are in this tab, and captain delegation is in the Settings tab.
             </small>
             {[
               { title: "Batting presets (striker)", list: battingPresets },

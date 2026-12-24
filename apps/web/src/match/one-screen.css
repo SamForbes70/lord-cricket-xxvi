@@ -1,0 +1,242 @@
+/*
+ * The match on one screen. Three regions and nothing else: the stage (the ground, or the tab opened over it), the score
+ * bar under it, and the control dock. Only what is inside a region scrolls; the page does not. The stage is one box, so
+ * a full ground can later fill it without moving the score or the controls. Imported last by main.tsx; tokens only.
+ */
+body > #root > div:has(> div:not([hidden]) > .match-shell[data-live="true"]) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { flex: 1 1 auto; min-height: 0; }
+.match-shell[data-live="true"] {
+  --gap: var(--space-2);
+  display: grid; grid-template: "head head" auto "notices notices" auto "stage dock" minmax(0, 1fr) "score dock" auto / minmax(0, 1fr) clamp(380px, 29vw, 520px);
+  gap: 0 var(--gap); width: 100%; max-width: none; height: 100%; margin: 0; padding: 0 var(--gap) var(--gap); overflow: clip; position: relative;
+}
+.match-shell[data-live="true"] > .masthead { grid-area: head; }
+.match-notices { grid-area: notices; max-height: 22vh; overflow-y: auto; }
+.match-stage { grid-area: stage; }
+.match-score { grid-area: score; }
+.match-dock { grid-area: dock; }
+.match-shell[data-live="true"] [hidden] { display: none !important; }
+
+/* Head: back, title, tabs and the way out on one line. */
+.match-shell[data-live="true"] > .masthead.mode-masthead { margin: 0 calc(-1 * var(--gap)) var(--gap); padding: var(--space-1) var(--gap); gap: var(--space-1) var(--space-3); }
+.match-shell[data-live="true"] .mode-masthead .mode-masthead-text { flex: 0 1 auto; }
+.match-shell[data-live="true"] .mode-masthead h1 { font-size: var(--type-lg); }
+.match-shell[data-live="true"] .mode-masthead .eyebrow { display: none; }
+.match-shell[data-live="true"] .mode-masthead .mode-masthead-end { flex: 1 1 0; flex-wrap: nowrap; justify-content: space-between; min-width: 0; }
+.match-tabs { display: flex; flex: 1 1 auto; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.match-shell .match-tabs button {
+  min-height: 36px; padding: 0 var(--space-3); white-space: nowrap; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none;
+  background: transparent; color: var(--text-muted); font-family: var(--font-display); font-size: var(--type-md); font-weight: 600;
+}
+.match-shell .match-tabs button:hover { color: var(--text-strong); }
+.match-shell .match-tabs button[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }
+.match-shell .match-tabs button:focus-visible { outline-offset: -3px; }
+
+/* A key hint, drawn from the wrapper's data-key. The empty alternative text keeps it out of what a screen reader says. */
+.keyed { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.match-tabs .keyed { flex: none; }
+.keyed[data-key]::after {
+  content: attr(data-key); content: attr(data-key) / "";
+  position: absolute; right: 4px; top: 3px; padding: 1px 4px; border: 1px solid currentColor; border-radius: 3px;
+  font: 600 10px/1.1 var(--font-body); color: inherit; opacity: 0.85; pointer-events: none;
+}
+.match-tabs .keyed[data-key] button { padding-right: 26px; }
+.match-tabs .keyed[data-key]::after { top: 10px; right: 6px; color: var(--text-muted); }
+
+/* Stage. */
+.match-stage {
+  position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md) var(--radius-md) 0 0; background-color: var(--surface-sunken); background-size: cover; background-position: center;
+}
+.match-stage:not([data-tab="ground"]) { background-image: none !important; background-color: var(--surface-1); }
+.match-panel { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-3); }
+.match-panel:focus-visible { outline-offset: -3px; }
+.match-panel > :first-child { margin-top: 0; }
+.match-shell .match-stage .audio-caption-banner { flex: none; margin: 0; padding: var(--space-1) var(--space-3); border-radius: 0; font-size: var(--type-xs); }
+.match-panel-ground { container-type: size; display: grid; place-items: stretch; padding: 0 var(--space-3) var(--space-2); overflow: hidden; }
+.match-stage .stage-slot { flex: none; }
+.match-stage:not([data-tab="ground"]) .stage-slot > :not(.sr-only) { display: none; }
+.match-shell .match-stage .broadcast-stage {
+  display: block; margin: 0; padding: var(--space-1) var(--space-4); border-width: 0 0 1px; border-radius: 0; background-color: color-mix(in srgb, var(--surface-1) 82%, transparent); box-shadow: none;
+}
+.match-shell .match-stage .stage-call { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); }
+.match-shell .match-stage .stage-word { font-size: var(--type-2xl); }
+.match-shell .match-stage .match-moment { inset: 0 0 auto 0; min-height: 100%; }
+.match-shell .match-stage .stage-slot[data-stage="false"] .match-moment { margin: 0; }
+.match-shell .match-stage .moment-art .player-portrait { width: 44px; height: 44px; }
+.match-panel-ground .match-canvas { margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; gap: var(--space-1); }
+.match-panel-ground .match-canvas-title { display: none; }
+.match-panel-ground .match-canvas-box { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+.match-panel-ground .match-canvas-surface { width: min(100cqw, 100cqh); max-width: none; }
+.match-panel-ground .match-canvas-text { flex: none; padding: 2px var(--space-3); border-radius: var(--radius-sm); background-color: color-mix(in srgb, var(--surface-1) 82%, transparent); font-size: var(--type-sm); text-align: center; }
+
+/* Little room: the drawing wins over its sentence, which stays the drawing's text alternative. */
+@container (max-height: 170px) { .match-panel-ground .match-canvas-text { display: none; } }
+
+/* Score bar. */
+.match-score {
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: stretch;
+  border: 1px solid var(--border-subtle); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); background-color: var(--surface-1); overflow: hidden;
+}
+.match-shell .match-score .scorestrip { margin: 0; padding: var(--space-2) var(--space-4); border-radius: 0; border: 0; gap: var(--space-2); }
+.match-shell .match-score .scorestrip .score { font-size: calc(2.4rem * var(--text-scale)); }
+.match-shell .match-score .active { margin: 0; padding: var(--space-2) var(--space-4); border: 0; border-radius: 0; box-shadow: none; }
+.match-shell .match-score .active .active-player .player-portrait { width: 28px; height: 28px; }
+.match-shell .match-score .situation-strip { margin: 0; padding: var(--space-1) var(--space-4); border-width: 1px 0 0; border-radius: 0; }
+.match-shell .match-score .win-chance { grid-column: 1 / -1; order: 5; margin: 0; padding: 2px var(--space-4); font-size: var(--type-xs); }
+.match-shell .match-score .situation-strip { order: 2; }
+.match-shell .match-score:has(.scorestrip[data-stage="toss"]) { grid-template-columns: 1fr; }
+.last-six { grid-column: -2 / -1; order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1) var(--space-4); border-top: 1px solid var(--border-subtle); min-width: 0; }
+.match-shell .last-six p { margin: 0; font-size: var(--type-sm); color: var(--text-muted); }
+.last-six-label { font: 600 var(--type-xs)/1.2 var(--font-display); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); }
+.last-six .stage-balls { margin: 0; flex-wrap: nowrap; justify-content: flex-start; }
+.last-six .stage-over-group { display: flex; align-items: center; gap: var(--space-1); }
+.last-six .stage-over-balls { flex-wrap: nowrap; }
+
+/* Control dock: what to do next, always in the same place, with the advance buttons at its foot. */
+.match-dock { grid-row: stage-start / score-end; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow-y: auto; }
+.match-dock > * { flex: none; }
+.match-shell .match-dock .decision { flex: 1 1 auto; min-height: 15rem; margin: 0; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; overflow: hidden auto; }
+.match-dock .decision-top { flex: none; position: relative; }
+.match-dock .decision-top .working { position: absolute; top: 0; right: 0; font-size: var(--type-xs); }
+.match-shell .match-dock .decision-top h2 { font-size: var(--type-lg); }
+.match-dock .decision > fieldset { display: contents; }
+.match-dock .decision > * { flex: none; }
+.match-dock .decision > fieldset > * { flex: none; }
+.match-dock .decision > fieldset > :is(.candidates, .result-moment) { flex: 0 1 auto; min-height: 5rem; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.match-shell .match-dock .candidates { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: var(--space-1); }
+.match-shell .match-dock .candidates button { min-height: 38px; padding: 4px 8px; }
+.match-dock .candidates small { margin-top: 0; font-size: var(--type-xs); line-height: 1.25; }
+.match-dock .candidates .show-all { grid-column: 1 / -1; text-align: center; }
+.match-dock .result-actions { position: sticky; bottom: 0; padding: var(--space-1) 0; background-color: var(--surface-1); }
+.match-shell .match-dock .advance { margin-top: auto; padding-top: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.match-shell .match-dock .advance-primary { grid-template-columns: 1.35fr 1fr; justify-content: stretch; }
+.match-shell .match-dock .advance-primary button { min-height: 52px; padding: 0 var(--space-3); }
+.match-shell .match-dock .advance-skip { padding-left: 0; border-left: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.match-shell .match-dock .advance-skip-label { left: 0; }
+.match-shell .match-dock .advance-skip button { min-width: 0; min-height: 40px; padding: 2px 4px; white-space: normal; line-height: 1.1; }
+/* The older `.advance span` rule gives every span in the panel a 170 px minimum width. */
+.match-shell .match-dock .advance span { min-width: 0; }
+.plan-heading { margin: 0 0 var(--space-1); font-size: var(--type-sm); color: var(--text-muted); }
+.plan-heading strong { color: var(--text-default); }
+.plan-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.match-shell .match-dock .plan-row button { min-width: 0; width: 100%; min-height: 48px; padding: 14px 1px 2px; font-size: min(var(--type-sm), 1.05rem); letter-spacing: 0; background-image: none; background-color: var(--surface-2); color: var(--text-default); border: 1px solid var(--border-strong); }
+.match-shell .match-dock .plan-row button[data-suggested="true"] { border-bottom: 3px solid var(--colour-positive); }
+.match-shell .match-dock .plan-row button[aria-pressed="true"] { background-color: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+.match-shell .match-dock .plan-row button:disabled { opacity: 0.6; }
+.plan-row .keyed:has([aria-pressed="true"])::after { color: var(--text-on-accent); }
+.advance-primary .keyed:first-child:has(:enabled)::after { color: var(--text-on-accent); }
+
+/* Captain's highlights: the passage and its choices take the dock, the full controls stay below them. */
+.match-shell .match-dock .captain-station { margin: 0; font-size: var(--type-sm); }
+.match-dock .captain-station .eyebrow { display: none; }
+.match-dock .captain-station > header { padding: var(--space-1) var(--space-3); justify-content: space-between; }
+.match-dock .captain-station > header > div { display: none; }
+.match-dock .captain-station > header label { order: -1; min-width: 0; }
+.match-dock[data-highlights] .captain-station { flex: 1 1 50%; min-height: 12rem; display: flex; flex-direction: column; }
+.match-dock[data-highlights] .captain-station > * { flex: none; }
+.match-shell .match-dock[data-highlights] .decision:not(:has(.candidates, .result-moment)) { flex: none; min-height: 0; }
+.match-dock[data-highlights] .captain-station .close-finish { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; }
+/* The choices come before the reading, so they are never below the fold of the dock. */
+.match-dock .close-finish :is(.field-read, .action-row ~ p, p:has(+ .action-row)) { order: 2; }
+.match-dock .close-finish h2 { font-size: var(--type-md); margin: 0; }
+.match-shell .match-dock .close-finish p { margin: var(--space-1) 0; }
+.match-shell .match-dock .field-read { float: none; width: auto; margin: var(--space-1) 0; padding: var(--space-1) var(--space-2); }
+.match-dock .close-finish .action-row { flex: none; margin: var(--space-1) 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.match-shell .match-dock .close-finish .action-row button { padding: 6px 8px; font-size: var(--type-sm); }
+.match-dock .captain-station-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-1) var(--space-3); }
+.match-dock .guided-coach { margin: 0; padding: var(--space-2) var(--space-3); gap: var(--space-1) var(--space-3); font-size: var(--type-sm); }
+.match-dock .guided-coach h2 { font-size: var(--type-lg); }
+.match-dock .guided-coach::after { display: none; }
+
+/* A player to pick: nothing else in the panel can be used until then, so the choices have its room. */
+.match-shell .match-dock[data-picking] .advance { display: none; }
+.match-dock[data-picking] .routine-picks { display: contents; }
+.match-dock[data-picking] .routine-picks label { order: 1; margin-top: auto; padding-top: var(--space-1); font-size: var(--type-xs); }
+.match-dock[data-picking][data-highlights] .captain-station { flex: 0 0 auto; }
+.match-dock[data-picking][data-highlights] .close-finish { overflow: visible; }
+/* The score bar and the Field tab say the same; the links and the tick box are back once play is ready. */
+.match-dock[data-picking][data-highlights] :is(.captain-station-links, .routine-picks label) { display: none; }
+.match-dock[data-picking] .close-finish > :is(h2, h2 + p:not([role]), .field-read) { display: none; }
+/* Full time: the look back is short, the result has the room. */
+.match-dock[data-highlights]:has(.decision[data-phase="COMPLETE"]) .captain-station { flex: none; min-height: 0; }
+.match-dock:has(.decision[data-phase="COMPLETE"]) .field-read { display: none; }
+
+/* A phone or a narrow window: tabs, ground, score, then the controls at the foot where the thumb is. */
+@media (max-width: 899px) {
+  .match-shell[data-live="true"] { --gap: 6px; grid-template: "head" auto "notices" auto "stage" minmax(150px, 1fr) "score" auto "dock" auto / minmax(0, 1fr); }
+  .match-notices { max-height: 12vh; }
+  .match-dock { grid-row: dock; max-height: 51dvh; margin-top: var(--gap); }
+  .match-shell[data-live="true"] .mode-masthead .mode-masthead-end { flex: 1 1 auto; display: contents; }
+  .match-shell[data-live="true"] .mode-masthead .mode-masthead-text { flex: 1 1 0; overflow: hidden; }
+  .match-shell[data-live="true"] .mode-masthead h1 { font-size: min(var(--type-lg), 1.125rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-tabs { order: 5; flex: 1 0 100%; }
+  .match-shell .match-tabs button { min-height: 44px; }
+  .match-score { grid-template-columns: minmax(0, 1fr); }
+  .match-shell .match-score .scorestrip { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 10px var(--space-3) var(--space-1); }
+  .match-shell .match-score .scorestrip .score { font-size: calc(1.8rem * var(--text-scale)); white-space: nowrap; }
+  .match-shell .match-score .active { grid-template-columns: 1.2fr 1fr; padding: var(--space-1) var(--space-3); gap: 0 var(--space-3); }
+  .match-shell .match-score .active > div > span { display: none; }
+  .match-shell .match-score .active .player-portrait { display: none; }
+  .match-shell .match-score .active > div:last-child { grid-column: 1 / -1; }
+  .match-shell .match-score .active > div:last-child p { line-height: 1.3; font-size: var(--type-xs); margin: 0; color: var(--text-muted); }
+  .match-shell .match-score .situation-strip { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 2px var(--space-3); font-size: var(--type-xs); }
+  .last-six { padding: 2px var(--space-3); flex-wrap: nowrap; }
+  .last-six-label { display: none; }
+  .match-shell .match-score .scorestrip .broadcast-line { flex-wrap: nowrap; }
+  .match-shell .match-score .scorestrip .over { white-space: nowrap; font-size: var(--type-sm); }
+  /* A tab is open: the score stays, the rest of the bar gives its room to what is being read. */
+  .match-stage:not([data-tab="ground"]) + .match-score > :not(.scorestrip) { display: none; }
+  .match-dock:has(.decision[data-phase="COMPLETE"]) { max-height: 40dvh; }
+  .match-dock:has(.decision[data-phase="COMPLETE"]) .captain-station:not(:has(button)) { display: none; }
+  .match-shell[data-live="true"]:has(.match-dock:is([data-picking], [data-highlights])) { grid-template-rows: auto auto minmax(96px, 1fr) auto auto; }
+  .match-dock:is([data-picking], [data-highlights]):not(:has(.decision[data-phase="COMPLETE"])) { max-height: 58dvh; }
+  .match-shell .match-score .scorestrip > div:first-child { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 var(--space-2); }
+  .match-shell .match-score .scorestrip > div:first-child > :is(p, h2) { grid-column: 1 / -1; font-size: var(--type-xs); margin: 0; }
+  .match-shell .match-score .scorestrip > div:first-child > p { display: none; }
+  .match-shell .match-score .scorestrip .broadcast-line { margin: 0; }
+  .match-shell .match-score .scorestrip .target { border: 0; margin: 0; padding: 0; text-align: right; }
+  .match-shell .match-score .scorestrip .target strong { font-size: var(--type-lg); }
+  .match-shell .match-score .scorestrip .target :is(span, p) { font-size: var(--type-xs); margin: 0; }
+  .match-shell .match-score .scorestrip[data-stage="innings"] .target { display: none; }
+  .match-shell .match-score .active p { margin: 0; }
+  .match-shell .match-score .active .active-player { margin: 0; gap: 0 var(--space-2); }
+  .match-shell .match-score .active .match-style { display: none; }
+  .match-shell .match-stage .stage-line { display: none; }
+  /* Highlights leave the ground a strip: the drawing has it, and the last ball is in the score bar. */
+  .match-shell:has(.match-dock[data-highlights]) .match-stage .broadcast-stage { display: none; }
+  .match-panel-ground { padding: 0 var(--space-1) var(--space-1); }
+  .match-shell .match-dock .decision { min-height: 0; padding: var(--space-1) var(--space-3) var(--space-2); }
+  .match-dock .decision-top .eyebrow { display: none; }
+  .match-shell .match-dock .decision-top h2 { font-size: var(--type-md); padding-right: 6rem; }
+  .match-dock .decision-top .working { top: 3px; }
+  .match-shell .match-dock .decision[data-phase="READY"] .routine-picks label { display: none; }
+  .match-shell .match-dock .decision .routine-picks { margin: 0; font-size: var(--type-xs); }
+  .plan-heading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-shell .match-dock .advance { gap: 6px; padding-top: 4px; }
+  .match-shell .match-dock .advance-skip { padding-top: 0; }
+  .match-shell .match-dock .advance-skip-label, .match-shell .match-dock #advance-reason { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .match-dock[data-highlights] .captain-station { min-height: 0; }
+  /* The guide is short, and has the highlights bar's room until it ends, so the advance buttons it points at stay in view. */
+  .match-dock .guided-coach { flex-wrap: nowrap; align-items: flex-start; max-height: 7.5rem; overflow-y: auto; font-size: var(--type-xs); }
+  .match-dock .guided-coach .guided-step { display: none; }
+  .match-dock .guided-coach .guided-actions { flex: none; flex-direction: column; }
+  .match-dock:has(.guided-coach):not([data-highlights="true"]) .captain-station { display: none; }
+  .match-dock .captain-station > header { padding-block: 2px; }
+  .match-dock .captain-station-links { margin: 0; }
+  .match-dock .close-finish :is(h2, h2 + p) { order: 1; }
+  .match-shell .match-dock :is(button, select, .show-all) { min-height: 44px; }
+  .match-shell .match-dock .plan-row button { padding-top: 2px; }
+  .keyed[data-key]::after { display: none; }
+  .match-tabs .keyed[data-key] button { padding-right: var(--space-3); }
+}
+/* Too short for three regions (a phone on its side, a very large zoom): the page scrolls again and nothing is lost. */
+@media (max-height: 520px) {
+  body > #root > div:has(> div:not([hidden]) > .match-shell[data-live="true"]) { height: auto; }
+  .match-shell[data-live="true"] { height: auto; overflow: visible; grid-template-rows: auto auto minmax(260px, auto) auto; }
+  .match-panel, .match-dock { max-height: none; overflow: visible; }
+  .match-shell .match-dock .decision { overflow: visible; }
+}
+@media print {
+  .match-shell[data-live="true"], body > #root > div:has(> div > .match-shell[data-live="true"]) { display: block; height: auto; overflow: visible; }
+}

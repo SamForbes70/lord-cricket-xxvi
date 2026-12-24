@@ -6,6 +6,7 @@ import { chromium, expect, firefox, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
 import { chromiumNetLogArgs } from "../../scripts/chromium-netlog-args.mjs";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -171,6 +172,7 @@ test("abandoning a career match keeps it as an exhibition, and playing the fixtu
   await awaitWritable(fresh);
   const restoredRevision = await settledRevision(fresh);
   fresh.once("dialog", (dialog) => void dialog.accept());
+  await openMatchTab(fresh, "Saves");
   await fresh.getByRole("button", { name: "Abandon career match" }).click();
   await expect(fresh.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
   await expect.poll(() => bindingStates(fresh), { timeout: 30_000 }).toEqual(["ABANDONED"]);

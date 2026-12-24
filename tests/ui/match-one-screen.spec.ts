@@ -1,0 +1,354 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
+
+/**
+ * The match on one screen (owner's playability brief, task 2): a whole T20 without the page scrolling, by mouse and by
+ * keyboard alone at 1366 by 768; the score, plan and advance buttons always in view at 390 by 844; and the match keys
+ * left alone where the player is typing or choosing. These show the controls are in reach. They say nothing about fun.
+ */
+const decisionOf = (page: Page) => page.locator("#decision");
+const settled = async (page: Page) => {
+  await expect(decisionOf(page)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Stop simulation" })).toHaveCount(0, { timeout: 60_000 });
+};
+const phaseOf = (page: Page) => decisionOf(page).getAttribute("data-phase");
+
+/** The page is one screen tall and has not moved. */
+async function expectNoScroll(page: Page, step: string) {
+  const size = await page.evaluate(() => ({ y: scrollY, x: scrollX, height: document.scrollingElement!.scrollHeight, view: innerHeight }));
+  expect(size, step).toEqual({ y: 0, x: 0, height: size.view, view: size.view });
+}
+
+/** All of the control is in the window and nothing covers its middle or its edges, a scrolled panel's cut-off included. */
+async function expectWhollyVisible(control: Locator, step: string) {
+  const seen = await control.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = (x: number, y: number) => { const top = document.elementFromPoint(x, y); return !!top && (el.contains(top) || top.contains(el) && top.closest("fieldset, button") === el.closest("fieldset, button")); };
+    const inside = r.width > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+    const x = r.left + r.width / 2;
+    return { inside, middle: hit(x, r.top + r.height / 2), top: hit(x, r.top + 3), bottom: hit(x, r.bottom - 3) };
+  });
+  expect(seen, step).toEqual({ inside: true, middle: true, top: true, bottom: true });
+}
+
+async function quickMatch(page: Page, routinePicks: "on" | "off") {
+  await page.goto("/#title");
+  await page.evaluate((value) => localStorage.setItem("lcxxvi-routine-picks", value), routinePicks);
+  await page.getByRole("button", { name: /Quick match/i }).click();
+  await expect(decisionOf(page)).toBeVisible({ timeout: 30_000 });
+  await settled(page);
+}
+
+/** The offered choice for a decision that is not a delivery: the recommended one, or the first that can be picked. */
+async function offered(page: Page): Promise<Locator> {
+  const decision = decisionOf(page);
+  switch (await phaseOf(page)) {
+    case "TOSS": return decision.getByRole("button", { name: "Call heads" });
+    case "AWAITING_INNINGS": return decision.getByRole("button", { name: "Bat first" });
+    default: {
+      const recommended = decision.locator("[data-candidate][data-recommended]:enabled");
+      return (await recommended.count()) > 0 ? recommended.first() : decision.locator("[data-candidate]:enabled").first();
+    }
+  }
+}
+
+async function playToReady(page: Page) {
+  for (let n = 0; n < 12 && (await phaseOf(page)) !== "READY"; n += 1) {
+    await (await offered(page)).click();
+    await settled(page);
+  }
+  await expect(decisionOf(page)).toHaveAttribute("data-phase", "READY");
+}
+
+const ballsBowled = (page: Page) => page.locator('[data-testid="why-button"]').count();
+
+test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", async ({ page }) => {
+  test.setTimeout(420_000);
+  await quickMatch(page, "off");
+  const decision = decisionOf(page);
+  let steps = 0;
+  const press = async (control: Locator, step: string) => {
+    await expectWhollyVisible(control, step);
+    await control.click();
+    await settled(page);
+    await expectNoScroll(page, `after ${step}`);
+    steps += 1;
+  };
+  await expectNoScroll(page, "on arrival");
+  const plansUsed = new Set<string>();
+  const advanceAt: number[] = [];
+  for (let n = 0; n < 400; n += 1) {
+    const phase = await phaseOf(page);
+    if (phase === "COMPLETE") break;
+    if (phase !== "READY") { await press(await offered(page), `${phase} ${n}`); continue; }
+    advanceAt.push((await decision.getByRole("button", { name: "Next delivery", exact: true }).boundingBox())!.y);
+    // A plan for each new spell or batter, one over ball by ball in each innings, then an over at a time.
+    const side = await page.getByTestId("plan-buttons").getAttribute("data-side");
+    const plan = page.getByTestId("plan-buttons").getByRole("button").nth(n % 5);
+    if (n % 7 === 0 && (await plan.getAttribute("aria-pressed")) !== "true") {
+      plansUsed.add(side!);
+      await press(plan, `plan ${n}`);
+      if ((await phaseOf(page)) !== "READY") continue;
+    }
+    for (const zone of ["scorestrip", "active", "last-six"]) await expectWhollyVisible(page.getByTestId(zone), `${zone} ${n}`);
+    // A match moment (wicket, boundary) may cover the top of the drawing for a few seconds, never the score or a control.
+    await expect(page.getByTestId("match-canvas-surface")).toBeInViewport({ ratio: 1 });
+    await press(decision.getByRole("button", { name: n < 16 ? "Next delivery" : "Finish over", exact: true }), `ball ${n}`);
+  }
+  await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
+  expect(steps).toBeGreaterThan(50);
+  expect([...plansUsed].sort()).toEqual(["BATTING", "BOWLING"]);
+  // A button under the pointer lifts by a pixel.
+  expect(Math.max(...advanceAt) - Math.min(...advanceAt), "Next delivery stays in one place whenever play is ready").toBeLessThanOrEqual(1.5);
+  // Nothing is offered that a finished match cannot use.
+  await expect(page.getByRole("button", { name: /Play captain/ })).toHaveCount(0);
+  await expect(page.getByLabel("Opposition difficulty")).toHaveCount(0);
+  // Full time: the report has the ground's place, and the next steps are in view.
+  await expect(page.getByRole("tab", { name: "Report", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expectWhollyVisible(decision.getByRole("button", { name: "Scorecard and match report" }), "full time");
+  await press(decision.getByRole("button", { name: "Scorecard and match report" }), "scorecard at full time");
+  await expect(page.getByRole("heading", { name: "Scorecard", exact: true })).toBeVisible();
+});
+
+test("a full T20 is played by keyboard alone at 1366 by 768 and the page never scrolls", async ({ page }) => {
+  test.setTimeout(420_000);
+  await page.goto("/#title");
+  await page.evaluate(() => localStorage.setItem("lcxxvi-routine-picks", "off"));
+  /** Tab to the first control the test accepts, check it is in view, and press Enter. */
+  const tabTo = async (accept: (el: Element | null) => boolean, step: string, most = 20) => {
+    const source = `(${accept.toString()})(document.activeElement)`;
+    for (let n = 0; n <= most; n += 1) {
+      if (await page.evaluate(source)) {
+        const focused = page.locator(":focus");
+        if (step !== "title") await expectWhollyVisible(focused, step);
+        await page.keyboard.press("Enter");
+        return;
+      }
+      await page.keyboard.press("Tab");
+    }
+    throw new Error(`${step}: not reached in ${most} Tab presses`);
+  };
+  await expect(page.getByRole("button", { name: /Quick match/i })).toBeVisible({ timeout: 30_000 });
+  await tabTo((el) => /quick match/i.test(el?.textContent ?? "") && el?.tagName === "BUTTON", "title", 40);
+  const decision = decisionOf(page);
+  await expect(decision).toBeVisible({ timeout: 30_000 });
+  await settled(page);
+  const next = decision.getByRole("button", { name: "Next delivery", exact: true });
+  let steps = 0;
+  for (let n = 0; n < 400; n += 1) {
+    const phase = await phaseOf(page);
+    if (phase === "COMPLETE") break;
+    if (phase === "TOSS") await tabTo((el) => el?.textContent?.trim() === "Call heads", "toss");
+    else if (phase === "AWAITING_INNINGS") await tabTo((el) => el?.textContent?.trim() === "Bat first", "innings");
+    else if (phase !== "READY") await tabTo((el) => el?.matches("[data-candidate]") === true, `${phase} ${n}`);
+    else {
+      if (n % 7 === 0) {
+        const plan = page.getByTestId("plan-buttons").getByRole("button").nth(n % 5);
+        await expectWhollyVisible(plan, `plan ${n}`);
+        await page.keyboard.press(String((n % 5) + 1));
+        await settled(page);
+        await expect(plan).toHaveAttribute("aria-pressed", "true");
+      }
+      await expectWhollyVisible(next, `ball ${n}`);
+      if (n < 16) {
+        const before = await ballsBowled(page);
+        await page.keyboard.press("Space");
+        await expect.poll(() => ballsBowled(page)).toBe(before + 1);
+      } else {
+        const revision = await decision.getAttribute("data-revision");
+        await page.keyboard.press("o");
+        await expect(decision).not.toHaveAttribute("data-revision", revision!, { timeout: 30_000 });
+      }
+    }
+    await settled(page);
+    await expectNoScroll(page, `after ${phase} ${n}`);
+    steps += 1;
+  }
+  await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
+  expect(steps).toBeGreaterThan(50);
+  await page.keyboard.press("s");
+  await expect(page.getByRole("heading", { name: "Scorecard", exact: true })).toBeVisible();
+  await expectNoScroll(page, "scorecard at full time");
+});
+
+test("on a phone the score, plan and advance buttons stay in view through an innings", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await quickMatch(page, "off");
+  const decision = decisionOf(page);
+  let innings = 0;
+  let sawShowAll = false;
+  for (let n = 0; n < 200 && innings === 0; n += 1) {
+    const phase = await phaseOf(page);
+    if (phase === "READY") {
+      await expectNoScroll(page, `${phase} ${n}`);
+      await expectWhollyVisible(page.getByTestId("scorestrip"), `score, ${phase} ${n}`);
+      for (const button of await page.getByTestId("plan-buttons").getByRole("button").all()) await expectWhollyVisible(button, `plan, ${phase} ${n}`);
+      for (const name of ["Next delivery", "Finish over"]) await expectWhollyVisible(decision.getByRole("button", { name, exact: true }), `${name}, ${phase} ${n}`);
+    }
+    if ((phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") && !sawShowAll && n > 4) {
+      // Whichever side the toss gave the player: only those who can be picked are listed; the others, each with the reason, are one press away.
+      const candidates = decision.locator("[data-candidate]");
+      await expect(decision.locator("[data-candidate]:disabled")).toHaveCount(0);
+      const first = await candidates.count();
+      await decision.getByRole("button", { name: /^Show all/ }).click();
+      await expect(candidates).toHaveCount(11);
+      expect(first).toBeLessThan(11);
+      await expect(decision.locator("[data-candidate]:disabled").first()).toBeAttached();
+      await decision.getByRole("button", { name: "Show fewer" }).click();
+      await expect(candidates).toHaveCount(first);
+      sawShowAll = true;
+    }
+    if (/^AWAITING_BA|^AWAITING_BO/.test(phase!)) {
+      // The buttons that cannot be used until the pick give way to the names.
+      await expect(page.getByTestId("advance-controls")).toBeHidden();
+      await expectWhollyVisible(page.getByTestId("scorestrip"), `score, ${phase} ${n}`);
+      const names = await decision.locator("[data-candidate]:enabled").all();
+      for (const name of names.slice(0, 6)) await expectWhollyVisible(name, `pick, ${phase} ${n}`);
+      await expectNoScroll(page, `${phase} ${n}`);
+    }
+    if (phase !== "READY") await (await offered(page)).click();
+    else await decision.getByRole("button", { name: n < 12 ? "Next delivery" : "Finish over", exact: true }).click();
+    await settled(page);
+    if (/Innings 2/.test((await page.getByTestId("scorestrip").textContent()) ?? "")) innings = 1;
+  }
+  // Every tab fits the width: its panel scrolls down only, and the page not at all.
+  await inEveryMatchTab(page, async (name) => {
+    const panel = page.locator(`#match-panel-${name.toLowerCase()}`);
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth), `${name} panel width`).toBeLessThanOrEqual(0);
+    await expectNoScroll(page, `${name} tab`);
+  });
+  expect(innings).toBe(1);
+  expect(sawShowAll).toBe(true);
+});
+
+test("captain's highlights at 1366 by 768: every choice is wholly in view on arrival, from the toss to full time", async ({ page }) => {
+  test.setTimeout(300_000);
+  await quickMatch(page, "off");
+  await page.getByRole("button", { name: /Play captain/ }).click();
+  await settled(page);
+  const decision = decisionOf(page);
+  const station = page.getByRole("region", { name: "Match pace" });
+  const choices = station.locator(".action-row button");
+  const seen = new Set<string>();
+  for (let n = 0; n < 300; n += 1) {
+    const phase = (await phaseOf(page))!;
+    if (phase === "COMPLETE") break;
+    await expectNoScroll(page, `highlights ${phase} ${n}`);
+    if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER" || phase === "READY") {
+      const offeredNow = await choices.all();
+      expect(offeredNow.length, `highlights ${phase} ${n}`).toBeGreaterThan(0);
+      for (const choice of offeredNow) await expectWhollyVisible(choice, `highlights choice, ${phase} ${n}`);
+      for (const name of await decision.locator("[data-candidate]").all()) await expectWhollyVisible(name, `pick, ${phase} ${n}`);
+      seen.add(phase);
+    }
+    if (phase === "READY") {
+      await expectWhollyVisible(decision.getByRole("button", { name: "Next delivery", exact: true }), `highlights ball ${n}`);
+      // A passage first, then an over at a time.
+      if (n < 6) await choices.last().click();
+      else await decision.getByRole("button", { name: "Finish over", exact: true }).click();
+    } else if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") await choices.nth(n % (await choices.count())).click();
+    else await (await offered(page)).click();
+    await expect(station.getByRole("button", { name: "Stop after this command" })).toHaveCount(0, { timeout: 60_000 });
+    await settled(page);
+  }
+  await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
+  expect([...seen].sort()).toEqual(["AWAITING_BATTER", "AWAITING_BOWLER", "READY"]);
+  await expect(page.getByRole("button", { name: "Return to manual pace" })).toHaveCount(0);
+  await expect(page.getByLabel("Opposition difficulty")).toHaveCount(0);
+  await expectNoScroll(page, "highlights full time");
+});
+
+test("on a phone the guide leaves the plan and advance buttons it points at in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#title");
+  await page.getByRole("button", { name: /Guided first match/ }).click();
+  await expect(decisionOf(page)).toBeVisible({ timeout: 30_000 });
+  await settled(page);
+  await expectWhollyVisible(decisionOf(page).getByRole("button", { name: "Call heads" }), "guided toss");
+  await playToReady(page);
+  await expect(page.getByTestId("guided-coach")).toBeInViewport({ ratio: 1 });
+  await expectWhollyVisible(page.getByTestId("scorestrip"), "guided score");
+  for (const button of await page.getByTestId("plan-buttons").getByRole("button").all()) await expectWhollyVisible(button, "guided plan");
+  for (const name of ["Next delivery", "Finish over"]) await expectWhollyVisible(decisionOf(page).getByRole("button", { name, exact: true }), `guided ${name}`);
+  await expectNoScroll(page, "guided");
+  await page.getByRole("button", { name: "End the guide" }).click();
+  await expect(page.getByRole("button", { name: /Play captain/ })).toBeVisible();
+});
+
+test("the match keys do nothing while the player types or chooses, and Space on a focused button acts once", async ({ page }) => {
+  test.setTimeout(180_000);
+  await quickMatch(page, "on");
+  await playToReady(page);
+  const decision = decisionOf(page);
+  const next = decision.getByRole("button", { name: "Next delivery", exact: true });
+  const before = await ballsBowled(page);
+  const revision = await decision.getAttribute("data-revision");
+  const selected = page.getByRole("tab", { selected: true });
+
+  // A select, a tick box, and a text field put in the match screen (it has no text field of its own today).
+  await openMatchTab(page, "Settings");
+  await page.evaluate(() => {
+    const field = document.createElement("input");
+    field.type = "text"; field.setAttribute("aria-label", "Test text field");
+    document.getElementById("match-panel-settings")!.append(field);
+  });
+  const textField = page.getByLabel("Test text field");
+  for (const control of [page.getByLabel("Text scale"), page.getByTestId("routine-picks").getByRole("checkbox"), textField]) {
+    await control.focus();
+    for (const key of control === textField ? ["Space", "o", "1", "5", "f", "s"] : ["o", "f", "s"]) await page.keyboard.press(key);
+  }
+  await expect(textField).toHaveValue(" o15fs");
+  await expect(selected).toHaveText("Settings");
+  // The way out's own panel, open: its keys are its own.
+  await page.getByRole("button", { name: "Leave and go to title" }).click();
+  await page.locator(".leave-title-panel button").first().focus();
+  for (const key of ["o", "s", "1"]) await page.keyboard.press(key);
+  await expect(selected).toHaveText("Settings");
+  await page.locator(".leave-title-panel").getByRole("button", { name: /stay|keep|cancel|back/i }).first().click();
+  // A key held with Control belongs to the browser.
+  await decision.getByRole("heading").first().focus();
+  await page.keyboard.press("Control+o");
+  await expect(decision).toHaveAttribute("data-revision", revision!);
+  expect(await ballsBowled(page)).toBe(before);
+
+  // Space on Next delivery itself: one press, one ball.
+  await next.focus();
+  await page.keyboard.press("Space");
+  await expect.poll(() => ballsBowled(page)).toBe(before + 1);
+  await settled(page);
+  await page.waitForTimeout(500);
+  expect(await ballsBowled(page)).toBe(before + 1);
+
+  // Held down past the reply, when the button is ready again and letting go could press it: still one ball. The same
+  // after a mouse click on the button, when the match key answers instead of the button.
+  await playToReady(page); // a wicket may have asked for a batter
+  await next.focus();
+  await page.keyboard.press("Space", { delay: 900 });
+  await page.waitForTimeout(500);
+  await settled(page);
+  expect(await ballsBowled(page)).toBe(before + 2);
+  await playToReady(page);
+  await next.click();
+  await expect.poll(() => ballsBowled(page)).toBe(before + 3);
+  await settled(page);
+  await playToReady(page);
+  await page.keyboard.press("Space", { delay: 900 });
+  await page.waitForTimeout(500);
+  await settled(page);
+  expect(await ballsBowled(page)).toBe(before + 4);
+
+  // F and S open their tabs and close them again; the shortcuts can be switched off.
+  await page.keyboard.press("f");
+  await expect(selected).toHaveText("Field");
+  await page.keyboard.press("s");
+  await expect(selected).toHaveText("Scorecard");
+  await page.keyboard.press("s");
+  await expect(selected).toHaveText("Ground");
+  await openMatchTab(page, "Settings");
+  await page.getByLabel("Keyboard shortcuts").selectOption("off");
+  await decision.getByRole("heading").first().focus();
+  await page.keyboard.press("s");
+  await expect(selected).toHaveText("Settings");
+  await expect(next).not.toHaveAttribute("aria-keyshortcuts", /.*/);
+});

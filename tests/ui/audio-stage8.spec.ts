@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("Stage 8 optional sound and narration supports gesture gating, mixer controls, provenance manifest, silent captions, 150% zoom, and Career Settings sync", async ({
   page,
@@ -79,6 +80,7 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   await expect(page.getByTestId("audio-caption-banner")).not.toContainText("Ready: match audio captions");
 
   // Switch to full silent mode + 150% text scale, verify gameplay continues cleanly & zero horizontal overflow
+  await openMatchTab(page, "Settings");
   await page.getByRole("button", { name: "Sound: On" }).click();
   await expect(statusPill).toHaveText("Muted (silent captions)");
   await page.getByLabel("Text scale", { exact: true }).selectOption("150");
@@ -98,10 +100,14 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   await expect(page.getByTestId("audio-caption-banner")).toBeVisible();
 
   // Enable Speech narration, reload page, and confirm preferences persist + sync to Career Settings
+  await openMatchTab(page, "Settings");
+  // The mixer opened during set-up; the match's own Settings tab has it closed.
+  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
   await page.getByLabel("Speech narration").click();
   await expect(page.getByLabel("Speech narration")).toBeChecked();
   await page.reload();
   await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted (silent captions)");
+  await openMatchTab(page, "Settings");
   await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
   await expect(page.getByLabel("Mute all audio")).toBeChecked();
   await expect(page.getByLabel("Speech narration")).toBeChecked();

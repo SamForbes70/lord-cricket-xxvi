@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Plan step 9, stage 9A (owner item 171; docs/pavilion/step9/STAGE9A_PITCH_DISPLAY.md): the pitch report and
@@ -29,6 +30,7 @@ test("a T20 exhibition shows the weather line before the toss and the live pitch
   const panel = page.getByTestId("live-pitch-panel");
   await expect(panel).toHaveAttribute("data-wear", "0", { timeout: 30_000 });
   await expect(panel.locator("summary")).toContainText("Pitch wear: 0 points");
+  await openMatchTab(page, "Tactics");
   await panel.locator("summary").click();
   await expect(panel).toContainText("No change yet: the first change comes at 100 legal balls.");
   await expect(panel).toContainText("A T20 bowls about 240 legal balls, so by the end spin help is up about 0.4 and seam help down about 0.2: too small to plan around.");

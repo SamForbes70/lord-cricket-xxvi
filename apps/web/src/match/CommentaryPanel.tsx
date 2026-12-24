@@ -58,7 +58,7 @@ export function CommentaryPanel({
       <h2>Commentary</h2>
       <p className="commentary-intro">From accepted match events only. Latest first.</p>
       {mode === "off" ? (
-        <p>Commentary hidden. Match decisions remain above.</p>
+        <p>Commentary hidden. Match decisions stay on screen.</p>
       ) : (
         <>
           <ol reversed className="commentary-feed" aria-label="Ball-by-ball commentary, latest first">

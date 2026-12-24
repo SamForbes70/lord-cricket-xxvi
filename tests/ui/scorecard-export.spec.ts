@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match exports and prints its scorecard`, async ({ page }) => {
   test.setTimeout(600_000);
@@ -19,7 +20,8 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
     await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
     await expect(page.getByRole("alert")).toHaveCount(0);
   }
-  const total = await page.locator(".details-grid section").filter({ has: page.getByRole("heading", { name: "Scorecard", exact: true }) }).locator("article h3").first().innerText();
+  await openMatchTab(page, "Scorecard");
+  const total = await page.locator("#match-panel-scorecard section").filter({ has: page.getByRole("heading", { name: "Scorecard", exact: true }) }).locator("article h3").first().innerText();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download scorecard CSV" }).click()]);
   expect(download.suggestedFilename()).toBe("lord-cricket-scorecard.csv");
   const stream = await download.createReadStream();

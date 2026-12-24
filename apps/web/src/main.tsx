@@ -27,7 +27,11 @@ import {
   LiveFieldPanel,
   type CommittedSequenceWindow,
 } from "./match/LiveFieldPanel.js";
-import { AudioControlsPanel } from "./match/AudioControlsPanel.js";
+import { AudioCaption, AudioControlsPanel } from "./match/AudioControlsPanel.js";
+import { MatchTabList, MatchTabPanel, Keyed, useNarrowMatch, type MatchTab } from "./match/MatchTabs.js";
+import { LastSix, PickList, PlanButtons } from "./match/ControlBar.js";
+import { planChoices, type PlanChoice } from "./match/plan-choices.js";
+import { readMatchKeys, useMatchKeys, writeMatchKeys } from "./match/match-keys.js";
 import { matchAnnouncement } from "./match/ball-announcement.js";
 import {
   AUDIO_PREFERENCES_STORAGE_KEY,
@@ -115,6 +119,7 @@ import { matchEngineLabel } from "./match/model-label.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
+import "./match/one-screen.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
 import { displayNameSwapper, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
@@ -145,24 +150,6 @@ const overs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 /** Commentary entries rendered by default; a red-ball match records thousands. */
 const COMMENTARY_WINDOW = 150;
 
-/** E3: the groups of panels below the decision, reachable in one click from the jump bar. */
-const DUGOUT_SECTIONS = [
-  { key: "tactics", label: "Tactics" },
-  { key: "scorecard", label: "Scorecard" },
-  { key: "captain", label: "Captain" },
-  { key: "settings", label: "Settings" },
-  { key: "tools", label: "Tools" },
-] as const;
-function jumpToDugout(key: string) {
-  const target = document.getElementById(`dugout-${key}`);
-  if (!target) return;
-  // CP13: the match's own Reduced motion setting counts as well as the system's.
-  const reduce = (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-    target.closest('.match-shell[data-motion="REDUCED"]') !== null;
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  target.focus({ preventScroll: true });
-}
-
 /** Pavilion B6: the board facts "Next key moment" compares from one ball to the next. */
 function keySnapshot(v: View): KeyMomentSnapshot | null {
   const ledger = v.innings[v.activeIndex];
@@ -181,7 +168,7 @@ function keySnapshot(v: View): KeyMomentSnapshot | null {
  * bowling of each innings, the turning points the post-match analysis already found, and what to do next. A defeat
  * is explained by its margin and turning points, never judged. Reads the view only.
  */
-function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTeamId, onContinue }: {
+function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTeamId, onContinue, onScorecard }: {
   view: View;
   superOverPending: boolean;
   hasOwnExit: boolean;
@@ -190,6 +177,8 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
   focusTeamId: string | null;
   /** Career matches: record the result and go back to the career. */
   onContinue: (() => void) | null;
+  /** Opens the Scorecard tab. */
+  onScorecard: () => void;
 }) {
   const teamName = (id: string) => view.teams.find((t) => t.id === id)?.name ?? id;
   const colours = (id: string) => view.teams.find((t) => t.id === id)?.colours ?? [];
@@ -222,7 +211,7 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
             <strong>{view.names[potm.playerId] ?? potm.playerId}</strong>
             {potm.teamId ? ` (${teamName(potm.teamId)})` : ""}
             {potm.line ? `. ${potm.line}` : ""}
-            <small className="result-rule"> Game award: the game's own points rule, explained under the result below.</small>
+            <small className="result-rule"> Game award: the game's own points rule, explained in the Report tab.</small>
           </p>
         </div>
       )}
@@ -249,12 +238,12 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
           <ul>{turns.map((text) => <li key={text}>{text}</li>)}</ul>
         </div>
       )}
-      {superOverPending && <p className="result-note">The scores are level: a super over decides it, below.</p>}
+      {superOverPending && <p className="result-note">The scores are level: a super over decides it, in the Report tab.</p>}
       {onContinue && <p className="result-next">Continue records the result in your career, where the table and your next fixture are waiting.</p>}
       <div className="actions result-actions">
         {onContinue && <button type="button" className="primary" data-testid="result-continue" onClick={onContinue}>Continue to career</button>}
         {/* Career and tournament matches also keep their own "return" control in the banner above. */}
-        <button type="button" className={onContinue ? undefined : "primary"} onClick={() => jumpToDugout("scorecard")}>Scorecard and match report</button>
+        <button type="button" className={onContinue ? undefined : "primary"} onClick={onScorecard}>Scorecard and match report</button>
         {!hasOwnExit && !tournament && (
           <>
             <button type="button" onClick={onNewMatch}>New match</button>
@@ -1256,6 +1245,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const opponentLocked = Boolean(careerLaunch.current?.managedTeamId) || Boolean(scenario) || Boolean(tournamentOpponent);
   /** CP12 (CD-052): the decision on screen is the player's (not the computer captain's), so the guided coach points at it. */
   const playerDecides = !aiTeamId || view?.decisionTeamId !== aiTeamId;
+  // The player has a batter or bowler to pick: the choices take the room of the buttons that cannot be used until then.
+  // Held for the revision once the panel has settled, so a pick the computer makes never moves the buttons.
+  const pickingAt = useRef<number | null>(null);
+  const awaitingPick = view?.phase === "AWAITING_BATTER" || view?.phase === "AWAITING_BOWLER";
+  if (view && awaitingPick && playerDecides && !decisionLocked) pickingAt.current = view.revision;
+  const picking = awaitingPick && pickingAt.current === view?.revision;
   function changeAiOpponent(id: string) {
     if (opponentLocked) return;
     const next = id || null;
@@ -1447,6 +1442,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const chaseBalls = !i || !view || view.format === "RED_BALL"
     ? null
     : Math.max(0, (view.format === "ODI" ? 300 : 120) - i.legalBalls);
+  const [matchKeys, setMatchKeys] = useState(readMatchKeys);
   const preferences = (
       <div className="preferences">
         <label>
@@ -1501,6 +1497,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </select>
         </label>
         <label>
+          Keyboard shortcuts{" "}
+          <select
+            aria-label="Keyboard shortcuts"
+            value={matchKeys ? "on" : "off"}
+            onChange={(e) => { setMatchKeys(e.target.value === "on"); writeMatchKeys(e.target.value === "on"); }}
+          >
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label>
           Tactical briefings{" "}
           <select
             aria-label="Tactical briefings"
@@ -1520,9 +1527,42 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         </span>
       </div>
   );
+  // The one-screen match: which tab has the ground's region, the plan buttons and the keys (match/MatchTabs.tsx).
+  const shell = useRef<HTMLElement>(null);
+  const narrow = useNarrowMatch();
+  const [chosenTab, setChosenTab] = useState<MatchTab | null>(null);
+  const resting: MatchTab = view?.resultText ? "report" : "ground";
+  const tab = chosenTab ?? resting;
+  // A new match, or full time, goes back to the resting tab: the ground, or the report once there is a result.
+  const tabScope = `${view?.matchId ?? ""}:${resting}`;
+  useEffect(() => setChosenTab(null), [tabScope]);
+  /** `focus`: also put the keyboard in the panel, so the arrow keys scroll it at once. */
+  function openTab(next: MatchTab, focus = false) {
+    const left = document.getElementById(`match-panel-${tab}`);
+    const heldFocus = left?.contains(document.activeElement);
+    setChosenTab(next);
+    if (focus || heldFocus) requestAnimationFrame(() => {
+      const target = next === resting && !focus ? decisionRef.current : document.getElementById(`match-panel-${next}`);
+      target?.focus({ preventScroll: true });
+    });
+  }
+  const controlsLocked = busy || aiStepPending || fatal || Boolean(persistence?.readOnly) || batchState !== "idle";
+  const plan = view ? planChoices(view, ownSideControls(i, aiTeamId)) : null;
+  function choosePlan(choice: PlanChoice | undefined) {
+    if (choice?.action && !choice.pressed) act(choice.action);
+  }
+  useMatchKeys(shell, matchKeys && Boolean(view), (action) => {
+    if (action.kind === "TAB") openTab(tab === action.tab ? resting : action.tab, tab !== action.tab);
+    else if (action.kind === "CLOSE") { if (tab !== resting) openTab(resting); }
+    else if (controlsLocked || !view || view.phase !== "READY") return;
+    else if (action.kind === "PLAN") choosePlan(plan?.choices[action.index]);
+    else if (view.advanceReason) return;
+    else if (action.kind === "NEXT") act({ kind: "ADVANCE", payload: { scope: "DELIVERY" } });
+    else finishOver();
+  });
   const pacePanel = view && limitedOvers && captainedTeam && (
     <section className="captain-station" aria-label="Match pace">
-      <header>
+      {view.phase !== "COMPLETE" && <header>
         <div>
           <p className="eyebrow">CAPTAIN’S PAVILION</p>
           <strong>
@@ -1569,7 +1609,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             </select>
           </label>
         )}
-      </header>
+      </header>}
       {highlights && (
         <>
           <CloseFinish
@@ -1591,6 +1631,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             }
             select={(action: Action) => (panelMustWait() ? holdPanelClick({ kind: "select", action }) : act(action))}
           />
+          {view.phase !== "COMPLETE" && <p className="captain-station-links">
           <a
             href="#decision"
             onClick={(e) => {
@@ -1605,23 +1646,186 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             onClick={(e) => {
               e.preventDefault();
               setDelegationTeam(captainedTeam);
-              const details = document.querySelector<HTMLDetailsElement>(
-                "#captain-delegation",
-              );
-              if (details) {
+              openTab("settings");
+              requestAnimationFrame(() => {
+                const details = document.querySelector<HTMLDetailsElement>("#captain-delegation");
+                if (!details) return;
                 details.open = true;
                 details.querySelector("summary")?.focus();
-              }
+              });
             }}
           >
             Choose delegated decisions
           </a>
+          </p>}
         </>
       )}
     </section>
   );
+  const audioPanel = (
+      <AudioControlsPanel
+        preferences={audioPrefs}
+        snapshot={audioSnapshot}
+        onChangePreferences={setAudioPrefs}
+        onUnlockAudio={() => audioManagerRef.current?.unlockFromUserGesture()}
+        onUiInteract={(caption) => void audioManagerRef.current?.playUiFeedback(caption)}
+        ambienceEnabled={ambienceOn}
+        onChangeAmbience={setAmbienceOn}
+        showCaption={!view}
+      />
+  );
+  const fileTools = (
+    <>
+      <section className="panel" aria-label="Match diagnostic export">
+        <h2>Match diagnostic</h2>
+        <p>The file contains match events, identifiers and the most recent rejected command if available. The random seed is included once the match is complete, or if you choose to include it. With the seed, anyone can replay the rest of an unfinished match. Review the file before sharing.</p>
+        {view?.phase !== "COMPLETE" && <label><input type="checkbox" checked={diagnosticSeed} onChange={(event) => setDiagnosticSeed(event.currentTarget.checked)} /> Include the random seed (reveals the rest of this unfinished match)</label>}
+        <button type="button" disabled={busy || fatal} onClick={() => send({ type: "PREVIEW_DIAGNOSTIC", includeSeed: diagnosticSeed })}>Preview diagnostic</button>
+        {diagnosticPreview && <div role="region" aria-label="Diagnostic preview">
+          <p>Format: {diagnosticPreview.format ?? "Unavailable"}. Events: {diagnosticPreview.eventCount}. Revision: {diagnosticPreview.revision ?? "Unavailable"}. Size: {diagnosticPreview.byteCount} bytes.</p>
+          <p>Seed: {diagnosticPreview.includesSeed ? "Included in file" : "Not included"}. Latest failure: {diagnosticPreview.failure ? `${diagnosticPreview.failure.requestType}, sequence ${diagnosticPreview.failure.sequence ?? "unavailable"}, code ${diagnosticPreview.failure.invariantCode ?? "unavailable"}` : "None recorded in this session"}.</p>
+          {diagnosticPreview.fileVersion === "LC_MATCH_DIAGNOSTIC_V2"
+            ? <p>File version: LC_MATCH_DIAGNOSTIC_V2. Match engine: {matchEngineLabel(diagnosticPreview.model)}. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>
+            : <p>File version: LC_MATCH_DIAGNOSTIC_V1. Model status: SYNTHETIC_ALPHA. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>}
+          <p>Rules hash: <code>{diagnosticPreview.rulesHash ?? "Unavailable"}</code>. Model hash: <code>{diagnosticPreview.modelHash ?? "Unavailable"}</code>.</p>
+          <p>SHA-256: <code>{diagnosticPreview.sha256}</code></p>
+          <button type="button" disabled={busy || fatal} onClick={() => send({ type: "EXPORT_DIAGNOSTIC", sha256: diagnosticPreview.sha256 })}>Download diagnostic</button>
+        </div>}
+      </section>
+      <section className="save-manager" aria-label="Save files">
+        <div className="save-file-actions">
+          {view && (
+            <>
+              {!careerLaunch.current && <button type="button" disabled={busy || fatal} onClick={() => send({ type: "BOOT", fresh: true })}>New exhibition</button>}
+              {careerLaunch.current && view.phase !== "COMPLETE" && <button type="button" disabled={busy || fatal} onClick={abandonCareerMatch}>Abandon career match</button>}
+              <button
+                type="button"
+                disabled={busy || fatal || persistence?.readOnly}
+                onClick={saveCopy}
+              >
+                Save copy
+              </button>
+              <button
+                type="button"
+                disabled={busy || fatal}
+                onClick={() => exportSave(null)}
+              >
+                Export current
+              </button>
+            </>
+          )}
+          <label className="import-control">
+            Import .lcxxvi
+            <input
+              aria-label="Import saved game"
+              type="file"
+              accept=".lcxxvi,application/zip"
+              disabled={busy || fatal}
+              onChange={(e) => {
+                void importFile(e.target.files?.[0] ?? null);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+        </div>
+        {persistence && persistence.saves.length > 0 && (
+          <details className="saved-games" open={!view}>
+            <summary>Saved games ({persistence.saves.length})</summary>
+            <div className="section-heading">
+              <p className="eyebrow">SAVED GAMES</p>
+              <h2>Continue or manage a match</h2>
+            </div>
+            <div className="save-list">
+              {persistence.saves.map((save) => (
+                <article key={save.saveId} className="save-card">
+                  <div>
+                    <strong>{save.title}</strong>
+                    <p>
+                      {matchPhaseLabel(save.phase)} ·{" "}
+                      {new Date(save.updatedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="actions">
+                    <button
+                      disabled={
+                        busy || fatal || save.saveId === persistence.saveId
+                      }
+                      onClick={() =>
+                        send({ type: "LOAD_SAVE", saveId: save.saveId })
+                      }
+                    >
+                      {save.saveId === persistence.saveId ? "Current" : "Load"}
+                    </button>
+                    <button
+                      disabled={busy || fatal}
+                      onClick={() => exportSave(save.saveId)}
+                    >
+                      Export
+                    </button>
+                    <button
+                      disabled={busy || fatal}
+                      onClick={() =>
+                        send({ type: "DELETE_SAVE", saveId: save.saveId })
+                      }
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
+      <footer>
+        <p>
+          Your matches save automatically in this browser. Use Export to keep a
+          copy you can load again later.
+        </p>
+        <details className="about-panel" data-testid="about-panel">
+          <summary>About this game</summary>
+          <p>
+            Lord Cricket XXVI is fictional: 160 invented players in 8 squads.
+            Matches use the game's own rules, which are not certified against
+            ICC playing conditions and make no claim to match real cricket.
+          </p>
+          <p data-testid="about-match-engines">
+            Match engines: a new T20 exhibition with the world's clubs uses
+            calibrated 2026, fourth version (calibrated-t20-04), which adds
+            fields set for the batter on strike, the bowler's line, and
+            batters reading a yorker or bouncer repeated in a spell; it is
+            calibrated against real men's T20 international ball by ball
+            records but does not pass every calibration check. A new T20
+            exhibition with an imported roster, T20 scenario challenge, career,
+            T20 tournament, tour or auction, or T20 rain or player-review match
+            uses calibrated 2026 (calibrated-t20-03), calibrated against real
+            men's T20 international ball by ball records but not passing every
+            calibration check. A new one-day exhibition (with the world's clubs or an
+            imported roster), one-day scenario challenge, or one-day rain or
+            player-review match uses calibrated one-day 2026 (calibrated-odi-01),
+            calibrated against real men's ODI ball by ball records but not
+            passing every calibration check, and so does every match of a new
+            one-day tournament, tour or auction. Older careers, tournaments, rain
+            matches and imported-roster matches, older one-day matches,
+            tournaments and scenario attempts, and red-ball matches use synthetic
+            alpha (synthetic-alpha-01), not empirically calibrated. A match keeps
+            the engine it started with, and each save, export and diagnostic
+            names it.
+          </p>
+          <p>
+            Every result is deterministic: the same match history
+            always produces the same scorecard. Exports carry that history and
+            the pinned engine, model and rules identity needed to resume a
+            match and check it. Red-ball weather delays are deterministic, and
+            the Duckworth-Lewis-Stern method is not used.
+          </p>
+        </details>
+      </footer>
+    </>
+  );
   return (
     <main
+      ref={shell}
       style={{ fontSize: `${Number(scale) / 100}rem`, ["--text-scale" as string]: Number(scale) / 100 }}
       data-motion={highlightMotion} className={`match-shell text-scale-root density-${density}`}
       data-live={view ? "true" : undefined}
@@ -1643,7 +1847,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         compact
         title={careerLaunch.current ? "Career match" : view?.matchId?.startsWith("tour-m") ? "Tournament match" : scenario ? "Scenario challenge" : "Exhibition match"}
         back={careerLaunch.current ? undefined : view?.matchId?.startsWith("tour-m") ? { label: "Tournaments", href: "#tournaments" } : scenario ? { label: "Scenarios", href: "#scenarios" } : { label: "Title screen", href: "#title" }}
-      />
+      >
+        {view && <MatchTabList tab={tab} onSelect={(next) => openTab(next)} report={Boolean(view.resultText)} keys={matchKeys} />}
+      </ModeMasthead>
+      <div className="match-notices">
       {persistence?.readOnly && !fatal && (
         <section className="stuck-notice" data-testid="read-only-notice" aria-label="Read only">
           <p role="status">
@@ -1668,7 +1875,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </div>
         </section>
       )}
-      {!view && preferences}
       {view?.matchId?.startsWith("tour-m") && (
         <section className="career-match-banner" data-testid="tournament-banner" aria-label="Tournament match">
           <strong>Tournament match</strong>
@@ -1707,8 +1913,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       {setAside && (
         <p className="set-aside-note" role="status" data-testid="set-aside-note" data-kind={setAside.kind}>
           {setAside.kind === "MATCH"
-            ? `Your unfinished match${setAside.title ? `, ${setAside.title},` : ""} is kept in Saved games below. Load it there to carry on.`
-            : "Your career match is still in progress, so a new match cannot start yet. Finish it, or abandon it below."}
+            ? `Your unfinished match${setAside.title ? `, ${setAside.title},` : ""} is kept in Saved games ${view ? "(Saves tab)" : "below"}. Load it there to carry on.`
+            : `Your career match is still in progress, so a new match cannot start yet. Finish it, or abandon it ${view ? "in the Saves tab" : "below"}.`}
         </p>
       )}
       {persistence?.recovered && (
@@ -1717,6 +1923,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           was preserved.
         </p>
       )}
+      </div>
+      {!view && preferences}
       {!view && (
         <>
           <section className="intro">
@@ -1781,6 +1989,426 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       )}
       {view && (
         <>
+          {/* The one-screen match (match/one-screen.css): one region for the ground, which every other tab takes over, one score
+              bar and one control bar. Only the panels scroll, never the page. */}
+          <div className="match-stage" data-tab={tab} style={groundArtBackground(view.ground, ART_WASH.banner)}>
+          <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
+            <BroadcastStage view={view} quiet={momentBatching} />
+            <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
+            {shownMoment && momentsPref !== "off" && (
+              <MatchMomentBanner
+                key={shownMoment.token}
+                shown={shownMoment}
+                mode={momentsPref}
+                portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} size={56} />}
+                crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
+                onDone={() => setShownMoment(null)}
+              />
+            )}
+          </div>
+            <MatchTabPanel id="ground" tab={tab}>
+              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} />}
+            </MatchTabPanel>
+            {view.resultText && <MatchTabPanel id="report" tab={tab}>
+          {view.phase === "COMPLETE" && superOver && (
+            <SuperOverPanel
+              view={superOver}
+              aiTeamId={aiTeamId}
+              busy={busy || fatal || Boolean(persistence?.readOnly)}
+              onStart={() => send({ type: "SUPER_OVER", action: { kind: "START" } })}
+              onCommand={(command) => send({ type: "SUPER_OVER", action: { kind: "COMMAND", command } })}
+            />
+          )}
+          {view.resultText && (
+            <section className="result">
+              <h2>{view.resultText}</h2>
+              <p>
+                One complete fictional{" "}
+                {view.format === "RED_BALL"
+                  ? "five-day red-ball match"
+                  : view.format}
+                . The full scorecard is in the Scorecard tab.
+              </p>
+              {view.matchAward && (
+                <div
+                  className="match-award-box"
+                  data-testid="match-award-panel"
+                >
+                  <div className="match-award-head">
+                    <strong>Player of the Match</strong>
+                  </div>
+                  {view.matchAward.status === "AWARDED" && view.matchAward.winnerPlayerId ? (
+                    <>
+                      <p data-testid="match-award-winner">
+                        <strong>
+                          {view.names[view.matchAward.winnerPlayerId] ?? view.matchAward.winnerPlayerId}
+                        </strong>{" "}
+                        (
+                        {view.teams.find((t) => t.id === view.matchAward?.winnerTeamId)?.name ??
+                          view.matchAward.winnerTeamId}
+                        {view.matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
+                        {((view.matchAward.scoreTotalX100 ?? 0) / 100).toFixed(1)} pts
+                      </p>
+                      <p className="match-award-explain">{plainDisplayText(view.matchAward.explanationText)}</p>
+                      {view.matchAward.components && (
+                        <p className="match-award-breakdown" data-testid="match-award-breakdown">
+                          Bat {(view.matchAward.components.battingPointsX100 / 100).toFixed(1)} · Bowl{" "}
+                          {(view.matchAward.components.bowlingPointsX100 / 100).toFixed(1)} · Field{" "}
+                          {(view.matchAward.components.fieldingPointsX100 / 100).toFixed(1)} · Result{" "}
+                          {(view.matchAward.components.resultBonusX100 / 100).toFixed(1)}
+                        </p>
+                      )}
+                      {view.matchAward.candidates.length > 1 && (
+                        <ol className="match-award-candidates">
+                          {view.matchAward.candidates.slice(0, 3).map((cand: MatchAwardCandidate) => (
+                            <li key={cand.playerId}>
+                              {view.names[cand.playerId] ?? cand.playerId} (
+                              {view.teams.find((t) => t.id === cand.teamId)?.name ?? cand.teamId}):{" "}
+                              {(cand.totalPointsX100 / 100).toFixed(1)} pts: {cand.summaryLine}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </>
+                  ) : (
+                    <p data-testid="match-award-winner">{plainDisplayText(view.matchAward.explanationText)}</p>
+                  )}
+                  <details className="technical-details">
+                    <summary>How this award is worked out</summary>
+                    <p>
+                      <span className="award-provenance-tag" data-testid="match-award-provenance">
+                        Game award · {view.matchAward.awardVersion}
+                      </span>
+                    </p>
+                    <p className="award-notice">{AWARD_NOTICE_TEXT}</p>
+                  </details>
+                </div>
+              )}
+              {view.postMatchAnalysis && (
+                <PostMatchAnalysisPanel analysis={view.postMatchAnalysis} teamName={tn}
+                  focusTeamIds={aiTeamId && captainedTeam ? [captainedTeam] : view.teams.map((t) => t.id)} />
+              )}
+              {/* Pavilion B3: the engineering check sits behind a closed disclosure, apart from the result. */}
+              <details className="technical-details" data-testid="replay-check">
+              <summary>Replay check (technical)</summary>
+              <button
+                disabled={busy || fatal}
+                onClick={() => send({ type: "VERIFY" })}
+              >
+                Verify replay and scorecard
+              </button>
+              {verification && (
+                <div className="verification" data-testid="verification">
+                  <strong>Replay and command resimulation match.</strong>
+                  <p>
+                    Accepted events: {verification.eventCount}. Human requests:{" "}
+                    {verification.humanRequests}. Test autopilot requests: 0.
+                  </p>
+                  <p>
+                    Event bytes SHA-256{" "}
+                    <code data-testid="events-hash">
+                      {verification.eventsSha256}
+                    </code>
+                  </p>
+                  <p>
+                    Scorecard SHA-256{" "}
+                    <code data-testid="card-hash">
+                      {verification.scorecardSha256}
+                    </code>
+                  </p>
+                </div>
+              )}
+              </details>
+            </section>
+          )}
+            </MatchTabPanel>}
+            <MatchTabPanel id="tactics" tab={tab}>
+          {/* Pavilion B9: what the other side has done in this match and what it still has, from the ledger only. */}
+          {limitedOvers && captainedTeam && i && ledger && !view.resultText && (() => {
+            const playerSide = i.battingTeamId === captainedTeam ? "BATTING" as const : "BOWLING" as const;
+            const watch = oppositionWatch({
+              format: view.format === "ODI" ? "ODI" : "T20",
+              playerSide,
+              batting: ledger.batting,
+              bowling: ledger.bowling,
+              atCrease: [i.northBatterId ?? null, i.southBatterId ?? null],
+              battingElevenSize: view.teams.find((t) => t.id === i.battingTeamId)?.playerIds.length ?? 11,
+              names: view.names,
+            });
+            if (!watch.headline && watch.facts.length === 0) return null;
+            return (
+              <section className="panel opposition-watch" aria-labelledby="opposition-watch-heading" data-testid="opposition-watch">
+                <h2 id="opposition-watch-heading">Opposition: {watch.heading.toLowerCase()}</h2>
+                {watch.headline && <p data-testid="opposition-headline"><strong>{watch.headline}</strong></p>}
+                {watch.facts.length > 0 && <ul>{watch.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>}
+              </section>
+            );
+          })()}
+          {view.phase === "READY" && (
+            <Tactics
+              key={`${view.revision}`}
+              view={view}
+              disabled={busy || fatal}
+              aiTeamId={aiTeamId}
+              act={act}
+            />
+          )}
+          {/* P1 item 3, stage 1: standing orders, for a T20 exhibition whose save has a directive journal. */}
+          {view.format === "T20" && directives && captainedTeam && view.phase !== "COMPLETE" && (
+            <StandingOrdersPanel
+              view={view}
+              directives={directives}
+              teamId={captainedTeam}
+              disabled={busy || fatal || Boolean(persistence?.readOnly)}
+              onSave={(teamId, sheet) => { send({ type: "SET_DIRECTIVES", teamId, sheet }); }}
+            />
+          )}
+          {briefingsPref === "shown" && view.tacticalAssistant && (
+            <InMatchTacticalAssistantPanel
+              assistant={view.tacticalAssistant}
+              phase={view.phase}
+              busy={busy || fatal || Boolean(persistence?.readOnly)}
+              strikerId={striker ?? null}
+              activeBowlerId={i?.bowlerId ?? null}
+              bowlingTeamId={i?.bowlingTeamId ?? null}
+              ownSide={ownSideControls(i, aiTeamId)}
+              onApplyAction={act}
+            />
+          )}
+          {view.livePitch && <Suspense fallback={null}><LivePitch format={view.format} pitch={view.livePitch} /></Suspense>}
+          {view.format === "RED_BALL" && view.redBall && (
+            <details className="career-panel" data-testid="redball-conditions-panel">
+              <summary>Red-ball pitch wear and weather controls</summary>
+              <p data-testid="redball-conditions-summary">
+                Day {view.redBall.day} · Session: {(view.redBall.clockPhase ?? "PLAY").toLowerCase().replaceAll("_", " ")} · Weather delay today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} min · Pitch wear: {view.redBall.pitchWearPoints ?? 0} pts · Seam: {((view.redBall.seamBp ?? 5000) / 100).toFixed(1)}% · Turn: {((view.redBall.turnBp ?? 5000) / 100).toFixed(1)}%
+              </p>
+              {view.redBall.forecast && (
+                <p data-testid="redball-uncertain-forecast">
+                  {view.redBall.forecast.summaryText}
+                </p>
+              )}
+              <p>
+                Seeded weather segments use an independent random domain; forecasts show coarse uncertainty bands without revealing the hidden segment schedule, and weather checks apply only at safe over boundaries.
+              </p>
+              {view.phase !== "COMPLETE" && view.innings.length > 0 && (
+                <div className="actions">
+                  <button
+                    type="button"
+                    disabled={busy || fatal || Boolean(persistence?.readOnly) || !view.redBall.atSafeWeatherBoundary}
+                    onClick={() => send({ type: "CHECK_SEEDED_WEATHER" })}
+                  >
+                    Check weather at boundary
+                  </button>
+                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 1800 } })}>Rain delay (30m)</button>
+                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 3600 } })}>Rain delay (60m)</button>
+                </div>
+              )}
+            </details>
+          )}
+            </MatchTabPanel>
+            <MatchTabPanel id="field" tab={tab}>
+          {view.fieldPresentation && view.innings.length > 0 && (
+            <LiveFieldPanel
+              presentation={view.fieldPresentation}
+              committedFieldSlots={view.fieldSlots}
+              outfieldIds={ledger?.outfieldIds ?? []}
+              bowlingTeamId={i?.bowlingTeamId ?? null}
+              fieldSetByOpposition={!ownSideControls(i, aiTeamId).bowling}
+              legalBalls={i?.legalBalls ?? 0}
+              names={view.names}
+              busy={busy || fatal || Boolean(persistence?.readOnly)}
+              pacingMode={highlightPacing}
+              onChangePacingMode={setHighlightPacing}
+              motionMode={highlightMotion}
+              onChangeMotionMode={setHighlightMotion}
+              committedWindow={committedWindow}
+              cancelSignal={cancelSignal}
+              onApplyField={act}
+            />
+          )}
+            </MatchTabPanel>
+            <MatchTabPanel id="scorecard" tab={tab}>
+            <section className="panel">
+              <h2>Scorecard</h2>
+              {view.scorecard && <ScorecardExport view={view} />}
+              {view.innings.length === 0 && (
+                <p>The scorecard starts with the first innings.</p>
+              )}
+              {view.innings.map((l, index) => (
+                <article key={index}>
+                  <div style={{ display: "flex", alignItems: "center" }}>
+                    <TeamCrest teamId={l.innings.battingTeamId} name={tn(l.innings.battingTeamId)} colours={view.teams.find((t) => t.id === l.innings.battingTeamId)?.colours ?? []} size={22} decorative />
+                    <h3>
+                      {tn(l.innings.battingTeamId)} · {l.innings.runs}/
+                      {l.innings.wickets} ({overs(l.innings.legalBalls)})
+                    </h3>
+                  </div>
+                  <table className="data-table scorecard-table">
+                    <caption>Innings {index + 1} batting</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Batter</th>
+                        <th scope="col" className="num">Runs</th>
+                        <th scope="col" className="num">Balls</th>
+                        <th scope="col" className="num">4s</th>
+                        <th scope="col" className="num">6s</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(l.batting).map(([id, b]) => (
+                        <tr key={id}>
+                          <th scope="row">
+                            {view.names[id]}
+                            <small className="how-out" data-testid="how-out">{batterStatusText(id, l, view.names)}</small>
+                          </th>
+                          <td className="num">{b.runs}</td>
+                          <td className="num">{b.ballsFaced}</td>
+                          <td className="num">{b.fours}</td>
+                          <td className="num">{b.sixes}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p>
+                    Extras{" "}
+                    {Object.values(l.innings.extras).reduce((a, b) => a + b, 0)}
+                    : {l.innings.extras.wides} wides, {l.innings.extras.noBalls}{" "}
+                    no-balls, {l.innings.extras.byes} byes,{" "}
+                    {l.innings.extras.legByes} leg-byes.
+                  </p>
+                  <table className="data-table scorecard-table">
+                    <caption>Innings {index + 1} bowling</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Bowler</th>
+                        <th scope="col" className="num">Overs</th>
+                        <th scope="col" className="num">Runs</th>
+                        <th scope="col" className="num"><abbr title="Wickets">Wkts</abbr></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(l.bowling)
+                        .filter(
+                          ([, b]) =>
+                            b.legalBalls || b.runsConceded || b.wickets,
+                        )
+                        .map(([id, b]) => (
+                          <tr key={id}>
+                            <th scope="row">{view.names[id]}</th>
+                            <td className="num">{overs(b.legalBalls)}</td>
+                            <td className="num">{b.runsConceded}</td>
+                            <td className="num">{b.wickets}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </article>
+              ))}
+            </section>
+            </MatchTabPanel>
+            <MatchTabPanel id="commentary" tab={tab}>
+            <CommentaryPanel
+              entries={view.commentary}
+              mode={commentary}
+              windowSize={COMMENTARY_WINDOW}
+              showAll={showAllCommentary}
+              onToggleShowAll={() => setShowAllCommentary((v) => !v)}
+              inspectDisabled={busy || fatal}
+              onInspect={(sequence) => {
+                const requestId = send({ type: "INSPECT_DELIVERY", inspectorVersion: DELIVERY_INSPECTOR_VERSION, sequence });
+                if (!requestId) return;
+                inspectRequest.current = requestId;
+                setInspector({ sequence, inspection: null });
+              }}
+            />
+            <DeliveryInspector
+              open={inspector !== null}
+              inspection={inspector?.inspection ?? null}
+              names={view.names}
+              directives={inspector?.directives ?? null}
+              scoutedText={(id) => tieredScouted.current[id] ?? null}
+              onClose={() => setInspector(null)}
+              returnFocus={() => {
+                const sequence = inspector?.sequence;
+                return sequence === undefined ? null : document.querySelector<HTMLElement>(`[data-testid="why-button"][data-sequence="${sequence}"]`);
+              }}
+            />
+            </MatchTabPanel>
+            <MatchTabPanel id="analysis" tab={tab}>
+          {view.analytics && <AnalyticsPanel data={view.analytics} names={view.names} hands={view.hands} inningsTeams={view.innings.map((l) => tn(l.innings.battingTeamId))} busy={busy || fatal} rebuild={analyticsRebuild} onRebuild={() => send({ type: "REBUILD_ANALYTICS" })} onCancel={cancelAnalyticsRebuild} />}
+              {!view.analytics && <p>The analysis starts with the first ball.</p>}
+            </MatchTabPanel>
+            <MatchTabPanel id="settings" tab={tab}>
+          <section className="match-settings" aria-labelledby="match-settings-heading">
+            <h2 id="match-settings-heading">Match settings</h2>
+          {preferences}
+          <section className="career-match-banner opponent-control" aria-label="Opponent captain control">
+            <label htmlFor="ai-opponent-select"><strong>Tactical captain</strong></label>{" "}
+            <select id="ai-opponent-select" value={aiTeamId ?? ""} disabled={busy || Boolean(persistence?.readOnly) || opponentLocked}
+              aria-describedby="ai-opponent-note" onChange={e => changeAiOpponent(e.target.value)}>
+              <option value="">Manual decisions for both teams</option>
+              {view.teams.map(t => <option key={t.id} value={t.id}>{t.name} controlled by AI</option>)}
+            </select>
+            <span id="ai-opponent-note" data-testid="ai-opponent-note">
+              {opponentLocked
+                ? scenario
+                  ? "In a scenario the opposition is always the computer captain."
+                  : tournamentOpponent && !careerLaunch.current
+                    ? "In a tournament match the opposition is always the computer captain."
+                    : "In a career match the opposition is always the computer captain."
+                : "The computer picks this team's batters, bowlers and tactics. You still play each ball."}
+            </span>
+          </section>
+          {(() => {
+            const selectedTeam = view.teams.find(team => team.id === delegationTeam) ?? view.teams[0]!;
+            const selected = delegationForTeam(delegation, selectedTeam.id);
+            const currentProfile = redBallProfileForTeam(delegation, selectedTeam.id);
+            const choices: [DelegationCategory, string][] = [
+              ["TOSS", "Toss call"],
+              ["INNINGS", "Bat or bowl"],
+              ["BATTER", "Batter selection"],
+              ["BOWLER", "Bowler selection"],
+              ["BATTING_PLAN", "Batting plan"],
+              ["BOWLING_PLAN", "Bowling plan"],
+              ...(view.format !== "T20" ? [["FIELD", "Field placement"]] as [DelegationCategory, string][] : []),
+              ...(view.format === "RED_BALL" ? [["DECLARATION", "Declaration"], ["FOLLOW_ON", "Follow-on"], ["NEW_BALL", "New ball"]] as [DelegationCategory, string][] : []),
+            ];
+            return <details className="career-panel" id="captain-delegation">
+              <summary>Delegate individual decisions</summary>
+              <p>Choose which decisions the tactical captain may make. These choices are saved with the match.</p>
+              <label>Delegation team <select value={selectedTeam.id} disabled={busy || fatal} onChange={event => setDelegationTeam(event.currentTarget.value)}>{view.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+              {view.format === "RED_BALL" && (
+                <div>
+                  <label>Red-ball tactical profile <select aria-label="Red-ball tactical profile" value={currentProfile} disabled={busy || fatal || Boolean(persistence?.readOnly)} onChange={event => {
+                    const redBallProfile = event.currentTarget.value as RedBallTacticalProfile;
+                    send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories: [...selected], redBallProfile });
+                  }}>
+                    <option value="CONSERVATIVE">Conservative</option>
+                    <option value="BALANCED">Balanced</option>
+                    <option value="AGGRESSIVE">Aggressive</option>
+                  </select></label>
+                  <p data-testid="redball-profile-posture">{RED_BALL_PROFILE_DESCRIPTIONS[currentProfile]}</p>
+                </div>
+              )}
+              {aiTeamId === selectedTeam.id && <p>The tactical captain controls this team until you change the opponent setting.</p>}
+              <fieldset disabled={busy || fatal || Boolean(persistence?.readOnly) || aiTeamId === selectedTeam.id}>
+                <legend>Delegated decisions</legend>
+                {choices.map(([category, label]) => <label key={category}><input type="checkbox" checked={selected.includes(category)} onChange={event => {
+                  const categories = event.currentTarget.checked ? [...selected, category] : selected.filter(value => value !== category);
+                  send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories, ...(view.format === "RED_BALL" ? { redBallProfile: currentProfile } : {}) });
+                }} /> {label}</label>)}
+              </fieldset>
+            </details>;
+          })()}
+          </section>
+              {audioPanel}
+            </MatchTabPanel>
+            <MatchTabPanel id="saves" tab={tab}>
+              {fileTools}
+            </MatchTabPanel>
+            {audioPrefs.captionsEnabled && <AudioCaption caption={audioSnapshot.lastCaption} />}
+          </div>
+          <div className="match-score">
           <section
             className="scorestrip" data-match-engine={view.modelId} data-quay={view.ground === "Aster Quay"} data-stage={view.resultText ? "result" : i?.targetToWin ? "chase" : i ? "innings" : "toss"}
             aria-label="Match scoreboard"
@@ -1859,21 +2487,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               </details>
             );
           })()}
-          <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
-            <BroadcastStage view={view} quiet={momentBatching} />
-            <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
-            {shownMoment && momentsPref !== "off" && (
-              <MatchMomentBanner
-                key={shownMoment.token}
-                shown={shownMoment}
-                mode={momentsPref}
-                portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} size={56} />}
-                crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
-                onDone={() => setShownMoment(null)}
-              />
-            )}
-          </div>
-          {highlights && pacePanel}
           <section
             className="active"
             aria-label="Active players"
@@ -1942,7 +2555,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               </p>
             </div>
           </section>
+            <LastSix view={view} />
+          </div>
+          <div className="match-dock" data-highlights={highlights ? "true" : undefined} data-picking={picking ? "true" : undefined}>
           {guided && <GuidedCoach view={view} yourMove={playerDecides} onEnd={() => { try { localStorage.removeItem(GUIDED_MATCH_KEY); } catch { /* ignore */ } setGuided(false); }} />}
+          {highlights && pacePanel}
           <section
             className="decision"
             id="decision"
@@ -2093,57 +2710,19 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               )}
               {(view.phase === "AWAITING_BATTER" ||
                 view.phase === "AWAITING_BOWLER") && (
-                <div className="candidates">
-                  {view.candidates.map((p) => (
-                    <div key={p.id}>
-                      <button
-                        data-candidate={p.id}
-                        disabled={!!p.reason}
-                        data-recommended={p.recommended ? "true" : undefined}
-                        aria-describedby={
-                          p.reason
-                            ? `reason-${p.id}`
-                            : p.recommended
-                              ? `recommended-${p.id}`
-                              : undefined
-                        }
-                        onClick={() =>
-                          act(
-                            view.phase === "AWAITING_BATTER"
-                              ? {
-                                  kind: "SET_BATTER",
-                                  payload: {
-                                    teamId: view.decisionTeamId!,
-                                    playerId: p.id,
-                                  },
-                                }
-                              : {
-                                  kind: "SET_BOWLER",
-                                  payload: {
-                                    teamId: view.decisionTeamId!,
-                                    bowlerId: p.id,
-                                  },
-                                },
-                          )
-                        }
-                      >
-                        {p.name}
-                      </button>
-                      {p.reason && (
-                        <small id={`reason-${p.id}`}>{p.reason}</small>
-                      )}
-                      {p.recommended && (
-                        <small
-                          id={`recommended-${p.id}`}
-                          className="recommended-tag"
-                          title={nextInOrder ? "The next player in the batting order you set. You decide." : "The computer captain's choice. You decide."}
-                        >
-                          {nextInOrder ? "Next in your order" : "Recommended"}
-                        </small>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <PickList
+                  key={`${view.phase}:${view.revision}`}
+                  view={view}
+                  narrow={narrow || highlights}
+                  nextInOrder={nextInOrder}
+                  onPick={(id) =>
+                    act(
+                      view.phase === "AWAITING_BATTER"
+                        ? { kind: "SET_BATTER", payload: { teamId: view.decisionTeamId!, playerId: id } }
+                        : { kind: "SET_BOWLER", payload: { teamId: view.decisionTeamId!, bowlerId: id } },
+                    )
+                  }
+                />
               )}
               {view.phase === "READY" && view.format === "RED_BALL" && i && (
                 <div className="actions redball-actions">
@@ -2184,30 +2763,38 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   onNewMatch={() => send({ type: "BOOT", fresh: true })}
                   focusTeamId={aiTeamId && captainedTeam ? captainedTeam : null}
                   onContinue={careerLaunch.current ? returnToCareer : null}
+                  onScorecard={() => openTab("scorecard", true)}
                 />
               ) : (
               <div className="advance" data-testid="advance-controls">
                 {/* CP03: one primary pair (ball by ball, or to the end of the over), then the longer skips as a labelled
                     secondary group. Same buttons, handlers and names as before; only their grouping and weight changed. */}
+                {plan && <PlanButtons plan={plan} keys={matchKeys} onChoose={choosePlan} />}
                 <div className="advance-primary">
+                  <Keyed hint={matchKeys ? "Space" : undefined}>
                   <button
                     className="primary"
                     disabled={!!view.advanceReason}
                     aria-describedby="advance-reason"
+                    aria-keyshortcuts={matchKeys ? "Space" : undefined}
                     onClick={() =>
                       act({ kind: "ADVANCE", payload: { scope: "DELIVERY" } })
                     }
                   >
                     Next delivery
                   </button>
+                  </Keyed>
+                  <Keyed hint={matchKeys ? "O" : undefined}>
                   <button
                     className="advance-strong"
                     disabled={!!view.advanceReason}
                     aria-describedby="advance-reason"
+                    aria-keyshortcuts={matchKeys ? "O" : undefined}
                     onClick={finishOver}
                   >
                     Finish over
                   </button>
+                  </Keyed>
                   {!view.advanceReason && i && <small className="advance-effect" data-testid="advance-effect">{advanceEffectText(i.legalBalls)}</small>}
                 </div>
                 <div className="advance-skip" role="group" aria-labelledby="advance-skip-label">
@@ -2234,562 +2821,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               )}
             </fieldset>
           </section>
-          {/* E3: one click from the decision to each group of panels below, and back again. */}
-          <nav className="dugout-jump" aria-label="Match sections" data-testid="dugout-jump">
-            <span aria-hidden="true">Go to</span>
-            {DUGOUT_SECTIONS.map((section) => (
-              <button key={section.key} type="button" className="secondary" onClick={() => jumpToDugout(section.key)}>{section.label}</button>
-            ))}
-          </nav>
-          <span id="dugout-captain" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Captain: pace and briefings" />
-          {!highlights && pacePanel}
-        {careerLaunch.current && careerLaunchRoute(careerLaunch.current) !== "#tiered-career" && !view.resultText && onInspectCareer && <button type="button" disabled={busy || fatal} onClick={() => onInspectCareer(careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER")}>Inspect career</button>}
-          {view.livePitch && <Suspense fallback={null}><LivePitch format={view.format} pitch={view.livePitch} /></Suspense>}
-          {view.format === "RED_BALL" && view.redBall && (
-            <details className="career-panel" data-testid="redball-conditions-panel">
-              <summary>Red-ball pitch wear and weather controls</summary>
-              <p data-testid="redball-conditions-summary">
-                Day {view.redBall.day} · Session: {(view.redBall.clockPhase ?? "PLAY").toLowerCase().replaceAll("_", " ")} · Weather delay today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} min · Pitch wear: {view.redBall.pitchWearPoints ?? 0} pts · Seam: {((view.redBall.seamBp ?? 5000) / 100).toFixed(1)}% · Turn: {((view.redBall.turnBp ?? 5000) / 100).toFixed(1)}%
-              </p>
-              {view.redBall.forecast && (
-                <p data-testid="redball-uncertain-forecast">
-                  {view.redBall.forecast.summaryText}
-                </p>
-              )}
-              <p>
-                Seeded weather segments use an independent random domain; forecasts show coarse uncertainty bands without revealing the hidden segment schedule, and weather checks apply only at safe over boundaries.
-              </p>
-              {view.phase !== "COMPLETE" && view.innings.length > 0 && (
-                <div className="actions">
-                  <button
-                    type="button"
-                    disabled={busy || fatal || Boolean(persistence?.readOnly) || !view.redBall.atSafeWeatherBoundary}
-                    onClick={() => send({ type: "CHECK_SEEDED_WEATHER" })}
-                  >
-                    Check weather at boundary
-                  </button>
-                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 1800 } })}>Rain delay (30m)</button>
-                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 3600 } })}>Rain delay (60m)</button>
-                </div>
-              )}
-            </details>
-          )}
-          <span id="dugout-tactics" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Tactics: plans and field" />
-          {/* Pavilion B9: what the other side has done in this match and what it still has, from the ledger only. */}
-          {limitedOvers && captainedTeam && i && ledger && !view.resultText && (() => {
-            const playerSide = i.battingTeamId === captainedTeam ? "BATTING" as const : "BOWLING" as const;
-            const watch = oppositionWatch({
-              format: view.format === "ODI" ? "ODI" : "T20",
-              playerSide,
-              batting: ledger.batting,
-              bowling: ledger.bowling,
-              atCrease: [i.northBatterId ?? null, i.southBatterId ?? null],
-              battingElevenSize: view.teams.find((t) => t.id === i.battingTeamId)?.playerIds.length ?? 11,
-              names: view.names,
-            });
-            if (!watch.headline && watch.facts.length === 0) return null;
-            return (
-              <section className="panel opposition-watch" aria-labelledby="opposition-watch-heading" data-testid="opposition-watch">
-                <h2 id="opposition-watch-heading">Opposition: {watch.heading.toLowerCase()}</h2>
-                {watch.headline && <p data-testid="opposition-headline"><strong>{watch.headline}</strong></p>}
-                {watch.facts.length > 0 && <ul>{watch.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>}
-              </section>
-            );
-          })()}
-          {view.phase === "READY" && (
-            <Tactics
-              key={`${view.revision}`}
-              view={view}
-              disabled={busy || fatal}
-              aiTeamId={aiTeamId}
-              act={act}
-            />
-          )}
-          {/* P1 item 3, stage 1: standing orders, for a T20 exhibition whose save has a directive journal. */}
-          {view.format === "T20" && directives && captainedTeam && view.phase !== "COMPLETE" && (
-            <StandingOrdersPanel
-              view={view}
-              directives={directives}
-              teamId={captainedTeam}
-              disabled={busy || fatal || Boolean(persistence?.readOnly)}
-              onSave={(teamId, sheet) => { send({ type: "SET_DIRECTIVES", teamId, sheet }); }}
-            />
-          )}
-          {view.fieldPresentation && view.innings.length > 0 && (
-            <LiveFieldPanel
-              presentation={view.fieldPresentation}
-              committedFieldSlots={view.fieldSlots}
-              outfieldIds={ledger?.outfieldIds ?? []}
-              bowlingTeamId={i?.bowlingTeamId ?? null}
-              fieldSetByOpposition={!ownSideControls(i, aiTeamId).bowling}
-              legalBalls={i?.legalBalls ?? 0}
-              names={view.names}
-              busy={busy || fatal || Boolean(persistence?.readOnly)}
-              pacingMode={highlightPacing}
-              onChangePacingMode={setHighlightPacing}
-              motionMode={highlightMotion}
-              onChangeMotionMode={setHighlightMotion}
-              committedWindow={committedWindow}
-              cancelSignal={cancelSignal}
-              onApplyField={act}
-              ballView={<MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} />}
-            />
-          )}
-          {briefingsPref === "shown" && view.tacticalAssistant && (
-            <InMatchTacticalAssistantPanel
-              assistant={view.tacticalAssistant}
-              phase={view.phase}
-              busy={busy || fatal || Boolean(persistence?.readOnly)}
-              strikerId={striker ?? null}
-              activeBowlerId={i?.bowlerId ?? null}
-              bowlingTeamId={i?.bowlingTeamId ?? null}
-              ownSide={ownSideControls(i, aiTeamId)}
-              onApplyAction={act}
-            />
-          )}
-          {view.phase === "COMPLETE" && superOver && (
-            <SuperOverPanel
-              view={superOver}
-              aiTeamId={aiTeamId}
-              busy={busy || fatal || Boolean(persistence?.readOnly)}
-              onStart={() => send({ type: "SUPER_OVER", action: { kind: "START" } })}
-              onCommand={(command) => send({ type: "SUPER_OVER", action: { kind: "COMMAND", command } })}
-            />
-          )}
-          {view.resultText && (
-            <section className="result">
-              <h2>{view.resultText}</h2>
-              <p>
-                One complete fictional{" "}
-                {view.format === "RED_BALL"
-                  ? "five-day red-ball match"
-                  : view.format}
-                . The scorecard and match report follow.
-              </p>
-              {view.matchAward && (
-                <div
-                  className="match-award-box"
-                  data-testid="match-award-panel"
-                >
-                  <div className="match-award-head">
-                    <strong>Player of the Match</strong>
-                  </div>
-                  {view.matchAward.status === "AWARDED" && view.matchAward.winnerPlayerId ? (
-                    <>
-                      <p data-testid="match-award-winner">
-                        <strong>
-                          {view.names[view.matchAward.winnerPlayerId] ?? view.matchAward.winnerPlayerId}
-                        </strong>{" "}
-                        (
-                        {view.teams.find((t) => t.id === view.matchAward?.winnerTeamId)?.name ??
-                          view.matchAward.winnerTeamId}
-                        {view.matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
-                        {((view.matchAward.scoreTotalX100 ?? 0) / 100).toFixed(1)} pts
-                      </p>
-                      <p className="match-award-explain">{plainDisplayText(view.matchAward.explanationText)}</p>
-                      {view.matchAward.components && (
-                        <p className="match-award-breakdown" data-testid="match-award-breakdown">
-                          Bat {(view.matchAward.components.battingPointsX100 / 100).toFixed(1)} · Bowl{" "}
-                          {(view.matchAward.components.bowlingPointsX100 / 100).toFixed(1)} · Field{" "}
-                          {(view.matchAward.components.fieldingPointsX100 / 100).toFixed(1)} · Result{" "}
-                          {(view.matchAward.components.resultBonusX100 / 100).toFixed(1)}
-                        </p>
-                      )}
-                      {view.matchAward.candidates.length > 1 && (
-                        <ol className="match-award-candidates">
-                          {view.matchAward.candidates.slice(0, 3).map((cand: MatchAwardCandidate) => (
-                            <li key={cand.playerId}>
-                              {view.names[cand.playerId] ?? cand.playerId} (
-                              {view.teams.find((t) => t.id === cand.teamId)?.name ?? cand.teamId}):{" "}
-                              {(cand.totalPointsX100 / 100).toFixed(1)} pts: {cand.summaryLine}
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </>
-                  ) : (
-                    <p data-testid="match-award-winner">{plainDisplayText(view.matchAward.explanationText)}</p>
-                  )}
-                  <details className="technical-details">
-                    <summary>How this award is worked out</summary>
-                    <p>
-                      <span className="award-provenance-tag" data-testid="match-award-provenance">
-                        Game award · {view.matchAward.awardVersion}
-                      </span>
-                    </p>
-                    <p className="award-notice">{AWARD_NOTICE_TEXT}</p>
-                  </details>
-                </div>
-              )}
-              {view.postMatchAnalysis && (
-                <PostMatchAnalysisPanel analysis={view.postMatchAnalysis} teamName={tn}
-                  focusTeamIds={aiTeamId && captainedTeam ? [captainedTeam] : view.teams.map((t) => t.id)} />
-              )}
-              {/* Pavilion B3: the engineering check sits behind a closed disclosure, apart from the result. */}
-              <details className="technical-details" data-testid="replay-check">
-              <summary>Replay check (technical)</summary>
-              <button
-                disabled={busy || fatal}
-                onClick={() => send({ type: "VERIFY" })}
-              >
-                Verify replay and scorecard
-              </button>
-              {verification && (
-                <div className="verification" data-testid="verification">
-                  <strong>Replay and command resimulation match.</strong>
-                  <p>
-                    Accepted events: {verification.eventCount}. Human requests:{" "}
-                    {verification.humanRequests}. Test autopilot requests: 0.
-                  </p>
-                  <p>
-                    Event bytes SHA-256{" "}
-                    <code data-testid="events-hash">
-                      {verification.eventsSha256}
-                    </code>
-                  </p>
-                  <p>
-                    Scorecard SHA-256{" "}
-                    <code data-testid="card-hash">
-                      {verification.scorecardSha256}
-                    </code>
-                  </p>
-                </div>
-              )}
-              </details>
-            </section>
-          )}
-          <span id="dugout-scorecard" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Scorecard: analytics, scorecard and commentary" />
-          {view.analytics && <AnalyticsPanel data={view.analytics} names={view.names} hands={view.hands} inningsTeams={view.innings.map((l) => tn(l.innings.battingTeamId))} busy={busy || fatal} rebuild={analyticsRebuild} onRebuild={() => send({ type: "REBUILD_ANALYTICS" })} onCancel={cancelAnalyticsRebuild} />}
-          <div className="details-grid">
-            <section className="panel">
-              <h2>Scorecard</h2>
-              {view.scorecard && <ScorecardExport view={view} />}
-              {view.innings.length === 0 && (
-                <p>The scorecard starts with the first innings.</p>
-              )}
-              {view.innings.map((l, index) => (
-                <article key={index}>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    <TeamCrest teamId={l.innings.battingTeamId} name={tn(l.innings.battingTeamId)} colours={view.teams.find((t) => t.id === l.innings.battingTeamId)?.colours ?? []} size={22} decorative />
-                    <h3>
-                      {tn(l.innings.battingTeamId)} · {l.innings.runs}/
-                      {l.innings.wickets} ({overs(l.innings.legalBalls)})
-                    </h3>
-                  </div>
-                  <table className="data-table scorecard-table">
-                    <caption>Innings {index + 1} batting</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Batter</th>
-                        <th scope="col" className="num">Runs</th>
-                        <th scope="col" className="num">Balls</th>
-                        <th scope="col" className="num">4s</th>
-                        <th scope="col" className="num">6s</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(l.batting).map(([id, b]) => (
-                        <tr key={id}>
-                          <th scope="row">
-                            {view.names[id]}
-                            <small className="how-out" data-testid="how-out">{batterStatusText(id, l, view.names)}</small>
-                          </th>
-                          <td className="num">{b.runs}</td>
-                          <td className="num">{b.ballsFaced}</td>
-                          <td className="num">{b.fours}</td>
-                          <td className="num">{b.sixes}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p>
-                    Extras{" "}
-                    {Object.values(l.innings.extras).reduce((a, b) => a + b, 0)}
-                    : {l.innings.extras.wides} wides, {l.innings.extras.noBalls}{" "}
-                    no-balls, {l.innings.extras.byes} byes,{" "}
-                    {l.innings.extras.legByes} leg-byes.
-                  </p>
-                  <table className="data-table scorecard-table">
-                    <caption>Innings {index + 1} bowling</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Bowler</th>
-                        <th scope="col" className="num">Overs</th>
-                        <th scope="col" className="num">Runs</th>
-                        <th scope="col" className="num"><abbr title="Wickets">Wkts</abbr></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(l.bowling)
-                        .filter(
-                          ([, b]) =>
-                            b.legalBalls || b.runsConceded || b.wickets,
-                        )
-                        .map(([id, b]) => (
-                          <tr key={id}>
-                            <th scope="row">{view.names[id]}</th>
-                            <td className="num">{overs(b.legalBalls)}</td>
-                            <td className="num">{b.runsConceded}</td>
-                            <td className="num">{b.wickets}</td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </article>
-              ))}
-            </section>
-            <CommentaryPanel
-              entries={view.commentary}
-              mode={commentary}
-              windowSize={COMMENTARY_WINDOW}
-              showAll={showAllCommentary}
-              onToggleShowAll={() => setShowAllCommentary((v) => !v)}
-              inspectDisabled={busy || fatal}
-              onInspect={(sequence) => {
-                const requestId = send({ type: "INSPECT_DELIVERY", inspectorVersion: DELIVERY_INSPECTOR_VERSION, sequence });
-                if (!requestId) return;
-                inspectRequest.current = requestId;
-                setInspector({ sequence, inspection: null });
-              }}
-            />
-            <DeliveryInspector
-              open={inspector !== null}
-              inspection={inspector?.inspection ?? null}
-              names={view.names}
-              directives={inspector?.directives ?? null}
-              scoutedText={(id) => tieredScouted.current[id] ?? null}
-              onClose={() => setInspector(null)}
-              returnFocus={() => {
-                const sequence = inspector?.sequence;
-                return sequence === undefined ? null : document.querySelector<HTMLElement>(`[data-testid="why-button"][data-sequence="${sequence}"]`);
-              }}
-            />
+          {!highlights && view.phase !== "COMPLETE" && pacePanel}
+          {careerLaunch.current && careerLaunchRoute(careerLaunch.current) !== "#tiered-career" && !view.resultText && onInspectCareer && <button type="button" disabled={busy || fatal} onClick={() => onInspectCareer(careerLaunch.current?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER")}>Inspect career</button>}
           </div>
         </>
       )}
-      {view && (
-        <>
-          {/* Pavilion B4: settings live together at the foot of the match, out of the play column. */}
-          <span id="dugout-settings" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Settings group" />
-          <section className="match-settings" aria-labelledby="match-settings-heading">
-            <h2 id="match-settings-heading">Match settings</h2>
-          {preferences}
-          <section className="career-match-banner opponent-control" aria-label="Opponent captain control">
-            <label htmlFor="ai-opponent-select"><strong>Tactical captain</strong></label>{" "}
-            <select id="ai-opponent-select" value={aiTeamId ?? ""} disabled={busy || Boolean(persistence?.readOnly) || opponentLocked}
-              aria-describedby="ai-opponent-note" onChange={e => changeAiOpponent(e.target.value)}>
-              <option value="">Manual decisions for both teams</option>
-              {view.teams.map(t => <option key={t.id} value={t.id}>{t.name} controlled by AI</option>)}
-            </select>
-            <span id="ai-opponent-note" data-testid="ai-opponent-note">
-              {opponentLocked
-                ? scenario
-                  ? "In a scenario the opposition is always the computer captain."
-                  : tournamentOpponent && !careerLaunch.current
-                    ? "In a tournament match the opposition is always the computer captain."
-                    : "In a career match the opposition is always the computer captain."
-                : "The computer picks this team's batters, bowlers and tactics. You still play each ball."}
-            </span>
-          </section>
-          {(() => {
-            const selectedTeam = view.teams.find(team => team.id === delegationTeam) ?? view.teams[0]!;
-            const selected = delegationForTeam(delegation, selectedTeam.id);
-            const currentProfile = redBallProfileForTeam(delegation, selectedTeam.id);
-            const choices: [DelegationCategory, string][] = [
-              ["TOSS", "Toss call"],
-              ["INNINGS", "Bat or bowl"],
-              ["BATTER", "Batter selection"],
-              ["BOWLER", "Bowler selection"],
-              ["BATTING_PLAN", "Batting plan"],
-              ["BOWLING_PLAN", "Bowling plan"],
-              ...(view.format !== "T20" ? [["FIELD", "Field placement"]] as [DelegationCategory, string][] : []),
-              ...(view.format === "RED_BALL" ? [["DECLARATION", "Declaration"], ["FOLLOW_ON", "Follow-on"], ["NEW_BALL", "New ball"]] as [DelegationCategory, string][] : []),
-            ];
-            return <details className="career-panel" id="captain-delegation">
-              <summary>Delegate individual decisions</summary>
-              <p>Choose which decisions the tactical captain may make. These choices are saved with the match.</p>
-              <label>Delegation team <select value={selectedTeam.id} disabled={busy || fatal} onChange={event => setDelegationTeam(event.currentTarget.value)}>{view.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-              {view.format === "RED_BALL" && (
-                <div>
-                  <label>Red-ball tactical profile <select aria-label="Red-ball tactical profile" value={currentProfile} disabled={busy || fatal || Boolean(persistence?.readOnly)} onChange={event => {
-                    const redBallProfile = event.currentTarget.value as RedBallTacticalProfile;
-                    send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories: [...selected], redBallProfile });
-                  }}>
-                    <option value="CONSERVATIVE">Conservative</option>
-                    <option value="BALANCED">Balanced</option>
-                    <option value="AGGRESSIVE">Aggressive</option>
-                  </select></label>
-                  <p data-testid="redball-profile-posture">{RED_BALL_PROFILE_DESCRIPTIONS[currentProfile]}</p>
-                </div>
-              )}
-              {aiTeamId === selectedTeam.id && <p>The tactical captain controls this team until you change the opponent setting.</p>}
-              <fieldset disabled={busy || fatal || Boolean(persistence?.readOnly) || aiTeamId === selectedTeam.id}>
-                <legend>Delegated decisions</legend>
-                {choices.map(([category, label]) => <label key={category}><input type="checkbox" checked={selected.includes(category)} onChange={event => {
-                  const categories = event.currentTarget.checked ? [...selected, category] : selected.filter(value => value !== category);
-                  send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories, ...(view.format === "RED_BALL" ? { redBallProfile: currentProfile } : {}) });
-                }} /> {label}</label>)}
-              </fieldset>
-            </details>;
-          })()}
-          </section>
-        </>
-      )}
-      {view && <span id="dugout-tools" tabIndex={-1} className="dugout-anchor" role="group" aria-label="Tools: sound, diagnostic and saves" />}
-      <AudioControlsPanel
-        preferences={audioPrefs}
-        snapshot={audioSnapshot}
-        onChangePreferences={setAudioPrefs}
-        onUnlockAudio={() => audioManagerRef.current?.unlockFromUserGesture()}
-        onUiInteract={(caption) => void audioManagerRef.current?.playUiFeedback(caption)}
-        ambienceEnabled={ambienceOn}
-        onChangeAmbience={setAmbienceOn}
-      />
-      <section className="panel" aria-label="Match diagnostic export">
-        <h2>Match diagnostic</h2>
-        <p>The file contains match events, identifiers and the most recent rejected command if available. The random seed is included once the match is complete, or if you choose to include it. With the seed, anyone can replay the rest of an unfinished match. Review the file before sharing.</p>
-        {view?.phase !== "COMPLETE" && <label><input type="checkbox" checked={diagnosticSeed} onChange={(event) => setDiagnosticSeed(event.currentTarget.checked)} /> Include the random seed (reveals the rest of this unfinished match)</label>}
-        <button type="button" disabled={busy || fatal} onClick={() => send({ type: "PREVIEW_DIAGNOSTIC", includeSeed: diagnosticSeed })}>Preview diagnostic</button>
-        {diagnosticPreview && <div role="region" aria-label="Diagnostic preview">
-          <p>Format: {diagnosticPreview.format ?? "Unavailable"}. Events: {diagnosticPreview.eventCount}. Revision: {diagnosticPreview.revision ?? "Unavailable"}. Size: {diagnosticPreview.byteCount} bytes.</p>
-          <p>Seed: {diagnosticPreview.includesSeed ? "Included in file" : "Not included"}. Latest failure: {diagnosticPreview.failure ? `${diagnosticPreview.failure.requestType}, sequence ${diagnosticPreview.failure.sequence ?? "unavailable"}, code ${diagnosticPreview.failure.invariantCode ?? "unavailable"}` : "None recorded in this session"}.</p>
-          {diagnosticPreview.fileVersion === "LC_MATCH_DIAGNOSTIC_V2"
-            ? <p>File version: LC_MATCH_DIAGNOSTIC_V2. Match engine: {matchEngineLabel(diagnosticPreview.model)}. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>
-            : <p>File version: LC_MATCH_DIAGNOSTIC_V1. Model status: SYNTHETIC_ALPHA. Engine: {diagnosticPreview.engine ?? "Unavailable"}.</p>}
-          <p>Rules hash: <code>{diagnosticPreview.rulesHash ?? "Unavailable"}</code>. Model hash: <code>{diagnosticPreview.modelHash ?? "Unavailable"}</code>.</p>
-          <p>SHA-256: <code>{diagnosticPreview.sha256}</code></p>
-          <button type="button" disabled={busy || fatal} onClick={() => send({ type: "EXPORT_DIAGNOSTIC", sha256: diagnosticPreview.sha256 })}>Download diagnostic</button>
-        </div>}
-      </section>
-      <section className="save-manager" aria-label="Save files">
-        <div className="save-file-actions">
-          {view && (
-            <>
-              {!careerLaunch.current && <button type="button" disabled={busy || fatal} onClick={() => send({ type: "BOOT", fresh: true })}>New exhibition</button>}
-              {careerLaunch.current && view.phase !== "COMPLETE" && <button type="button" disabled={busy || fatal} onClick={abandonCareerMatch}>Abandon career match</button>}
-              <button
-                type="button"
-                disabled={busy || fatal || persistence?.readOnly}
-                onClick={saveCopy}
-              >
-                Save copy
-              </button>
-              <button
-                type="button"
-                disabled={busy || fatal}
-                onClick={() => exportSave(null)}
-              >
-                Export current
-              </button>
-            </>
-          )}
-          <label className="import-control">
-            Import .lcxxvi
-            <input
-              aria-label="Import saved game"
-              type="file"
-              accept=".lcxxvi,application/zip"
-              disabled={busy || fatal}
-              onChange={(e) => {
-                void importFile(e.target.files?.[0] ?? null);
-                e.currentTarget.value = "";
-              }}
-            />
-          </label>
-        </div>
-        {persistence && persistence.saves.length > 0 && (
-          <details className="saved-games" open={!view}>
-            <summary>Saved games ({persistence.saves.length})</summary>
-            <div className="section-heading">
-              <p className="eyebrow">SAVED GAMES</p>
-              <h2>Continue or manage a match</h2>
-            </div>
-            <div className="save-list">
-              {persistence.saves.map((save) => (
-                <article key={save.saveId} className="save-card">
-                  <div>
-                    <strong>{save.title}</strong>
-                    <p>
-                      {matchPhaseLabel(save.phase)} ·{" "}
-                      {new Date(save.updatedAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="actions">
-                    <button
-                      disabled={
-                        busy || fatal || save.saveId === persistence.saveId
-                      }
-                      onClick={() =>
-                        send({ type: "LOAD_SAVE", saveId: save.saveId })
-                      }
-                    >
-                      {save.saveId === persistence.saveId ? "Current" : "Load"}
-                    </button>
-                    <button
-                      disabled={busy || fatal}
-                      onClick={() => exportSave(save.saveId)}
-                    >
-                      Export
-                    </button>
-                    <button
-                      disabled={busy || fatal}
-                      onClick={() =>
-                        send({ type: "DELETE_SAVE", saveId: save.saveId })
-                      }
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </details>
-        )}
-      </section>
-      <footer>
-        <p>
-          Your matches save automatically in this browser. Use Export to keep a
-          copy you can load again later.
-        </p>
-        <details className="about-panel" data-testid="about-panel">
-          <summary>About this game</summary>
-          <p>
-            Lord Cricket XXVI is fictional: 160 invented players in 8 squads.
-            Matches use the game's own rules, which are not certified against
-            ICC playing conditions and make no claim to match real cricket.
-          </p>
-          <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition with the world's clubs uses
-            calibrated 2026, fourth version (calibrated-t20-04), which adds
-            fields set for the batter on strike, the bowler's line, and
-            batters reading a yorker or bouncer repeated in a spell; it is
-            calibrated against real men's T20 international ball by ball
-            records but does not pass every calibration check. A new T20
-            exhibition with an imported roster, T20 scenario challenge, career,
-            T20 tournament, tour or auction, or T20 rain or player-review match
-            uses calibrated 2026 (calibrated-t20-03), calibrated against real
-            men's T20 international ball by ball records but not passing every
-            calibration check. A new one-day exhibition (with the world's clubs or an
-            imported roster), one-day scenario challenge, or one-day rain or
-            player-review match uses calibrated one-day 2026 (calibrated-odi-01),
-            calibrated against real men's ODI ball by ball records but not
-            passing every calibration check, and so does every match of a new
-            one-day tournament, tour or auction. Older careers, tournaments, rain
-            matches and imported-roster matches, older one-day matches,
-            tournaments and scenario attempts, and red-ball matches use synthetic
-            alpha (synthetic-alpha-01), not empirically calibrated. A match keeps
-            the engine it started with, and each save, export and diagnostic
-            names it.
-          </p>
-          <p>
-            Every result is deterministic: the same match history
-            always produces the same scorecard. Exports carry that history and
-            the pinned engine, model and rules identity needed to resume a
-            match and check it. Red-ball weather delays are deterministic, and
-            the Duckworth-Lewis-Stern method is not used.
-          </p>
-        </details>
-      </footer>
+      {!view && audioPanel}
+      {!view && fileTools}
     </main>
   );
 }

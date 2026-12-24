@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md. The fixture is a T20 exhibition exported from the alpha-2026-11-19
 // build (main ff8284a) at the moment it froze: the second team played by the computer captain in its match-aware and
@@ -18,6 +19,7 @@ test("a match the alpha build froze on resumes and plays on against the same com
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
   // The same opponent and modes as when it froze: the second team is the computer captain, with captain's highlights.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption({ index: 2 });
   await page.getByRole("button", { name: /Play captain/ }).click();
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });

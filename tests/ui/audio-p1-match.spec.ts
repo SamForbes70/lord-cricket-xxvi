@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 4 (match audio): each ball's sound is chosen from its recorded facts (bat contact, dismissal kind), the
@@ -83,6 +84,7 @@ test("with sound on, each ball plays its recorded sound, a wicket gets its dismi
   await playUntilSound(page, /^true$/, "data-last-sound-bell");
   await expect(panel).toHaveAttribute("data-last-sound", BALL_SOUND);
   await expect(page.getByTestId("audio-caption-banner")).toContainText("Over complete");
+  await openMatchTab(page, "Settings");
   await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
   await expect(page.getByTestId("audio-ambience-status")).toHaveText(/^Crowd ambience: Playing \((powerplay|middle overs|death overs|close chase)\)$/);
   await page.getByTestId("match-audio-panel").screenshot({ path: test.info().outputPath("audio-panel-sound-on.png") });

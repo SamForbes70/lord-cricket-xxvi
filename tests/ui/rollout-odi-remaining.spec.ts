@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // One-day rollout, remaining paths (docs/decisions/ADR-047-GAMEPLAY-MODEL-ONE-DAY-REMAINING.md): a new one-day rain and
 // player-review exhibition, a new imported-roster one-day exhibition and the one-day scenario challenges are played on
@@ -79,6 +80,7 @@ test("ADR 047 an imported-roster one-day exhibition starts on calibrated-odi-01 
   await page.reload();
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-odi-01", { timeout: 60_000 });
   await expect(page.getByTestId("scorestrip")).toContainText("Imported Harbour");
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();

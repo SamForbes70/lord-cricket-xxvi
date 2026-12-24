@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 2: the "Why did that happen?" delivery inspector (apps/web/src/match/DeliveryInspector.tsx,
@@ -51,6 +52,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await bowl(page, 3);
 
     const why = page.getByTestId("why-button").first();
+    await openMatchTab(page, "Commentary");
     await expect(why).toBeVisible();
     await expect(why).toHaveAccessibleName(/^Why\? Explain ball \d+\.\d+ of innings 1$/);
     const eventsBefore = await page.locator("#decision").getAttribute("data-phase");

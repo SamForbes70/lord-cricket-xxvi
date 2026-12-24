@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Project Pavilion B3, B4 and B5: the result is a moment, match settings live together away from play, and the
@@ -43,23 +44,25 @@ test("full time replaces the advance buttons with the result, both scores and wh
   await expect(page.getByTestId("active")).not.toContainText("Awaiting selection");
   // One click to the scorecard; the replay check is closed until asked for.
   await moment.getByRole("button", { name: "Scorecard and match report" }).click();
-  await expect(page.locator("#dugout-scorecard")).toBeFocused();
+  await expect(page.locator("#match-panel-scorecard")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Scorecard", exact: true })).toBeInViewport();
+  await openMatchTab(page, "Report");
+  await expect(page.getByTestId("replay-check")).toBeVisible();
   await expect(page.getByTestId("replay-check")).not.toHaveAttribute("open", "");
   await expect(page.getByRole("button", { name: "Verify replay and scorecard" })).toBeHidden();
   await expect(moment.getByRole("link", { name: "Title screen" })).toHaveAttribute("href", "#title");
 });
 
-test("match settings sit together under one heading, reached from the jump bar", async ({ page }) => {
+test("match settings sit together under one heading, reached from the tabs", async ({ page }) => {
   await page.goto("/#title");
   await page.getByRole("button", { name: /Quick match/ }).click();
   await expect(page.locator("#decision")).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
-  const settings = page.getByRole("region", { name: "Match settings" });
+  const settings = page.locator(".match-settings");
   for (const control of [settings.getByLabel("Text scale"), settings.getByLabel("Commentary", { exact: true }), settings.locator("#ai-opponent-select"), settings.getByText("Delegate individual decisions")])
     await expect(control).toHaveCount(1);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(settings).not.toBeInViewport();
-  await page.getByRole("navigation", { name: "Match sections" }).getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(page.locator("#dugout-settings")).toBeFocused();
+  await openMatchTab(page, "Settings");
+  await expect(page.getByRole("region", { name: "Match settings" })).toBeVisible();
   await expect(settings.getByRole("heading", { name: "Match settings" })).toBeInViewport({ timeout: 10_000 });
 });
 
