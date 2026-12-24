@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { View } from "./protocol.js";
 import { ballCall } from "./ball-call.js";
 import { groupBallsByOver } from "./chart-layout.js";
 import { Keyed } from "./MatchTabs.js";
+import { cornerWord, PickContext, PickFacts } from "./PickCard.js";
+import type { RecentSource } from "./recent-scores.js";
 import { eligibleFirst, type PlanChoice, type PlanChoices } from "./plan-choices.js";
 
 /** The five plan buttons beside "Next delivery" (plan-choices.ts), with their number keys. */
@@ -53,37 +55,62 @@ export function LastSix({ view }: { view: View }) {
   );
 }
 
-/** Who bats or bowls next: the players who can be picked first, then the others with the reason; on a phone those wait behind "Show all". */
-export function PickList({ view, narrow, nextInOrder, onPick }: { view: View; narrow: boolean; nextInOrder: boolean; onPick: (id: string) => void }) {
+/**
+ * Who bats or bowls next: the players who can be picked first, each as a card with the facts for the choice, then the others
+ * with the reason; on a phone those wait behind "Show all". The button is named by the player alone; the facts describe it.
+ */
+export function PickList({ view, narrow, phone, highlights, nextInOrder, recent, career, onPick }: {
+  view: View; narrow: boolean; phone: boolean; highlights: boolean; nextInOrder: boolean; recent: RecentSource | null; career: boolean; onPick: (id: string) => void;
+}) {
   const [all, setAll] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Back to the short list means back to its top, where the recommended player is.
+  useEffect(() => { if (!all && listRef.current) listRef.current.scrollTop = 0; }, [all]);
   const { eligible, others } = eligibleFirst(view.candidates, narrow);
   const list = narrow && !all ? eligible : [...eligible, ...others];
+  // Under the highlights choices a whole eleven has room for two lines each, and so has a phone.
+  const compact = phone || (highlights && eligible.length > 6);
+  // An odd number leaves a gap in two columns: the recommended card takes it when it comes first.
+  const wide = list[0]?.recommended === true && eligible.length % 2 === 1 && !(phone && eligible.length > 5) ? list[0].id : null;
   return (
-    <div className="candidates">
-      {list.map((p) => (
-        <div key={p.id}>
-          <button
-            data-candidate={p.id}
-            disabled={!!p.reason}
-            data-recommended={p.recommended ? "true" : undefined}
-            aria-describedby={p.reason ? `reason-${p.id}` : p.recommended ? `recommended-${p.id}` : undefined}
-            onClick={() => onPick(p.id)}
-          >
-            {p.name}
+    <>
+      <PickContext view={view} recent={recent} career={career} />
+      <div ref={listRef} className="candidates" data-compact={compact || undefined}>
+        {list.map((p) => (
+          <div key={p.id} data-wide={p.id === wide || undefined}>
+            <button
+              data-candidate={p.id}
+              disabled={!!p.reason}
+              data-recommended={p.recommended ? "true" : undefined}
+              aria-labelledby={`pick-${p.id}`}
+              aria-describedby={p.reason ? `reason-${p.id}` : p.recommended && !nextInOrder ? `recommended-${p.id}` : `facts-${p.id}`}
+              onClick={() => onPick(p.id)}
+            >
+              <span className="pick-top"><span id={`pick-${p.id}`}>{p.name}</span>{compact && !p.reason && p.card && <span className="pick-corner" aria-hidden="true">{cornerWord(view, p)}</span>}</span>
+              {!p.reason && (
+                <span id={p.recommended && !nextInOrder ? `recommended-${p.id}` : `facts-${p.id}`} className="pick-facts">
+                  {p.recommended && (
+                    <span className="recommended-line">
+                      <span id={nextInOrder ? `recommended-${p.id}` : undefined} className="recommended-tag" title={nextInOrder ? "The next player in the batting order you set. You decide." : "The computer captain's choice. You decide."}>
+                        {nextInOrder ? "Next in your order" : "Recommended"}
+                      </span>
+                      {!nextInOrder && p.why && <span className="recommended-why" data-testid="recommended-why">{p.why}</span>}
+                    </span>
+                  )}
+                  {compact && p.card && <span className="sr-only">{cornerWord(view, p)}</span>}
+                  <PickFacts view={view} candidate={p} recent={recent} compact={compact} />
+                </span>
+              )}
+            </button>
+            {p.reason && <small id={`reason-${p.id}`}>{p.reason}</small>}
+          </div>
+        ))}
+        {narrow && others.length > 0 && (
+          <button type="button" className="show-all" aria-expanded={all} onClick={() => setAll((now) => !now)}>
+            {all ? "Show fewer" : `Show all (${others.length} more)`}
           </button>
-          {p.reason && <small id={`reason-${p.id}`}>{p.reason}</small>}
-          {p.recommended && (
-            <small id={`recommended-${p.id}`} className="recommended-tag" title={nextInOrder ? "The next player in the batting order you set. You decide." : "The computer captain's choice. You decide."}>
-              {nextInOrder ? "Next in your order" : "Recommended"}
-            </small>
-          )}
-        </div>
-      ))}
-      {narrow && others.length > 0 && (
-        <button type="button" className="show-all" aria-expanded={all} onClick={() => setAll((now) => !now)}>
-          {all ? "Show fewer" : `Show all (${others.length} more)`}
-        </button>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }

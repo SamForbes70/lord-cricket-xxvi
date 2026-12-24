@@ -1,0 +1,16 @@
+/* The selection room's squad list: who, batting and bowling side by side, one under another on a phone. Tokens only. */
+.squad-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.squad-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.squad-cards > li { display: grid; grid-template-columns: 1.5rem minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 2px var(--space-3); align-items: start; padding: var(--space-2); border: 1px solid var(--border-subtle); border-radius: 6px; font-size: var(--type-sm); line-height: 1.35; }
+.squad-cards > li:not(:has(> input)) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.9fr); }
+.squad-cards > li[data-picked] { border-color: var(--border-strong); background-color: var(--surface-2); }
+.squad-tools label { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; }
+.squad-bat span { display: inline-block; }
+/* The name keeps its full height to press, without pushing the lines apart. */
+.squad-who button { margin-block: -10px; }
+@media (max-width: 899px) {
+  .squad-cards > li, .squad-cards > li:not(:has(> input)) { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .squad-cards > li > div { grid-column: 2; }
+  .squad-bowl > .muted:only-child { display: none; }
+  .squad-cards > li:not(:has(> input)) > div { grid-column: 1 / -1; }
+}

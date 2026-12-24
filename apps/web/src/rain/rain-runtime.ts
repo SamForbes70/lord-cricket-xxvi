@@ -20,6 +20,7 @@ import {
   type RainSetupChoices,
 } from "@lcxxvi/simulation";
 import { createMatchController } from "../match/controller.js";
+import { factsLine } from "../match/player-facts.js";
 
 /**
  * Stage 14 rain-affected exhibitions (owner decisions A1a and A2a, 18 November 2026): the page-facing runtime. It keeps
@@ -75,6 +76,10 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
   let open: { setup: RainSetup; state: RainMatchState; commands: RainCommand[] } | null = null;
 
   const teamName = (id: string) => catalog.teams.find((t) => t.id === id)?.name ?? id;
+  const facts = (setup: RainSetup, id: string, as: "BAT" | "BOWL") => {
+    const p = setup.teams.flatMap((t) => t.xi).find((x) => x.playerId === id)!;
+    return factsLine({ ...p, skills: p.skills[setup.format]! }, as);
+  };
   const playerName = (setup: RainSetup, id: string) => setup.teams.flatMap((t) => t.xi).find((p) => p.playerId === id)?.name ?? id;
 
   /** The record's own choices, with the model it names (V2 for T20, ADR 039; V3 for one-day, ADR 047; V1 is synthetic-alpha-01). */
@@ -173,13 +178,13 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
     }
     const pending = rainPendingDecision(setup, state);
     let options: RainPlayerOption[] = [];
-    if (pending?.decision === "BATTER") options = eligibleRainBatters(setup, state).map((id) => ({ id, name: playerName(setup, id), detail: "" }));
+    if (pending?.decision === "BATTER") options = eligibleRainBatters(setup, state).map((id) => ({ id, name: playerName(setup, id), detail: facts(setup, id, "BAT") }));
     if (pending?.decision === "BOWLER") {
       const l = state.innings[state.activeInningsIndex]!;
       options = eligibleRainBowlers(setup, state).map((id) => ({
         id,
         name: playerName(setup, id),
-        detail: `${oversText(l.bowling[id]!.legalBalls)} overs, ${l.bowling[id]!.runsConceded} runs, ${l.bowling[id]!.wickets} wickets`,
+        detail: `${facts(setup, id, "BOWL")}. ${oversText(l.bowling[id]!.legalBalls)} overs, ${l.bowling[id]!.runsConceded} runs, ${l.bowling[id]!.wickets} wickets`,
       }));
     }
     let reviews: RainView["reviews"] = null;

@@ -35,6 +35,8 @@ const morale = () => import("./TieredMorale.js");
 const MoraleOffer = lazy(() => morale().then((m) => ({ default: m.MoraleOffer })));
 const SquadMorale = lazy(() => morale().then((m) => ({ default: m.SquadMorale })));
 const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale })));
+/** The selection room's squad list with the facts for each pick, its own chunk. */
+const SquadPicker = lazy(() => import("./TieredSquad.js").then((m) => ({ default: m.SquadPicker })));
 /** Stage 9A: the pitch report, selection advice and home grounds, their own chunk. */
 const pitchChunk = () => import("../match/PitchPanels.js");
 const NextPitch = lazy(() => pitchChunk().then((m) => ({ default: m.NextPitch })));
@@ -418,7 +420,8 @@ export function TieredCareerApp() {
         return copied;
       });
       if (taken) return void await settle(view);
-      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, r.orders);
+      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, r.orders,
+        Object.fromEntries((view?.players ?? []).flatMap((p) => (p.facts ? [[p.playerId, { batting: p.facts.batting, bowling: p.facts.bowling }]] : []))));
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
@@ -590,15 +593,13 @@ export function TieredCareerApp() {
           <p data-testid="tiered-xi-count">
             {v.notes[1]}{um && ` ${xi.length} of 11 picked.`}
           </p>
-          <ul data-testid="tiered-squad" style={{ listStyle: "none", padding: 0, display: "grid", gap: "var(--space-2)" }}>
-            {v.players.map((p) => (
-              <li key={p.playerId} data-testid={`tiered-squad-${p.playerId}`}>
-                {um && <input type="checkbox" aria-label={`Pick ${p.name}`} data-testid={`tiered-pick-${p.playerId}`} checked={xi.includes(p.playerId)}
-                  disabled={busy || started !== null || um.unavailable.includes(p.playerId)} onChange={() => pickXi(xi.includes(p.playerId) ? xi.filter((id) => id !== p.playerId) : [...xi, p.playerId])} />}{" "}
-                {playerLink(p.playerId, p.name, "home")}, {p.role}: <Duty duty={p.duty} />. <span className="muted">{p.ratings}</span>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<p role="status">Loading the squad...</p>}>
+            <SquadPicker players={v.players} xi={xi} picking={um !== null} order={started ?? own?.eleven ?? null} fixtureId={um?.fixtureId ?? null} disabled={busy || started !== null} unavailable={um?.unavailable ?? []}
+              toggle={(id) => pickXi(xi.includes(id) ? xi.filter((x) => x !== id) : [...xi, id])} 
+              // The computer's pick is already in its batting order, so nothing is asked for it.
+              suggest={async (ids) => (!um?.order && um?.suggested.every((id) => ids.includes(id)) ? um.suggested : (await suggest(ids, true))?.eleven.playerIds ?? null)}
+              name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
+          </Suspense>
           {um && (
             <>
               {v.press?.promise && <p data-testid="tiered-press-promise">{v.press.promise}</p>}

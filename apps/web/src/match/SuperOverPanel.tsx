@@ -87,7 +87,7 @@ export function SuperOverPanel(props: {
                       >
                         {view.choices.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name}
+                            {c.name} ({c.facts})
                           </option>
                         ))}
                       </select>
@@ -111,7 +111,7 @@ export function SuperOverPanel(props: {
                     <select value={bowler} onChange={(event) => setBowler(event.currentTarget.value)}>
                       {view.choices.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name}
+                          {c.name} ({c.facts})
                         </option>
                       ))}
                     </select>

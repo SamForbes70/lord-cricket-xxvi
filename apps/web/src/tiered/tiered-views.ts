@@ -11,6 +11,7 @@ import type {
 import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
+import { pickSkills, type FactSkills } from "../match/player-facts.js";
 import {
   exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
@@ -41,7 +42,11 @@ export type ClubPlayerView = {
   playerId: string; name: string; role: string; nation: string; age: number; duty: DutyView | null; away: DutyView | null;
   /** Stage 7A: the club's own player, known exactly (item 61). */
   ratings: string;
+  /** The selection facts, for the user's own squad only: T20 ratings, and the latest scores and figures of this season's club matches. */
+  facts: PlayerFactsView | null;
 };
+export type PlayerFactsView = FactSkills & PlayerFactsBase;
+type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[] };
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -320,16 +325,32 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
   return { windows, squads, table, played: completions.length };
 }
 
+/** The latest three scores ("41*") and figures ("2/31") of the season's recorded club matches, oldest first. */
+export function recentClubScores(completions: readonly TieredSeasonCompletion[], playerId: string): { batting: string[]; bowling: string[] } {
+  const played = completions.filter(tierFixturePlayed).sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0)).flatMap((c) => c.scorecard.innings);
+  const bat = played.map((i) => i.batting[playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0));
+  const bowl = played.map((i) => i.bowling[playerId]).filter((l) => l && l.legalBalls > 0);
+  return { batting: bat.slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`), bowling: bowl.slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`) };
+}
+
 export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null): ClubPlayerView[] {
   const h = contextHelpers(ctx);
   const date = h.season.careerState.startDate;
+  const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
+  const factsOf = (p: Player): PlayerFactsView | null => {
+    if (!h.ownSquad.has(p.playerId)) return null;
+    const skills = p.skills.T20!;
+    return {
+      ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing, ...recentClubScores(completions, p.playerId),
+    };
+  };
   return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
     const p = h.players.get(id);
     const nation = h.nationOf(id);
     return {
       playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
-      ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "",
+      ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "", facts: p ? factsOf(p) : null,
     };
   });
 }

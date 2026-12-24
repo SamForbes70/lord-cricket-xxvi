@@ -18,6 +18,8 @@ import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from ".
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
+import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
+import { factsLine } from "./match/player-facts.js";
 import { careerIntroFor, requestInspectPlayer } from "./match/career-intro-handoff.js";
 import {
   InMatchTacticalAssistantPanel,
@@ -977,6 +979,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
 
   // LC_PLAYER_IDENTITY_V2: league records before this match, handed over in memory by the career on launch.
   const careerIntro = careerIntroFor(careerLaunch.current?.matchGameId);
+  // Recent scores for the match cards: the career's recorded matches, or null where none came with the match.
+  const recentScores = useMemo((): RecentSource | null => careerIntro
+    ? { players: Object.fromEntries(Object.entries(careerIntro.players).map(([id, r]) => [id, { batting: r.recentBatting, bowling: r.recentBowling }])), none: "No recorded scores" }
+    : notedRecentScores(careerLaunch.current?.matchGameId), [careerIntro, careerLaunch.current?.matchGameId]);
   // LC_PLAYER_IDENTITY_V3: a chip opens the player's page through the same career inspection as "Inspect career",
   // which keeps this match mounted and unchanged. Standard careers only (a roster career has no player page link).
   const chipOpener = (id: string): (() => void) | undefined => {
@@ -2714,6 +2720,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   key={`${view.phase}:${view.revision}`}
                   view={view}
                   narrow={narrow || highlights}
+                  phone={narrow}
+                  highlights={highlights}
+                  recent={recentScores}
+                  career={Boolean(careerLaunch.current)}
                   nextInOrder={nextInOrder}
                   onPick={(id) =>
                     act(
@@ -2842,6 +2852,13 @@ function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boole
   return null;
 }
 
+/** What each player in the exhibition elevens does best, in the format being set up. */
+function PlayerFacts({ player, format }: { player: WorldPack["players"][number] | undefined; format: "T20" | "ODI" | "RED_BALL" }) {
+  const skills = player?.skills[format];
+  if (!player || !skills) return null;
+  const line = (as: "BAT" | "BOWL") => <small>{factsLine({ ...player, skills }, as)}</small>;
+  return <>{player.role !== "BOWLER" && line("BAT")}{player.bowlingStyle && player.role !== "KEEPER" && player.role !== "BATTER" && line("BOWL")}</>;
+}
 function Setup({
   catalog,
   world,
@@ -3054,6 +3071,7 @@ function Setup({
                           {p.style?.toLowerCase().replaceAll("_", " ") ??
                             "non-bowler"}
                         </small>
+                        <PlayerFacts player={world.players.find((x) => x.playerId === p.id)} format={format} />
                       </span>
                       {editable && (
                         <a className="pe-pencil" href={PLAYER_EDITOR_ROUTE} aria-label={`Edit ${p.name} in the player editor`} title="Edit in the player editor" onClick={() => openPlayerInEditor(p.id)}>

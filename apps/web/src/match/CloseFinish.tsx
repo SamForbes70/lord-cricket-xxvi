@@ -1,4 +1,5 @@
 import { bowlingPlanFields } from "./bowling-plan.js";
+import { batterSuits, bowlerDay, bowlingTypeText } from "./player-facts.js";
 import type { Action, View } from "./protocol.js";
 
 export function isCloseFinish(id: string) {
@@ -295,9 +296,11 @@ export function CloseFinish({
               >
                 Send in {c.name}
                 <small>
-                  {view.hands[c.id] === "L" ? "Left" : "Right"} handed · Power{" "}
-                  {c.batting!.power} · Rotation {c.batting!.rotation} · Defence{" "}
-                  {c.batting!.defence}
+                  Power {c.batting!.power} · Rotation {c.batting!.rotation} ·
+                  Defence {c.batting!.defence}
+                  <br />
+                  {view.hands[c.id] === "L" ? "Left" : "Right"}
+                  {c.card?.ratings && ` · ${batterSuits(c.card.ratings, view.matchup?.bowlingStyle)}`}
                 </small>
               </button>
             ))}
@@ -331,9 +334,11 @@ export function CloseFinish({
                     )
                   }
                 >
-                  {c.name} · {quota - (record?.legalBalls ?? 0)} balls available
-                  · {record?.wickets ?? 0}/{record?.runsConceded ?? 0}
-                  <small>{bowlerRead(view, c.id, quota)}</small>
+                  {c.name}
+                  <small>
+                    {c.card?.bowlingStyle && `${bowlingTypeText(c.card.bowlingStyle, c.card.bowlHand)} · `}
+                    {bowlerDay(record, quota)}. {bowlerRead(view, c.id, quota)}
+                  </small>
                 </button>
               );
             })}
