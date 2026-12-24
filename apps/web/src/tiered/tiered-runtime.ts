@@ -83,6 +83,7 @@ import {
 } from "@lcxxvi/simulation/tiered";
 import { RECOVERY_READ_ONLY, isRecoveredCopyOf } from "./tiered-recovery.js";
 import { pressView, type PressView } from "./tiered-press-view.js";
+import { tieredDayReport, type TieredDayReportView } from "./tiered-day-report.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
 import { PRESS_OFFICER, clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
@@ -262,6 +263,8 @@ export type TieredView = {
   weather: TieredWeatherView | null;
   /** Stage 9B (item 206, Q9): a career saved before wash-outs (world state V18 or V19), at a season opening, which the user may upgrade. */
   canAddWeather: boolean;
+  /** What happened on the last match day and what it means for the club; null before a season's first. */
+  dayReport: TieredDayReportView | null;
   /** Whether the career remembers the user's batting order, keeper and stand-in captain (world state V21). */
   remembersOrder: boolean;
   /** A career saved before that (world state V20), at a season opening, which the user may upgrade. */
@@ -632,6 +635,7 @@ export function createTieredRuntime(input: {
       worldEdit: worldEditView(saveId, saved),
       weather: tieredWeatherView(display),
       canAddWeather: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION),
+      dayReport: tieredDayReport(ctx),
       remembersOrder: tieredSaveHasUserOrder(saved), canAddOrder: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V20_VERSION,
     };
   }
