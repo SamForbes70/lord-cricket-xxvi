@@ -5,10 +5,13 @@
  */
 const KEY = "lcxxvi-tiered-own-order";
 
-/** `suggested` is the computer's order for the same eleven; for another eleven it says nothing, so none is noted. */
-export function noteOwnOrder(matchGameId: string, order: readonly string[], suggested: readonly string[]): void {
+/**
+ * `suggested` is the computer's order for the same eleven; for another eleven it says nothing, so none is noted. An order
+ * the career remembered (`remembered`, item 241) counts as set even when it is the computer's too.
+ */
+export function noteOwnOrder(matchGameId: string, order: readonly string[], suggested: readonly string[], remembered?: readonly string[] | null): void {
   try {
-    if (order.every((id) => suggested.includes(id)) && order.join() !== suggested.join()) sessionStorage.setItem(KEY, matchGameId);
+    if (order.every((id) => suggested.includes(id)) && (order.join() !== suggested.join() || order.join() === remembered?.join())) sessionStorage.setItem(KEY, matchGameId);
     else sessionStorage.removeItem(KEY);
   } catch { /* the match then asks for the openers */ }
 }

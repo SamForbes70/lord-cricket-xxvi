@@ -8,7 +8,7 @@ import type { PressConferenceView, PressQuestionView, PressView } from "./tiered
  * answer), the names a question uses and the morale lines of the club's own players; the words are here. Every line
  * avoids pronouns (item 164).
  */
-type Send = (command: { type: "PRESS"; answers: number[] | null } | { type: "ADD_PRESS" | "ADD_WEATHER" }) => Promise<TieredWorkerDone | null>;
+type Send = (command: { type: "PRESS"; answers: number[] | null } | { type: "ADD_PRESS" | "ADD_WEATHER" | "ADD_ORDER" }) => Promise<TieredWorkerDone | null>;
 
 const TARGET_WORDS: Record<string, string> = { TITLE: "the title", PROMOTION: "promotion", SURVIVAL: "staying up" };
 
@@ -140,6 +140,15 @@ export function WeatherOffer({ run, busy, done }: { run: Send; busy: boolean; do
   return (
     <p data-testid="tiered-weather-offer">Add wash-outs. Each club fixture has a fictional 5% chance of being abandoned without a ball: no result, 1 point each. A forecast shows before each match day. Nothing else in the career changes. This cannot be undone.{" "}
       <button type="button" disabled={busy} data-testid="tiered-add-weather" onClick={() => void run({ type: "ADD_WEATHER" }).then((r) => r && done())}>Add wash-outs</button>
+    </p>
+  );
+}
+
+/** Owner item 239: the one-way upgrade to the remembered batting order. */
+export function OrderOffer({ run, busy, done }: { run: Send; busy: boolean; done: () => void }) {
+  return (
+    <p data-testid="tiered-order-offer">Remember your batting order. The game keeps the order, keeper and stand-in captain you last used, and your next match starts with them. Nothing else in the career changes. This cannot be undone.{" "}
+      <button type="button" disabled={busy} data-testid="tiered-add-order" onClick={() => void run({ type: "ADD_ORDER" }).then((r) => r && done())}>Remember my batting order</button>
     </p>
   );
 }

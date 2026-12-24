@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "orderVersion": {
+      "type": "string",
+      "const": "LC_TIERED_USER_ORDER_V1"
+    },
+    "battingOrder": {
+      "anyOf": [
+        {
+          "minItems": 1,
+          "maxItems": 22,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "keeperId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "standInCaptainId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "orderVersion",
+    "battingOrder",
+    "keeperId",
+    "standInCaptainId"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredUserOrderV1:1",
+  "title": "TieredUserOrderV1"
+}

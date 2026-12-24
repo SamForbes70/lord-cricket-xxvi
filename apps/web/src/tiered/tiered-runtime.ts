@@ -51,11 +51,16 @@
  * season's seed. The page gets a forecast band for each fixture of the next match day in the club's tier, never the
  * draw. It exports as V21. A world state V18 or V19 career stays as it is until the user adds wash-outs at a season
  * opening (`addWeather`); an earlier career takes the earlier upgrades first.
+ *
+ * With the remembered batting order (docs/pavilion/step5/TIER_SAVED_ORDER_STAGE2.md; owner items 235 to 239) a new career
+ * is a world state V21 career: it keeps the order, keeper and stand-in captain the user last used, changed when their
+ * match is over or rained off. It exports as V22. A V20 career stays as it is until the user adds this at a season
+ * opening (`addOrder`).
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
-  PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
+  PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, PERSISTENT_WORLD_STATE_V21_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
@@ -73,6 +78,7 @@ import {
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
   assertTieredRecordWashouts, assertTieredSaveWashouts, migrateTieredWorldStateV18ToV19, migrateTieredWorldStateV19ToV20, tieredUserMatchWashedOut,
+  fillTieredUserOrder, prepareTieredUserLineUp, migrateTieredWorldStateV20ToV21, tieredSaveClubCaptain, tieredSaveHasMorale, tieredSaveHasTargets, tieredSaveHasUserOrder, tieredSaveUserOrder, type TieredWashedOutStart,
   applyWorldEditSet, checkWorldEditSet, ratingEditedPlayerIds, verifyWorldEditCareer, worldEditDevelopmentNote, wrapPlayerEditSet,
 } from "@lcxxvi/simulation/tiered";
 import { RECOVERY_READ_ONLY, isRecoveredCopyOf } from "./tiered-recovery.js";
@@ -205,7 +211,8 @@ export type TieredView = {
   /** Stage 4C: false for a career saved before stage 4C (world state V8), whose matches are played automatically. */
   userMatches: boolean;
   /** Stage 4C: the club's tier fixture of the next match day, which the user can play, with the policy's XI and who cannot play. */
-  userMatch: { fixtureId: string; suggested: string[]; unavailable: string[] } | null;
+  /** `order`: for a career that remembers one (V21), the order `suggested` starts from, so the page need not ask. */
+  userMatch: { fixtureId: string; suggested: string[]; unavailable: string[]; order: TieredOrderView | null } | null;
   /** Stage 4C: the match settings to offer with the XI (empty when there is no match to play). */
   matchSettings: typeof TIERED_MATCH_SETTINGS;
   /** Stage 4C: the home screen's note on who plays the club's matches, and the selection room's note. */
@@ -255,6 +262,22 @@ export type TieredView = {
   weather: TieredWeatherView | null;
   /** Stage 9B (item 206, Q9): a career saved before wash-outs (world state V18 or V19), at a season opening, which the user may upgrade. */
   canAddWeather: boolean;
+  /** Whether the career remembers the user's batting order, keeper and stand-in captain (world state V21). */
+  remembersOrder: boolean;
+  /** A career saved before that (world state V20), at a season opening, which the user may upgrade. */
+  canAddOrder: boolean;
+};
+
+/** The starting order for a picked XI: what the career remembers, filled in, beside the computer's own. */
+export type TieredOrderView = {
+  eleven: T20TeamSelection;
+  suggested: T20TeamSelection;
+  /** Whether a remembered order was filled in: such an order counts as set by the user (item 232). */
+  remembered: boolean;
+  /** Whether playing the computer's order instead would forget the remembered one: the two differ for this XI. */
+  forgets: boolean;
+  /** Plain words for each player who is new to the order, and for a keeper or captain who is not picked. */
+  notes: string[];
 };
 
 /**
@@ -609,6 +632,7 @@ export function createTieredRuntime(input: {
       worldEdit: worldEditView(saveId, saved),
       weather: tieredWeatherView(display),
       canAddWeather: !progress && (opening.worldStateVersion === PERSISTENT_WORLD_STATE_V18_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION),
+      remembersOrder: tieredSaveHasUserOrder(saved), canAddOrder: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V20_VERSION,
     };
   }
 
@@ -656,9 +680,9 @@ export function createTieredRuntime(input: {
     return viewOf(saveId, state, summary);
   }
 
-  /** Plays the next match day with the computer's elevens and saves it. */
-  async function playDay(saveId: string, saved: TieredCareerSaveState, title: string, onProgress: (progress: TieredProgress) => void): Promise<TieredView> {
-    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER }, async (p) => {
+  /** Plays the next match day with the computer's elevens and saves it; `washedOut` is the eleven a rained-off match was started with. */
+  async function playDay(saveId: string, saved: TieredCareerSaveState, title: string, onProgress: (progress: TieredProgress) => void, washedOut?: TieredWashedOutStart): Promise<TieredView> {
+    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, ...(washedOut ? { washedOut } : {}) }, async (p) => {
       onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
       await input.turn();
     });
@@ -672,7 +696,7 @@ export function createTieredRuntime(input: {
 
   function userMatchOf(saved: TieredCareerSaveState): TieredView["userMatch"] {
     const setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
-    return setup && { fixtureId: setup.fixtureId, suggested: [...setup.suggested.playerIds], unavailable: [...setup.unavailableIds] };
+    return setup && { fixtureId: setup.fixtureId, suggested: [...setup.suggested.playerIds], unavailable: [...setup.unavailableIds], order: tieredSaveHasUserOrder(saved) ? orderFor(saved, setup.suggested) : null };
   }
 
   /** Plain words for the simulation's refusal of a picked XI. */
@@ -691,12 +715,32 @@ export function createTieredRuntime(input: {
   function setupOf(saved: TieredCareerSaveState, playerIds: readonly string[], order?: TieredUserOrder) {
     let setup;
     try {
-      setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds, order });
+      setup = prepareTieredUserLineUp({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds, order });
     } catch (error) {
       throw xiProblem(error);
     }
     if (!setup) throw new Error("The next match day has no fixture for your club to play.");
     return setup;
+  }
+
+  /** The remembered order filled in for an XI (the computer's own when nothing is remembered), with the words for the page. */
+  function orderFor(saved: TieredCareerSaveState, computer: T20TeamSelection): TieredOrderView {
+    const remembered = tieredSaveUserOrder(saved);
+    const clubCaptainId = tieredSaveClubCaptain(saved);
+    const eleven = { ...computer, ...fillTieredUserOrder({ remembered, computer, clubCaptainId }) };
+    const picked = new Set(computer.playerIds);
+    const names = new Map(tieredSaveOpening(shown(saved)).lifecycle.activeWorld.players.map((p) => [p.playerId, p.name]));
+    const name = (id: string) => names.get(id) ?? id;
+    const known = new Set(remembered?.battingOrder ?? []);
+    const used = computer.playerIds.some((id) => known.has(id));
+    const notes = used ? eleven.playerIds.flatMap((id, i) => (known.has(id) ? [] : [`${name(id)} is not in your remembered order and bats ${i + 1}.`])) : [];
+    const keeper = remembered?.keeperId ?? null;
+    if (keeper !== null && picked.has(keeper) && keeper !== computer.keeperId) notes.push(`${name(keeper)} keeps, as you last chose.`);
+    if (keeper !== null && !picked.has(keeper)) notes.push(`Your keeper, ${name(keeper)}, is not in this eleven, so ${name(eleven.keeperId)} keeps.`);
+    if (clubCaptainId !== null && !picked.has(clubCaptainId)) {
+      notes.push(`Your club captain, ${name(clubCaptainId)}, is not in this eleven, so ${name(eleven.captainId)} ${eleven.captainId === remembered?.standInCaptainId ? "stands in" : "is suggested"} as captain.`);
+    }
+    return { eleven, suggested: computer, remembered: used, forgets: used && eleven.playerIds.join() !== computer.playerIds.join(), notes };
   }
 
   function contextOf(saved: TieredCareerSaveState): ViewContext {
@@ -952,7 +996,7 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V20 career (stage 9B, wash-outs; stage E2b; stage 8C, press; stage 8B, traits). With
+     * Starts a new career with the club: a world state V21 career (the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C, press; stage 8B, traits). With
      * `names` "AUSTRALIAN_DOMESTIC" it keeps the name layer's reference and is shown with the layer (owner decisions of
      * 17 December 2026); otherwise it has the fictional names. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
@@ -965,7 +1009,7 @@ export function createTieredRuntime(input: {
       if (withLayer) layer = layerWith(await loadLayer(), worldEditSet);
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V20_VERSION, nameLayer: withLayer, ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V21_VERSION, nameLayer: withLayer, ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? layer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
@@ -1002,11 +1046,10 @@ export function createTieredRuntime(input: {
       return playDay(saveId, saved, loaded.summary.title, onProgress);
     },
 
-    /** The batting order, keeper and captain the computer suggests for the picked XI. Nothing is saved. */
-    async suggestOrder(playerIds: readonly string[]): Promise<T20TeamSelection> {
+    /** The batting order, keeper and captain the picked XI starts from, and the computer's own. Nothing is saved. */
+    async suggestOrder(playerIds: readonly string[]): Promise<TieredOrderView> {
       const { saved } = await openSave();
-      const clubId = tieredSaveOpening(saved).controlledTeamId;
-      return setupOf(saved, playerIds).selections.find((s) => s.teamId === clubId)!;
+      return orderFor(saved, setupOf(saved, playerIds).computer);
     },
 
     /**
@@ -1016,22 +1059,27 @@ export function createTieredRuntime(input: {
      * Stage 9B (plan section 6.6): when the fixture is a wash-out there is no match to launch. The day is played and
      * saved as `advance` does, and the answer is the abandonment and the new view. The eleven is checked first either
      * way, so nothing before the start tells a wash-out from a match.
+     *
+     * Without `order` the XI plays in the order the career remembers, as `suggestOrder` fills it in (the computer's when
+     * nothing is remembered). `orders` in the answer are the computer's order for the XI and the remembered one, if any.
      */
     async prepareMatch(playerIds: readonly string[], onProgress: (progress: TieredProgress) => void = () => undefined, order?: TieredUserOrder): Promise<
-      { launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null } | { abandoned: string; view: TieredView }
+      { launch: Record<string, unknown>; scouted: Record<string, string>; displayNames: DisplayNames | null; orders: { suggested: string[]; remembered: string[] | null } } | { abandoned: string; view: TieredView }
     > {
       const { saveId, saved } = await openSave();
       if (damaged.has(saveId)) throw new Error(RECOVERY_READ_ONLY);
-      const setup = setupOf(saved, playerIds, order);
+      const { computer, setup } = setupOf(saved, playerIds, order);
+      const start = orderFor(saved, computer);
+      const mine = order ? setup.selections.find((s) => s.teamId === computer.teamId)! : start.eleven;
       if (tieredUserMatchWashedOut(saved)) {
         await lease(saveId);
-        const view = await playDay(saveId, saved, (await repo.load(saveId))!.summary.title, onProgress);
+        const view = await playDay(saveId, saved, (await repo.load(saveId))!.summary.title, onProgress, { playerIds: mine.playerIds, order: mine });
         return { abandoned: view.results.flat().find((line) => line.fixtureId === setup.fixtureId)!.text, view };
       }
       const { tierId, suggested: _s, unavailableIds: _u, gameId, ...rest } = setup;
       void _s; void _u;
       const launch = {
-        launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED", ...rest, saveId, matchGameId: gameId, selections: [...setup.selections],
+        launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED", ...rest, saveId, matchGameId: gameId, selections: setup.selections.map((s) => (s.teamId === mine.teamId ? mine : s)),
         managedTeamId: tieredSaveOpening(saved).controlledTeamId, tierId,
       };
       // Stage 7A (owner item 65): the user's club's ranges for the other eleven, for the match screen's "Why?".
@@ -1043,7 +1091,7 @@ export function createTieredRuntime(input: {
       const inMatch = new Set(setup.rosterPack.world.teams.filter((t) => sides.has(t.teamId)).flatMap((t) => t.squadIds));
       for (const s of setup.selections) for (const id of s.playerIds) inMatch.add(id);
       const displayNames = usesLayer(saved) ? displayNamesOf(setup.rosterPack.world, inMatch) : null;
-      return { launch, scouted, displayNames };
+      return { launch, scouted, displayNames, orders: { suggested: computer.playerIds, remembered: start.remembered ? start.eleven.playerIds : null } };
     },
 
     /**
@@ -1097,7 +1145,7 @@ export function createTieredRuntime(input: {
      */
     async setTargets(playerIds: string[]): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V13_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V14_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V19_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V20_VERSION)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
+      if (isTieredMatchDaySave(saved) || !tieredSaveHasTargets(saved)) throw new Error("Targets can be bought only at a season opening, in a career with targeted scouting.");
       let state: TieredCareerSaveState;
       try {
         state = buyTieredUserScoutingTargets(saved, playerIds);
@@ -1176,6 +1224,13 @@ export function createTieredRuntime(input: {
     },
 
     /**
+     * Owner item 239: upgrades a career saved before the remembered batting order (world state V20) to V21, at a season
+     * opening, when the user asks. Nothing is remembered yet and nothing else changes. No way back.
+     */
+    addOrder: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V20_VERSION, (s) => migrateTieredWorldStateV20ToV21(s as PersistentWorldStateV20),
+      "The remembered batting order can be added only to a career with wash-outs saved before it, at a season opening."),
+
+    /**
      * Stage 8C: the user's answers to the club's open press conference (one per question, 0 to 2), or the assistant's
      * when `answers` is null. Saved at once as the next revision; nothing is played.
      */
@@ -1200,7 +1255,7 @@ export function createTieredRuntime(input: {
     /** Stage 8A (item 130): names the club's captain, at a season opening. */
     async nameCaptain(playerId: string): Promise<TieredView> {
       const { saveId, saved } = await openSave();
-      if (isTieredMatchDaySave(saved) || (saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V15_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V16_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V17_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V18_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V19_VERSION && saved.worldStateVersion !== PERSISTENT_WORLD_STATE_V20_VERSION)) throw new Error("The captain can be named only at a season opening.");
+      if (isTieredMatchDaySave(saved) || !tieredSaveHasMorale(saved)) throw new Error("The captain can be named only at a season opening.");
       let state: TieredCareerSaveState;
       try {
         state = nameTieredUserClubCaptain(saved, playerId);

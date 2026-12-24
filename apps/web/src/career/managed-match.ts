@@ -131,7 +131,7 @@ export async function settleManagedMatches(options: {
  * club's ranges for the other eleven (stage 7A, shown by the match screen's "Why?") in session storage, and holds the
  * port with the full launch for the match screen to hand, unread, to the match worker.
  */
-export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null, suggested?: readonly string[]): Promise<void> {
+export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null, orders?: { suggested: readonly string[]; remembered: readonly string[] | null }): Promise<void> {
   const fresh = CareerFixtureLaunchSchema.parse(rawLaunch);
   const recorded = await recordManagedLaunch(fresh);
   // A binding an earlier build left pending holds the full launch (V6): the page keeps only the new copy, on its game.
@@ -141,7 +141,7 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
   try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: scouted ?? {} })); } catch { /* the screen then says they are not known */ }
   // Item 232: a match resumed keeps the order it started with, so that is the one compared with the suggestion.
   const orderOf = (l: CareerFixtureLaunch) => l.selections.find((s) => s.teamId === l.managedTeamId)?.playerIds ?? [];
-  noteOwnOrder(launch.matchGameId, orderOf(launch), suggested ?? orderOf(fresh));
+  noteOwnOrder(launch.matchGameId, orderOf(launch), orders?.suggested ?? orderOf(fresh), orders?.remembered);
   // The name layer: the names the match screen shows for a V16 career's match (none for any other match).
   writeMatchDisplayNames(launch.matchGameId, displayNames);
 }

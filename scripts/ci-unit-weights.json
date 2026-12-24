@@ -1,6 +1,6 @@
 {
   "version": "LC_CI_UNIT_WEIGHTS_V1",
-  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds",
+  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; tiered-saved-order from a local run",
   "defaultSeconds": 2,
   "seconds": {
     "tests/unit/tiered-user-match.test.ts": 497,
@@ -25,6 +25,7 @@
     "tests/unit/career-stories-stage11.test.ts": 85,
     "tests/unit/tiered-recovery.test.ts": 84,
     "tests/unit/historical-stats-stage9.test.ts": 78,
+    "tests/unit/tiered-saved-order.test.ts": 78,
     "tests/unit/unified-advance.test.ts": 72,
     "tests/unit/career-fixture-policy-v2-rollover.test.ts": 65,
     "tests/unit/completed-season-validation.test.ts": 62,
