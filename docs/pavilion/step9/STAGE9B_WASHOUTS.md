@@ -2,7 +2,7 @@
 
 **Headline.** In a three-tier career started from now on (world state V20), every tier fixture has a fictional 5% chance of being abandoned without a ball bowled: a no result, 1 point to each club, and no match for any player. Home shows a forecast for the club's next match and the others in its tier that day. An earlier career plays on without rain and may add wash-outs at a season opening. The owner's decisions are items 171, 178 and 206; the plan is [STAGE9B_WASHOUT_PLAN.md](STAGE9B_WASHOUT_PLAN.md).
 
-**The full soak is NOT RUN.** It must finish and be checked before this merges (item 206, Q12); section 7 has the commands.
+**Merged as #360 (24 December 2026)** after the full soak (320 career seasons) and the 21-season import passed; section 7 has the results. The owner approved the size limits and the merge (item 223).
 
 ## 1. The rules as built
 
@@ -100,7 +100,30 @@ The forecast was first built into `PitchPanels.js`, which exhibitions and the ei
 
 After the paired, V19 and V17 runs had started, the harness changed to count the managed club's last conference of a season: their conference counts read one low. Nothing else in them changes.
 
-**Full soak: NOT RUN.** Give each run its own `--output` and `--checkpoint`:
+**Full soak, 22 to 24 December 2026: PASS.** 320 career seasons at `7faa547`; the simulation and contracts did not change between that revision and the merged head `2e5a39c`. Every run exited 0, and every season's replayed close and reloaded career were identical.
+
+| Run | Seasons | Wash-outs of fixtures | Rate | Tiers 1, 2, 3 |
+| --- | --- | --- | --- | --- |
+| Pair a, V20 | 20 | 148 of 3,360 | 4.4% | 56, 43, 49 |
+| Pair b, V20 | 20 | 163 of 3,360 | 4.9% | 55, 53, 55 |
+| Pair c, V20 | 20 | 167 of 3,360 | 5.0% | 62, 50, 55 |
+| Pair d, V20 | 20 | 181 of 3,360 | 5.4% | 61, 61, 59 |
+| Pair e, V20 | 20 | 181 of 3,360 | 5.4% | 55, 66, 60 |
+| Pair f, V20 | 20 | 171 of 3,360 | 5.1% | 58, 57, 56 |
+| The six V19 partners | 120 | none, as intended | | |
+| V19, wash-outs added at season 3 | 20 | 152 of 3,024 | 5.0% | 49, 56, 47 |
+| V17, upgraded at season 3 | 20 | 131 of 3,024 | 4.3% | 35, 48, 48 |
+| Name layer | 20 | 148 of 3,360 | 4.4% | 56, 43, 49 |
+| Edited career | 20 | 174 of 3,360 | 5.2% | 60, 59, 55 |
+| **All** | **320** | **1,616 of 32,928** | **4.9%** | **547, 536, 533** |
+
+- **Forecast bands:** 0.7% of fair, 7.4% of unsettled and 38.2% of wet fixtures were washed out (166 of 23,654, 499 of 6,783 and 951 of 2,491). The owner chose about 39% for wet.
+- **Pairs:** in each pair the season 1 fixtures before the first wash-out were the same with and without weather.
+- **With and without wash-outs** (the six pairs): a season averaged 13.0 refused renewals in both, and season-end morale averaged 55.9 in both. Titles decided on level points: 15 of 120 seasons with wash-outs, 23 of 119 without (one V19 season was run apart, below).
+- **Clubs:** no club fell outside its 99.9% band in any summary.
+- **Limits.** The name layer run repeats pair a's cricket, so it is not a further sample of the rate. The machine restarted on 22 December: pair a resumed at season 11 and pair b at season 9, so their club summaries cover only the seasons after that, and pair a's V19 season 10 was run on its own. No press promise was made in any run, so excusing a promise (Q6) rests on the unit tests.
+
+The commands, each with its own `--output` and `--checkpoint`:
 
 ```bash
 export NODE_OPTIONS=--max-old-space-size=6144
@@ -113,9 +136,11 @@ node --import tsx scripts/step9/stage9b-washout-soak.ts --seasons 20 --no-pair -
 node --import tsx scripts/step9/stage9b-washout-soak.ts --seasons 20 --no-pair --edited --output edited.jsonl --checkpoint edited
 ```
 
-That is 320 career seasons. The smoke took 3.2 to 7.3 minutes each, so [Inference] 17 to 39 hours in one process, or about half with two; later seasons carry larger saves and may be slower. An interrupted run continues with `--resume` and `--from`.
+**The 21-season import within 768 MiB: PASS, 23 December 2026.** Pair a's V20 career after 20 seasons (68,900,910 bytes), imported in Chromium 141 with `scripts/step5/tiered-proof-browser-import.ts` three times: peak 647, 655 and 645 MiB; 90, 87 and 90 seconds, with three soak runs sharing the machine. Not measured in Firefox or on Windows.
 
-**The 21-season import within 768 MiB: NOT RUN.** It needs a 20-season V20 career from the soak (a `--checkpoint` file), measured with `scripts/step5/tiered-proof-browser-import.ts`. `scripts/step9/stage9b-upgrade-export.ts` makes the same input from a V19 or V20 export.
+### 7.1 A rare case left as it is
+
+A V19 career recovered from a damaged save at a season opening, closed before its finished match was linked again, and then given wash-outs, can lose that finished match if its fixture is rained off. The damaged original is kept. It was reported to the owner with a recommendation to leave it.
 
 ## 8. Checks
 
@@ -148,6 +173,6 @@ Local runs on a shared Linux container. `7accbb8` and `34e50b4` came before the 
 | Unit: `stage9b-recovery` | `a869442` and the new test file | PASS, 2 tests |
 | The other 18 specs that open a three-tier career, Chromium | `5af4d75` | PASS |
 | `tiered-career-stage5a-replay.spec.ts`, Firefox | `5af4d75` | PASS |
-| The other changed specs in Firefox; every spec on Windows | | NOT RUN |
-| `verify.yml` on this branch | | NOT RUN |
-| Full soak and 21-season import | | NOT RUN |
+| `pr-gate` and `verify.yml`, 21 checks, Linux and Windows | `2e5a39c` | PASS |
+| Full soak, 320 career seasons | `7faa547` | PASS |
+| 21-season import, three runs | `2e5a39c` | PASS |

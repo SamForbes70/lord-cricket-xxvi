@@ -1,27 +1,25 @@
-# Handover, 22 December 2026
+# Handover, 24 December 2026
 
 One page for a person or an AI picking this project up. It points at the evidence and does not replace it. If this page and the repository disagree, trust the repository and fix this page.
 
 - **To play:** [HOW_TO_PLAY.md](HOW_TO_PLAY.md).
 - **What is finished, what is left and in what order:** [COMPLETION_REVIEW_2026-12-22.md](COMPLETION_REVIEW_2026-12-22.md).
-- **What the owner has decided:** [items 1 to 207](decisions/OWNER_DECISIONS_2026-12-07.md), and the earlier records beside it in `decisions/`.
+- **What the owner has decided:** [items 1 to 223](decisions/OWNER_DECISIONS_2026-12-07.md), and the earlier records beside it in `decisions/`.
 - **The old version of this page** (November history): [HANDOVER_ARCHIVE_2026-12-05.md](HANDOVER_ARCHIVE_2026-12-05.md).
 
 ## What this is
 
 A browser-based statistical cricket management game: a TypeScript monorepo with a Vite and React web app, deterministic match engines, IndexedDB saves and portable `.lcxxvi` files. On Windows it also runs in its own WebView2 window. Everything is fictional by default. One optional name layer shows altered names of real Australian domestic clubs and players. It is an alpha. Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi, default branch `main`.
 
-## Where it stands on `main` (`10896e9`)
+## Where it stands on `main` (`a0c2e00`)
 
 - **Eight-team career:** many seasons, ageing, youth, contracts, statistics, awards and stories.
-- **Three-tier career** (plan steps 5 to 8): 24 clubs in three tiers with promotion and relegation, simulated internationals, club cash, scouted ratings, a live auction, your own renewals, morale, traits and press conferences. New careers start on world state V18.
+- **Three-tier career** (plan steps 5 to 8): 24 clubs in three tiers with promotion and relegation, simulated internationals, club cash, scouted ratings, a live auction, your own renewals, morale, traits and press conferences. New careers start on world state V20, with wash-outs and a forecast (9B, [build note](pavilion/step9/STAGE9B_WASHOUTS.md)).
 - **Exhibitions, scenarios, tournaments, tours, auctions,** rain and player reviews.
-- **Player Editor** for exhibitions (stage E2a), **pitch reports** (9A), **back up and restore of all saves** (11A), and **the game's own Windows window** (11B and 11C).
+- **Player Editor** for exhibitions (stage E2a) and new careers (E2b), **pitch reports** (9A), **back up and restore of all saves** (11A), and **the game's own Windows window** (11B and 11C).
 - **Match models:** new T20 exhibitions with the world's clubs use `calibrated-t20-04`; other new T20 play uses `calibrated-t20-03`; new one-day play uses `calibrated-odi-01`; five-day matches use `synthetic-alpha-01`. The `-04` and one-day holdout checks failed and are published as failures. A saved match, career or tournament keeps its model.
 
-**Not on `main` yet:** the Player Editor in careers (E2b, branch `editor/e2b-careers`, world state V19), the full stage 8C soak (branch `step8/press-soak`), and a fix for a run-out that can stop a match with player reviews for good (draft #350).
-
-**Next after those:** stage 9B, wash-outs, is built on branch `step9/washouts` (world state V20, export V21; [build note](pavilion/step9/STAGE9B_WASHOUTS.md), [plan](pavilion/step9/STAGE9B_WASHOUT_PLAN.md)). It merges after E2b, and only once its full soak has finished and been checked (item 206, Q12). Only one stage that adds a world state version may be in the merge queue at a time.
+**Next:** the step 10 balance work and world editor, then one-day standing orders; the owner's decisions are items 208 to 223. Only one stage that adds a world state version may be in the merge queue at a time.
 
 **Biggest risk:** no human playtest, owner-PC measurement or screen-reader walkthrough is recorded. Stage 16 was passed by the owner's direction with none of its parts run ([record](verification-stage16/OWNER_DIRECTION_2026-11-18.md)); never call those measured. Stage 11D, the owner's check of the Windows window, is NOT RUN.
 
