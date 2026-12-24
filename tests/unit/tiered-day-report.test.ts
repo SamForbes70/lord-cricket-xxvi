@@ -190,7 +190,7 @@ describe("the report of a match day", () => {
     expect(Object.keys(r).sort()).toEqual(["date", "elsewhere", "headline", "innings", "internationals", "kind", "occasion", "playedBy", "result", "stand", "star", "table", "turned", "yourPlayers"]);
     const leaves = (v: unknown): unknown[] => (v && typeof v === "object" ? Object.values(v).flatMap(leaves) : [v]);
     expect(leaves(r).every((v) => v === null || typeof v === "string")).toBe(true);
-    expect(JSON.stringify(r)).not.toMatch(/skill|rating|fatigue|morale|[–—]/i);
+    expect(JSON.stringify(r)).not.toMatch(/skill|rating|fatigue|morale|[\u2013\u2014]/i);
   });
 });
 
