@@ -31,3 +31,6 @@ export * from "./tiered-press.js";
 export * from "./tiered-weather.js";
 /** Player Editor stage E2b: the world edit set (LC_WORLD_EDIT_SET_V1): seal, wrap, apply and check. */
 export * from "./world-edit-set.js";
+/** Plan step 10, stage 10C: writing a world edit set, and one as an exhibition roster. */
+export * from "./world-edit-authoring.js";
+export * from "./world-edit-roster.js";

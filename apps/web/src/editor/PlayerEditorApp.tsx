@@ -15,9 +15,9 @@ import { ModeMasthead } from "../ModeMasthead.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
 import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.js";
 import { RadarChart } from "./RadarChart.js";
-import { PLAYER_EDITOR_FOCUS_KEY } from "./editor-route.js";
+import { MODE_LABELS, PLAYER_EDITOR_FOCUS_KEY } from "./editor-route.js";
 import {
-  EDITOR_TRAIT_NAMES, EDITOR_TRAIT_WORDS, FORMAT_LABELS, IDENTITY_NUMBER_FIELDS, IDENTITY_TEXT_FIELDS, MODE_HELP, MODE_LABELS, ROLE_LABELS, SECTOR_LABELS, SKILL_HELP, SKILL_LABELS, STYLE_LABELS,
+  EDITOR_TRAIT_NAMES, EDITOR_TRAIT_WORDS, FORMAT_LABELS, IDENTITY_NUMBER_FIELDS, IDENTITY_TEXT_FIELDS, MODE_HELP, ROLE_LABELS, SECTOR_LABELS, SKILL_HELP, SKILL_LABELS, STYLE_LABELS,
   TAB_LABELS, TAB_SKILLS, type EditorTab, type SkillKey,
 } from "./editor-fields.js";
 
