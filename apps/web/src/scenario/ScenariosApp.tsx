@@ -7,7 +7,6 @@ import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
 import "../career/career.css";
 import { readReducedMotionSetting, reducedMotionClass } from "../motion-setting.js";
 import { careerWorld } from "../career/world-state.js";
-import { ART_WASH, groundArtBackground } from "../world/ground-art.js";
 import { ModeMasthead } from "../ModeMasthead.js";
 
 /** sessionStorage key the match screen reads once to start a chosen scenario. */

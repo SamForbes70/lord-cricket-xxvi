@@ -67,7 +67,7 @@ export default function StadiumView(props: StadiumProps) {
   const light = lightFor(props.format, props.activeIndex, props.localSeconds);
   const wear = Math.round(props.wear * 8) / 8, green = Math.round(props.green * 6) / 6;
   const { home, away, ground, weather } = props, colourKey = [home, away].map((c) => `${c.teamId}|${c.name}|${c.colours?.join()}`).join("|");
-  const kits = useMemo(() => { const [a, b] = matchKits(home, away); return new Map([[home.teamId, a], [away.teamId, b]]); }, [colourKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kits = useMemo(() => { const [a, b] = matchKits(home, away); return new Map([[home.teamId, a], [away.teamId, b]]); }, [colourKey]);
   const plates = useMemo((): Record<ShotName, Plate> | null => {
     if (W < 40 || H < 40 || !fontReady) return null;
     const a = kits.get(home.teamId)!, b = kits.get(away.teamId)!;
@@ -123,7 +123,7 @@ export default function StadiumView(props: StadiumProps) {
     };
     frame(performance.now());
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
-  }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score]);
 
   return <canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" />;
 }

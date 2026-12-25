@@ -270,7 +270,7 @@ function turf(g: Ctx, cam: Camera, input: PlateInput, m: Mood): void {
       const wave = (v: number, size: number) => { const t = ((v / size) % 2 + 2) % 2, e = Math.min(t % 1, 1 - (t % 1)) * size; return (t < 1 ? 1 : -1) * Math.min(1, e / Math.max(0.15, px * 1.4)); };
       const cut = mow === "rings" ? wave(r, 6) * 0.075 : mow === "checks" ? wave(x + 2.75, 5.5) * 0.055 + wave(z, 5.5) * 0.045 : wave(x + 3, 6) * 0.08;
       const coarse = at(x * 2.2 + 90, z * 2.2) - 0.5, fine = at(x * 19, z * 11) - 0.5, blade = at(x * 60, z * 34) - 0.5;
-      let k = 1 + (r < ROPE ? cut : 0) + coarse * 0.2 + (fine * 0.16 + blade * 0.22) * soft;
+      const k = 1 + (r < ROPE ? cut : 0) + coarse * 0.2 + (fine * 0.16 + blade * 0.22) * soft;
       let R = gr * k + coarse * 16, G = gg * k, B = gb * k;
       // The square: a paler, closer cut block of old pitches either side of the one in use.
       const sq = smooth(17.5, 16.5, Math.abs(x)) * smooth(14.6, 13.6, Math.abs(z));
