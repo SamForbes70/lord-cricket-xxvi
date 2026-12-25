@@ -9,7 +9,7 @@ export function Ratings({ text, wide = false }: { text: string; wide?: boolean }
   const parts = text.split(", ").map((part) => /^(\D+) (\d+)(?: to (\d+))?$/.exec(part));
   if (parts.some((m) => !m)) return <>{text}</>;
   return (
-    <span className="ratings" data-wide={wide || undefined}>
+    <span className="ratings" data-wide={wide || undefined} data-range={parts.some((m) => m![3]) || undefined}>
       <span className="ratings-words">{text}</span>
       {parts.map((m) => (
         <span key={m![1]} aria-hidden="true" className="rate" style={{ "--lo": m![3] ? m![2] : 0, "--hi": m![3] ?? m![2] } as CSSProperties}>

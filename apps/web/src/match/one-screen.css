@@ -295,7 +295,7 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .duel-card::before { content: ""; position: absolute; inset: 18% auto 18% 50%; border-left: 1px solid var(--fl-edge); }
 .duel-card::after { content: "v"; position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 6px 0; background: var(--fl-surface); color: var(--fl-muted); font: 600 1rem/1 var(--font-display); }
 .duel-side { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 0 12px; text-align: center; }
-.duel-side .player-portrait { width: clamp(72px, 42cqh, 128px); height: auto; margin-bottom: 4px; }
+.duel-side .player-portrait { width: clamp(72px, min(42cqh, 34cqw), 260px); height: auto; margin-bottom: 4px; }
 .duel-name::after, .duel-line::after { content: attr(data-text); }
 .duel-name { font: 600 calc(1.05rem * var(--text-scale))/1.15 var(--font-display); color: var(--fl-text); }
 .duel-line { font: 700 calc(1.5rem * var(--text-scale))/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--fl-gold-hi); }

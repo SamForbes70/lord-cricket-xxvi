@@ -268,3 +268,14 @@ body .career-shell .career-masthead .save-badge { border: 0; background-image: n
 /* Rounds are told apart by their headings, not by gold rules. */
 .round-block.round-block { border-top: 0; padding-top: 0; margin-top: 28px; }
 .career-shell [data-testid="club-budget-summary"].emphasis, .career-shell [data-testid="club-budget-summary"] .emphasis { border-color: var(--fl-edge); border-top: 3px solid var(--crimson); }
+/* A scouted range needs room for two figures. */
+.ratings[data-range]:not([data-wide]) { grid-template-columns: repeat(4, 8.2em); }
+@media (max-width: 760px) { .ratings[data-range]:not([data-wide]) { grid-template-columns: repeat(2, 8.2em); } }
+.rate { gap: 6px; }
+.career-shell :is(.career-grid, [class*="grid"]) + .career-panel { margin-top: 16px; }
+.career-shell .career-panel > label > select, .career-shell .career-panel > select { max-width: 30rem; }
+.career-shell .scope-bar + p, .career-shell [data-testid="tiered-results"] .actions + p { margin-top: 14px; }
+/* A chosen view looks chosen wherever its button sits. */
+.career-shell :is(.actions, .action-row) > button[aria-pressed="true"] { background-color: var(--fl-gold); background-image: linear-gradient(#e0bd72, #d3ad5c); color: var(--fl-gold-ink); border-color: var(--fl-gold); }
+.career-shell :is(.actions, .action-row) + p { margin-top: 14px; }
+.career-shell button + h2 { margin-top: 14px; }
