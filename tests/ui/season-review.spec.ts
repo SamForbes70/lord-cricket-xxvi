@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * LC_SEASON_REVIEW_V1 (docs/pavilion/SEASON_REVIEW_V1.md): two league seasons are simulated to their end. Each ends
@@ -22,7 +25,7 @@ async function playSeason(page: Page) {
       await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
-    await expect(page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
 }
@@ -130,7 +133,7 @@ test("a completed season ends with the season review, built from the recorded se
   await expect(finale).toHaveCount(0);
 
   // Season 2: the development recorded when Season 1 closed, and league bests compared with Season 1.
-  await page.getByTestId("rollover-next-season-btn").click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", { timeout: 60_000 });
   await playSeason(page);
   await expect(finale).toBeVisible({ timeout: 30_000 });

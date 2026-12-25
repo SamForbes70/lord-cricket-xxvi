@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
+import { openSupport } from "../helpers/support-page.js";
 
 test("imported T20 roster survives match actions, reload and portable import", async ({ page, browser }) => {
   const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8"));
@@ -16,7 +18,7 @@ test("imported T20 roster survives match actions, reload and portable import", a
   await page.goto("/#exhibition");
   await expect(page.getByLabel("Import roster")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await expect(page.getByLabel("Your team").locator("option:checked")).toHaveText("Imported Harbour");
   await expect(page.locator(".player-choice").filter({ hasText: "Imported Player" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
@@ -27,6 +29,7 @@ test("imported T20 roster survives match actions, reload and portable import", a
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported Harbour", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -56,7 +59,7 @@ test("an imported roster completes a T20 match and verifies its replay", async (
     throw error;
   }
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
   for (let steps = 0; await page.locator("#decision").getAttribute("data-phase") !== "COMPLETE"; steps++) {
@@ -70,8 +73,8 @@ test("an imported roster completes a T20 match and verifies its replay", async (
     await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
     await expect(page.getByRole("alert")).toHaveCount(0);
   }
-  // Pavilion B3: the replay check is a technical disclosure under the result.
-  if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
+  // The replay check is on the About and support page.
+  await openSupport(page);
   await page.getByRole("button", { name: "Verify replay and scorecard" }).click();
   await expect(page.getByTestId("verification")).toBeVisible({ timeout: 60_000 });
 });
@@ -84,7 +87,7 @@ test("imported ODI roster survives match actions, reload and portable import", a
   await page.goto("/#exhibition");
   await expect(page.getByLabel("Import roster")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const scoreboard = page.getByTestId("scorestrip");
@@ -94,6 +97,7 @@ test("imported ODI roster survives match actions, reload and portable import", a
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported ODI Club", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -118,7 +122,7 @@ test("imported red-ball roster survives match actions, reload and portable impor
   await page.goto("/#exhibition");
   await expect(page.getByLabel("Import roster")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await page.getByLabel("Format", { exact: true }).selectOption("RED_BALL");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const scoreboard = page.getByTestId("scorestrip");
@@ -128,6 +132,7 @@ test("imported red-ball roster survives match actions, reload and portable impor
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
   await page.reload();
   await expect(scoreboard).toContainText("Imported Red-ball Club", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -155,7 +160,7 @@ test("roster import rejects executable fields and selects an available format", 
   await page.getByLabel("Import roster").setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(invalid)) });
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("Import roster").setInputFiles({ name: "valid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(source)) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await expect(page.getByLabel("Format", { exact: true })).toHaveValue("ODI");
   await expect(page.getByLabel("Format", { exact: true }).locator('option[value="T20"]')).toHaveAttribute("disabled", "");
 });

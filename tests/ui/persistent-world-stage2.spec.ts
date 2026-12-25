@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserves Roll of Honour + all-time stats + ball-by-ball replay, and round-trips .lcxxvi", async ({ page, browser }) => {
   test.setTimeout(240_000);
@@ -18,17 +22,17 @@ test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserve
       await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
-    await expect(page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
 
   const rolloverBtn = page.getByTestId("rollover-next-season-btn");
   await expect(rolloverBtn).toBeVisible();
   await expect(rolloverBtn).toContainText("Close season & advance to Season 2 (2028)");
-  await rolloverBtn.click();
+  await closeSeason(page);
 
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", { timeout: 30_000 });
-  await expect(page.getByText("0/14 managed-team fixtures complete.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Your club has played 0 of 14 matches.", { exact: true })).toBeVisible();
   await expect(page.getByTestId("persistent-world-progress")).toContainText("1 completed season");
 
   // Complete Round 1 of Season 2 so all-time career stats span 2 seasons (56 + 4 = 60 matches or >= 57).
@@ -38,7 +42,7 @@ test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserve
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
 
   // Inspect Roll of Honour & archived Season 1 table + historical replay on Career tab.
@@ -53,7 +57,9 @@ test("Stage 2 persistent world completes Season 1, rolls into Season 2, preserve
   await season1Detail.getByRole("button", { name: "View replay" }).first().click();
   // Before #52 a replay parses every archive of the world; Firefox on the Windows runner took just over 10 s.
   await expect(page.getByTestId("career-replay-viewer")).toBeVisible({ timeout: 30_000 });
+  await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toContainText(/LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V(1|2_LIFECYCLE|3_LIFECYCLE_MODEL)/);
+  await closeSupport(page);
   await page.getByTestId("career-replay-viewer").getByRole("button", { name: "Close replay" }).click();
 
   // Inspect All-time career statistics & archived Season 1 scope.

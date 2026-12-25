@@ -116,10 +116,14 @@ export function selectTieredEleven(input: Readonly<{
  * policy V2 (`selectSeasonXIV2`) run on exactly those 11 sets the batting order, the keeper and the captain, and
  * refuses an eleven without a keeper or with fewer than five bowling-capable players besides the keeper. A player
  * unavailable on the match day (international duty or a manual entry) cannot be picked.
+ *
+ * Items 230 to 234 (docs/pavilion/step5/TIER_BATTING_ORDER_STAGE1.md): with `order` the user set the batting order too.
+ * `playerIds` is then that order, and `order` names a specialist keeper and a captain among the 11.
  */
+export type TieredUserOrder = Pick<T20TeamSelection, "captainId" | "keeperId">;
 export function tieredUserEleven(input: Readonly<{
   teamId: string; squadIds: readonly string[]; pack: StagedRosterPack; careerState: TieredCareerDayState; unavailable: ReadonlySet<string>; playerIds: readonly string[];
-  morale?: TieredSelectionMorale | undefined;
+  morale?: TieredSelectionMorale | undefined; order?: TieredUserOrder | undefined;
 }>): T20TeamSelection {
   const picked = new Set(input.playerIds);
   assertMatch(picked.size === 11 && input.playerIds.length === 11, "USER_XI_NOT_ELEVEN");
@@ -128,12 +132,18 @@ export function tieredUserEleven(input: Readonly<{
     assertMatch(!input.unavailable.has(id), `USER_XI_PLAYER_UNAVAILABLE:${id}`);
   }
   const unpicked = new Set(input.squadIds.filter((id) => !picked.has(id)));
+  let policy: T20TeamSelection;
   try {
-    return selectTieredEleven({ ...input, unavailable: unpicked }).selection;
+    policy = selectTieredEleven({ ...input, unavailable: unpicked }).selection;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     throw new Error(message.includes("KEEPER") ? "TIERED_MATCH_USER_XI_NO_KEEPER" : message.includes("BOWLERS") ? "TIERED_MATCH_USER_XI_TOO_FEW_BOWLERS" : `TIERED_MATCH_USER_XI_INVALID:${message}`);
   }
+  if (!input.order) return policy;
+  const { captainId, keeperId } = input.order;
+  assertMatch(picked.has(keeperId) && input.pack.world.players.some((p) => p.playerId === keeperId && p.role === "KEEPER"), "USER_XI_ORDER_KEEPER");
+  assertMatch(picked.has(captainId), "USER_XI_ORDER_CAPTAIN");
+  return { ...policy, playerIds: [...input.playerIds], captainId, keeperId };
 }
 
 /** Stage 4C: the setup of a user-played tier fixture: the policy eleven of the other side and the ids the match is played under. */
@@ -153,6 +163,12 @@ export function tierUserFixtureSetup(input: Readonly<{
 
 export const TIER_USER_FIXTURE_EXECUTION_VERSION = "LC_T20_TIER_USER_FIXTURE_V1" as const;
 export const TIER_USER_XI_POLICY_ID = "LC_TIER_USER_XI_V1" as const;
+export const TIER_USER_ORDER_POLICY_ID = "LC_TIER_USER_ORDER_V1" as const;
+
+/** The policy label of the user's eleven in the hashed outcome: today's for the suggested order, its own for the user's. */
+export function tierUserXiPolicyId(suggested: boolean, morale: boolean): string {
+  return !suggested ? TIER_USER_ORDER_POLICY_ID : morale ? TIER_USER_XI_V2_POLICY_ID : TIER_USER_XI_POLICY_ID;
+}
 
 export type TierFixtureResult = Readonly<{
   completion: T20TierMatchCompletion;
@@ -209,14 +225,15 @@ export function simulateTierFixture(input: Readonly<{
  * Stage 4C: one tier fixture the user played on the match screen, applied as the computer-run fixture would be at the
  * same point of the day. The completed session is replayed from its commands against the season pack and checked: the
  * fixture's match, seed, ground and model, the expected game id, the other side's policy eleven and an eleven the user
- * could pick (`tieredUserEleven`). Its fatigue is applied to the season's condition state as a computer-run match's
- * is. The completion is `LC_T20_TIER_MATCH_COMPLETION_V2` with source `USER_MATCH`.
+ * could pick (`tieredUserEleven`), in the suggested order or one the user could set. Its fatigue is applied to the season's condition state as a computer-run match's
+ * is. The completion is `LC_T20_TIER_MATCH_COMPLETION_V2` with source `USER_MATCH`. `used` is the user's side as played and
+ * `computer` the computer's order, keeper and captain for the same eleven (the remembered order is worked out from them).
  */
 export function playUserTierFixture(input: Readonly<{
   pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
   managedTeamId: string; gameId: string; session: unknown; morale?: TieredSelectionMorale | undefined;
-}>): TierFixtureResult {
+}>): TierFixtureResult & Readonly<{ used: T20TeamSelection; computer: T20TeamSelection }> {
   const { pack, schedule, fixture } = input;
   const before = input.careerState;
   assertMatch(fixture.matchDayDate === before.currentDate, "FIXTURE_NOT_TODAY");
@@ -230,8 +247,13 @@ export function playUserTierFixture(input: Readonly<{
   const teams = s.teams.map((t) => ({ teamId: t.teamId, playerIds: [...t.playerIds], captainId: t.captainId, keeperId: t.keeperId }));
   assertMatch(teams[0]!.teamId === fixture.homeTeamId && teams[1]!.teamId === fixture.awayTeamId, "USER_MATCH_TEAMS");
   const userTeam = teams[setup.userIsHome ? 0 : 1]!;
-  const expectedUser = tieredUserEleven({ teamId: input.managedTeamId, squadIds: setup.squadIds, pack, careerState: before, unavailable: setup.unavailable, playerIds: userTeam.playerIds, morale: input.morale });
-  assertMatch(canonicalJson(expectedUser) === canonicalJson(userTeam), "USER_MATCH_USER_XI");
+  const userXi = (order?: TieredUserOrder) => tieredUserEleven({
+    teamId: input.managedTeamId, squadIds: setup.squadIds, pack, careerState: before, unavailable: setup.unavailable, playerIds: userTeam.playerIds, morale: input.morale, order,
+  });
+  const isUserXi = (xi: T20TeamSelection) => canonicalJson(xi) === canonicalJson(userTeam);
+  const computer = userXi();
+  const suggested = isUserXi(computer);
+  assertMatch(suggested || isUserXi(userXi(userTeam)), "USER_MATCH_USER_XI");
   assertMatch(canonicalJson(setup.opponent) === canonicalJson(teams[setup.userIsHome ? 1 : 0]), "USER_MATCH_OPPONENT_XI");
   const selectedTeams = [teams[0]!, teams[1]!] as const;
   const baseline = session as unknown as T20Session;
@@ -246,7 +268,7 @@ export function playUserTierFixture(input: Readonly<{
     homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, groundId: fixture.groundId, scheduleSha256: schedule.scheduleSha256,
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
     unavailablePlayerIds: [...setup.unavailable].filter((id) => allowed.has(id)).sort(), userTeamId: input.managedTeamId, gameId: input.gameId,
-    selectionPolicyId: input.morale ? TIER_USER_XI_V2_POLICY_ID : TIER_USER_XI_POLICY_ID, opponentSelectionPolicyId: input.morale ? SEASON_XI_MORALE_V3_POLICY_ID : "LC_SEASON_XI_BASELINE_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectionPolicyId: tierUserXiPolicyId(suggested, input.morale !== undefined), opponentSelectionPolicyId: input.morale ? SEASON_XI_MORALE_V3_POLICY_ID : "LC_SEASON_XI_BASELINE_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
     selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: s.versions.model, modelHash: s.versions.modelHash,
     engineManifestSha256: hash(session.executionManifest),
@@ -260,7 +282,7 @@ export function playUserTierFixture(input: Readonly<{
   const counts = (teamId: string) => squad(teamId).filter((id) => !setup.unavailable.has(id)).length;
   return {
     completion, careerState, digest: matchDigestFromSession(fixture.fixtureId, session, selectedTeams),
-    availableCounts: [counts(fixture.homeTeamId), counts(fixture.awayTeamId)], session,
+    availableCounts: [counts(fixture.homeTeamId), counts(fixture.awayTeamId)], session, used: userTeam, computer,
   };
 }
 

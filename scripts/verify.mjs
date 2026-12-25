@@ -86,7 +86,8 @@ for (const [name, args] of gates) {
     // 40 minutes from 2 December 2026: the suite took 1,481 s of its 1,500 s on main (run 46862469613) and 994 s on the
     // next run (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md).
     // Since owner decision 70 (7 December 2026) hosted CI runs it in shards, each under this same limit.
-    timeout: name === "smoke" ? 660_000 : name === "unit" ? UNIT_TIMEOUT_MS : 90_000,
+    // Build: 180 s (owner decision 260, 25 December 2026); hosted builds took 48 to 87 s and one hit the 90 s limit.
+    timeout: name === "smoke" ? 660_000 : name === "unit" ? UNIT_TIMEOUT_MS : name === "build" ? 180_000 : 90_000,
   });
   const log =
     (result.stdout ?? "") +

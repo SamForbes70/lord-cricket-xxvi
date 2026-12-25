@@ -138,7 +138,8 @@ function worstCollapse(innings: Innings, inningsIndex: 0 | 1, teamName: (id: str
   };
 }
 
-function partnerships(innings: Innings, inningsIndex: 0 | 1, teamName: (id: string) => string): MatchReportPartnership[] {
+/** Every stand of an innings, from its fall of wickets, in order. */
+export function inningsPartnerships(innings: Innings, inningsIndex: 0 | 1, teamName: (id: string) => string): MatchReportPartnership[] {
   const falls = [...innings.fallOfWickets].sort((a, b) => a.legalBalls - b.legalBalls || a.sequence - b.sequence);
   const stands: MatchReportPartnership[] = [];
   // A scorecard whose fall-of-wickets list does not account for every wicket cannot give honest stands.
@@ -232,7 +233,7 @@ export function buildMatchReport(input: MatchReportInput): MatchReport {
 
   // Turning point: the losing side's worst collapse while batting. Without one, the winner's best stand.
   const loserId = result.kind === "WIN" ? (result.winnerTeamId === first.battingTeamId ? second.battingTeamId : first.battingTeamId) : null;
-  const stands = [...partnerships(first, 0, teamName), ...partnerships(second, 1, teamName)];
+  const stands = [...inningsPartnerships(first, 0, teamName), ...inningsPartnerships(second, 1, teamName)];
   const bestOf = (items: MatchReportPartnership[]) => items.reduce<MatchReportPartnership | null>(
     (best, stand) => (!best || stand.runs > best.runs ? stand : best), null);
   const bestPartnership = bestOf(stands);

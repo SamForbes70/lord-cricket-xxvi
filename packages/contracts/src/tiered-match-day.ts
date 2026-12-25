@@ -20,6 +20,7 @@ import type { PersistentWorldStateV16MatchDay } from "./tiered-name-layer.js";
 import type { PersistentWorldStateV17MatchDay } from "./tiered-traits.js";
 import type { PersistentWorldStateV18MatchDay } from "./tiered-press.js";
 import type { PersistentWorldStateV19MatchDay } from "./tiered-world-edit.js";
+import type { PersistentWorldStateV21MatchDay } from "./tiered-user-order.js";
 import type { PersistentWorldStateV20MatchDay } from "./tiered-washouts.js";
 
 /**
@@ -171,5 +172,5 @@ export type PersistentWorldStateV9MatchDay = z.infer<typeof PersistentWorldState
 /** A match-day save: V8 (stage 4A), V9 (stage 4C), V10 (stage 5E, held with its opening) or V11 (stage 7A, likewise). */
 export type TieredMatchDayState = PersistentWorldStateV8MatchDay | PersistentWorldStateV9MatchDay | PersistentWorldStateV10MatchDay | PersistentWorldStateV11MatchDay | PersistentWorldStateV12MatchDay |
   PersistentWorldStateV13MatchDay | PersistentWorldStateV14MatchDay | PersistentWorldStateV15MatchDay | PersistentWorldStateV16MatchDay | PersistentWorldStateV17MatchDay |
-  PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay | PersistentWorldStateV20MatchDay;
+  PersistentWorldStateV18MatchDay | PersistentWorldStateV19MatchDay | PersistentWorldStateV20MatchDay | PersistentWorldStateV21MatchDay;
 export type PersistentWorldPortableV10Manifest = z.infer<typeof PersistentWorldPortableV10ManifestSchema>;

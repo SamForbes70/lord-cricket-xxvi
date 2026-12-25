@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 async function ready(page: Page) {
   await page.goto("/#exhibition");
@@ -177,6 +178,7 @@ test("manual copy, export and staged import preserve a rehydratable match", asyn
   expect(await gameCount(page)).toBe(1);
 
   const originalSaveId = await activeSaveId(page);
+  await openMatchTab(page, "Saves");
   await page.getByRole("button", { name: "Save copy" }).click();
   await settled(page);
   expect(await gameCount(page)).toBe(2);
@@ -188,6 +190,7 @@ test("manual copy, export and staged import preserve a rehydratable match", asyn
   expect(await commandCount(page, manualSaveId)).toBeGreaterThan(0);
   await expect(page.getByText("Saved games (2)")).toBeVisible();
 
+  await openMatchTab(page, "Saves");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Export current", exact: true }).click(),
@@ -256,7 +259,7 @@ test("corrupt newest checkpoint recovers an older generation without overwriting
 
   await page.reload();
   await expect(page.locator("p.recovery")).toContainText(
-    "Recovered from a valid checkpoint",
+    "brought back from its last good save point",
   );
   const recoveredId = await activeSaveId(page);
   expect(recoveredId).toMatch(/^recovered-/);

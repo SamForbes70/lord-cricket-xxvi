@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("Stage 4 squad economy manages contracts, free-agent offers across reloads, negotiation rounds, off-season rollover, and V3 .lcxxvi round-trip", async ({
   page,
@@ -22,7 +25,7 @@ test("Stage 4 squad economy manages contracts, free-agent offers across reloads,
   await expect(page.getByTestId("negotiation-window-panel")).toContainText("Open · Round 1 of 3");
   await expect(page.getByTestId("league-budgets-panel")).toBeVisible();
   await expect(page.getByTestId("economy-ledger-panel")).toContainText(
-    "Auditable transaction ledger",
+    "Money in and out",
   );
 
   // Submit a Free Agent contract offer and verify reserved wage space.
@@ -72,13 +75,13 @@ test("Stage 4 squad economy manages contracts, free-agent offers across reloads,
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
     await expect(
-      page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true }),
+      page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true }),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
 
   // Roll over Season 1 -> Season 2 and verify off-season contracts & budget report + reopened window.
-  await page.getByTestId("rollover-next-season-btn").click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", {
     timeout: 30_000,
   });

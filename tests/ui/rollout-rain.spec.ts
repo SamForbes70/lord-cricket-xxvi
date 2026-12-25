@@ -55,9 +55,9 @@ test("Rollout 5 rain matches stored before the change finish unchanged on synthe
   for (const [name, gameId] of [["t20-rain-reviews", "rain-rollout5-t20-drs"], ["odi-rain", "rain-rollout5-odi"]] as const) {
     await page.reload();
     const record = page.getByTestId(`rain-record-${gameId}`);
-    await expect(record).toContainText("synthetic alpha (synthetic-alpha-01)", { timeout: 30_000 });
+    await expect(record).toHaveAttribute("data-engine", "synthetic-alpha-01", { timeout: 30_000 });
     await record.getByRole("button", { name: "Open" }).click();
-    await expect(page.getByTestId("rain-engine")).toContainText("synthetic alpha (synthetic-alpha-01)", { timeout: 60_000 });
+    await expect(page.getByTestId("rain-engine")).toHaveAttribute("data-engine", "synthetic-alpha-01", { timeout: 60_000 });
     await page.getByRole("button", { name: "Simulate to the end" }).click();
     await expect(page.getByTestId("rain-result")).toHaveText(expected[name]!.final.resultText, { timeout: 120_000 });
     const stored = (await storedRain(page)).find((r) => r.key === gameId)!;
@@ -77,9 +77,9 @@ test("Rollout 5 a new T20 rain match records calibrated-t20-03 and a new one-day
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#rain");
-  await expect(page.getByTestId("rain-new-engine")).toContainText("calibrated 2026 (calibrated-t20-03)", { timeout: 30_000 });
+  await expect(page.getByTestId("rain-new-engine")).toHaveAttribute("data-engine", "calibrated-t20-03", { timeout: 30_000 });
   await page.getByRole("button", { name: "Start match" }).click();
-  await expect(page.getByTestId("rain-engine")).toContainText("calibrated 2026 (calibrated-t20-03)", { timeout: 60_000 });
+  await expect(page.getByTestId("rain-engine")).toHaveAttribute("data-engine", "calibrated-t20-03", { timeout: 60_000 });
   await page.getByRole("button", { name: "Simulate to the end" }).click();
   await expect(page.getByTestId("rain-result")).toHaveText(/won by|tied|No result/, { timeout: 120_000 });
   const t20 = (await storedRain(page)).map((r) => JSON.parse(r.payload));
@@ -88,9 +88,9 @@ test("Rollout 5 a new T20 rain match records calibrated-t20-03 and a new one-day
 
   await page.getByRole("button", { name: "Back to rain matches" }).click();
   await page.getByLabel("Format").selectOption("ODI");
-  await expect(page.getByTestId("rain-new-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
+  await expect(page.getByTestId("rain-new-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByRole("button", { name: "Start match" }).click();
-  await expect(page.getByTestId("rain-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)", { timeout: 60_000 });
+  await expect(page.getByTestId("rain-engine")).toHaveAttribute("data-engine", "calibrated-odi-01", { timeout: 60_000 });
   const odi = (await storedRain(page)).map((r) => JSON.parse(r.payload)).find((r) => r.rulesId === "LC_ODI_RAIN_01");
   expect(odi).toMatchObject({ schemaId: "LC_EXTRA_RULES_RECORD_V3", modelId: "calibrated-odi-01" });
   expect(pageErrors).toEqual([]);

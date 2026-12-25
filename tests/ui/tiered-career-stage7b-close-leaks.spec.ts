@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
+import { inEveryMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Plan step 7, stage 7B (docs/pavilion/step7/STAGE7B_CLOSE_LEAKS.md, owner items 61, 65, 85 and 86): the true skills
@@ -94,6 +95,13 @@ const pageWords = (page: Page) => page.evaluate(() => {
   return out.join("\n");
 });
 
+/** The same for a match, one tab after another: a closed tab's words are not in the page's visible text. */
+async function matchWords(page: Page): Promise<string> {
+  const out: string[] = [];
+  await inEveryMatchTab(page, async () => { out.push(await pageWords(page)); });
+  return out.join("\n");
+}
+
 async function step(page: Page, finish: boolean) {
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
@@ -163,7 +171,8 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   const restored = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as { matchGameId: string; launchVersion: string };
   expect(restored.matchGameId).toBe(launch.matchGameId);
   expect(restored.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE");
-  for (const t of truths) expect(await pageWords(page)).not.toContain(t);
+  const words = await matchWords(page);
+  for (const t of truths) expect(words).not.toContain(t);
 
   for (let n = 0; n < 600 && (await step(page, true)); n += 1) { /* play on */ }
   await expect(page.locator("#decision")).toHaveAttribute("data-phase", "COMPLETE");
@@ -172,7 +181,7 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
   // Place 3: settled by a match worker of the career's own, the session sent straight to the career worker.
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   const settled = await expectStoresClean(page);
   expect(settled.bindings.find((b) => b.key === `managed-binding:${launch.matchGameId}`)?.value).toMatchObject({ status: "APPLIED" });

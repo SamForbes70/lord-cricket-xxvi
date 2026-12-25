@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 import { appendFileSync } from "node:fs";
 
 /**
@@ -25,7 +26,8 @@ test(`${format} ${mode} ${opponent}`, async ({ page }) => {
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  const select = page.getByLabel("Tactical captain", { exact: true });
+  const select = page.getByLabel("Computer captain", { exact: true });
+  await openMatchTab(page, "Settings");
   if (opponent === "ai") await select.selectOption({ index: 2 });
   else await select.selectOption("");
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });

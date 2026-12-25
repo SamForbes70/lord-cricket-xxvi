@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md, owner item 65): in a three-tier career the
@@ -26,10 +27,10 @@ async function recordWorkerMessages(page: Page) {
         this.addEventListener("message", (event: MessageEvent) => {
           const d = event.data as Record<string, unknown> | null;
           if (!d || typeof d !== "object") return;
-          const view = d.view as { candidates?: unknown; playingStyles?: unknown } | undefined;
+          const view = d.view as { candidates?: unknown; playingStyles?: unknown; matchup?: unknown } | undefined;
           const result = d.careerResult as Record<string, unknown> | undefined;
           const part = {
-            candidates: view?.candidates, playingStyles: view?.playingStyles, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
+            candidates: view?.candidates, playingStyles: view?.playingStyles, matchup: view?.matchup, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
             careerResultKeys: result ? Object.keys(result) : undefined,
           };
           if (Object.values(part).some((v) => v !== undefined)) kept.push(JSON.stringify(part));
@@ -39,7 +40,7 @@ async function recordWorkerMessages(page: Page) {
   });
 }
 
-type Kept = { candidates?: { id: string; batting?: unknown }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
+type Kept = { matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
 type Inspection = { status: string; factors?: Record<string, Record<string, unknown>> };
 const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
 
@@ -48,6 +49,9 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
   for (const raw of messages) {
     const m = JSON.parse(raw) as Kept;
     for (const c of m.candidates ?? []) if (hidden.has(c.id) && c.batting !== undefined) leaks.push(`candidate ${c.id}`);
+    // The cards of the owner's playability brief, task 3: no ratings, batting style or reason of the other club's.
+    for (const c of m.candidates ?? []) if (hidden.has(c.id) && (c.why !== undefined || c.card?.ratings !== undefined || c.card?.style !== undefined)) leaks.push(`card ${c.id}`);
+    if (m.matchup && hidden.has(m.matchup.playerId) && m.matchup.ratings !== undefined) leaks.push(`matchup ${m.matchup.playerId}`);
     for (const id of Object.keys(m.playingStyles ?? {})) if (hidden.has(id)) leaks.push(`style ${id}`);
     if (m.careerResultKeys?.includes("completedSession")) leaks.push("completedSession");
     for (const inspection of [m.deliveryInspection, m.inspection]) {
@@ -80,6 +84,13 @@ const pageWords = (page: Page) => page.evaluate(() => {
   document.querySelectorAll("*").forEach((el) => { for (let i = 0; i < el.attributes.length; i += 1) out.push(el.attributes[i]!.value); });
   return out.join("\n");
 });
+
+/** The same for a match, one tab after another: a closed tab's words are not in the page's visible text. */
+async function matchWords(page: Page): Promise<string> {
+  const out: string[] = [];
+  await inEveryMatchTab(page, async () => { out.push(await pageWords(page)); });
+  return out.join("\n");
+}
 
 async function expectScoutedInspector(page: Page) {
   const dialog = page.getByTestId("delivery-inspector");
@@ -170,15 +181,16 @@ test("the match screen and the replay show the other club's players as scouted r
 
   // A few balls, then "Why?" on the first: the other club's player is shown by the club's ranges.
   await bowl(page, 4);
+  await openMatchTab(page, "Commentary");
   await page.getByTestId("why-button").first().click();
   await expectScoutedInspector(page);
-  const words = await pageWords(page);
+  const words = await matchWords(page);
   for (const t of truths) expect(words).not.toContain(t);
 
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
 
   // The replay of the same match: "Why?" answered by the career worker, the other club's ratings removed there too.
   await page.getByTestId("tiered-nav-results").click();
@@ -196,6 +208,10 @@ test("the match screen and the replay show the other club's players as scouted r
   const messages = await page.evaluate(() => (window as unknown as { __lcxxviWorkerMessages: string[] }).__lcxxviWorkerMessages);
   expect(messages.length).toBeGreaterThan(20);
   expect(messages.some((m) => m.includes("\"hidden\""))).toBe(true);
+  // The check has something to find: the own side's cards came with ratings, and the other club's batters were on strike.
+  const kept = messages.map((m) => JSON.parse(m) as Kept);
+  expect(kept.some((m) => m.candidates?.some((c) => !hidden.has(c.id) && c.card?.ratings !== undefined))).toBe(true);
+  expect(kept.some((m) => m.matchup && hidden.has(m.matchup.playerId))).toBe(true);
   expect(leaksIn(messages, hidden)).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

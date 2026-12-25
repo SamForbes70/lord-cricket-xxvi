@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("V01-018 completed career match event archives replay in UI, survive .lcxxvi export/import, and handle v1/damaged states explicitly", async ({ page, browser }) => {
   const pageErrors: string[] = [];
@@ -11,7 +15,7 @@ test("V01-018 completed career match event archives replay in UI, survive .lcxxv
   const advance = page.getByRole("button", { name: "Advance to match day" });
   if (await advance.isVisible().catch(() => false)) await advance.click();
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
 
   await page.getByRole("button", { name: "Season", exact: true }).click();
@@ -22,7 +26,9 @@ test("V01-018 completed career match event archives replay in UI, survive .lcxxv
 
   const viewer = page.getByTestId("career-replay-viewer");
   await expect(viewer).toBeVisible();
+  await openSupport(page);
   const metaText = await page.getByTestId("replay-archive-meta").textContent();
+  await closeSupport(page);
   // New careers start in the Stage 3 lifecycle world, whose simulated fixtures write the lifecycle archive version. Since
   // rollout step 3 (ADR 037) a new career is on the gameplay model, so that is the lifecycle archive V3, which names it.
   expect(metaText).toContain("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL");
@@ -56,6 +62,8 @@ test("V01-018 completed career match event archives replay in UI, survive .lcxxv
     await importedPage.getByRole("button", { name: "Season", exact: true }).click();
     await importedPage.getByRole("button", { name: "Stories", exact: true }).click();
     await importedPage.getByRole("button", { name: /View replay for Round 1/i }).first().click();
+    await expect(importedPage.getByTestId("career-replay-viewer").locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
+    await openSupport(importedPage);
     await expect(importedPage.getByTestId("replay-archive-meta")).toHaveText(metaText!);
   } finally {
     await importedContext.close();
@@ -143,7 +151,7 @@ test("V01-019 checkpoint inspector isolates corrupted generations, retains damag
 
   const inspector = page.getByTestId("checkpoint-inspector");
   await expect(inspector).toBeVisible();
-  await expect(inspector).toContainText("Corrupted checkpoint generations detected and isolated: G2");
+  await expect(inspector).toContainText("Damaged save points, set aside: G2");
   await expect(inspector.getByRole("button", { name: "Recover generation 1" })).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Recover generation 0" })).toBeVisible();
 

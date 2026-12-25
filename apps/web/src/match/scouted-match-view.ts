@@ -9,6 +9,8 @@ import { isTieredLaunch } from "./tiered-launch.js";
  * the other club's eleven:
  *
  * - the batting ratings a batter choice carries (power, rotation, defence);
+ * - the ratings and batting style on a choice's card, the reason a choice is recommended (it ranks their ratings), and
+ *   the ratings of their batter on strike when the user picks a bowler;
  * - the playing style worked out from the ratings (the style chip by the player's name);
  * - the delivery inspector's ratings (`hideInspectionRatings`);
  * - and, from a finished match's career result, the completed session (which holds every player's ratings). The
@@ -35,11 +37,19 @@ export function scoutMatchReply<R>(reply: R, fixture: CareerFixtureLaunch | null
   if (r.view) {
     const view = { ...r.view };
     view.candidates = view.candidates.map((c) => {
-      if (!hidden.has(c.id) || c.batting === undefined) return c;
-      const { batting: _batting, ...rest } = c;
-      void _batting;
-      return rest;
+      if (!hidden.has(c.id)) return c;
+      const { batting: _batting, why: _why, card, ...rest } = c;
+      void _batting; void _why;
+      if (!card) return rest;
+      const { ratings: _ratings, style: _style, ...known } = card;
+      void _ratings; void _style;
+      return { ...rest, card: known };
     });
+    if (view.matchup && hidden.has(view.matchup.playerId)) {
+      const { ratings: _ratings, ...known } = view.matchup;
+      void _ratings;
+      view.matchup = known;
+    }
     if (view.playingStyles) view.playingStyles = Object.fromEntries(Object.entries(view.playingStyles).filter(([id]) => !hidden.has(id)));
     r.view = view;
   }

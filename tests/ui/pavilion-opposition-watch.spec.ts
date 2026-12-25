@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** Project Pavilion B9: the opposition watch says what the other side has done in this match and what it has left. */
 test("the opposition watch reports their bowling or batting from this match, in the tactics group", async ({ page }) => {
@@ -26,6 +27,7 @@ test("the opposition watch reports their bowling or batting from this match, in 
   // before reading the board: a read in flight saw the view from before the over, so a wicket in that over made the
   // headline (read first) and the watch (asserted after the over had landed) disagree by one.
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  await openMatchTab(page, "Tactics");
   await expect(watch).toBeVisible();
   const heading = (await watch.getByRole("heading", { level: 2 }).textContent())!;
   expect(heading).toMatch(/^Opposition: their (bowling|batting)$/);
@@ -45,8 +47,9 @@ test("the opposition watch reports their bowling or batting from this match, in 
     const inHand = Number(/(\d+) wickets? in hand/.exec((await page.getByTestId("situation-headline").textContent())!)![1]);
     await expect(watch).toContainText(inHand - 1 === 0 ? "No batters left to come" : `${inHand - 1} batter${inHand - 1 === 1 ? "" : "s"} still to come`);
   }
-  // It sits in the tactics group: the jump to Tactics brings it into view.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole("navigation", { name: "Match sections" }).getByRole("button", { name: "Tactics", exact: true }).click();
+  // It is the first thing in the Tactics tab: opening the tab brings it into view.
+  await openMatchTab(page, "Ground");
+  await expect(watch).toBeHidden();
+  await openMatchTab(page, "Tactics");
   await expect(watch).toBeInViewport({ timeout: 10_000 });
 });

@@ -2,6 +2,7 @@ import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentODICommand } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
+import { pickMatchup, withCards } from "./pick-cards.js";
 import { strandingReasons } from "./bowler-plan.js";
 import {
   createMatchAnalyticsCache,
@@ -305,9 +306,10 @@ export function createODIMatchController(
       livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
-      candidates: withRecommendation(c.phase, candidates, () =>
+      candidates: withCards(withRecommendation(c.phase, candidates, () =>
         decisionTeamId ? proposeOpponentODICommand(s, decisionTeamId) : null,
-      ),
+      ), s, "ODI", (position) => proposeOpponentODICommand(position, decisionTeamId!)),
+      matchup: pickMatchup(s, "ODI"),
       recommendation: recommendDecisions({
         phase: c.phase,
         decisionTeamId,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // One-day rollout, remaining paths (docs/decisions/ADR-047-GAMEPLAY-MODEL-ONE-DAY-REMAINING.md): a new one-day rain and
 // player-review exhibition, a new imported-roster one-day exhibition and the one-day scenario challenges are played on
@@ -31,10 +32,10 @@ test("ADR 047 a new one-day rain and player-review match is played on calibrated
   await page.goto("/#rain");
   await expect(page.getByText("No rain matches yet.")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Format").selectOption("ODI");
-  await expect(page.getByTestId("rain-new-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
+  await expect(page.getByTestId("rain-new-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByRole("checkbox", { name: "Player reviews (DRS)" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
-  await expect(page.getByTestId("rain-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)", { timeout: 60_000 });
+  await expect(page.getByTestId("rain-engine")).toHaveAttribute("data-engine", "calibrated-odi-01", { timeout: 60_000 });
   await page.getByRole("button", { name: "Simulate to the end" }).click();
   const result = page.getByTestId("rain-result");
   await expect(result).toHaveText(/won by|tied|No result/, { timeout: 180_000 });
@@ -46,9 +47,9 @@ test("ADR 047 a new one-day rain and player-review match is played on calibrated
   // After a reload the stored record is listed with its engine, replayed on it and reaches the same result.
   await page.reload();
   const saved = page.getByTestId(`rain-record-${stored[0].gameId}`);
-  await expect(saved).toContainText("calibrated one-day 2026 (calibrated-odi-01)", { timeout: 30_000 });
+  await expect(saved).toHaveAttribute("data-engine", "calibrated-odi-01", { timeout: 30_000 });
   await saved.getByRole("button", { name: "Open" }).click();
-  await expect(page.getByTestId("rain-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)", { timeout: 120_000 });
+  await expect(page.getByTestId("rain-engine")).toHaveAttribute("data-engine", "calibrated-odi-01", { timeout: 120_000 });
   await expect(page.getByTestId("rain-result")).toHaveText(text, { timeout: 120_000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
@@ -65,10 +66,10 @@ test("ADR 047 an imported-roster one-day exhibition starts on calibrated-odi-01 
   await page.goto("/#exhibition");
   await expect(page.getByLabel("Import roster")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
   // The set-up screen names the engine before the match starts.
-  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated one-day 2026 (calibrated-odi-01).");
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const strip = page.getByTestId("scorestrip");
   await expect(strip).toContainText("Imported Harbour", { timeout: 30_000 });
@@ -79,6 +80,7 @@ test("ADR 047 an imported-roster one-day exhibition starts on calibrated-odi-01 
   await page.reload();
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-odi-01", { timeout: 60_000 });
   await expect(page.getByTestId("scorestrip")).toContainText("Imported Harbour");
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const file = await (await download).path();
@@ -98,7 +100,7 @@ test("ADR 047 the one-day scenario challenges start on calibrated-odi-01 at thei
   const list = page.getByRole("list", { name: "Scenario challenges" });
   await expect(list.locator("> li")).toHaveCount(12, { timeout: 30_000 });
   for (const id of ["odi-tail-rescue", "odi-last-ten", "odi-cup-final-defence", "odi-cup-final-chase"])
-    await expect(page.getByTestId(`scenario-engine-${id}`)).toHaveText("calibrated one-day 2026 (calibrated-odi-01)");
+    await expect(page.getByTestId(`scenario-engine-${id}`)).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByRole("button", { name: "Play Lower-order rescue" }).click();
   const banner = page.getByTestId("scenario-banner");
   await expect(banner).toBeVisible({ timeout: 120_000 });

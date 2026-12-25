@@ -2,6 +2,7 @@ import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentRed5Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
+import { pickMatchup, withCards } from "./pick-cards.js";
 import {
   createMatchAnalyticsCache,
   projectInMatchTacticalAssistant,
@@ -283,9 +284,10 @@ export function createRed5MatchController(
       livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
-      candidates: withRecommendation(c.phase, candidates, () =>
+      candidates: withCards(withRecommendation(c.phase, candidates, () =>
         decisionTeamId ? proposeOpponentRed5Command(s, decisionTeamId) : null,
-      ),
+      ), s, "RED_BALL", (position) => proposeOpponentRed5Command(position, decisionTeamId!)),
+      matchup: pickMatchup(s, "RED_BALL"),
       recommendation: recommendDecisions({
         phase: c.phase,
         decisionTeamId,

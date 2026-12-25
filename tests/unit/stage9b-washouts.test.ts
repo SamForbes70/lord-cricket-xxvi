@@ -3,16 +3,17 @@
  * whole-fixture wash-outs in the three-tier career. The draw and the forecast and their rates, the frozen delivery code,
  * a season at a rate of 0 against the pinned season, the tables, statistics, condition, morale and press rules, the
  * managed club's own fixture, the upgrade from V18 and V19, a whole world state V20 season through the page's runtime
- * with export V21 and import, and forged wash-outs. Two full seasons are played, so it takes some minutes.
+ * with export and import, and forged wash-outs. A career the page creates is a V21 one, which also remembers the batting
+ * order (docs/pavilion/step5/TIER_SAVED_ORDER_STAGE2.md): its season is played with an order remembered in the rain. Two full seasons are played, so it takes some minutes.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, type AppliedSeasonMatch } from "@lcxxvi/contracts";
 import {
-  COMPLETED_TIERED_SEASON_RECORD_V3_VERSION, PERSISTENT_WORLD_PORTABLE_V20_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V21_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION,
-  PERSISTENT_WORLD_STATE_V18_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, TieredWeatherConfigSchema,
-  tierFixturePlayed, type CompletedTieredSeasonRecordV3, type PersistentWorldStateV18, type PersistentWorldStateV19, type PersistentWorldStateV20, type PersistentWorldStateV20MatchDay,
-  type T20TierMatchCompletion, type T20TierMatchCompletionV3, type TieredForecastBand, type TieredSeasonCompletion, type TieredWeatherConfig,
+  COMPLETED_TIERED_SEASON_RECORD_V3_VERSION, PERSISTENT_WORLD_PORTABLE_V20_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V21_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V22_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION,
+  PERSISTENT_WORLD_STATE_V18_VERSION, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, PERSISTENT_WORLD_STATE_V21_VERSION, TieredWeatherConfigSchema,
+  tierFixturePlayed, type CompletedTieredSeasonRecordV3, type PersistentWorldStateV18, type PersistentWorldStateV19, type PersistentWorldStateV20, type PersistentWorldStateV20MatchDay, type PersistentWorldStateV21, type PersistentWorldStateV21MatchDay,
+  TIERED_USER_ORDER_VERSION, type T20TierMatchCompletion, type T20TierMatchCompletionV3, type TieredForecastBand, type TieredSeasonCompletion, type TieredWeatherConfig,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WEATHER_CONFIG_V1 } from "@lcxxvi/data/tiered";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
@@ -394,27 +395,38 @@ describe("stage 9B: the forecast and the club's own fixture (plan 6.6 and 7)", (
   });
 });
 
-describe("stage 9B: a whole world state V20 season through the page's runtime", () => {
+describe("stage 9B: a whole world state V21 season through the page's runtime", () => {
   const store = new MemoryTieredWorldStore();
   const repo = new TieredWorldRepository(store);
   let rt: TieredRuntime;
   let last: TieredView;
   let next: TieredView;
   let record: CompletedTieredSeasonRecordV3;
-  let state: PersistentWorldStateV20;
+  let state: PersistentWorldStateV21;
+  /** The order the washed-out first match was started with: the fourth batter opens, and nothing else is changed. */
+  let userOrder: PersistentWorldStateV21["userOrder"];
 
   beforeAll(async () => {
     rt = runtimeOn(store, WET_FIRST);
     const created = await rt.create(MANAGED);
     // A wrong eleven is refused before the weather is looked at, as for any fixture.
     await expect(rt.prepareMatch(created.userMatch!.suggested.slice(1))).rejects.toThrow("Pick exactly 11 players.");
-    const answer = await rt.prepareMatch(created.userMatch!.suggested);
+    // So is a wrong order, and the suggested order is worked out: neither tells a wash-out from a match.
+    const { eleven, suggested, remembered, notes } = await rt.suggestOrder(created.userMatch!.suggested);
+    expect({ eleven, remembered, notes }).toEqual({ eleven: suggested, remembered: false, notes: [] });
+    expect(eleven.playerIds).toEqual(created.userMatch!.suggested);
+    await expect(rt.prepareMatch(eleven.playerIds, undefined, { ...eleven, keeperId: "p323" })).rejects.toThrow("The keeper must be a wicketkeeper in your XI, and the captain must be in your XI.");
+    const battingOrder = [eleven.playerIds[3]!, ...eleven.playerIds.filter((_, i) => i !== 3)];
+    userOrder = { orderVersion: TIERED_USER_ORDER_VERSION, battingOrder, keeperId: null, standInCaptainId: null };
+    const answer = await rt.prepareMatch(battingOrder, undefined, { keeperId: eleven.keeperId, captainId: eleven.captainId });
     if (!("abandoned" in answer)) throw new Error("the fixture was not abandoned");
     const f = created.weather!.fixtures.find((x) => x.isUser)!;
     expect(answer.abandoned).toBe(`${f.home} v ${f.away}: abandoned without a ball (rain). No result, 1 point each.`);
     last = answer.view;
-    // The day is the one ADVANCE plays.
-    expect((await repo.load(last.saveId))!.state.stateSha256).toBe(day1.stateSha256);
+    // The day is the one ADVANCE plays in a career that remembers nothing; the order is remembered all the same.
+    const saved = (await repo.load(last.saveId))!.state as PersistentWorldStateV21MatchDay;
+    expect(canonicalJson(saved.progress)).toBe(canonicalJson(day1.progress));
+    expect(saved.userOrder).toEqual(userOrder);
     expect(last.lastResults).toEqual([`Round 1: ${answer.abandoned}`]);
     expect(last.table.find((r) => r.isUser)).toMatchObject({ played: 1, noResults: 1, points: 1 });
     expect(last.results.flat().find((r) => r.involvesUser)).toMatchObject({ kept: false, washedOut: true, text: answer.abandoned });
@@ -427,13 +439,16 @@ describe("stage 9B: a whole world state V20 season through the page's runtime", 
     let auction = await rt.auction(null);
     while (auction.view === null) auction = await rt.auction("D");
     next = auction.view;
-    state = (await repo.load(next.saveId))!.state as unknown as PersistentWorldStateV20;
+    state = (await repo.load(next.saveId))!.state as unknown as PersistentWorldStateV21;
     record = await repo.loadCompletedSeason(next.saveId, state.completedSeasons[0]!.seasonId, state.completedSeasons[0]!.recordSha256) as CompletedTieredSeasonRecordV3;
   }, 1_500_000);
 
   it("finishes with a record V3 whose wash-outs are its draws; every club played 14, and the tables agree with the projections copy", () => {
     expect(next).toMatchObject({ seasonNumber: 2, completedSeasons: 1, stage: "OPENING" });
-    expect(state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V20_VERSION);
+    expect(state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V21_VERSION);
+    // Every later match was left to the computer, so the order is as it was, less anyone who has left the club.
+    const squad = state.lifecycle.activeWorld.teams.find((t) => t.teamId === MANAGED)!.squadIds as readonly string[];
+    expect(state.userOrder).toEqual({ ...userOrder!, battingOrder: userOrder!.battingOrder!.filter((id) => squad.includes(id)) });
     expect(record.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V3_VERSION);
     expect(record.seasonSeed).toBe(opening.currentSeasonSeed);
     const all = record.tiers.flatMap((t) => t.completedMatches) as readonly TieredSeasonCompletion[];
@@ -448,9 +463,9 @@ describe("stage 9B: a whole world state V20 season through the page's runtime", 
     expect(state.careerProjection.players.reduce((n, p) => n + p.matches, 0)).toBe((168 - wet.length) * 22);
   });
 
-  it("the finished season exports as V21 and imports; the new save reads the same history", async () => {
+  it("the finished season exports as V22 and imports; the new save reads the same history", async () => {
     const file = await rt.exportCareer(() => undefined);
-    expect(portableArchiveVersion(file.bytes)).toBe(PERSISTENT_WORLD_PORTABLE_V21_ARCHIVE_VERSION);
+    expect(portableArchiveVersion(file.bytes)).toBe(PERSISTENT_WORLD_PORTABLE_V22_ARCHIVE_VERSION);
     const other = runtimeOn(new MemoryTieredWorldStore(), "9bimport00000001");
     const imported = await other.importCareer(file.bytes, () => undefined);
     expect(imported.weather).toEqual(next.weather);

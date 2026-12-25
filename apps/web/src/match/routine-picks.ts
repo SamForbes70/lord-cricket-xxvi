@@ -14,6 +14,8 @@ export type RoutinePickInput = {
   wickets: number;
   /** Runs still needed in a chase, or null in a first innings. */
   runsNeeded: number | null;
+  /** Item 232: the player set this match's batting order, so their openers are routine. */
+  ownOrder?: boolean;
 };
 
 export type RoutinePickMoment = { key: true; reason: string } | { key: false };
@@ -25,6 +27,18 @@ const SHAPE = {
 
 /** A chase is tight when the asking rate is at least this many runs an over, scaled by 100 to stay in integers. */
 const TIGHT_CHASE_RATE_X100 = 900;
+
+const isOpener = (input: Pick<RoutinePickInput, "decision" | "legalBalls" | "wickets">) =>
+  input.decision === "BATTER" && input.legalBalls === 0 && input.wickets === 0;
+
+/**
+ * Whether routine picks may be sent yet. They only follow the player's own play in this page, so a reload never moves
+ * a match on. Most wait until the player has played on (`advanced`); the openers of an order the player set come before
+ * any ball, so they need only an act in the match, such as the toss (`acted`).
+ */
+export function routinePickArmed(input: Pick<RoutinePickInput, "decision" | "legalBalls" | "wickets" | "ownOrder">, page: { advanced: boolean; acted: boolean }): boolean {
+  return page.advanced || (page.acted && input.ownOrder === true && isOpener(input));
+}
 
 export function routinePickMoment(input: RoutinePickInput): RoutinePickMoment {
   if (input.format === "RED_BALL") return { key: true, reason: "Red-ball choices are always yours." };
@@ -38,7 +52,7 @@ export function routinePickMoment(input: RoutinePickInput): RoutinePickMoment {
     if (input.legalBalls === shape.powerplayEnd) return { key: true, reason: "Key moment: the first over after the powerplay." };
     return { key: false };
   }
-  if (input.legalBalls === 0 && input.wickets === 0) return { key: true, reason: "Key moment: your openers." };
+  if (isOpener(input) && !input.ownOrder) return { key: true, reason: "Key moment: your openers." };
   if (input.wickets >= 5) return { key: true, reason: "Key moment: the lower order." };
   return { key: false };
 }

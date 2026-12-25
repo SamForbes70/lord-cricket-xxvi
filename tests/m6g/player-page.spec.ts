@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { playOnWithoutRenewing } from "../ui/contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8")) as {
   grounds: Array<{ name: string; pitchPrior: { seamBp: number; turnBp: number } }>;
@@ -48,7 +51,7 @@ test("player profiles preserve format across players and reload without changing
 test("a completed career match links statistics to the correct player profile", async ({ page }) => {
   await startCareer(page);
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 60_000 });
   const savedRevision = await page.locator(".save-badge small").innerText();
   await page.getByRole("button", { name: "Season", exact: true }).click();
@@ -86,15 +89,18 @@ test("pitch inspection keeps the primary match action in view at 150 percent", a
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
   await expect(page.getByRole("region", { name: "Pitch and conditions" })).toBeVisible();
-  await expect(page.getByText("Seam assistance", { exact: true })).toBeVisible();
+  // The pitch is described in words first; its numbers open on request.
+  await expect(page.getByText("Help for seam", { exact: true })).toBeHidden();
+  await page.getByRole("region", { name: "Pitch and conditions" }).getByText("The numbers behind this").click();
+  await expect(page.getByText("Help for seam", { exact: true })).toBeVisible();
   // The Clubhouse lead (CP07) gives the next match's date and ground on its dateline.
   const fixtureSummary = await page.getByTestId("clubhouse-lead").locator(".clubhouse-dateline").innerText();
   const ground = world.grounds.find(candidate => fixtureSummary.includes(candidate.name));
   expect(ground).toBeDefined();
   const pitch = page.getByRole("region", { name: "Pitch and conditions" });
   await expect(pitch).toContainText(ground!.name);
-  await expect(pitch).toContainText(`${Math.round(ground!.pitchPrior.seamBp / 100)} / 100`);
-  await expect(pitch).toContainText(`${Math.round(ground!.pitchPrior.turnBp / 100)} / 100`);
+  await expect(pitch).toContainText(`${Math.round(ground!.pitchPrior.seamBp / 100)} out of 100`);
+  await expect(pitch).toContainText(`${Math.round(ground!.pitchPrior.turnBp / 100)} out of 100`);
 });
 
 test("player profiles fit a narrow viewport at 150 percent text scale", async ({ page }) => {

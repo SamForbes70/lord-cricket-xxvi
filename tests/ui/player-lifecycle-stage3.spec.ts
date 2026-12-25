@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 // Youth prospect names come from a per-career seed, so one can share a name with an existing squad player or with
 // another prospect. Target the promoted player's own link by id: prospect "acad-sNNN-team-N" becomes player
@@ -27,7 +31,11 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   await page.getByRole("button", { name: "Squad", exact: true }).click();
   const academyPanel = page.getByTestId("youth-academy-panel");
   await expect(academyPanel).toBeVisible();
-  await expect(academyPanel).toContainText("LC_PLAYER_LIFECYCLE_MODEL_FICTIONAL_V1");
+  // The model's version is on the About and support page, not on the squad screen.
+  await expect(academyPanel).not.toContainText("LC_");
+  await openSupport(page);
+  await expect(page.getByTestId("support-slot")).toContainText("LC_PLAYER_LIFECYCLE_MODEL_FICTIONAL_V1");
+  await closeSupport(page);
 
   const prospectRows = academyPanel.locator("tbody tr");
   await expect(prospectRows).toHaveCount(3);
@@ -69,7 +77,7 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
     await expect(
-      page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true }),
+      page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true }),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
@@ -77,7 +85,7 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   // Close Season 1 and run off-season ageing, training development, retirements, and youth intake into Season 2.
   const rolloverBtn = page.getByTestId("rollover-next-season-btn");
   await expect(rolloverBtn).toBeVisible();
-  await rolloverBtn.click();
+  await closeSeason(page);
   await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2 (2028)", {
     timeout: 30_000,
   });
@@ -87,8 +95,8 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   const transitionPanel = page.getByTestId("offseason-lifecycle-report");
   await expect(transitionPanel).toBeVisible();
-  await expect(transitionPanel).toContainText("Off-season lifecycle report · Season 1 to Season 2 (2028)");
-  await expect(transitionPanel).toContainText("LC_PLAYER_LIFECYCLE_MODEL_FICTIONAL_V1");
+  await expect(transitionPanel).toContainText("Off-season report · Season 1 to Season 2 (2028)");
+  await expect(transitionPanel).not.toContainText("LC_");
   await expect(transitionPanel).toContainText(/\d+ new academy prospects/);
 
   const historyPanel = page.getByTestId("completed-seasons-history");
@@ -97,9 +105,11 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   await expect(season1Detail).toBeVisible();
   await season1Detail.getByRole("button", { name: "View replay" }).first().click();
   await expect(page.getByTestId("career-replay-viewer")).toBeVisible({ timeout: 30_000 });
+  await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toContainText(
     "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL", // a new career is on the gameplay model (ADR 037)
   );
+  await closeSupport(page);
   await page.getByTestId("career-replay-viewer").getByRole("button", { name: "Close replay" }).click();
 
   // Inspect Squad -> Retired alumni directory and open retired veteran's preserved player page.

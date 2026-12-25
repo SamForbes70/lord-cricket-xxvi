@@ -180,6 +180,9 @@ export function TitleScreen() {
         <a className="button-link" href="#settings" onClick={() => playUiClick()}>
           Settings
         </a>
+        <a className="button-link" href="#about" onClick={() => playUiClick()}>
+          About and support
+        </a>
         <button type="button" aria-pressed={sound} onClick={() => chooseSound(!sound)}>
           Sound: {sound ? "on" : "off"}
         </button>

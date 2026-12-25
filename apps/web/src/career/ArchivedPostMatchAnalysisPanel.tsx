@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import { POST_MATCH_ANALYSIS_RULES, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
-import { matchEngineLabel } from "../match/model-label.js";
+import { SupportLink, SupportNotes } from "../about/support.js";
+import { matchEngineLabel, matchEngineName } from "../match/model-label.js";
 import { DecisionItem, PhaseTable, TurningPoints } from "../match/PostMatchAnalysisPanel.js";
 import type { ArchivedAnalysisResult } from "./archived-post-match-analysis.js";
 import "../match/post-match-analysis.css";
@@ -74,7 +75,7 @@ export function ArchivedPostMatchAnalysisPanel({ result, teamName, panelRef }: {
       <details className="technical-details pma-footnote" data-testid="pma-footnote">
         <summary>What is and is not shown</summary>
         <ul>
-          <li>Phase by phase and turning points use the same fixed rules as the analysis at full time ({analysis.rulesVersion}).</li>
+          <li>Phase by phase and turning points use the same fixed rules as the analysis at full time.</li>
           <li>
             Not shown: who made each change; the comparison of the eleven with the suggested eleven, since the record does not
             keep the squad and ratings as they stood on match day; and batter and bowler picks, which the ball-by-ball list below shows.
@@ -86,19 +87,25 @@ export function ArchivedPostMatchAnalysisPanel({ result, teamName, panelRef }: {
           </li>
           {/* C8 pattern (rollout step 3, ADR 037): the note measured on the match's own engine. synthetic-alpha-01 keeps its words. */}
           {result.modelId === "synthetic-alpha-01" ? (
-            <li>Bowling plans and field settings showed no detectable effect on results in the current model, so what followed them is shown as a record only. Batting aggression showed a small effect at most.</li>
+            <li>Bowling plans and field settings showed no detectable effect on results in this game, so what followed them is shown as a record only. Batting aggression showed a small effect at most.</li>
           ) : result.modelId === POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.model ? (
-            <li data-testid="apma-engine-note">
-              Match engine: {matchEngineLabel(result.modelId)}. Measured on that engine ({POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.dateText}):{" "}
+            <li data-testid="apma-engine-note" data-engine={result.modelId}>
+              This match was played on {matchEngineName(result.modelId)}. Measured on that engine ({POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03.dateText}):{" "}
               {postMatchEvidenceFindingsV2(POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03).join(" ")}
             </li>
           ) : (
-            <li data-testid="apma-engine-note">Match engine: {matchEngineLabel(result.modelId)}. The effect of plans and fields has not been measured on this engine, so what followed them is shown as a record only.</li>
+            <li data-testid="apma-engine-note" data-engine={result.modelId}>This match was played on {matchEngineName(result.modelId)}. The effect of plans and fields has not been measured on this engine, so what followed them is shown as a record only.</li>
           )}
           <li>&quot;What followed&quot; covers the next {POST_MATCH_ANALYSIS_RULES.followLegalBalls / 6} overs of that innings.</li>
-          <li>Analysis version {analysis.version}. Nothing here is saved; it is worked out again from the stored record each time.</li>
+          <li>Nothing here is saved; it is worked out again from the stored record each time. <SupportLink /></li>
         </ul>
       </details>
+      <SupportNotes title="Behind the match analysis">
+        <p data-testid="apma-versions">
+          Match engine: {result.modelId ? matchEngineLabel(result.modelId) : "not recorded"}. Analysis version {analysis.version}, with the{" "}
+          {analysis.rulesVersion} rules.
+        </p>
+      </SupportNotes>
     </section>
   );
 }

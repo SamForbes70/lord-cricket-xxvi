@@ -12,6 +12,8 @@ import "./clubhouse.css";
 import { MatchReportPanel, matchReportSeenKey, readReportSeen, writeReportSeen } from "./MatchReportPanel.js";
 import { SeasonFinale, readFinaleSeen, seasonFinaleSeenKey, writeFinaleSeen } from "./SeasonFinale.js";
 import { CareerApplicationService } from "./service.js";
+import { ContractWarning, contractWarningKey, readContractWarningAnswered, SeasonCloseWarning, writeContractWarningAnswered } from "./ContractWarning.js";
+import { factsLine } from "../match/player-facts.js";
 
 export const selectionNoteKey = (
   save: string,
@@ -50,6 +52,7 @@ export function HomeScreen(props: HomeScreenProps) {
     completedManaged,
     openAnalysis,
     openPlayer,
+    openContracts,
   } = props;
   const call = pendingMatch ? null : service.selectionCall();
   const previous = state.completedMatches
@@ -252,6 +255,27 @@ export function HomeScreen(props: HomeScreenProps) {
   );
   const squadSize = squadCondition?.players.length ?? 0;
   const actionsLocked = busy || inspectionOnly || service.isReadOnly();
+  // Nobody leaves unannounced: before a season's first match, and again before the season is closed.
+  const leavers = useMemo(() => service.contractLeavers(), [service, state, persistentWorld]);
+  const warningKey = contractWarningKey(service.getSaveId() ?? "", state.seasonId);
+  const [answeredWarnings, setAnsweredWarnings] = useState<readonly string[]>([]);
+  const [renewal, setRenewal] = useState<{ key: string; text: string } | null>(null);
+  const [closing, setClosing] = useState<string | null>(null);
+  const beforeFirstMatch = state.phase !== "COMPLETE" && completedManaged.length === 0 && !pendingMatch;
+  const warnContracts = beforeFirstMatch && leavers.length > 0 && !inspectionOnly && !service.isReadOnly() &&
+    !answeredWarnings.includes(warningKey) && !readContractWarningAnswered(warningKey);
+  const negotiation = service.getEconomyState()?.negotiationWindow;
+  const answerWarning = () => { writeContractWarningAnswered(warningKey); setAnsweredWarnings((keys) => [...keys, warningKey]); };
+  const renewEleven = () => action(async () => {
+    const wanted = leavers.filter((leaver) => leaver.inBestEleven);
+    const { renewedIds } = await service.renewBestEleven();
+    const missed = wanted.filter((leaver) => !renewedIds.includes(leaver.player.playerId));
+    setRenewal({
+      key: warningKey,
+      text: `${wanted.length - missed.length} of ${wanted.length} renewed.${missed.length ? ` Not renewed, because your wage budget does not cover them: ${missed.map((leaver) => leaver.player.name).join(", ")}.` : " Your best XI is safe."}`,
+    });
+  });
+  const renewalText = renewal?.key === warningKey ? renewal.text : null;
   const leadArt = state.phase !== "COMPLETE" && nextFixture ? groundArtBackground(service.groundName(nextFixture.groundId), LEAD_ART_WASH) : undefined;
   const reportInSide = !reportOpen;
   return (
@@ -274,6 +298,20 @@ export function HomeScreen(props: HomeScreenProps) {
           />
         )}
         {reportOpen && reportPanel}
+        {warnContracts && (
+          <ContractWarning
+            leavers={leavers}
+            windowOpen={negotiation?.windowPhase === "OPEN"}
+            round={negotiation?.currentRound ?? 1}
+            maxRounds={negotiation?.maxRounds ?? 1}
+            spaceK={service.managedClubBudget()?.availableWageSpaceK ?? 0}
+            result={renewalText}
+            locked={actionsLocked}
+            onReview={openContracts}
+            onRenew={() => void renewEleven()}
+            onPlayOn={answerWarning}
+          />
+        )}
         <article className="career-panel clubhouse-lead" data-testid="clubhouse-lead" data-art={leadArt ? "true" : undefined} aria-labelledby="clubhouse-lead-heading">
           <div className="clubhouse-lead-copy">
           {state.phase === "COMPLETE" ? (
@@ -291,14 +329,16 @@ export function HomeScreen(props: HomeScreenProps) {
                   {service.teamName(state.projection.table[0]?.teamId)}
                 </strong>
               </p>
-              {persistentWorld ? (
+              {persistentWorld && closing === state.seasonId && leavers.length > 0 ? (
+                <SeasonCloseWarning leavers={leavers} locked={actionsLocked} onConfirm={() => void action(closeSeason)} onCancel={() => setClosing(null)} />
+              ) : persistentWorld ? (
                 <div className="action-row" style={{ marginTop: "10px" }}>
                   <button
                     type="button"
                     className="primary"
                     data-testid="rollover-next-season-btn"
                     disabled={busy || inspectionOnly || service.isReadOnly()}
-                    onClick={() => void action(closeSeason)}
+                    onClick={() => { if (leavers.length > 0) setClosing(state.seasonId); else void action(closeSeason); }}
                   >
                     Close season &amp; advance to Season{" "}
                     {persistentWorld.currentSeasonNumber + 1} (
@@ -341,7 +381,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 <div className="action-row clubhouse-actions">
                   <button
                     className="primary"
-                    disabled={actionsLocked}
+                    disabled={actionsLocked || warnContracts}
                     onClick={() =>
                       action(async () => {
                         await service.simulateToNextUserFixture();
@@ -354,13 +394,13 @@ export function HomeScreen(props: HomeScreenProps) {
               ) : (
                 <div className="action-row clubhouse-actions">
                   <button
-                    disabled={actionsLocked}
+                    disabled={actionsLocked || warnContracts}
                     onClick={() => action(simulateMatch)}
                   >
                     Simulate match
                   </button>
                   <button
-                    disabled={actionsLocked}
+                    disabled={actionsLocked || warnContracts}
                     className="primary"
                     onClick={() => void playMatch()}
                   >
@@ -368,6 +408,8 @@ export function HomeScreen(props: HomeScreenProps) {
                   </button>
                 </div>
               )}
+              {warnContracts && <p data-testid="contracts-first">Decide about the contracts above first.</p>}
+              {!warnContracts && beforeFirstMatch && renewalText && <p role="status" data-testid="contract-warning-result">{renewalText}</p>}
               {pendingMatch && (
                 <p role="status" data-testid="pending-career-match">
                   A match for round{" "}
@@ -433,6 +475,10 @@ export function HomeScreen(props: HomeScreenProps) {
                               : call.reserveMatches
                                 ? `${call.reserveMatches} appearance${call.reserveMatches === 1 ? "" : "s"} this season.`
                                 : "A first appearance this season is on offer."}
+                          </p>
+                          <p className="muted" data-testid={`selection-facts-${player.playerId}`}>
+                            {factsLine({ ...player, skills: player.skills.T20! }, "BAT")}.
+                            {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
                           <small>
                             Age {service.playerAge(player.birthDate)}
@@ -536,7 +582,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 <p className="clubhouse-record">{standing.roundsToPlay} rounds to play. The table and form guide open after your first match.</p>
               </>
             ) : null}
-            <p className="clubhouse-progress">{completedManaged.length}/14 managed-team fixtures complete.</p>
+            <p className="clubhouse-progress">Your club has played {completedManaged.length} of 14 matches.</p>
             {persistentWorld && (
               <p className="clubhouse-progress" data-testid="persistent-world-progress">
                 Season {persistentWorld.currentSeasonNumber} (
@@ -672,4 +718,6 @@ export type HomeScreenProps = {
   openAnalysis?: (fixtureId: string) => Promise<void>;
   /** Opens a player's page from the squad strip; Back returns to the Clubhouse. */
   openPlayer?: (playerId: string) => void;
+  /** Opens the Contracts screen, from the warning that contracts are about to be lost. */
+  openContracts: () => void;
 };

@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 /**
  * Own-side controls: in a match where the computer captain runs one side, the person sets batting aggression, the
@@ -29,6 +33,7 @@ async function untilReady(page: Page, innings: number) {
 
 /** Checks the plan controls for the side batting now and the side bowling, given which side the person manages. */
 async function checkControls(page: Page, battingName: string, managedName: string) {
+  await openMatchTab(page, "Tactics");
   const tactics = page.locator("section.tactics");
   await expect(tactics).toBeVisible();
   const aggression = tactics.locator("select[aria-label^='Aggression for']");
@@ -41,7 +46,7 @@ async function checkControls(page: Page, battingName: string, managedName: strin
     await expect(tactics.getByTestId("batting-owner-note")).toHaveCount(0);
     await expect(effort).toBeDisabled();
     await expect(tactics.getByRole("button", { name: "Apply bowling plan" })).toBeDisabled();
-    await expect(tactics.getByRole("button", { name: "Apply named field" })).toBeDisabled();
+    await expect(tactics.getByRole("button", { name: "Apply this field" })).toBeDisabled();
     for (const control of await fields.all()) await expect(control).toBeDisabled();
     const note = tactics.getByTestId("bowling-owner-note");
     await expect(note).toHaveText(/^Set by the opposition captain: .+ sets its bowling plan and field\.$/);
@@ -60,7 +65,7 @@ async function checkControls(page: Page, battingName: string, managedName: strin
     await expect(tactics.getByTestId("recommended-aggression")).toHaveCount(0);
     await expect(effort).toBeEnabled();
     await expect(tactics.getByRole("button", { name: "Apply bowling plan" })).toBeEnabled();
-    await expect(tactics.getByRole("button", { name: "Apply named field" })).toBeEnabled();
+    await expect(tactics.getByRole("button", { name: "Apply this field" })).toBeEnabled();
     await expect(tactics.getByTestId("bowling-owner-note")).toHaveCount(0);
     await expect(page.getByTestId("field-owner-note")).toHaveCount(0);
     for (const preset of await page.locator("[data-testid^='apply-preset-BAT_']").all()) await expect(preset).toBeDisabled();
@@ -105,10 +110,12 @@ test("an exhibition with a computer opponent follows the same rule; with no comp
   const ours = (await page.getByLabel("Your team", { exact: true }).locator("option:checked").textContent())!.trim();
   const theirs = await page.getByLabel("Opponent", { exact: true }).inputValue();
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption(theirs);
   await checkBothInnings(page, ours);
 
   // Manual control of both teams: every plan control is the person's, whichever side bats.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await untilReady(page, 2);
   const tactics = page.locator("section.tactics");

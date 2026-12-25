@@ -34,6 +34,12 @@ const PARTS = process.argv.slice(2).length ? process.argv.slice(2) : ["moments",
 const SHOTS = join(OUT, "png");
 mkdirSync(SHOTS, { recursive: true });
 
+/** Opens a tab of the one-screen match; a build from before the tabs has everything on the page already. */
+async function openTab(page, name) {
+  const tab = page.getByTestId("match-tabs").getByRole("tab", { name, exact: true });
+  if ((await tab.count()) > 0) await tab.click();
+}
+
 const metrics = { base: BASE, startedAt: new Date().toISOString(), shots: [], overflow: {}, notCaptured: [], pageErrors: [], consoleErrors: [], perf: {}, a11y: {} };
 const browsers = [];
 const launch = async () => { const b = await chromium.launch({ headless: true, args: ["--enable-precise-memory-info", "--no-sandbox"] }); browsers.push(b); return b; };
@@ -196,7 +202,8 @@ async function moments() {
     metrics.resultCardText = await page.getByTestId("result-moment").innerText();
   });
   await step("scorecard", async () => {
-    const card = page.locator(".details-grid section.panel").filter({ has: page.getByRole("heading", { name: "Scorecard", exact: true }) });
+    await openTab(page, "Scorecard");
+    const card = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Scorecard", exact: true }) });
     await card.scrollIntoViewIfNeeded();
     await card.locator("article").first().screenshot({ path: join(SHOTS, "46-crop-scorecard_1366x768.png") });
     metrics.howOut = BEFORE ? null : await page.getByTestId("how-out").allInnerTexts();
@@ -206,6 +213,7 @@ async function moments() {
     await page.setViewportSize({ width: 1366, height: 768 });
   });
   await step("this-ball-card", async () => {
+    await openTab(page, "Field");
     const card = page.getByTestId("live-field-highlight-card");
     await card.scrollIntoViewIfNeeded();
     await card.screenshot({ path: join(SHOTS, "47-crop-this-ball-card_1366x768.png") });
@@ -276,7 +284,7 @@ async function finishMatch(page) {
   const ballsSoFar = async () => page.evaluate(() => {
     // Overs of every innings from the scorecard headings "Team · 123/4 (12.3)".
     let total = 0;
-    for (const h of document.querySelectorAll(".details-grid article h3")) {
+    for (const h of document.querySelectorAll(".details-grid article h3, #match-panel-scorecard article h3")) {
       const m = /\((\d+)\.(\d)\)/.exec(h.textContent ?? "");
       if (m) total += Number(m[1]) * 6 + Number(m[2]);
     }

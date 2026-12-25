@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 1: the 2D match canvas (apps/web/src/match/MatchCanvas.tsx, docs/design/MATCH_CANVAS_2D.md). It appears on
@@ -108,11 +109,15 @@ test("P1 2D match canvas appears, animates a delivery, never blocks input and ho
 
   // 5. The match's Highlight motion setting.
   const fieldPanel = page.getByTestId("live-field-panel");
+  await openMatchTab(page, "Field");
   await fieldPanel.getByLabel("Highlight motion").selectOption("REDUCED");
+  await openMatchTab(page, "Ground");
   await expect(figure).toHaveAttribute("data-reduced-motion", "true");
   await nextDelivery(page);
   await expect(surface).toHaveAttribute("data-anim-state", "static");
+  await openMatchTab(page, "Field");
   await fieldPanel.getByLabel("Highlight motion").selectOption("AUTO");
+  await openMatchTab(page, "Ground");
   await expect(figure).toHaveAttribute("data-reduced-motion", "false");
 
   // 6. The game's Reduced motion setting (Settings page), read from this browser's stored preference.

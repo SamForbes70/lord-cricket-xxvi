@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 test("a managed match stays authoritative while inspecting career screens", async ({ page }) => {
   await page.addInitScript(() => {
@@ -67,9 +70,9 @@ test("a managed match stays authoritative while inspecting career screens", asyn
     await expect(page.getByRole("alert")).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Return result to career" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.reload();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
 });
 
 test("an imported-roster match stays active while its career is inspected", async ({ page }) => {

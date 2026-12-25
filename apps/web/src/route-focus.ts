@@ -15,6 +15,7 @@ export function screenTitle(hash: string): string {
     "#tournaments": "Tournaments",
     "#rain": "Rain and player reviews",
     "#settings": "Settings",
+    "#about": "About and support",
     "#roster-career": "Imported roster career",
     "#tiered-career": "Three-tier career",
     "#player-editor": "Player editor",

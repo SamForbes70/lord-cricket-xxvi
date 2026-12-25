@@ -34,3 +34,5 @@ export * from "./world-edit-set.js";
 /** Plan step 10, stage 10C: writing a world edit set, and one as an exhibition roster. */
 export * from "./world-edit-authoring.js";
 export * from "./world-edit-roster.js";
+/** The remembered batting order (LC_TIERED_USER_ORDER_V1): filling in an eleven, the change after a match, the rollover. */
+export * from "./tiered-user-order.js";

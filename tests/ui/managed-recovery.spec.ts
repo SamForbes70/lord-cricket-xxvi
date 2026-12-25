@@ -5,9 +5,13 @@ import { join } from "node:path";
 import { chromium, expect, firefox, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked, playOneAgainstComputer } from "./computer-opponent-helpers.js";
 import { chromiumNetLogArgs } from "../../scripts/chromium-netlog-args.mjs";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 const BANNER = /this result will return to the management career only after the match is complete/i;
-const COMPLETED = "1/14 managed-team fixtures complete.";
+const COMPLETED = "Your club has played 1 of 14 matches.";
 
 async function startStandardMatch(page: Page) {
   await page.goto("/#career");
@@ -168,11 +172,12 @@ test("abandoning a career match keeps it as an exhibition, and playing the fixtu
   await awaitWritable(fresh);
   const restoredRevision = await settledRevision(fresh);
   fresh.once("dialog", (dialog) => void dialog.accept());
+  await openMatchTab(fresh, "Saves");
   await fresh.getByRole("button", { name: "Abandon career match" }).click();
   await expect(fresh.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
   await expect.poll(() => bindingStates(fresh), { timeout: 30_000 }).toEqual(["ABANDONED"]);
   await fresh.goto("/#career");
-  await expect(fresh.getByText("0/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(fresh.getByText("Your club has played 0 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(fresh.getByRole("button", { name: "Play match" })).toBeEnabled({ timeout: 45_000 });
   await fresh.getByRole("button", { name: "Play match" }).click();
   // Resuming returns the kept match at exactly the revision it had when it was abandoned.
@@ -233,7 +238,7 @@ test("an edited-world managed match keeps its edited world when recovered and ap
   await expect(fresh.getByText(BANNER)).toBeVisible();
   // The edited names come from the world copy bound to the match, not from the default world.
   // The score strip names only the batting team, so check the control that lists both teams, and the ground.
-  await expect(fresh.getByLabel("Tactical captain").locator("option", { hasText: "Quay Rovers" })).toHaveCount(1);
+  await expect(fresh.getByLabel("Computer captain", { exact: true }).locator("option", { hasText: "Quay Rovers" })).toHaveCount(1);
   await expect(fresh.getByTestId("scorestrip")).toContainText("Recovery Park");
   await awaitWritable(fresh);
   await settleAgainstComputer(fresh);
@@ -290,6 +295,7 @@ test("a match survives closing the whole browser with a retained profile", async
   try {
     const first = await launch();
     const page = await first.newPage();
+    await playOnWithoutRenewing(page);
     await startStandardMatch(page);
     await playSome(page, 6);
     const revision = await settledRevision(page);
@@ -342,7 +348,7 @@ test("a damaged managed-match checkpoint recovers into a new slot, resumes from 
   const fresh = await context.newPage();
   await fresh.goto("/#exhibition");
   await expectRestored(fresh, olderRevision);
-  await expect(fresh.getByText(/Recovered from a valid checkpoint/i)).toBeVisible();
+  await expect(fresh.getByText(/brought back from its last good save point/i)).toBeVisible();
   await expect(fresh.getByText(BANNER)).toBeVisible();
   await awaitWritable(fresh);
   await settleAgainstComputer(fresh);

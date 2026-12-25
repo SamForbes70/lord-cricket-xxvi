@@ -16,7 +16,7 @@ export function errorText(error: unknown): string {
 
 export const CORRUPT_SAVE = "SEASON_SAVE_CORRUPT_NO_VALID_CHECKPOINT";
 /** Steps that only read the career. */
-const READS: readonly Step[] = ["OPEN", "OPEN_SAVE", "LAYER_CLUBS", "PLAYER", "HISTORY", "REPLAY", "WHY", "PREPARE", "EXPORT"];
+const READS: readonly Step[] = ["OPEN", "OPEN_SAVE", "LAYER_CLUBS", "PLAYER", "HISTORY", "REPLAY", "WHY", "PREPARE", "ORDER", "EXPORT"];
 const KEPT = "This step was not saved, and the career is unchanged since its last save.";
 
 const DAMAGED_FILE = "This file is damaged or incomplete. Nothing was imported, and your saved careers are unchanged. Export or copy the career again, then import the new file.";
@@ -25,7 +25,7 @@ const RULES: readonly [RegExp, string | ((step: Step) => string)][] = [
   [new RegExp(CORRUPT_SAVE), "This career could not be read. Its save is damaged, or was made by a newer version of the game. The game has not changed or deleted it. Open another saved career, start a new one, or import an exported copy of this one."],
   [/_SAVE_READ_ONLY|_IMPORT_LEASE/, `This career is in use in another tab or window. ${KEPT} Close the other one, then reload this page.`],
   [/_SAVE_STALE_REVISION/, `The stored career is not the one this page was showing, usually because another tab saved it. ${KEPT} Reload this page and try again. If the newest save is damaged, the page then offers to continue from an earlier one.`],
-  [/BINDING_(ALREADY_APPLIED|CONFLICT)/, "This fixture's match belongs to another of your saved careers, so it cannot be played by hand here. Neither career was changed. Press Play to the next match day to leave this fixture to the computer."],
+  [/BINDING_(ALREADY_APPLIED|CONFLICT)/, "This fixture's match belongs to another of your saved careers, so it cannot be played by hand here. Neither career was changed. Press Let the computer play your match to leave this fixture to the computer."],
   [/_EXPORT_REQUIRES_CURRENT_CHECKPOINT/, "The newest save of this career is damaged and the page is showing an earlier one, so it cannot be exported. Nothing was changed. Continue from the earlier save in a new copy, then export the copy."],
   [/_RECOVERY_SOURCE_ROW/, "The copy was not made, because part of the match or season records it needs is missing or damaged. Nothing was written, and the original career is unchanged. Import an exported copy or restore a backup if you have one."],
   [/_RECOVERY_NOT_NEEDED/, "The newest save of this career can be read, so no copy was made. Reload this page to open it."],

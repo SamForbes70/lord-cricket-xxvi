@@ -98,7 +98,7 @@ test("a saved three-tier career is listed, reopened and continued from the title
   await expect(page.getByTestId("tiered-recovered")).toContainText("The damaged career was not changed", { timeout: 60_000 });
   await expect(offer).toHaveCount(0);
   await expect(problem).toHaveCount(0);
-  await expect(status).toContainText("The season starts on 2027-03-01.");
+  await expect(status).toContainText("The season starts on Mon 1 March 2027.");
   await page.getByTestId("tiered-open-saves").click();
   await expect(saves.getByRole("button")).toHaveCount(3);
   await expect(saves.getByRole("button", { name: /Lanternfield \(Recovered\)/ })).toContainText("Open now");

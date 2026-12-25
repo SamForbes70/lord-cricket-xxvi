@@ -70,10 +70,10 @@ export type StyleRow = { id: PlayingStyleId; label: string; needs: readonly (rea
 /** Each named batting style and the minimum ratings it needs. */
 export const BATTING_STYLE_TABLE: readonly StyleRow[] = [
   { id: "FINISHER", label: "Finisher", needs: [["power", PLAYING_STYLE_RULES.power], ["rotation", PLAYING_STYLE_RULES.hitterRotation]] },
-  { id: "PACE_ENFORCER", label: "Pace enforcer", needs: [["power", PLAYING_STYLE_RULES.power], ["vsPace", PLAYING_STYLE_RULES.enforcerVsPace]] },
+  { id: "PACE_ENFORCER", label: "Hard hitter of pace", needs: [["power", PLAYING_STYLE_RULES.power], ["vsPace", PLAYING_STYLE_RULES.enforcerVsPace]] },
   { id: "BOUNDARY_HITTER", label: "Boundary hitter", needs: [["power", PLAYING_STYLE_RULES.power]] },
   { id: "ANCHOR", label: "Anchor", needs: [["defence", PLAYING_STYLE_RULES.anchorDefence], ["timing", PLAYING_STYLE_RULES.anchorTiming]] },
-  { id: "SPIN_PLAYER", label: "Spin specialist", needs: [["vsSpin", PLAYING_STYLE_RULES.spinPlayerVsSpin]] },
+  { id: "SPIN_PLAYER", label: "Good player of spin", needs: [["vsSpin", PLAYING_STYLE_RULES.spinPlayerVsSpin]] },
   { id: "ACCUMULATOR", label: "Accumulator", needs: [["rotation", PLAYING_STYLE_RULES.accumulatorRotation]] },
 ];
 

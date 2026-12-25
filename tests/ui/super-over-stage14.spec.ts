@@ -7,6 +7,7 @@ import { createPortableArchive } from "@lcxxvi/persistence";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
 import { ARCHIVE_PINS, ODI_ARCHIVE_PINS, UI_VERSION } from "../../apps/web/src/match/protocol.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // Stage 14 (owner decision 17 November 2026, answers 1a and 2a): a tied T20 exhibition goes to ICC-standard super overs.
 // Exhibitions use a private random seed, so the spec builds a known tied match (seed lc-tie-469, which needs two super
@@ -116,6 +117,7 @@ test("Stage 14 tied T20 exhibition goes to a super over, played by hand, and kee
   await expect(page.getByTestId("super-over-result")).toHaveText(text, { timeout: 30_000 });
   await expect(page.getByTestId("super-over-round-1")).toBeVisible();
 
+  await openMatchTab(page, "Saves");
   // Portable (owner decision 8a): the export carries the super overs, and a fresh browser imports them.
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
@@ -146,7 +148,9 @@ test("Stage 14 the tactical captain makes its side's super-over choices", async 
   const panel = page.getByTestId("super-over-panel");
   await expect(panel).toBeVisible({ timeout: 30_000 });
   // Silver Fen (team-06) bat first in the super over; make them the tactical captain's side.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("team-06");
+  await openMatchTab(page, "Report");
   await panel.getByRole("button", { name: "Play super over" }).click();
   // The captain names Silver Fen's batters; the player only has to choose Northlight Ridge's bowler.
   await expect(panel.getByRole("group", { name: "Choose Northlight Ridge's super-over bowler" })).toBeVisible({ timeout: 30_000 });

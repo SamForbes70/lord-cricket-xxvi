@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-placement feedback, highlight pacing, reduced motion, and 150% zoom work end-to-end", async ({
   page,
@@ -31,6 +32,7 @@ test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-plac
 
   // 1. Live 2D SVG cricket field, named positions, and RHB/LHB handedness orientation
   const fieldPanel = page.getByTestId("live-field-panel");
+  await openMatchTab(page, "Field");
   await expect(fieldPanel).toBeVisible();
   const fieldSvg = page.getByTestId("live-field-svg");
   await expect(fieldSvg).toBeVisible();
@@ -73,20 +75,20 @@ test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-plac
   const occupiedTargetIdx = targetOptions.findIndex((txt) => txt.startsWith(`${secondSlotLabel} (`));
   expect(occupiedTargetIdx).toBeGreaterThanOrEqual(0);
   await targetSelect.selectOption({ index: occupiedTargetIdx });
-  await kbControls.getByRole("button", { name: "Assign slot directly" }).click();
+  await kbControls.getByRole("button", { name: "Put in this position" }).click();
 
   await expect(legalityBox).toHaveAttribute("data-legal", "false");
-  await expect(legalityBox).toContainText("Duplicate field position:");
+  await expect(legalityBox).toContainText(`More than one fielder at ${secondSlotLabel}.`);
   await expect(page.getByTestId("apply-diagram-field")).toBeDisabled();
 
-  // Reset field edits restores legality
-  await kbControls.getByRole("button", { name: "Reset field edits" }).click();
+  // Undo changes restores legality
+  await kbControls.getByRole("button", { name: "Undo changes" }).click();
   await expect(legalityBox).toHaveAttribute("data-legal", "true");
 
-  // Use keyboard Next open slot to move to a legal open circle slot (or swap two occupied slots) and apply
+  // Use keyboard Next free position to move to a legal open circle slot (or swap two occupied slots) and apply
   await fielderSelect.selectOption({ index: 0 });
   await targetSelect.selectOption({ index: occupiedTargetIdx });
-  await kbControls.getByRole("button", { name: "Move or swap fielder" }).click();
+  await kbControls.getByRole("button", { name: "Move or swap" }).click();
   await expect(legalityBox).toHaveAttribute("data-legal", "true");
   await expect(page.getByTestId("apply-diagram-field")).toBeEnabled();
   await page.getByTestId("apply-diagram-field").click();
@@ -106,7 +108,7 @@ test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-plac
 
   await expect(page.getByTestId("highlight-headline")).toBeVisible();
   await expect(page.getByTestId("live-field-highlight-card")).toContainText(
-    "Illustrative highlight from committed event categories",
+    "A sketch drawn from the scorer's record of the ball",
   );
   await expect(page.getByTestId("recent-highlights-strip")).toBeVisible();
   await expect(page.getByTestId("field-highlight-layer")).toBeVisible();

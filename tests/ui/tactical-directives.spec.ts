@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 3, stage 1: standing orders (docs/design/TACTICAL_DIRECTIVES.md, apps/web/src/match/StandingOrdersPanel.tsx).
@@ -48,6 +49,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 
     await startToReady(page);
     const panel = page.getByTestId("standing-orders");
+    await openMatchTab(page, "Tactics");
     await expect(panel).toBeVisible();
     await expect(panel.getByTestId("active-orders-empty")).toBeVisible();
 
@@ -94,11 +96,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 
     // The inspector names the order behind the last ball's plan.
     const why = page.getByTestId("why-button").first();
+    await openMatchTab(page, "Commentary");
     await why.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Why did that happen?" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine", { timeout: 30_000 });
+    await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same", { timeout: 30_000 });
     const orders = dialog.getByTestId("inspector-directives");
     await expect(orders).toBeVisible();
     await expect(orders).toContainText(/your standing order \((Tempo|Spell plan)\)/);
@@ -113,8 +116,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.reload();
     await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("See off their strongest bowler", { timeout: 30_000 });
+    await openMatchTab(page, "Tactics");
     await expect(page.getByTestId("standing-orders").getByTestId("orders-applied").locator("li").first()).toBeVisible();
 
+    await openMatchTab(page, "Saves");
     // ADR 043: with standing orders set, the export carries them in directive-journal.json. ADR 048: a new T20 exhibition
     // with the world's clubs is on calibrated-t20-04, which only LC_ARCHIVE_V11_T20_EXHIBITION_MODEL holds (V8 refuses
     // it); V11 lists the journal when orders are set. Importing it (in a fresh browser context) gives back the match

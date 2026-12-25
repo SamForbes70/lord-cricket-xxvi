@@ -8,6 +8,7 @@ import { changeRosterSeasonTraining, completeRosterManagedFixture, createRosterS
 import { careerWorld, type CareerUserMatchLaunch } from "./service.js";
 import { managedMatchGameId } from "./managed-game-id.js";
 import { managedBindings, recordManagedLaunch, settleManagedMatches } from "./managed-match.js";
+import { forgetSettledMatch } from "./match-handoff.js";
 import { offlineUpdateCoordinator } from "../offline-update.js";
 import "./career.css";
 
@@ -93,6 +94,7 @@ export function RosterCareerApp({ inspectionOnly = false }: { inspectionOnly?: b
       settled = await settle();
     }
     if (settled.applied.length) clearLaunchCache();
+    else await forgetSettledMatch(managedBindings, sessionStorage);
     if (settled.errors.length) setError(settled.errors.join(" "));
     setPendingRound(settled.pending.length ? ((settled.pending[0]!.launch as { roundNumber?: number }).roundNumber ?? null) : null);
   }
@@ -109,6 +111,8 @@ export function RosterCareerApp({ inspectionOnly = false }: { inspectionOnly?: b
       try { pending = sessionStorage.getItem(resultKey); rawLaunch = sessionStorage.getItem(launchKey); } catch { /* storage unavailable */ }
       if (pending && rawLaunch && !inspectionOnly) {
         const launch = JSON.parse(rawLaunch) as CareerUserMatchLaunch;
+        // Another career's match on the match screen is not this one's to add; it waits for its own career.
+        if (launch.launchVersion !== "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER") return;
         await applyRosterResult(launch, JSON.parse(pending));
         clearLaunchCache();
         try { await managedBindings.resolve(launch.matchGameId, "APPLIED", "RESULT_APPLIED"); } catch { /* no binding for legacy launches */ }

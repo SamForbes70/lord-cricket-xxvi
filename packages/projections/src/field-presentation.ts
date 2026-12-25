@@ -20,7 +20,10 @@ import {
 import { SECTOR_NAMES } from "./commentary-phrases.js";
 
 export const FIELD_TRACKING_DISCLAIMER =
-  "Illustrative highlight from committed event categories: no measured ball speed, distance, or tracking coordinates." as const;
+  "A sketch drawn from the scorer's record of the ball. The game does not measure ball speed, distance or exact position." as const;
+
+const LENGTH_WORDS = { YORKER: "Yorker", FULL: "Full ball", GOOD: "Good length", SHORT: "Short ball", FULL_TOSS: "Full toss" } as const;
+const TRAJECTORY_WORDS = { GROUND: "along the ground", AERIAL: "in the air", EDGE: "off the edge", NO_CONTACT: "no contact" } as const;
 
 type CanonicalFieldSlotMeta = {
   readonly slotId: string;
@@ -238,35 +241,35 @@ function maxOutsideCircleForState(format: Format, legalBalls: number): {
     return legalBalls < 36
       ? {
           maxOutsideCircle: 2,
-          phaseLabel: "T20 Powerplay (overs 1 to 6): max 2 outside circle",
+          phaseLabel: "Powerplay, overs 1 to 6: no more than 2 outside the circle",
         }
       : {
           maxOutsideCircle: 5,
-          phaseLabel: "T20 Overs 7 to 20: max 5 outside circle",
+          phaseLabel: "Overs 7 to 20: no more than 5 outside the circle",
         };
   }
   if (format === "ODI") {
     if (legalBalls < 60) {
       return {
         maxOutsideCircle: 2,
-        phaseLabel: "ODI Powerplay 1 (overs 1 to 10): max 2 outside circle",
+        phaseLabel: "Powerplay, overs 1 to 10: no more than 2 outside the circle",
       };
     }
     if (legalBalls < 240) {
       return {
         maxOutsideCircle: 4,
-        phaseLabel: "ODI Powerplay 2 (overs 11 to 40): max 4 outside circle",
+        phaseLabel: "Overs 11 to 40: no more than 4 outside the circle",
       };
     }
     return {
       maxOutsideCircle: 5,
-      phaseLabel: "ODI Powerplay 3 (overs 41 to 50): max 5 outside circle",
+      phaseLabel: "Overs 41 to 50: no more than 5 outside the circle",
     };
   }
   return {
     maxOutsideCircle: 9,
     phaseLabel:
-      "Five-day red-ball: outer circle unrestricted, max 5 leg side, max 2 behind square leg",
+      "No fielding circle: no more than 5 on the leg side and 2 behind square leg",
   };
 }
 
@@ -288,7 +291,7 @@ export function evaluateFieldPlacementLegality(input: {
   if (fieldSlots.length !== 9) {
     violations.push({
       code: "SLOT_COUNT",
-      message: `Exactly 9 outfielders must be placed (currently ${fieldSlots.length}).`,
+      message: fieldSlots.length === 0 ? "No field set yet: it goes out once a bowler is chosen." : `All 9 outfielders need a place, and only ${fieldSlots.length} ${fieldSlots.length === 1 ? "has" : "have"} one.`,
       affectedSlotIds: [],
     });
   }
@@ -299,14 +302,14 @@ export function evaluateFieldPlacementLegality(input: {
     if (sortedActual !== sortedExpected) {
       violations.push({
         code: "UNIQUE_PLAYERS",
-        message: "Every active outfielder must be assigned to exactly one field position.",
+        message: "Every outfielder needs one position, and only one.",
         affectedSlotIds: [],
       });
     }
   } else if (new Set(fieldSlots.map((s) => s.playerId)).size !== fieldSlots.length) {
     violations.push({
       code: "UNIQUE_PLAYERS",
-      message: "Each outfielder may occupy only one position.",
+      message: "An outfielder can stand in only one position.",
       affectedSlotIds: [],
     });
   }
@@ -324,7 +327,7 @@ export function evaluateFieldPlacementLegality(input: {
     );
     violations.push({
       code: "DUPLICATE_POSITION",
-      message: `Duplicate field position${duplicateSlotIds.length > 1 ? "s" : ""}: ${labels.join(", ")}.`,
+      message: `More than one fielder at ${labels.join(", ")}.`,
       affectedSlotIds: duplicateSlotIds.slice(0, 9),
     });
   }
@@ -335,7 +338,7 @@ export function evaluateFieldPlacementLegality(input: {
   if (unsupportedSlotIds.length > 0) {
     violations.push({
       code: "UNSUPPORTED_POSITION",
-      message: `Unsupported position for ${format}: ${unsupportedSlotIds.join(", ")}.`,
+      message: `Not used in this format: ${unsupportedSlotIds.map((id) => POSITION_BY_ID.get(id)?.label ?? id).join(", ")}.`,
       affectedSlotIds: unsupportedSlotIds.slice(0, 9),
     });
   }
@@ -369,29 +372,29 @@ export function evaluateFieldPlacementLegality(input: {
   if (outsideCircleCount > maxOutsideCircle) {
     violations.push({
       code: "CIRCLE_RESTRICTION",
-      message: `Too many fielders outside the 30-yard circle (${outsideCircleCount}/${maxOutsideCircle} allowed in this phase).`,
+      message: `Too many outside the circle: ${outsideCircleCount}, and only ${maxOutsideCircle} are allowed in these overs.`,
       affectedSlotIds: [...new Set(outsideSlots)].slice(0, 9),
     });
   }
   if (legSideCount > 5) {
     violations.push({
       code: "LEG_SIDE_LIMIT",
-      message: `Too many leg-side fielders for ${strikerHand === "L" ? "left-hand" : "right-hand"} striker (${legSideCount}/5 maximum).`,
+      message: `Too many on the leg side for the ${strikerHand === "L" ? "left-hander" : "right-hander"}: ${legSideCount}, and only 5 are allowed.`,
       affectedSlotIds: [...new Set(legSlots)].slice(0, 9),
     });
   }
   if (behindSquareLegCount > 2) {
     violations.push({
       code: "BEHIND_SQUARE_LEG_LIMIT",
-      message: `Too many fielders behind square on the leg side (${behindSquareLegCount}/2 maximum).`,
+      message: `Too many behind square on the leg side: ${behindSquareLegCount}, and only 2 are allowed.`,
       affectedSlotIds: [...new Set(behindSquareLegSlots)].slice(0, 9),
     });
   }
 
   const isLegal = violations.length === 0;
   const summaryText = isLegal
-    ? `Legal field (${strikerHand}HB): ${outsideCircleCount}/${maxOutsideCircle} outside circle · ${legSideCount}/5 leg side · ${behindSquareLegCount}/2 behind square leg.`
-    : violations.map((v) => v.message).join(" ");
+    ? `A legal field for the ${strikerHand === "L" ? "left-hander" : "right-hander"}: ${outsideCircleCount} outside the circle, ${legSideCount} on the leg side, ${behindSquareLegCount} behind square leg.`
+    : (fieldSlots.length === 0 ? violations.slice(0, 1) : violations).map((v) => v.message).join(" ");
 
   return FieldPlacementLegalityReportSchema.parse({
     isLegal,
@@ -597,13 +600,13 @@ export function buildDeliveryHighlightCues(input: {
 
     const sectorNote =
       recordedSector !== null
-        ? `Recorded sector ${recordedSector + 1}, towards ${SECTOR_NAMES[recordedSector]} (${strikerHand}HB display sector ${(displaySector ?? recordedSector) + 1})`
-        : "No shot sector recorded (pitch/keeper channel only)";
+        ? `Hit towards ${SECTOR_NAMES[recordedSector]}`
+        : "No direction recorded for the shot";
     const lengthNote = d.executedLength
-      ? `${d.executedLength.toLowerCase().replaceAll("_", " ")} length`
-      : "unrecorded length";
+      ? LENGTH_WORDS[d.executedLength]
+      : "Length not recorded";
     const trajectoryNote = d.trajectory
-      ? `, ${d.trajectory.toLowerCase()} trajectory`
+      ? `, ${TRAJECTORY_WORDS[d.trajectory]}`
       : "";
     const detailText = `${overBallLabel}: ${lengthNote}${trajectoryNote}. ${sectorNote}.`;
 

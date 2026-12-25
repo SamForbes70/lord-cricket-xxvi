@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+
+test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
 // Stage 11 (docs/ROADMAP_AND_AI_GUIDE.md): the Career Stories & Club Digest panel shows factual stories derived
 // from committed career data, with a category filter and a detail setting.
@@ -25,7 +28,7 @@ test("Stage 11 career stories show a mid-season board review, filter by category
       await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
-    await expect(page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
 
