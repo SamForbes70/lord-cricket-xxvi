@@ -35,3 +35,60 @@ The places are `p029` (Brisbane, `team-02`) and `p041` (Hobart, `team-03`). The 
 - **The user's own edits win.** If a career's edit set changes that player in any way, the star stays out.
 - **They are not in the eight-team career, exhibitions, tournaments or scenarios.**
 
+### What the star players do to results
+
+Measured with `scripts/names/star-players-soak.ts`: the same six base seeds played for one season with and without them, on auto, with the user's club elsewhere (`team-12`). Six seasons is a small sample, so read these as sizes, not exact figures.
+
+| Club, season 1 of 6 careers | Without | With |
+|---|---:|---:|
+| Brisbane, average wins of 14 | 3.3 | 7.2 |
+| Brisbane, average place of 8 | 7.0 | 4.0 |
+| Hobart, average wins of 14 | 8.3 | 8.8 |
+| Hobart, average place of 8 | 3.2 | 1.8 |
+| Hobart titles | 1 | 2 |
+
+- **Forbes is close to unplayable as a bowler:** 2.7 runs an over across the six seasons (619 runs from 1,392 balls), with 85 wickets. The engine was not tuned for ratings this high, and nothing here changes it.
+- Each plays 8 to 10 club matches a season; international call-ups take the rest.
+- **Wages:** Forbes asks 340k and Penwright 362k at the start, against 62k and 42k for the players they replace. Brisbane's wages are 1,809k and Hobart's 1,982k of a 2,500k budget, so both clubs can pay.
+- **They can leave.** Contract lengths follow a player's place in the list, so Penwright's first contract always ends after season 1 and Forbes's after season 3. In a five-season career on auto, Penwright went to a tier 3 club in the first auction, and Hobart later finished last without a win and went down. Forbes stayed at Brisbane, which won one title. Both still had a rating of 94 or 95 at the start of season 5, and no other player passed 86.
+
+## Formats
+
+| New | Contents |
+|---|---|
+| World state V22 and its match-day save | V21's fields, `nameLayer` (either layer's reference, or null) and `featuredPlayers` (the pack's reference with the ids placed, or null) |
+| Stored opening V13 | A V22 opening as stored |
+| Export V23 | Export V22's layout for a V22 save |
+| Name layer V2 | V1's layout with the new competitions and the lists of names for created players |
+
+That is 13 new schema files (768 in all). No earlier schema file changed. Every save, load and import refuses a reference to any other name file or star pack, and any other player id.
+
+## The names file
+
+`packages/data/worlds/australian-indian-names-24-02.json` holds altered names only and is pinned by size and hash. 180 of the 480 starting players differ from the first layer. The 180 new names were compared with 39,242 cricketer labels from Wikidata and none matched; nor did either star's name or any created-name pair. That does not prove that no real player has one of them. The ages of the 20 ACT players could not be confirmed there [Unverified].
+
+## Still showing invented names
+
+- The eight nations (item 274 is separate work).
+- The player editor and the exhibitions between the 24 clubs. They work on the generated world itself.
+- The eight-club game: career, quick match, tournaments, rain and scenarios (items 268 to 271 are separate work). So "saved single matches and tournaments show the new names too" (item 272) is not built here.
+
+## Bundle size
+
+Measured with `npm run build && npm run budgets:check`: FAIL. The limits are the owner's and are not changed here.
+
+| Metric | Measured | Limit |
+|---|---:|---:|
+| `assets/australian-indian-names-24-02.json` raw / gzip | 143,651 / 13,781 | none yet |
+| `assets/TieredCareerApp.js` gzip | 16,430 | 16,400 |
+| `assets/managed-match.js` raw | 66,327 | 66,300 |
+| `assets/tiered-base.js` raw / gzip | 64,955 / 20,345 | 63,500 / 20,000 |
+| `assets/tiered-career.worker.js` raw / gzip | 728,691 / 221,426 | 720,200 / 218,800 |
+| `offline-manifest.json` raw / gzip | 2,701 / 1,002 | 2,700 / 1,000 |
+| `sw.js` raw / gzip | 4,646 / 1,908 | 4,600 / 1,900 |
+| `total:script` raw / gzip | 2,448,574 / 663,472 | 2,446,600 / 662,900 |
+| `total:other` raw / gzip / files | 1,228,162 / 100,866 / 5 | 1,084,500 / 87,100 / 4 |
+| `total:worker` gzip | 809,765 | 807,000 |
+| `total:precache` raw / gzip / files | 7,786,578 / 2,141,165 / 57 | 7,632,200 / 2,124,100 / 56 |
+
+Most of the growth is the second names file. The first must stay for careers that use it.
