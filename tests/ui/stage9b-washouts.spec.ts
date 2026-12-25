@@ -187,7 +187,7 @@ test("a match already started stops wash-outs being added, and its result is kep
     else await expect.poll(async () => decision.getAttribute("data-revision"), { timeout: 60_000 }).not.toBe(revision);
   }
   await page.getByRole("button", { name: "Return result to career" }).click();
-  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   await expect(page.getByText("abandoned without a ball")).toHaveCount(0);
 });
