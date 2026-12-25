@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { expectNoIdentifiers } from "../helpers/plain-words.js";
 
 /**
  * P1 item 3, stage 1: standing orders (docs/design/TACTICAL_DIRECTIVES.md, apps/web/src/match/StandingOrdersPanel.tsx).
@@ -157,9 +158,10 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   const consoleErrors: string[] = [];
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("pageerror", (error) => consoleErrors.push(String(error)));
-  const exportMatch = async () => {
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export current" }).click();
+  const exportMatch = async (from: Page) => {
+    await openMatchTab(from, "Saves");
+    const download = from.waitForEvent("download");
+    await from.getByRole("button", { name: "Export current" }).click();
     return (await (await download).path())!;
   };
 
@@ -184,47 +186,62 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   }
   await expect(decision).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
   await expect(decision).toHaveAttribute("aria-busy", "false");
-  const before = readFileSync(await exportMatch());
+  const withoutOrders = await exportMatch(page);
+  const before = readFileSync(withoutOrders);
   expect(before.includes("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL")).toBe(true);
   expect(before.includes("directive-journal.json")).toBe(false);
 
   const panel = page.getByTestId("standing-orders");
+  await openMatchTab(page, "Tactics");
   await expect(panel.getByTestId("one-day-orders-note")).toContainText("A tempo you set stands until the last over, even in a chase or a collapse.");
-  await panel.getByTestId("orders-editor").locator("summary").focus();
+  await panel.getByTestId("orders-editor").locator("summary").first().focus();
   await page.keyboard.press("Enter");
   // Batting orders only.
   await expect(panel.getByRole("group", { name: "Batting: each batter" })).toBeVisible();
   await expect(panel.getByRole("group", { name: "Bowling: each bowler" })).toHaveCount(0);
   await expect(panel.getByTestId("bowling-side-orders")).toHaveCount(0);
-  // Only the orders that passed the balance check are offered (docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md).
+  // The full approved set, each order with its measured trade-off (docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md).
+  await expect(panel.getByTestId("order-trade-offs").getByRole("listitem")).toHaveCount(9);
+  await expectNoIdentifiers(page, "one-day standing orders");
   const tempo = panel.getByTestId("tempo-select");
-  expect(await tempo.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ANCHOR"]);
-  await expect(panel.getByTestId("target-select")).toHaveCount(0);
-  await expect(panel.getByRole("combobox", { name: "See a bowler off" })).toHaveCount(0);
+  expect(await tempo.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ANCHOR", "FLOATER", "FINISHER", "CUSTOM"]);
+  const strike = panel.locator('select[aria-label^="Strike for"]');
+  expect(await strike.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ROTATE", "PROTECT", "FARM"]);
   // Every batter an Anchor: aggression 1 in overs 1 to 10, where the hand plan is 2.
   for (let n = 0; n < await tempo.count(); n += 1) await tempo.nth(n).selectOption("ANCHOR");
-  await panel.locator('select[aria-label^="Strike for"]').first().selectOption("ROTATE");
+  await strike.first().selectOption("ROTATE");
+  await strike.nth(1).selectOption("PROTECT");
+  await strike.nth(2).selectOption("FARM");
+  await tempo.nth(5).selectOption("FINISHER");
+  await tempo.nth(6).selectOption("CUSTOM");
+  await panel.getByRole("combobox", { name: /^Overs 41 to 50$|Overs 41 to 50/ }).selectOption("4");
+  await panel.getByTestId("target-select").selectOption("FIFTH");
+  await panel.getByRole("combobox", { name: "See a bowler off" }).selectOption("STRONGEST");
   await panel.getByTestId("orders-apply").focus();
   await page.keyboard.press("Enter");
   await expect(panel.getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
+  for (const line of ["Anchor (1, 2, 3); protect the wicket", "farm the strike", "Finisher (2, 3, 4)", "custom tempo (1, 2, 4)", "Target their fifth bowler: +1", "See off their strongest bowler: -1"])
+    await expect(panel.getByTestId("active-orders")).toContainText(line);
 
   await bowl(page, 2);
   await expect(panel.getByTestId("orders-applied").locator("li").first())
     .toContainText(/Tempo: Aggression 1 \(would have been 2\): .*overs 1 to 10/, { timeout: 30_000 });
   await panel.screenshot({ path: test.info().outputPath("one-day-standing-orders.png") });
 
+  await openMatchTab(page, "Commentary");
   await page.getByTestId("why-button").first().click();
   const dialog = page.getByRole("dialog", { name: "Why did that happen?" });
-  await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine", { timeout: 30_000 });
+  await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same", { timeout: 30_000 });
   await expect(dialog.getByTestId("inspector-directives")).toContainText("your standing order (Tempo)");
-  await expect(dialog.getByTestId("inspector-directives-rules")).toContainText("LC_ODI_DIRECTIVE_COMPILER_V1");
+  await expect(dialog.getByTestId("inspector-directives")).toHaveAttribute("data-rules", "LC_ODI_DIRECTIVE_COMPILER_V1");
+  await expectNoIdentifiers(page, "the reasons for a one-day ball");
   await page.keyboard.press("Escape");
 
   await page.reload();
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await expect(page.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
 
-  const exported = await exportMatch();
+  const exported = await exportMatch(page);
   const bytes = readFileSync(exported);
   expect(bytes.includes("LC_ARCHIVE_V13_ODI_DIRECTIVES")).toBe(true);
   expect(bytes.includes("LC_DIRECTIVE_JOURNAL_V3")).toBe(true);
@@ -236,6 +253,17 @@ test("one-day standing orders: batting only, applied, explained, kept and export
     await imported.getByLabel("Import saved game").setInputFiles(exported);
     await expect(imported.getByTestId("standing-orders").getByTestId("active-orders")).toContainText("Anchor (1, 2, 3); rotate the strike", { timeout: 30_000 });
     await expect(imported.getByRole("alert")).toHaveCount(0);
+
+    // Owner decision 263: the file saved before any order was given has none after import, even with orders in the match
+    // open before it, and is saved again without them.
+    await openMatchTab(imported, "Saves");
+    await imported.getByLabel("Import saved game").setInputFiles(withoutOrders);
+    await expect(imported.getByTestId("standing-orders")).toHaveCount(0, { timeout: 30_000 });
+    await expect(imported.locator("#decision")).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
+    await bowl(imported, 1);
+    const again = readFileSync(await exportMatch(imported));
+    expect(again.includes("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL")).toBe(true);
+    expect(again.includes("directive-journal.json")).toBe(false);
   } finally {
     await context.close();
   }

@@ -76,6 +76,21 @@ export const STRIKE_OPTIONS = [
   { value: "PROTECT", label: "Protect the wicket" },
   { value: "FARM", label: "Farm the strike (keep it)" },
 ] as const;
+/**
+ * One-day orders: what each gave and cost, one line each, measured alone against the plan of a player who gives no orders
+ * (1,000 to 4,000 matches an order; docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md). Change a line only with a measurement.
+ */
+export const ODI_ORDER_TRADE_OFFS: readonly (readonly [string, string])[] = [
+  ["Anchor (top three)", "one wicket fewer every ten innings; no clear change in runs or wins."],
+  ["Floater (3 to 5)", "1 run more, one more wicket lost every three innings; about 1 more win in 100."],
+  ["Finisher (5 to 7)", "6 runs more, two more wickets lost every three innings; about 4 more wins in 100."],
+  ["Custom", "not tried out. Higher levels look for runs and risk wickets."],
+  ["Rotate (everyone)", "5 runs fewer, one more wicket lost every five innings; about 3 fewer wins in 100."],
+  ["Protect (top three)", "passes up singles, yet 4 runs more and one wicket fewer every ten innings; about 2 more wins in 100."],
+  ["Farm (top four)", "the better batter keeps the strike; no clear change in runs or wins."],
+  ["Target (fifth bowler)", "+1: 7 runs more, one more wicket lost every three innings; about 3 more wins in 100. +2: no better, and nearly one more wicket lost every innings."],
+  ["See off (strongest bowler)", "-1: one wicket saved every four innings; no clear change in runs or wins. -2: one saved every two innings, but about 2 fewer wins in 100."],
+];
 export const SPELL_PRESETS = {
   SAVE_FOR_DEATH: ["CONSERVE", "NORMAL", "MAXIMUM"],
   FLAT_OUT: ["MAXIMUM", "MAXIMUM", "MAXIMUM"],

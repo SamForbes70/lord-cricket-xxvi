@@ -40,7 +40,6 @@ import {
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
-import { ONE_DAY_ORDER_NOT_OFFERED, oneDaySheetOffered } from "./one-day-orders-offered.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
@@ -58,7 +57,6 @@ export function journalWithDirectiveSheet(
 ): { journal: DirectiveJournal } | { error: string } {
   if (journal.version === "LC_DIRECTIVE_JOURNAL_V3") {
     if (Object.keys(sheet.bowlers).length || directiveSheetNeedsV2(sheet)) return { error: ODI_BOWLING_ORDERS_REFUSAL };
-    if (!oneDaySheetOffered(sheet)) return { error: ONE_DAY_ORDER_NOT_OFFERED };
     const { batters, target, seeOff } = sheet;
     return { journal: appendDirectiveEntry(journal, { kind: "SHEET", matchRevision, teamId, sheet: { batters, target, seeOff } }) };
   }

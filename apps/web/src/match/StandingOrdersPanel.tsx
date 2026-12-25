@@ -9,7 +9,8 @@
  * death-yorker order (pace bowlers, overs 16 to 20). Elsewhere those controls are not shown and the sheet stays V1.
  *
  * In a one-day match (docs/design/ONE_DAY_STANDING_ORDERS.md) the panel has the batting orders only, by the three
- * one-day phases, and says that a set tempo stands until the last over, even in a chase.
+ * one-day phases, says that a set tempo stands until the last over, even in a chase, and gives each order's measured
+ * trade-off in one line.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -22,9 +23,8 @@ import {
 } from "@lcxxvi/contracts";
 import type { DirectivesView, View } from "./protocol.js";
 import {
-  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, ODI_PHASE_SHORT, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, STRIKE_OPTIONS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
+  DEATH_YORKER_OPTIONS, DIRECTIVE_NAMES, LINE_OPTIONS, ODI_ORDER_TRADE_OFFS, ODI_PHASE_SHORT, PHASE_SHORT, SPELL_OPTIONS, SPELL_PRESETS, STRIKE_OPTIONS, TEMPO_OPTIONS, directiveSourceText, sheetLines,
 } from "./standing-orders-text.js";
-import { ONE_DAY_ORDERS_OFFERED } from "./one-day-orders-offered.js";
 import "./standing-orders.css";
 
 type Props = {
@@ -135,6 +135,11 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
       ))}
       <details className="standing-orders-editor" data-testid="orders-editor">
         <summary>Edit standing orders</summary>
+        {oneDay && <details data-testid="order-trade-offs" open>
+          <summary>What each order gives and costs</summary>
+          <p>Averages an innings from trial games, each order on its own against giving no orders. Not a promise: any match can go the other way.</p>
+          <ul>{ODI_ORDER_TRADE_OFFS.map(([name, text]) => <li key={name}><strong>{name}:</strong> {text}</li>)}</ul>
+        </details>}
         <form onSubmit={(e) => { e.preventDefault(); onSave(teamId, draft); }}>
           <fieldset disabled={disabled}>
             <legend>Batting: each batter</legend>
@@ -157,7 +162,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                               : { role: value, levels: [...DIRECTIVE_TEMPO_ROLES[value]] as [number, number, number] };
                             setBatter(id, { ...(tempo ? { tempo } : {}), ...(order.strike ? { strike: order.strike } : {}) });
                           }}>
-                          {TEMPO_OPTIONS.filter((o) => !oneDay || !o.value || ONE_DAY_ORDERS_OFFERED.tempo.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          {TEMPO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                         {order.tempo?.role === "CUSTOM" && (
                           <PhaseSelects idPrefix={`tempo-${id}`} label={`Aggression for ${nameOf(id)}`} phases={oneDay ? ODI_PHASE_SHORT : PHASE_SHORT} values={order.tempo.levels as PhaseValues<number>} options={LEVELS}
@@ -171,7 +176,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                             setBatter(id, { ...(order.tempo ? { tempo: order.tempo } : {}), ...(strike ? { strike } : {}) });
                           }}>
                           <option value="">Own plan</option>
-                          {STRIKE_OPTIONS.filter((o) => !oneDay || ONE_DAY_ORDERS_OFFERED.strike.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          {STRIKE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                       </td>
                     </tr>
@@ -180,7 +185,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
               </tbody>
             </table>
             <div className="standing-orders-side">
-              {(!oneDay || ONE_DAY_ORDERS_OFFERED.target) && <><label>
+              <label>
                 Target a bowler
                 <select aria-label="Target a bowler" data-testid="target-select"
                   value={draft.target ? (draft.target.bowler === "FIFTH_BOWLER" ? "FIFTH" : draft.target.playerId) : ""}
@@ -200,8 +205,8 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                   onChange={(e) => draft.target && setDraft({ ...draft, target: { ...draft.target, boost: Number(e.target.value) } })}>
                   <option value="1">+1</option><option value="2">+2</option>
                 </select>
-              </label></>}
-              {(!oneDay || ONE_DAY_ORDERS_OFFERED.seeOff) && <><label>
+              </label>
+              <label>
                 See a bowler off
                 <select aria-label="See a bowler off"
                   value={draft.seeOff ? (draft.seeOff.bowler === "STRONGEST_BOWLER" ? "STRONGEST" : draft.seeOff.playerId) : ""}
@@ -221,7 +226,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
                   onChange={(e) => draft.seeOff && setDraft({ ...draft, seeOff: { ...draft.seeOff, drop: Number(e.target.value) } })}>
                   <option value="1">-1</option><option value="2">-2</option>
                 </select>
-              </label></>}
+              </label>
             </div>
           </fieldset>
           {!oneDay && <fieldset disabled={disabled}>

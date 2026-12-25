@@ -18,7 +18,6 @@ import { captainSeats, proposeCaptainCommand } from "../../apps/web/src/match/ad
 import { proposeOpponentODICommand } from "../../apps/web/src/match/ai-opponent.js";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, ODI_BOWLING_ORDERS_REFUSAL } from "../../apps/web/src/match/directive-runtime.js";
-import { ONE_DAY_ORDER_NOT_OFFERED } from "../../apps/web/src/match/one-day-orders-offered.js";
 import { ODI_GAMEPLAY_ARCHIVE_PINS, odiArchivePinsFor, UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { rewriteZipEntryText } from "../helpers/rewrite-zip-entry.js";
 
@@ -62,16 +61,16 @@ describe("LC_DIRECTIVE_JOURNAL_V3", () => {
     expect(AnyDirectiveJournalSchema.safeParse(journal).success).toBe(false);
   });
   it("takes the page's sheet without its empty bowling part, and refuses a bowling order", () => {
-    const page: DirectiveSheet = { ...orders, target: null, bowlers: {} };
+    const page: DirectiveSheet = { ...orders, bowlers: {} };
     expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", page)).toEqual({
-      journal: appendDirectiveEntry(emptyODIDirectiveJournal(), { kind: "SHEET", matchRevision: 3, teamId: "team-01", sheet: sheet({ batters: orders.batters }) }) });
-    // The orders that measured as free gains, and the ways to say the same thing, are not offered; T20 keeps them all.
-    const held: Partial<DirectiveSheet>[] = [{ target: orders.target }, { target: { bowler: "NAMED", playerId: "x", boost: 1 } }, { seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 } },
+      journal: appendDirectiveEntry(emptyODIDirectiveJournal(), { kind: "SHEET", matchRevision: 3, teamId: "team-01", sheet: orders }) });
+    // The full approved set is offered (owner decision 262): every order goes into the journal as the page sends it.
+    const approved: Partial<DirectiveSheet>[] = [{ target: orders.target }, { target: { bowler: "NAMED", playerId: "x", boost: 1 } }, { seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 } },
       { batters: { x: { strike: "PROTECT" } } }, { batters: { x: { strike: "FARM" } } },
       { batters: { x: { tempo: { role: "FINISHER", levels: [2, 3, 4] } } } }, { batters: { x: { tempo: { role: "FLOATER", levels: [2, 2, 4] } } } }, { batters: { x: { tempo: { role: "CUSTOM", levels: [2, 3, 4] } } } }];
-    for (const order of held) {
-      expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order })).toEqual({ error: ONE_DAY_ORDER_NOT_OFFERED });
-      expect(journalWithDirectiveSheet(emptyDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order })).toHaveProperty("journal");
+    for (const order of approved) {
+      const next = journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...order });
+      expect("journal" in next && directiveSheetForTeam(next.journal, "team-01")).toEqual({ ...page, ...order });
     }
     for (const bad of [{ bowlers: { x: { spell: ["MAXIMUM", null, null] } } }, { line: "OFF" }, { deathYorkers: "NONE" }])
       expect(journalWithDirectiveSheet(emptyODIDirectiveJournal(), GAMEPLAY_ODI_MODEL_ID, 3, "team-01", { ...page, ...bad } as DirectiveSheet)).toEqual({ error: ODI_BOWLING_ORDERS_REFUSAL });
@@ -215,6 +214,19 @@ describe("a live one-day match with standing orders", { timeout: 60_000 }, () =>
     for (const unit of reader.manifest.units) expect((await reader.restore(target, null, unit.unitId)).outcome).toBe("RESTORED");
     const row = target.stores.get("settings")!.find((r) => r.key === "directives:auto:game-odo")!.value as { value: unknown };
     expect(replayDirectiveJournal(row.value)).toEqual(withOrders.journal);
+  });
+  it("a file saved without orders imports, replays and is exported again without them (owner decision 263)", async () => {
+    const v9 = await exportMatch(plain.session, null);
+    const back = await readPortableArchive(v9, ODI_GAMEPLAY_ARCHIVE_PINS);
+    const session = back.session as ODISession;
+    expect(back.manifest.archiveVersion).toBe("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL");
+    expect(back.directiveJournal).toBeNull();
+    let replay = newMatch();
+    for (const command of session.commands.slice(replay.commands.length)) replay = executeODICommand(replay, command).session;
+    expect(sha(replay)).toBe(sha(plain.session));
+    // No order acts for the player's side, and the next export is the same file.
+    expect(captainSeats(session, null, NO_DELEGATION, back.directiveJournal)).toEqual([]);
+    expect(Buffer.from(await exportMatch(session, back.directiveJournal)).equals(Buffer.from(v9))).toBe(true);
   });
   it("travels in LC_ARCHIVE_V13_ODI_DIRECTIVES and nowhere else", async () => {
     const { session, journal } = withOrders;

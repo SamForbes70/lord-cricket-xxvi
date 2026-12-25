@@ -186,7 +186,7 @@ function Directives({ directives, names }: { directives: BallDirectives; names: 
   const who = (by: "USER" | "CAPTAIN") => (by === "USER" ? "Your standing order" : "The opposition captain's standing order");
   const rows = [directives.batting, directives.bowling].filter((p): p is NonNullable<typeof p> => p !== null);
   return (
-    <section aria-labelledby="delivery-inspector-orders" data-testid="inspector-directives">
+    <section aria-labelledby="delivery-inspector-orders" data-testid="inspector-directives" data-rules={directives.compiler}>
       <h3 id="delivery-inspector-orders">Standing orders</h3>
       {rows.length === 0 ? (
         <p className="delivery-inspector-note">No standing order changed this ball&apos;s plans: they stood as set by hand or by the captain&apos;s own judgement.</p>
@@ -199,7 +199,6 @@ function Directives({ directives, names }: { directives: BallDirectives; names: 
           )))}
         </ul>
       )}
-      {directives.compiler && <p className="delivery-inspector-note" data-testid="inspector-directives-rules">Standing order rules: {directives.compiler}.</p>}
     </section>
   );
 }
