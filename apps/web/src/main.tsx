@@ -29,6 +29,7 @@ import {
   LiveFieldPanel,
   type CommittedSequenceWindow,
 } from "./match/LiveFieldPanel.js";
+import { DuelCard } from "./match/DuelCard.js";
 import { AudioCaption, AudioControlsPanel } from "./match/AudioControlsPanel.js";
 import { MatchTabList, MatchTabPanel, Keyed, useNarrowMatch, type MatchTab } from "./match/MatchTabs.js";
 import { LastSix, PickList, PlanButtons } from "./match/ControlBar.js";
@@ -2378,7 +2379,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <MatchTabPanel id="saves" tab={tab}>
               {fileTools}
             </MatchTabPanel>
-            {audioPrefs.captionsEnabled && <AudioCaption caption={audioSnapshot.lastCaption} />}
+            {audioPrefs.captionsEnabled && <AudioCaption key={audioSnapshot.lastCaption} caption={audioSnapshot.lastCaption} />}
           </div>
           <div className="match-score">
           <section
@@ -2731,6 +2732,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   </button>
                   {view.recommendation?.newBall && <RecommendedTag id="recommended-new-ball" />}
                 </div>
+              )}
+              {view.phase === "READY" && striker && i?.bowlerId && (
+                <DuelCard
+                  batter={{ name: view.names[striker] ?? "", line: `${ledger!.batting[striker]!.runs} (${ledger!.batting[striker]!.ballsFaced})`,
+                    portrait: <PlayerPortrait playerId={striker} role={activeRole(view, striker)} kit={activeKit(view, striker)} club={activeClub(view, striker)} size={112} /> }}
+                  bowler={{ name: view.names[i.bowlerId] ?? "", line: `${ledger!.bowling[i.bowlerId]!.wickets}/${ledger!.bowling[i.bowlerId]!.runsConceded}`,
+                    portrait: <PlayerPortrait playerId={i.bowlerId} role="BOWLER" kit={activeKit(view, i.bowlerId)} club={activeClub(view, i.bowlerId)} size={112} /> }}
+                />
               )}
               {view.phase === "COMPLETE" && view.resultText ? (
                 <ResultMoment

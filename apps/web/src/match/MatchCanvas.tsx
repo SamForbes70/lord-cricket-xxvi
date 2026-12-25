@@ -98,7 +98,7 @@ function disc(ctx: CanvasRenderingContext2D, p: Point, r: number, fill: string, 
 }
 
 /** The ground, pitch and the fielders who do not move: drawn once per ball into an offscreen canvas. */
-function drawGround(ctx: CanvasRenderingContext2D, layer: FieldLayer, palette: Palette, skipFielder: string | null, unit: number) {
+function drawGround(ctx: CanvasRenderingContext2D, layer: FieldLayer, palette: Palette, skipFielder: string | null, unit: number, bowlerRunsIn: boolean) {
   const { presentation } = layer;
   ctx.fillStyle = palette.sunken;
   ctx.fillRect(0, 0, 200, 200);
@@ -136,7 +136,7 @@ function drawGround(ctx: CanvasRenderingContext2D, layer: FieldLayer, palette: P
     disc(ctx, fielder.point, 3.2, palette.fielder, palette.fielderInk);
   }
   disc(ctx, { x: presentation.keeperPoint.x10 / 10, y: presentation.keeperPoint.y10 / 10 }, 3.2, palette.fielder, palette.fielderInk);
-  disc(ctx, { x: presentation.bowlerReleasePoint.x10 / 10, y: presentation.bowlerReleasePoint.y10 / 10 - 5 }, 3.2, palette.fielder, palette.fielderInk);
+  if (!bowlerRunsIn) disc(ctx, { x: presentation.bowlerReleasePoint.x10 / 10, y: presentation.bowlerReleasePoint.y10 / 10 - 5 }, 3.2, palette.fielder, palette.fielderInk);
 }
 
 function drawStumps(ctx: CanvasRenderingContext2D, at: Point, broken: boolean, colour: string) {
@@ -168,6 +168,7 @@ function drawScene(
   palette: Palette,
   word: string,
   unit: number,
+  bowler: Point | null,
 ) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(ground, 0, 0);
@@ -231,6 +232,7 @@ function drawScene(
   drawStumps(ctx, stumpsPoint("STRIKER"), scene.stumpsBroken && plan.stumps === "STRIKER", colour);
   drawStumps(ctx, stumpsPoint("NON_STRIKER"), scene.stumpsBroken && plan.stumps === "NON_STRIKER", colour);
 
+  if (bowler) disc(ctx, bowler, 3.2, palette.fielder, palette.fielderInk);
   if (scene.chaser) disc(ctx, scene.chaser.at, 3.2, palette.fielder, colour, 1.2);
   disc(ctx, scene.nonStriker, 3.2, palette.batter, palette.fielderInk);
   disc(ctx, scene.striker, 3.4, palette.batter, palette.fielderInk);
@@ -332,7 +334,7 @@ export function MatchCanvas({
     const groundCtx = ground.getContext("2d");
     if (!groundCtx) return undefined;
     groundCtx.setTransform(px / 200, 0, 0, px / 200, 0, 0);
-    drawGround(groundCtx, { presentation, fielders }, palette, plan?.chaser?.id ?? null, unit);
+    drawGround(groundCtx, { presentation, fielders }, palette, plan?.chaser?.id ?? null, unit, plan !== null && leadInMs > 0);
 
     if (!plan) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -344,11 +346,14 @@ export function MatchCanvas({
       return undefined;
     }
 
+    // With a run-up to show, the bowler comes in to the crease with the ball while the ground view plays the same run-up.
+    const crease = { x: presentation.bowlerReleasePoint.x10 / 10, y: presentation.bowlerReleasePoint.y10 / 10 - 5 };
+    const bowlerAt = (sinceMs: number): Point | null => (leadInMs > 0 ? { x: crease.x, y: crease.y - 34 * (1 - Math.min(1, sinceMs / leadInMs)) } : null);
     canvas.dataset.animSequence = String(plan.sequence);
     const current = run.current?.sequence === plan.sequence ? run.current : null;
     if (reduced || quiet || current?.done) {
       run.current = { sequence: plan.sequence, start: null, frames: [], maxDrawMs: 0, done: true };
-      drawScene(ctx, ground, plan, sceneAt(plan, Number.POSITIVE_INFINITY), palette, word, unit);
+      drawScene(ctx, ground, plan, sceneAt(plan, Number.POSITIVE_INFINITY), palette, word, unit, bowlerAt(Infinity));
       canvas.dataset.animState = "static";
       // A reply that did not start an animation is not counted against the latency target.
       takeReplyLatency(performance.now());
@@ -360,9 +365,10 @@ export function MatchCanvas({
     canvas.dataset.animState = "playing";
     const draw = (now: number) => {
       if (state.start === null) state.start = now;
-      const elapsed = Math.max(0, now - state.start - leadInMs);
+      const since = now - state.start, elapsed = Math.max(0, since - leadInMs);
       const drawStart = performance.now();
-      drawScene(ctx, ground, plan, sceneAt(plan, elapsed), palette, word, unit);
+      const scene = sceneAt(plan, elapsed), bowler = bowlerAt(since);
+      drawScene(ctx, ground, plan, bowler && since < leadInMs ? { ...scene, ball: bowler, trail: [] } : scene, palette, word, unit, bowler);
       state.maxDrawMs = Math.max(state.maxDrawMs, performance.now() - drawStart);
       state.frames.push(now);
       return elapsed;

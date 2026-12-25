@@ -71,7 +71,7 @@ body .match-shell[data-live="true"] > .masthead.mode-masthead { padding-bottom: 
 /* Buttons: gold does the thing, navy is everything else. */
 button, .button-link, .save-file-actions button { border-radius: var(--radius-sm); border-color: rgba(206, 220, 236, 0.24); letter-spacing: 0.02em; }
 button:hover:enabled, .button-link:hover { border-color: rgba(206, 220, 236, 0.55); }
-button.primary, :is(.career-shell, .match-shell) button.primary, .replay-viewer button[aria-pressed="true"], .scope-bar button[aria-pressed="true"], .career-panel button[aria-pressed="true"] { background-image: none; box-shadow: none; }
+button.primary, :is(.career-shell, .match-shell) button.primary, .replay-viewer button[aria-pressed="true"], .scope-bar button[aria-pressed="true"], .career-panel button[aria-pressed="true"] { background-image: linear-gradient(#e0bd72, #d3ad5c); box-shadow: none; }
 button.primary:hover:enabled, :is(.career-shell, .match-shell) button.primary:enabled:hover { transform: none; }
 select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea { border-radius: var(--radius-sm); background-color: #0a1726; }
 .badge, .tactical-badge, .highlight-chip, .role-chip, .save-badge, .rating-badge { border-radius: var(--radius-sm); }
@@ -165,17 +165,19 @@ main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 
 .career-shell .career-masthead { min-height: 0; }
 
 /* Ratings: the figure, its name and a bar out of 100; a scouted range is drawn as a range. */
-.ratings { display: inline-grid; grid-template-columns: repeat(4, 5.6em); gap: 4px 18px; white-space: nowrap; }
+.ratings { position: relative; display: inline-grid; grid-template-columns: repeat(4, 5.6em); gap: 4px 18px; white-space: nowrap; }
 .rate { position: relative; display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 7px; }
 .rate-name { color: var(--fl-muted); font-size: 0.86em; white-space: pre; }
+.rate-name { display: inline-block; }
 .rate-name::first-letter { text-transform: uppercase; }
 .rate b { font: 600 1.15em/1 var(--fl-display); color: var(--fl-text); }
-.rate-stop { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rate-name::before, .rate b::before { content: attr(data-text); }
+.ratings-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rate::before, .rate::after { content: ""; position: absolute; bottom: 0; height: 3px; }
 .rate::before { inset-inline: 0; background: rgba(206, 220, 236, 0.14); }
 .rate::after { left: calc(var(--lo) * 1%); width: calc((var(--hi) - var(--lo)) * 1%); min-width: 2px; background: var(--fl-gold); }
 .ratings[data-wide] { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); width: 100%; font-size: 1.1em; }
-.ratings:has(b:not(:empty)):not([data-wide]) { max-width: 100%; }
+.ratings:not([data-wide]) { max-width: 100%; }
 td:has(> .ratings) { white-space: nowrap; }
 @media (max-width: 760px) { .ratings { grid-template-columns: repeat(2, 5.6em); } .ratings[data-wide] { grid-template-columns: 1fr 1fr; } }
 
@@ -191,7 +193,8 @@ td:has(> .ratings) { white-space: nowrap; }
 @media (max-width: 760px) { .career-shell [data-testid="tiered-player-details"] { grid-template-columns: max-content minmax(0, 1fr); } }
 
 /* Panels keep their distance wherever they are stacked. */
-.career-shell section > .career-panel + .career-panel, .career-shell .career-panel + .career-grid, .career-shell > .career-panel + .career-panel { margin-top: 16px; }
+.career-shell section:not([class*="grid"]) > .career-panel + .career-panel, .career-shell .career-panel + .career-grid, .career-shell > .career-panel + .career-panel { margin-top: 16px; }
+:is(.career-grid, [class*="grid"], .career-stories) > .career-panel + .career-panel { margin-top: 0 !important; }
 .career-shell .action-row, .match-report .action-row, .match-report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .table-wrap caption { padding: 10px 12px !important; }
 
@@ -238,7 +241,8 @@ input[type="file"]::file-selector-button:hover { border-color: rgba(206, 220, 23
 .career-shell td.player-cell { width: auto; min-width: 17rem; }
 
 /* The masthead's last line clears the seam. */
-main.career-shell:not(.club-selection) > .career-masthead { padding-block: 10px 18px; }
+body main.career-shell:not(.club-selection) > .career-masthead { padding-block: 10px 18px; }
+body .career-shell .career-masthead .save-badge { border: 0; background-image: none; text-align: right; }
 
 /* A report is a scoreboard first. */
 .match-report > h3, .match-report > :is(h2, h3)[id] { font-size: 2.2em; line-height: 1.05; border: 0; margin: 0.1em 0; padding: 0; }
@@ -256,3 +260,11 @@ main.career-shell:not(.club-selection) > .career-masthead { padding-block: 10px 
 /* A very large screen is read from further away: everything grows together. */
 @media (min-width: 2300px) { :root { font-size: 118%; } body { font-size: 1.05rem; } }
 @media (min-width: 3400px) { :root { font-size: 140%; } body { font-size: 1.05rem; } }
+
+/* Fields are as tall as the lists beside them. */
+:is(.career-shell, .match-shell, .pe-shell, main) input:is([type="text"], [type="number"], [type="search"], :not([type])) { min-height: 40px; padding: 4px 10px; }
+.career-shell td input { min-height: 36px; }
+.career-shell .clubhouse .clubhouse-front > .clubhouse-lead { border-top: 3px solid var(--crimson); }
+/* Rounds are told apart by their headings, not by gold rules. */
+.round-block.round-block { border-top: 0; padding-top: 0; margin-top: 28px; }
+.career-shell [data-testid="club-budget-summary"].emphasis, .career-shell [data-testid="club-budget-summary"] .emphasis { border-color: var(--fl-edge); border-top: 3px solid var(--crimson); }
