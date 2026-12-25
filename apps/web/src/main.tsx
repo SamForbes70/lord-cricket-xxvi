@@ -67,7 +67,7 @@ import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
 import { readPlayerTeam, TournamentsApp, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/TournamentsApp.js";
 import { tournamentComputerTeam } from "./tournament/tournament-binding.js";
-import { ClubKit, MatchUp } from "./world/ClubArt.js";
+import { MatchUp } from "./world/ClubArt.js";
 import { TeamCrest } from "./world/TeamCrest.js";
 import "./styles.css";
 import "./pavilion.css";
@@ -196,24 +196,24 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
   return (
     <div className="result-moment result-card" data-testid="result-moment" data-outcome={facts.outcome ?? facts.kind}>
       {outcomeLabel && <p className="result-outcome" data-testid="result-outcome">{outcomeLabel} for {teamName(focusTeamId ?? "")}</p>}
-      {facts.winnerTeamId
-        ? <div className="result-crest"><TeamCrest teamId={facts.winnerTeamId} name={teamName(facts.winnerTeamId)} colours={colours(facts.winnerTeamId)} size={148} decorative /><ClubKit teamId={facts.winnerTeamId} name={teamName(facts.winnerTeamId)} colours={colours(facts.winnerTeamId)} view="locker" height={140} number={26} /></div>
-        : <MatchUp height={130} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
-      <ul className="result-scores" aria-label="Final scores">
-        {view.innings.map((ledger, n) => (
-          <li key={n} data-winner={facts.winnerTeamId === ledger.innings.battingTeamId ? "true" : undefined}>
-            <TeamCrest teamId={ledger.innings.battingTeamId} name={teamName(ledger.innings.battingTeamId)} colours={colours(ledger.innings.battingTeamId)} size={40} decorative />
-            <strong>{teamName(ledger.innings.battingTeamId)}</strong>{" "}
-            <span className="result-score-runs">{ledger.innings.runs}
-            {ledger.innings.wickets < 10 ? `/${ledger.innings.wickets}` : " all out"}</span>{" "}
-            <span>({overs(ledger.innings.legalBalls)} overs)</span>
-          </li>
-        ))}
-      </ul>
+      {!facts.winnerTeamId && <MatchUp height={84} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+      <div className="result-top">
+        <ul className="result-scores" aria-label="Final scores">
+          {view.innings.map((ledger, n) => (
+            <li key={n} data-winner={facts.winnerTeamId === ledger.innings.battingTeamId ? "true" : undefined}>
+              <strong>{teamName(ledger.innings.battingTeamId)}</strong>{" "}
+              <span className="result-score-runs">{ledger.innings.runs}
+              {ledger.innings.wickets < 10 ? `/${ledger.innings.wickets}` : " all out"}</span>{" "}
+              <span>({overs(ledger.innings.legalBalls)} overs)</span>
+            </li>
+          ))}
+        </ul>
+        {facts.winnerTeamId && <TeamCrest teamId={facts.winnerTeamId} name={teamName(facts.winnerTeamId)} colours={colours(facts.winnerTeamId)} size={84} decorative />}
+      </div>
       {facts.marginNote && <p className="result-margin" data-testid="result-margin">{facts.marginNote}</p>}
       {potm && (
         <div className="result-award" data-testid="result-player-of-match">
-          <PlayerPortrait playerId={potm.playerId} role={activeRole(view, potm.playerId)} kit={activeKit(view, potm.playerId)} club={activeClub(view, potm.playerId)} size={76} />
+          <PlayerPortrait playerId={potm.playerId} role={activeRole(view, potm.playerId)} kit={activeKit(view, potm.playerId)} club={activeClub(view, potm.playerId)} size={60} />
           <p>
             <span className="result-label">Player of the match</span>{" "}
             <strong>{view.names[potm.playerId] ?? potm.playerId}</strong>
@@ -2024,7 +2024,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           {view.resultText && (
             <section className="result">
               <h2>{view.resultText}</h2>
-              <MatchUp height={190} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
+              <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
@@ -2923,7 +2923,7 @@ function Setup({
     <section className="setup">
       {/* The match-up banner: both crests over the chosen ground's art. Decorative: the selects below carry the names. */}
       <div className="setup-hero" aria-hidden="true" data-art="true" style={groundArtBackground(selectedGround.name, ART_WASH.banner)}>
-        <MatchUp height={190} clubs={teams.map((sel) => {
+        <MatchUp height={160} clubs={teams.map((sel) => {
           const team = world.teams.find((candidate) => candidate.teamId === sel.teamId);
           return { teamId: sel.teamId, name: team?.name ?? sel.teamId, colours: team?.colours };
         })} />
