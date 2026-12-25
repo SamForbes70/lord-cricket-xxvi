@@ -696,7 +696,8 @@ export function payTieredScoutingTargetFees<E extends SquadEconomyStateV4>(econo
 
 /** Changes the user's standing cash setting (N4), applied at the next rollover. */
 export function setTieredCashTopUpSetting<E extends TieredEconomyState>(economy: E, setting: CashTopUpSetting): E {
-  const { economySha256: _hash, ...core } = economy;
+  // Read as the plain union, not as E: spreading the generic cash made the compiler compare every economy version with every other (7 to 9 s a build).
+  const { economySha256: _hash, ...core } = economy as TieredEconomyState;
   void _hash;
   return sealTieredEconomyState({ ...core, cash: { ...core.cash, userTopUpSetting: setting } } as TieredEconomyCore) as E;
 }
