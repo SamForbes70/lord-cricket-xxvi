@@ -85,6 +85,7 @@ import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
 import { MatchStadium } from "./stadium/MatchStadium.js";
+import { StillGround } from "./stadium/StillGround.js";
 import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
 import { readReducedMotionSetting } from "./motion-setting.js";
 import { noteWorkerReply } from "./match/match-canvas-metrics.js";
@@ -2017,6 +2018,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             )}
           </div>
             <MatchTabPanel id="ground" tab={tab}>
+              {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
               {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
@@ -2931,7 +2933,8 @@ function Setup({
   return (
     <section className="setup">
       {/* The match-up banner: both crests over the chosen ground's art. Decorative: the selects below carry the names. */}
-      <div className="setup-hero" aria-hidden="true" data-art="true" style={groundArtBackground(selectedGround.name, ART_WASH.banner)}>
+      <div className="setup-hero" aria-hidden="true" data-art="true" >
+        <StillGround scene="empty" ground={selectedGround.name} format={format} clubs={teams.map((sel) => world.teams.find((t) => t.teamId === sel.teamId) ?? { teamId: sel.teamId, name: sel.teamId })} />
         <MatchUp height={160} clubs={teams.map((sel) => {
           const team = world.teams.find((candidate) => candidate.teamId === sel.teamId);
           return { teamId: sel.teamId, name: team?.name ?? sel.teamId, colours: team?.colours };

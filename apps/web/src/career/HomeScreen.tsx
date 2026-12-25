@@ -1,3 +1,4 @@
+import { StillGround } from "../stadium/StillGround.js";
 import { MatchUp } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { groundArtBackground } from "../world/ground-art.js";
@@ -543,7 +544,7 @@ export function HomeScreen(props: HomeScreenProps) {
             </>
           )}
           </div>
-          {leadArt && <div className="clubhouse-lead-art" aria-hidden="true" style={leadArt}>{nextFixture && <MatchUp height={150} clubs={[nextFixture.homeTeamId, nextFixture.awayTeamId].map((id) => ({ teamId: id, name: service.teamName(id), colours: teamColours(id) }))} />}</div>}
+          {leadArt && <div className="clubhouse-lead-art" aria-hidden="true" >{nextFixture && <StillGround scene="empty" ground={service.groundName(nextFixture.groundId)} format="T20" clubs={[nextFixture.homeTeamId, nextFixture.awayTeamId].map((id) => ({ teamId: id, name: service.teamName(id), colours: teamColours(id) }))} />}{nextFixture && <MatchUp height={150} clubs={[nextFixture.homeTeamId, nextFixture.awayTeamId].map((id) => ({ teamId: id, name: service.teamName(id), colours: teamColours(id) }))} />}</div>}
         </article>
         <div className="clubhouse-rail">
           {reportInSide && reportPanel}

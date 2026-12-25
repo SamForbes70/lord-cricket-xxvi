@@ -99,7 +99,9 @@ table.data-table[class] tbody tr:nth-child(even) th { background-color: transpar
 /* The score bug: flat, no picture behind the numbers. */
 .scorestrip, .match-shell .scorestrip, .scorestrip[data-art="true"], .match-shell .scorestrip[data-art="true"] { background-color: #0b1929; background-image: none !important; border-color: var(--fl-edge); }
 .match-shell .match-score .scorestrip { border-left: 5px solid var(--side, var(--crimson)); }
-.match-shell .match-score .scorestrip .score { font-size: calc(3rem * var(--text-scale)); line-height: 0.95; color: #fff; }
+@media (min-width: 900px) { .match-shell .match-score .scorestrip .score { font-size: calc(3rem * var(--text-scale)); line-height: 0.95; } }
+.match-shell .match-score .scorestrip[data-stage="toss"] .score { font-size: calc(1.6rem * var(--text-scale)); line-height: 1.1; }
+@media (max-width: 899px) { .match-shell .match-score .scorestrip[data-stage="result"] { flex-wrap: wrap; } .match-shell .match-score .scorestrip[data-stage="result"] .target { flex: 1 1 100%; display: flex; gap: 10px; align-items: baseline; text-align: left; } .match-shell .match-score .scorestrip[data-stage="result"] .target > span { display: none; } }
 .match-shell .match-score { border-color: var(--fl-edge); }
 .match-stage { border-color: var(--fl-edge); }
 .active .active-player .player-portrait { box-shadow: none; }
@@ -220,3 +222,37 @@ input[type="file"]::file-selector-button:hover { border-color: rgba(206, 220, 23
 /* Score bar: status column wide enough for its words. */
 .match-shell .match-score .active { letter-spacing: 0; }
 .match-shell .match-score .active :is(h3, h4, .eyebrow, dt) { letter-spacing: 0.03em; white-space: nowrap; }
+
+/* Grounds behind other screens: the match view's painter, before anyone has walked out. */
+.still-ground { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.still-ground[data-state="done"] { animation: fl-fade-in 400ms ease-out both; }
+.setup-hero, .scenario-art, .career-shell .clubhouse .clubhouse-lead-art, .match-panel-ground { position: relative; isolation: isolate; overflow: hidden; }
+.setup-hero { min-height: clamp(230px, 38vh, 420px); align-items: center; background-color: #0b1929; background-image: none; }
+.scenario-art { height: 150px; background-image: none; }
+.setup-hero::after, .clubhouse .clubhouse-lead-art::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(7, 14, 25, 0.28); }
+
+/* The squad: columns take the room their words need. */
+.career-shell .squad-table table, .career-shell table:has(td.player-cell) { table-layout: auto; }
+.career-shell table:has(td.player-cell) th:first-child { width: auto; }
+.career-shell table:has(td.player-cell) td { padding: 7px 10px; }
+.career-shell td.player-cell { width: auto; min-width: 17rem; }
+
+/* The masthead's last line clears the seam. */
+main.career-shell:not(.club-selection) > .career-masthead { padding-block: 10px 18px; }
+
+/* A report is a scoreboard first. */
+.match-report > h3, .match-report > :is(h2, h3)[id] { font-size: 2.2em; line-height: 1.05; border: 0; margin: 0.1em 0; padding: 0; }
+.match-report-innings { gap: 0 32px; border-top: 1px solid var(--fl-edge); }
+.match-report-innings h4 { font: 700 1.9em/1 var(--fl-display); padding: 14px 0 4px; }
+.match-report-innings h4 small { font-size: 0.55em; font-weight: 500; }
+.match-report-facts { border-top: 1px solid var(--fl-edge); padding-top: 14px; }
+.match-report-facts dt, .match-report-bowling-label { text-transform: none; letter-spacing: 0; color: var(--fl-muted); font-size: 0.9em; }
+.match-report > button { margin-right: 8px; }
+
+/* Small print in small letters: capitals are kept for the name of the screen. */
+.match-shell .match-score .active span:not([class]), .last-six-label, .stage-over, .career-nav-modes > span { text-transform: none !important; letter-spacing: 0 !important; }
+.eyebrow { font-weight: 600; }
+
+/* A very large screen is read from further away: everything grows together. */
+@media (min-width: 2300px) { :root { font-size: 118%; } body { font-size: 1.05rem; } }
+@media (min-width: 3400px) { :root { font-size: 140%; } body { font-size: 1.05rem; } }

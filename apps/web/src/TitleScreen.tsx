@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { StillGround } from "./stadium/StillGround.js";
 import { TeamCrest } from "./world/TeamCrest.js";
 import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuestionAnswered } from "./ui-sound.js";
 import { careerWorld } from "./career/world-state.js";
@@ -7,9 +8,6 @@ import { takeLeaveNotice } from "./break-glass.js";
 import "./leave-to-title.css";
 import { requestNewMatch } from "./new-match-request.js";
 import { readReducedMotionSetting, reducedMotionClass } from "./motion-setting.js";
-
-/** The ground behind the title, drawn by the match view's own painter. Without it the title stands on plain navy. */
-const TitleGround = lazy((): Promise<{ default: () => ReactNode }> => import("./stadium/TitleGround.js").catch(() => ({ default: () => null })));
 
 /** Session flag read by the exhibition setup: start a T20 with the suggested XIs straight away (valid for a minute). */
 export const QUICK_MATCH_KEY = "lcxxvi-quick-match";
@@ -86,7 +84,7 @@ export function TitleScreen() {
   return (
     <main className={`title-screen ${reducedMotionClass(reducedMotion)}`} data-testid="title-screen">
       <div className="title-hero">
-        <Suspense fallback={null}><TitleGround /></Suspense>
+        {teams[0] && teams[4] && <StillGround scene="title" className="title-ground" ground="Aster Quay" format="T20" clubs={[teams[0], teams[4]]} />}
         <div className="title-crests" aria-hidden="true">
           {teams.map((team) => (
             <TeamCrest key={team.teamId} teamId={team.teamId} name={team.name} colours={team.colours ?? []} size={76} decorative />

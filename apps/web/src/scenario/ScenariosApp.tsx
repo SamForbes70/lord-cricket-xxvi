@@ -1,3 +1,4 @@
+import { StillGround } from "../stadium/StillGround.js";
 import { useEffect, useState } from "react";
 import { canonicalJson, type ScenarioChallenge, type ScenarioRecordLedger } from "@lcxxvi/contracts";
 import { SCENARIO_PACK } from "@lcxxvi/data";
@@ -91,7 +92,8 @@ export function ScenariosApp() {
             const best = bests[challenge.scenarioId];
             return (
               <li key={challenge.scenarioId} className="career-panel scenario-card" data-difficulty={challenge.difficulty} data-testid={`scenario-${challenge.scenarioId}`}>
-                <div className="scenario-art" aria-hidden="true" style={groundArtBackground(careerWorld.grounds.find((ground) => ground.groundId === challenge.groundId)?.name ?? challenge.groundId, ART_WASH.card)}>
+                <div className="scenario-art" aria-hidden="true">
+                  <StillGround scene="empty" ground={careerWorld.grounds.find((ground) => ground.groundId === challenge.groundId)?.name ?? challenge.groundId} format="T20" innings={1} clubs={careerWorld.teams.slice(0, 2)} />
                   <span className="scenario-difficulty">{DIFFICULTY_LABELS[challenge.difficulty]}</span>
                 </div>
                 <h2>{challenge.title}</h2>
