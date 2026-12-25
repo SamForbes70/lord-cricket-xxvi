@@ -137,11 +137,12 @@ test("an edited world saves, survives a reload and plays in an exhibition", asyn
   await expect(page.getByTestId("edit-set-note")).toContainText("Its tier swaps are not used in exhibitions.");
   await page.getByLabel("Your team").selectOption({ label: "Glasswick Town" });
   await page.getByLabel("Ground", { exact: true }).selectOption({ label: "Glass Oval" });
-  await expect(page.getByLabel("Pitch and conditions")).toContainText("36 / 100");
+  await expect(page.getByLabel("Pitch and conditions")).toContainText("36 out of 100");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.getByTestId("scorestrip")).toContainText("Glass Oval", { timeout: 30_000 });
   await page.getByRole("button", { name: "Call heads" }).click();
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const bytes = readFileSync((await (await download).path())!);
