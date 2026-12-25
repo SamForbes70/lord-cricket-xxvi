@@ -54,6 +54,17 @@ Ordered by visible effect for the effort. Sizes are [Inference]: S is one pull r
 
 If the owner wants the match to change first, stage 4 can go straight after stage 1. It needs the kits, but not the portraits.
 
+### Stage 1 as built: crests and kits
+
+All drawing is code in `apps/web/src/club-art/`, loaded as one file the first time a crest, shirt or portrait is on screen. Screens use the small wrappers in `apps/web/src/world/`: `TeamCrest`, `PlayerPortrait`, and `ClubKit`, `ClubBanner`, `MatchUp` and `PlayerShirt` in `ClubArt.tsx`.
+
+- Art follows the club's shown name when the name is a known one, and the team id otherwise. A renamed club keeps its own art, and edited colours recolour it.
+- To add a club: draw an emblem in `motifs.ts` and add a row in `designs.ts`. `tests/unit/club-art.test.ts` checks that no two clubs share an emblem, or a pattern and collar within a world.
+- `kit.ts` holds shirts as plain paths and colours with no React, so the match view can paint the same kits on a canvas. `matchKits` puts the second side in its alternate shirt when the colours clash.
+- Shirt numbers are decoration, worked out from the player's id. No save stores one.
+- The three-tier view does not carry club colours, so those screens use the first world's colours by team id, and colours edited in a three-tier edit set do not reach the art after the club is picked.
+- Nothing moves, so reduced motion needs no separate version. The art is hidden from screen readers wherever the name is written beside it.
+
 ## Download size
 
 - Measured, unminified drawing code: A is 21.2 KB gzip (shared drawing 8.2, title figure 2.6, ground 5.6, animated match 4.9). B adds about 6.2 KB and C 5.2 KB to the shared 8.2.

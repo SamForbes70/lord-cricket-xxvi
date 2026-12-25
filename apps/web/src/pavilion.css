@@ -36,11 +36,11 @@
 .club-selection .career-masthead h1 { font: clamp(2.5em,5vw,5em)/1 var(--display); margin: .12em 0 .5em; }
 .club-selection .career-masthead .button-link { background: #15372fed; color: white; border-color: #96ada2; }
 .career-shell .team-card {
-  display: grid; grid-template-columns: auto minmax(0,1fr); grid-template-rows: auto auto;
-  gap: 1px 12px; align-content: center; padding: 18px; min-height: 108px;
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1px 8px; padding: 14px;
   border: 1px solid var(--rule); border-bottom: 3px solid var(--pine); background: var(--surface);
 }
-.team-card .team-crest { grid-row: span 2; align-self: center; }
+.team-card .club-kit { justify-self: center; }
+.team-card :is(strong, span) { grid-column: 1/-1; }
 .team-card strong { font: 600 1.15em/1.15 var(--display); align-self: end; }
 .team-card .team-colours { display: none; }
 .career-shell .team-card:enabled:hover { background: #e7efdf; border-color: var(--pine); }

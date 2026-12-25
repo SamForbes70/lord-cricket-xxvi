@@ -346,7 +346,6 @@ body .captain-station .field-read { color: var(--fl-muted); }
   background-size: cover; background-position: center 34%; box-shadow: var(--fl-shadow);
 }
 .setup-hero svg { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
-.setup-hero-v { font: 700 2.4em var(--fl-display); color: var(--fl-gold-hi); text-transform: uppercase; text-shadow: 0 2px 8px #000; }
 .player-choice { display: flex; align-items: center; gap: 8px; }
 .player-choice .player-portrait { flex: none; }
 
@@ -452,8 +451,8 @@ body .captain-station .field-read { color: var(--fl-muted); }
   background-size: cover; background-position: center 60%;
   border: 1px solid rgba(231, 187, 95, 0.45); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
-.title-crests { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-.title-crests svg { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
+.title-crests { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.title-crests svg { max-width: 20%; height: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
 .title-eyebrow { margin: 0; font: 700 0.85em var(--fl-display); letter-spacing: 0.32em; text-transform: uppercase; color: var(--fl-gold-hi); }
 .title-wordmark {
   margin: 6px 0 4px; font: 700 clamp(2.8em, 9vw, 6em)/0.95 var(--fl-display); text-transform: uppercase; letter-spacing: 0.01em;
@@ -513,11 +512,10 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .title-actions .primary.title-play small { color: var(--fl-gold-ink); opacity: 0.8; }
 
 /* Full-figure cricketers (owner order, step 3): original, code-drawn art in club kits for the menus. */
-.title-figure { position: absolute; bottom: -6px; z-index: -1; filter: drop-shadow(0 0 18px rgba(231, 187, 95, 0.28)) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6)); }
-.title-figure-left { left: 3%; }
-.title-figure-right { right: 3%; }
-@media (max-width: 980px) { .title-figure { opacity: 0.35; } }
-@media (max-width: 640px) { .title-figure { display: none; } }
+.title-figure { position: absolute; top: 132px; z-index: -1; }
+.title-figure-left { left: 1%; }
+.title-figure-right { right: 1%; }
+@media (max-width: 1100px) { .title-figure { display: none; } }
 .auction-lot-card { position: relative; isolation: isolate; overflow: hidden; }
 .auction-lot-figure { position: absolute; right: -70px; bottom: -14px; z-index: -1; opacity: 0.22; pointer-events: none; }
 
@@ -567,12 +565,13 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* Player page: a hero card with face, rating, role and strengths, and bars behind every skill. */
 .player-hero {
-  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "face main ovr" "face bars bars";
+  display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "face kit main ovr" "face kit bars bars";
   align-items: center; gap: 8px 18px; margin: 6px 0 14px; padding: 16px 20px; border-radius: var(--fl-radius);
   background-color: var(--fl-surface); background-image: linear-gradient(100deg, rgba(231, 187, 95, 0.1), transparent 45%);
   border: 1px solid var(--fl-edge-strong); border-top: 3px solid var(--fl-gold); box-shadow: var(--fl-shadow);
 }
 .player-hero > .player-portrait { grid-area: face; }
+.player-hero > .player-shirt { grid-area: kit; }
 .player-hero-main { grid-area: main; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .player-hero > .rating-badge { grid-area: ovr; }
 .player-hero-bars { grid-area: bars; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 6px 18px; }
@@ -587,7 +586,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 }
 .player-details dd .skill-bar { width: 6em; margin-right: 10px; vertical-align: middle; }
 @media (max-width: 640px) {
-  .player-hero { grid-template-columns: auto 1fr; grid-template-areas: "face main" "ovr ovr" "bars bars"; }
+  .player-hero { grid-template-columns: auto 1fr; grid-template-areas: "face kit" "main ovr" "bars bars"; }
 }
 
 /* Project Pavilion B2: routine picks switch and notes in the decision panel. */
