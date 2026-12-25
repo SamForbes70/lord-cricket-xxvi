@@ -77,7 +77,7 @@ export const STRIKE_OPTIONS = [
   { value: "FARM", label: "Farm the strike (keep it)" },
 ] as const;
 /**
- * One-day orders: what each gave and cost, one line each, measured alone against the plan of a player who gives no orders
+ * One-day orders: what each gave and cost, one line each, measured alone (the last line: together) against the plan of a player who gives no orders
  * (1,000 to 4,000 matches an order; docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md). Change a line only with a measurement.
  */
 export const ODI_ORDER_TRADE_OFFS: readonly (readonly [string, string])[] = [
@@ -90,6 +90,7 @@ export const ODI_ORDER_TRADE_OFFS: readonly (readonly [string, string])[] = [
   ["Farm (top four)", "the better batter keeps the strike; no clear change in runs or wins."],
   ["Target (fifth bowler)", "+1: 7 runs more, one more wicket lost every three innings; about 3 more wins in 100. +2: no better, and nearly one more wicket lost every innings."],
   ["See off (strongest bowler)", "-1: one wicket saved every four innings; no clear change in runs or wins. -2: one saved every two innings, but about 2 fewer wins in 100."],
+  ["All of them together", "12 runs more, nearly one more wicket lost every innings; about 7 more wins in 100."],
 ];
 export const SPELL_PRESETS = {
   SAVE_FOR_DEATH: ["CONSERVE", "NORMAL", "MAXIMUM"],

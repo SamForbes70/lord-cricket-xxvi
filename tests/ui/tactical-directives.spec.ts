@@ -201,7 +201,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   await expect(panel.getByRole("group", { name: "Bowling: each bowler" })).toHaveCount(0);
   await expect(panel.getByTestId("bowling-side-orders")).toHaveCount(0);
   // The full approved set, each order with its measured trade-off (docs/design/ONE_DAY_STANDING_ORDERS_BUILD.md).
-  await expect(panel.getByTestId("order-trade-offs").getByRole("listitem")).toHaveCount(9);
+  await expect(panel.getByTestId("order-trade-offs").getByRole("listitem")).toHaveCount(10);
   await expectNoIdentifiers(page, "one-day standing orders");
   const tempo = panel.getByTestId("tempo-select");
   expect(await tempo.first().locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual(["", "ANCHOR", "FLOATER", "FINISHER", "CUSTOM"]);

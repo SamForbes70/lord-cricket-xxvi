@@ -2,21 +2,24 @@
 
 Built on 24 December 2026 from [ONE_DAY_STANDING_ORDERS.md](ONE_DAY_STANDING_ORDERS.md), whose nine recommendations the owner accepted (item 227, [record](../decisions/OWNER_DECISIONS_2026-12-07.md)).
 
+On 25 December the owner decided to offer the full set (items 262 and 263): orders that add about 1 to 4 wins in 100 are accepted, the full set is measured together first, and a file saved without orders stays without them after import. The full set together measured above that range: see [The full set together](#the-full-set-together).
+
 ## What was built
 
 - **Where.** A new single one-day exhibition between the world's clubs on `calibrated-odi-01` keeps an order journal and shows the standing orders panel. Tournaments, tours, scenarios, rosters, rain matches and matches already in progress do not.
 - **How.** `packages/ai/src/odi-directives.ts` (`LC_ODI_DIRECTIVE_COMPILER_V1`) turns the orders into the ordinary batting plan command before each ball. The match engine, generator and probability code are unchanged, and a match replays from its commands with the journal removed.
 - **Rules.** The three parts are overs 1 to 10, 11 to 40 and 41 to 50. A set tempo stands until the last over, and the panel says so. In the last over every order steps aside. The computer captain is unchanged and gives no orders.
-- **"Why?"** names the order behind a ball's plan and the rule version.
+- **"Why?"** names the order behind a ball's plan. The rule version is recorded on the page for support, not shown to the player.
+- **Orders offered.** The whole approved set: Anchor, Floater, Finisher and custom tempo; rotate, protect and farm the strike; target their fifth or a named bowler (+1 or +2); see off their strongest or a named bowler (-1 or -2). The panel gives each one's measured trade-off in a line.
 
 | New format | Contents |
 |---|---|
-| `LC_DIRECTIVE_JOURNAL_V3` | `format: "ODI"`, the one-day captain (V2, with V3 reserved), and the whole approved batting set, including the orders held back below. No bowling orders |
+| `LC_DIRECTIVE_JOURNAL_V3` | `format: "ODI"`, the one-day captain (V2, with V3 reserved), and the whole approved batting set. No bowling orders |
 | `LC_ARCHIVE_V13_ODI_DIRECTIVES` | The V9 export plus the journal, always present. Refuses T20, roster and `synthetic-alpha-01` matches, and a match without a journal |
 
-A one-day match without orders still exports as V9, byte for byte: a unit test pins a match and its export recorded on `main` at `cf3dae8`. Importing a V9 file gives no orders, because the file cannot show whether the match began with them.
+A one-day match without orders still exports as V9, byte for byte: a unit test pins a match and its export recorded on `main` at `cf3dae8`. Importing a V9 file gives no orders, because the file cannot show whether the match began with them (accepted by the owner, item 263). A unit test and a browser test cover import, replay and a second export.
 
-## Balance check
+## Balance check, each order alone
 
 `scripts/tactical-directives/odo-measure.ts` and `odo-summary.ts`. Each seed is played twice, with the orders on each side, and paired with the same seed without them. Seeds are the frozen corpus from repeat 41 on, outside the calibration repeats and the pilot. Two baselines, as designed: the computer captain's batting plan, and a player who sets nothing (level 2, normal). No real match data was read.
 
@@ -54,17 +57,39 @@ A win is 1 match point and a tie one half. Intervals are 95%, over seeds. With 2
 
 Every order got 1,000 matches. Orders near the line, and not already a clear free gain against the other baseline, went to 4,000. Protect was taken to 4,000 against the player's plan although it had already failed against the captain's. Full figures: [both rounds](tactical-directives/one-day-stage1-summary.json), [1,000 matches only](tactical-directives/one-day-stage1-1000-summary.json).
 
-## Reading
+## The full set together
 
-- **The gate fails most of the set.** The accepted gate is that no order may have a match-point interval wholly above zero against either baseline. Target, Finisher, Floater, protect, farm and see off (-1) all do. The gains are small: 1 to 4 wins in 100 matches.
-- **Offered now: Anchor and rotate the strike.** Anchor has no clear effect on results, and saves about a tenth of a wicket. Rotating costs 2 to 3 wins in 100.
-- **Held back: everything else.** A custom tempo can copy Finisher, and a named bowler can copy the target and see-off orders, so those are held back too. See off at -2 passed, but it is the same order as -1 at another strength.
-- **Farm and see off fail only against the captain's plan.** That plan rotates through the middle overs, which costs matches in itself, so replacing it helps [Inference]. In this stage a player's orders never sit on top of it: when batting plans are left to the computer captain, the orders stand aside. Against the player's own plan, farm has no clear effect on results, and see off none at -1 and a small loss at -2.
+Measured on 25 December, after the merge of tasks 3 to 5, on seeds 0 to 499 (the same seeds as the 1,000-match runs above). Both arms were fixed in `odo-measure.ts` before they were run.
+
+- **All orders:** every order in one sheet, each where a sensible captain would use it. Batters 1 and 2 Anchor and protect, 3 and 4 Floater and farm, 5 to 7 Finisher, 8 to 11 rotate, target the fifth bowler +1, see off the strongest -1.
+- **Best orders only:** the three that did best alone, as a player chasing wins would choose. Batters 1 to 3 protect, 5 to 7 Finisher, target the fifth bowler +1.
+
+| Orders | Compared with | Matches | Match points | Own runs | Own wickets lost |
+|---|---|---:|---|---|---|
+| All orders | the default plan, no orders | 1,000 | +0.0695 (+0.0444 to +0.0946) | +12.03 (+9.77 to +14.28) | +0.86 (+0.74 to +0.97) |
+| All orders | the computer captain's plan | 1,000 | +0.0475 (+0.0269 to +0.0681) | +7.80 (+5.09 to +10.51) | +0.26 (+0.16 to +0.36) |
+| Best orders only | the default plan, no orders | 1,000 | +0.0815 (+0.0547 to +0.1083) | +12.64 (+10.59 to +14.70) | +0.86 (+0.76 to +0.97) |
+| Best orders only | the computer captain's plan | 1,000 | +0.0515 (+0.0306 to +0.0724) | +6.34 (+3.92 to +8.77) | +0.42 (+0.33 to +0.50) |
+
+Full figures: [full set](tactical-directives/one-day-full-set-summary.json). The merge changed no one-day result: all 2,000 baseline records played again are identical to the earlier ones, so the single orders were not run again.
+
+**What it means.**
+
+- **Together the orders gain more than the 1 to 4 wins in 100 the owner accepted for one order:** about 7 with every order and about 8 with the best three, for a player who otherwise sets nothing. The interval for the best three is wholly above 5. The interval for every order is not (it starts at 4.4).
+- **Part of that is catching up.** With no orders and no hand plans the player's side takes 46.0% of match points against the computer captain (44.0% to 47.9%). With every order it takes 52.9% (50.9% to 54.9%), and with the best three 54.1% (52.0% to 56.2%).
+- **Against leaving the whole side to the computer captain** the gain is +0.029 (+0.009 to +0.049) with every order and +0.041 (+0.020 to +0.062) with the best three. This comparison was added after the results were seen, and it also carries the difference between the player's default bowling and field and the captain's.
+- The best three were chosen from results on these same seeds, so their figure probably runs a little high [Inference].
+
+## Reading the single orders
+
+- **The first gate (item 227) failed most of the set.** Target, Finisher, Floater, protect, farm and see off (-1) each had an interval wholly above zero against at least one baseline: 1 to 4 wins in 100 matches. The owner replaced that rule (item 262).
+- **Anchor** has no clear effect on results, and saves about a tenth of a wicket. **Rotating** costs 2 to 3 wins in 100.
+- **Protect has no measured cost for the top three:** more runs, fewer wickets lost and more wins. In this engine it only makes singles less likely, so the other outcomes, boundaries included, take a larger share.
+- **Farm and see off gain only against the captain's plan.** That plan rotates through the middle overs, which costs matches in itself, so replacing it helps [Inference]. In this stage a player's orders never sit on top of it: when batting plans are left to the computer captain, the orders stand aside.
 - **The others beat the player's default plan.** They tell the side to attack or defend where level 2 all innings does not [Inference]. A player can already set the same plans by hand, ball by ball.
 - Nothing was tuned to make an order pass. Changing levels, the gate or the default plan is for the owner.
 
 ## Limits
 
 - `calibrated-odi-01` failed its holdout check, and its tactics terms are design values. These figures show balance inside this game, not real one-day cricket.
-- Each order was measured alone, for the batters named. Combinations, and the same order for other batters, were not measured.
-- Adding or restoring an order for the player needs only `apps/web/src/match/one-day-orders-offered.ts`; the saved formats already hold the whole approved set.
+- Each order was measured for the batters named, and only the two combinations above. A custom tempo, a named bowler, and the same orders for other batters were not measured; a better combination may exist.

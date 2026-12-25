@@ -137,7 +137,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
         <summary>Edit standing orders</summary>
         {oneDay && <details data-testid="order-trade-offs" open>
           <summary>What each order gives and costs</summary>
-          <p>Averages an innings from trial games, each order on its own against giving no orders. Not a promise: any match can go the other way.</p>
+          <p>Averages an innings from trial games, each order against giving no orders. Not a promise: any match can go the other way.</p>
           <ul>{ODI_ORDER_TRADE_OFFS.map(([name, text]) => <li key={name}><strong>{name}:</strong> {text}</li>)}</ul>
         </details>}
         <form onSubmit={(e) => { e.preventDefault(); onSave(teamId, draft); }}>
