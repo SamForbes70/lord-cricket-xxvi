@@ -41,3 +41,23 @@ What the game looked like before the overhaul, taken from 46 pictures of the run
 ## Left as they were
 
 The field diagram, commentary, captions, sounds, every button, shortcut, setting and word a test or screen reader depends on.
+
+## Architecture
+
+The page is React 19 with plain style files, built by Vite, with no graphics library. Matches run in workers: the page sends a choice and receives a finished record of the ball. The drawings read that record and the field the worker publishes. The game works offline and its content rules allow no outside files, so every picture is drawn by code.
+
+## Screens
+
+| Area | Screens |
+|---|---|
+| Start | Title, match set-up, toss, scenarios, tournaments, rain matches, career choice |
+| Match | Ground, tactics, field, scorecard, commentary, analysis, settings, saves, full time, report |
+| Eight-team career | Clubhouse, squad, player, office, season, statistics, stories, settings |
+| Three-tier career | Home, tables, results, internationals, squad, player, contracts, scouting, history, auction |
+| Tools | Player Editor, settings, about, replay viewer |
+
+## Constraints
+
+- Download sizes are limited by `docs/BUNDLE_BUDGETS.json`, and raising one needs the owner's approval.
+- The browser tests find controls by their names and roles, so both stayed as they were.
+- Hidden information, such as an unscouted rating, may not be drawn.
