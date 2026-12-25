@@ -45,6 +45,14 @@ export const ODO_ARMS: Record<string, { description: string; sheet: (order: read
   "finisher-5to7": { description: "Batters 5 to 7 Finisher (2, 3, 4)", sheet: (o) => places(o, 5, 7, role("FINISHER")) },
   "rotate-all": { description: "Every batter rotates the strike", sheet: (o) => places(o, 1, 11, { strike: "ROTATE" }) },
   "protect-top3": { description: "Batters 1 to 3 protect the wicket", sheet: (o) => places(o, 1, 3, { strike: "PROTECT" }) },
+  // Stage 1, full set (owner decision 262), fixed before it was measured. `all-orders`: every order in one side's sheet, each
+  // where a sensible captain would use it. `best-orders`: only the orders that did best alone, as a player chasing wins would.
+  "all-orders": { description: "Every order together: 1 and 2 Anchor and protect, 3 and 4 Floater and farm, 5 to 7 Finisher, 8 to 11 rotate, target fifth +1, see off strongest -1",
+    sheet: (o) => sheet({ target: { bowler: "FIFTH_BOWLER", boost: 1 }, seeOff: { bowler: "STRONGEST_BOWLER", drop: 1 }, batters: {
+      ...places(o, 1, 2, { ...role("ANCHOR"), strike: "PROTECT" }).batters, ...places(o, 3, 4, { ...role("FLOATER"), strike: "FARM" }).batters,
+      ...places(o, 5, 7, role("FINISHER")).batters, ...places(o, 8, 11, { strike: "ROTATE" }).batters } }) },
+  "best-orders": { description: "Only the orders that did best alone: 1 to 3 protect, 5 to 7 Finisher, target fifth +1",
+    sheet: (o) => sheet({ target: { bowler: "FIFTH_BOWLER", boost: 1 }, batters: { ...places(o, 1, 3, { strike: "PROTECT" }).batters, ...places(o, 5, 7, role("FINISHER")).batters } }) },
   "farm-top4": { description: "Batters 1 to 4 farm the strike", sheet: (o) => places(o, 1, 4, { strike: "FARM" }) },
 };
 
