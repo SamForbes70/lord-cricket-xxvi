@@ -41,8 +41,9 @@ export function AboutPage({ from }: { from: string }) {
         <h2>About this game</h2>
         <p>
           Lord Cricket XXVI is fictional: 160 invented players in 8 squads, with a larger invented world of 24 clubs in the
-          three-tier career. Matches use the game&apos;s own rules, which are not certified against ICC playing conditions
-          and make no claim to match real cricket.
+          three-tier career. The one exception is the Australian domestic names you can choose for a three-tier career:
+          they are altered names of real clubs and players. Matches use the game&apos;s own rules, which are not certified
+          against ICC playing conditions and make no claim to match real cricket.
         </p>
         <p>
           The same match history always gives the same scorecard. An exported match carries that history and the names of

@@ -349,7 +349,7 @@ export function InMatchTacticalAssistantPanel({
                         Innings {sp.inningsIndex + 1}, spell {sp.spellNumberInInnings},{" "}
                         {sp.startOver === sp.endOver ? `over ${sp.startOver}` : `overs ${sp.startOver} to ${sp.endOver}`} ·{" "}
                         {sp.status === "COMPLETED"
-                          ? "Over"
+                          ? "Finished"
                           : sp.status === "BETWEEN_OVERS"
                             ? "Between overs"
                             : "Bowling now"}

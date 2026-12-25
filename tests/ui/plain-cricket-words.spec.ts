@@ -19,6 +19,7 @@ async function openEveryDisclosure(page: Page) {
 async function followSupportLink(page: Page) {
   await page.getByRole("link", { name: LINK }).filter({ visible: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: LINK })).toBeVisible();
+  await expect(page.getByTestId("about-panel")).toContainText("altered names of real clubs and players");
   // The honest statement, for every engine a match can be on.
   const engines = page.getByTestId("about-match-engines");
   await expect(engines).toContainText("The match engines are not fully calibrated.");
