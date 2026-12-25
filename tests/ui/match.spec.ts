@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 const dir = process.env.LCXXVI_UI_EVIDENCE_DIR ?? "docs/verification-pass08";
 async function ready(page: Page) {
   await page.goto("/#exhibition");
@@ -80,10 +81,10 @@ test("cancellation waits for the current command to commit", async ({ page }) =>
   const before = Number(await page.locator("#decision").getAttribute("data-revision"));
   await page.getByRole("button", { name: "Finish match", exact: true }).click();
   await page.getByRole("button", { name: "Stop simulation" }).click();
-  await expect(page.getByText("Stopping after this commit…")).toBeVisible();
+  await expect(page.getByText("Stopping after this ball…")).toBeVisible();
   await settle(page);
   await expect(page.getByRole("button", { name: "Stop simulation" })).toHaveCount(0);
-  await expect(page.getByText(/^Saved match events \d+ to \d+\.$/)).toBeVisible();
+  await expect(page.getByText("Play is saved as it goes.")).toHaveAttribute("data-events", /^\d+-\d+$/);
   await expect(page.locator("#decision")).toHaveAttribute("data-revision", String(before + 1));
   await page.reload();
   await settle(page);
@@ -143,8 +144,8 @@ test("a full keyboard-only human-command match, replay identity and terminal con
   const revision = await page
     .locator("#decision")
     .getAttribute("data-revision");
-  // Pavilion B3: the replay check is a technical disclosure under the result.
-  if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
+  // The replay check is on the About and support page.
+  await openSupport(page);
   await keyboardActivate(
     page,
     page.getByRole("button", { name: "Verify replay and scorecard" }),
@@ -153,20 +154,22 @@ test("a full keyboard-only human-command match, replay identity and terminal con
   await expect(page.getByTestId("verification")).toBeVisible();
   const events = await page.getByTestId("events-hash").textContent(),
     card = await page.getByTestId("card-hash").textContent();
+  await closeSupport(page);
   // Presentation changes send no engine commands. Replay the same chain with different rendering preferences.
   await openMatchTab(page, "Settings");
   await page.getByLabel("Commentary", { exact: true }).selectOption("off");
   await page.getByLabel("Layout", { exact: true }).selectOption("compact");
   await page.getByLabel("Text scale").selectOption("150");
   await openMatchTab(page, "Report");
-  // Pavilion B3: the replay check is a technical disclosure under the result.
-  if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
+  // The replay check is on the About and support page.
+  await openSupport(page);
   await page
     .getByRole("button", { name: "Verify replay and scorecard" })
     .click();
   await settle(page);
   await expect(page.getByTestId("events-hash")).toHaveText(events!);
   await expect(page.getByTestId("card-hash")).toHaveText(card!);
+  await closeSupport(page);
   await expect(page.locator("#decision")).toHaveAttribute(
     "data-revision",
     revision!,
@@ -299,7 +302,7 @@ test("selection validity, tactics acceptance and explicit rejection of invalid n
   const fields = page.getByRole("combobox", { name: /Field for/ });
   const value = await fields.nth(1).inputValue();
   await fields.first().selectOption(value);
-  await page.getByRole("button", { name: "Apply named field" }).click();
+  await page.getByRole("button", { name: "Apply this field" }).click();
   await expect(page.getByRole("alert")).toContainText("FIELD");
   await expect(page.locator("#decision")).toHaveAttribute(
     "data-revision",
@@ -307,7 +310,7 @@ test("selection validity, tactics acceptance and explicit rejection of invalid n
   );
   await shot(page, browserName, "invalid-field");
   await fields.first().selectOption("slip-1");
-  await page.getByRole("button", { name: "Apply named field" }).click();
+  await page.getByRole("button", { name: "Apply this field" }).click();
   await settle(page);
   await page.getByLabel("Effort", { exact: true }).selectOption("MAXIMUM");
   await page.getByRole("button", { name: "Apply bowling plan" }).click();

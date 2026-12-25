@@ -17,12 +17,12 @@ export function AnalyticsPanel({ data, names, hands, inningsTeams = [], busy, re
   const innings = data.finalRuns.map((_, index) => index);
   const label = (index: number) => inningsTeams[index] ? `Innings ${index + 1}, ${inningsTeams[index]}` : `Innings ${index + 1}`;
   const finalLine = (index: number) => `${data.finalRuns[index] ?? 0}/${data.finalWickets[index] ?? 0} in ${oversText(data.finalLegalBalls[index] ?? 0)} overs`;
-  return <section className="panel analytics-panel" aria-label="Event-derived match analytics">
-    <h2>Match analytics</h2>
-    <div className="action-row"><button type="button" disabled={busy} onClick={onRebuild}>Rebuild analytics</button>
-      {(rebuild.state === "RUNNING" || rebuild.state === "STOPPING") && <button type="button" disabled={rebuild.state === "STOPPING"} onClick={onCancel}>Cancel analytics rebuild</button>}</div>
-    {rebuild.state !== "IDLE" && <p role="status">{rebuild.state === "COMPLETE" ? "Analytics rebuild complete" : rebuild.state === "CANCELLED" ? "Analytics rebuild cancelled" : rebuild.state === "STOPPING" ? "Cancelling analytics rebuild" : "Rebuilding analytics"}: {rebuild.applied} / {rebuild.total} events.</p>}
-    <p>Derived from accepted deliveries. Sectors show recorded direction only; no measured ball positions or distances.</p>
+  return <section className="panel analytics-panel" aria-label="Match analysis">
+    <h2>Match analysis</h2>
+    <div className="action-row"><button type="button" disabled={busy} onClick={onRebuild}>Draw the charts again</button>
+      {(rebuild.state === "RUNNING" || rebuild.state === "STOPPING") && <button type="button" disabled={rebuild.state === "STOPPING"} onClick={onCancel}>Stop drawing</button>}</div>
+    {rebuild.state !== "IDLE" && <p role="status">{rebuild.state === "COMPLETE" ? "Charts drawn again" : rebuild.state === "CANCELLED" ? "Drawing stopped" : rebuild.state === "STOPPING" ? "Stopping" : "Drawing the charts again"}: {rebuild.applied} of {rebuild.total} steps.</p>}
+    <p>Drawn from every ball of the match. The game notes which way each shot went, not how far or exactly where.</p>
     <Manhattan data={data} innings={innings} label={label} />
     <Worm data={data} innings={innings} label={label} finalLine={finalLine} />
     <OverByOverTable data={data} innings={innings} label={label} />
@@ -33,7 +33,7 @@ export function AnalyticsPanel({ data, names, hands, inningsTeams = [], busy, re
     <h3>Fall of wickets</h3>
     {data.fallOfWickets.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th scope="col" className="num">Innings</th><th scope="col" className="num">Wicket</th><th scope="col">Batter out</th><th scope="col" className="num">Score</th><th scope="col" className="num">Over</th></tr></thead><tbody>
       {data.fallOfWickets.map(wicket => <tr key={wicket.sequence}><td className="num">{wicket.inningsIndex + 1}</td><td className="num">{wicket.wickets}</td><td>{names[wicket.playerId] ?? wicket.playerId}</td><td className="num">{wicket.runs}/{wicket.wickets}</td><td className="num">{Math.floor(wicket.legalBalls / 6)}.{wicket.legalBalls % 6}</td></tr>)}
-    </tbody></table></div> : <p>No wickets recorded.</p>}
+    </tbody></table></div> : <p>No wickets have fallen.</p>}
     <WagonWheel data={data} names={names} hands={hands} label={label} innings={innings} />
     <PitchLengths data={data} />
   </section>;
@@ -209,17 +209,17 @@ function WagonWheel({ data, names, hands, label, innings }: { data: MatchAnalyti
   const detail = (r: { fours: number; sixes: number }) => [r.fours ? `${r.fours} ${r.fours === 1 ? "four" : "fours"}` : "", r.sixes ? `${r.sixes} ${r.sixes === 1 ? "six" : "sixes"}` : ""].filter(Boolean).join(", ");
   const name = (recorded: number) => SECTOR_REGIONS[recorded]!.name;
   return <>
-    <h3>Shot-sector wagon wheel</h3>
+    <h3>Wagon wheel: where the runs came</h3>
     <div className="chart-controls">
       {innings.length > 1 && <label>Innings <select value={inningsFilter} onChange={event => setInningsFilter(event.currentTarget.value)}><option value="ALL">All innings</option>{innings.map(i => <option key={i} value={String(i)}>{label(i)}</option>)}</select></label>}
       <label>Batter <select value={chosen} onChange={event => setBatter(event.currentTarget.value)}><option value="ALL">All batters</option>{batters.map(id => <option key={id} value={id}>{names[id] ?? id}</option>)}</select></label>
     </div>
-    <p>Shows bat runs by recorded shot sector; extras are excluded. Wedge lengths compare totals; they are not measured distances. {chosen === "ALL" ? "All batters: each shot sits on its own batter's off or leg side, drawn as for a right-hander." : hand === "L" ? "The left-handed batter's display is reflected. The off side is on the left." : hand === "R" ? "The selected batter's sectors are shown in the right-handed view." : "Handedness is unavailable; sectors remain batter-relative."}</p>
-    <p className="chart-note">Regions follow the game's recorded sector convention (off side, straight, leg side) and use the names the commentary gives the same sectors. They are directions from the bat, not fielding positions measured on a field.</p>
-    <p className="chart-summary" id={`${prefix}-s`}>{total === 0 ? "No bat runs with a recorded sector." : `${total} bat runs with a recorded sector. Most: ${ranked.map(r => `${name(r.recorded)} ${r.runs}`).join(", ")}.`}</p>
+    <p>Runs off the bat in each direction, without extras. A longer wedge means more runs, not a longer hit. {chosen === "ALL" ? "All batters: each shot sits on its own batter's off or leg side, drawn as for a right-hander." : hand === "L" ? "Drawn for a left-hander, with the off side on the left." : hand === "R" ? "Drawn for a right-hander, with the off side on the right." : "It is not known which hand this batter uses, so the wheel is drawn as for a right-hander."}</p>
+    <p className="chart-note">The names are the ones the commentary uses. They are directions from the bat, not exact places on the field.</p>
+    <p className="chart-summary" id={`${prefix}-s`}>{total === 0 ? "No runs off the bat with a known direction." : `${total} runs off the bat with a known direction. Most: ${ranked.map(r => `${name(r.recorded)} ${r.runs}`).join(", ")}.`}</p>
     <div className="chart-wheel-layout">
       <div ref={ref} className="chart-frame">
-        <svg className="chart-svg chart-wheel" width="100%" height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label="Bat runs by recorded shot sector" aria-describedby={`${prefix}-s`} style={{ maxWidth: w }}>
+        <svg className="chart-svg chart-wheel" width="100%" height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label="Runs off the bat by direction" aria-describedby={`${prefix}-s`} style={{ maxWidth: w }}>
           {rows.map(r => <path key={`bg${r.display}`} d={wedgePath(r.display, cx, cy, 12, radius)} className={`chart-wheel-region ${SECTOR_REGIONS[r.recorded]!.side === "Off side" ? "is-off" : SECTOR_REGIONS[r.recorded]!.side === "Leg side" ? "is-leg" : "is-straight"}`} />)}
           <circle cx={cx} cy={cy} r={radius} className="chart-wheel-rim" />
           <rect x={cx - 4} y={cy - radius * 0.36} width={8} height={radius * 0.36 + 6} rx="2" className="chart-wheel-pitch" />
@@ -232,11 +232,11 @@ function WagonWheel({ data, names, hands, label, innings }: { data: MatchAnalyti
           <text x={cx} y={height - 6} textAnchor="middle" className="chart-tick">Wicketkeeper</text>
         </svg>
       </div>
-      <div role="group" aria-label="Recorded batting runs by shot sector" className="analytics-sectors">{rows.map(r => <div key={r.display}>
+      <div role="group" aria-label="Runs off the bat by direction, as a list" className="analytics-sectors">{rows.map(r => <div key={r.display}>
         <span className="sector-name">{name(r.recorded)}<small>{SECTOR_REGIONS[r.recorded]!.side}{detail(r) ? ` · ${detail(r)}` : ""}</small></span><span className="analytics-sector-track"><span style={{ width: `${r.runs / maxRuns * 100}%` }} /></span><strong>{r.runs}</strong>
       </div>)}</div>
     </div>
-    {data.unlocatedShots > 0 && <p>{chosen === "ALL" ? `${data.unlocatedShots} scoring deliveries had no recorded sector and are omitted from the wagon sectors.` : "Some scoring deliveries in the match have no recorded sector."}</p>}
+    {data.unlocatedShots > 0 && <p>{chosen === "ALL" ? `${data.unlocatedShots} scoring ${data.unlocatedShots === 1 ? "shot has" : "shots have"} no known direction, so the wheel leaves ${data.unlocatedShots === 1 ? "it" : "them"} out.` : "Some scoring shots in the match have no known direction."}</p>}
   </>;
 }
 
@@ -254,12 +254,12 @@ function PitchLengths({ data }: { data: MatchAnalytics }) {
   const top = [...data.pitchLengths].sort((a, b) => b.attempts - a.attempts)[0];
   const height = data.pitchLengths.length * row + 4;
   return <>
-    <h3>Simulated pitch lengths</h3>
-    <p>These are recorded length categories, not measured locations. Line and physical coordinates are unavailable.</p>
+    <h3>Bowling lengths</h3>
+    <p>How each ball was pitched, by type. The game does not measure the exact spot, and the line is not shown.</p>
     {top && <>
-      <p className="chart-summary" id={`${prefix}-s`}>{`${total} deliveries with a recorded length. Most often ${LENGTH_NAMES[top.length] ?? top.length}: ${top.attempts} (${pct(top.attempts)}%).`}</p>
+      <p className="chart-summary" id={`${prefix}-s`}>{`${total} ${total === 1 ? "ball" : "balls"} with a known length. Most often ${LENGTH_NAMES[top.length] ?? top.length}: ${top.attempts} (${pct(top.attempts)}%).`}</p>
       <div ref={ref} className="chart-frame">
-        <svg className="chart-svg" width="100%" height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label="Simulated deliveries by recorded length category" aria-describedby={`${prefix}-s`} style={{ maxWidth: w }}>
+        <svg className="chart-svg" width="100%" height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label="Balls bowled by length" aria-describedby={`${prefix}-s`} style={{ maxWidth: w }}>
           {data.pitchLengths.map((item, index) => <g key={item.length} transform={`translate(0 ${index * row + 2})`}>
             <text x={0} y={row / 2 + 4} className="chart-bar-label">{LENGTH_NAMES[item.length] ?? item.length}</text>
             <rect className="chart-track" x={labelWidth} y={6} width={track} height={row - 12} rx="4" />
@@ -269,7 +269,7 @@ function PitchLengths({ data }: { data: MatchAnalytics }) {
         </svg>
       </div>
     </>}
-    {data.pitchLengths.length ? <details className="chart-table"><summary>Pitch lengths as a table</summary><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">Length</th><th scope="col" className="num">Deliveries</th><th scope="col" className="num">Share</th></tr></thead><tbody>{data.pitchLengths.map(item => <tr key={item.length}><td>{LENGTH_NAMES[item.length] ?? item.length}</td><td className="num">{item.attempts}</td><td className="num">{pct(item.attempts)}%</td></tr>)}</tbody></table></div></details> : <p>No pitch lengths were recorded.</p>}
-    {data.unrecordedLengths > 0 && <p>{data.unrecordedLengths} deliveries have no recorded length.</p>}
+    {data.pitchLengths.length ? <details className="chart-table"><summary>Bowling lengths as a table</summary><div className="table-wrap"><table className="data-table"><thead><tr><th scope="col">Length</th><th scope="col" className="num">Deliveries</th><th scope="col" className="num">Share</th></tr></thead><tbody>{data.pitchLengths.map(item => <tr key={item.length}><td>{LENGTH_NAMES[item.length] ?? item.length}</td><td className="num">{item.attempts}</td><td className="num">{pct(item.attempts)}%</td></tr>)}</tbody></table></div></details> : <p>No lengths to show yet.</p>}
+    {data.unrecordedLengths > 0 && <p>{data.unrecordedLengths} {data.unrecordedLengths === 1 ? "ball has" : "balls have"} no known length.</p>}
   </>;
 }

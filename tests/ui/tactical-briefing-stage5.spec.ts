@@ -13,9 +13,10 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   const setupBriefing = page.getByTestId("prematch-briefing-panel");
   await expect(setupBriefing).toBeVisible();
   await setupBriefing.locator("> summary").click();
-  await expect(setupBriefing).toContainText("Seam ");
-  await expect(setupBriefing).toContainText("Spin ");
-  await expect(setupBriefing).toContainText("squad readiness & opponent scouting");
+  // The pitch in words, with its numbers behind a note.
+  await expect(setupBriefing).toContainText("The pitch and the rules");
+  await expect(setupBriefing).toContainText(/Help for seam \d+ and for spin \d+ out of 100/);
+  await expect(setupBriefing).toContainText(": the side and the opposition");
 
   await page.getByLabel("Tactical briefings").selectOption("hidden");
   await expect(setupBriefing).toHaveCount(0);
@@ -104,7 +105,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   const spellSection = page.getByTestId("spell-outcome-reviews");
   // Stored plan values are shown in words (projection text cleanup): GOOD, OFF and NORMAL read as below.
   await expect(spellSection).toContainText("Good length · Off stump · Normal effort");
-  await expect(spellSection).toContainText("on intended length");
+  await expect(spellSection).toContainText("on the length you wanted");
 
   const battingStints = page.getByTestId("batting-stint-reviews");
   await battingStints.locator("summary").click();
@@ -140,9 +141,9 @@ test("Stage 5 career fixture briefing surfaces squad fatigue/readiness and respe
   const careerBriefing = page.getByTestId("prematch-briefing-panel");
   await expect(careerBriefing).toBeVisible({ timeout: 30_000 });
   await careerBriefing.locator("> summary").click();
-  await expect(careerBriefing).toContainText("squad readiness & opponent scouting");
-  await careerBriefing.locator("details summary").first().click();
-  await expect(careerBriefing).toContainText("Fresh");
+  await expect(careerBriefing).toContainText(": the side and the opposition");
+  await careerBriefing.getByText(/^Who is available and how fresh they are/).first().click();
+  await expect(careerBriefing.getByText("Fresh", { exact: true }).first()).toBeVisible();
 
   // Toggle off in Career Settings and confirm Home & Fixtures respect the preference
   await page.getByRole("button", { name: "Settings", exact: true }).click();

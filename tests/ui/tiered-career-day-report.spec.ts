@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { WET_UUID, dryStart } from "./tiered-career-helpers.js";
+import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
  * Playability brief, task 5: after each match day the three-tier Home says what happened, who did it and what it means
@@ -14,7 +15,7 @@ async function start(page: Page, uuid?: string) {
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-club-team-17").click();
-  await expect(page.getByTestId("tiered-status")).toContainText("The season starts on 2027-03-01.", { timeout: 60_000 });
+  await expect(page.getByTestId("tiered-status")).toContainText("The season starts on Mon 1 March 2027.", { timeout: 60_000 });
   // Nothing has happened yet, so nothing is reported.
   await expect(page.getByTestId("tiered-day-report")).toHaveCount(0);
 }
@@ -22,7 +23,7 @@ async function start(page: Page, uuid?: string) {
 async function playDay(page: Page, date: string) {
   await expect(page.getByTestId("tiered-advance")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-advance").click();
-  await expect(page.getByTestId("tiered-status")).toContainText(`Saved after the matches of ${date}.`, { timeout: 120_000 });
+  await expect(page.getByTestId("tiered-status")).toContainText(`Saved after the matches of ${formatGameDate(date)}.`, { timeout: 120_000 });
 }
 
 /** The report fits both sizes: nothing is cut off or runs off the side, and it sits above the press question. */

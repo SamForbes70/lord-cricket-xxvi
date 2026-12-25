@@ -3,23 +3,18 @@ import type {
   PreMatchBriefing,
   TacticalPresetOption,
 } from "@lcxxvi/contracts";
+import { PITCH_HEADLINE } from "@lcxxvi/projections";
 import type { Action } from "./protocol.js";
 import { OPPOSITION_CAPTAIN_NOTE } from "./side-control.js";
 import { NoValue } from "../NoValue.js";
 import { enumLabel, roleLabel } from "../display-labels.js";
 
-const TENDENCY_LABEL: Record<PreMatchBriefing["ground"]["pitchTendency"], string> = {
-  SEAM_FRIENDLY: "Seam-leaning",
-  SPIN_FRIENDLY: "Spin-leaning",
-  LIVE_BOTH: "Seam & spin assistance",
-  BALANCED: "Balanced",
-  FLAT: "Batting-friendly",
-};
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const CONDITION_LABEL: Record<string, string> = {
   FRESH: "Fresh",
   READY: "Ready",
-  WORKED: "Worked",
+  WORKED: "Tiring",
   TIRED: "Tired",
 };
 
@@ -48,21 +43,25 @@ export function PreMatchBriefingPanel({
       open={defaultOpen || undefined}
     >
       <summary>
-        Pre-match tactical briefing (optional): {briefing.ground.groundName} ·{" "}
-        {TENDENCY_LABEL[briefing.ground.pitchTendency]}
+        Pre-match briefing (optional): {briefing.ground.groundName} ·{" "}
+        {PITCH_HEADLINE[briefing.ground.pitchTendency]}
       </summary>
       <div className="tactical-disclosure-body">
         <div className="tactical-briefing-grid">
           <div className="tactical-card" data-testid="prematch-pitch-card">
-            <h3>Pitch &amp; format playing conditions</h3>
+            <h3>The pitch and the rules</h3>
             <p>
-              <strong>{TENDENCY_LABEL[briefing.ground.pitchTendency]}</strong> · Seam{" "}
-              {Math.round(briefing.ground.seamBp / 100)}/100 · Spin{" "}
-              {Math.round(briefing.ground.turnBp / 100)}/100
+              <strong>{PITCH_HEADLINE[briefing.ground.pitchTendency]}.</strong> {briefing.ground.pitchSummary}
             </p>
-            <p>{briefing.ground.pitchSummary}</p>
             <p>{briefing.ground.formatRulesSummary}</p>
-            <small>{briefing.ground.modelLimitsDisclosure}</small>
+            <details className="technical-details">
+              <summary>The numbers behind this</summary>
+              <p>
+                Help for seam {Math.round(briefing.ground.seamBp / 100)} and for spin{" "}
+                {Math.round(briefing.ground.turnBp / 100)} out of 100, where 50 is neutral.
+              </p>
+              <p>{briefing.ground.modelLimitsDisclosure}</p>
+            </details>
           </div>
 
           {orderedTeams.map((team, idx) => {
@@ -73,7 +72,7 @@ export function PreMatchBriefingPanel({
                 className="tactical-card"
                 data-testid={`prematch-team-card-${team.teamId}`}
               >
-                <h3>{team.teamName}: squad readiness &amp; opponent scouting</h3>
+                <h3>{team.teamName}: the side and the opposition</h3>
                 <p>{team.balanceSummary}</p>
                 <p>
                   <strong>Opposition ({opp.opponentTeamName}):</strong>
@@ -85,7 +84,7 @@ export function PreMatchBriefingPanel({
                 </ul>
                 <details className="tactical-subdisclosure">
                   <summary>
-                    Available squad &amp; fatigue ({team.players.length} players)
+                    Who is available and how fresh they are ({team.players.length} players)
                   </summary>
                   <div className="table-wrap">
                     <table className="tactical-table">
@@ -106,7 +105,7 @@ export function PreMatchBriefingPanel({
                             <td>{p.name}</td>
                             <td>{p.selectedInXI ? "XI" : <NoValue />}</td>
                             <td>{roleLabel(p.role)}</td>
-                            <td>{p.batHand}HB</td>
+                            <td>{p.batHand === "L" ? "Left" : "Right"}</td>
                             <td>{p.bowlingStyle ? enumLabel(p.bowlingStyle) : <NoValue />}</td>
                             <td>{Math.round(p.fatigueBp / 100)}%</td>
                             <td>
@@ -211,7 +210,7 @@ export function InMatchTacticalAssistantPanel({
       aria-labelledby="tactical-assistant-heading"
       data-testid="inmatch-tactical-assistant"
     >
-      <h2 id="tactical-assistant-heading">Tactical assistant &amp; spell review</h2>
+      <h2 id="tactical-assistant-heading">Tactics briefing</h2>
 
       <div className="tactical-situation-bar" data-testid="tactical-situation-bar">
         <div>
@@ -228,18 +227,17 @@ export function InMatchTacticalAssistantPanel({
       {phase === "READY" && assistant.presets.length > 0 && (
         <details className="tactical-disclosure" data-testid="tactical-presets">
           <summary>
-            Contextual tactical presets ({assistant.presets.filter((p) => p.contextualMatch).length}{" "}
-            situational matches)
+            Ready-made plans ({assistant.presets.filter((p) => p.contextualMatch).length} suit this moment)
           </summary>
           <div className="tactical-disclosure-body">
             <small>
-              Presets submit existing legal match commands with no hidden statistical
-              bonuses. Individual controls are in this tab, and captain delegation is in the Settings tab.
+              Each one sets a plan you could set yourself, with no hidden bonus. The separate
+              controls are in this tab. To let the computer captain help, use the Settings tab.
             </small>
             {[
-              { title: "Batting presets (striker)", list: battingPresets },
-              { title: "Bowling plan presets", list: bowlingPresets },
-              { title: "Phase-legal field presets", list: fieldPresets },
+              { title: "Batting plans for the batter on strike", list: battingPresets },
+              { title: "Bowling plans", list: bowlingPresets },
+              { title: "Fields allowed in these overs", list: fieldPresets },
             ]
               .filter((group) => group.list.length > 0)
               .map((group) => (
@@ -256,10 +254,10 @@ export function InMatchTacticalAssistantPanel({
                           <strong>{preset.label}</strong>
                           <span className="tactical-badges">
                             {preset.contextualMatch && (
-                              <span className="tactical-badge fit">Situational fit</span>
+                              <span className="tactical-badge fit">Suits now</span>
                             )}
                             {preset.activeNow && (
-                              <span className="tactical-badge active">Active</span>
+                              <span className="tactical-badge active">In use</span>
                             )}
                           </span>
                         </div>
@@ -269,10 +267,10 @@ export function InMatchTacticalAssistantPanel({
                           </small>
                         )}
                         <p>
-                          <strong>Use:</strong> {preset.whenToUse}
+                          <strong>When:</strong> {preset.whenToUse}
                         </p>
                         <p>
-                          <strong>Trade-off:</strong> {preset.tradeOff}
+                          <strong>The cost:</strong> {preset.tradeOff}
                         </p>
                         <button
                           type="button"
@@ -280,7 +278,7 @@ export function InMatchTacticalAssistantPanel({
                           data-testid={`apply-preset-${preset.presetId}`}
                           onClick={() => triggerPreset(preset)}
                         >
-                          {preset.activeNow ? `Active: ${preset.label}` : `Apply: ${preset.label}`}
+                          {preset.activeNow ? `In use: ${preset.label}` : `Apply: ${preset.label}`}
                         </button>
                         {!presetAllowed(preset) && (
                           <small className="control-owner-note">{OPPOSITION_CAPTAIN_NOTE}.</small>
@@ -295,16 +293,16 @@ export function InMatchTacticalAssistantPanel({
       )}
 
       <details className="tactical-disclosure" data-testid="tactical-control-guide">
-        <summary>Plain-language tactical control trade-offs (7 controls)</summary>
+        <summary>What each control does</summary>
         <div className="tactical-disclosure-body">
           <div className="table-wrap">
             <table className="tactical-table">
               <thead>
                 <tr>
                   <th>Control</th>
-                  <th>Current</th>
-                  <th>Upside</th>
-                  <th>Trade-off</th>
+                  <th>Now</th>
+                  <th>What it gives you</th>
+                  <th>What it costs</th>
                 </tr>
               </thead>
               <tbody>
@@ -325,11 +323,10 @@ export function InMatchTacticalAssistantPanel({
       </details>
 
       <div className="tactical-spell-section" data-testid="spell-outcome-reviews">
-        <h3>Spell plan vs factual outcomes</h3>
+        <h3>Each spell: the plan and what happened</h3>
         {assistant.spellReviews.length === 0 ? (
           <p className="tactical-empty">
-            Bowl at least one delivery to compare the accepted bowling and field plan
-            beside recorded outcomes.
+            Once a ball is bowled, each spell is listed here with its plan beside what happened.
           </p>
         ) : (
           <div className="table-wrap">
@@ -337,10 +334,10 @@ export function InMatchTacticalAssistantPanel({
               <thead>
                 <tr>
                   <th>Spell</th>
-                  <th>Accepted plan</th>
-                  <th>Recorded figures</th>
-                  <th>Length landing &amp; contact</th>
-                  <th>Factual summary</th>
+                  <th>Plan</th>
+                  <th>Figures</th>
+                  <th>Length and contact</th>
+                  <th>In short</th>
                 </tr>
               </thead>
               <tbody>
@@ -349,51 +346,45 @@ export function InMatchTacticalAssistantPanel({
                     <td>
                       <strong>{sp.bowlerName}</strong>
                       <small>
-                        Inn {sp.inningsIndex + 1} · Spell #{sp.spellNumberInInnings} (Ov{" "}
-                        {sp.startOver} to {sp.endOver}) ·{" "}
+                        Innings {sp.inningsIndex + 1}, spell {sp.spellNumberInInnings},{" "}
+                        {sp.startOver === sp.endOver ? `over ${sp.startOver}` : `overs ${sp.startOver} to ${sp.endOver}`} ·{" "}
                         {sp.status === "COMPLETED"
-                          ? "Completed"
+                          ? "Over"
                           : sp.status === "BETWEEN_OVERS"
                             ? "Between overs"
-                            : "Active over"}
+                            : "Bowling now"}
                       </small>
                     </td>
                     <td>
                       {enumLabel(sp.acceptedPlan.primaryLength)} length · {enumLabel(sp.acceptedPlan.primaryLine)} ·{" "}
                       {enumLabel(sp.acceptedPlan.primaryEffort)} effort ({sp.acceptedPlan.primaryVariationId})
-                      <small>
-                        Field: {sp.acceptedPlan.latestRingFielders} ring /{" "}
-                        {sp.acceptedPlan.latestBoundaryFielders} deep ·{" "}
+                      {/* No field was kept for a spell that shows none anywhere, so nothing is said about it. */}
+                      {sp.acceptedPlan.latestRingFielders + sp.acceptedPlan.latestBoundaryFielders + sp.acceptedPlan.latestCloseCatchers > 0 && <small>
+                        Field: {sp.acceptedPlan.latestRingFielders} in the ring,{" "}
+                        {sp.acceptedPlan.latestBoundaryFielders} out,{" "}
                         {sp.acceptedPlan.latestCloseCatchers} slip
                         {sp.acceptedPlan.latestCloseCatchers === 1 ? "" : "s"}
-                      </small>
+                      </small>}
                     </td>
                     <td>
                       <strong>
-                        {sp.outcomes.oversDisplay} ov · {sp.outcomes.wickets}/
-                        {sp.outcomes.runsConceded}
+                        {sp.outcomes.wickets}/{sp.outcomes.runsConceded} from {sp.outcomes.oversDisplay}{" "}
+                        {sp.outcomes.legalBalls === 6 ? "over" : "overs"}
                       </strong>
                       <small>
-                        Econ{" "}
-                        {sp.outcomes.economyX100 === null
-                          ? <NoValue />
-                          : (sp.outcomes.economyX100 / 100).toFixed(2)}{" "}
-                        · {sp.outcomes.dots} dots · {sp.outcomes.singles} 1s ·{" "}
-                        {sp.outcomes.boundaries} bdry ({sp.outcomes.fours}x4,{" "}
-                        {sp.outcomes.sixes}x6)
+                        {sp.outcomes.economyX100 !== null && `${(sp.outcomes.economyX100 / 100).toFixed(2)} an over · `}
+                        {plural(sp.outcomes.dots, "dot")} · {plural(sp.outcomes.singles, "single")} ·{" "}
+                        {plural(sp.outcomes.fours, "four")} · {plural(sp.outcomes.sixes, "six", "sixes")}
                       </small>
                     </td>
                     <td>
-                      {sp.outcomes.intendedLengthMatches}/
-                      {sp.outcomes.intendedLengthEvaluatedBalls} on intended length
+                      {sp.outcomes.intendedLengthMatches} of {sp.outcomes.intendedLengthEvaluatedBalls} on the length you wanted
                       <small>
-                        Contact: G {sp.outcomes.trajectories.GROUND} · A{" "}
-                        {sp.outcomes.trajectories.AERIAL} · E{" "}
-                        {sp.outcomes.trajectories.EDGE} · Miss{" "}
-                        {sp.outcomes.trajectories.NO_CONTACT} | Field: Stops{" "}
-                        {sp.outcomes.fieldOutcomes.STOP} · C{" "}
-                        {sp.outcomes.fieldOutcomes.CATCH} · Drops{" "}
-                        {sp.outcomes.fieldOutcomes.DROP}
+                        Along the ground {sp.outcomes.trajectories.GROUND}, in the air{" "}
+                        {sp.outcomes.trajectories.AERIAL}, edged {sp.outcomes.trajectories.EDGE}, no contact{" "}
+                        {sp.outcomes.trajectories.NO_CONTACT}. Fielders: {plural(sp.outcomes.fieldOutcomes.STOP, "stop")},{" "}
+                        {plural(sp.outcomes.fieldOutcomes.CATCH, "catch", "catches")},{" "}
+                        {plural(sp.outcomes.fieldOutcomes.DROP, "drop")}.
                       </small>
                     </td>
                     <td>{sp.factualSummary}</td>
@@ -407,16 +398,16 @@ export function InMatchTacticalAssistantPanel({
         {assistant.battingStintReviews.length > 0 && (
           <details className="tactical-subdisclosure" data-testid="batting-stint-reviews">
             <summary>
-              Batting plan stints vs outcomes ({assistant.battingStintReviews.length})
+              Each batter: the plan and what happened ({assistant.battingStintReviews.length})
             </summary>
             <div className="table-wrap">
               <table className="tactical-table">
                 <thead>
                   <tr>
                     <th>Batter</th>
-                    <th>Accepted plan</th>
-                    <th>Recorded innings</th>
-                    <th>Factual summary</th>
+                    <th>Plan</th>
+                    <th>Innings</th>
+                    <th>In short</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -430,17 +421,14 @@ export function InMatchTacticalAssistantPanel({
                         <small>Innings {st.inningsIndex + 1}</small>
                       </td>
                       <td>
-                        Aggression {st.acceptedPlan.primaryAggression}/4 ·{" "}
+                        Aggression {st.acceptedPlan.primaryAggression} of 4 ·{" "}
                         {enumLabel(st.acceptedPlan.primaryIntent)}
                       </td>
                       <td>
-                        {st.outcomes.runs} ({st.outcomes.ballsFaced}b) · SR{" "}
-                        {st.outcomes.strikeRateX100 === null
-                          ? <NoValue />
-                          : (st.outcomes.strikeRateX100 / 100).toFixed(2)}
+                        {st.outcomes.runs} from {plural(st.outcomes.ballsFaced, "ball")}
                         <small>
-                          {st.outcomes.dots} dots · {st.outcomes.singles} 1s ·{" "}
-                          {st.outcomes.boundaries} bdry
+                          {plural(st.outcomes.dots, "dot")} · {plural(st.outcomes.singles, "single")} ·{" "}
+                          {plural(st.outcomes.boundaries, "boundary", "boundaries")}
                         </small>
                       </td>
                       <td>{st.factualSummary}</td>

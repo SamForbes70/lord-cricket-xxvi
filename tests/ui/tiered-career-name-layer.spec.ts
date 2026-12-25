@@ -113,7 +113,7 @@ test("the match screen of a career with the Australian domestic names shows the 
   expect(shownFictional(text)).toEqual([]);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
-  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
   // The replay of the same match, and a ball's "Why?", show the layer's names too.
   await page.getByTestId("tiered-nav-results").click();
   await page.getByTestId("tiered-results").locator("tbody tr.managed-fixture").getByRole("button", { name: /^View replay, round 1: / }).click();

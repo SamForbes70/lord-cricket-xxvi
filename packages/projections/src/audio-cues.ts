@@ -262,7 +262,7 @@ function classifyCueForCommentaryEntry(
       cueKind: "INNINGS_CHANGE",
       channel: "CROWD",
       priority: 75,
-      caption: `Innings update: ${entry.short}`,
+      caption: entry.short,
       narrationText: entry.text,
     };
   }
@@ -290,7 +290,7 @@ function classifyCueForCommentaryEntry(
       cueKind: "OVER_BELL",
       channel: "EFFECTS",
       priority: 55,
-      caption: `Over complete: ${entry.short}`,
+      caption: entry.short,
       narrationText: entry.short,
     };
   }

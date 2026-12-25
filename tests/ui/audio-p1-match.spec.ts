@@ -66,7 +66,7 @@ test("with sound on, each ball plays its recorded sound, a wicket gets its dismi
   await startExhibition(page);
   const panel = page.getByTestId("match-audio-panel");
   // Muted by default: no sound recorded yet, and the bed is silent.
-  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted (silent captions)");
+  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted, with captions");
   await expect(panel).not.toHaveAttribute("data-last-sound", /.+/);
   await page.getByRole("button", { name: "Sound: Muted" }).click();
   await reachReady(page);
@@ -77,15 +77,15 @@ test("with sound on, each ball plays its recorded sound, a wicket gets its dismi
   await expect(panel).toHaveAttribute("data-last-sound", BALL_SOUND);
   const wicket = await playUntilSound(page, /^WICKET_FALL:/);
   expect(wicket).toMatch(/^WICKET_FALL:(STUMPS|PAD_APPEAL|CATCH|BAILS):PLAYED$/);
-  // A wicket on the last ball of an over is captioned "Over complete"; its sound is still the wicket's.
+  // A wicket on the last ball of an over is captioned with the over; its sound is still the wicket's.
   const caption = (await page.getByTestId("audio-caption-banner").textContent()) ?? "";
-  expect(caption).toMatch(/Wicket!|Over complete/);
+  expect(caption).toMatch(/Wicket!|Over \d+:/);
   // The last ball of an over plays its own sound, then the bell (the bell used to replace it).
   await playUntilSound(page, /^true$/, "data-last-sound-bell");
   await expect(panel).toHaveAttribute("data-last-sound", BALL_SOUND);
-  await expect(page.getByTestId("audio-caption-banner")).toContainText("Over complete");
+  await expect(page.getByTestId("audio-caption-banner")).toContainText(/Over \d+:/);
   await openMatchTab(page, "Settings");
-  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  await page.getByRole("button", { name: "Sound controls" }).click();
   await expect(page.getByTestId("audio-ambience-status")).toHaveText(/^Crowd ambience: Playing \((powerplay|middle overs|death overs|close chase)\)$/);
   await page.getByTestId("match-audio-panel").screenshot({ path: test.info().outputPath("audio-panel-sound-on.png") });
   // The bed's own switch.
@@ -127,5 +127,5 @@ test("muted by default, balls record MUTED_OR_ZERO_VOLUME and the crowd bed stay
   await page.getByRole("button", { name: "Next delivery", exact: true }).click();
   await settle(page);
   await expect(panel).toHaveAttribute("data-last-sound", /^(BAT_BALL_DOT|BAT_BALL_SINGLE|BOUNDARY_FOUR|BOUNDARY_SIX|WICKET_FALL):[A-Z_+]+:MUTED_OR_ZERO_VOLUME$/);
-  await expect(page.getByTestId("audio-caption-banner")).not.toContainText("Ready: match audio captions");
+  await expect(page.getByTestId("audio-caption-banner")).not.toContainText("What you would hear is written here");
 });

@@ -16,7 +16,7 @@ import type { BallDirectives } from "./match/directive-runtime.js";
 import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation/inspector";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
-import { matchSituation, oppositionWatch, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
+import { matchSituation, oppositionWatch, pitchVerdict, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
 import { factsLine } from "./match/player-facts.js";
@@ -118,8 +118,10 @@ import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
 import { createStagedRosterPack, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "./match/model-label.js";
+import { ABOUT_ROUTE, EngineNote, SupportLink, SupportNotes } from "./about/support.js";
+import { AboutPage } from "./about/AboutPage.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
-import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
+import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLabel } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
@@ -1680,11 +1682,15 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         showCaption={!view}
       />
   );
-  const fileTools = (
-    <>
-      <section className="panel" aria-label="Match diagnostic export">
-        <h2>Match diagnostic</h2>
-        <p>The file contains match events, identifiers and the most recent rejected command if available. The random seed is included once the match is complete, or if you choose to include it. With the seed, anyone can replay the rest of an unfinished match. Review the file before sharing.</p>
+  // Model names, record checks and diagnostics are read on the About and support page (about/support.tsx).
+  const matchSupport = (
+    <SupportNotes title="This match">
+      {error && <p className="error" role="alert">{error}</p>}
+      {view && <p data-testid="support-match-engine">Match engine: {matchEngineLabel(view.modelId ?? "synthetic-alpha-01")}. This match keeps it to the end.</p>}
+      {view?.matchAward && <p>Player of the Match rules: <code data-testid="match-award-provenance">{view.matchAward.awardVersion}</code></p>}
+      <section aria-label="Match diagnostic export">
+        <h4>Match diagnostic file</h4>
+        <p>If something goes wrong, this file helps to find out why. It holds the match events, identifiers and the last command the game refused, if there was one. The random seed is included once the match is complete, or if you choose to include it. With the seed, anyone can replay the rest of an unfinished match. Review the file before sharing.</p>
         {view?.phase !== "COMPLETE" && <label><input type="checkbox" checked={diagnosticSeed} onChange={(event) => setDiagnosticSeed(event.currentTarget.checked)} /> Include the random seed (reveals the rest of this unfinished match)</label>}
         <button type="button" disabled={busy || fatal} onClick={() => send({ type: "PREVIEW_DIAGNOSTIC", includeSeed: diagnosticSeed })}>Preview diagnostic</button>
         {diagnosticPreview && <div role="region" aria-label="Diagnostic preview">
@@ -1698,6 +1704,25 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           <button type="button" disabled={busy || fatal} onClick={() => send({ type: "EXPORT_DIAGNOSTIC", sha256: diagnosticPreview.sha256 })}>Download diagnostic</button>
         </div>}
       </section>
+      {view?.resultText && (
+        <section aria-label="Replay check" data-testid="replay-check">
+          <h4>Replay check</h4>
+          <p>Plays the whole match again from its record and checks that every ball and the scorecard come out the same.</p>
+          <button type="button" disabled={busy || fatal} onClick={() => send({ type: "VERIFY" })}>Verify replay and scorecard</button>
+          {verification && (
+            <div className="verification" data-testid="verification">
+              <strong>Replay and command resimulation match.</strong>
+              <p>Accepted events: {verification.eventCount}. Human requests: {verification.humanRequests}. Test autopilot requests: 0.</p>
+              <p>Event bytes SHA-256 <code data-testid="events-hash">{verification.eventsSha256}</code></p>
+              <p>Scorecard SHA-256 <code data-testid="card-hash">{verification.scorecardSha256}</code></p>
+            </div>
+          )}
+        </section>
+      )}
+    </SupportNotes>
+  );
+  const fileTools = (
+    <>
       <section className="save-manager" aria-label="Save files">
         <div className="save-file-actions">
           {view && (
@@ -1788,44 +1813,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           Your matches save automatically in this browser. Use Export to keep a
           copy you can load again later.
         </p>
-        <details className="about-panel" data-testid="about-panel">
-          <summary>About this game</summary>
-          <p>
-            Lord Cricket XXVI is fictional: 160 invented players in 8 squads.
-            Matches use the game's own rules, which are not certified against
-            ICC playing conditions and make no claim to match real cricket.
-          </p>
-          <p data-testid="about-match-engines">
-            Match engines: a new T20 exhibition with the world's clubs uses
-            calibrated 2026, fourth version (calibrated-t20-04), which adds
-            fields set for the batter on strike, the bowler's line, and
-            batters reading a yorker or bouncer repeated in a spell; it is
-            calibrated against real men's T20 international ball by ball
-            records but does not pass every calibration check. A new T20
-            exhibition with an imported roster, T20 scenario challenge, career,
-            T20 tournament, tour or auction, or T20 rain or player-review match
-            uses calibrated 2026 (calibrated-t20-03), calibrated against real
-            men's T20 international ball by ball records but not passing every
-            calibration check. A new one-day exhibition (with the world's clubs or an
-            imported roster), one-day scenario challenge, or one-day rain or
-            player-review match uses calibrated one-day 2026 (calibrated-odi-01),
-            calibrated against real men's ODI ball by ball records but not
-            passing every calibration check, and so does every match of a new
-            one-day tournament, tour or auction. Older careers, tournaments, rain
-            matches and imported-roster matches, older one-day matches,
-            tournaments and scenario attempts, and red-ball matches use synthetic
-            alpha (synthetic-alpha-01), not empirically calibrated. A match keeps
-            the engine it started with, and each save, export and diagnostic
-            names it.
-          </p>
-          <p>
-            Every result is deterministic: the same match history
-            always produces the same scorecard. Exports carry that history and
-            the pinned engine, model and rules identity needed to resume a
-            match and check it. Red-ball weather delays are deterministic, and
-            the Duckworth-Lewis-Stern method is not used.
-          </p>
-        </details>
+        <p>
+          <SupportLink />: which match engine this is, how far to trust it, and the
+          diagnostic file to send with a problem.
+        </p>
       </footer>
     </>
   );
@@ -1836,6 +1827,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       data-motion={highlightMotion} className={`match-shell text-scale-root density-${density}`}
       data-live={view ? "true" : undefined}
     >
+      {matchSupport}
       <a
         className="skip"
         href="#decision"
@@ -1925,8 +1917,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       )}
       {persistence?.recovered && (
         <p className="recovery" role="status">
-          Recovered from a valid checkpoint. The damaged source save
-          was preserved.
+          This match was damaged, so it was brought back from its last good
+          save point. The damaged save was kept.
         </p>
       )}
       </div>
@@ -1942,12 +1934,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 Pick the format, the ground and both XIs. The computer captain still plays{" "}
                 <strong>{displayCatalog?.teams.find((team) => team.id === aiTeamId)?.name ?? "the side you handed it"}</strong>{" "}
                 from earlier in this session if that side is in the match; you decide for the other. Change it under
-                Tactical captain in Match settings once the match starts.
+                Computer captain in Match settings once the match starts.
               </p>
             ) : (
               <p data-testid="setup-control-note">
                 Pick the format, the ground and both XIs. A custom match starts with you deciding for{" "}
-                <strong>both teams</strong>. Once it starts, Tactical captain in Match settings hands either side to
+                <strong>both teams</strong>. Once it starts, Computer captain in Match settings hands either side to
                 the computer captain. To play the computer straight away, use Quick match on the title screen.
               </p>
             )}
@@ -1967,7 +1959,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   <label className="roster-file">Import roster <input type="file" accept=".json,application/json" disabled={busy || fatal || editingWorld} onChange={event => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; void importRoster(file); }} /></label>
                   {stagedRoster && <button type="button" disabled={busy || fatal} onClick={() => { setStagedRoster(null); setEditSetRoster(false); setEditSetNote(""); }}>Use original roster</button>}
                 </div>
-                {stagedRoster && !editSetRoster && <p role="status">Imported roster ready for an exhibition. Missing ratings use the declared prior of 50.</p>}
+                {stagedRoster && !editSetRoster && <p role="status">Your roster is ready for an exhibition. A player with no rating counts as 50.</p>}
               </section>
               <Setup
                 key={stagedRoster?.world.packId ?? stagedWorld?.world.packId ?? "original"}
@@ -2029,11 +2021,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <section className="result">
               <h2>{view.resultText}</h2>
               <p>
-                One complete fictional{" "}
-                {view.format === "RED_BALL"
-                  ? "five-day red-ball match"
-                  : view.format}
-                . The full scorecard is in the Scorecard tab.
+                The full scorecard is in the Scorecard tab.
               </p>
               {view.matchAward && (
                 <div
@@ -2053,7 +2041,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                         {view.teams.find((t) => t.id === view.matchAward?.winnerTeamId)?.name ??
                           view.matchAward.winnerTeamId}
                         {view.matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
-                        {((view.matchAward.scoreTotalX100 ?? 0) / 100).toFixed(1)} pts
+                        {((view.matchAward.scoreTotalX100 ?? 0) / 100).toFixed(1)} points
                       </p>
                       <p className="match-award-explain">{plainDisplayText(view.matchAward.explanationText)}</p>
                       {view.matchAward.components && (
@@ -2070,7 +2058,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                             <li key={cand.playerId}>
                               {view.names[cand.playerId] ?? cand.playerId} (
                               {view.teams.find((t) => t.id === cand.teamId)?.name ?? cand.teamId}):{" "}
-                              {(cand.totalPointsX100 / 100).toFixed(1)} pts: {cand.summaryLine}
+                              {(cand.totalPointsX100 / 100).toFixed(1)} points: {cand.summaryLine}
                             </li>
                           ))}
                         </ol>
@@ -2081,11 +2069,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   )}
                   <details className="technical-details">
                     <summary>How this award is worked out</summary>
-                    <p>
-                      <span className="award-provenance-tag" data-testid="match-award-provenance">
-                        Game award · {view.matchAward.awardVersion}
-                      </span>
-                    </p>
                     <p className="award-notice">{AWARD_NOTICE_TEXT}</p>
                   </details>
                 </div>
@@ -2094,37 +2077,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 <PostMatchAnalysisPanel analysis={view.postMatchAnalysis} teamName={tn}
                   focusTeamIds={aiTeamId && captainedTeam ? [captainedTeam] : view.teams.map((t) => t.id)} />
               )}
-              {/* Pavilion B3: the engineering check sits behind a closed disclosure, apart from the result. */}
-              <details className="technical-details" data-testid="replay-check">
-              <summary>Replay check (technical)</summary>
-              <button
-                disabled={busy || fatal}
-                onClick={() => send({ type: "VERIFY" })}
-              >
-                Verify replay and scorecard
-              </button>
-              {verification && (
-                <div className="verification" data-testid="verification">
-                  <strong>Replay and command resimulation match.</strong>
-                  <p>
-                    Accepted events: {verification.eventCount}. Human requests:{" "}
-                    {verification.humanRequests}. Test autopilot requests: 0.
-                  </p>
-                  <p>
-                    Event bytes SHA-256{" "}
-                    <code data-testid="events-hash">
-                      {verification.eventsSha256}
-                    </code>
-                  </p>
-                  <p>
-                    Scorecard SHA-256{" "}
-                    <code data-testid="card-hash">
-                      {verification.scorecardSha256}
-                    </code>
-                  </p>
-                </div>
-              )}
-              </details>
             </section>
           )}
             </MatchTabPanel>}
@@ -2184,9 +2136,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           {view.livePitch && <Suspense fallback={null}><LivePitch format={view.format} pitch={view.livePitch} /></Suspense>}
           {view.format === "RED_BALL" && view.redBall && (
             <details className="career-panel" data-testid="redball-conditions-panel">
-              <summary>Red-ball pitch wear and weather controls</summary>
+              <summary>Weather and the pitch</summary>
               <p data-testid="redball-conditions-summary">
-                Day {view.redBall.day} · Session: {(view.redBall.clockPhase ?? "PLAY").toLowerCase().replaceAll("_", " ")} · Weather delay today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} min · Pitch wear: {view.redBall.pitchWearPoints ?? 0} pts · Seam: {((view.redBall.seamBp ?? 5000) / 100).toFixed(1)}% · Turn: {((view.redBall.turnBp ?? 5000) / 100).toFixed(1)}%
+                Day {view.redBall.day} · {enumLabel(view.redBall.clockPhase ?? "PLAY")} · Time lost to rain today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} minutes · {pitchVerdict(view.redBall.seamBp ?? 5000, view.redBall.turnBp ?? 5000).headline}
               </p>
               {view.redBall.forecast && (
                 <p data-testid="redball-uncertain-forecast">
@@ -2194,7 +2146,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 </p>
               )}
               <p>
-                Seeded weather segments use an independent random domain; forecasts show coarse uncertainty bands without revealing the hidden segment schedule, and weather checks apply only at safe over boundaries.
+                The forecast is a rough guide and does not give away when rain is coming. The weather can be checked only between overs, when play can safely stop.
               </p>
               {view.phase !== "COMPLETE" && view.innings.length > 0 && (
                 <div className="actions">
@@ -2203,10 +2155,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                     disabled={busy || fatal || Boolean(persistence?.readOnly) || !view.redBall.atSafeWeatherBoundary}
                     onClick={() => send({ type: "CHECK_SEEDED_WEATHER" })}
                   >
-                    Check weather at boundary
+                    Check the weather
                   </button>
-                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 1800 } })}>Rain delay (30m)</button>
-                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 3600 } })}>Rain delay (60m)</button>
+                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 1800 } })}>Rain delay, 30 minutes</button>
+                  <button type="button" disabled={busy || fatal || Boolean(persistence?.readOnly)} onClick={() => act({ kind: "ADD_RAIN_DELAY", payload: { seconds: 3600 } })}>Rain delay, 60 minutes</button>
                 </div>
               )}
             </details>
@@ -2278,9 +2230,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   <p>
                     Extras{" "}
                     {Object.values(l.innings.extras).reduce((a, b) => a + b, 0)}
-                    : {l.innings.extras.wides} wides, {l.innings.extras.noBalls}{" "}
-                    no-balls, {l.innings.extras.byes} byes,{" "}
-                    {l.innings.extras.legByes} leg-byes.
+                    : {([["wides", "wide"], ["noBalls", "no-ball"], ["byes", "bye"], ["legByes", "leg-bye"]] as const).map(([key, word]) => `${l.innings.extras[key]} ${word}${l.innings.extras[key] === 1 ? "" : "s"}`).join(", ")}.
                   </p>
                   <table className="data-table scorecard-table">
                     <caption>Innings {index + 1} bowling</caption>
@@ -2348,12 +2298,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           <section className="match-settings" aria-labelledby="match-settings-heading">
             <h2 id="match-settings-heading">Match settings</h2>
           {preferences}
-          <section className="career-match-banner opponent-control" aria-label="Opponent captain control">
-            <label htmlFor="ai-opponent-select"><strong>Tactical captain</strong></label>{" "}
+          <section className="career-match-banner opponent-control" aria-label="Who captains">
+            <label htmlFor="ai-opponent-select"><strong>Computer captain</strong></label>{" "}
             <select id="ai-opponent-select" value={aiTeamId ?? ""} disabled={busy || Boolean(persistence?.readOnly) || opponentLocked}
               aria-describedby="ai-opponent-note" onChange={e => changeAiOpponent(e.target.value)}>
-              <option value="">Manual decisions for both teams</option>
-              {view.teams.map(t => <option key={t.id} value={t.id}>{t.name} controlled by AI</option>)}
+              <option value="">None: you captain both teams</option>
+              {view.teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <span id="ai-opponent-note" data-testid="ai-opponent-note">
               {opponentLocked
@@ -2380,12 +2330,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               ...(view.format === "RED_BALL" ? [["DECLARATION", "Declaration"], ["FOLLOW_ON", "Follow-on"], ["NEW_BALL", "New ball"]] as [DelegationCategory, string][] : []),
             ];
             return <details className="career-panel" id="captain-delegation">
-              <summary>Delegate individual decisions</summary>
-              <p>Choose which decisions the tactical captain may make. These choices are saved with the match.</p>
-              <label>Delegation team <select value={selectedTeam.id} disabled={busy || fatal} onChange={event => setDelegationTeam(event.currentTarget.value)}>{view.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+              <summary>Let the computer captain help</summary>
+              <p>Choose which decisions the computer captain makes for a team. Your choices are saved with the match.</p>
+              <label>Team <select aria-label="Team the computer captain helps" value={selectedTeam.id} disabled={busy || fatal} onChange={event => setDelegationTeam(event.currentTarget.value)}>{view.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
               {view.format === "RED_BALL" && (
                 <div>
-                  <label>Red-ball tactical profile <select aria-label="Red-ball tactical profile" value={currentProfile} disabled={busy || fatal || Boolean(persistence?.readOnly)} onChange={event => {
+                  <label>Captaincy style <select aria-label="Captaincy style" value={currentProfile} disabled={busy || fatal || Boolean(persistence?.readOnly)} onChange={event => {
                     const redBallProfile = event.currentTarget.value as RedBallTacticalProfile;
                     send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories: [...selected], redBallProfile });
                   }}>
@@ -2396,9 +2346,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   <p data-testid="redball-profile-posture">{RED_BALL_PROFILE_DESCRIPTIONS[currentProfile]}</p>
                 </div>
               )}
-              {aiTeamId === selectedTeam.id && <p>The tactical captain controls this team until you change the opponent setting.</p>}
+              {aiTeamId === selectedTeam.id && <p>The computer captains this team. To change that, use the setting above.</p>}
               <fieldset disabled={busy || fatal || Boolean(persistence?.readOnly) || aiTeamId === selectedTeam.id}>
-                <legend>Delegated decisions</legend>
+                <legend>The computer captain decides</legend>
                 {choices.map(([category, label]) => <label key={category}><input type="checkbox" checked={selected.includes(category)} onChange={event => {
                   const categories = event.currentTarget.checked ? [...selected, category] : selected.filter(value => value !== category);
                   send({ type: "SET_DELEGATION", teamId: selectedTeam.id, expectedDelegationRevision: delegation.changes.length, categories, ...(view.format === "RED_BALL" ? { redBallProfile: currentProfile } : {}) });
@@ -2425,7 +2375,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           >
             <div>
               <p>
-                {view.ground} · {view.format} ·{" "}
+                {view.ground} · {view.format === "RED_BALL" ? "Five-day" : view.format} ·{" "}
                 {i ? `Innings ${view.activeIndex + 1}` : "Pre-match"}
               </p>
               <h2>
@@ -2441,7 +2391,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               {i && (
                 <span className="over">
                   {view.format === "RED_BALL"
-                    ? `${overs(i.legalBalls)} overs`
+                    ? `${overs(i.legalBalls)} ${i.legalBalls === 6 ? "over" : "overs"}`
                     : `${overs(i.legalBalls)} / ${view.format === "ODI" ? 50 : 20} overs`}
                 </span>
               )}
@@ -2451,7 +2401,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <strong>{view.resultText ?? i?.targetToWin ?? (i ? `Innings ${view.activeIndex + 1}` : "Pre-match")}</strong>
               {!view.resultText && chaseRuns !== null && (
                 <p>
-                  {chaseRuns} needed · {chaseBalls === null ? "time remaining" : `${chaseBalls} balls left`}
+                  {chaseRuns} needed · {chaseBalls === null ? "time remaining" : `${chaseBalls} ${chaseBalls === 1 ? "ball" : "balls"} left`}
                   {chaseBalls !== null && chaseBalls > 0 && (
                     <> · Required rate {((6 * chaseRuns) / chaseBalls).toFixed(2)}</>
                   )}
@@ -2541,7 +2491,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               </p>
               {i?.bowlerId && (
                 <p>
-                  {overs(ledger!.bowling[i.bowlerId]!.legalBalls)} overs ·{" "}
+                  {overs(ledger!.bowling[i.bowlerId]!.legalBalls)} {ledger!.bowling[i.bowlerId]!.legalBalls === 6 ? "over" : "overs"} ·{" "}
                   {ledger!.bowling[i.bowlerId]!.wickets}/
                   {ledger!.bowling[i.bowlerId]!.runsConceded}
                 </p>
@@ -2554,10 +2504,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   (view.format === "RED_BALL" && view.redBall
                     ? `Day ${view.redBall.day} · ${String(Math.floor(view.redBall.localSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((view.redBall.localSeconds % 3600) / 60)).padStart(2, "0")}${view.redBall.finalHourActive ? ` · final hour ${view.redBall.finalHourBallsRemaining} balls` : ""}`
                     : i?.freeHitPending
-                      ? "Free hit pending"
+                      ? "Free hit next ball"
                       : i && i.legalBalls < 36
-                        ? "Powerplay: at most 2 outside the circle"
-                        : aiTeamId ? `${tn(aiTeamId)} controlled by AI` : "Manual control of both teams")}
+                        ? "Powerplay: only 2 allowed outside the circle"
+                        : aiTeamId ? `The computer captains ${tn(aiTeamId)}` : "You captain both teams")}
               </p>
             </div>
           </section>
@@ -2585,14 +2535,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   said per delivery; the panel's aria-busy carries the state and the decision heading or the ball's
                   caption says what changed. */}
               <span className="working">
-                {batchState === "stopping" ? "Stopping after this commit…" : busy || aiStepPending ? "Applying…" : "Up to date"}
+                {batchState === "stopping" ? "Stopping after this ball…" : busy || aiStepPending ? "Applying…" : "Up to date"}
               </span>
             </div>
             {batchState !== "idle" && <button type="button" disabled={batchState === "stopping"} onClick={stopAdvance}>Stop simulation</button>}
             {keyMoment && !batchState.startsWith("run") && <p role="status" className="key-moment" data-testid="key-moment">Key moment: {keyMoment}</p>}
             {/* CP13: progress during a run is shown, not announced: as a live region it spoke once per saved chunk. */}
             {captainRefusal && <p role="status" className="routine-note" data-testid="captain-refusal">{captainRefusal}</p>}
-            {batchProgress && !(view.phase === "COMPLETE" && view.resultText) && <p className="batch-progress">Saved match events {batchProgress.from} to {batchProgress.to}.</p>}
+            {batchProgress && !(view.phase === "COMPLETE" && view.resultText) && <p className="batch-progress" data-events={`${batchProgress.from}-${batchProgress.to}`}>Play is saved as it goes.</p>}
             <fieldset disabled={busy || aiStepPending || fatal || persistence?.readOnly}>
               <legend className="sr-only">Match decisions</legend>
               {view.phase === "TOSS" && (
@@ -2994,9 +2944,7 @@ function Setup({
           </select>
         </label>
         {/* Rollout step 2: which match engine this exhibition will record. Shown before the match starts. */}
-        <p className="setup-engine-note" data-testid="setup-match-engine">
-          Match engine: {matchEngineLabel(exhibitionModel(format, rosterStaged) ?? "synthetic-alpha-01")}.
-        </p>
+        <EngineNote className="setup-engine-note" testId="setup-match-engine" lead="Played on" modelId={exhibitionModel(format, rosterStaged) ?? "synthetic-alpha-01"} />
         <label>
           Ground{" "}
           <select
@@ -3067,9 +3015,7 @@ function Setup({
                       <span>
                         {p.name}
                         <small>
-                          {p.role.toLowerCase()} ·{" "}
-                          {p.style?.toLowerCase().replaceAll("_", " ") ??
-                            "non-bowler"}
+                          {roleLabel(p.role)} · {p.style ? enumLabel(p.style) : "Does not bowl"}
                         </small>
                         <PlayerFacts player={world.players.find((x) => x.playerId === p.id)} format={format} />
                       </span>
@@ -3131,8 +3077,8 @@ function Setup({
           })}
         </div>
         <p>
-          Suggested XIs are preselected for review. All match decisions remain
-          manual.
+          The suggested XIs are already picked, so change them only if you want
+          to. Every decision in the match is yours.
         </p>
         <button
           className="primary"
@@ -3322,10 +3268,10 @@ function Tactics({
             </button>
           </div>
           <div>
-            <h3>Named field</h3>
+            <h3>The field</h3>
             <p>
               {i.legalBalls < 36 ? "Powerplay: 2" : "After powerplay: 5"}{" "}
-              outside the circle maximum. Duplicate positions are rejected.
+              at most outside the circle, and one fielder to a position.
             </p>
             {field.map((slot, n) => (
               <label key={slot.playerId}>
@@ -3361,9 +3307,9 @@ function Tactics({
                 })
               }
             >
-              Apply named field
+              Apply this field
             </button>
-            <p>Edits take effect only after acceptance.</p>
+            <p>A plan or field counts only once you apply it.</p>
           </div>
         </div>
       </fieldset>
@@ -3410,6 +3356,11 @@ function RootApp() {
   const [hash, setHash] = useState(window.location.hash || DEFAULT_ROUTE);
   const [retainedMatch, setRetainedMatch] = useState(() => sessionStorage.getItem("lcxxvi-inspecting-match") === "1");
   const [offlineState, setOfflineState] = useState(() => offlineUpdateCoordinator.getState());
+  // About and support opens over the screen the player came from, which stays loaded and hidden so its own notes,
+  // diagnostics and replay check work there and nothing is lost on the way back.
+  const [from, setFrom] = useState(hash === ABOUT_ROUTE ? DEFAULT_ROUTE : hash);
+  const about = hash === ABOUT_ROUTE;
+  const shown = about ? from : hash;
   // CP13: the tab names the screen; after moving to another screen, focus goes to its heading if it was lost.
   const firstRoute = useRef(true);
   useEffect(() => {
@@ -3418,7 +3369,11 @@ function RootApp() {
     return focusScreenHeading();
   }, [hash]);
   useEffect(() => {
-    const onHash = () => setHash(window.location.hash || DEFAULT_ROUTE);
+    const onHash = () => {
+      const next = window.location.hash || DEFAULT_ROUTE;
+      if (next !== ABOUT_ROUTE) setFrom(next);
+      setHash(next);
+    };
     // "Leave and go to title" also lets go of a match kept open behind a career inspection.
     const onLeft = () => setRetainedMatch(false);
     window.addEventListener("hashchange", onHash);
@@ -3433,17 +3388,17 @@ function RootApp() {
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
   const finish = (route: string) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = route; };
-  const careerRoute = !["#exhibition", "#title", "#scenarios", "#tournaments", "#rain", PLAYER_EDITOR_ROUTE].includes(hash);
-  const settings = hash === "#settings";
+  const careerRoute = !["#exhibition", "#title", "#scenarios", "#tournaments", "#rain", PLAYER_EDITOR_ROUTE].includes(shown);
+  const settings = shown === "#settings";
   return <>
     {/* One box for all that comes before "Reset game data", which holds the box's height while it has the focus. */}
     <div>
     {offlineState.waitingWorkerPresent && (
       <section role="status" aria-live="polite" className="panel" data-testid="safe-update-banner">
-        <strong>Application update staged.</strong>{" "}
+        <strong>A new version is ready.</strong>{" "}
         {offlineState.deferredByActiveTransaction
-          ? "Waiting for the current match or save transaction to finish before applying."
-          : "All saves and transactions are idle. Current supported engines remain retained."}{" "}
+          ? "It can be put in once the current match step or save has finished."
+          : "Everything is saved. Your matches and careers keep the engine they started with."}{" "}
         <button
           type="button"
           disabled={!offlineState.canApplyNow}
@@ -3454,34 +3409,37 @@ function RootApp() {
             }
           }}
         >
-          Apply update safely
+          Update now
         </button>{" "}
         <a href={offlineState.recoveryBuildPath}>Recovery build</a>
       </section>
     )}
     <ScreenBoundary route={hash}>
-      {(hash === "#exhibition" || retainedMatch) && <div hidden={hash !== "#exhibition"}><MatchApp onInspectCareer={inspect} onReturnCareer={finish} /></div>}
-      {hash === "#title" && <TitleScreen />}
-      {hash === "#scenarios" && <ScenariosApp />}
-      {hash === "#tournaments" && <TournamentsApp />}
+      {(shown === "#exhibition" || retainedMatch) && <div hidden={about || shown !== "#exhibition"}><MatchApp onInspectCareer={inspect} onReturnCareer={finish} /></div>}
+      <div hidden={about}>
+      {!about && hash === "#title" && <TitleScreen />}
+      {shown === "#scenarios" && <ScenariosApp />}
+      {shown === "#tournaments" && <TournamentsApp />}
       <Suspense fallback={null}>
-        {hash === "#rain" && <RainApp />}
-        {hash === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
+        {shown === "#rain" && <RainApp />}
+        {shown === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
         {careerRoute && (
           // The career screens have their own masthead, so their way out is a slim strip above them.
           <LeaveControlElsewhere.Provider value={true}>
             <LeaveToTitle variant="strip" />
-            {hash === "#tiered-career"
+            {shown === "#tiered-career"
               ? <TieredCareerApp />
-              : hash === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={settings} />}
+              : shown === "#roster-career" ? <RosterCareerApp inspectionOnly={retainedMatch} /> : <CareerApp inspectionOnly={retainedMatch} openSettings={settings} />}
           </LeaveControlElsewhere.Provider>
         )}
       </Suspense>
       {settings && <div className="career-shell"><Suspense fallback={null}><SaveSafety /></Suspense></div>}
+      </div>
+      {about && <AboutPage from={from} />}
     </ScreenBoundary>
     </div>
     {/* The last resort, so outside the boundary: it stays when another part of Settings fails. */}
-    {settings && <div className="career-shell"><ResetGameData /></div>}
+    {settings && !about && <div className="career-shell"><ResetGameData /></div>}
   </>;
 }
 

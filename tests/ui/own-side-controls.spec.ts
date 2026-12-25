@@ -46,7 +46,7 @@ async function checkControls(page: Page, battingName: string, managedName: strin
     await expect(tactics.getByTestId("batting-owner-note")).toHaveCount(0);
     await expect(effort).toBeDisabled();
     await expect(tactics.getByRole("button", { name: "Apply bowling plan" })).toBeDisabled();
-    await expect(tactics.getByRole("button", { name: "Apply named field" })).toBeDisabled();
+    await expect(tactics.getByRole("button", { name: "Apply this field" })).toBeDisabled();
     for (const control of await fields.all()) await expect(control).toBeDisabled();
     const note = tactics.getByTestId("bowling-owner-note");
     await expect(note).toHaveText(/^Set by the opposition captain: .+ sets its bowling plan and field\.$/);
@@ -65,7 +65,7 @@ async function checkControls(page: Page, battingName: string, managedName: strin
     await expect(tactics.getByTestId("recommended-aggression")).toHaveCount(0);
     await expect(effort).toBeEnabled();
     await expect(tactics.getByRole("button", { name: "Apply bowling plan" })).toBeEnabled();
-    await expect(tactics.getByRole("button", { name: "Apply named field" })).toBeEnabled();
+    await expect(tactics.getByRole("button", { name: "Apply this field" })).toBeEnabled();
     await expect(tactics.getByTestId("bowling-owner-note")).toHaveCount(0);
     await expect(page.getByTestId("field-owner-note")).toHaveCount(0);
     for (const preset of await page.locator("[data-testid^='apply-preset-BAT_']").all()) await expect(preset).toBeDisabled();

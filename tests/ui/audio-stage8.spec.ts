@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 test("Stage 8 optional sound and narration supports gesture gating, mixer controls, provenance manifest, silent captions, 150% zoom, and Career Settings sync", async ({
   page,
@@ -20,16 +21,16 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   await expect(audioPanel).toBeVisible();
   const statusPill = page.getByTestId("audio-status-pill");
   // Sound is muted by default (owner decision, 16 Nov 2026); turning it on is the player's choice.
-  await expect(statusPill).toHaveText("Muted (silent captions)");
-  await expect(page.getByTestId("audio-caption-banner")).toContainText("Ready");
+  await expect(statusPill).toHaveText("Muted, with captions");
+  await expect(page.getByTestId("audio-caption-banner")).toContainText("What you would hear is written here");
   await page.getByRole("button", { name: "Sound: Muted" }).click();
-  await expect(statusPill).toHaveText(/Awaiting click\/key gesture|Audio active/);
+  await expect(statusPill).toHaveText(/Sound starts with your first click or key press|Sound is on/);
 
-  // Open mixer & provenance drawer (also unlocks audio from user gesture)
-  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  // Open the sound controls (also unlocks audio from user gesture)
+  await page.getByRole("button", { name: "Sound controls" }).click();
   const drawer = page.getByTestId("audio-mixer-drawer");
   await expect(drawer).toBeVisible();
-  await expect(statusPill).toHaveText(/Audio active|Silent caption fallback/);
+  await expect(statusPill).toHaveText(/Sound is on|No sound here, captions only/);
 
   await expect(page.getByLabel("Crowd volume")).toBeVisible();
   await expect(page.getByLabel("Effects volume")).toBeVisible();
@@ -39,8 +40,13 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   await expect(page.getByLabel("Speech narration")).toBeVisible();
   await expect(page.getByLabel("Show audio captions")).toBeVisible();
 
-  await drawer.locator("summary").click();
-  await expect(drawer.locator("tbody tr")).toHaveCount(10);
+  // Where the sounds come from is on the About and support page.
+  await openSupport(page);
+  const provenance = page.getByTestId("audio-provenance-details");
+  await provenance.locator("summary").click();
+  await expect(provenance.locator("tbody tr")).toHaveCount(10);
+  await closeSupport(page);
+  await expect(drawer).toBeVisible();
 
   // Start T20 match and play Over 1 with sound active
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
@@ -77,12 +83,12 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
       timeout: 30_000,
     });
   }
-  await expect(page.getByTestId("audio-caption-banner")).not.toContainText("Ready: match audio captions");
+  await expect(page.getByTestId("audio-caption-banner")).not.toContainText("What you would hear is written here");
 
   // Switch to full silent mode + 150% text scale, verify gameplay continues cleanly & zero horizontal overflow
   await openMatchTab(page, "Settings");
   await page.getByRole("button", { name: "Sound: On" }).click();
-  await expect(statusPill).toHaveText("Muted (silent captions)");
+  await expect(statusPill).toHaveText("Muted, with captions");
   await page.getByLabel("Text scale", { exact: true }).selectOption("150");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -102,13 +108,13 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   // Enable Speech narration, reload page, and confirm preferences persist + sync to Career Settings
   await openMatchTab(page, "Settings");
   // The mixer opened during set-up; the match's own Settings tab has it closed.
-  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  await page.getByRole("button", { name: "Sound controls" }).click();
   await page.getByLabel("Speech narration").click();
   await expect(page.getByLabel("Speech narration")).toBeChecked();
   await page.reload();
-  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted (silent captions)");
+  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted, with captions");
   await openMatchTab(page, "Settings");
-  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  await page.getByRole("button", { name: "Sound controls" }).click();
   await expect(page.getByLabel("Mute all audio")).toBeChecked();
   await expect(page.getByLabel("Speech narration")).toBeChecked();
 
@@ -123,7 +129,7 @@ test("Stage 8 optional sound and narration supports gesture gating, mixer contro
   await page.getByLabel("Spoken narration", { exact: true }).selectOption("off");
 
   await page.goto("/#exhibition");
-  await expect(page.getByTestId("audio-status-pill")).toHaveText("Awaiting click/key gesture");
+  await expect(page.getByTestId("audio-status-pill")).toHaveText("Sound starts with your first click or key press");
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

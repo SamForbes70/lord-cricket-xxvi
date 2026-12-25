@@ -56,7 +56,7 @@ For each step, note whether every control was announced with a sensible name, wh
 Start a career and simulate seasons until at least season 20 (Home, then simulate repeatedly). Then:
 
 1. Export the career: Settings, then **Export .lcxxvi** under "Career file & recovery".
-2. Import it again: Choose career, then **Import portable career**, then **Choose .lcxxvi archive**.
+2. Import it again: Choose career, then **Import a career file**, then **Choose .lcxxvi archive**.
 
 **Send back:**
 - the number of seasons reached;

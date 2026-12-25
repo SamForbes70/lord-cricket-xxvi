@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 test("delegated toss is saved, replayed and preserved in a portable archive", async ({ page, browser }) => {
   await page.goto("/#exhibition");
@@ -7,7 +8,7 @@ test("delegated toss is saved, replayed and preserved in a portable archive", as
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await openMatchTab(page, "Settings");
   await expect(page.locator("#decision")).toHaveAttribute("data-phase", "TOSS");
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   await page.getByLabel("Toss call").click();
   await expect(page.getByLabel("Toss call")).toBeChecked({ timeout: 30_000 });
   await expect(page.locator("#decision")).not.toHaveAttribute("data-phase", "TOSS", { timeout: 30_000 });
@@ -24,7 +25,7 @@ test("delegated toss is saved, replayed and preserved in a portable archive", as
   await page.reload();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await openMatchTab(page, "Settings");
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   await expect(page.getByLabel("Toss call")).toBeChecked();
   await expect(page.getByLabel("Bat or bowl")).not.toBeChecked();
   for (let steps = 0; await page.locator("#decision").getAttribute("data-phase") !== "COMPLETE"; steps++) {
@@ -37,10 +38,11 @@ test("delegated toss is saved, replayed and preserved in a portable archive", as
     await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
     await expect(page.getByRole("alert")).toHaveCount(0);
   }
-  // Pavilion B3: the replay check is a technical disclosure under the result.
-  if ((await page.getByTestId("replay-check").getAttribute("open")) === null) await page.getByTestId("replay-check").locator("summary").click();
+  // The replay check is on the About and support page.
+  await openSupport(page);
   await page.getByRole("button", { name: "Verify replay and scorecard" }).click();
   await expect(page.getByTestId("verification")).toBeVisible({ timeout: 30_000 });
+  await closeSupport(page);
   await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
@@ -53,7 +55,7 @@ test("delegated toss is saved, replayed and preserved in a portable archive", as
     await imported.getByLabel("Import saved game").setInputFiles(archive!);
     await expect(imported.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     await openMatchTab(imported, "Settings");
-    await imported.getByText("Delegate individual decisions").click();
+    await imported.getByText("Let the computer captain help", { exact: true }).click();
     await expect(imported.getByLabel("Toss call")).toBeChecked();
     await expect(imported.getByRole("alert")).toHaveCount(0);
   } finally { await context.close(); }
@@ -67,7 +69,7 @@ test("recovery restores choices from the matching checkpoint", async ({ page }) 
   await page.getByRole("button", { name: "Call heads" }).click();
   await expect(page.locator("#decision")).toHaveAttribute("data-phase", "AWAITING_INNINGS");
   await openMatchTab(page, "Settings");
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   await page.getByLabel("Bowler selection").click();
   await expect(page.getByLabel("Bowler selection")).toBeChecked();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
@@ -88,9 +90,9 @@ test("recovery restores choices from the matching checkpoint", async ({ page }) 
     db.close(); return active.value as string;
   });
   await page.reload();
-  await expect(page.locator("p.recovery")).toContainText("Recovered from a valid checkpoint", { timeout: 30_000 });
+  await expect(page.locator("p.recovery")).toContainText("brought back from its last good save point", { timeout: 30_000 });
   await openMatchTab(page, "Settings");
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   await expect(page.getByLabel("Bowler selection")).toBeChecked();
   await expect(page.getByLabel("Batting plan")).not.toBeChecked();
   const active = await page.evaluate(async () => {

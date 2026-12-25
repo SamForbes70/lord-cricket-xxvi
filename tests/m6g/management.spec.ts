@@ -51,13 +51,13 @@ test("M6G management career creates, persists, navigates, progresses and complet
     const advance = page.getByRole("button", { name: "Advance to match day" });
     if (await advance.isVisible().catch(() => false)) await advance.click();
     await page.getByRole("button", { name: "Simulate match" }).click();
-    await expect(page.getByText(`${managed + 1}/14 managed-team fixtures complete.`, { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(`Your club has played ${managed + 1} of 14 matches.`, { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 60_000 });
     await expect(page.getByRole("alert")).toHaveCount(0);
     if (managed === 0) {
       await page.reload();
       await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 60_000 });
-      await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible();
     }
   }
   await expect(page.getByText("Season complete", { exact: true }).first()).toBeVisible();

@@ -70,7 +70,7 @@ export function SuperOverPanel(props: {
                   {name(current.bowlerId)}.{current.balls.length > 0 ? ` This over: ${current.balls.join(" ")}.` : ""}
                 </p>
               )}
-              {pending && !humanDecision && <p role="status">The tactical captain is choosing for {name(pending.teamId)}.</p>}
+              {pending && !humanDecision && <p role="status">The computer captain is choosing for {name(pending.teamId)}.</p>}
               {pending && humanDecision && pending.decision === "BATTERS" && (
                 <fieldset disabled={busy}>
                   <legend>Choose {name(pending.teamId)}'s super-over batters, in order</legend>

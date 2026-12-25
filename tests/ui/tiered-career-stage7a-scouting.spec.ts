@@ -190,7 +190,7 @@ test("the match screen and the replay show the other club's players as scouted r
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
 
   // The replay of the same match: "Why?" answered by the career worker, the other club's ratings removed there too.
   await page.getByTestId("tiered-nav-results").click();

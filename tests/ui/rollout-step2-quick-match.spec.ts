@@ -8,6 +8,7 @@ import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, t20ArchivePinsFor } from "../../apps/web/src/match/protocol.js";
 import { scenarioPackEleven } from "../../apps/web/src/match/scenario-runtime.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { openSupport } from "../helpers/support-page.js";
 
 // Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout"; docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md):
 // a new quick match is played on the gameplay model and keeps it across a reload and an export and import, while a match
@@ -85,12 +86,12 @@ test("a match exported before this change resumes on synthetic-alpha-01 and stay
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#exhibition");
   // The set-up screen says which engine a new match would use.
-  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated 2026, fourth version (calibrated-t20-04).", { timeout: 30_000 });
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-04", { timeout: 30_000 });
   // ADR 045: a new one-day exhibition uses the calibrated one-day model; red ball stays on synthetic alpha.
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
-  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated one-day 2026 (calibrated-odi-01).");
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByLabel("Format", { exact: true }).selectOption("RED_BALL");
-  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: synthetic alpha (synthetic-alpha-01).");
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "synthetic-alpha-01");
   await expect(page.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import saved game").setInputFiles(resolve(root, "tests/fixtures/rollout-step2/t20-v1.lcxxvi"));
   const strip = page.getByTestId("scorestrip");
@@ -100,6 +101,7 @@ test("a match exported before this change resumes on synthetic-alpha-01 and stay
   await playSomeBalls(page, 2);
   await page.reload();
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "synthetic-alpha-01", { timeout: 60_000 });
+  await openSupport(page);
   await expect(page.getByTestId("about-match-engines")).toContainText("A match keeps the engine it started with");
   expect(pageErrors).toEqual([]);
 });

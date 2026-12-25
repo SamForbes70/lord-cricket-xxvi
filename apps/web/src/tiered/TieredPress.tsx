@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { formatGameDate as day } from "../career/format.js";
 import type { TieredWorkerDone } from "./tiered-career.worker.js";
 import type { PressConferenceView, PressQuestionView, PressView } from "./tiered-press-view.js";
 
@@ -45,7 +46,7 @@ const fill = (text: string, q: PressQuestionView, club: string) =>
 const question = (q: PressQuestionView, club: string) => fill(WORDS[q.topic]![0][q.wording ? 1 : 0], q, club);
 const answer = (q: PressQuestionView, a: number, club: string) => fill(WORDS[q.topic]![a + 1]![q.wording ? 1 : 0], q, club);
 const RESULT = { W: "won against", L: "lost to", N: "no result against" } as const;
-const heading = (c: PressConferenceView) => `After round ${c.roundNumber} on ${c.date}: ${RESULT[c.result]} ${c.opponent}.`;
+const heading = (c: PressConferenceView) => `After round ${c.roundNumber} on ${day(c.date)}: ${RESULT[c.result]} ${c.opponent}.`;
 
 /** Item 173, Q7: the opponent manager's answers to the same fixture, as public words only. */
 function OpponentLines({ c }: { c: PressConferenceView }) {

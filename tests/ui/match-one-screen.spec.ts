@@ -249,7 +249,7 @@ test("captain's highlights at 1366 by 768: every choice is wholly in view on arr
       else await decision.getByRole("button", { name: "Finish over", exact: true }).click();
     } else if (phase === "AWAITING_BATTER" || phase === "AWAITING_BOWLER") await choices.nth(n % (await choices.count())).click();
     else await (await offered(page)).click();
-    await expect(station.getByRole("button", { name: "Stop after this command" })).toHaveCount(0, { timeout: 60_000 });
+    await expect(station.getByRole("button", { name: "Stop after this ball" })).toHaveCount(0, { timeout: 60_000 });
     await settled(page);
   }
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");

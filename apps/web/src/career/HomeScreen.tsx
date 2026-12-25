@@ -582,7 +582,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 <p className="clubhouse-record">{standing.roundsToPlay} rounds to play. The table and form guide open after your first match.</p>
               </>
             ) : null}
-            <p className="clubhouse-progress">{completedManaged.length}/14 managed-team fixtures complete.</p>
+            <p className="clubhouse-progress">Your club has played {completedManaged.length} of 14 matches.</p>
             {persistentWorld && (
               <p className="clubhouse-progress" data-testid="persistent-world-progress">
                 Season {persistentWorld.currentSeasonNumber} (

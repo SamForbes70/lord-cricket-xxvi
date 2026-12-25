@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -26,7 +27,7 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
     await expect(
-      page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true }),
+      page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true }),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
@@ -44,7 +45,7 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible(
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible(
     { timeout: 60_000 },
   );
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
@@ -57,9 +58,9 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
   const histPanel = page.getByTestId("historical-records-panel");
   await expect(histPanel).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("historical-stats-provenance")).toContainText(
-    "exhibition matches, scenario attempts",
+    "exhibitions, scenarios and imported-roster careers are not counted",
   );
-  await expect(page.getByTestId("historical-stats-provenance")).toContainText("60/60 career fixtures");
+  await expect(page.getByTestId("historical-stats-provenance")).toContainText("60 of 60 career matches");
 
   // Switch qualified leaderboard tabs & check qualification rule summary + contributing match link.
   const lbSection = page.getByTestId("historical-leaderboards-section");
@@ -79,9 +80,11 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
     .first()
     .click();
   await expect(page.getByTestId("career-replay-viewer")).toBeVisible({ timeout: 30_000 });
+  await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toContainText(
     /LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V/,
   );
+  await closeSupport(page);
   await page.getByTestId("career-replay-viewer").getByRole("button", { name: "Close replay" }).click();
 
   // Exercise opponent, venue, batting-position, and player-status filters.
@@ -91,7 +94,7 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
   expect(firstOpponentValue).not.toBeNull();
   await opponentSelect.selectOption(firstOpponentValue!);
   await expect(page.getByTestId("historical-stats-provenance")).not.toContainText(
-    "60/60 career fixtures",
+    "60 of 60 career matches",
   );
 
   await filters.getByLabel("Historical batting position filter").selectOption("TOP_ORDER");
@@ -100,7 +103,7 @@ test("Stage 9 historical statistics, filters, qualified leaderboards, fielding r
   await filters.getByLabel("Historical player inclusion filter").selectOption("RETIRED");
   // Reset filters restores all 60 career matches.
   await page.getByTestId("reset-historical-filters-btn").click();
-  await expect(page.getByTestId("historical-stats-provenance")).toContainText("60/60 career fixtures");
+  await expect(page.getByTestId("historical-stats-provenance")).toContainText("60 of 60 career matches");
 
   // Open a player record from the filtered career & fielding table and verify contributing matches + replay.
   await page

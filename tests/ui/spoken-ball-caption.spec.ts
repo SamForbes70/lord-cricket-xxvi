@@ -87,7 +87,7 @@ test("each ball is announced once as a sentence, a finished over once, and nothi
   // The visible caption keeps its own short text and is not announced.
   const caption = page.getByTestId("audio-caption-banner");
   await expect(caption).toBeVisible();
-  await expect(caption).toContainText("Audio caption:");
+  await expect(caption).toContainText("Caption:");
   await expect(caption).not.toHaveAttribute("aria-live", /.+/);
   await expect(caption).not.toHaveAttribute("role", /.+/);
 

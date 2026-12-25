@@ -51,10 +51,11 @@ test("a quick match gives the second side to the computer captain, which the pla
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("data-phase", "TOSS", { timeout: 30_000 });
   const opponent = page.locator("#ai-opponent-select");
-  await expect(opponent.locator("option:checked")).toHaveText(/ controlled by AI$/);
-  const aiName = (await opponent.locator("option:checked").innerText()).replace(/ controlled by AI$/, "");
+  await expect(opponent.locator("option:checked")).not.toHaveText(/^None:/);
+  await expect(opponent).not.toHaveValue("");
+  const aiName = await opponent.locator("option:checked").innerText();
   const names = await opponent.locator("option").allInnerTexts();
-  const playerName = names.map((t) => t.replace(/ controlled by AI$/, "")).find((t) => t !== aiName && !t.startsWith("Manual"))!;
+  const playerName = names.find((t) => t !== aiName && !t.startsWith("None:"))!;
   // The toss is the player's call.
   await expect(decision).toContainText(`${playerName}: call the toss`, { ignoreCase: true });
   await page.getByRole("button", { name: "Call heads" }).click();
@@ -85,5 +86,5 @@ test("a quick match gives the second side to the computer captain, which the pla
   // The setting stays the player's to change.
   await openMatchTab(page, "Settings");
   await opponent.selectOption("");
-  await expect(opponent.locator("option:checked")).toHaveText("Manual decisions for both teams");
+  await expect(opponent.locator("option:checked")).toHaveText("None: you captain both teams");
 });

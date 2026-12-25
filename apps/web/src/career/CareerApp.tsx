@@ -1,6 +1,6 @@
 import { formatGameDate } from "./format.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
-import { AboutDetails } from "../AboutDetails.js";
+import { EngineNote, SupportNotes } from "../about/support.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -718,27 +718,27 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       data-testid="checkpoint-inspector"
     >
       <div className="section-bar">
-        <h3 id="checkpoint-inspector-heading">Checkpoint recovery · {checkpointView.title}</h3>
+        <h3 id="checkpoint-inspector-heading">Earlier save points · {checkpointView.title}</h3>
         <button type="button" onClick={closeCheckpointInspector}>
-          Close checkpoint inspector
+          Close save points
         </button>
       </div>
       <p>
-        Corrupted checkpoints and damaged original saves are retained untouched. Choosing a verified
-        generation below creates a new recovered career copy.
+        Choose an earlier save point to carry on from. It opens as a new copy of the career; damaged
+        saves are kept as they are.
       </p>
       {checkpointView.corruptedGenerations.length > 0 ? (
         <p role="status" className="career-warning">
-          Corrupted checkpoint generations detected and isolated:{" "}
+          Damaged save points, set aside:{" "}
           {checkpointView.corruptedGenerations.map((g) => `G${g}`).join(", ")}.
         </p>
       ) : (
-        <p role="status">All stored checkpoint generations passed SHA-256 and schema verification.</p>
+        <p role="status">Every stored save point passed its checks.</p>
       )}
       {checkpointView.validGenerations.length === 0 ? (
         <p role="status" className="career-error">
-          No verified checkpoint generation remains on this slot. The damaged save is preserved;
-          load an earlier manual copy or import a validated .lcxxvi archive.
+          No sound save point is left for this career. The damaged save is kept; load an earlier copy
+          or import a career file (.lcxxvi).
         </p>
       ) : (
         <>
@@ -754,12 +754,11 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
             <table>
               <thead>
                 <tr>
-                  <th>Gen</th>
-                  <th>Revision</th>
+                  <th>Save point</th>
+                  <th>Saves made</th>
                   <th>Fixtures</th>
                   <th>Career date</th>
                   <th>Saved at</th>
-                  <th>State SHA-256</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -776,13 +775,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                     </td>
                     <td>{gen.revision}</td>
                     <td>
-                      {gen.completedFixtures}/56 · {gen.phase}
+                      {gen.completedFixtures}/56 · {careerPhaseLabel(gen.phase)}
                     </td>
                     <td>{formatGameDate(gen.currentDate)}</td>
                     <td>{gen.createdAt}</td>
-                    <td>
-                      <code>{gen.stateSha256.slice(0, 12)}…</code>
-                    </td>
                     <td>
                       <button
                         type="button"
@@ -797,6 +793,13 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               </tbody>
             </table>
           </div>
+          <SupportNotes title="Save points">
+            <ul>
+              {checkpointView.validGenerations.map((gen) => (
+                <li key={gen.generation}>G{gen.generation}: state SHA-256 <code>{gen.stateSha256}</code></li>
+              ))}
+            </ul>
+          </SupportNotes>
         </>
       )}
     </section>
@@ -848,7 +851,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
             <div className="match-award-head">
               <strong>Player of the Match</strong>
               <span className="award-provenance-tag">
-                Game award · {matchAward.awardVersion}
+                Game award
               </span>
             </div>
             {matchAward.status === "AWARDED" && matchAward.winnerPlayerId ? (
@@ -874,7 +877,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                   </button>{" "}
                   ({matchAward.winnerTeamId ? service.teamName(matchAward.winnerTeamId) : <NoValue />}
                   {matchAward.fromLosingTeam ? " · losing side" : ""}) ·{" "}
-                  {((matchAward.scoreTotalX100 ?? 0) / 100).toFixed(2)} pts
+                  {((matchAward.scoreTotalX100 ?? 0) / 100).toFixed(2)} points
                 </p>
                 <p className="match-award-explain">{plainDisplayText(matchAward.explanationText)}</p>
                 {matchAward.components && (
@@ -882,10 +885,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                     Bat {(matchAward.components.battingPointsX100 / 100).toFixed(1)} · Bowl{" "}
                     {(matchAward.components.bowlingPointsX100 / 100).toFixed(1)} · Field{" "}
                     {(matchAward.components.fieldingPointsX100 / 100).toFixed(1)} · Result{" "}
-                    {(matchAward.components.resultBonusX100 / 100).toFixed(1)} · Fielding source:{" "}
+                    {(matchAward.components.resultBonusX100 / 100).toFixed(1)} · Fielding taken from the{" "}
                     {matchAward.fieldingSourceStatus === "ARCHIVE_EVENTS"
-                      ? "archive events"
-                      : "scorecard fallback"}
+                      ? "ball-by-ball record"
+                      : "scorecard"}
                   </p>
                 )}
               </>
@@ -893,6 +896,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               <p data-testid="replay-match-award-winner">{plainDisplayText(matchAward.explanationText)}</p>
             )}
             <p className="award-notice">{AWARD_NOTICE_TEXT}</p>
+            <SupportNotes title="This award"><p>Award rules: <code>{matchAward.awardVersion}</code></p></SupportNotes>
           </div>
         );
       })()}
@@ -905,9 +909,6 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
             <p className="big-stat">
               {inn.runs}/{inn.wickets} ({oversText(inn.legalBalls)})
             </p>
-            <small>
-              Scorecard SHA-256: <code>{activeReplay.completion.scorecardSha256.slice(0, 16)}…</code>
-            </small>
           </div>
         ))}
       </div>
@@ -934,12 +935,15 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           );
           return (
             <div>
-              <p className="replay-meta" data-testid="replay-archive-meta">
-                Archive <code>{archive.archiveVersion}</code> · {replay.eventCount} events ·{" "}
-                {replay.deliveries.length} deliveries · Final event hash{" "}
-                <code>{replay.finalEventHash.slice(0, 16)}…</code>
-                {"byteLength" in archive ? ` · ${archive.byteLength.toLocaleString()} bytes` : ""}
-              </p>
+              <SupportNotes title="This replay">
+                <p className="replay-meta" data-testid="replay-archive-meta">
+                  Archive <code>{archive.archiveVersion}</code> · {replay.eventCount} events ·{" "}
+                  {replay.deliveries.length} deliveries · Final event hash{" "}
+                  <code>{replay.finalEventHash.slice(0, 16)}…</code>
+                  {"byteLength" in archive ? ` · ${archive.byteLength.toLocaleString()} bytes` : ""}
+                </p>
+                <p>Scorecard SHA-256: <code>{activeReplay.completion.scorecardSha256}</code></p>
+              </SupportNotes>
               <div className="action-row" role="group" aria-label="Replay innings selection">
                 {[0, 1].map((idx) => {
                   const inn = replay.scorecard.innings[idx];
@@ -1338,7 +1342,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                 const modeLabel =
                   save.careerMode === "PERSISTENT_WORLD"
                     ? `Season ${save.currentSeasonNumber} (${save.currentCalendarYear}) · ${save.completedSeasonCount} closed`
-                    : "Single-season V0.1 save";
+                    : "Single season, from an early version";
                 return (
                   <div
                     key={save.saveId}
@@ -1410,8 +1414,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
             </div>
           ) : (<>
           <p>
-            Choose the team you will manage across consecutive 14-round, 56-match T20 seasons in a
-            persistent world.
+            Choose the team you will manage across consecutive 14-round, 56-match T20 seasons.
           </p>
           {editingWorld ? (
             <WorldEditor
@@ -1480,7 +1483,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           development, domestic contracts and club wage budgets.
         </section>
         <section className="career-panel import-panel">
-          <h2>Import portable career</h2>
+          <h2>Import a career file</h2>
           <label>
             Choose .lcxxvi archive
             <input
@@ -1619,20 +1622,12 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               <>
                 This career was started before contracts and wages were added. You can make a copy with
                 contracts, wages and free agents in a new slot; this save stays as it is.
-                <AboutDetails summary="About this save">
-                  Save format <code>LC_PERSISTENT_WORLD_V2_LIFECYCLE</code> (Stage 3). The copy uses{" "}
-                  <code>LC_PERSISTENT_WORLD_V3_ECONOMY</code> (Stage 4).
-                </AboutDetails>
               </>
             ) : (
               <>
                 This career was started before player ageing, youth players and contracts were added.
                 You can make a copy with player development, or one with contracts and wages too, in a
                 new slot; this save stays as it is.
-                <AboutDetails summary="About this save">
-                  Save format <code>LC_PERSISTENT_WORLD_V1</code> (Stage 2). The copies use Stage 3
-                  lifecycle or Stage 4 contracts and economy formats.
-                </AboutDetails>
               </>
             )}
           </p>
@@ -1651,7 +1646,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                   })
                 }
               >
-                Create V2 player lifecycle copy
+                Make a copy with player development
               </button>
             )}
             <button
@@ -1667,7 +1662,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                 })
               }
             >
-              Create V3 contracts &amp; economy copy
+              Make a copy with contracts and wages
             </button>
           </div>
         </section>
@@ -1676,7 +1671,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         persistentWorld?.worldStateVersion === "LC_PERSISTENT_WORLD_STATE_V4") && (
         <section className="career-panel" aria-label="Save format update">
           <p>
-            This career uses an older save format. A copy in the current format (V5) saves faster as the
+            This career uses an older save format. A copy in the current format saves faster as the
             career grows and plays exactly the same. The copy goes into a new slot; this save stays as it is.
           </p>
           <div className="action-row">
@@ -1693,7 +1688,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                 })
               }
             >
-              Copy to current save format (V5)
+              Make a copy in the current format
             </button>
           </div>
         </section>
@@ -1701,13 +1696,13 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       {activeError && <ErrorBanner rawError={activeError} />}
       {service.isReadOnly() && (
         <p className="career-warning">
-          This save is read-only because another tab owns its writer lease.
+          This career is open in another tab, so it can only be read here.
         </p>
       )}
       {service.wasRecovered() && (
         <p className="career-warning">
-          Recovered from a verified checkpoint into a new career copy. The damaged source save was
-          preserved untouched.
+          This is a new copy of the career, brought back from its last good save point. The damaged save
+          was kept as it was.
         </p>
       )}
 
@@ -1763,7 +1758,6 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           inspectedCompletedSeason={inspectedCompletedSeason}
           latestEconomyTransition={latestEconomyTransition}
           latestTransition={latestTransition}
-          lifecycleState={lifecycleState}
           openReplay={openReplay}
           replayViewerSection={replayViewerSection}
           tableRow={tableRow}
@@ -1996,10 +1990,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       {screen === "SETTINGS" && (
         <section aria-labelledby="settings-heading">
           <h2 id="settings-heading">Settings</h2>
-          <p data-testid="settings-match-engine">
-            Match engine for this career: {careerEngineText}. Every T20 fixture of a season, yours and the computer&apos;s, uses
-            it, and a career keeps the engine it started with.
-          </p>
+          <EngineNote testId="settings-match-engine" lead="Every match of this career, yours and the computer's, is played on" modelId={careerModelId} />
           {settingsGrid}
           <div className="career-panel settings-actions">
             <h3>Career file &amp; recovery</h3>
@@ -2059,10 +2050,11 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           {checkpointInspectorSection}
         </section>
       )}
-          <section className="career-disclosure compact" aria-label="Model disclosure">
-        Fictional players and clubs. Results come from the game's own model, not from real cricket.{" "}
-        <span data-testid="career-match-engine">Match engine: {careerEngineText}.</span>
-        <AboutDetails summary="About the model">
+      <section className="career-disclosure compact" aria-label="About this career">
+        <EngineNote testId="career-match-engine" lead="Fictional players and clubs. Results are the game's own, not real cricket: this career is played on" modelId={careerModelId} />
+      </section>
+      <SupportNotes title="This career">
+        <p data-testid="career-support-versions">
         {persistentWorld
           ? economyState && lifecycleState
             ? `Fictional data · ${careerEngineStatus} · persistent world V3 (${persistentWorld.completedSeasons.length} completed seasons) · fictional lifecycle (${lifecycleState.model.modelVersion}) · fictional domestic contracts & budgets (${economyState.model.modelVersion}, symmetrical AI caps) · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
@@ -2070,8 +2062,9 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               ? `Fictional data · ${careerEngineStatus} · persistent world V2 (${persistentWorld.completedSeasons.length} completed seasons) · fictional player lifecycle (${lifecycleState.model.modelVersion}) · contracts and finances deferred in V2 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
               : `Fictional data · ${careerEngineStatus} · Stage 2 V1 persistent world (${persistentWorld.completedSeasons.length} completed seasons) · permanent ageing and contracts deferred in V1 · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`
           : `Fictional data · ${careerEngineStatus} · legacy V0.1 single-season career · DLS disabled · fixture autopilot is deterministic baseline completion, not tactical AI.`}
-        </AboutDetails>
-      </section>
+        </p>
+        {persistentWorld && <p>World <code>{persistentWorld.worldIdentity.worldId}</code>, save format <code>{persistentWorld.worldStateVersion}</code>.</p>}
+      </SupportNotes>
     </main>
   );
 }

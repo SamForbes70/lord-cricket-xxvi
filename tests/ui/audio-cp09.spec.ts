@@ -77,7 +77,7 @@ test("a boundary gets its boundary cue and a match moment plays its sting once s
   await startExhibition(page);
   const panel = page.getByTestId("match-audio-panel");
   // Muted by default, and nothing has stung yet.
-  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted (silent captions)");
+  await expect(page.getByTestId("audio-status-pill")).toHaveText("Muted, with captions");
   await expect(panel).not.toHaveAttribute("data-moment-sting", /.+/);
   await page.getByRole("button", { name: "Sound: Muted" }).click();
   await reachReady(page);

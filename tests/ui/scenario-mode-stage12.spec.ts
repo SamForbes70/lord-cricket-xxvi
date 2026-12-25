@@ -29,11 +29,11 @@ test("Stage 12 scenario challenge starts at its checkpoint, plays to a result an
   await page.goto("/#scenarios");
   const list = page.getByRole("list", { name: "Scenario challenges" });
   await expect(list.locator("> li")).toHaveCount(12, { timeout: 30_000 });
-  await expect(page.getByTestId("scenario-engine-t20-death-overs-chase")).toHaveText("calibrated 2026 (calibrated-t20-03)");
+  await expect(page.getByTestId("scenario-engine-t20-death-overs-chase")).toHaveAttribute("data-engine", "calibrated-t20-03");
   // Rollout step 2: every T20 challenge, the tied ones too, is played on calibrated-t20-03; other formats are not.
-  await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveText("calibrated 2026 (calibrated-t20-03)");
+  await expect(page.getByTestId("scenario-engine-t20-super-over-decider")).toHaveAttribute("data-engine", "calibrated-t20-03");
   // ADR 047: the one-day challenges are played on calibrated-odi-01 (tests/ui/rollout-odi-remaining.spec.ts).
-  await expect(page.getByTestId("scenario-engine-odi-cup-final-chase")).toHaveText("calibrated one-day 2026 (calibrated-odi-01)");
+  await expect(page.getByTestId("scenario-engine-odi-cup-final-chase")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await expect(page.getByTestId("scenario-record-t20-death-overs-chase")).toHaveText("Not attempted yet.");
   // C8B (ADR 036): the calibrated T20 labels follow the measured win rate; two moved from Hard to Standard.
   for (const [id, label] of [["t20-death-overs-chase", "Standard"], ["t20-super-over-decider", "Standard"], ["t20-tail-end-chase", "Elite"], ["t20-defend-55", "Standard"], ["t20-defend-19", "Elite"], ["t20-six-to-defend", "Elite"]] as const) {
@@ -115,13 +115,13 @@ for (const challenge of [
     // the button carrying `disabled` at the click). Should a click still be lost, click again, but only while no
     // passage has started, so a long passage is never followed by a second one.
     const planButton = panel.getByRole("button", {name:new RegExp(challenge.plan)});
-    const started = panel.getByRole("button", {name:"Stop after this command"}).or(panel.getByRole("status"));
+    const started = panel.getByRole("button", {name:"Stop after this ball"}).or(panel.getByRole("status"));
     await expect(async () => {
       if ((await started.count()) === 0) await planButton.click({timeout: 2_000});
       await expect(started.first()).toBeVisible({timeout: 3_000});
     }).toPass({timeout: 30_000});
     // The report appears when the passage ends: up to two overs stepped at 150 ms each, plus worker time.
-    await expect(panel.getByRole("status")).toContainText(new RegExp(challenge.plan + ".*legal balls?\\. Boundaries:"), {timeout: 60_000});
+    await expect(panel.getByRole("status")).toContainText(new RegExp(challenge.plan + ".*from \\d+ balls?\\. Boundaries:"), {timeout: 60_000});
     await playToEnd(page);
     await expect(panel).toContainText("What would you try differently?");
     await panel.getByRole("button", {name:"Play again"}).click();
@@ -137,12 +137,12 @@ test("The captain can stop a passage, use manual controls and resume against a m
   const station = page.getByRole("region", {name:"Match pace"});
   await station.getByLabel("Opposition difficulty").selectOption("advanced");
   await station.getByRole("button", {name:/Attack the boundary/}).click();
-  await station.getByRole("button", {name:"Stop after this command"}).click();
-  await expect(station.getByRole("status")).toContainText("legal ball");
+  await station.getByRole("button", {name:"Stop after this ball"}).click();
+  await expect(station.getByRole("status")).toContainText(/from \d+ balls?\./);
   await station.getByRole("button", {name:"Return to manual pace"}).click();
   await expect(station.getByRole("region", {name:"Captain’s highlights"})).toHaveCount(0);
   await station.getByRole("button", {name:"Play captain’s highlights"}).click();
   await station.getByRole("link", {name:"Choose delegated decisions"}).click();
   await expect(page.locator("#captain-delegation")).toHaveAttribute("open","");
-  await expect(page.getByLabel("Delegation team")).not.toHaveValue(await page.getByLabel("Tactical captain",{exact:true}).inputValue());
+  await expect(page.getByLabel("Team the computer captain helps")).not.toHaveValue(await page.getByLabel("Computer captain", { exact: true }).inputValue());
 });

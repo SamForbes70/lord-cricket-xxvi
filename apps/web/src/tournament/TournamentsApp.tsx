@@ -8,7 +8,8 @@ import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
 import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { isKnockoutStage, sessionOnTournamentModel, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
 import type { TournamentWorkerRequest, TournamentWorkerResponse } from "./simulate-next.js";
-import { matchEngineLabel } from "../match/model-label.js";
+import { EngineNote, SupportLink } from "../about/support.js";
+import { matchEngineName } from "../match/model-label.js";
 import { buildUserCompetition, parseUserCompetitionPack, userCompetitionPackText, type StructureChoice, type UserCompetitionDraft } from "./user-competitions.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { CricketerFigure } from "../world/CricketerFigure.js";
@@ -536,10 +537,10 @@ export function TournamentsApp() {
             captains are automatic. A tied semi-final or final goes to a super over. Results stay here and never touch a
             career.
           </p>
-          <p data-testid="tournament-engines">
-            A new T20 tournament, tour or auction plays every match on {matchEngineLabel(GAMEPLAY_T20_MODEL_ID)}; a new one-day
-            one plays every match on {matchEngineLabel(GAMEPLAY_ODI_MODEL_ID)}, its computer-run matches with the one-day
-            autopilot. A tournament already started keeps its engine.
+          <p data-testid="tournament-engines" data-engine={`${GAMEPLAY_T20_MODEL_ID} ${GAMEPLAY_ODI_MODEL_ID}`}>
+            New T20 competitions are played on {matchEngineName(GAMEPLAY_T20_MODEL_ID)} and new one-day ones on{" "}
+            {matchEngineName(GAMEPLAY_ODI_MODEL_ID)}. Both are modelled on real men&apos;s internationals but are not fully
+            calibrated. A tournament already started keeps its engine. <SupportLink />
           </p>
           <ol className="career-stories" aria-label="Tournaments">
             {[...TOURNAMENT_PACK.competitions, ...userCompetitions, ...tours.map(tourCompetition)].map((c) => {
@@ -651,7 +652,7 @@ function TournamentRunView(props: {
   return (
     <section aria-labelledby="tournament-run-heading" data-testid="tournament-run">
       <h2 id="tournament-run-heading">{competition.title}</h2>
-      <p data-testid="tournament-engine">Match engine: {matchEngineLabel(tournamentRunGameplayModel(run)?.modelId ?? "synthetic-alpha-01")}. Every match of this tournament uses it.</p>
+      <EngineNote testId="tournament-engine" lead="Every match of this tournament is played on" modelId={tournamentRunGameplayModel(run)?.modelId ?? "synthetic-alpha-01"} />
       {props.auctioned && <p>Squads were rebuilt by auction before this tournament. You can play your team's matches or simulate them; a tied knockout match goes to the higher-placed side.</p>}
       <div className="action-row">
         <button type="button" onClick={props.onBack} disabled={busy}>

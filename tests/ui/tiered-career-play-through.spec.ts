@@ -98,7 +98,7 @@ test("a finished three-tier match is added once, plays nothing else, and lets ot
   // It cannot be read this time: the match and its link are kept.
   await page.evaluate(() => { const w = window as Stub; w.__settler = "fail"; w.__release!(); });
   await expect(page.getByTestId("tiered-problem")).toBeVisible({ timeout: 60_000 });
-  await expect(status).toContainText("The season starts on 2027-03-01.");
+  await expect(status).toContainText("The season starts on Mon 1 March 2027.");
   const launch = (await page.evaluate(() => sessionStorage.getItem("lcxxvi-career-match-launch")))!;
   expect(launch).not.toBeNull();
 
@@ -106,8 +106,8 @@ test("a finished three-tier match is added once, plays nothing else, and lets ot
   await page.evaluate(() => { (window as Stub).__settler = "ok"; });
   await advance.click();
   await expect(page.getByTestId("tiered-abandoned")).toHaveText("Your match result is in. Nothing else was played.", { timeout: 240_000 });
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.");
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.");
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on Thu 4 March 2027");
   // The report of the day says who played it, with both scores.
   await expect(page.getByTestId("tiered-day-result")).toContainText("You played this match.");
   await expect(page.getByTestId("tiered-day-innings").getByRole("heading", { level: 4 })).toHaveCount(2);
@@ -124,7 +124,7 @@ test("a finished three-tier match is added once, plays nothing else, and lets ot
   // A page that closed after the career took the result, before the link's page copy went, puts itself right.
   await page.evaluate((raw) => sessionStorage.setItem("lcxxvi-career-match-launch", raw), launch);
   await go(page, "#tiered-career");
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 60_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 60_000 });
   await expect.poll(() => matchKeys(page), { timeout: 60_000 }).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
@@ -181,5 +181,5 @@ test("Home leads with the player's match, answers every press at once and reads 
   expect(seen.before).toContain("gradient");
   expect(seen.after).toBe("none");
   expect(seen.status).toBe("Playing the next match day...");
-  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
 });

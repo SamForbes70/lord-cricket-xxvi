@@ -46,8 +46,8 @@ test("the decision fits the screen and the tabs reach each group of panels", asy
     ["Scorecard", page.getByRole("heading", { name: "Scorecard", exact: true })],
     ["Commentary", page.locator("#match-panel-commentary")],
     ["Analysis", page.locator("#match-panel-analysis")],
-    ["Settings", page.getByRole("region", { name: "Opponent captain control" })],
-    ["Saves", page.getByRole("region", { name: "Match diagnostic export" })],
+    ["Settings", page.getByRole("region", { name: "Who captains" })],
+    ["Saves", page.getByRole("region", { name: "Save files" })],
   ];
   for (const [name, panel] of groups) {
     await expect(panel).not.toBeInViewport();
