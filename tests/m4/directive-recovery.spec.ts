@@ -93,7 +93,7 @@ test("a match with standing orders recovers from a damaged newest checkpoint and
   }, damagedSaveId);
 
   await page.reload();
-  await expect(page.locator("p.recovery")).toContainText("Recovered from a valid checkpoint");
+  await expect(page.locator("p.recovery")).toContainText("brought back from its last good save point");
   await settled(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
   const recoveredId = await activeSaveId(page);

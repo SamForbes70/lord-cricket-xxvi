@@ -11,10 +11,13 @@ import type { Page } from "@playwright/test";
  */
 const DRY_UUID = "9bdry000-0000-0072-0000-000000000000";
 
-export async function dryStart(page: Page): Promise<void> {
+/** An id whose season 1 starts with a wash-out of team-17's round 1 fixture (found the same way). */
+export const WET_UUID = "9bwet000-0000-0023-0000-000000000000";
+
+export async function dryStart(page: Page, uuid = DRY_UUID): Promise<void> {
   await page.route(/\/assets\/tiered-career\.worker[^/]*\.js$/, async (route) => {
     const response = await route.fetch();
-    const patch = `\n;{const real=crypto.randomUUID.bind(crypto);let first=true;crypto.randomUUID=()=>{if(first){first=false;return ${JSON.stringify(DRY_UUID)};}return real();};}\n`;
+    const patch = `\n;{const real=crypto.randomUUID.bind(crypto);let first=true;crypto.randomUUID=()=>{if(first){first=false;return ${JSON.stringify(uuid)};}return real();};}\n`;
     await route.fulfill({ response, body: `${await response.text()}${patch}` });
   }, { times: 1 });
 }

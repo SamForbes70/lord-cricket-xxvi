@@ -5,7 +5,7 @@ test("optional tactical captain submits durable legal decisions and survives rel
   await page.goto("/#exhibition");
   await expect(page.getByRole("heading", { name: /Take the captain/i })).toBeVisible();
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
-  const control = page.getByLabel("Tactical captain");
+  const control = page.getByLabel("Computer captain", { exact: true });
   await openMatchTab(page, "Settings");
   await expect(control).toBeVisible();
   const teams = await control.locator("option").all();
@@ -17,9 +17,9 @@ test("optional tactical captain submits durable legal decisions and survives rel
   await expect(page.locator(".decision")).toHaveAttribute("data-revision", /[2-9]|[1-9][0-9]+/);
   await expect(page.getByTestId("save-status")).toContainText("Saved");
   await page.reload();
-  await expect(page.getByLabel("Tactical captain")).toHaveValue(aiTeam!);
+  await expect(page.getByLabel("Computer captain", { exact: true })).toHaveValue(aiTeam!);
   await expect(page.locator(".decision")).toHaveAttribute("data-revision", /[2-9]|[1-9][0-9]+/);
   await openMatchTab(page, "Settings");
-  await page.getByLabel("Tactical captain").selectOption("");
-  await expect(page.getByLabel("Tactical captain")).toHaveValue("");
+  await page.getByLabel("Computer captain", { exact: true }).selectOption("");
+  await expect(page.getByLabel("Computer captain", { exact: true })).toHaveValue("");
 });

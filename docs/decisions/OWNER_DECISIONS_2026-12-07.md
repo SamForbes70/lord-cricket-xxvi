@@ -654,6 +654,33 @@ The owner sent "Lord Cricket XXVI: playability brief for Claude", twelve tasks i
 253. **The owner will find five cricket fans for a playtest in early January 2027.**
 254. **Left until after release:** a realistic five-day model, morale and press in the eight-team career, sharing edited worlds, and new game modes.
 
+## Sixtieth answer, 24 and 25 December: merges, and twenty-six numbered questions
+
+On 24 December the owner approved raising the limits for pull requests 378, 377 and 379 and merging each once its checks passed. On 25 December twenty-six numbered questions followed, each with a recommendation. The answers: yes to 1 to 7, 10, 11, 13 to 15, 17, 19 to 21 and 23 to 25; "Yes now" to 8; "ok" to 9; and the words quoted below for 12, 16, 18, 22 and 26.
+
+255. **The size limits for pull requests 378, 377 and 379 were raised, and all three merged on 24 December.**
+256. **Tasks 3, 4 and 5 of the brief (pull requests 382, 384 and 381) merge together** with one raise of the size limits, once all checks pass.
+257. **The faster build (383), the graphics plan (375) and the playtest document (385) merge** once their checks pass.
+258. **The world editor with typed height and weight (372) is brought up to date, its limits are raised to the new sizes, and it merges** once all checks pass.
+259. **The January playtest passes if 3 of 5 people start another match** after being told they can stop.
+260. **The build step's time limit in verification is 180 seconds,** not 90. No test is skipped.
+261. **Task 6 of the brief (batting tempo in T20 careers) starts now,** before the playtest, with one new save version for it.
+262. **One-day standing orders offer the full set.** The full set is measured together first. This replaces item 227's rule that an order that wins matches for free is dropped or changed first; some orders add about 1 to 4 wins in 100.
+263. **One-day files saved without orders stay without them** after import.
+264. **The eight-team career uses the day report's stricter turning-point rule.**
+265. **The player of the match is whoever has the most points for the game,** from either side ("the player of the match is the highest points for the game"). The rule stays as it is.
+266. **The five-day captain stops treating left-arm spinners as new-ball bowlers.** This changes results.
+267. **The computer's run chases get the measured fix, alongside task 6.**
+268. **Player abilities: the names first, match ratings later.**
+269. **Julian Penwright and Sam Forbes go in.** The owner says Julian "begged to be in it". Hobart and Brisbane in the three-tier career; Clarence and Valley in the eight-club game. Both are 24 and right-handed, rated up to 95, and only those two may go above the normal limits.
+270. **The eight clubs are Clarence, Glenorchy, Devonport, North Hobart, Valley, South Brisbane, Wynnum Manly and Norths.** The answer, "Drop Toombul forNorths, and Kingsborough for Devonport", is read as Norths in place of Toombul and Devonport in place of Kingborough.
+271. **First-grade players have altered real names, adults only.**
+272. **The new names are a tick box, on by default, for new careers only,** with new save versions. Saved single matches and tournaments show the new names too.
+273. **The IPL list is approved as drafted,** with altered real names for the ACT players. The young batter the session proposed to replace stays in ("no").
+274. **Internationals: eight nations on the May 2026 ranking,** with their own points carried forward and invented players filling short squads. One new save version, new careers only.
+275. **Selection for internationals: one junior place, recent form counts a little, and the ranking sets the second window's fixtures.** Junior growth is measured before it is changed.
+276. **Graphics start with crests and kits, then the match view.** Images are made with code, not bought, and are to be "spectacular".
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

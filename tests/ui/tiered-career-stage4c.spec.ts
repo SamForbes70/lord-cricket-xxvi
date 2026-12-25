@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked } from "./computer-opponent-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
+import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
  * Plan step 5, stage 4C (docs/pavilion/step5/STAGE4C_PLAY_OWN_MATCHES.md): the user plays the club's tier fixtures
@@ -54,6 +55,8 @@ async function playToEnd(page: Page) {
 
 async function picked(page: Page): Promise<string[]> {
   const boxes = page.locator("[data-testid^='tiered-pick-p']");
+  // The squad list loads as its own chunk, and all() does not wait for it.
+  await expect(boxes.first()).toBeVisible();
   const ids: string[] = [];
   for (const box of await boxes.all()) if (await box.isChecked()) ids.push((await box.getAttribute("data-testid"))!.replace("tiered-pick-", ""));
   return ids.sort();
@@ -131,8 +134,8 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on Thu 4 March 2027");
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
 
   // Round 2 starts from the order they used in round 1, after a reload too, with the list still closed.
@@ -163,9 +166,9 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   // Rounds 2 to 4 on auto: the club's matches play as before when the user does not play them.
   for (const date of ["2027-03-04", "2027-03-07", "2027-03-10"]) {
     await page.getByTestId("tiered-advance").click();
-    await expect(status).toContainText(`Saved after the matches of ${date}.`, { timeout: 240_000 });
+    await expect(status).toContainText(`Saved after the matches of ${formatGameDate(date)}.`, { timeout: 240_000 });
   }
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 5 on 2027-03-13");
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 5 on Sat 13 March 2027");
 
   // Round 5: the players on international duty cannot be picked, and "Pick for me" leaves them out.
   const away = page.getByTestId("tiered-squad").locator("li").filter({ has: page.getByTestId("international-duty") });
@@ -198,8 +201,8 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(other.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await other.getByTestId("tiered-import").setInputFiles({ name: download.suggestedFilename(), mimeType: "application/zip", buffer: bytes });
   const otherStatus = other.getByTestId("tiered-status");
-  await expect(otherStatus).toContainText("Saved after the matches of 2027-03-10.", { timeout: 240_000 });
-  await expect(other.getByTestId("tiered-next-fixture")).toContainText("Round 5 on 2027-03-13");
+  await expect(otherStatus).toContainText("Saved after the matches of Wed 10 March 2027.", { timeout: 240_000 });
+  await expect(other.getByTestId("tiered-next-fixture")).toContainText("Round 5 on Sat 13 March 2027");
   for (const id of awayIds) await expect(other.getByTestId(`tiered-pick-${id}`)).toBeDisabled();
   // Stage 5A: the imported career's kept user match replays too.
   await other.getByTestId("tiered-nav-results").click();
@@ -257,7 +260,7 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await other.goto("/#tiered-career");
   await expect(other.getByTestId("tiered-started")).toBeVisible({ timeout: 60_000 });
   await other.getByTestId("tiered-advance").click();
-  await expect(otherStatus).toContainText("Saved after the matches of 2027-03-13.", { timeout: 240_000 });
+  await expect(otherStatus).toContainText("Saved after the matches of Sat 13 March 2027.", { timeout: 240_000 });
   await expect(other.getByTestId("tiered-problem")).toHaveCount(0);
   expect(otherErrors).toEqual([]);
   await fresh.close();

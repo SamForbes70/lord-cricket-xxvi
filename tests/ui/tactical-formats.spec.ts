@@ -16,7 +16,7 @@ test("ODI tactical captain and field delegation execute and persist across reloa
   await aiSelect.selectOption(opponentOption!);
 
   // Delegate field, bowlers, batters, innings and finally toss so AI_STEP advances once all categories are set
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   for (const label of ["Field placement", "Bowler selection", "Batter selection", "Bat or bowl", "Toss call"]) {
     await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     await page.getByLabel(label).click();
@@ -35,7 +35,7 @@ test("ODI tactical captain and field delegation execute and persist across reloa
   await page.reload();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await openMatchTab(page, "Settings");
-  await page.getByText("Delegate individual decisions").click();
+  await page.getByText("Let the computer captain help", { exact: true }).click();
   await expect(page.getByLabel("Field placement")).toBeChecked();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -52,9 +52,9 @@ test("Red-ball tactical profile, delegation and deterministic weather delay pers
   await openMatchTab(page, "Settings");
   await aiSelect.selectOption(opponentOption!);
 
-  await page.getByText("Delegate individual decisions").click();
-  await expect(page.getByLabel("Red-ball tactical profile")).toHaveValue("BALANCED");
-  await page.getByLabel("Red-ball tactical profile").selectOption("AGGRESSIVE");
+  await page.getByText("Let the computer captain help", { exact: true }).click();
+  await expect(page.getByLabel("Captaincy style")).toHaveValue("BALANCED");
+  await page.getByLabel("Captaincy style").selectOption("AGGRESSIVE");
   await expect(page.getByTestId("redball-profile-posture")).toContainText("Pushes for a result:");
 
   for (const label of ["Declaration", "New ball", "Bowler selection", "Batter selection", "Bat or bowl", "Toss call"]) {
@@ -68,15 +68,15 @@ test("Red-ball tactical profile, delegation and deterministic weather delay pers
 
   // Verify uncertain forecast and safe-boundary weather check before explicit rain delay
   await openMatchTab(page, "Tactics");
-  await page.getByText("Red-ball pitch wear and weather controls").click();
+  await page.getByText("Weather and the pitch").click();
   await expect(page.getByTestId("redball-uncertain-forecast")).toContainText("Uncertain Day 1 forecast:");
-  const boundaryWeatherBtn = page.getByRole("button", { name: "Check weather at boundary" });
+  const boundaryWeatherBtn = page.getByRole("button", { name: "Check the weather" });
   await expect(boundaryWeatherBtn).toBeEnabled();
   await boundaryWeatherBtn.click();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Rain delay (60m)" }).click();
+  await page.getByRole("button", { name: "Rain delay, 60 minutes" }).click();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-  await expect(page.getByTestId("redball-conditions-summary")).toContainText("Weather delay today: 60 min");
+  await expect(page.getByTestId("redball-conditions-summary")).toContainText("Time lost to rain today: 60 minutes");
   await expect(page.locator("section.commentary")).toContainText("60 minutes");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
@@ -84,12 +84,12 @@ test("Red-ball tactical profile, delegation and deterministic weather delay pers
   await page.reload();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   await openMatchTab(page, "Settings");
-  await page.getByText("Delegate individual decisions").click();
-  await expect(page.getByLabel("Red-ball tactical profile")).toHaveValue("AGGRESSIVE");
+  await page.getByText("Let the computer captain help", { exact: true }).click();
+  await expect(page.getByLabel("Captaincy style")).toHaveValue("AGGRESSIVE");
   await expect(page.getByLabel("Declaration")).toBeChecked();
   await openMatchTab(page, "Tactics");
-  await page.getByText("Red-ball pitch wear and weather controls").click();
-  await expect(page.getByTestId("redball-conditions-summary")).toContainText("Weather delay today: 60 min");
+  await page.getByText("Weather and the pitch").click();
+  await expect(page.getByTestId("redball-conditions-summary")).toContainText("Time lost to rain today: 60 minutes");
 
   await openMatchTab(page, "Saves");
   // Portable archive preserves Red-ball tactical profile and weather delay
@@ -104,12 +104,12 @@ test("Red-ball tactical profile, delegation and deterministic weather delay pers
     await imported.getByLabel("Import saved game").setInputFiles(archive!);
     await expect(imported.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     await openMatchTab(imported, "Settings");
-    await imported.getByText("Delegate individual decisions").click();
-    await expect(imported.getByLabel("Red-ball tactical profile")).toHaveValue("AGGRESSIVE");
+    await imported.getByText("Let the computer captain help", { exact: true }).click();
+    await expect(imported.getByLabel("Captaincy style")).toHaveValue("AGGRESSIVE");
     await expect(imported.getByLabel("Declaration")).toBeChecked();
     await openMatchTab(imported, "Tactics");
-    await imported.getByText("Red-ball pitch wear and weather controls").click();
-    await expect(imported.getByTestId("redball-conditions-summary")).toContainText("Weather delay today: 60 min");
+    await imported.getByText("Weather and the pitch").click();
+    await expect(imported.getByTestId("redball-conditions-summary")).toContainText("Time lost to rain today: 60 minutes");
     await expect(imported.getByRole("alert")).toHaveCount(0);
   } finally {
     await context.close();

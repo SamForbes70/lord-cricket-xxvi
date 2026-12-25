@@ -259,7 +259,7 @@ test("corrupt newest checkpoint recovers an older generation without overwriting
 
   await page.reload();
   await expect(page.locator("p.recovery")).toContainText(
-    "Recovered from a valid checkpoint",
+    "brought back from its last good save point",
   );
   const recoveredId = await activeSaveId(page);
   expect(recoveredId).toMatch(/^recovered-/);

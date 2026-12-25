@@ -170,7 +170,7 @@ test("a stuck career match can be abandoned through the way out, and its fixture
   // The career is untouched: the fixture is still to play.
   await silenceWorker(page, false);
   await page.goto("/#career");
-  await expect(page.getByText("0/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 0 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
 });
 
 test("Reset game data needs the typed word, downloads a backup first and clears this game's data", async ({ page }) => {

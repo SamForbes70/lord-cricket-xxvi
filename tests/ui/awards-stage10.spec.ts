@@ -123,7 +123,7 @@ test("Stage 10 career season awards, roll of honour, player honours, replay awar
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
     await expect(
-      page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true }),
+      page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true }),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   }

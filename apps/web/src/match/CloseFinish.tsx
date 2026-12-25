@@ -1,4 +1,6 @@
+import { tirednessWords } from "@lcxxvi/projections";
 import { bowlingPlanFields } from "./bowling-plan.js";
+import { batterSuits, bowlerDay, bowlingTypeText } from "./player-facts.js";
 import type { Action, View } from "./protocol.js";
 
 export function isCloseFinish(id: string) {
@@ -50,7 +52,7 @@ export function passageReport(passage: Passage, view: View) {
     cues.find((c) => c.fieldOutcome === "DROP") ??
     [...cues].reverse().find((c) => c.dismissalKind || c.boundary !== "NONE");
   const decisiveText = !decisive ? "" : decisive.fieldOutcome === "DROP"
-    ? `${decisive.overBallLabel} · Dropped chance off ${decisive.bowlerName}. ${decisive.runsScored} runs from the delivery.`
+    ? `${decisive.overBallLabel} · Dropped chance off ${decisive.bowlerName}. ${decisive.runsScored} ${decisive.runsScored === 1 ? "run" : "runs"} from the ball.`
     : decisive.headline.startsWith(decisive.overBallLabel) ? decisive.headline : `${decisive.overBallLabel} · ${decisive.headline}`;
   const bowler = cues.at(-1);
   const quota = view.format === "ODI" ? 60 : 24;
@@ -58,9 +60,9 @@ export function passageReport(passage: Passage, view: View) {
     bowler &&
     view.innings[passage.inningsIndex]?.bowling[bowler.bowlerId]?.legalBalls ===
       quota
-      ? ` ${bowler.bowlerName} has completed the allocation.`
+      ? ` ${bowler.bowlerName} has bowled out.`
       : "";
-  return `${passage.label}: ${runs} run${runs === 1 ? "" : "s"}, ${wickets} wicket${wickets === 1 ? "" : "s"} in ${balls} legal ball${balls === 1 ? "" : "s"}. Boundaries: ${boundaryCount(view, passage.inningsIndex) - passage.boundaries}. Recorded singles: ${singles}.${decisiveText ? " " + decisiveText : ""}${allocation}`;
+  return `${passage.label}: ${runs} run${runs === 1 ? "" : "s"}, ${wickets} wicket${wickets === 1 ? "" : "s"} from ${balls} ball${balls === 1 ? "" : "s"}. Boundaries: ${boundaryCount(view, passage.inningsIndex) - passage.boundaries}. Singles: ${singles}.${decisiveText ? " " + decisiveText : ""}${allocation}`;
 }
 
 export function CloseFinish({
@@ -118,8 +120,8 @@ export function CloseFinish({
           {i.targetToWin
             ? Math.max(0, i.targetToWin - i.runs) + " needed from "
             : ""}
-          {Math.max(0, limit - i.legalBalls)} balls left · {10 - i.wickets}{" "}
-          wickets in hand
+          {Math.max(0, limit - i.legalBalls)} {limit - i.legalBalls === 1 ? "ball" : "balls"} left ·{" "}
+          {10 - i.wickets} {i.wickets === 9 ? "wicket" : "wickets"} in hand
         </p>
       )}
       {view.fieldPresentation && (
@@ -146,7 +148,7 @@ export function CloseFinish({
           )}
         </>
       ) : playing ? (
-        <button onClick={stop}>Stop after this command</button>
+        <button onClick={stop}>Stop after this ball</button>
       ) : view.phase === "READY" ? (
         <>
           <p>
@@ -182,7 +184,7 @@ export function CloseFinish({
                           ((i.targetToWin - i.runs) * 6) /
                           (limit - i.legalBalls - 3)
                         ).toFixed(1) + " per over"
-                      : "no full scoring passage"}
+                      : "almost no balls to score from"}
                   </button>
                 )}
                 <button
@@ -295,9 +297,11 @@ export function CloseFinish({
               >
                 Send in {c.name}
                 <small>
-                  {view.hands[c.id] === "L" ? "Left" : "Right"} handed · Power{" "}
-                  {c.batting!.power} · Rotation {c.batting!.rotation} · Defence{" "}
-                  {c.batting!.defence}
+                  Power {c.batting!.power} · Rotation {c.batting!.rotation} ·
+                  Defence {c.batting!.defence}
+                  <br />
+                  {view.hands[c.id] === "L" ? "Left" : "Right"}
+                  {c.card?.ratings && ` · ${batterSuits(c.card.ratings, view.matchup?.bowlingStyle)}`}
                 </small>
               </button>
             ))}
@@ -307,8 +311,8 @@ export function CloseFinish({
         view.phase === "AWAITING_BOWLER" ? (
         <div>
           <p>
-            Compare spells, or pick another bowler from the list below. The
-            Tactics tab sets a custom plan.
+            Pick one of these, or another bowler from the list below. The
+            Tactics tab sets a plan of your own.
           </p>
           <div className="action-row">
             {variedWorkloads.map((c) => {
@@ -331,9 +335,11 @@ export function CloseFinish({
                     )
                   }
                 >
-                  {c.name} · {quota - (record?.legalBalls ?? 0)} balls available
-                  · {record?.wickets ?? 0}/{record?.runsConceded ?? 0}
-                  <small>{bowlerRead(view, c.id, quota)}</small>
+                  {c.name}
+                  <small>
+                    {c.card?.bowlingStyle && `${bowlingTypeText(c.card.bowlingStyle, c.card.bowlHand)} · `}
+                    {bowlerDay(record, quota)}. {bowlerRead(view, c.id, quota)}
+                  </small>
                 </button>
               );
             })}
@@ -370,6 +376,7 @@ function bowlerRead(view: View, id: string, quota: number) {
     view.fieldPresentation?.recentHighlights
       .filter((c) => c.bowlerId === id && c.inningsIndex === view.activeIndex)
       .slice(-6) ?? [];
+  const runs = cues.reduce((n, c) => n + c.runsScored, 0);
   const remaining =
     (view.format === "ODI" ? 300 : 120) - ledger.innings.legalBalls;
   const finalOptions = view.candidates.filter(
@@ -384,16 +391,16 @@ function bowlerRead(view: View, id: string, quota: number) {
         finalOptions.map((c) => c.name).join(", ") +
         "."
       : remaining > 12 && (ledger.bowling[id]?.legalBalls ?? 0) >= quota - 6
-        ? " This spends their final over."
+        ? " This is their last over."
         : "";
   const fatigue = view.fatigueBp?.[id];
   return (
     (fatigue === undefined
       ? ""
-      : "Fatigue " + Math.round(fatigue / 100) + "%. ") +
+      : tirednessWords(fatigue).replace(/^./, (c) => c.toUpperCase()) + ". ") +
     (cues.length
-      ? `Last ${cues.length} recorded deliveries: ${cues.reduce((n, c) => n + c.runsScored, 0)} runs.`
-      : "No recent deliveries recorded.") +
+      ? `${runs} ${runs === 1 ? "run" : "runs"} off their last ${cues.length === 1 ? "ball" : `${cues.length} balls`}.`
+      : (ledger.bowling[id]?.legalBalls ?? 0) > 0 ? "Not bowled in the last few overs." : "") +
     reserve
   );
 }
@@ -428,7 +435,7 @@ function FieldRead({
         {!note && yorkers.length >= 2 && (
           <p>
             {opposition?.name} have landed {yorkers.length} yorkers in their
-            last {observed.length} recorded deliveries.
+            last {observed.length} balls.
           </p>
         )}
       </div>

@@ -14,6 +14,7 @@ import {
   type SuperOverSession,
   type T20SuperOverState,
 } from "@lcxxvi/simulation";
+import { factsLine } from "./player-facts.js";
 import type { SuperOverView } from "./protocol.js";
 
 /**
@@ -74,7 +75,10 @@ export function superOverView(session: SuperOverSession, state: T20SuperOverStat
     ? (pending.decision === "BATTERS"
         ? eligibleSuperOverBatters(session, state, pending.teamId)
         : eligibleSuperOverBowlers(session, state, pending.teamId)
-      ).map((id) => ({ id, name: names[id] ?? id }))
+      ).map((id) => {
+        const p = session.setup.teams.flatMap((t) => t.xi).find((x) => x.playerId === id)!;
+        return { id, name: names[id] ?? id, facts: factsLine({ ...p, skills: p.skills[session.setup.format]! }, pending.decision === "BATTERS" ? "BAT" : "BOWL") };
+      })
     : [];
   const round = state.rounds[state.rounds.length - 1];
   const innings = round?.innings[round.innings.length - 1] ?? null;

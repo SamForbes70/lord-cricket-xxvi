@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 // screen is on calibrated-odi-01. A one-day run stored by main before the change (tests/fixtures/odi-tournaments,
 // written at 2e2b98e) carries on in a real browser on synthetic-alpha-01 and reaches main's results and stored bytes.
 const DIR = "tests/fixtures/odi-tournaments/main-2e2b98e";
-const ENGINE = "Match engine: calibrated one-day 2026 (calibrated-odi-01).";
+const ENGINE = "calibrated-odi-01";
 // JSON: line endings do not matter to the parser (Windows checkouts may hold CRLF).
 const rows = JSON.parse(readFileSync(`${DIR}/stored-rows.json`, "utf8")) as { saveId: string; scope: string; key: string; payload: string; sha256: string }[];
 const expected = JSON.parse(readFileSync(`${DIR}/expected.json`, "utf8")) as Record<string, { finalResults: { resultText: string }[]; finalRowSha256: string }>;
@@ -36,12 +36,12 @@ test("One-day tournaments: a new series records calibrated-odi-01 and the autopi
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#tournaments");
-  await expect(page.getByTestId("tournament-engines")).toContainText("a new one-day one plays every match on calibrated one-day 2026 (calibrated-odi-01)", { timeout: 30_000 });
+  await expect(page.getByTestId("tournament-engines")).toHaveAttribute("data-engine", "calibrated-t20-03 calibrated-odi-01", { timeout: 30_000 });
   const card = page.getByTestId("tournament-larchwood-westmere-series");
   await card.getByLabel("Your team").selectOption("team-07");
   await card.getByRole("button", { name: "Start Larchwood v Westmere one-day series" }).click();
   const run = page.getByTestId("tournament-run");
-  await expect(page.getByTestId("tournament-engine")).toContainText(ENGINE);
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", ENGINE);
   const stored = (await storedRuns(page)).map((r) => JSON.parse(r.payload)).find((r) => r.competitionId === "larchwood-westmere-series");
   expect(stored).toMatchObject({ schemaId: "LC_TOURNAMENT_RUN_V3", modelId: "calibrated-odi-01", odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2" });
   expect(stored.results).toHaveLength(0);
@@ -61,7 +61,7 @@ test("One-day tournaments: a computer-run match of a new series is recorded on i
   await page.goto("/#tournaments");
   await page.getByRole("button", { name: "Start Larchwood v Westmere one-day series" }).click();
   const run = page.getByTestId("tournament-run");
-  await expect(page.getByTestId("tournament-engine")).toContainText(ENGINE, { timeout: 30_000 });
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", ENGINE, { timeout: 30_000 });
   await run.getByRole("button", { name: "Play next match" }).click();
   await expect(page.getByTestId("tournament-fixtures").locator("li").first()).not.toContainText("Not played yet.", { timeout: 60_000 });
   const stored = (await storedRuns(page)).map((r) => JSON.parse(r.payload)).find((r) => r.competitionId === "larchwood-westmere-series");
@@ -99,7 +99,7 @@ test("One-day tournaments: an auctioned one-day run stored by main carries on un
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Open run 1 (1 played)" }).click();
   const run = page.getByTestId("tournament-run");
-  await expect(page.getByTestId("tournament-engine")).toContainText("synthetic alpha (synthetic-alpha-01)");
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", "synthetic-alpha-01");
   const want = expected["auction-odi"]!;
   // The auction made the player Ember Plains' manager, so the run stops before their matches: simulate those too, one
   // fixture at a time, as main's continuation did.

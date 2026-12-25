@@ -1,3 +1,5 @@
+import { SupportLink, SupportNotes } from "../about/support.js";
+import { matchEngineName } from "./model-label.js";
 import type { PostMatchAnalysis, PostMatchAnalysisV2, PostMatchDecision, PostMatchMeasuredEffectV2 } from "@lcxxvi/projections";
 import { POST_MATCH_MEASURED_NOTES, POST_MATCH_ANALYSIS_RULES, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
 import "./post-match-analysis.css";
@@ -124,8 +126,8 @@ export function TurningPoints({ points, headingLevel = 4, idPrefix = "pma" }: {
 function VersionsSection({ analysis }: { analysis: PostMatchAnalysisV2 }) {
   const v = analysis.versions, e = analysis.evidence;
   return (
-    <section aria-labelledby="pma-versions-heading" data-testid="pma-versions">
-      <h4 id="pma-versions-heading">Model and versions</h4>
+    <SupportNotes title="Behind the match analysis">
+      <div data-testid="pma-versions">
       <ul className="pma-versions">
         <li data-testid="pma-versions-model">
           {v.model
@@ -150,7 +152,12 @@ function VersionsSection({ analysis }: { analysis: PostMatchAnalysisV2 }) {
           {!v.evidenceModelMatches && " This match's model is not the one the notes were measured under, so the notes do not describe this match's model."}
         </li>
       </ul>
-    </section>
+      <p>
+        Analysis version {analysis.version}, with the {analysis.rulesVersion} rules for phases, turning points and what followed.
+        The notes come from the tactical validation of {e.dateText} ({e.model === "synthetic-alpha-01" ? "batting policy V3 page" : "calibrated projections page"}).
+      </p>
+      </div>
+    </SupportNotes>
   );
 }
 
@@ -219,11 +226,16 @@ export function PostMatchAnalysisPanel({ analysis, focusTeamIds, teamName }: {
         <summary>What is and is not measured</summary>
         <ul>
           <li>
-            The measured notes come from the tactical validation of {analysis.evidence.dateText} ({analysis.evidence.model === "synthetic-alpha-01" ? "batting policy V3 page" : "calibrated projections page"}): {analysis.evidence.matchesPerExperiment} simulated
-            matches for each experiment under <code>{analysis.evidence.model}</code>, with the computer captain <code>{analysis.evidence.captain}</code> and
-            batting policy <code>{analysis.evidence.battingPolicy}</code> making every choice on both sides except the one under test, asked before every ball.
-            They are simulated matches, not human play.
+            The measured notes come from {analysis.evidence.matchesPerExperiment} simulated matches for each experiment, played on{" "}
+            {matchEngineName(analysis.evidence.model)}. The computer captain made every choice on both sides except the one under
+            test. They are simulated matches, not human play. <SupportLink />
           </li>
+          {!analysis.versions.evidenceModelMatches && (
+            <li data-testid="pma-evidence-other-engine">
+              This match was played on {analysis.versions.model ? `${matchEngineName(analysis.versions.model)}, not the one the notes were measured on` : "an engine its record does not name"}, so the
+              notes do not describe this match&apos;s engine.
+            </li>
+          )}
           <li>
             Each experiment held one poor setting on one side for a whole match or innings. A single change during a match, as listed above, was not measured:
             the notes say what a setting did over whole matches.
@@ -236,7 +248,6 @@ export function PostMatchAnalysisPanel({ analysis, focusTeamIds, teamName }: {
             routine-picks setting are sent as your own commands, so they are listed as yours. A super over, if any, is not included.
           </li>
           <li>
-            Analysis version {analysis.version}, with the {analysis.rulesVersion} rules for phases, turning points and what followed.
             Nothing here is saved; it is worked out again from the match record each time.
           </li>
         </ul>

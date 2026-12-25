@@ -14,7 +14,7 @@ export function LivePitch({ format, pitch }: { format: View["format"]; pitch: No
   const report = livePitchReport({ format, ...pitch });
   return (
     <details className="career-panel" data-testid="live-pitch-panel" data-wear={pitch.wearPoints}>
-      <summary>Pitch wear: {pitch.wearPoints} {pitch.wearPoints === 1 ? "point" : "points"} · seam {pitchScore(pitch.seamBp)} · spin {pitchScore(pitch.turnBp)}</summary>
+      <summary>The pitch now: {report.headline.toLowerCase()}</summary>
       {report.lines.map((line) => <p key={line}>{line}</p>)}
     </details>
   );
@@ -40,8 +40,7 @@ export function NextPitch({ pitch, xi, unavailable, note }: { pitch: TieredPitch
       <h3 id="tiered-pitch-heading">Pitch report, round {next.roundNumber}</h3>
       <p><strong>{g.groundName}</strong>, {g.clubName}'s home ground{next.home ? " (your home match)" : ""}.</p>
       <p data-testid="tiered-pitch-verdict"><strong>{report.headline}.</strong> {report.detail}</p>
-      <p data-testid="tiered-pitch-numbers">{report.numbers} {report.overallText}</p>
-      <p data-testid="tiered-pitch-wear">{report.wear}</p>
+      <p data-testid="tiered-pitch-words">{report.words} {report.overallText}</p>
       {note}
       {advice && (
         <div data-testid="tiered-selection-advice" role="note" aria-label="Selection advice">
@@ -49,7 +48,11 @@ export function NextPitch({ pitch, xi, unavailable, note }: { pitch: TieredPitch
           {advice.lines.map((line) => <p key={line}>{line}</p>)}
         </div>
       )}
-      <p>50 is neutral; higher numbers give bowlers more help. Ground numbers are the same for every club and every season.</p>
+      <details className="technical-details">
+        <summary>The numbers behind this</summary>
+        <p data-testid="tiered-pitch-numbers">{report.numbers} They are the same for every club and every season.</p>
+        <p data-testid="tiered-pitch-wear">{report.wear}</p>
+      </details>
     </section>
   );
 }

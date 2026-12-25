@@ -101,7 +101,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Why did that happen?" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine", { timeout: 30_000 });
+    await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same", { timeout: 30_000 });
     const orders = dialog.getByTestId("inspector-directives");
     await expect(orders).toBeVisible();
     await expect(orders).toContainText(/your standing order \((Tempo|Spell plan)\)/);

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requires preview and exports the recorded events`, async ({ page }) => {
   await page.goto("/#exhibition");
@@ -9,7 +10,7 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
   const panel = page.getByRole("region", { name: "Match diagnostic export" });
-  await openMatchTab(page, "Saves");
+  await openSupport(page);
   await expect(panel.getByRole("button", { name: "Download diagnostic" })).toHaveCount(0);
   await expect(panel).toContainText("random seed");
   // By default an unfinished match's seed stays out of the file; this run opts in to check the full export.
@@ -49,7 +50,11 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   expect(data.events).toEqual(savedEvents);
   expect(data).not.toHaveProperty("setup");
   expect(await preview.innerText()).not.toContain(data.seed);
+  await closeSupport(page);
   await page.getByRole("button", { name: "Call heads" }).click();
+  await expect(page.locator("#decision")).not.toHaveAttribute("data-phase", "TOSS");
+  await openSupport(page);
+  await expect(panel.getByRole("button", { name: "Preview diagnostic" })).toBeVisible();
   await expect(panel.getByRole("region", { name: "Diagnostic preview" })).toHaveCount(0);
 });
 
@@ -64,9 +69,9 @@ test("an unfinished match's diagnostic omits the seed unless the player opts in"
     const chunks: Buffer[] = [];
     for await (const chunk of (await file.createReadStream())) chunks.push(Buffer.from(chunk));
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  await openMatchTab(page, "Saves");
+  await openSupport(page);
   };
-  await openMatchTab(page, "Saves");
+  await openSupport(page);
   await panel.getByRole("button", { name: "Preview diagnostic" }).click();
   await expect(panel.getByRole("region", { name: "Diagnostic preview" })).toContainText("Seed: Not included");
   expect((await download()).seed).toBeNull();
@@ -90,11 +95,11 @@ test("diagnostic includes the rejected command and invariant without changing th
   const fields = page.getByRole("combobox", { name: /Field for/ });
   await openMatchTab(page, "Tactics");
   await fields.first().selectOption(await fields.nth(1).inputValue());
-  await page.getByRole("button", { name: "Apply named field" }).click();
+  await page.getByRole("button", { name: "Apply this field" }).click();
   await expect(page.getByRole("alert")).toContainText("FIELD");
   await expect(page.locator("#decision")).toHaveAttribute("data-revision", revision!);
   const panel = page.getByRole("region", { name: "Match diagnostic export" });
-  await openMatchTab(page, "Saves");
+  await openSupport(page);
   await panel.getByRole("button", { name: "Preview diagnostic" }).click();
   await expect(panel.getByRole("region", { name: "Diagnostic preview" })).toContainText("COMMAND");
   const [download] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: "Download diagnostic" }).click()]);
@@ -123,6 +128,7 @@ test("diagnostic reports unrecoverable checkpoints without deleting their origin
     db.close(); return active.value as string;
   });
   await page.reload();
+  await openSupport(page);
   const panel = page.getByRole("region", { name: "Match diagnostic export" });
   await expect(panel.getByRole("button", { name: "Preview diagnostic" })).toBeEnabled({ timeout: 30_000 });
   await panel.getByRole("button", { name: "Preview diagnostic" }).click();

@@ -15,10 +15,10 @@ test("shows the selected ground's effective pitch before the toss in every forma
     for (const format of ["T20", "ODI", "RED_BALL"]) {
       await page.getByLabel("Format", { exact: true }).selectOption(format);
       await expect(panel).toContainText(ground.name);
-      await expect(panel).toContainText(`${Math.round(ground.pitchPrior.seamBp / 100)} / 100`);
-      await expect(panel).toContainText(`${Math.round(ground.pitchPrior.turnBp / 100)} / 100`);
-      await expect(panel).toContainText("Moisture, bounce variability and outfield speed have no effect");
-      await expect(panel).toContainText(format === "RED_BALL" ? "the match screen shows an uncertain forecast" : "Rain-shortened T20 and one-day matches are played from Rain and reviews");
+      await expect(panel).toContainText(`${Math.round(ground.pitchPrior.seamBp / 100)} out of 100`);
+      await expect(panel).toContainText(`${Math.round(ground.pitchPrior.turnBp / 100)} out of 100`);
+      await expect(panel).toContainText("A damp pitch, uneven bounce or a slow outfield make no difference in this game yet");
+      await expect(panel).toContainText(format === "RED_BALL" ? "The match screen gives a rough forecast" : "Rain-shortened T20 and one-day matches are played from Rain and reviews");
       await expect(panel).not.toContainText("no forecast is available");
     }
   }

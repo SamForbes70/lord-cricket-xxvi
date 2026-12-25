@@ -181,7 +181,7 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
   // Place 3: settled by a match worker of the career's own, the session sent straight to the career worker.
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   const settled = await expectStoresClean(page);
   expect(settled.bindings.find((b) => b.key === `managed-binding:${launch.matchGameId}`)?.value).toMatchObject({ status: "APPLIED" });

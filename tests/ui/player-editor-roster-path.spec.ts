@@ -42,8 +42,8 @@ test("an ability-edited set starts a T20 exhibition through the roster import pa
   await expect(page.getByTestId("edit-set-note")).toContainText('Edits from "Roster path set" are ready');
   await expect(page.getByTestId("edit-set-picker")).toContainText("plays as an imported roster");
   await expect(page.getByTestId("edit-set-picker").getByRole("button", { name: "Use its names only" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toHaveCount(0);
-  await expect(page.getByText("Match engine: calibrated 2026 (calibrated-t20-03).")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toHaveCount(0);
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-03");
   await expect(page.locator(".setup .squad").first()).toContainText("Edited Gloves");
 
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();

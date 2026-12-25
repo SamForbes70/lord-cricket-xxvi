@@ -66,7 +66,7 @@ test("renewing the best XI signs those players, and closing the season names eve
       await saved(page);
     }
     await page.getByRole("button", { name: "Simulate match" }).click();
-    await expect(page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true })).toBeVisible({ timeout: 60_000 });
     await saved(page);
   }
 

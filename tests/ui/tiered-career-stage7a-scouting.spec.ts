@@ -27,10 +27,10 @@ async function recordWorkerMessages(page: Page) {
         this.addEventListener("message", (event: MessageEvent) => {
           const d = event.data as Record<string, unknown> | null;
           if (!d || typeof d !== "object") return;
-          const view = d.view as { candidates?: unknown; playingStyles?: unknown } | undefined;
+          const view = d.view as { candidates?: unknown; playingStyles?: unknown; matchup?: unknown } | undefined;
           const result = d.careerResult as Record<string, unknown> | undefined;
           const part = {
-            candidates: view?.candidates, playingStyles: view?.playingStyles, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
+            candidates: view?.candidates, playingStyles: view?.playingStyles, matchup: view?.matchup, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
             careerResultKeys: result ? Object.keys(result) : undefined,
           };
           if (Object.values(part).some((v) => v !== undefined)) kept.push(JSON.stringify(part));
@@ -40,7 +40,7 @@ async function recordWorkerMessages(page: Page) {
   });
 }
 
-type Kept = { candidates?: { id: string; batting?: unknown }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
+type Kept = { matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
 type Inspection = { status: string; factors?: Record<string, Record<string, unknown>> };
 const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
 
@@ -49,6 +49,9 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
   for (const raw of messages) {
     const m = JSON.parse(raw) as Kept;
     for (const c of m.candidates ?? []) if (hidden.has(c.id) && c.batting !== undefined) leaks.push(`candidate ${c.id}`);
+    // The cards of the owner's playability brief, task 3: no ratings, batting style or reason of the other club's.
+    for (const c of m.candidates ?? []) if (hidden.has(c.id) && (c.why !== undefined || c.card?.ratings !== undefined || c.card?.style !== undefined)) leaks.push(`card ${c.id}`);
+    if (m.matchup && hidden.has(m.matchup.playerId) && m.matchup.ratings !== undefined) leaks.push(`matchup ${m.matchup.playerId}`);
     for (const id of Object.keys(m.playingStyles ?? {})) if (hidden.has(id)) leaks.push(`style ${id}`);
     if (m.careerResultKeys?.includes("completedSession")) leaks.push("completedSession");
     for (const inspection of [m.deliveryInspection, m.inspection]) {
@@ -187,7 +190,7 @@ test("the match screen and the replay show the other club's players as scouted r
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
 
   // The replay of the same match: "Why?" answered by the career worker, the other club's ratings removed there too.
   await page.getByTestId("tiered-nav-results").click();
@@ -205,6 +208,10 @@ test("the match screen and the replay show the other club's players as scouted r
   const messages = await page.evaluate(() => (window as unknown as { __lcxxviWorkerMessages: string[] }).__lcxxviWorkerMessages);
   expect(messages.length).toBeGreaterThan(20);
   expect(messages.some((m) => m.includes("\"hidden\""))).toBe(true);
+  // The check has something to find: the own side's cards came with ratings, and the other club's batters were on strike.
+  const kept = messages.map((m) => JSON.parse(m) as Kept);
+  expect(kept.some((m) => m.candidates?.some((c) => !hidden.has(c.id) && c.card?.ratings !== undefined))).toBe(true);
+  expect(kept.some((m) => m.matchup && hidden.has(m.matchup.playerId))).toBe(true);
   expect(leaksIn(messages, hidden)).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

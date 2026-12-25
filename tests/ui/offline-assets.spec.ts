@@ -64,14 +64,14 @@ test("V01-027: precaches offline assets, starts offline, retains recovery build,
     });
     const banner = page.getByTestId("safe-update-banner");
     await expect(banner).toBeVisible();
-    const applyButton = banner.getByRole("button", { name: "Apply update safely" });
+    const applyButton = banner.getByRole("button", { name: "Update now" });
     await expect(applyButton).toBeEnabled();
 
     await page.evaluate(() => {
       window.__lcxxviOfflineCoordinator?.setBusySource("simulated-idb-tx", true);
     });
     await expect(applyButton).toBeDisabled();
-    await expect(banner).toContainText("Waiting for the current match or save transaction");
+    await expect(banner).toContainText("It can be put in once the current match step or save has finished");
 
     await page.evaluate(() => {
       window.__lcxxviOfflineCoordinator?.setBusySource("simulated-idb-tx", false);

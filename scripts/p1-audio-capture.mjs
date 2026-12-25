@@ -130,7 +130,7 @@ try {
   }
   metrics.maxPeak = Math.round(peakAt * 10_000) / 10_000;
   metrics.tap = await page.evaluate(() => window.__p1Peak);
-  await page.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  await page.getByRole("button", { name: "Sound controls" }).click();
   await page.getByTestId("audio-ambience-status").waitFor();
   metrics.mixerOpen = { ambienceText: await page.getByTestId("audio-ambience-status").textContent(), pill: await page.getByTestId("audio-status-pill").textContent() };
   await panel.screenshot({ path: join(OUT, `01-audio-panel-sound-on_${browserName}.png`) });
@@ -150,7 +150,7 @@ try {
   watch(small);
   await small.goto(`${BASE}/#exhibition`);
   await small.getByRole("button", { name: "Confirm XIs and start" }).waitFor();
-  await small.getByRole("button", { name: "Audio mixer & provenance" }).click();
+  await small.getByRole("button", { name: "Sound controls" }).click();
   await small.getByTestId("audio-mixer-drawer").waitFor();
   metrics.narrow = { overflowX: await small.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) };
   await small.getByTestId("match-audio-panel").screenshot({ path: join(OUT, `03-audio-panel-mixer_390x844_${browserName}.png`) });

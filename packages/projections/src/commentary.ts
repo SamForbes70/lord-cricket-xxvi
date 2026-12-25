@@ -249,6 +249,7 @@ export function projectMatchCommentary(
 
   const inningsByIndex = new Map<number, InningsRunningProjection>();
   let activeInningsIndex = 0;
+  let inningsStarted = 0;
 
   const ensureInnings = (
     inningsIndex: number,
@@ -1137,7 +1138,7 @@ export function projectMatchCommentary(
         cooldownApplied: picked.cooldownApplied,
         presentationDigest: picked.digest,
         milestoneTags,
-        short: `Ov ${overNum}: ${inn.runs}/${inn.wickets}${isMaiden ? " (M)" : ""}`,
+        short: `Over ${overNum}: ${inn.runs}/${inn.wickets}${isMaiden ? " (M)" : ""}`,
         text: standardText,
         detailed: `${standardText} ${bowler} figures: ${figs}; current stand ${inn.partnershipRuns} (${inn.partnershipBalls}b).`,
         factSlots: [
@@ -1172,7 +1173,10 @@ export function projectMatchCommentary(
     }
 
     if (ev.type === "INNINGS_STARTED") {
-      const p = ev.payload as { inningsIndex: number; battingTeamId: string };
+      // A five-day match's record does not number its innings here, so they are counted as they start.
+      const started = ev.payload as { inningsIndex?: number; battingTeamId: string };
+      const p = { ...started, inningsIndex: started.inningsIndex ?? inningsStarted };
+      inningsStarted += 1;
       activeInningsIndex = p.inningsIndex;
       const inn = ensureInnings(p.inningsIndex, p.battingTeamId);
       const teamName = tName(inn.battingTeamId);
@@ -1238,7 +1242,7 @@ export function projectMatchCommentary(
         cooldownApplied: picked.cooldownApplied,
         presentationDigest: picked.digest,
         milestoneTags: [],
-        short: `Inn ${p.inningsIndex + 1}: ${teamName}`,
+        short: `Innings ${p.inningsIndex + 1}: ${teamName}`,
         text: standardText,
         detailed: `${standardText} Format: ${input.format}.`,
         factSlots,
@@ -1247,7 +1251,7 @@ export function projectMatchCommentary(
     }
 
     if (ev.type === "INNINGS_COMPLETED") {
-      const p = ev.payload as { inningsIndex: number };
+      const p = { inningsIndex: (ev.payload as { inningsIndex?: number }).inningsIndex ?? activeInningsIndex };
       const inn = ensureInnings(p.inningsIndex);
       const teamName = tName(inn.battingTeamId);
       const oversStr = formatOvers(inn.legalBalls);
@@ -1268,7 +1272,7 @@ export function projectMatchCommentary(
         cooldownApplied: false,
         presentationDigest: hex8(fnv1a32(`${presentationKey}|${ev.sequence}|${evHash}|INN_END`)),
         milestoneTags: allOut ? ["ALL_OUT"] : [],
-        short: `End Inn ${p.inningsIndex + 1}: ${inn.runs}/${inn.wickets}`,
+        short: `End of innings ${p.inningsIndex + 1}: ${inn.runs}${inn.wickets >= 10 ? " all out" : `/${inn.wickets}`}`,
         text: standardText,
         detailed: `${standardText} Legal deliveries: ${inn.legalBalls}.`,
         factSlots: [

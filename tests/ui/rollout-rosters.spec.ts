@@ -16,8 +16,8 @@ test("Rollout 5 an imported-roster T20 exhibition starts on calibrated-t20-03 an
   await page.goto("/#exhibition");
   await expect(page.getByLabel("Import roster")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toBeVisible();
-  await expect(page.getByText("Match engine: calibrated 2026 (calibrated-t20-03).")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-03");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.getByTestId("scorestrip")).toContainText("Imported Harbour", { timeout: 30_000 });
   await page.getByRole("button", { name: "Call heads" }).click();

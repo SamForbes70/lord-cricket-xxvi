@@ -51,7 +51,7 @@ test("edited career names and colours survive reload, switching and portable imp
   await page.getByRole("button", { name: /Harbour <script>/ }).click();
   await expect(page.getByRole("heading", { name: editedTeam, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 60_000 });
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");

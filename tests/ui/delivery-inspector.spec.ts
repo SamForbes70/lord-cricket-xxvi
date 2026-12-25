@@ -82,7 +82,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       await expect(factors.getByText(label, { exact: true })).toBeVisible();
     }
     await expect(factors).toContainText("no form input");
-    await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine");
+    await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same");
 
     // Keyboard into a step: Tab reaches the Close button and the first step's summary; Enter opens it.
     await page.keyboard.press("Tab");

@@ -258,7 +258,7 @@ async function main() {
         await page.locator(".save-badge strong", { hasText: "Saved" }).waitFor({ timeout: 60_000 });
       }
       await page.getByRole("button", { name: "Simulate match" }).click();
-      await page.getByText(`${round}/14 managed-team fixtures complete.`, { exact: true }).waitFor({ timeout: 90_000 });
+      await page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true }).waitFor({ timeout: 90_000 });
       await page.locator(".save-badge strong", { hasText: "Saved" }).waitFor({ timeout: 60_000 });
     }
     const finale = page.getByTestId("season-finale");

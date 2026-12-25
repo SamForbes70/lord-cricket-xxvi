@@ -107,6 +107,19 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .match-shell .match-dock .candidates { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: var(--space-1); }
 .match-shell .match-dock .candidates button { min-height: 38px; padding: 4px 8px; }
 .match-dock .candidates small { margin-top: 0; font-size: var(--type-xs); line-height: 1.25; }
+/* A choice as a card: the name, then one short fact a line. */
+.match-shell .match-dock .candidates > div { display: flex; flex-direction: column; }
+.match-shell .match-dock .candidates button[data-candidate]:enabled { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; padding: 5px 8px; line-height: 1.2; }
+.match-dock .pick-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%; }
+.match-dock .pick-corner { font-family: var(--font-body); font-size: calc(0.75rem * var(--text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.match-dock .pick-facts { display: flex; flex-direction: column; gap: 1px; font-family: var(--font-body); font-size: calc(0.75rem * var(--text-scale)); font-weight: 400; letter-spacing: 0; line-height: 1.25; text-transform: none; color: var(--text-muted); }
+.match-dock .pick-facts .fact[data-good="true"] { color: var(--colour-positive); }
+.match-dock .pick-facts .recommended-line { color: var(--text-default); }
+.match-dock .pick-facts .recommended-tag { margin-right: 0.4em; font-size: 0.9em; }
+.match-dock .candidates > div[data-wide] { grid-column: 1 / -1; }
+.match-dock .candidates > div[data-wide] .pick-facts { flex-flow: row wrap; column-gap: var(--space-3); }
+.match-dock .candidates > div[data-wide] .recommended-line { flex: 1 0 100%; }
+.match-shell .match-dock .pick-context { flex: none; margin: 2px 0 0; font-size: var(--type-xs); line-height: 1.3; color: var(--text-muted); }
 .match-dock .candidates .show-all { grid-column: 1 / -1; text-align: center; }
 .match-dock .result-actions { position: sticky; bottom: 0; padding: var(--space-1) 0; background-color: var(--surface-1); }
 .match-shell .match-dock .advance { margin-top: auto; padding-top: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
@@ -158,6 +171,13 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 /* The score bar and the Field tab say the same; the links and the tick box are back once play is ready. */
 .match-dock[data-picking][data-highlights] :is(.captain-station-links, .routine-picks label) { display: none; }
 .match-dock[data-picking] .close-finish > :is(h2, h2 + p:not([role]), .field-read) { display: none; }
+/* The cards below ask the same question under its own heading, so the highlights choices need no line above them. */
+.match-dock[data-picking][data-highlights] :is(.close-finish > div:has(> .action-row) > p, .decision-top .eyebrow) { display: none; }
+.match-shell .match-dock[data-picking][data-highlights] .decision-top h2 { font-size: var(--type-sm); padding-right: 4.5rem; }
+/* What the last passage brought is said small while the cards need the room. */
+.match-shell .match-dock[data-picking][data-highlights] .passage-report { margin: 0 0 4px; padding: 3px 8px; font-size: var(--type-xs); font-weight: 500; line-height: 1.25; }
+.match-shell .match-dock[data-highlights] .candidates[data-compact] { gap: 4px; }
+.match-shell .match-dock[data-highlights] .candidates[data-compact] button[data-candidate]:enabled { padding: 3px 8px; gap: 0; }
 /* Full time: the look back is short, the result has the room. */
 .match-dock[data-highlights]:has(.decision[data-phase="COMPLETE"]) .captain-station { flex: none; min-height: 0; }
 .match-dock:has(.decision[data-phase="COMPLETE"]) .field-read { display: none; }
@@ -208,6 +228,10 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   .match-panel-ground { padding: 0 var(--space-1) var(--space-1); }
   .match-shell .match-dock .decision { min-height: 0; padding: var(--space-1) var(--space-3) var(--space-2); }
   .match-dock .decision-top .eyebrow { display: none; }
+  /* While a player is picked the cards below hold every choice, the highlights three among them. */
+  .match-shell .match-dock[data-picking][data-highlights] .close-finish:has(.action-row) { display: none; }
+  .match-shell .match-dock[data-picking]:not([data-highlights]) .captain-station { display: none; }
+  .match-shell[data-live="true"]:has(.match-dock[data-picking]) .career-match-banner { display: none; }
   .match-shell .match-dock .decision-top h2 { font-size: var(--type-md); padding-right: 6rem; }
   .match-dock .decision-top .working { top: 3px; }
   .match-shell .match-dock .decision[data-phase="READY"] .routine-picks label { display: none; }

@@ -400,7 +400,9 @@ export type Catalog = {
   }[];
   grounds: { id: string; name: string; seamBp?: number; turnBp?: number }[];
 };
-export type Candidate = { id: string; name: string; reason: string; batting?: { power:number; rotation:number; defence:number }; recommended?: true };
+export type Candidate = { id: string; name: string; reason: string; batting?: { power:number; rotation:number; defence:number }; recommended?: true;
+  /** The facts for the choice's card, and why the computer captain chose the recommended one (pick-cards.ts). Display only. */
+  card?: import("./player-facts.js").PlayerCard; why?: string };
 export type View = {
   /** The model the match's own setup records (`versions.model`). Display only. */
   modelId?: string;
@@ -429,6 +431,8 @@ export type View = {
   innings: InningsLedger[];
   activeIndex: number;
   candidates: Candidate[];
+  /** On a batter or bowler question: the bowler now on, or the batter on strike. Display only, never saved. */
+  matchup?: import("./player-facts.js").Matchup | null;
   /** The computer captain's choice on each other open decision (shown as "Recommended"; the player decides). */
   recommendation?: DecisionRecommendation;
   bowlingPlan: BowlingPlan | null;
@@ -525,7 +529,7 @@ export type SuperOverView = {
   rounds: SuperOverRoundSummary[];
   pending: { teamId: string; decision: "BATTERS" | "BOWLER" } | null;
   /** For the pending decision: the players that may be chosen, and how many batters to name. */
-  choices: { id: string; name: string }[];
+  choices: { id: string; name: string; facts: string }[];
   battersToName: number;
   current: {
     battingTeamId: string;

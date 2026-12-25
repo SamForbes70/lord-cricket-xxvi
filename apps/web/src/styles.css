@@ -1118,23 +1118,6 @@ code {
 .close-finish .action-row { margin-top: .65em; }
 .close-finish .passage-report { font-weight: 650; color: #164935; }
 
-/* E5: collapsed "About" notes for technical detail. */
-.about-details .about-toggle {
-  padding: 0 6px;
-  min-height: 0;
-  font-size: 0.85em;
-  background: none;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  color: inherit;
-  cursor: pointer;
-}
-.about-details small[hidden] {
-  display: none;
-}
-.about-panel summary {
-  cursor: pointer;
-}
 /* Player Editor stage E2a: the pencil beside a player in the exhibition set-up. */
 .player-choice .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }
 .player-choice .pe-pencil:hover { background: var(--accent-soft); }

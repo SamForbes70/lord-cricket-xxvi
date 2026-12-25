@@ -1,5 +1,6 @@
 import { formatGameDate } from "./format.js";
-import { AboutDetails } from "../AboutDetails.js";
+import { SupportNotes } from "../about/support.js";
+import { careerPhaseLabel } from "../display-labels.js";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { CareerStoryCard } from "@lcxxvi/contracts";
 import { CareerStoriesPanel } from "./CareerStoriesPanel.js";
@@ -24,7 +25,6 @@ export function CareerScreen(props: CareerScreenProps) {
     inspectedCompletedSeason,
     latestEconomyTransition,
     latestTransition,
-    lifecycleState,
     openReplay,
     replayViewerSection,
     tableRow,
@@ -38,8 +38,8 @@ export function CareerScreen(props: CareerScreenProps) {
               <h3>Season status</h3>
               <p>
                 {persistentWorld
-                  ? `Season ${persistentWorld.currentSeasonNumber} (${persistentWorld.currentCalendarYear}) · ${state.phase}`
-                  : state.phase}
+                  ? `Season ${persistentWorld.currentSeasonNumber} (${persistentWorld.currentCalendarYear}) · ${careerPhaseLabel(state.phase)}`
+                  : careerPhaseLabel(state.phase)}
               </p>
               <p>{formatGameDate(state.careerState.currentDate)}</p>
               <p>Round {currentRound} of 14</p>
@@ -47,9 +47,6 @@ export function CareerScreen(props: CareerScreenProps) {
                 <small>
                   {persistentWorld.completedSeasons.length} completed{" "}
                   {persistentWorld.completedSeasons.length === 1 ? "season" : "seasons"}
-                  <AboutDetails summary="About this world">
-                    World <code>{persistentWorld.worldIdentity.worldId}</code>
-                  </AboutDetails>
                 </small>
               )}
             </div>
@@ -84,15 +81,12 @@ export function CareerScreen(props: CareerScreenProps) {
               style={{ marginTop: "18px", marginBottom: "18px" }}
             >
               <h3 id="lifecycle-transition-heading">
-                Off-season lifecycle report · Season {latestTransition.fromSeasonNumber} to Season{" "}
+                Off-season report · Season {latestTransition.fromSeasonNumber} to Season{" "}
                 {latestTransition.toSeasonNumber} ({latestTransition.calendarYear})
               </h3>
               <p>
                 Off-season changes: players age, training takes effect, some retire and young players
                 join.
-                <AboutDetails summary="About the player model">
-                  Fictional lifecycle parameters <code>{lifecycleState?.model.modelVersion}</code>.
-                </AboutDetails>
               </p>
               <p>
                 <strong>{latestTransition.agedPlayerCount}</strong> aged ·{" "}
@@ -236,12 +230,12 @@ export function CareerScreen(props: CareerScreenProps) {
                       inspectedCompletedSeason.calendarYear
                     }) · Managed fixtures &amp; replay
                   </h4>
-                  <p>
-                    Sealed record SHA-256:{" "}
-                    <code>{inspectedCompletedSeason.recordSha256.slice(0, 16)}…</code> · Final state
-                    SHA-256:{" "}
-                    <code>{inspectedCompletedSeason.finalSeasonStateSha256.slice(0, 16)}…</code>
-                  </p>
+                  <SupportNotes title={`Season ${inspectedCompletedSeason.seasonNumber} record`}>
+                    <p>
+                      Sealed record SHA-256: <code>{inspectedCompletedSeason.recordSha256}</code>. Final state SHA-256:{" "}
+                      <code>{inspectedCompletedSeason.finalSeasonStateSha256}</code>
+                    </p>
+                  </SupportNotes>
                   <div className="table-wrap">
                     <table className="round-table">
                       <thead>
@@ -369,7 +363,6 @@ export type CareerScreenProps = {
   inspectedCompletedSeason: NonNullable<PersistentWorld>["completedSeasons"][number] | null;
   latestEconomyTransition: ReturnType<CareerApplicationService["latestEconomyTransition"]>;
   latestTransition: ReturnType<CareerApplicationService["latestLifecycleTransition"]>;
-  lifecycleState: ReturnType<CareerApplicationService["getLifecycleState"]>;
   openReplay: (fixtureId: string, triggerId: string) => Promise<void>;
   replayViewerSection: ReactNode;
   tableRow: ActiveState["projection"]["table"][number] | null;

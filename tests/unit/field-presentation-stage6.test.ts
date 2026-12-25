@@ -345,8 +345,8 @@ describe("Stage 6: Live field & highlight presentation", () => {
     expect(cue.isKeyMoment).toBe(true);
     expect(cue.momentKind).toBe("WICKET");
     expect(cue.targetPoint.x10).toBe(1000);
-    expect(cue.detailText).toContain("No shot sector recorded");
-    expect(cue.trackingDisclaimer).toContain("Illustrative highlight");
+    expect(cue.detailText).toContain("No direction recorded for the shot");
+    expect(cue.trackingDisclaimer).toContain("A sketch drawn from the scorer's record");
     expect(cue.detailText).not.toMatch(/km\/h|mph|metres|meters|yards/i);
   });
 

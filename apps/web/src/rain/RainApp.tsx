@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { exhibitionRulesRecordModel, type AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
 import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
-import { matchEngineLabel } from "../match/model-label.js";
+import { EngineNote } from "../about/support.js";
+import { matchEngineName } from "../match/model-label.js";
 import { IndexedDbSaveRepository } from "@lcxxvi/persistence";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import type { RainOpenMatch } from "./rain-runtime.js";
@@ -157,7 +158,7 @@ export function RainApp() {
           back={{ label: "Back to rain matches", onClick: () => { setMatch(null); void reload(); }, disabled: busy }}
         />
         <p className="muted">Exhibition only: not part of any career or tournament. The weather is fixed by the match seed, and you only see a stoppage when it happens.</p>
-        <p data-testid="rain-engine">Match engine: {matchEngineLabel(v.modelId)}.</p>
+        <EngineNote testId="rain-engine" lead="Played on" modelId={v.modelId} />
         {problem && <p role="alert">{problem}</p>}
         <section aria-label="Scoreboard" data-testid="rain-scoreboard">
           <h2>{v.teams.map((t) => t.name).join(" v ")}</h2>
@@ -277,7 +278,7 @@ export function RainApp() {
           <label><input type="checkbox" checked={rain} onChange={(e) => setRain(e.target.checked)} /> Rain</label>{" "}
           <label><input type="checkbox" checked={reviews} onChange={(e) => setReviews(e.target.checked)} /> Player reviews (DRS)</label>
         </p>
-        <p data-testid="rain-new-engine">Match engine: {matchEngineLabel(newRainMatchModel(format).modelId)}. A saved match keeps the engine it started with.</p>
+        <EngineNote testId="rain-new-engine" lead="A saved match keeps the engine it started with. A new one is played on" modelId={newRainMatchModel(format).modelId} />
         <p><button type="button" disabled={busy || records === null} onClick={() => void start()}>Start match</button></p>
       </section>
       <section aria-label="Saved rain matches">
@@ -285,9 +286,9 @@ export function RainApp() {
         {records === null ? <p>Loading.</p> : records.length === 0 ? <p>No rain matches yet.</p> : (
           <ul aria-label="Rain matches">
             {records.map((r) => (
-              <li key={r.gameId} data-testid={`rain-record-${r.gameId}`}>
+              <li key={r.gameId} data-testid={`rain-record-${r.gameId}`} data-engine={exhibitionRulesRecordModel(r)?.modelId ?? "synthetic-alpha-01"}>
                 {r.rulesId === "LC_T20_RAIN_01" ? "T20" : "One-day"}
-                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions; {matchEngineLabel(exhibitionRulesRecordModel(r)?.modelId ?? "synthetic-alpha-01")}){" "}
+                {r.schemaId === "LC_RAIN_MATCH_RECORD_V1" ? " with rain" : ` with ${[r.rain ? "rain" : null, r.reviewRulesId ? "player reviews" : null].filter(Boolean).join(" and ")}`}: {r.selectedTeams.map((t) => teamName(t.teamId)).join(" v ")} ({r.commands.length} actions; {matchEngineName(exhibitionRulesRecordModel(r)?.modelId ?? "synthetic-alpha-01")}){" "}
                 <button type="button" disabled={busy} onClick={() => void openRecord(r)}>Open</button>{" "}
                 <button type="button" disabled={busy} onClick={() => void remove(r.gameId)}>Delete</button>
               </li>

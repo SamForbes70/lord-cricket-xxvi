@@ -29,10 +29,11 @@ test("a T20 exhibition shows the weather line before the toss and the live pitch
   await settle(page);
   const panel = page.getByTestId("live-pitch-panel");
   await expect(panel).toHaveAttribute("data-wear", "0", { timeout: 30_000 });
-  await expect(panel.locator("summary")).toContainText("Pitch wear: 0 points");
+  // Words first: the summary says what the pitch does, and the numbers are inside.
+  await expect(panel.locator("summary")).toHaveText(/^The pitch now: [a-z' ,]+$/);
   await openMatchTab(page, "Tactics");
   await panel.locator("summary").click();
-  await expect(panel).toContainText("No change yet: the first change comes at 100 legal balls.");
+  await expect(panel).toContainText("0 legal balls bowled on it so far. It has not changed yet: the first change comes after 100 balls.");
   await expect(panel).toContainText("A T20 bowls about 240 legal balls, so by the end spin help is up about 0.4 and seam help down about 0.2: too small to plan around.");
   // Play on, answering each decision, until at least one over is bowled: each legal ball is one wear point.
   for (let n = 0; n < 60 && Number(await panel.getAttribute("data-wear")) < 6; n++) {
@@ -47,7 +48,7 @@ test("a T20 exhibition shows the weather line before the toss and the live pitch
   const wear = Number(await panel.getAttribute("data-wear"));
   expect(wear).toBeGreaterThanOrEqual(6);
   expect(wear).toBeLessThan(100);
-  await expect(panel).toContainText(`Pitch wear: ${wear} points (one for each legal ball bowled).`);
+  await expect(panel).toContainText(`${wear} legal balls bowled on it so far.`);
   expect(pageErrors).toEqual([]);
 });
 
@@ -67,14 +68,20 @@ test("the three-tier career shows the next fixture's pitch, selection advice and
   const ground = tiers.grounds.find((g) => g.name === groundName);
   expect(ground, `${groundName} is a three-tier ground`).toBeDefined();
   const score = (bp: number) => (Math.round(bp / 10) / 10).toFixed(1);
-  await expect(page.getByTestId("tiered-pitch-numbers")).toContainText(`(${score(ground!.pitchPrior.seamBp)} / 100)`);
-  await expect(page.getByTestId("tiered-pitch-numbers")).toContainText(`(${score(ground!.pitchPrior.turnBp)} / 100)`);
+  await expect(page.getByTestId("tiered-pitch-words")).toContainText(/ help for seam, .+ help for spin\./);
+  await expect(page.getByTestId("tiered-pitch-numbers")).toBeHidden();
+  await report.getByText("The numbers behind this").click();
+  await expect(page.getByTestId("tiered-pitch-numbers")).toBeVisible();
+  await expect(page.getByTestId("tiered-pitch-numbers")).toContainText(
+    `Seam ${score(ground!.pitchPrior.seamBp)} and spin ${score(ground!.pitchPrior.turnBp)} out of 100, where 50 is neutral`);
   await expect(page.getByTestId("tiered-pitch-wear")).toContainText("Every 100 legal balls the pitch wears");
 
   const advice = page.getByTestId("tiered-selection-advice");
   await expect(advice).toContainText("Advice only: your picked XI is yours to choose, and computer clubs do not pick by the pitch.");
   const before = (await advice.textContent()) ?? "";
   expect(before).toContain("Your XI has ");
+  // The squad list loads as its own chunk, and count() does not wait for it.
+  await expect(page.locator("input[data-testid^='tiered-pick-']").first()).toBeVisible();
   const picked = await page.locator("input[data-testid^='tiered-pick-']:checked").count();
   expect(picked).toBe(11);
   // The advice reads the picked XI: dropping a player and picking again gives the same words back.

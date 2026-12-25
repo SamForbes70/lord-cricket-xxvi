@@ -56,7 +56,7 @@ export function CommentaryPanel({
   return (
     <section className="panel commentary" data-testid="match-commentary-panel" data-mode={mode}>
       <h2>Commentary</h2>
-      <p className="commentary-intro">From accepted match events only. Latest first.</p>
+      <p className="commentary-intro">Every ball as it happened, latest first.</p>
       {mode === "off" ? (
         <p>Commentary hidden. Match decisions stay on screen.</p>
       ) : (

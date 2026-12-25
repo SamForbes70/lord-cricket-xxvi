@@ -281,7 +281,7 @@ export function selectionAdvice(input: {
     if (same === 0) {
       reasons.push({ kind: "SUGGESTION", id: "ADDS_STYLE", text: `Adds ${article(label)} ${label}: the rest of your XI has none.` });
     } else if (same >= 2) {
-      reasons.push({ kind: "SUGGESTION", id: "STYLE_COVERED", text: `Your XI already has ${same} other ${label}s.` });
+      reasons.push({ kind: "SUGGESTION", id: "STYLE_COVERED", text: `Your XI already has ${same} other ${label.replace(/^(.*?)( of .*)?$/, "$1s$2")}.` });
     }
   }
   if (bowls(option) && !(bowls(other) && SPIN.has(other.bowlingStyle!) === SPIN.has(option.bowlingStyle!))) {
