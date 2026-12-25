@@ -27,3 +27,11 @@ All five keep the tail-end rules, the wickets-in-hand rule and the last-over rul
 **Report seeds.** Seasons 1 to 20 of prefix `report`, 1,120 matches an arm, not used for the choice: V2, V3, the live captain on both sides, and the live captain against a side left at the match screen's defaults.
 
 **Added after the choice and before the report runs.** The tuning seeds chose K4. Because the best of five candidates tends to look better than it is, K0 and K4 are also compared on the report seeds (the same 1,120 first innings chased under each). That comparison is reported whatever it shows; it does not reopen the choice.
+
+## 2. Round 1, and why there is a round 2
+
+Round 1 ran as registered (`t20-career-tempo-round-1.json`). First innings rose from 138.9 to 160.5, level with the live captain's 161.4, but the shape was wrong: with the same batting plans, V3 matches went at 6.62 an over in the middle and 11.30 at the death, the live captain's at 7.85 and 9.26. The cause is V2's bowler choice, which spends the best bowlers first and leaves the weakest for overs 16 to 20 (the fault the tactical captain fixed in its V4). The best chase rule was K4, 2.54 points in 100 above K0 (0.77 to 4.32) on the tuning seeds; on the report seeds the gain was 1.65 (-0.27 to 3.57), so not confirmed.
+
+**Changed after seeing round 1:** V3 now uses the tactical captain's bowler choice, which keeps the best death bowlers' overs back. Batting rules, chase candidates and the death plan are untouched.
+
+**Registered for round 2, before any run.** Bowling changes the price of every chase rule, so the choice is made again: same five candidates and same rule, seasons 1 to 20 of fresh prefix `tune-chase-2`. Then all four arms, and the chosen rule against K0, on seasons 1 to 20 of fresh prefix `report-2`. Round 2's figures are the ones reported. There is no round 3: whatever is missed is reported as missed.

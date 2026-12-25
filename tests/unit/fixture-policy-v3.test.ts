@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { adviseT20BattingV3 } from "@lcxxvi/ai";
+import { adviseT20BattingV3, adviseT20Captain } from "@lcxxvi/ai";
 import type { WorldPack } from "@lcxxvi/contracts";
 import {
-  createT20CorpusRequest, createT20Session, executeT20Command, FIXTURE_CAPTAIN_V3_POLICY_ID, fixtureAutopilotStepV2, fixtureAutopilotStepV3,
+  createT20CorpusRequest, createT20Session, executeT20Command, FIXTURE_CAPTAIN_V3_POLICY_ID, fixtureAutopilotStepV2, fixtureAutopilotStepV3, fixtureCaptainV3BowlerChoice,
   GAMEPLAY_T20_MODEL_ID, T20_FIXTURE_CHASE_RULE, T20_FIXTURE_TAIL_BELOW, t20FixtureBattingPlan, t20FixtureDeathPlan, validateT20ResearchMatchSetup, type T20Session,
 } from "@lcxxvi/simulation";
+import { publicT20CaptainView } from "../../apps/batch/src/tactical-match.js";
 
 const worldBytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
 const world = JSON.parse(worldBytes.toString("utf8")) as WorldPack;
@@ -55,6 +56,16 @@ describe("career fixture captain V3", () => {
     expect(plan(60, 120, 140)).toBe(1);
     expect(plan(72, 90, 146)).toBe(3);
     expect(plan(96, 130, 180)).toBe(4);
+  });
+
+  it("picks the bowler the live captain would, every over, and always completes the innings", () => {
+    let overs = 0;
+    for (const index of [0, 3, 7, 11]) play(index, fixtureAutopilotStepV3, (session, kind) => {
+      if (kind !== "SET_BOWLER") return;
+      overs += 1;
+      expect(fixtureCaptainV3BowlerChoice(session)).toBe(adviseT20Captain(publicT20CaptainView(session)!).preferredBowlerId);
+    });
+    expect(overs).toBeGreaterThan(100);
   });
 
   it("goes for the yorker at the death with a pace bowler and leaves earlier overs alone", () => {

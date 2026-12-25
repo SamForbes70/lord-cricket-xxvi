@@ -5,8 +5,9 @@
  *
  * V2 (`fixtureAutopilotStepV2`, fixture-policy-v2.ts) is unchanged and still plays every season that began with it: it
  * chooses the bowlers and never sets a batting plan, so every batter bats at aggression 2, intent NORMAL, for 20 overs.
- * V3 keeps V2's bowler choice and adds:
+ * V2's bowler choice also spends the best bowlers first and leaves the weakest to bowl overs 16 to 20. V3 adds:
  *
+ * - the tactical captain's bowler choice, which keeps the best bowlers' last overs back for the death;
  * - a batting tempo for each batter in, by phase, wickets in hand, the batter's own skill and, in a chase, the rate
  *   still required;
  * - one bowling plan an over in overs 16 to 20.
@@ -15,8 +16,8 @@
  * fatigue) and the two elevens' ratings: no seed, no random draw, no future delivery. It issues only existing
  * `LC_T20_MATCH_V1` commands through the accepted command pipeline.
  */
-import type { BowlingPlan, T20Command } from "@lcxxvi/contracts";
-import { fixtureAutopilotStepV2 } from "./fixture-policy-v2.js";
+import type { BowlingPlan, Player, T20Command } from "@lcxxvi/contracts";
+import { canCompleteFixtureBowling, fixtureAutopilotStepV2 } from "./fixture-policy-v2.js";
 import type { T20Session } from "./t20-match.js";
 
 export const FIXTURE_CAPTAIN_V3_POLICY_ID = "LC_FIXTURE_CAPTAIN_V3" as const;
@@ -135,13 +136,60 @@ export function t20FixtureBattingPlan(view: T20FixtureBattingView, rule: T20Fixt
  */
 export function t20FixtureDeathPlan(inningsLegalBalls: number, bowlingStyle: string | null, fatigueBp: number): Pick<BowlingPlan, "length" | "effort"> | null {
   if (inningsLegalBalls < DEATH_FROM_BALL) return null;
-  const pace = bowlingStyle === "FAST" || bowlingStyle === "MEDIUM";
-  return { length: pace ? "YORKER" : "GOOD", effort: fatigueBp >= 7000 ? "CONSERVE" : fatigueBp < 4000 ? "MAXIMUM" : "NORMAL" };
+  return { length: isPace(bowlingStyle) ? "YORKER" : "GOOD", effort: fatigueBp >= 7000 ? "CONSERVE" : fatigueBp < 4000 ? "MAXIMUM" : "NORMAL" };
 }
 
-/** One command of the V3 family: V2's command, with the plans above set first wherever they differ from the ones in force. */
+const isPace = (style: string | null) => style === "FAST" || style === "MEDIUM";
+/** The tactical captain's standing of a bowler (`t20BowlerSkill`), and for the death (`t20DeathSuitabilityV5`: 10% more for pace). */
+function bowlerSkill(p: Readonly<Player>): number {
+  const k = p.skills.T20;
+  return 2 * k.control + 2 * k.movement + k.variation + k.stamina / 2;
+}
+const deathSkill = (p: Readonly<Player>) => (isPace(p.bowlingStyle) ? (bowlerSkill(p) * 110) / 100 : bowlerSkill(p));
+
+/**
+ * The bowler for the next over: the tactical captain's choice (`captainCore` in packages/ai/src/t20-captain.ts, a
+ * deliberate copy, tested against it over whole matches). Before over 16 the best death bowlers keep up to two overs
+ * each back until five are covered, and the best bowler with an over to spare bowls; from over 16 the best death bowler
+ * bowls. The first preference after whom the rest of the innings can still be bowled is chosen.
+ */
+export function fixtureCaptainV3BowlerChoice(s: T20Session): string {
+  const ledger = s.core.innings[s.core.activeInningsIndex]!;
+  const { legalBalls, previousOverBowlerId: previous, bowlingTeamId } = ledger.innings;
+  const field = s.setup.teams.find((t) => t.teamId === bowlingTeamId)!;
+  const able = field.xi.filter((p) => p.bowlingStyle !== null && p.playerId !== field.keeperId);
+  const oversLeft = (p: Readonly<Player>) => Math.floor((24 - ledger.bowling[p.playerId]!.legalBalls) / 6);
+  const tired = (p: Readonly<Player>) => (s.core.fatigueBp[p.playerId] ?? 0) / 90;
+  const byId = (a: Readonly<Player>, b: Readonly<Player>) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0);
+  const candidates = able.filter((p) => p.playerId !== previous && ledger.bowling[p.playerId]!.legalBalls < 24);
+  if (candidates.length === 0) throw new Error("LC_FIXTURE_CAPTAIN_V3_NO_ELIGIBLE_BOWLER");
+  let order: Readonly<Player>[];
+  if (legalBalls >= DEATH_FROM_BALL) order = [...candidates].sort((a, b) => deathSkill(b) - tired(b) - (deathSkill(a) - tired(a)) || byId(a, b));
+  else {
+    const reserve = new Map<string, number>();
+    let toCover = 5;
+    for (const p of [...able].sort((a, b) => deathSkill(b) - deathSkill(a) || byId(a, b))) {
+      const kept = Math.min(2, oversLeft(p), toCover);
+      reserve.set(p.playerId, kept);
+      toCover -= kept;
+    }
+    const spare = (p: Readonly<Player>) => oversLeft(p) > reserve.get(p.playerId)!;
+    order = [
+      ...candidates.filter(spare).sort((a, b) => bowlerSkill(b) - tired(b) - (bowlerSkill(a) - tired(a)) || byId(a, b)),
+      ...candidates.filter((p) => !spare(p)).sort((a, b) => deathSkill(a) - deathSkill(b) || byId(a, b)),
+    ];
+  }
+  const oversToBowl = Math.ceil((T20_INNINGS_BALLS - legalBalls) / 6);
+  const feasible = order.find((p) => canCompleteFixtureBowling(
+    oversToBowl - 1, able.map((b) => ({ playerId: b.playerId, oversLeft: b === p ? Math.max(0, oversLeft(b) - 1) : oversLeft(b) })), p.playerId,
+  ));
+  return (feasible ?? order[0]!).playerId;
+}
+
+/** One command of the V3 family: V2's command with V3's bowler, and the plans above set first wherever they differ from the ones in force. */
 export function fixtureAutopilotStepV3With(s: T20Session, rule: T20FixtureChaseRule): T20Command {
   const v2 = fixtureAutopilotStepV2(s);
+  if (v2.kind === "SET_BOWLER") return { ...v2, payload: { ...v2.payload, bowlerId: fixtureCaptainV3BowlerChoice(s) } };
   if (s.core.phase !== "READY") return v2;
   const innings = s.core.innings[s.core.activeInningsIndex]!.innings;
   const base = { commandId: `fc3-${String(s.revision + 1).padStart(6, "0")}`, expectedRevision: s.revision };
