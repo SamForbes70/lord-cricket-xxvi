@@ -48,9 +48,13 @@ Everything here is drawing, layout or style. Commits are on the local branch `gr
 - Key moments flashed the first theme's cream over the navy panels.
 - Team names in tournament tables looked like tiny column headings.
 
+## World editor
+
+The main game's world editor and typed height and weight were merged in. The title has room for the seventh card.
+
 ## Files
 
-No dependency was added. No image, font or sound was added. `git diff --name-status 2eeb58d` gives the exact list.
+No dependency was added. No image, font or sound was added. `git diff --name-status 8c972b2` gives the exact list.
 
 - New: `apps/web/src/stadium/` (`camera.ts`, `figure.ts`, `plate.ts`, `scene.ts`, `venue.ts`, `quality.ts`, `StadiumView.tsx`, `MatchStadium.tsx`, `GroundPicture.tsx`, `StillGround.tsx`, `GraphicsQualitySelect.tsx`), `match/DuelCard.tsx`, `tiered/Ratings.tsx`, `broadcast.css`, three unit tests, `docs/graphics/`.
 - Changed: `main.tsx`, the title, home, rain, scenario, editor picker and three-tier screens, `MatchCanvas.tsx`, `MatchMomentBanner.tsx`, `LiveFieldPanel.tsx`, `ground-art.ts`, `TeamCrest.tsx`, and the style files.

@@ -4,7 +4,7 @@
 
 ## How it was measured
 
-Chromium without a graphics card, on a four-core Linux container, so the processor painted every pixel. "Quarter speed" is Chromium's own processor throttle set to 4. Before is commit 2eeb58d and after is 14a60b3. Runs were made one at a time with nothing else running. Matches are random, so the balls differ. Frame rate and response are the page's own record of each ball.
+Chromium without a graphics card, on a four-core Linux container, so the processor painted every pixel. "Quarter speed" is Chromium's own processor throttle set to 4. Before is commit 2eeb58d and after is 14a60b3. The final commit, 57eb36b, adds the world editor and two small style changes and was not timed again. Runs were made one at a time with nothing else running. Matches are random, so the balls differ. Frame rate and response are the page's own record of each ball.
 
 No physical computer, phone, tablet or graphics card was measured.
 
@@ -43,9 +43,9 @@ The first visit to the title downloads more than before: 11 files where 9 were a
 
 | Total | Measured | Limit |
 |---|---|---|
-| Scripts, compressed | 716,542 bytes | 662,900 |
-| Styles, compressed | 37,177 bytes | 32,400 |
-| Everything kept for offline play, compressed | 2,182,610 bytes | 2,124,100 |
+| Scripts, compressed | 726,783 bytes | 673,100 |
+| Styles, compressed | 37,314 bytes | 32,400 |
+| Everything kept for offline play, compressed | 2,192,978 bytes | 2,134,200 |
 
 These totals include the crests and kits this work started from, which are not yet in the main game and also wait for approval.
 

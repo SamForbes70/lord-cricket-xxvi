@@ -4,20 +4,20 @@
 
 ## Protected systems
 
-The packages that hold the rules, match engines, random streams, probability tables, computer captains, formats and saves have no changes: `git diff 2eeb58d -- packages` is empty. No dependency was added.
+The packages that hold the rules, match engines, random streams, probability tables, computer captains, formats and saves have no changes from this work. The world editor, merged from the main game at 8c972b2, brought its own, and `git diff 8c972b2 57eb36b -- packages` is empty. No dependency was added.
 
-1,035 protected files were hashed before the work. 1,034 are identical. The other is `apps/web/src/tiered/tiered-runtime.ts`, whose list of settings gained one row, "Graphics quality".
+1,035 protected files were hashed before the work. Before the world editor was merged in, 1,034 were identical. The other is `apps/web/src/tiered/tiered-runtime.ts`, whose list of settings gained one row, "Graphics quality".
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| 100 seeded T20 matches, 22,051 attempts, before and on commit 14a60b3 (`npm run corpus:node`) | PASS: 300 of 300 files identical. The two summary files differ only in their timings |
+| 100 seeded T20 matches, 22,051 attempts, before and on commit 57eb36b (`npm run corpus:node`) | PASS: 300 of 300 files identical. The two summary files differ only in their timings |
 | Recorded engine vectors (`npm run vectors:check`) | PASS |
 | Delivery generator (`npm run generator:check`) | PASS |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Unit suite, commit 0ba1982 | PASS: 2,649 of 2,649 tests in 262 files. Later commits changed only the stand-in crest and styles |
-| Browser suite, Chromium | @@UI@@ |
+| Unit suite, commit 57eb36b | PASS: 2,660 of 2,660 tests in 264 files |
+| Browser suite, Chromium | 245 of 246 passed on commit 57eb36b. The failure is the title's download limit: 11 files where 9 are allowed |
 | Size limits (`npm run budgets:check`) | FAIL, expected: the drawings are new code. Raising limits needs the owner's approval |
 | Firefox, Windows | NOT RUN |
 
@@ -52,7 +52,7 @@ No fault in the game's rules or results was found. One browser test, `match.spec
 | Item | Result | Evidence |
 |---|---|---|
 | Same results from the same start, choices and seed | PASS for T20 | 300 of 300 files identical |
-| Engine, formats, rules and random streams untouched | PASS | No change under `packages`; hashes above |
+| Engine, formats, rules and random streams untouched | PASS | `packages` is the same as the main game's; hashes above |
 | Saves load, export and import | PASS | Unit and browser suites |
 | Controls and shortcuts unchanged | PASS | Browser suite |
 | No existing feature removed | PASS as far as the browser suite covers | Browser suite |
