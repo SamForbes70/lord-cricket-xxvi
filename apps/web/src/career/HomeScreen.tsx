@@ -1,3 +1,4 @@
+import { MatchUp } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { groundArtBackground } from "../world/ground-art.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
@@ -215,6 +216,7 @@ export function HomeScreen(props: HomeScreenProps) {
       onClose={() => { writeReportSeen(reportKey); setClosedReports((keys) => [...keys, reportKey]); setReopened(null); }}
       onOpen={() => setReopened(reportKey)}
       teamName={(teamId) => service.teamName(teamId)}
+      teamColours={(teamId) => displayWorld.teams.find((team) => team.teamId === teamId)?.colours}
       playerName={(playerId) => service.playerName(playerId)}
     >
       {selectionNote}
@@ -371,7 +373,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 {[nextFixture.homeTeamId, nextFixture.awayTeamId].map((id, index) => (
                   <span key={id} className="clubhouse-side-name">
                     <span className="clubhouse-versus">{index === 1 ? "v" : ""}</span>
-                    <TeamCrest teamId={id} name={service.teamName(id)} colours={teamColours(id)} size={40} decorative />
+                    <TeamCrest teamId={id} name={service.teamName(id)} colours={teamColours(id)} size={60} decorative />
                     <span className="clubhouse-team-name">{service.teamName(id)}</span>
                   </span>
                 ))}
@@ -541,7 +543,7 @@ export function HomeScreen(props: HomeScreenProps) {
             </>
           )}
           </div>
-          {leadArt && <div className="clubhouse-lead-art" aria-hidden="true" style={leadArt} />}
+          {leadArt && <div className="clubhouse-lead-art" aria-hidden="true" style={leadArt}>{nextFixture && <MatchUp height={150} clubs={[nextFixture.homeTeamId, nextFixture.awayTeamId].map((id) => ({ teamId: id, name: service.teamName(id), colours: teamColours(id) }))} />}</div>}
         </article>
         <div className="clubhouse-rail">
           {reportInSide && reportPanel}
@@ -622,7 +624,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 if (!player) return null;
                 return (
                   <li key={face.playerId} data-note={face.notes[0]?.kind}>
-                    <PlayerPortrait playerId={player.playerId} role={player.role} kit={teamColours(controlledTeam)} size={52} />
+                    <PlayerPortrait playerId={player.playerId} role={player.role} kit={teamColours(controlledTeam)} club={{ teamId: controlledTeam, name: service.teamName(controlledTeam) }} size={56} />
                     <div>
                       {openPlayer ? (
                         <button

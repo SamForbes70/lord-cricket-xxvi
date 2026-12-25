@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TeamCrest } from "./world/TeamCrest.js";
 import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuestionAnswered } from "./ui-sound.js";
-import { CricketerFigure } from "./world/CricketerFigure.js";
+import { ClubKit } from "./world/ClubArt.js";
 import { careerWorld } from "./career/world-state.js";
 import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
 import { takeLeaveNotice } from "./break-glass.js";
@@ -84,11 +84,11 @@ export function TitleScreen() {
   return (
     <main className={`title-screen ${reducedMotionClass(reducedMotion)}`} data-testid="title-screen">
       <div className="title-hero">
-        <CricketerFigure className="title-figure title-figure-left" pose="batter" kit={teams[0]?.colours ?? []} seed="title-batter" height={380} />
-        <CricketerFigure className="title-figure title-figure-right" pose="bowler" kit={teams[7]?.colours ?? teams[1]?.colours ?? []} seed="title-bowler" height={380} />
+        {teams[0] && <ClubKit {...teams[0]} className="title-figure title-figure-left" view="locker" height={160} number={26} />}
+        {teams[4] && <ClubKit {...teams[4]} className="title-figure title-figure-right" view="locker" height={160} number={26} />}
         <div className="title-crests" aria-hidden="true">
           {teams.map((team) => (
-            <TeamCrest key={team.teamId} teamId={team.teamId} name={team.name} colours={team.colours ?? []} size={40} decorative />
+            <TeamCrest key={team.teamId} teamId={team.teamId} name={team.name} colours={team.colours ?? []} size={76} decorative />
           ))}
         </div>
         <p className="title-eyebrow">Fictional cricket management</p>
