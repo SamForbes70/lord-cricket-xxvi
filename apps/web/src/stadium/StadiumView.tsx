@@ -5,7 +5,7 @@ import { portraitSpec } from "../world/player-visuals.js";
 import { stadiumCamera, type ShotName } from "./camera.js";
 import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
-import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, type DrawLevel, type GraphicsQuality } from "./quality.js";
+import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, sharpness, simpler, type DrawLevel, type GraphicsQuality } from "./quality.js";
 import { drawStadium, planBall, type Cast } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
@@ -62,7 +62,7 @@ export default function StadiumView(props: StadiumProps) {
     return () => { live = false; seen.disconnect(); };
   }, []);
 
-  const [w, h] = box, dpr = Math.min(q.dpr, window.devicePixelRatio || 1, Math.sqrt(q.pixels / Math.max(1, w * h)));
+  const [w, h] = box, dpr = sharpness(level, w, h, window.devicePixelRatio);
   const W = Math.round(w * dpr), H = Math.round(h * dpr);
   const light = lightFor(props.format, props.activeIndex, props.localSeconds);
   const wear = Math.round(props.wear * 8) / 8, green = Math.round(props.green * 6) / 6;
@@ -118,7 +118,7 @@ export default function StadiumView(props: StadiumProps) {
         el.dataset.fps = fps.toFixed(1); el.dataset.p95 = p95.toFixed(1);
         // Automatic: two slow balls in a row and the drawing gets simpler, for this visit only.
         state.slow = fps < 40 ? state.slow + 1 : 0;
-        if (props.quality === "auto" && state.slow >= 2) { state.slow = 0; setAuto((v) => (v === "high" ? "medium" : "low")); }
+        if (props.quality === "auto" && state.slow >= 2) { state.slow = 0; setAuto((v) => simpler(v, w, h, window.devicePixelRatio)); }
       }
     };
     frame(performance.now());
