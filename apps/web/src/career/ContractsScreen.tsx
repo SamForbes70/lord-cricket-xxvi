@@ -1,5 +1,4 @@
 import { formatGameDate } from "./format.js";
-import { AboutDetails } from "../AboutDetails.js";
 import type { Dispatch, SetStateAction } from "react";
 import {
   MAX_ACTIVE_TEAM_SQUAD_SIZE,
@@ -43,9 +42,6 @@ export function ContractsScreen(props: ContractsScreenProps) {
               <p>
                 Contracts, wage budgets and free agents need a career with contracts. Start a new career,
                 or make a contracts copy of this one from the Career screen.
-                <AboutDetails summary="About this save">
-                  Requires save format <code>LC_PERSISTENT_WORLD_V3_ECONOMY</code> (Stage 4).
-                </AboutDetails>
               </p>
             </div>
           ) : (
@@ -57,9 +53,9 @@ export function ContractsScreen(props: ContractsScreenProps) {
                     ${managedBudget?.availableWageSpaceK ?? 0}k available
                   </p>
                   <p>
-                    Committed: <strong>${managedBudget?.committedWagesK ?? 0}k</strong> · Dead cap:{" "}
-                    <strong>${managedBudget?.deadCapWagesK ?? 0}k</strong> · Reserved offers:{" "}
-                    <strong>${managedBudget?.pendingOfferReservedWagesK ?? 0}k</strong> · Cap:{" "}
+                    Committed: <strong>${managedBudget?.committedWagesK ?? 0}k</strong> · Owed to released players:{" "}
+                    <strong>${managedBudget?.deadCapWagesK ?? 0}k</strong> · Set aside for offers:{" "}
+                    <strong>${managedBudget?.pendingOfferReservedWagesK ?? 0}k</strong> · Budget:{" "}
                     <strong>${managedBudget?.annualWageBudgetK ?? 2500}k</strong>
                   </p>
                   <p>
@@ -73,12 +69,12 @@ export function ContractsScreen(props: ContractsScreenProps) {
                   <p className="big-stat">
                     {economyState.negotiationWindow.windowPhase === "OPEN"
                       ? `Open · Round ${economyState.negotiationWindow.currentRound} of ${economyState.negotiationWindow.maxRounds}`
-                      : "Closed (match play active)"}
+                      : "Closed during the season"}
                   </p>
                   <p>
                     {economyState.negotiationWindow.windowPhase === "OPEN"
-                      ? "Submit contract renewals or free-agent bids, then advance the negotiation round. AI clubs bid simultaneously under the exact same $2,500k cap and public stats."
-                      : "In-season match play has started. Contract offers reopen after season rollover."}
+                      ? "Submit contract renewals or free-agent bids, then advance the negotiation round. The computer clubs bid at the same time, with the same $2,500k wage budget and the same public figures."
+                      : "The season has started. Contract offers open again after it ends."}
                   </p>
                   {economyState.negotiationWindow.windowPhase === "OPEN" &&
                     state.completedMatches.length === 0 && (
@@ -211,7 +207,7 @@ export function ContractsScreen(props: ContractsScreenProps) {
                 </h3>
                 <p>
                   Players whose deals expire after Season {persistentWorld.currentSeasonNumber} enter
-                  free agency at rollover unless renewed during the open negotiation window.
+                  free agency at the end of the season unless you renew them while negotiations are open.
                 </p>
                 <div className="table-wrap">
                   <table className="contracts-table data-table">
@@ -382,8 +378,8 @@ export function ContractsScreen(props: ContractsScreenProps) {
                   </label>
                 </div>
                 <p>
-                  Asking wages reflect public observed skills, age, and recorded statistics, never
-                  hidden future ceilings.
+                  Asking wages go on a player's skills, age and record. They never give away how good a
+                  player might become.
                 </p>
                 <div className="table-wrap">
                   <table className="contracts-table data-table">
@@ -579,8 +575,8 @@ export function ContractsScreen(props: ContractsScreenProps) {
                 style={{ marginTop: "18px" }}
               >
                 <div className="section-bar">
-                  <h3 id="economy-ledger-heading">Auditable transaction ledger</h3>
-                  <div className="action-row" role="group" aria-label="Transaction ledger scope">
+                  <h3 id="economy-ledger-heading">Money in and out</h3>
+                  <div className="action-row" role="group" aria-label="Whose money to show">
                     <button
                       type="button"
                       aria-pressed={ledgerScope === "MANAGED"}

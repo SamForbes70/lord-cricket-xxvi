@@ -12,7 +12,7 @@ import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persisten
 import { advanceTieredWorldSeasonAsync, createNewTieredWorldState, verifyTieredWorldBytes, type TieredWorldSeasonAdvance } from "@lcxxvi/simulation/tiered";
 import { createTieredRuntime, type TieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import {
-  finishedSeasonInternationals, historyRow, internationalsView, moneyView, movementPlace, resultsView, tierTablesView, type ViewContext,
+  clubPlayersView, finishedSeasonInternationals, historyRow, internationalsView, moneyView, movementPlace, resultsView, tierTablesView, type ViewContext,
 } from "../../apps/web/src/tiered/tiered-views.js";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
@@ -65,6 +65,28 @@ function finishedContext(): ViewContext {
 }
 
 describe("stage 4B screens after a finished season", () => {
+  it("selection facts: the own squad's ratings and recorded scores, and none at all for any other club's player", () => {
+    const ctx = finishedContext();
+    const own = clubPlayersView(ctx, "team-17", null);
+    const truth = new Map(initial.state.lifecycle.activeWorld.players.map((p) => [p.playerId, p]));
+    const cards = advance.careerSeason.season.tierCompletions.flat()
+      .filter((c) => "scorecard" in c && c.scorecard).sort((a, b) => a.matchDayDate.localeCompare(b.matchDayDate)) as unknown as { scorecard: { innings: { batting: Record<string, { runs: number; dismissed: boolean; ballsFaced: number }>; bowling: Record<string, { legalBalls: number; wickets: number; runsConceded: number }> }[] } }[];
+    let scores = 0;
+    for (const p of own) {
+      const t = truth.get(p.playerId)!.skills.T20!;
+      expect([p.facts!.power, p.facts!.defence, p.facts!.vsPace, p.facts!.vsSpin, p.facts!.control, p.facts!.movement]).toEqual([t.power, t.defence, t.vsPace, t.vsSpin, t.control, t.movement]);
+      const innings = cards.flatMap((c) => c.scorecard.innings);
+      const bat = innings.map((i) => i.batting[p.playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0)).slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`);
+      const bowl = innings.map((i) => i.bowling[p.playerId]).filter((l) => l && l.legalBalls > 0).slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`);
+      expect(p.facts!.batting).toEqual(bat);
+      expect(p.facts!.bowling).toEqual(bowl);
+      scores += bat.length;
+    }
+    expect(scores).toBeGreaterThan(20);
+    for (const team of initial.state.lifecycle.activeWorld.teams.filter((t) => t.teamId !== "team-17")) {
+      for (const p of clubPlayersView(ctx, team.teamId, null)) expect(p.facts, p.playerId).toBeNull();
+    }
+  });
   it("marks two up and two down at each boundary, and only there", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((rank) => movementPlace(1, rank))).toEqual([null, null, null, null, null, null, "RELEGATION", "RELEGATION"]);
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((rank) => movementPlace(2, rank))).toEqual(["PROMOTION", "PROMOTION", null, null, null, null, "RELEGATION", "RELEGATION"]);

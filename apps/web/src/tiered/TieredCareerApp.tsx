@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import type { TieredClubChoice, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
+import type { TieredClubChoice, TieredOrderView, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
 import type { DutyView, HistoryRowView, PlayerProfileView, ReplayView, StatLineView, TierTableView } from "./tiered-views.js";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -8,9 +8,10 @@ import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { Forecast } from "./TieredForecast.js";
-import type { OwnEleven } from "./TieredBattingOrder.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
+import { SupportNotes } from "../about/support.js";
 import { takeFinishedMatch } from "./tiered-link.js";
+import { formatGameDate as day } from "../career/format.js";
 
 /**
  * Plan step 5, stages 4A and 4B: the three-tier career's screens (docs/pavilion/step5/STAGE4B_SCREENS.md). Everything
@@ -36,6 +37,8 @@ const morale = () => import("./TieredMorale.js");
 const MoraleOffer = lazy(() => morale().then((m) => ({ default: m.MoraleOffer })));
 const SquadMorale = lazy(() => morale().then((m) => ({ default: m.SquadMorale })));
 const PlayerMorale = lazy(() => morale().then((m) => ({ default: m.PlayerMorale })));
+/** The selection room's squad list with the facts for each pick, its own chunk. */
+const SquadPicker = lazy(() => import("./TieredSquad.js").then((m) => ({ default: m.SquadPicker })));
 /** Stage 9A: the pitch report, selection advice and home grounds, their own chunk. */
 const pitchChunk = () => import("../match/PitchPanels.js");
 const NextPitch = lazy(() => pitchChunk().then((m) => ({ default: m.NextPitch })));
@@ -48,6 +51,9 @@ const PressPanel = lazy(() => press().then((m) => ({ default: m.PressPanel })));
 const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason })));
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
+const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
+/** The report of the day (playability brief, task 5), its own chunk. */
+const DayReport = lazy(() => import("./TieredDayReport.js").then((m) => ({ default: m.DayReport })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
 const BattingOrder = lazy(() => import("./TieredBattingOrder.js").then((m) => ({ default: m.BattingOrder })));
 
@@ -137,6 +143,13 @@ function StatTable({ caption, lines, testId }: { caption: string; lines: StatLin
   );
 }
 
+const ADDING = "Adding your match result...";
+/** What the page says as soon as a press that takes time is made, until the worker reports its progress. */
+const WAITING: Partial<Record<Command["type"], string>> = {
+  CREATE: "Starting your career...", OPEN_SAVE: "Opening the career...", ADVANCE: "Playing the next match day...", PREPARE: "Getting the match ready...",
+  APPLY: ADDING, RECOVER: "Making the new copy...", EXPORT: "Preparing the export...", IMPORT: "Reading the file...",
+};
+
 export function TieredCareerApp() {
   const worker = useRef<Worker | null>(null);
   const pending = useRef(new Map<number, Pending>());
@@ -144,6 +157,7 @@ export function TieredCareerApp() {
   const running = useRef<Command["type"] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const restoreFocus = useRef<string | null>(null);
+  const toTop = useRef(false);
   const [view, setView] = useState<TieredView | null>(null);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
   // The optional name layer (owner decisions of 17 December 2026): the names a new career is started with.
@@ -155,7 +169,11 @@ export function TieredCareerApp() {
   const [worldClubs, setWorldClubs] = useState<TieredClubChoice[]>([]);
   const [opened, setOpened] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const [working, setWorking] = useState(true);
+  /** Set while finished matches are looked for and added: "" while looking, then what the page says. The ref stops a press made before the redraw. */
+  const [settling, setSettling] = useState<string | null>(null);
+  const settlingNow = useRef(false);
+  const busy = working || settling !== null;
   const [progress, setProgress] = useState<string | null>(null);
   const [problem, setProblem] = useState<TieredProblem | null>(null);
   const [download, setDownload] = useState<{ url: string; fileName: string } | null>(null);
@@ -180,9 +198,9 @@ export function TieredCareerApp() {
   // Stage 7D: the targets being picked at a season opening, and the group (free agents or a club) on show.
   const [pick, setPick] = useState<string[]>([]);
   const [group, setGroup] = useState(0);
-  // Items 230 to 234: the user's order for those 11 (null: the suggested one), or the eleven a match under way started with.
-  const [own, setOwn] = useState<OwnEleven | null>(null);
-  const [started, setStarted] = useState<OwnEleven["eleven"] | null>(null);
+  // Items 230 to 239: the user's order for those 11 (null: the one the worker fills in), or the eleven a match under way started with.
+  const [own, setOwn] = useState<TieredOrderView | null>(null);
+  const [started, setStarted] = useState<TieredOrderView["eleven"] | null>(null);
   function pickXi(ids: string[]) {
     setXi(ids);
     setOwn(null);
@@ -202,8 +220,8 @@ export function TieredCareerApp() {
       setStarted(eleven);
       if (!eleven) return;
       setXi(eleven.playerIds);
-      const suggested = await suggest(eleven.playerIds);
-      if (live && suggested) setOwn({ eleven, suggested });
+      const order = await suggest(eleven.playerIds);
+      if (live && order) setOwn({ ...order, eleven, notes: [] });
     }).catch(() => undefined);
     return () => { live = false; };
   }, [view, busy]);
@@ -226,7 +244,7 @@ export function TieredCareerApp() {
         const p = r.progress;
         const reading = running.current === "PLAYER" || running.current === "HISTORY";
         setProgress("date" in p
-          ? `Playing ${(p as TieredProgress).date}: ${p.clubMatchesPlayed} club matches and ${p.internationalsPlayed} internationals played this season.`
+          ? `Playing ${day((p as TieredProgress).date)}: ${p.clubMatchesPlayed} club matches and ${p.internationalsPlayed} internationals played this season.`
           : reading ? `Reading finished seasons: ${p.done} of ${p.total}.` : `Checking match records: ${p.done} of ${p.total}.`);
         return;
       }
@@ -248,6 +266,8 @@ export function TieredCareerApp() {
       document.getElementById(restoreFocus.current)?.focus();
       restoreFocus.current = null;
     } else heading.current?.focus();
+    if (toTop.current) window.scrollTo(0, 0);
+    toTop.current = false;
   }, [moved]);
 
   function ask(command: Command): Promise<TieredWorkerDone> {
@@ -258,22 +278,28 @@ export function TieredCareerApp() {
     });
   }
 
-  /** The suggested order for 11 players. The page stays usable, so the control just used keeps the focus. */
-  async function suggest(playerIds: string[]) {
+  /** The order 11 players start from. The page stays usable, so the control just used keeps the focus. */
+  async function suggest(playerIds: string[], quiet = false) {
+    // The computer's pick for the day came with its order: asking again would read the whole save a second time.
+    const um = view?.userMatch;
+    if (um?.order && playerIds.length === 11 && um.suggested.every((id) => playerIds.includes(id))) return um.order;
     const reply = await ask({ type: "ORDER", playerIds });
-    if (reply.error !== null) setProblem(describeTieredProblem(reply.error, "ORDER"));
-    return reply.eleven ?? null;
+    if (reply.error !== null && !quiet) setProblem(describeTieredProblem(reply.error, "ORDER"));
+    return reply.order ?? null;
   }
+
+  const waitingFor = (type: Command["type"]) => (type === "ADVANCE" && finished ? "Closing the season..." : WAITING[type] ?? null);
 
   async function run(command: Command): Promise<TieredWorkerDone | null> {
     if (!worker.current) return null;
-    setBusy(true);
+    setWorking(true);
     setProblem(null);
     setAbandoned(null);
+    setProgress(waitingFor(command.type));
     running.current = command.type;
     const reply = await ask(command);
     running.current = null;
-    setBusy(false);
+    setWorking(false);
     setProgress(null);
     if (reply.error !== null) {
       // The clubs still come when the career last open cannot be read, so another can be opened or started.
@@ -347,56 +373,73 @@ export function TieredCareerApp() {
     // A career at an earlier save takes no match: its links wait for the copy.
     if (!v?.userMatches || v.recovered) return v;
     let latest = v;
-    const errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, ports) => {
-      const r = await run({ type: "APPLY", launch, ports });
-      if (!r) throw new Error("The finished match could not be added to the career.");
-      latest = r.view ?? latest;
-      return r.applied === true;
-    });
+    settlingNow.current = true;
+    setSettling("");
+    let errors: string[];
+    try {
+      errors = await (await managed()).settleTieredMatches(v.saveId, v.userMatch?.fixtureId ?? null, async (launch, ports) => {
+        const r = await run({ type: "APPLY", launch, ports });
+        if (!r) throw new Error("The finished match could not be added to the career.");
+        latest = r.view ?? latest;
+        return r.applied === true;
+      }, () => setSettling(ADDING));
+    } finally {
+      settlingNow.current = false;
+      setSettling(null);
+    }
     if (errors.length) setProblem((p) => p ? { ...p, message: `The finished match could not be added to the career. ${p.message}` } : describeTieredProblem(errors.join(" "), "APPLY"));
     return latest;
   }
 
+  /** Plays on. A finished match added first is all this press does: the day after it is the user's to play or leave. */
   async function advance() {
-    await settle(view);
+    if (settlingNow.current) return;
+    setProgress(waitingFor("ADVANCE"));
+    const settled = await settle(view);
+    if (settled?.revision !== view?.revision) {
+      setAbandoned("Your match result is in. Nothing else was played.");
+      heading.current?.focus();
+      return;
+    }
     await settle((await run({ type: "ADVANCE" }))?.view);
   }
 
   /** Stage 4C: the picked XI goes to the match screen through the eight-team career's durable match link (stage 7B: its page copy). */
   async function play() {
     const { port1, port2 } = new MessageChannel();
-    const r = await run({ type: "PREPARE", ...(own && JSON.stringify(own.eleven) !== JSON.stringify(own.suggested) ? { playerIds: own.eleven.playerIds, order: own.eleven } : { playerIds: xi }), ports: [port1] });
+    const r = await run({ type: "PREPARE", ...(own ? { playerIds: own.eleven.playerIds, order: own.eleven } : { playerIds: xi }), ports: [port1] });
     if (r?.abandoned) {
       setAbandoned(r.abandoned);
       heading.current?.focus();
     }
     if (!r?.launch) return;
     // Stage 9B: busy until the link is saved, so nothing changes the career (wash-outs added) between the two.
-    setBusy(true);
+    setWorking(true);
     try {
       const { launchTieredMatch, managedBindings } = await managed();
       // A copy whose page closed before its links moved: the finished match is added instead of being played again.
       const taken = await takeFinishedMatch(managedBindings, r.launch as Parameters<typeof takeFinishedMatch>[1], async (saveId) => {
         const copied = (await run({ type: "COPIED_FROM", saveId }))?.applied === true;
-        setBusy(true);
+        setWorking(true);
         return copied;
       });
       if (taken) return void await settle(view);
-      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, own?.suggested.playerIds);
+      await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, r.orders,
+        Object.fromEntries((view?.players ?? []).flatMap((p) => (p.facts ? [[p.playerId, { batting: p.facts.batting, bowling: p.facts.bowling }]] : []))));
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
     } finally {
-      setBusy(false);
+      setWorking(false);
     }
   }
 
   /** Stage 9B: not while a started match waits for its result, which a wash-out could not take. Dry or not, the words are the same. */
   async function addWeather(command: Command) {
     if (view!.recovered) return run(command); // Refused by the worker: nothing can be saved to a damaged career.
-    setBusy(true);
+    setWorking(true);
     const waiting = await managed().then((m) => m.tieredMatchWaiting(view!.saveId, view!.userMatch?.fixtureId)).catch(errorText);
-    setBusy(false);
+    setWorking(false);
     if (waiting === false) return run(command);
     setProblem(typeof waiting === "string" ? describeTieredProblem(waiting, "OPEN") : { message: "Your club's next match has already been started, so wash-outs cannot be added now. Finish that match or play the day first. Wash-outs can then be added at the next season opening.", code: null });
     return null;
@@ -431,8 +474,8 @@ export function TieredCareerApp() {
     const r = await run({ type: "CREATE", teamId, ...(names === "AUSTRALIAN_DOMESTIC" ? { names } : {}), ...(worldId !== "" ? { editSetId: worldId } : {}) });
     if (r) {
       setChoosing(false);
-      setScreen("HOME");
-      setProfile(null);
+      toTop.current = true;
+      go("HOME");
     }
   }
 
@@ -440,6 +483,7 @@ export function TieredCareerApp() {
     const r = await run({ type: "OPEN_SAVE", saveId });
     if (!r) return;
     setChoosing(false);
+    toTop.current = true;
     go("HOME");
     await settle(r.view);
   }
@@ -460,7 +504,7 @@ export function TieredCareerApp() {
       await managedBindings.rekeyCareer(from, saveId);
       await settle(v);
     } catch {
-      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. Press Play match to try again, or Play to the next match day to leave the fixture to the computer.", code: null });
+      setProblem({ message: "The new copy was made and saved, but the link to a match of this career could not be moved to it. Press Play match to try again, or Let the computer play your match to leave the fixture to the computer.", code: null });
     }
   }
 
@@ -499,13 +543,13 @@ export function TieredCareerApp() {
           <h3 id="tiered-season-heading">Season {v.seasonNumber}</h3>
           <p data-testid="tiered-status">
             Season {v.seasonNumber} ({v.calendarYear}), tier {v.tierNumber}.{" "}
-            {v.stage === "OPENING" ? `The season starts on ${v.date}.` : finished ? `The season ended on ${v.date}.` : `Saved after the matches of ${v.date}.`}
+            {v.stage === "OPENING" ? `The season starts on ${day(v.date)}.` : finished ? `The season ended on ${day(v.date)}.` : `Saved after the matches of ${day(v.date)}.`}
           </p>
-          <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.completedSeasons}.</p>
+          <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.finishedSeasons}.</p>
           {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
           <div className="action-row">
-            <button type="button" className="primary" disabled={busy} data-testid="tiered-advance" onClick={() => (v.renewals ? setInRenewals(true) : v.auction ? setInRoom(true) : void advance())}>
-              {v.renewals ? "Review renewals" : v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : "Play to the next match day"}
+            <button type="button" className={um ? undefined : "primary"} disabled={busy} data-testid="tiered-advance" onClick={() => (v.renewals ? setInRenewals(true) : v.auction ? setInRoom(true) : void advance())}>
+              {v.renewals ? "Review renewals" : v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : um ? "Let the computer play your match" : "Play to the next match day"}
             </button>
             <button type="button" disabled={busy} onClick={() => setChoosing(true)}>Start another three-tier career</button>
             <button type="button" disabled={busy} data-testid="tiered-open-saves" onClick={() => setChoosing(true)}>Saved careers</button>
@@ -519,16 +563,19 @@ export function TieredCareerApp() {
           {v.canAddTraits && <Suspense fallback={null}><TraitsOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddPress && <Suspense fallback={null}><PressOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
+          {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
+        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} /></Suspense>}
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
             <h3 id="tiered-next-heading">Next fixture</h3>
             <p data-testid="tiered-next-fixture">
               {v.nextFixture
-                ? `Round ${v.nextFixture.roundNumber} on ${v.nextFixture.date}: ${v.nextFixture.home ? "home to" : "away to"} ${v.nextFixture.opponent}.`
+                ? `Round ${v.nextFixture.roundNumber} on ${day(v.nextFixture.date)}: ${v.nextFixture.home ? "home to" : "away to"} ${v.nextFixture.opponent}.`
                 : "No club fixture left this season."}
             </p>
+            {um && <button type="button" className="primary" disabled={busy} data-testid="tiered-play-next" onClick={() => void play()}>Play match</button>}
             {v.lastResults.length > 0 && (
               <>
                 <h4>Recent results</h4>
@@ -551,19 +598,17 @@ export function TieredCareerApp() {
           <p data-testid="tiered-xi-count">
             {v.notes[1]}{um && ` ${xi.length} of 11 picked.`}
           </p>
-          <ul data-testid="tiered-squad" style={{ listStyle: "none", padding: 0, display: "grid", gap: "var(--space-2)" }}>
-            {v.players.map((p) => (
-              <li key={p.playerId} data-testid={`tiered-squad-${p.playerId}`}>
-                {um && <input type="checkbox" aria-label={`Pick ${p.name}`} data-testid={`tiered-pick-${p.playerId}`} checked={xi.includes(p.playerId)}
-                  disabled={busy || started !== null || um.unavailable.includes(p.playerId)} onChange={() => pickXi(xi.includes(p.playerId) ? xi.filter((id) => id !== p.playerId) : [...xi, p.playerId])} />}{" "}
-                {playerLink(p.playerId, p.name, "home")}, {p.role}: <Duty duty={p.duty} />
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<p role="status">Loading the squad...</p>}>
+            <SquadPicker players={v.players} xi={xi} picking={um !== null} order={started ?? own?.eleven ?? null} fixtureId={um?.fixtureId ?? null} disabled={busy || started !== null} unavailable={um?.unavailable ?? []}
+              toggle={(id) => pickXi(xi.includes(id) ? xi.filter((x) => x !== id) : [...xi, id])} 
+              // The computer's pick is already in its batting order, so nothing is asked for it.
+              suggest={async (ids) => (!um?.order && um?.suggested.every((id) => ids.includes(id)) ? um.suggested : (await suggest(ids, true))?.eleven.playerIds ?? null)}
+              name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
+          </Suspense>
           {um && (
             <>
               {v.press?.promise && <p data-testid="tiered-press-promise">{v.press.promise}</p>}
-              <Suspense fallback={null}><BattingOrder xi={xi} own={own} setOwn={setOwn} started={started} players={v.players} clubCaptain={v.morale} busy={busy} suggest={suggest} /></Suspense>
+              <Suspense fallback={null}><BattingOrder xi={xi} own={own} setOwn={setOwn} started={started} players={v.players} fixtureId={um.fixtureId} remembers={v.remembersOrder} busy={busy} suggest={suggest} /></Suspense>
               <div className="action-row">
                 <button type="button" className="primary" disabled={busy} data-testid="tiered-play-match" onClick={() => void play()}>Play match</button>
                 <button type="button" disabled={busy || started !== null} data-testid="tiered-pick-for-me" onClick={() => pickXi(um.suggested)}>Pick for me</button>
@@ -639,7 +684,7 @@ export function TieredCareerApp() {
                 <tbody>
                   {lines.map((r) => (
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
-                      <td className="num">{r.round}</td><td>{r.date}</td><td>{r.text}</td>
+                      <td className="num">{r.round}</td><td>{day(r.date)}</td><td>{r.text}</td>
                       <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
                       <td>{r.kept ? "Kept in this save" : r.washedOut ? "No ball bowled" : NOT_KEPT}</td>
                     </tr>
@@ -669,7 +714,7 @@ export function TieredCareerApp() {
                 <tbody>
                   {w.series.flatMap((s) => s.matches.map((m) => (
                     <tr key={m.fixtureId}>
-                      <th scope="row">{s.host} v {s.away}, match {m.matchNumber}</th><td>{m.date}</td><td>{m.venue}</td>
+                      <th scope="row">{s.host} v {s.away}, match {m.matchNumber}</th><td>{day(m.date)}</td><td>{m.venue}</td>
                       <td>{m.result ?? "To be played"}</td><td>{m.kept === null ? "" : m.kept ? "Kept in this save" : NOT_KEPT}</td>
                     </tr>
                   )))}
@@ -684,7 +729,7 @@ export function TieredCareerApp() {
         <section className="career-panel" aria-labelledby="tiered-squads-heading" data-testid="tiered-squads">
           <h3 id="tiered-squads-heading">Named squads</h3>
           {i.squads.length === 0
-            ? <p>No squads named yet. Window 1 squads are named on {i.windows[0]!.namingDate}.</p>
+            ? <p>No squads named yet. Window 1 squads are named on {day(i.windows[0]!.namingDate)}.</p>
             : (
               <>
                 <p>{v.words[3]}</p>
@@ -801,7 +846,7 @@ export function TieredCareerApp() {
               {m.cashChargedK > 0 && <><dt>Wages owed paid from cash</dt><dd>{money(m.cashChargedK)}</dd></>}
               <dt>Budget this season</dt><dd>{money(m.budgetK)}</dd>
               <dt>Committed wages</dt><dd>{money(m.committedK)}</dd>
-              <dt>Dead cap</dt><dd>{money(m.deadCapK)}</dd>
+              <dt>Owed to released players</dt><dd>{money(m.deadCapK)}</dd>
             </dl>
             {m.cushionK > 0 && <p data-testid="tiered-cushion">{v.words[4]}</p>}
             {m.basis === "HELD_AT_WAGES_OWED" && <p data-testid="tiered-held-contracts">{v.words[5]} {v.words[8]}</p>}
@@ -825,7 +870,7 @@ export function TieredCareerApp() {
                   <thead><tr><th scope="col">Season</th><th scope="col">Date</th><th scope="col">Entry</th><th scope="col" className="num">In</th><th scope="col" className="num">Out</th><th scope="col" className="num">Balance</th></tr></thead>
                   <tbody>
                     {m.cashLines.map((l, n) => (
-                      <tr key={n}><td className="num">{l.seasonNumber}</td><td>{l.date}</td><td>{l.label}</td><Num>{l.creditK ? money(l.creditK) : ""}</Num><Num>{l.debitK ? money(l.debitK) : ""}</Num><Num>{money(l.balanceAfterK)}</Num></tr>
+                      <tr key={n}><td className="num">{l.seasonNumber}</td><td>{day(l.date)}</td><td>{l.label}</td><Num>{l.creditK ? money(l.creditK) : ""}</Num><Num>{l.debitK ? money(l.debitK) : ""}</Num><Num>{money(l.balanceAfterK)}</Num></tr>
                     ))}
                   </tbody>
                 </table>
@@ -1000,6 +1045,7 @@ export function TieredCareerApp() {
         <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
         <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>{r.title}</h2>
         {r.lines.map((l) => <p key={l}>{l}</p>)}
+        <SupportNotes title="This replay"><p data-testid="tiered-replay-record">{r.record}</p></SupportNotes>
         {r.innings.map((inn) => (
           <div key={inn.caption} className="table-wrap">
             <table className="data-table" data-testid="tiered-replay-innings">
@@ -1036,7 +1082,7 @@ export function TieredCareerApp() {
       </header>
       {!opened && <p role="status">Opening the three-tier world...</p>}
       {problem && <ProblemBanner problem={problem} />}
-      {progress && <p role="status" data-testid="tiered-progress">{progress}</p>}
+      {(settling || progress) && <p role="status" data-testid="tiered-progress">{settling || progress}</p>}
       {showPicker && <SavedCareers clubs={clubs} openId={view?.saveId ?? null} busy={busy} problem={problem} open={(id) => void openCareer(id)} />}
       {showPicker && (
         <section className="career-panel">
@@ -1085,6 +1131,7 @@ export function TieredCareerApp() {
               <button key={id} type="button" aria-current={screen === id && !profile ? "page" : undefined} data-testid={`tiered-nav-${id.toLowerCase()}`} onClick={() => go(id)}>{label}</button>
             ))}
             <a href="#title">Title screen</a>
+            <a href="#about">About and support</a>
           </nav>
           {view.recovered && <RecoveryOffer view={view} busy={busy} recover={() => void recover(view.saveId)} />}
           {view.saveId === copyId && <RecoveredNote />}

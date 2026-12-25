@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const NOTICE = /Recovered from a valid checkpoint/i;
+const NOTICE = /brought back from its last good save point/i;
 
 async function settled(page: Page) {
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");

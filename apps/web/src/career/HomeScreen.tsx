@@ -13,6 +13,7 @@ import { MatchReportPanel, matchReportSeenKey, readReportSeen, writeReportSeen }
 import { SeasonFinale, readFinaleSeen, seasonFinaleSeenKey, writeFinaleSeen } from "./SeasonFinale.js";
 import { CareerApplicationService } from "./service.js";
 import { ContractWarning, contractWarningKey, readContractWarningAnswered, SeasonCloseWarning, writeContractWarningAnswered } from "./ContractWarning.js";
+import { factsLine } from "../match/player-facts.js";
 
 export const selectionNoteKey = (
   save: string,
@@ -475,6 +476,10 @@ export function HomeScreen(props: HomeScreenProps) {
                                 ? `${call.reserveMatches} appearance${call.reserveMatches === 1 ? "" : "s"} this season.`
                                 : "A first appearance this season is on offer."}
                           </p>
+                          <p className="muted" data-testid={`selection-facts-${player.playerId}`}>
+                            {factsLine({ ...player, skills: player.skills.T20! }, "BAT")}.
+                            {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
+                          </p>
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}
@@ -577,7 +582,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 <p className="clubhouse-record">{standing.roundsToPlay} rounds to play. The table and form guide open after your first match.</p>
               </>
             ) : null}
-            <p className="clubhouse-progress">{completedManaged.length}/14 managed-team fixtures complete.</p>
+            <p className="clubhouse-progress">Your club has played {completedManaged.length} of 14 matches.</p>
             {persistentWorld && (
               <p className="clubhouse-progress" data-testid="persistent-world-progress">
                 Season {persistentWorld.currentSeasonNumber} (

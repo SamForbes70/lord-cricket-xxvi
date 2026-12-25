@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test("edited standalone exhibitions survive reload and import in every format", async ({ page, browser }) => {
   await page.goto("/#exhibition");
@@ -35,6 +36,7 @@ test("edited standalone exhibitions survive reload and import in every format", 
     await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
     await page.reload();
     await expect(scoreboard).toContainText("Harbour XI", { timeout: 30_000 });
+    await openMatchTab(page, "Saves");
     const matchDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export current" }).click();
     const matchFile = await (await matchDownload).path();

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * ADR 049 (docs/decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md): the bowling-line (off stump) and
@@ -38,6 +39,7 @@ test("ADR 049: off line and death yorkers, applied, explained and exported as V1
   await expect(decision).toHaveAttribute("aria-busy", "false");
 
   const panel = page.getByTestId("standing-orders");
+  await openMatchTab(page, "Tactics");
   await expect(panel).toBeVisible();
   const summary = panel.getByTestId("orders-editor").locator("summary");
   await summary.focus();
@@ -65,11 +67,12 @@ test("ADR 049: off line and death yorkers, applied, explained and exported as V1
 
   // The inspector names the order behind the ball's plan.
   const why = page.getByTestId("why-button").first();
+  await openMatchTab(page, "Commentary");
   await why.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Why did that happen?" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine", { timeout: 30_000 });
+  await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same", { timeout: 30_000 });
   const orders = dialog.getByTestId("inspector-directives");
   await expect(orders).toContainText("your standing order (Bowling line)");
   await expect(orders).toContainText("Line off stump (would have been stumps): Bowl the off-stump line");
@@ -77,6 +80,7 @@ test("ADR 049: off line and death yorkers, applied, explained and exported as V1
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
+  await openMatchTab(page, "Saves");
   // The orders travel in LC_DIRECTIVE_JOURNAL_V2, which only LC_ARCHIVE_V12_T20_EXHIBITION_DIRECTIVES holds.
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();

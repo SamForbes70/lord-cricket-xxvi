@@ -139,7 +139,7 @@ describe("ADR-041 shot-sector display convention", () => {
   it("names the recorded sector in the ball's detail with the commentary's words", () => {
     for (const hand of ["R", "L"] as const) {
       for (let sector = 0; sector < 8; sector++) {
-        expect(cueFor(sector, hand).detailText).toContain(`Recorded sector ${sector + 1}, towards ${SECTOR_NAMES[sector]}`);
+        expect(cueFor(sector, hand).detailText).toContain(`Hit towards ${SECTOR_NAMES[sector]}.`);
       }
     }
   });

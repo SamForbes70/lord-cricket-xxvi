@@ -25,23 +25,23 @@ test("a three-tier career starts, saves at its first match day, and continues af
   await club.click();
   const status = page.getByTestId("tiered-status");
   await expect(status).toContainText("Season 1 (2027), tier 3.", { timeout: 60_000 });
-  await expect(status).toContainText("The season starts on 2027-03-01.");
+  await expect(status).toContainText("The season starts on Mon 1 March 2027.");
 
   await page.getByTestId("tiered-advance").click();
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 180_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 180_000 });
   await expect(page.getByTestId("tiered-table").locator("tbody tr")).toHaveCount(8);
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on 2027-03-04");
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 2 on Thu 4 March 2027");
   // Stage 4C (owner's item 35): a match-day save can be exported too, as export V10.
   await expect(page.getByTestId("tiered-export")).toBeVisible();
   const tableBefore = await page.getByTestId("tiered-table").innerText();
 
   await page.reload();
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 60_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 60_000 });
   expect(await page.getByTestId("tiered-table").innerText()).toBe(tableBefore);
 
   await page.getByTestId("tiered-advance").click();
-  await expect(status).toContainText("Saved after the matches of 2027-03-04.", { timeout: 180_000 });
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 3 on 2027-03-07");
+  await expect(status).toContainText("Saved after the matches of Thu 4 March 2027.", { timeout: 180_000 });
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 3 on Sun 7 March 2027");
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

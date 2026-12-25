@@ -6,6 +6,8 @@ import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence"
 import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, executeODICommand, odiFixtureAutopilotStep } from "@lcxxvi/simulation";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
 import { ODI_ARCHIVE_PINS, UI_VERSION, odiArchivePinsFor } from "../../apps/web/src/match/protocol.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
+import { openSupport } from "../helpers/support-page.js";
 
 // Calibrated one-day model release (docs/decisions/ADR-045-GAMEPLAY-MODEL-ONE-DAY.md): a new one-day exhibition is played on
 // calibrated-odi-01 and keeps it across a reload and an export and import (LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL), a tied one
@@ -38,11 +40,12 @@ test("a new one-day exhibition plays on calibrated-odi-01 and keeps it across a 
   await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
   // The set-up screen says which engine the new match will use, before it starts.
-  await expect(page.getByTestId("setup-match-engine")).toHaveText("Match engine: calibrated one-day 2026 (calibrated-odi-01).");
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const strip = page.getByTestId("scorestrip");
   await expect(strip).toHaveAttribute("data-match-engine", GAMEPLAY_ODI_MODEL_ID, { timeout: 60_000 });
   await expect(strip).toContainText("ODI");
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await playSomeBalls(page, 4);
 
@@ -51,6 +54,7 @@ test("a new one-day exhibition plays on calibrated-odi-01 and keeps it across a 
   await playSomeBalls(page, 2);
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", GAMEPLAY_ODI_MODEL_ID);
 
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
@@ -66,6 +70,7 @@ test("a new one-day exhibition plays on calibrated-odi-01 and keeps it across a 
     await imported.getByLabel("Import saved game").setInputFiles(exported);
     await expect(imported.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", GAMEPLAY_ODI_MODEL_ID, { timeout: 30_000 });
     await expect(imported.getByRole("alert")).toHaveCount(0);
+    await openMatchTab(imported, "Settings");
     await imported.locator("#ai-opponent-select").selectOption("");
     await playSomeBalls(imported, 2);
     await expect(imported.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", GAMEPLAY_ODI_MODEL_ID);
@@ -83,10 +88,12 @@ test("a one-day match exported by main at bbf6b0e resumes on synthetic-alpha-01 
   await expect(page.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
   await page.getByLabel("Import saved game").setInputFiles(resolve(root, "tests/fixtures/calibrated-odi-01/main-bbf6b0e/odi-v1-partway.lcxxvi"));
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "synthetic-alpha-01", { timeout: 30_000 });
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await playSomeBalls(page, 3);
   await page.reload();
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "synthetic-alpha-01", { timeout: 60_000 });
+  await openSupport(page);
   await expect(page.getByTestId("about-match-engines")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
   expect(pageErrors).toEqual([]);
 });
@@ -145,6 +152,7 @@ test("a tied calibrated one-day exhibition plays a super over on calibrated-odi-
   await expect(page.getByTestId("super-over-result")).toHaveText(text, { timeout: 30_000 });
   await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", GAMEPLAY_ODI_MODEL_ID);
 
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;

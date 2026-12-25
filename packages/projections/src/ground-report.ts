@@ -40,7 +40,7 @@ export function overallBand(seamBp: number, turnBp: number): OverallBand {
   return "EVEN";
 }
 
-const BAND_WORDS: Record<AssistanceBand, string> = { LOW: "little", NEUTRAL: "about neutral", HIGH: "strong", VERY_HIGH: "very strong" };
+const BAND_WORDS: Record<AssistanceBand, string> = { LOW: "little help", NEUTRAL: "about the usual help", HIGH: "strong help", VERY_HIGH: "very strong help" };
 const OVERALL_WORDS: Record<OverallBand, string> = {
   BATTING: "Overall a batter's ground: the ball beats the bat a little less often and boundaries come a little more easily.",
   EVEN: "Overall close to the middle of the range: neither batters nor bowlers get much extra.",
@@ -57,7 +57,9 @@ export type GroundCharacter = PitchVerdict & {
   seamBand: AssistanceBand;
   spinBand: AssistanceBand;
   overall: OverallBand;
-  /** "Seam help strong (61.8 / 100), spin help very strong (70.6 / 100)." */
+  /** "Strong help for seam, very strong help for spin." */
+  words: string;
+  /** "Seam 61.8 and spin 70.6 out of 100, where 50 is neutral." Shown only when the reader asks for the numbers. */
   numbers: string;
   overallText: string;
 };
@@ -68,7 +70,8 @@ export function groundCharacter(seamBp: number, turnBp: number): GroundCharacter
   const overall = overallBand(seamBp, turnBp);
   return {
     version: GROUND_REPORT_VERSION, ...pitchVerdict(seamBp, turnBp), seamBand, spinBand, overall,
-    numbers: `Seam help ${BAND_WORDS[seamBand]} (${pitchScore(seamBp)} / 100), spin help ${BAND_WORDS[spinBand]} (${pitchScore(turnBp)} / 100).`,
+    words: `${BAND_WORDS[seamBand].charAt(0).toUpperCase()}${BAND_WORDS[seamBand].slice(1)} for seam, ${BAND_WORDS[spinBand]} for spin.`,
+    numbers: `Seam ${pitchScore(seamBp)} and spin ${pitchScore(turnBp)} out of 100, where 50 is neutral and a higher number helps the bowler more.`,
     overallText: OVERALL_WORDS[overall],
   };
 }
@@ -105,7 +108,7 @@ export type LivePitchInput = {
   wearPoints: number;
 };
 
-export type LivePitchReport = { tendency: PitchTendency; wearPoints: number; nextChangeAt: number; lines: string[] };
+export type LivePitchReport = { tendency: PitchTendency; wearPoints: number; nextChangeAt: number; headline: string; lines: string[] };
 
 /** The match screen's live pitch: where wear has taken it, and when it next changes. Display only. */
 export function livePitchReport(input: LivePitchInput): LivePitchReport {
@@ -114,13 +117,12 @@ export function livePitchReport(input: LivePitchInput): LivePitchReport {
   const steps = Math.floor(input.wearPoints / step);
   const verdict = pitchVerdict(input.seamBp, input.turnBp);
   const lines = [
-    `Pitch wear: ${input.wearPoints} ${input.wearPoints === 1 ? "point" : "points"} (one for each legal ball bowled).`,
-    `Seam help ${pitchScore(input.seamBp)} / 100 (started at ${pitchScore(input.startSeamBp)}); spin help ${pitchScore(input.turnBp)} / 100 (started at ${pitchScore(input.startTurnBp)}).`,
-    steps === 0 ? `No change yet: the first change comes at ${nextChangeAt} legal balls.` : `${steps} wear ${steps === 1 ? "change" : "changes"} so far; the next comes at ${nextChangeAt} legal balls.`,
-    `Now: ${verdict.headline.toLowerCase()}. ${verdict.detail}`,
+    verdict.detail,
+    `${input.wearPoints} legal ${input.wearPoints === 1 ? "ball" : "balls"} bowled on it so far. ${steps === 0 ? `It has not changed yet: the first change comes after ${nextChangeAt} balls.` : `It has changed ${steps === 1 ? "once" : `${steps} times`} with wear, and changes next after ${nextChangeAt} balls.`}`,
+    `The numbers: seam help ${pitchScore(input.seamBp)} out of 100 (started at ${pitchScore(input.startSeamBp)}), spin help ${pitchScore(input.turnBp)} (started at ${pitchScore(input.startTurnBp)}). 50 is neutral.`,
     wearExplanation(input.format),
   ];
-  return { tendency: verdict.tendency, wearPoints: input.wearPoints, nextChangeAt, lines };
+  return { tendency: verdict.tendency, headline: verdict.headline, wearPoints: input.wearPoints, nextChangeAt, lines };
 }
 
 export type BowlingType = "PACE" | "SPIN";

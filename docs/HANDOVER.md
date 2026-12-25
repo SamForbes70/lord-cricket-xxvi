@@ -19,7 +19,7 @@ A browser-based statistical cricket management game: a TypeScript monorepo with 
 - **Player Editor** for exhibitions (stage E2a) and new careers (E2b), **pitch reports** (9A), **back up and restore of all saves** (11A), and **the game's own Windows window** (11B and 11C).
 - **Match models:** new T20 exhibitions with the world's clubs use `calibrated-t20-04`; other new T20 play uses `calibrated-t20-03`; new one-day play uses `calibrated-odi-01`; five-day matches use `synthetic-alpha-01`. The `-04` and one-day holdout checks failed and are published as failures. A saved match, career or tournament keeps its model.
 
-**Next:** the playability brief, in order, one pull request at a time (item 249): contract warnings, then the match on one screen. Only one stage that adds a world state version may be in the merge queue at a time.
+**Next:** the playability brief, in order, one pull request at a time (item 249): contract warnings, then the match on one screen (built on `step12/match-one-screen`, waiting for review). Only one stage that adds a world state version may be in the merge queue at a time.
 
 **Biggest risk:** no human playtest, owner-PC measurement or screen-reader walkthrough is recorded. Stage 16 was passed by the owner's direction with none of its parts run ([record](verification-stage16/OWNER_DIRECTION_2026-11-18.md)); never call those measured. Stage 11D, the owner's check of the Windows window, is NOT RUN.
 

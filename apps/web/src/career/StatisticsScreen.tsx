@@ -1,4 +1,4 @@
-import { AboutDetails } from "../AboutDetails.js";
+import { SupportNotes } from "../about/support.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { StatsScope } from "./CareerApp.js";
@@ -373,13 +373,15 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                 className="career-disclosure compact"
                 data-testid="historical-stats-provenance"
               >
-                {historicalProjection.separationNotice} ({historicalProjection.filteredMatchesCount}/
-                {historicalProjection.totalSourceMatches} career fixtures matched).{" "}
-                {historicalProjection.filterSupport.fielding.note}
-                <AboutDetails summary="About these statistics">
-                  Statistics projection <code>{historicalProjection.projectionVersion}</code>.
-                </AboutDetails>
+                Career matches only: exhibitions, scenarios and imported-roster careers are not counted. Showing{" "}
+                {historicalProjection.filteredMatchesCount} of {historicalProjection.totalSourceMatches} career matches.{" "}
+                {historicalProjection.filterSupport.fielding.archiveCoverageCount === historicalProjection.totalSourceMatches
+                  ? "Catches, stumpings and run outs come from the ball-by-ball record of every match."
+                  : `Catches, stumpings and run outs come from the ball-by-ball record, kept for ${historicalProjection.filterSupport.fielding.archiveCoverageCount} of ${historicalProjection.totalSourceMatches} matches.`}
               </p>
+              <SupportNotes title="These statistics">
+                <p>Statistics projection <code data-testid="historical-stats-version">{historicalProjection.projectionVersion}</code>.</p>
+              </SupportNotes>
               <div className="stats-filter-grid" data-testid="historical-stats-filters">
                 <label>
                   Format
@@ -737,9 +739,10 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                     Season awards · Season {activeSummary.seasonNumber} ({activeSummary.calendarYear})
                   </h3>
                   <span className="award-provenance-tag" data-testid="season-awards-provenance">
-                    Game award · {activeSummary.awardVersion}
+                    Game award
                   </span>
                 </div>
+                <SupportNotes title="Season awards"><p>Award rules: <code data-testid="season-awards-version">{activeSummary.awardVersion}</code></p></SupportNotes>
                 {summaries.length > 1 && (
                   <div className="action-row" style={{ marginBottom: "12px" }}>
                     <label>
@@ -787,7 +790,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                           <p className="season-award-stat">
                             {award.headlineStat ? plainDisplayText(award.headlineStat) : <NoValue />}{" "}
                             {award.scoreX100 !== null
-                              ? `· ${(award.scoreX100 / 100).toFixed(2)} pts`
+                              ? `· ${(award.scoreX100 / 100).toFixed(2)} points`
                               : ""}
                             {award.tieBroken ? " · Tie-break" : ""}
                           </p>

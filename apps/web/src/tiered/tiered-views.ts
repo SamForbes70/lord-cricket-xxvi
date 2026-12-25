@@ -11,6 +11,8 @@ import type {
 import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
+import { formatGameDate } from "../career/format.js";
+import { pickSkills, type FactSkills } from "../match/player-facts.js";
 import {
   exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
@@ -41,7 +43,11 @@ export type ClubPlayerView = {
   playerId: string; name: string; role: string; nation: string; age: number; duty: DutyView | null; away: DutyView | null;
   /** Stage 7A: the club's own player, known exactly (item 61). */
   ratings: string;
+  /** The selection facts, for the user's own squad only: T20 ratings, and the latest scores and figures of this season's club matches. */
+  facts: PlayerFactsView | null;
 };
+export type PlayerFactsView = FactSkills & PlayerFactsBase;
+type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[] };
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -281,7 +287,7 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
   const windows = calendar.windows.map((w): InternationalWindowView => ({
     windowIndex: w.windowIndex, namingDate: w.namingDate, awayFrom: w.unavailableFromDate, awayTo: w.unavailableToDate,
     roundsMissed: `${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]}`, returnRound: w.returnRound, named: named.has(w.windowIndex),
-    note: `Squads ${named.has(w.windowIndex) ? "were named" : "are named"} on ${w.namingDate}. Players called up miss club rounds ${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]} (${w.unavailableFromDate} to ${w.unavailableToDate}) and are back for round ${w.returnRound}.`,
+    note: `Squads ${named.has(w.windowIndex) ? "were named" : "are named"} on ${formatGameDate(w.namingDate)}. Players called up miss club rounds ${w.clubRoundsMissed[0]} and ${w.clubRoundsMissed[1]} (${formatGameDate(w.unavailableFromDate)} to ${formatGameDate(w.unavailableToDate)}) and are back for round ${w.returnRound}.`,
     series: w.series.map((s) => {
       let hostWins = 0, awayWins = 0, played = 0;
       const matches = s.fixtureIds.map((id) => {
@@ -320,16 +326,32 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
   return { windows, squads, table, played: completions.length };
 }
 
+/** The latest three scores ("41*") and figures ("2/31") of the season's recorded club matches, oldest first. */
+export function recentClubScores(completions: readonly TieredSeasonCompletion[], playerId: string): { batting: string[]; bowling: string[] } {
+  const played = completions.filter(tierFixturePlayed).sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0)).flatMap((c) => c.scorecard.innings);
+  const bat = played.map((i) => i.batting[playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0));
+  const bowl = played.map((i) => i.bowling[playerId]).filter((l) => l && l.legalBalls > 0);
+  return { batting: bat.slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`), bowling: bowl.slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`) };
+}
+
 export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null): ClubPlayerView[] {
   const h = contextHelpers(ctx);
   const date = h.season.careerState.startDate;
+  const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
+  const factsOf = (p: Player): PlayerFactsView | null => {
+    if (!h.ownSquad.has(p.playerId)) return null;
+    const skills = p.skills.T20!;
+    return {
+      ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing, ...recentClubScores(completions, p.playerId),
+    };
+  };
   return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
     const p = h.players.get(id);
     const nation = h.nationOf(id);
     return {
       playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
-      ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "",
+      ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "", facts: p ? factsOf(p) : null,
     };
   });
 }
@@ -491,7 +513,7 @@ export type ReplayBall = [number, string, string, string, number, string];
  * answers each "Why?" itself, with the ratings of every player outside the user's squad removed; `scouted` holds the
  * user's club's range text for those players, shown instead.
  */
-export type ReplayView = { fixtureId: string; title: string; lines: string[]; innings: { caption: string; balls: ReplayBall[] }[]; names: Record<string, string>; scouted: Record<string, string> };
+export type ReplayView = { fixtureId: string; title: string; lines: string[]; record: string; innings: { caption: string; balls: ReplayBall[] }[]; names: Record<string, string>; scouted: Record<string, string> };
 
 export function replayView(
   completion: T20TierMatchCompletion,
@@ -504,10 +526,11 @@ export function replayView(
     fixtureId: completion.fixtureId,
     title: `Match replay: round ${completion.roundNumber}, ${name(completion.homeTeamId)} v ${name(completion.awayTeamId)}`,
     lines: [
-      `${completion.matchDayDate}. ${resultText(replay.scorecard, completion.homeTeamId, completion.awayTeamId, name)}.`,
+      `${formatGameDate(completion.matchDayDate)}. ${resultText(replay.scorecard, completion.homeTeamId, completion.awayTeamId, name)}.`,
       completion.source === "USER_MATCH" ? "You played this match." : "The computer played this match.",
-      `Replayed from this save: ${replay.eventCount} events, ${replay.deliveries.length} deliveries, final event hash ${replay.finalEventHash.slice(0, 16)}. Viewing it changes nothing in the career.`,
+      `Replayed from this save: ${replay.deliveries.length} balls. Viewing it changes nothing in the career.`,
     ],
+    record: `${replay.eventCount} events, ${replay.deliveries.length} deliveries, final event hash ${replay.finalEventHash.slice(0, 16)}.`,
     innings: replay.scorecard.innings.map((inn, i) => ({
       caption: `Innings ${i + 1}: ${name(inn.battingTeamId)} ${inn.runs}/${inn.wickets} (${inn.overs} overs)`,
       balls: replay.deliveries.filter((d) => d.inningsIndex === i).map((d): ReplayBall => [

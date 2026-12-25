@@ -211,17 +211,16 @@ tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
 .captain-station { border: 1px solid var(--fl-edge-strong); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow); }
 .captain-station > header { background-color: #0b2a27; background-image: linear-gradient(90deg, #0e3a33, #0b2a27); color: var(--fl-text); }
 .captain-station .eyebrow { color: var(--fl-gold-hi); }
-.captain-station > a, .match-shell a { color: var(--fl-link); }
+.match-shell a { color: var(--fl-link); }
 .close-finish .passage-report { border-left: 3px solid var(--fl-gold); background-color: var(--fl-surface-2); }
 .close-finish .action-row button { border-top: 3px solid var(--fl-green); }
 .close-finish .action-row button:hover:enabled { border-top-color: var(--fl-gold); }
 .field-read { border-left-color: var(--fl-edge); color: var(--fl-muted); }
-.delivery-strip span { background-color: var(--fl-surface-3); color: var(--fl-text); border: 1px solid var(--fl-edge); }
 .career-shell th, .match-shell table th { background-color: #0c2224; color: var(--fl-gold-hi); }
 .career-shell tbody tr:nth-child(even):not(.managed-fixture) { background-color: rgba(255, 255, 255, 0.025); }
 .career-shell tbody tr:focus-within { background-color: rgba(231, 187, 95, 0.12); }
 /* The gold rule above is more specific than button:disabled, so a locked gold button has to be greyed here. */
-:is(.career-shell, .match-shell) button.primary:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); }
+:is(.career-shell, .match-shell) button.primary:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); box-shadow: none; }
 .fixture-lead[data-quay="true"]::before {
   background: linear-gradient(95deg, #0f2526 19%, rgba(15, 37, 38, 0.92) 45%, rgba(15, 37, 38, 0.45) 72%, transparent),
     url("./art/aster-quay.webp") center 58% / cover !important;
@@ -575,7 +574,6 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 }
 .player-hero > .player-portrait { grid-area: face; }
 .player-hero-main { grid-area: main; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.player-hero-name { font: 700 2em/1 var(--fl-display); text-transform: uppercase; letter-spacing: 0.02em; }
 .player-hero > .rating-badge { grid-area: ovr; }
 .player-hero-bars { grid-area: bars; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 6px 18px; }
 .player-hero-bar { display: grid; grid-template-columns: 5.5em 1fr 2.2em; align-items: center; gap: 8px; color: var(--fl-muted); font-size: 0.92em; }

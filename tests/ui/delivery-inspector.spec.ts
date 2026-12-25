@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * P1 item 2: the "Why did that happen?" delivery inspector (apps/web/src/match/DeliveryInspector.tsx,
@@ -51,6 +52,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await bowl(page, 3);
 
     const why = page.getByTestId("why-button").first();
+    await openMatchTab(page, "Commentary");
     await expect(why).toBeVisible();
     await expect(why).toHaveAccessibleName(/^Why\? Explain ball \d+\.\d+ of innings 1$/);
     const eventsBefore = await page.locator("#decision").getAttribute("data-phase");
@@ -80,7 +82,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       await expect(factors.getByText(label, { exact: true })).toBeVisible();
     }
     await expect(factors).toContainText("no form input");
-    await expect(dialog.getByTestId("inspector-check")).toContainText("matches the engine");
+    await expect(dialog.getByTestId("inspector-check")).toContainText("this ball comes out exactly the same");
 
     // Keyboard into a step: Tab reaches the Close button and the first step's summary; Enter opens it.
     await page.keyboard.press("Tab");

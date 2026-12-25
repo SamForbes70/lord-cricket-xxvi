@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectFactualWording } from "./post-match-helpers.js";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -31,6 +33,7 @@ async function playSettingManagedBatterToAttack(page: Page): Promise<string | nu
         for (const control of await controls.all()) {
           if ((await control.inputValue()) === "4") continue;
           const label = (await control.getAttribute("aria-label"))!.replace(/^Aggression for /, "");
+          await openMatchTab(page, "Tactics");
           await control.selectOption("4", { timeout: 2_000 });
           await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
           await expect(page.getByRole("combobox", { name: `Aggression for ${label}`, exact: true })).toHaveValue("4");
@@ -115,7 +118,9 @@ test("the Home match report reopens the analysis of a simulated fixture from its
   // A simulated fixture has no plan or field changes in its record.
   await expect(panel.getByTestId("apma-no-changes")).toBeVisible();
   // The ball-by-ball replay is still below it, unchanged.
+  await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toContainText("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL");
+  await closeSupport(page);
   if (SHOTS) await panel.screenshot({ path: `${SHOTS}/pma2-report-1366-simulated.png` });
   await page.getByRole("button", { name: "Close replay" }).click();
   await expect(panel).toHaveCount(0);
@@ -202,12 +207,14 @@ test("a played career match lists its plan changes from the record, without sayi
   const batter = await playSettingManagedBatterToAttack(page);
   expect(batter).not.toBeNull();
   await page.getByRole("button", { name: "Return result to career" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
   await page.getByTestId("match-report-analysis").first().click();
   const panel = page.getByTestId("archived-post-match-analysis");
   await checkArchivedPanel(panel);
+  await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toBeVisible();
+  await closeSupport(page);
   const changes = panel.getByTestId("apma-changes");
   await expect(changes.getByTestId("apma-change-count")).toHaveText(/^The record has \d+ changes?: /);
   const sides = changes.locator("details");

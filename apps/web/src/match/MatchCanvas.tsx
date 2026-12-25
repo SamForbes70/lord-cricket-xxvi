@@ -407,13 +407,15 @@ export function MatchCanvas({
   return (
     <figure className="match-canvas" data-testid="match-canvas" data-reduced-motion={reduced ? "true" : "false"} aria-labelledby="match-canvas-title">
       <figcaption id="match-canvas-title" className="match-canvas-title">Ball view</figcaption>
-      <canvas
-        ref={canvasRef}
-        className="match-canvas-surface"
-        data-testid="match-canvas-surface"
-        role="img"
-        aria-label={`Top-down view of the ground. ${text}`}
-      />
+      <div className="match-canvas-box">
+        <canvas
+          ref={canvasRef}
+          className="match-canvas-surface"
+          data-testid="match-canvas-surface"
+          role="img"
+          aria-label={`Top-down view of the ground. ${text}`}
+        />
+      </div>
       <p className="match-canvas-text" data-testid="match-canvas-text">{text}</p>
     </figure>
   );

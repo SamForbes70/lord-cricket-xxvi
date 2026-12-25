@@ -10,8 +10,9 @@ import { useEffect, useRef } from "react";
 import type { DeliveryInspection } from "@lcxxvi/simulation";
 import {
   AGGRESSION_LABELS, EFFORT_LABELS, INTENT_LABELS, LINE_LABELS, NOT_MODELLED, OUTCOME_LABELS, PHASE_LABELS, STAGE_LABELS,
-  basisPoints, categoryLabel, lengthLabel, modelLabel, percent, styleLabel, type VerifiedInspection,
+  basisPoints, categoryLabel, lengthLabel, percent, styleLabel, type VerifiedInspection,
 } from "./delivery-inspector-text.js";
+import { matchEngineName } from "./model-label.js";
 import "./delivery-inspector.css";
 import type { BallDirectives } from "./directive-runtime.js";
 import { NOT_KNOWN_TO_YOUR_CLUB, type ShownInspection } from "./scouted-inspection.js";
@@ -170,7 +171,7 @@ function Factors({ inspection, names, scoutedText }: { inspection: VerifiedInspe
       <section aria-label="Model">
         <h4>Model</h4>
         <dl>
-          {row("Match engine", modelLabel(f.modelId))}
+          {row("Match engine", matchEngineName(f.modelId))}
           {row("Calibrated parts in use", [f.components.skill && "skills", f.components.delivery && "delivery outcomes", f.components.tactics && "tactics"].filter(Boolean).join(", ") || "None")}
         </dl>
         <ul className="delivery-inspector-not-modelled">
@@ -245,22 +246,22 @@ export function DeliveryInspector({ inspection, open, names, onClose, returnFocu
           </p>
           <section aria-labelledby="delivery-inspector-chances">
             <h3 id="delivery-inspector-chances">Chances before the ball</h3>
-            <p className="delivery-inspector-note">Every way this ball could have ended, from the same inputs. Runs include byes and leg byes.</p>
+            <p className="delivery-inspector-note">Every way this ball could have ended, with everything else the same. Runs include byes and leg byes.</p>
             <Chances inspection={verified} />
           </section>
           <section aria-labelledby="delivery-inspector-steps">
-            <h3 id="delivery-inspector-steps">How the engine drew it</h3>
-            <p className="delivery-inspector-note">The engine settles a ball in steps, one random draw each. These are the steps this ball took, in order, with the chances the engine used. Open a step to see every possibility.</p>
+            <h3 id="delivery-inspector-steps">How it was decided</h3>
+            <p className="delivery-inspector-note">The game settles a ball in steps, with a little luck at each. These are the steps this ball took, in order, with the chances that applied. Open a step to see every possibility.</p>
             <Steps inspection={verified} />
           </section>
           <section aria-labelledby="delivery-inspector-factors">
             <h3 id="delivery-inspector-factors">What shaped the chances</h3>
-            <p className="delivery-inspector-note">The inputs the engine read for this ball, as they stood just before it.</p>
+            <p className="delivery-inspector-note">What counted for this ball, as things stood just before it.</p>
             <Factors inspection={verified} names={names} scoutedText={scoutedText} />
           </section>
           {directives && <Directives directives={directives} names={names} />}
           <p className="delivery-inspector-note" data-testid="inspector-check">
-            Checked: rebuilt from the recorded match, this ball matches the engine&apos;s own record of it exactly. Looking at it changes nothing in the match.
+            Checked: worked out again from the match record, this ball comes out exactly the same. Looking at it changes nothing in the match.
           </p>
         </div>
       )}

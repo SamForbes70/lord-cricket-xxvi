@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** Project Pavilion B2: the computer makes routine batter and bowler picks; key moments stay with the player. */
 test("routine picks are made for the player, key moments are asked, and the switch is remembered", async ({ page }) => {
@@ -8,6 +9,7 @@ test("routine picks are made for the player, key moments are asked, and the swit
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
   // The player answers for both sides here, so the toss and the bat-or-bowl choice are always theirs.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   const routine = decision.getByTestId("routine-picks");
   const toggle = routine.getByRole("checkbox", { name: /routine batter and bowler picks/ });

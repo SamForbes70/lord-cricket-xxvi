@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** Project Pavilion B6: "Next key moment" plays on and stops for something worth the player's attention. */
 test("Next key moment plays on and stops at a key moment, a decision or the end, saying why", async ({ page }) => {
@@ -7,6 +8,7 @@ test("Next key moment plays on and stops at a key moment, a decision or the end,
   await page.getByRole("button", { name: /Quick match/ }).click();
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("data-phase", "TOSS", { timeout: 60_000 });
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await decision.getByRole("button", { name: "Call heads" }).click();
   await decision.getByRole("button", { name: "Bat first" }).click();

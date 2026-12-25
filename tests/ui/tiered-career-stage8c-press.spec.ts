@@ -5,6 +5,7 @@ import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persisten
 import { exportPortableCurrentStreamed } from "@lcxxvi/persistence/tiered-portable";
 import { createNewTieredWorldState, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
 import { createTieredRuntime, type TieredView } from "../../apps/web/src/tiered/tiered-runtime.js";
+import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
  * Plan step 8, stage 8C (docs/pavilion/step8/STAGE8C_PRESS.md; owner items 172, 173 and 177 to 181): press conferences
@@ -108,12 +109,12 @@ test("a conference left to the assistant by playing on, one answered with a prom
 
   for (const date of dates) {
     await page.getByTestId("tiered-advance").click();
-    await expect(status).toContainText(`Saved after the matches of ${date}.`, { timeout: 240_000 });
+    await expect(status).toContainText(`Saved after the matches of ${formatGameDate(date)}.`, { timeout: 240_000 });
   }
   // The open conference: its questions as radio groups, answered A with the keyboard-reachable radios.
   const panel = page.getByTestId("tiered-press");
   await expect(panel).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("tiered-press-match")).toHaveText(new RegExp(`After round ${last.roundNumber} on ${last.date}: `));
+  await expect(page.getByTestId("tiered-press-match")).toHaveText(new RegExp(`After round ${last.roundNumber} on ${formatGameDate(last.date)}: `));
   for (let i = 0; i < last.questions.length; i += 1) await page.getByTestId(`tiered-press-q${i}-a0`).check();
   await page.getByTestId("tiered-press-save").click();
   await expect(page.getByTestId("tiered-press-answers")).toBeVisible({ timeout: 120_000 });
@@ -125,7 +126,7 @@ test("a conference left to the assistant by playing on, one answered with a prom
 
   // A reload continues from the save: the same lines; the first conference was answered by the assistant.
   await page.reload();
-  await expect(status).toContainText(`Saved after the matches of ${dates.at(-1)}.`, { timeout: 120_000 });
+  await expect(status).toContainText(`Saved after the matches of ${formatGameDate(dates.at(-1)!)}.`, { timeout: 120_000 });
   for (const l of last.lines) await expect(page.getByTestId("tiered-press-lines")).toContainText(l);
   await page.getByTestId("tiered-nav-squad").click();
   const season = page.getByTestId("tiered-press-season");

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dryStart } from "./tiered-career-helpers.js";
+import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
  * Plan step 5, stage 4B (docs/pavilion/step5/STAGE4B_SCREENS.md): the three-tier career's display screens. A tier 1
@@ -82,17 +83,17 @@ test("the three-tier screens show tables, results, internationals, duty, profile
   const dates = ["2027-03-01", "2027-03-04", "2027-03-07", "2027-03-10", "2027-03-13", "2027-03-14"];
   for (const [index, date] of dates.entries()) {
     await page.getByTestId("tiered-advance").click();
-    await expect(status).toContainText(`Saved after the matches of ${date}.`, { timeout: 240_000 });
+    await expect(status).toContainText(`Saved after the matches of ${formatGameDate(date)}.`, { timeout: 240_000 });
     if (index === 3) {
       // Squads are named after round 4: the selection room for round 5 shows who is away, in the design system's pill.
-      await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 5 on 2027-03-13");
+      await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 5 on Sat 13 March 2027");
       const duty = page.getByTestId("tiered-squad").getByTestId("international-duty");
       expect(await duty.count()).toBeGreaterThan(0);
       await expect(duty.first()).toHaveText(/^On international duty \(.+\), back for round 7$/);
       await expect(duty.first()).toHaveClass(/badge/);
     }
   }
-  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 6 on 2027-03-16");
+  await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 6 on Tue 16 March 2027");
 
   // Tables: three tiers, the user's first, movement places named in words, the user's club marked.
   const tableSemantic = await openScreen(page, "Tables", "Tables");
@@ -208,7 +209,7 @@ test("the three-tier screens show tables, results, internationals, duty, profile
 
   // History: no season has finished yet.
   await openScreen(page, "History", "History");
-  await expect(page.getByTestId("tiered-history-empty")).toHaveText("No finished seasons yet. A season finishes after its last match day and the rollover.");
+  await expect(page.getByTestId("tiered-history-empty")).toHaveText("No past seasons yet. A season is added here once the next one starts.");
 
   // Keyboard: the navigation is reachable with Tab and works with Enter.
   await page.getByRole("navigation", { name: "Three-tier career navigation" }).getByRole("button", { name: "Home", exact: true }).focus();
@@ -221,7 +222,7 @@ test("the three-tier screens show tables, results, internationals, duty, profile
 
   // The page survives a reload with the same screens.
   await page.reload();
-  await expect(status).toContainText("Saved after the matches of 2027-03-14.", { timeout: 60_000 });
+  await expect(status).toContainText("Saved after the matches of Sun 14 March 2027.", { timeout: 60_000 });
   await expect(page.getByTestId("tiered-problem")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

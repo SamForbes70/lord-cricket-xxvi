@@ -59,7 +59,7 @@ test("Rollout 5 a tournament stored before the change carries on unchanged on sy
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Open run 1 (3 played)" }).click();
   const run = page.getByTestId("tournament-run");
-  await expect(page.getByTestId("tournament-engine")).toContainText("synthetic alpha (synthetic-alpha-01)");
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", "synthetic-alpha-01");
   const want = expected["user-t20"]!;
   await run.getByRole("button", { name: "Play next match" }).click();
   const fixtures = page.getByTestId("tournament-fixtures").locator("li");
@@ -83,10 +83,10 @@ test("Rollout 5 a new T20 tournament records calibrated-t20-03 and a new one-day
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#tournaments");
-  await expect(page.getByTestId("tournament-engines")).toContainText("calibrated 2026 (calibrated-t20-03)", { timeout: 30_000 });
+  await expect(page.getByTestId("tournament-engines")).toHaveAttribute("data-engine", "calibrated-t20-03 calibrated-odi-01", { timeout: 30_000 });
   await page.getByRole("button", { name: "Start Northern T20 League" }).click();
   const run = page.getByTestId("tournament-run");
-  await expect(page.getByTestId("tournament-engine")).toContainText("calibrated 2026 (calibrated-t20-03)");
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", "calibrated-t20-03");
   await run.getByRole("button", { name: "Play next match" }).click();
   await expect(page.getByTestId("tournament-fixtures").locator("li").first()).not.toContainText("Not played yet.", { timeout: 60_000 });
   const t20 = (await storedRuns(page)).map((r) => JSON.parse(r.payload)).find((r) => r.competitionId === "northern-t20-league");
@@ -96,7 +96,7 @@ test("Rollout 5 a new T20 tournament records calibrated-t20-03 and a new one-day
   await run.getByRole("button", { name: "All tournaments" }).click();
   await page.getByRole("button", { name: "Start Larchwood v Westmere one-day series" }).click();
   // ADR 046: a new one-day run is LC_TOURNAMENT_RUN_V3 on calibrated-odi-01, never on the T20 model.
-  await expect(page.getByTestId("tournament-engine")).toContainText("calibrated one-day 2026 (calibrated-odi-01)");
+  await expect(page.getByTestId("tournament-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");
   const odi = (await storedRuns(page)).map((r) => JSON.parse(r.payload)).find((r) => r.competitionId === "larchwood-westmere-series");
   expect(odi).toMatchObject({ schemaId: "LC_TOURNAMENT_RUN_V3", modelId: "calibrated-odi-01", odiAutopilotPolicyId: "LC_ODI_FIXTURE_CAPTAIN_V2" });
   expect(pageErrors).toEqual([]);

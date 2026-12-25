@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type DeliveryHighlightCue,
   type FieldSlot,
@@ -97,7 +97,6 @@ export function LiveFieldPanel({
   committedWindow,
   cancelSignal,
   onApplyField,
-  ballView,
 }: {
   presentation: LiveFieldPresentation;
   committedFieldSlots: readonly FieldSlot[];
@@ -115,8 +114,6 @@ export function LiveFieldPanel({
   committedWindow: CommittedSequenceWindow | null;
   cancelSignal: number;
   onApplyField: (action: Action) => void;
-  /** P1 item 1: the animated 2D ball view (MatchCanvas), shown above the field diagram. */
-  ballView?: ReactNode;
 }) {
   const systemReducedMotion = usePrefersReducedMotion();
   const effectiveReducedMotion =
@@ -252,8 +249,8 @@ export function LiveFieldPanel({
   );
   const spokenVerdict = useSettledChange(
     draftLegality.isLegal
-      ? "Field placement is legal."
-      : `Field placement is not legal. ${draftLegality.violations.map((v) => v.message).join(" ")}`,
+      ? "The field is legal."
+      : `The field is not legal. ${draftLegality.violations.map((v) => v.message).join(" ")}`,
   );
 
   const displayPositions = useMemo(() => {
@@ -354,6 +351,7 @@ export function LiveFieldPanel({
   const showingLatest =
     activeCue !== null && activeCue.sequence === presentation.latestHighlight?.sequence && reelQueue.length === 0;
 
+  const handed = presentation.strikerHand === "L" ? "left-hander" : "right-hander";
   const leftSideLabel = presentation.strikerHand === "L" ? "OFF SIDE" : "LEG SIDE";
   const rightSideLabel = presentation.strikerHand === "L" ? "LEG SIDE" : "OFF SIDE";
 
@@ -409,7 +407,6 @@ export function LiveFieldPanel({
         </p>
       </div>
 
-      {ballView}
 
       <div className="live-field-layout">
         <div className="live-field-diagram-wrap">
@@ -424,7 +421,7 @@ export function LiveFieldPanel({
             ref={diagramRef}
             viewBox="0 0 200 200"
             role="img"
-            aria-label={`Live cricket field diagram for ${presentation.strikerName ?? "current batter"} (${presentation.strikerHand}HB). ${draftLegality.summaryText}`}
+            aria-label={`Live cricket field diagram for ${presentation.strikerName ?? "current batter"} (${handed}). ${draftLegality.summaryText}`}
             className="live-field-svg"
             data-testid="live-field-svg"
           >
@@ -584,8 +581,7 @@ export function LiveFieldPanel({
           </svg>
 
           <p className="live-field-legend">
-            <strong>Striker:</strong> {presentation.strikerName ?? "none"} ({""}
-            {presentation.strikerHand}HB) · <strong>Non-striker:</strong>{" "}
+            <strong>Striker:</strong> {presentation.strikerName ?? "none"} ({handed}) · <strong>Non-striker:</strong>{" "}
             {presentation.nonStrikerName ?? "none"} ·{" "}
             <strong>
               {/* CP04: between overs this is the bowler of the next ball, not of the ball just shown. */}
@@ -617,7 +613,7 @@ export function LiveFieldPanel({
                 {/* CP04: plain cricket words first; the tracking record (sectors) sits behind a disclosure. */}
                 <p className="highlight-plain" data-testid="highlight-plain">{plainBallText(activeCue)}</p>
                 <details className="highlight-tracking">
-                  <summary>Tracking detail</summary>
+                  <summary>Where it pitched and went</summary>
                   <p data-testid="highlight-detail">{activeCue.detailText}</p>
                 </details>
                 {activeCue.sectorStatus === "PITCH_CHANNEL_ONLY" && (
@@ -625,8 +621,8 @@ export function LiveFieldPanel({
                     className="highlight-fallback-note"
                     data-testid="highlight-missing-sector-note"
                   >
-                    Missing shot sector: showing pitch/keeper channel only without
-                    inventing an outfield angle.
+                    The record does not say which way this shot went, so only the
+                    line down the pitch is drawn.
                   </p>
                 )}
                 <p className="highlight-disclaimer">
@@ -634,7 +630,7 @@ export function LiveFieldPanel({
                 </p>
               </>
             ) : (
-              <p>No deliveries committed yet. Advance play to view highlights.</p>
+              <p>No ball bowled yet.</p>
             )}
 
             {presentation.recentHighlights.length > 0 && (
@@ -684,23 +680,23 @@ export function LiveFieldPanel({
             data-testid="field-legality-feedback"
             data-legal={draftLegality.isLegal ? "true" : "false"}
           >
-            <h3>Field legality ({presentation.strikerHand}HB)</h3>
+            <h3>Is the field legal? ({handed})</h3>
             <p className="legality-phase">{draftLegality.phaseLabel}</p>
             <p className="legality-counts" data-testid="field-legality-counts">
-              Outside circle: {draftLegality.outsideCircleCount}/
+              Outside the circle: {draftLegality.outsideCircleCount} of{" "}
               {draftLegality.maxOutsideCircle} · Leg side:{" "}
-              {draftLegality.legSideCount}/{draftLegality.maxLegSide} · Behind
-              square leg: {draftLegality.behindSquareLegCount}/
+              {draftLegality.legSideCount} of {draftLegality.maxLegSide} · Behind
+              square leg: {draftLegality.behindSquareLegCount} of{" "}
               {draftLegality.maxBehindSquareLeg}
             </p>
             {!draftLegality.isLegal ? (
               <ul className="legality-violations">
-                {draftLegality.violations.map((v) => (
+                {(draftSlots.length === 0 ? draftLegality.violations.slice(0, 1) : draftLegality.violations).map((v) => (
                   <li key={`${v.code}-${v.message}`}>{v.message}</li>
                 ))}
               </ul>
             ) : (
-              <p className="legality-ok">Placement satisfies all phase and handedness restrictions.</p>
+              <p className="legality-ok">Yes. This field is within the rules for these overs.</p>
             )}
             <p className="sr-only" role="status" data-testid="field-legality-verdict">{spokenVerdict}</p>
           </div>
@@ -716,10 +712,10 @@ export function LiveFieldPanel({
               className="live-field-card"
               data-testid="keyboard-field-controls"
             >
-              <h3>Keyboard &amp; diagram field placement</h3>
+              <h3>Move a fielder</h3>
               <p className="keyboard-help">
-                Select a fielder and target position with keyboard controls (or
-                click/drag markers on the diagram), then apply when legal.
+                Choose a fielder and a position here, or drag a fielder on the
+                diagram. Then apply the field once it is legal.
               </p>
               <div className="keyboard-field-grid">
                 <label>
@@ -751,7 +747,7 @@ export function LiveFieldPanel({
                   </select>
                 </label>
                 <label>
-                  Target position
+                  New position
                   <select
                     aria-label="Select target field position"
                     disabled={busy}
@@ -783,21 +779,21 @@ export function LiveFieldPanel({
                     moveOrSwapFielder(selectedFielderId, targetSlotId)
                   }
                 >
-                  Move or swap fielder
+                  Move or swap
                 </button>
                 <button
                   type="button"
                   disabled={busy || !selectedFielderId}
                   onClick={() => cycleOpenPosition(-1)}
                 >
-                  Previous open slot
+                  Previous free position
                 </button>
                 <button
                   type="button"
                   disabled={busy || !selectedFielderId}
                   onClick={() => cycleOpenPosition(1)}
                 >
-                  Next open slot
+                  Next free position
                 </button>
                 <button
                   type="button"
@@ -806,7 +802,7 @@ export function LiveFieldPanel({
                     assignDirectSlot(selectedFielderId, targetSlotId)
                   }
                 >
-                  Assign slot directly
+                  Put in this position
                 </button>
               </div>
               <div className="actions" style={{ marginTop: "0.5rem" }}>
@@ -830,7 +826,7 @@ export function LiveFieldPanel({
                     });
                   }}
                 >
-                  Apply field on diagram
+                  Apply this field
                 </button>
                 <button
                   type="button"
@@ -841,7 +837,7 @@ export function LiveFieldPanel({
                     )
                   }
                 >
-                  Reset field edits
+                  Undo changes
                 </button>
               </div>
             </div>

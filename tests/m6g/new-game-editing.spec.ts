@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { playOnWithoutRenewing } from "../ui/contract-warning-helpers.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -50,7 +51,7 @@ test("edited career names and colours survive reload, switching and portable imp
   await page.getByRole("button", { name: /Harbour <script>/ }).click();
   await expect(page.getByRole("heading", { name: editedTeam, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Simulate match" }).click();
-  await expect(page.getByText("1/14 managed-team fixtures complete.", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Your club has played 1 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 60_000 });
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
@@ -79,6 +80,7 @@ test("edited match presentation survives reload and portable import", async ({ p
   const scoreboard = page.getByTestId("scorestrip");
   await expect(scoreboard).toContainText(editedTeam, { timeout: 60_000 });
   await expect(scoreboard).toHaveCSS("box-shadow", /rgb\(17, 119, 204\)/);
+  await openMatchTab(page, "Saves");
   await page.getByRole("button", { name: "Save copy", exact: true }).click();
   await expect(page.getByText("Saved games (2)")).toBeVisible({ timeout: 30_000 });
   await page.getByText("Saved games (2)").click();
@@ -86,6 +88,7 @@ test("edited match presentation survives reload and portable import", async ({ p
   await expect(scoreboard).toContainText(editedTeam);
   await page.reload();
   await expect(scoreboard).toContainText(editedTeam, { timeout: 60_000 });
+  await openMatchTab(page, "Saves");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const archive = await (await downloadPromise).path();
@@ -133,6 +136,7 @@ test("the editor supports keyboard focus and long names on a narrow screen", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(widths.viewport);
   await page.getByRole("button", { name: "Play match" }).click();
   await expect(page.getByTestId("scorestrip")).toContainText(name, { timeout: 60_000 });
+  await openMatchTab(page, "Settings");
   await page.getByLabel("Text scale").selectOption("150");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(widths.viewport);
 });

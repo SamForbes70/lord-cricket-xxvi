@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 // CP12B: Quick match and Custom match on the title screen start a new match. The unfinished match is not deleted or
 // changed: it stays in Saved games, and Continue (or any other way into the exhibition) resumes the active match.
@@ -41,10 +42,11 @@ test("Quick match starts a new match; the unfinished one stays in Saved games an
   const note = page.getByTestId("set-aside-note");
   await expect(note).toHaveAttribute("data-kind", "MATCH");
   await expect(note).toContainText("Your unfinished match, ");
-  await expect(note).toContainText("is kept in Saved games below. Load it there to carry on.");
+  await expect(note).toContainText("is kept in Saved games (Saves tab). Load it there to carry on.");
   // Two saves now: the new match (current) and the earlier one, unchanged.
   const saved = page.locator("details.saved-games");
   await expect(saved.locator("summary")).toHaveText("Saved games (2)");
+  await openMatchTab(page, "Saves");
   await saved.locator("summary").click();
   await expect(saved.locator(".save-card")).toHaveCount(2);
   await expect(saved.getByRole("button", { name: "Current" })).toHaveCount(1);
@@ -60,6 +62,7 @@ test("Quick match starts a new match; the unfinished one stays in Saved games an
   await expect(page.getByTestId("set-aside-note")).toHaveCount(0);
 
   // Saved games still reach the earlier match exactly where it was left.
+  await openMatchTab(page, "Saves");
   await saved.locator("summary").click();
   await saved.getByRole("button", { name: "Load" }).click();
   await expect(decision).toHaveAttribute("data-revision", earlier.revision, { timeout: 30_000 });

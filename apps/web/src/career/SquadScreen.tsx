@@ -1,4 +1,3 @@
-import { AboutDetails } from "../AboutDetails.js";
 import { academyFocusOptions, directives, percentageBp } from "./format.js";
 import type {
   AcademyTrainingFocus,
@@ -71,8 +70,8 @@ export function SquadScreen(props: SquadScreenProps) {
           <h2 id="squad-heading">Squad</h2>
           <p>
             {lifecycleState
-              ? "Daily training directives affect temporary readiness, daily fatigue recovery, and accumulated season exposure used for off-season fictional skill progression."
-              : "Training changes affect temporary readiness and daily recovery only."}
+              ? "Training changes how fresh a player is from day to day, and how their skills move in the off-season."
+              : "Training changes how fresh a player is from day to day, and nothing else."}
           </p>
           <div className="training-presets" role="group" aria-labelledby="training-presets-heading" data-testid="training-presets">
             <h3 id="training-presets-heading">Squad training</h3>
@@ -268,18 +267,15 @@ export function SquadScreen(props: SquadScreenProps) {
               data-testid="youth-academy-panel"
               style={{ marginTop: "18px" }}
             >
-              <h3 id="youth-academy-heading">Youth academy pathway</h3>
+              <h3 id="youth-academy-heading">Youth academy</h3>
               <p>
                 Set each prospect's training focus, queue them for promotion at the end of the season,
-                or promote them now, before Round 1.
-                <AboutDetails summary="About the player model">
-                  Each prospect has an intake grade, set when they join the academy (
-                  <code>{lifecycleState.model.modelVersion}</code>). The grade adds 0, 2 or 5 to their
-                  starting skills only. It does not change how they develop afterwards.
-                </AboutDetails>
+                or promote them now, before Round 1. Each
+                has an intake grade, set when they join: it adds 0, 2 or 5 to their starting skills and
+                does not change how they develop afterwards.
               </p>
               {service.managedYouthAcademyProspects().length === 0 ? (
-                <p>No active academy prospects remain for {service.teamName(controlledTeam)} this season.</p>
+                <p>No academy players are left at {service.teamName(controlledTeam)} this season.</p>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table academy-table">
@@ -399,8 +395,8 @@ export function SquadScreen(props: SquadScreenProps) {
               data-testid="retired-players-panel"
               style={{ marginTop: "18px" }}
             >
-              <h3 id="retired-alumni-heading">Retired alumni directory</h3>
-              <p>Retired players keep permanent player pages, skill histories, and career statistics.</p>
+              <h3 id="retired-alumni-heading">Retired players</h3>
+              <p>Retired players keep their pages, skills and career statistics.</p>
               <div className="table-wrap">
                 <table>
                   <thead>

@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 /**
  * E3: during an innings the score, the situation, the ball, the players and the decision fit one screen at
- * 1366 by 768, and each group of panels below is one click away. Panels are grouped and reachable, not hidden.
+ * 1366 by 768, and each group of panels is one click away, in a tab over the ground.
  */
-test("the decision fits the first screen and the jump bar reaches each group of panels", async ({ page }) => {
+test("the decision fits the screen and the tabs reach each group of panels", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/#title");
@@ -27,33 +27,44 @@ test("the decision fits the first screen and the jump bar reaches each group of 
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
   }
   await expect(decision.getByRole("button", { name: "Next delivery" })).toBeEnabled();
-  await page.evaluate(() => window.scrollTo(0, 0));
 
   // Everything the captain needs for the next ball is inside the first screen.
-  for (const zone of [page.getByTestId("scorestrip"), page.getByTestId("situation-strip"), page.getByRole("region", { name: "This ball" }), decision, page.getByTestId("dugout-jump")]) {
+  for (const zone of [page.getByTestId("scorestrip"), page.getByTestId("situation-strip"), page.getByRole("region", { name: "This ball" }), decision, page.getByTestId("match-tabs"), page.getByRole("region", { name: "Match pace" })]) {
     const box = await zone.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(768);
   }
 
-  // Each jump button moves focus to its group, and that group's first panel comes into view.
-  const jump = page.getByRole("navigation", { name: "Match sections" });
-  const groups: [button: string, anchor: string, panel: ReturnType<typeof page.locator>][] = [
-    ["Tactics", "dugout-tactics", page.getByRole("heading", { name: "Tactics", exact: true })],
-    ["Scorecard", "dugout-scorecard", page.getByRole("heading", { name: "Scorecard", exact: true })],
-    ["Captain", "dugout-captain", page.getByRole("region", { name: "Match pace" })],
-    ["Settings", "dugout-settings", page.getByRole("region", { name: "Opponent captain control" })],
-    ["Tools", "dugout-tools", page.getByRole("region", { name: "Match diagnostic export" })],
+  // Each tab shows its group's first panel in the ground's place; the score and the decision stay where they were.
+  const tabs = page.getByRole("tablist", { name: "Match sections" });
+  const place = async () => [await decision.boundingBox(), await tabs.boundingBox()];
+  const before = await place();
+  const groups: [tab: string, panel: ReturnType<typeof page.locator>][] = [
+    ["Tactics", page.getByRole("heading", { name: "Tactics", exact: true })],
+    ["Field", page.getByTestId("live-field-svg")],
+    ["Scorecard", page.getByRole("heading", { name: "Scorecard", exact: true })],
+    ["Commentary", page.locator("#match-panel-commentary")],
+    ["Analysis", page.locator("#match-panel-analysis")],
+    ["Settings", page.getByRole("region", { name: "Who captains" })],
+    ["Saves", page.getByRole("region", { name: "Save files" })],
   ];
-  for (const [button, anchor, panel] of groups) {
-    await page.evaluate(() => window.scrollTo(0, 0));
-    // The captain's pace panel now sits directly under the jump bar, so it can already be partly on the first screen.
-    if (button !== "Captain") await expect(panel).not.toBeInViewport();
-    await jump.getByRole("button", { name: button, exact: true }).click();
-    await expect(page.locator(`#${anchor}`)).toBeFocused();
+  for (const [name, panel] of groups) {
+    await expect(panel).not.toBeInViewport();
+    await tabs.getByRole("tab", { name, exact: true }).click();
+    await expect(tabs.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true");
+    if (name === "Tactics") await panel.scrollIntoViewIfNeeded();
     await expect(panel).toBeInViewport({ timeout: 10_000 });
+    await expect(page.getByTestId("scorestrip")).toBeInViewport({ ratio: 1 });
+    expect(await place()).toEqual(before);
+    // One field at a time: the ground's drawing goes when a tab takes its place.
+    await expect(page.getByTestId("match-canvas")).toBeHidden();
   }
+  // The arrow keys move along the tabs, as in any tab list.
+  await tabs.getByRole("tab", { name: "Saves" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: "Ground" })).toBeFocused();
+  await expect(page.getByTestId("match-canvas")).toBeVisible();
 
   // The existing skip link brings the captain back to the decision.
   await page.getByRole("link", { name: "Skip to next decision" }).focus();

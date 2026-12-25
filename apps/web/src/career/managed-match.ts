@@ -10,8 +10,10 @@ import {
 } from "@lcxxvi/persistence";
 import { CareerFixtureLaunchSchema, UI_VERSION, type CareerFixtureLaunch, type Response } from "../match/protocol.js";
 import { regenerateManagedResult, type RegeneratedManagedResult } from "../match/managed-result.js";
+import { forgetSettledMatch } from "./match-handoff.js";
 import { holdLaunchPort } from "../match/launch-port.js";
 import { noteOwnOrder } from "../match/own-order.js";
+import { noteRecentScores, type RecentScores } from "../match/recent-scores.js";
 import { TIERED_SCOUTED_KEY } from "../match/scouted-inspection.js";
 import { writeMatchDisplayNames, type DisplayNames } from "../tiered/display-names.js";
 
@@ -130,7 +132,7 @@ export async function settleManagedMatches(options: {
  * club's ranges for the other eleven (stage 7A, shown by the match screen's "Why?") in session storage, and holds the
  * port with the full launch for the match screen to hand, unread, to the match worker.
  */
-export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null, suggested?: readonly string[]): Promise<void> {
+export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort, MessagePort], scouted: Record<string, string> | undefined, displayNames?: DisplayNames | null, orders?: { suggested: readonly string[]; remembered: readonly string[] | null }, recent?: Record<string, RecentScores>): Promise<void> {
   const fresh = CareerFixtureLaunchSchema.parse(rawLaunch);
   const recorded = await recordManagedLaunch(fresh);
   // A binding an earlier build left pending holds the full launch (V6): the page keeps only the new copy, on its game.
@@ -138,9 +140,10 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
   holdLaunchPort(...ports);
   sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
   try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: scouted ?? {} })); } catch { /* the screen then says they are not known */ }
+  noteRecentScores(launch.matchGameId, recent ?? {});
   // Item 232: a match resumed keeps the order it started with, so that is the one compared with the suggestion.
   const orderOf = (l: CareerFixtureLaunch) => l.selections.find((s) => s.teamId === l.managedTeamId)?.playerIds ?? [];
-  noteOwnOrder(launch.matchGameId, orderOf(launch), suggested ?? orderOf(fresh));
+  noteOwnOrder(launch.matchGameId, orderOf(launch), orders?.suggested ?? orderOf(fresh), orders?.remembered);
   // The name layer: the names the match screen shows for a V16 career's match (none for any other match).
   writeMatchDisplayNames(launch.matchGameId, displayNames);
 }
@@ -181,13 +184,21 @@ function askSettler(worker: Worker, request: Record<string, unknown>, port: Mess
  * Stage 7B (item 65, place 3): the page no longer loads the match or its session. A match worker started for the
  * purpose rebuilds each finished match from its save and sends the completed session through a port straight to the
  * career worker (`apply` passes the other end of the port with its APPLY).
+ *
+ * `adding` is called first when a finished match is waiting, for the page to say so: reading it can take many seconds.
+ * The page's own copy of the match goes only once its link is settled here, or was before (`forgetSettledMatch`).
  */
 export async function settleTieredMatches(
-  careerSaveId: string, playableFixtureId: string | null, apply: (launch: { saveId: string; fixtureId: string }, ports: MessagePort[]) => Promise<boolean>,
+  careerSaveId: string, playableFixtureId: string | null, apply: (launch: { saveId: string; fixtureId: string }, ports: MessagePort[]) => Promise<boolean>, adding: () => void,
 ): Promise<string[]> {
   const errors: string[] = [];
   const { bindings } = await managedBindings.pendingForCareer(careerSaveId);
-  if (bindings.length === 0) return errors;
+  if (bindings.length === 0) {
+    await forgetSettledMatch(managedBindings, sessionStorage);
+    return errors;
+  }
+  const finished = new Set((await matchRepository.list().catch(() => [])).filter((save) => save.completed).map((save) => save.matchGameId));
+  if (bindings.some((b) => finished.has(b.matchGameId))) adding();
   const settler = new Worker(new URL("../match/match.worker.ts", import.meta.url), { type: "module", name: "tiered-settle" });
   try {
     for (const binding of bindings) {
@@ -205,5 +216,6 @@ export async function settleTieredMatches(
   } finally {
     settler.terminate();
   }
+  await forgetSettledMatch(managedBindings, sessionStorage);
   return errors;
 }

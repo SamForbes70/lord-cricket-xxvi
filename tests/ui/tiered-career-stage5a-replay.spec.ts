@@ -23,7 +23,7 @@ test("a kept tier match opens in the replay viewer, read only, and Back returns 
   const status = page.getByTestId("tiered-status");
   await expect(status).toContainText("Season 1 (2027), tier 3.", { timeout: 60_000 });
   await page.getByTestId("tiered-advance").click();
-  await expect(status).toContainText("Saved after the matches of 2027-03-01.", { timeout: 240_000 });
+  await expect(status).toContainText("Saved after the matches of Mon 1 March 2027.", { timeout: 240_000 });
   const statusBefore = await status.textContent();
 
   const nav = page.getByRole("navigation", { name: "Three-tier career navigation" });
@@ -51,7 +51,7 @@ test("a kept tier match opens in the replay viewer, read only, and Back returns 
   const viewer = page.getByTestId("tiered-replay");
   await expect(viewer).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("heading", { level: 2, name: /^Match replay: round 1, / })).toBeFocused();
-  await expect(viewer).toContainText("2027-03-01.");
+  await expect(viewer).toContainText("Mon 1 March 2027.");
   await expect(viewer).toContainText("The computer played this match.");
   await expect(viewer).toContainText("Replayed from this save:");
   await expect(viewer).toContainText("Viewing it changes nothing in the career.");

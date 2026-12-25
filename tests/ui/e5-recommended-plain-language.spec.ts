@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
+import { openSupport } from "../helpers/support-page.js";
 
 /** E5: recommended choices, plain-language copy, a pitch verdict, dates in words and a first-run sound question. */
 
@@ -6,6 +8,7 @@ test("batter and bowler questions mark the computer captain's choice, which the 
   test.setTimeout(120_000);
   await page.goto("/#title");
   await page.getByRole("button", { name: /Quick match/ }).click();
+  await openMatchTab(page, "Settings");
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 60_000 });
   // These checks cover the player answering every question, so take back the side the quick match gives the computer.
   await page.locator("#ai-opponent-select").selectOption("");
@@ -23,12 +26,12 @@ test("batter and bowler questions mark the computer captain's choice, which the 
   // Override: pick a different, selectable batter.
   await page.locator(`button[data-candidate]:enabled:not([data-candidate="${id}"])`).first().click();
   await expect(decision).not.toHaveAttribute("data-phase", "TOSS");
-  // Plain copy: no model badge in the masthead, technical detail in the About panel.
+  // Plain copy: no model badge in the masthead, technical detail on the About and support page.
   await expect(page.locator("header .alpha")).toHaveCount(0);
-  const about = page.getByTestId("about-panel");
+  await openSupport(page);
   // The model identifier, in its lower-case form; the stored status spelling (SYNTHETIC_ALPHA) is not shown to players.
-  await expect(about).toContainText("synthetic-alpha-01");
-  await expect(about.locator("summary")).toHaveText("About this game");
+  await expect(page.getByTestId("about-match-engines")).toContainText("synthetic-alpha-01");
+  await expect(page.getByTestId("about-panel").getByRole("heading")).toHaveText("About this game");
 });
 
 test("every decision marks the computer captain's choice: bat or bowl, and the batting and bowling plans", async ({ page }) => {
@@ -37,6 +40,7 @@ test("every decision marks the computer captain's choice: bat or bowl, and the b
   await page.getByRole("button", { name: /Quick match/ }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 60_000 });
   // These checks cover the player answering every question, so take back the side the quick match gives the computer.
+  await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   const decision = page.locator("#decision");
   // A coin call has no better side, so the toss says so instead of marking one.

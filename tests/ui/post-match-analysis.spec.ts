@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { POST_MATCH_EVIDENCE_V2, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postMatchEvidenceFindingsV2 } from "@lcxxvi/projections";
 import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { closeSupport, openSupport } from "../helpers/support-page.js";
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 
@@ -14,12 +15,12 @@ test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 const SHOTS = process.env.PMA_SHOTS_DIR;
 test.use({ deviceScaleFactor: 2 });
 
-async function checkPanel(page: Page, model = "synthetic-alpha-01", measured = true) {
+async function checkPanel(page: Page, model = "synthetic-alpha-01", measured = true, against = false) {
   const panel = page.getByTestId("post-match-analysis");
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute("data-version", "LC_POST_MATCH_ANALYSIS_V2");
   await expect(panel.getByRole("heading", { level: 3, name: "Post-match analysis" })).toBeVisible();
-  for (const name of ["Phase by phase", "Turning points", "Your decisions and what followed", "Model and versions"])
+  for (const name of ["Phase by phase", "Turning points", "Your decisions and what followed"])
     await expect(panel.getByRole("heading", { level: 4, name })).toBeVisible();
   const table = panel.getByRole("table", { name: "Runs and wickets by phase for each innings" });
   await expect(table.getByRole("columnheader")).toHaveText([/Batting side/, /Powerplay/, /Middle/, /Death/]);
@@ -34,24 +35,35 @@ async function checkPanel(page: Page, model = "synthetic-alpha-01", measured = t
   await expect(decisions.locator(".pma-decision[data-kind='SELECTION']").first()).toBeVisible();
   // Nothing claims a cause, and the prose has no en or em dashes.
   await expectFactualWording(panel);
-  // V2 names the model from the match's own setup, says plainly what the record does not keep, and dates the evidence.
-  await expect(panel.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
+  // No identifier on the match screen: V2's versions are on the About and support page, which names the model from the
+  // match's own setup, says plainly what the record does not keep, and dates the evidence.
+  await expect(panel).not.toContainText(/(synthetic-alpha|calibrated-(t20|odi))-\d|LC_[A-Z]/);
+  await openSupport(page);
+  const versions = page.getByTestId("pma-versions");
+  await expect(versions.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
   // Rollout step 2: a quick match records calibrated-t20-03. C8: its notes now come from the tactical validation of that
   // model, so neither panel says the notes were measured on another model.
   // ADR 048: calibrated-t20-04 has no measured notes yet, so its panel keeps the synthetic evidence and says so.
   const evidence = model === "synthetic-alpha-01" || !measured ? POST_MATCH_EVIDENCE_V2 : POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
   if (measured) {
     expect(evidence.model).toBe(model);
-    await expect(panel.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
-  } else await expect(panel.getByTestId("pma-versions-evidence")).toContainText("not the one the notes were measured under");
-  await expect(panel.getByTestId("pma-versions-captain")).toHaveText(/Computer captain: not recorded\.|no computer captain version applies/);
-  await expect(panel.getByTestId("pma-versions-evidence")).toContainText(
+    await expect(versions.getByTestId("pma-versions-evidence")).not.toContainText("not the one the notes were measured under");
+  } else await expect(versions.getByTestId("pma-versions-evidence")).toContainText("not the one the notes were measured under");
+  await expect(versions.getByTestId("pma-versions-captain")).toHaveText(/Computer captain: not recorded\.|no computer captain version applies/);
+  await expect(versions.getByTestId("pma-versions-evidence")).toContainText(
     `tactical validation of ${evidence.dateText}, model ${evidence.model} with computer captain LC_T20_TACTICAL_CAPTAIN_V6 and batting policy LC_T20_BATTING_POLICY_V3`);
+  await expect(versions).toContainText(`tactical validation of ${evidence.dateText}`);
+  await expect(versions).not.toContainText("25 November 2026");
+  if (against) await expect(versions.getByTestId("pma-versions-captain")).toContainText(
+    /Computer captain: not recorded\. The match record keeps the computer's.*This build's computer captain is LC_T20_TACTICAL_CAPTAIN_V6 with batting policy LC_T20_BATTING_POLICY_V3/s);
+  await closeSupport(page);
   await panel.getByTestId("pma-footnote").locator("summary").click();
+  // The footnote says in words whether the notes describe the engine this match was played on.
+  await expect(panel.getByTestId("pma-evidence-other-engine")).toHaveCount(measured ? 0 : 1);
+  if (!measured) await expect(panel.getByTestId("pma-evidence-other-engine")).toContainText("do not describe this match's engine");
   if (evidence.model === "synthetic-alpha-01")
     await expect(panel.getByText("Bowler choice, the four bowling plans tested and the two-slip field held all innings showed no detectable effect")).toBeVisible();
   for (const finding of postMatchEvidenceFindingsV2(evidence)) await expect(panel.getByTestId("pma-footnote")).toContainText(finding);
-  await expect(panel.getByTestId("pma-footnote")).toContainText(`tactical validation of ${evidence.dateText}`);
   await expect(panel).not.toContainText("25 November 2026");
   return panel;
 }
@@ -70,18 +82,15 @@ test("a managed career match ends with an analysis of the player's own decisions
   const changed = await playToTheEnd(page);
   expect(changed).toBe(true);
   // Rollout step 3 (ADR 037): a new career plays its own fixtures on calibrated-t20-03, so its notes are that model's.
-  const panel = await checkPanel(page, "calibrated-t20-03");
+  const panel = await checkPanel(page, "calibrated-t20-03", true, true);
   // The managed side comes first; the batting plan change is listed with what followed. The aggression control
   // can also set an opponent batter's plan, which then appears under that side.
   await expect(panel.getByTestId("pma-decisions").locator(".pma-side").first().locator(".pma-decision[data-kind='SELECTION']")).toHaveCount(1);
+  // Against the computer captain the record keeps the computer's decisions without its version (checked in checkPanel).
   const plan = panel.locator(".pma-decision[data-kind='BATTING_PLAN']").first();
   await expect(plan).toContainText("Attack");
   await expect(plan.locator(".pma-followed")).toContainText(/What followed: The next (2 overs|\d+ balls?)/);
   await expect(plan.locator(".pma-measured")).toHaveText(/^Measured under these versions, for one aggression held all match: .+ Batting intent was not measured\.$/);
-  // Against the computer captain, the record keeps the computer's decisions without its version.
-  await expect(panel.getByTestId("pma-versions-captain")).toContainText(
-    "Computer captain: not recorded. The match record keeps the computer's");
-  await expect(panel.getByTestId("pma-versions-captain")).toContainText("This build's computer captain is LC_T20_TACTICAL_CAPTAIN_V6 with batting policy LC_T20_BATTING_POLICY_V3");
   if (SHOTS) {
     await panel.scrollIntoViewIfNeeded();
     await panel.screenshot({ path: `${SHOTS}/pma-career-1366-summary.png` });

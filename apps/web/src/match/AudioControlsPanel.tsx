@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { AudioPreferences, AudioProvenanceManifest } from "@lcxxvi/contracts";
-import { ORIGINAL_AUDIO_PROVENANCE_MANIFEST } from "@lcxxvi/projections";
+import type { AudioPreferences } from "@lcxxvi/contracts";
+import { SupportLink } from "../about/support.js";
 import type { AmbienceRecord, AudioManagerSnapshot } from "./audio-manager.js";
 
 export type AudioControlsPanelProps = {
@@ -9,10 +9,11 @@ export type AudioControlsPanelProps = {
   readonly onChangePreferences: (next: AudioPreferences) => void;
   readonly onUnlockAudio: () => void;
   readonly onUiInteract?: (caption: string) => void;
-  readonly manifest?: AudioProvenanceManifest;
   /** P1 item 4: the player's crowd bed switch (per browser, never in a save). */
   readonly ambienceEnabled?: boolean;
   readonly onChangeAmbience?: (on: boolean) => void;
+  /** False where the screen shows the caption itself (the live match, beside the ground). */
+  readonly showCaption?: boolean;
 };
 
 const PHASE_WORDS: Record<AmbienceRecord["phase"], string> = {
@@ -36,7 +37,7 @@ export function ambienceLabel(record: AmbienceRecord): string {
     case "AWAITING_GESTURE":
       return "Waiting for a click or key press";
     case "BACKGROUND_TAB_SUPPRESSED":
-      return "Paused in background tab";
+      return "Paused while this tab is in the background";
     case "UNAVAILABLE":
       return "Unavailable in this browser";
   }
@@ -46,12 +47,25 @@ function statusLabel(
   preferences: AudioPreferences,
   snapshot: AudioManagerSnapshot,
 ): string {
-  if (preferences.muted) return "Muted (silent captions)";
-  if (snapshot.degradedReason) return "Silent caption fallback";
-  if (!snapshot.playbackArmed) return "Awaiting click/key gesture";
-  if (snapshot.lastStatus === "EXPIRED_FAST_FORWARD") return "Fast-forward (stale cues skipped)";
-  if (snapshot.lastStatus === "BACKGROUND_TAB_SUPPRESSED") return "Paused in background tab";
-  return "Audio active";
+  if (preferences.muted) return "Muted, with captions";
+  if (snapshot.degradedReason) return "No sound here, captions only";
+  if (!snapshot.playbackArmed) return "Sound starts with your first click or key press";
+  if (snapshot.lastStatus === "EXPIRED_FAST_FORWARD") return "Playing fast, so some sounds are skipped";
+  if (snapshot.lastStatus === "BACKGROUND_TAB_SUPPRESSED") return "Paused while this tab is in the background";
+  return "Sound is on";
+}
+
+/**
+ * Shown, not announced: what a screen reader hears after each ball is the match screen's own sentence (match-announcer,
+ * ball-announcement.ts), so the caption is not a live region and a ball is never said twice.
+ */
+export function AudioCaption({ caption }: { caption: AudioManagerSnapshot["lastCaption"] }) {
+  return (
+    <p className="audio-caption-banner" data-testid="audio-caption-banner">
+      <strong>Caption:</strong>{" "}
+      {caption ? caption : "What you would hear is written here, even with the sound off."}
+    </p>
+  );
 }
 
 export function AudioControlsPanel({
@@ -60,9 +74,9 @@ export function AudioControlsPanel({
   onChangePreferences,
   onUnlockAudio,
   onUiInteract,
-  manifest = ORIGINAL_AUDIO_PROVENANCE_MANIFEST,
   ambienceEnabled = true,
   onChangeAmbience,
+  showCaption = true,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
 
@@ -117,7 +131,7 @@ export function AudioControlsPanel({
               setControlsOpen((open) => !open);
             }}
           >
-            {controlsOpen ? "Hide audio mixer" : "Audio mixer & provenance"}
+            {controlsOpen ? "Hide sound controls" : "Sound controls"}
           </button>
           <span className="audio-status-pill" data-testid="audio-status-pill">
             {statusLabel(preferences, snapshot)}
@@ -125,16 +139,7 @@ export function AudioControlsPanel({
         </div>
       </div>
 
-      {preferences.captionsEnabled && (
-        // Shown, not announced: what a screen reader hears after each ball is the match screen's own sentence
-        // (match-announcer, ball-announcement.ts), so the caption is not a live region and a ball is never said twice.
-        <p className="audio-caption-banner" data-testid="audio-caption-banner">
-          <strong>Audio caption:</strong>{" "}
-          {snapshot.lastCaption
-            ? snapshot.lastCaption
-            : "Ready: match audio captions appear here even in silent mode."}
-        </p>
-      )}
+      {showCaption && preferences.captionsEnabled && <AudioCaption caption={snapshot.lastCaption} />}
 
       {snapshot.degradedReason && (
         <p className="audio-fallback-note" role="status" data-testid="audio-fallback-note">
@@ -267,38 +272,7 @@ export function AudioControlsPanel({
           <p className="meta" data-testid="audio-ambience-status">
             Crowd ambience: {ambienceLabel(snapshot.ambience)}
           </p>
-          <details className="audio-provenance-details" data-testid="audio-provenance-details">
-            <summary>
-              Audio provenance manifest ({manifest.manifestVersion} · {manifest.assets.length} original cues)
-            </summary>
-            <p className="meta">{manifest.attributionNotice}</p>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Asset</th>
-                    <th>Channel</th>
-                    <th>Origin</th>
-                    <th>License</th>
-                    <th>SHA-256</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {manifest.assets.map((asset) => (
-                    <tr key={asset.assetId}>
-                      <td>{asset.title}</td>
-                      <td>{asset.channel}</td>
-                      <td>{asset.origin}</td>
-                      <td>{asset.license}</td>
-                      <td>
-                        <code>{asset.sha256.slice(0, 12)}…</code>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <p className="meta">Where the sounds come from: <SupportLink /></p>
         </div>
       )}
     </section>

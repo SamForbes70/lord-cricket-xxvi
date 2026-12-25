@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { openMatchTab } from "../helpers/match-tabs.js";
 
 /** The stored (uncompressed) entry `name` of a portable archive, read from its local file headers. */
 function storedEntry(bytes: Buffer, name: string): string {
@@ -41,14 +42,15 @@ test("an ability-edited set starts a T20 exhibition through the roster import pa
   await expect(page.getByTestId("edit-set-note")).toContainText('Edits from "Roster path set" are ready');
   await expect(page.getByTestId("edit-set-picker")).toContainText("plays as an imported roster");
   await expect(page.getByTestId("edit-set-picker").getByRole("button", { name: "Use its names only" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Imported roster ready" })).toHaveCount(0);
-  await expect(page.getByText("Match engine: calibrated 2026 (calibrated-t20-03).")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toHaveCount(0);
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-03");
   await expect(page.locator(".setup .squad").first()).toContainText("Edited Gloves");
 
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Call heads" }).click();
   await expect(page.getByTestId("save-status")).toContainText("Saved", { timeout: 30_000 });
+  await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const bytes = readFileSync((await (await download).path())!);

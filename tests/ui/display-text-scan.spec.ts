@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playToTheEnd } from "./post-match-helpers.js";
+import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * Display text scan (pavilion/projection-text-cleanup): the main screens a player reads show no en or em dashes and no
@@ -7,14 +8,10 @@ import { playToTheEnd } from "./post-match-helpers.js";
  * match in progress (with the tactical assistant's tables open), the same match once complete (result, award,
  * post-match analysis and scorecard, every disclosure open) and the career home screen.
  *
- * Allowed on purpose, and only these:
- * - versioned identifiers of the form LC_..._V<n>, which the "Model and versions" notes and the career footer name so
- *   a report can be matched to a build (for example LC_POST_MATCH_ANALYSIS_V2, LC_T20_TACTICAL_CAPTAIN_V6);
- * - model identifiers in lower case (calibrated-t20-03, synthetic-alpha-01), which the scan does not match anyway;
- * - the result eyebrow "FULL TIME", which is written in capitals as a heading, not a stored length value.
- * The diagnostic and engineering pages are not scanned: they show stored identifiers by design.
+ * Allowed on purpose, and only this: the result eyebrow "FULL TIME", which is written in capitals as a heading, not a
+ * stored length value. Versioned identifiers (LC_..._V<n>) were allowed here until they moved to the About and support
+ * page, which is not scanned: it shows stored identifiers by design. plain-cricket-words.spec.ts checks for the rest.
  */
-const VERSION_ID = /^LC_[A-Z0-9_]+_V\d+$/;
 /** Text written in capitals on purpose, removed before the enum word check. */
 const CAPITALS_ALLOWED = ["FULL TIME"];
 /** Stored single-word values that must appear as words ("Good length", "Stumps", "Normal"). */
@@ -50,10 +47,9 @@ async function expectPlainText(page: Page, screen: string) {
   const dashes = [...text.matchAll(/.{0,40}[\u2013\u2014].{0,40}/g)].map((m) => m[0].trim());
   const enumContext = [...text.matchAll(new RegExp(`.{0,40}\\b(${ENUM_WORDS.join("|")})\\b.{0,20}`, "g"))].map((m) => m[0].trim());
   const tokens = [...new Set([...text.matchAll(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g)].map((m) => m[0]))];
-  const enumTokens = tokens.filter((token) => !VERSION_ID.test(token));
   const enumWords = [...new Set([...text.matchAll(new RegExp(`\\b(${ENUM_WORDS.join("|")})\\b`, "g"))].map((m) => m[0]))];
   expect.soft(dashes, `${screen}: en or em dashes`).toEqual([]);
-  expect.soft(enumTokens, `${screen}: ALL_CAPS_WITH_UNDERSCORE tokens`).toEqual([]);
+  expect.soft(tokens, `${screen}: ALL_CAPS_WITH_UNDERSCORE tokens`).toEqual([]);
   expect.soft(enumWords, `${screen}: stored enum words in capitals (${enumContext.join(" | ")})`).toEqual([]);
   // Guard against a scan of an empty page.
   expect(text.length, `${screen}: rendered text`).toBeGreaterThan(200);
@@ -83,14 +79,19 @@ test("match, post-match and career home text has no dashes or stored enum spelli
     } else await page.waitForTimeout(200);
   }
   expect(finished).toBe(true);
+  await openMatchTab(page, "Tactics");
   await expect(page.getByTestId("inmatch-tactical-assistant")).toBeVisible();
-  await openEveryDisclosure(page);
-  await expectPlainText(page, "match in progress");
+  await inEveryMatchTab(page, async (tab) => {
+    await openEveryDisclosure(page);
+    await expectPlainText(page, `match in progress, ${tab} tab`);
+  });
 
   await playToTheEnd(page);
   await expect(page.getByTestId("post-match-analysis")).toBeVisible();
-  await openEveryDisclosure(page);
-  await expectPlainText(page, "completed match");
+  await inEveryMatchTab(page, async (tab) => {
+    await openEveryDisclosure(page);
+    await expectPlainText(page, `completed match, ${tab} tab`);
+  });
 
   await page.goto("/#career");
   await page.getByRole("button", { name: /Aster Harbour/i }).first().click();
