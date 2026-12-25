@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TieredDayReportView } from "./tiered-day-report.js";
 
 /**
@@ -8,7 +9,8 @@ function List({ label, items }: { label: string; items: string[] }) {
   return <ul aria-label={label}>{items.map((item) => <li key={item}>{item}</li>)}</ul>;
 }
 
-export function DayReport({ report: r }: { report: TieredDayReportView }) {
+/** The art comes after the table line, so what the day means stays on the first screen. */
+export function DayReport({ report: r, art }: { report: TieredDayReportView; art: ReactNode }) {
   const facts = ([
     ["star", "Player of the match", r.star],
     ["turned", "Where it turned", r.turned],
@@ -21,6 +23,7 @@ export function DayReport({ report: r }: { report: TieredDayReportView }) {
       <h3 id="tiered-day-heading">{r.headline}</h3>
       <p className="match-report-result" data-testid="tiered-day-result">{r.result}{r.playedBy && <span className="muted"> {r.playedBy}</span>}</p>
       <p data-testid="tiered-day-table">{r.table.move} <strong data-testid="tiered-day-meaning">{r.table.meaning}</strong></p>
+      {art}
       {r.innings.length > 0 && (
         <div className="match-report-innings" data-testid="tiered-day-innings">
           {r.innings.map((i) => (

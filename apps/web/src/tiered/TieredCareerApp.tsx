@@ -572,8 +572,7 @@ export function TieredCareerApp() {
           {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
-        {v.dayReport?.innings.length === 2 && <MatchUp height={150} clubs={v.dayReport.innings.map((i) => clubOf(v, i.team))} />}
-        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} /></Suspense>}
+        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} art={v.dayReport.innings.length === 2 && <MatchUp height={150} clubs={v.dayReport.innings.map((i) => clubOf(v, i.team))} />} /></Suspense>}
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
