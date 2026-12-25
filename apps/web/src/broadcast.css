@@ -141,7 +141,7 @@ main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 
 .title-screen .title-continue { width: auto; min-width: min(100%, 27.8rem); margin: 0 0 10px; justify-items: start; border-radius: var(--radius-sm); box-shadow: none; }
 .title-screen .title-continue-action { text-transform: none; letter-spacing: 0; }
 .title-screen .title-sound-question { margin-top: 0; max-width: 36rem; border: 0; border-left: 3px solid var(--crimson); border-radius: 0; background-color: rgba(7, 14, 25, 0.86); }
-.title-screen .title-modes { gap: 0; margin: 0 clamp(20px, 5.5vw, 110px); border-top: 1px solid var(--fl-edge); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.title-screen .title-modes { gap: 0; margin: 0 clamp(20px, 5.5vw, 110px); border-top: 1px solid var(--fl-edge); grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
 .title-screen .title-mode { position: relative; padding: 16px 18px 14px 0; border: 0; border-radius: 0; background: none; }
 .title-screen .title-mode + .title-mode { padding-left: 18px; border-left: 1px solid var(--fl-edge); }
 .title-screen .title-mode::before { content: ""; position: absolute; inset: -2px 0 auto; height: 3px; background: var(--crimson); transform: scaleX(0); transform-origin: left; transition: transform var(--motion-base) var(--ease-out); }
@@ -292,3 +292,4 @@ body tbody th[scope="row"] { color: var(--fl-text); font-family: var(--fl-body);
 .career-shell .checkpoint-inspector th:first-child { width: 7rem; }
 .career-shell .checkpoint-inspector th:last-child { width: 13rem; }
 .career-shell .checkpoint-inspector th:nth-last-child(2) { width: 14rem; }
+body .career-shell fieldset.pe-modes > label, body fieldset.pe-modes > label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-right: 14px; white-space: nowrap; }
