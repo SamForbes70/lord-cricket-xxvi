@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { inventedNames } from "./tiered-career-helpers.js";
 import { readFileSync } from "node:fs";
 import { openMatchTab } from "../helpers/match-tabs.js";
 
@@ -59,6 +60,7 @@ test("the three-tier career shows the next fixture's pitch, selection advice and
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
   await expect(club).toBeEnabled({ timeout: 60_000 });
+  await inventedNames(page);
   await club.click();
   await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 3.", { timeout: 60_000 });
 

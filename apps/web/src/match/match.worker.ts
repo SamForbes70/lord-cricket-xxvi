@@ -125,6 +125,9 @@ type MatchController =
   | ReturnType<typeof createMatchController>
   | ReturnType<typeof createODIMatchController>
   | ReturnType<typeof createRed5MatchController>;
+/** A three-tier match's player names as the screens show them, by id: sent by the page before its first request, never saved. */
+let shownNames: { matchGameId: string; shownNames: Readonly<Record<string, string>> } | null = null;
+const shownNamesOf = (gameId: string) => (shownNames?.matchGameId === gameId ? shownNames.shownNames : null);
 let controller: MatchController = makeController();
 let initialised = false;
 /** Why the last attempt to re-associate a restored match with its career failed, if it did. */
@@ -161,7 +164,7 @@ function makeScenarioController(format: "T20" | "ODI" | "RED_BALL", seed: string
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity);
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };
@@ -1731,6 +1734,10 @@ self.onmessage = (event: MessageEvent<unknown>) => {
   if (event.ports[0]) {
     launchPort?.close();
     launchPort = event.ports[0];
+  }
+  if ((raw as { type?: unknown } | null)?.type === "SHOWN_NAMES") {
+    shownNames = raw as NonNullable<typeof shownNames>;
+    return;
   }
   const parsed = RequestSchema.safeParse(raw);
   if (parsed.success && parsed.data.type === "STOP_ADVANCE") {

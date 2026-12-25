@@ -5,36 +5,43 @@ import { createTieredRuntime, type TieredView } from "../../apps/web/src/tiered/
 import type { AuctionRoomView } from "../../apps/web/src/tiered/tiered-auction.js";
 
 /**
- * The optional name layer over a whole season of a three-tier career, through the renewals and the auction to the next
- * opening: everything the worker sends the page is read, and no player who has a listed name may show the game's own.
- * It also reads what Home says at a season's end. A full season is played, so it takes a minute or two.
+ * The default names over a whole season of a three-tier career, through the renewals and the auction to the next opening:
+ * everything the worker sends the page is read. No player or club may show the name the game generated: a starting player
+ * and a club have their listed name, the two star players their own, and a player made during the career an ordinary one,
+ * and nobody's name may change. It also reads what Home says at a season's end. A full season is played, so it takes
+ * a few minutes.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 const json = <T>(path: string) => JSON.parse(read(path).toString("utf8")) as T;
 type Named = { playerId: string; name: string };
 const world = json<{ players: Named[]; teams: { teamId: string; name: string }[] }>("packages/data/worlds/fictional-tiers-24-01.json");
-const layer = json<{ players: Named[]; clubs: { teamId: string; name: string }[] }>("packages/data/worlds/australian-domestic-names-24-01.json");
-const listed = new Map([...layer.players.map((p) => [p.playerId, p.name] as const), ...layer.clubs.map((c) => [c.teamId, c.name] as const)]);
+const layer = json<{ players: Named[]; clubs: { teamId: string; name: string }[]; createdNames: { given: string[]; family: string[] }[] }>("packages/data/worlds/australian-indian-names-24-02.json");
+const listed = new Map([...layer.players.map((p) => [p.playerId, p.name] as const), ...layer.clubs.map((c) => [c.teamId, c.name] as const), ["p029", "Sam Forbes"], ["p041", "Julian Penwright"]]);
 const layerNames = new Set(listed.values());
-const own = [...world.players, ...world.teams].map((x) => x.name).filter((name) => !layerNames.has(name));
+const ordinary = new Set(layer.createdNames.flatMap((g) => g.given.flatMap((first) => g.family.map((last) => `${first} ${last}`))));
+const own = [...world.players, ...world.teams].map((x) => x.name).filter((name) => !layerNames.has(name) && !ordinary.has(name));
 const pattern = new RegExp(`(?<![\\p{L}])(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])`, "gu");
 
-/** Names shown for players made during the career, who have no listed name; one may repeat a starting player's own. */
-function madeInCareer(sent: unknown, names = new Set<string>()): Set<string> {
-  if (sent === null || typeof sent !== "object") return names;
-  const { playerId, name } = sent as { playerId?: unknown; name?: unknown };
-  if (typeof playerId === "string" && typeof name === "string" && !listed.has(playerId)) names.add(name);
-  for (const value of Object.values(sent)) madeInCareer(value, names);
-  return names;
-}
-
-/** The game's own names of listed players and clubs in anything sent to the page. */
+/** Every player's name shown so far, by id. */
+const shown = new Map<string, string>();
+/** The generated names in anything sent to the page, and every player shown with a name that is not theirs. */
 const wrong = (sent: unknown) => {
-  const made = madeInCareer(sent);
-  return [...new Set(JSON.stringify(sent).match(pattern) ?? [])].filter((name) => !made.has(name));
+  const out = new Set(JSON.stringify(sent).match(pattern) ?? []);
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== "object") return;
+    const { playerId, name } = value as { playerId?: unknown; name?: unknown };
+    if (typeof playerId === "string" && typeof name === "string") {
+      const right = listed.has(playerId) ? name === listed.get(playerId) : ordinary.has(name);
+      if (!right || (shown.get(playerId) ?? name) !== name) out.add(`${playerId}: ${name}`);
+      shown.set(playerId, name);
+    }
+    for (const v of Object.values(value)) visit(v);
+  };
+  visit(sent);
+  return [...out];
 };
 
-describe("a season with the Australian domestic names", () => {
+describe("a season with the default names", () => {
   const found: [string, string[]][] = [];
   const check = (where: string, sent: unknown) => { const names = wrong(sent); if (names.length) found.push([where, names]); };
   let end: TieredView;
@@ -45,11 +52,11 @@ describe("a season with the Australian domestic names", () => {
     const realSetTimeout = globalThis.setTimeout;
     const runtime = createTieredRuntime({
       worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: json("packages/data/worlds/fictional-tiers-24-01.manifest.json"),
-      nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async () => new Uint8Array(read("packages/data/worlds/australian-domestic-names-24-01.json")),
+      nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async () => new Uint8Array(read("packages/data/worlds/australian-indian-names-24-02.json")),
       store: new MemoryTieredWorldStore(), ownerId: "layer-season", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "layerseason01",
       turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
     });
-    let view = await runtime.create("team-11", "AUSTRALIAN_DOMESTIC");
+    let view = await runtime.create("team-11", "DEFAULT");
     while (view.stage !== "SEASON_FINISHED") {
       check(`view ${view.date}`, view);
       view = await runtime.advance(() => undefined);
@@ -77,6 +84,12 @@ describe("a season with the Australian domestic names", () => {
     const lots = rooms.flatMap((r) => (r.lot ? [r.lot] : []));
     expect(lots.filter((l) => listed.has(l.playerId) && l.name !== listed.get(l.playerId)).map((l) => l.name)).toEqual([]);
     expect(found).toEqual([]);
+  });
+
+  it("gives the players made during the season ordinary names, each its own", () => {
+    const made = [...shown].filter(([id]) => !listed.has(id));
+    expect(made.length).toBeGreaterThan(0);
+    expect(new Set(made.map(([, name]) => name)).size).toBe(made.length);
   });
 
   it("says at a season's end what comes next, and counts the season just finished", () => {

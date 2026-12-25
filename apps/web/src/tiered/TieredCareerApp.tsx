@@ -160,8 +160,8 @@ export function TieredCareerApp() {
   const toTop = useRef(false);
   const [view, setView] = useState<TieredView | null>(null);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
-  // The optional name layer (owner decisions of 17 December 2026): the names a new career is started with.
-  const [names, setNames] = useState<"FICTIONAL" | "AUSTRALIAN_DOMESTIC">("FICTIONAL");
+  // Owner item 272: whether a new career starts with the altered names of real clubs and players (the default) or invented ones.
+  const [realNames, setRealNames] = useState(true);
   const [layerClubs, setLayerClubs] = useState<TieredClubChoice[]>([]);
   // Stage E2b: the world a new career starts from: the shipped world ("") or a saved three-tier player edit set.
   const [worlds, setWorlds] = useState<TieredWorldChoice[] | null>(null);
@@ -445,21 +445,24 @@ export function TieredCareerApp() {
     return null;
   }
 
-  async function chooseNames(choice: "FICTIONAL" | "AUSTRALIAN_DOMESTIC") {
-    setNames(choice);
-    if (choice === "AUSTRALIAN_DOMESTIC" && layerClubs.length === 0) {
-      const r = await run({ type: "LAYER_CLUBS" });
-      if (r?.clubs) setLayerClubs(r.clubs);
-      else setNames("FICTIONAL");
-    }
-    if (worldId !== "") await chooseWorld(worldId, choice);
+  /** The club choice with the default names. Without them (their file could not be read) the box is unticked, and the page says why. */
+  async function readLayerClubs() {
+    const r = await run({ type: "LAYER_CLUBS" });
+    if (r?.clubs) setLayerClubs(r.clubs);
+    else setRealNames(false);
+  }
+
+  async function chooseNames(on: boolean) {
+    setRealNames(on);
+    if (on && layerClubs.length === 0) await readLayerClubs();
+    if (worldId !== "") await chooseWorld(worldId, on);
   }
 
   /** Stage E2b: the world for the new career; a saved edit set's club names come from the worker. */
-  async function chooseWorld(editSetId: string, withNames = names) {
+  async function chooseWorld(editSetId: string, withNames = realNames) {
     setWorldId(editSetId);
     if (editSetId === "") return;
-    const r = await run(withNames === "AUSTRALIAN_DOMESTIC" ? { type: "WORLD_CLUBS", editSetId, names: withNames } : { type: "WORLD_CLUBS", editSetId });
+    const r = await run({ type: "WORLD_CLUBS", editSetId, ...(withNames ? { names: "DEFAULT" } : {}) });
     if (r?.clubs) setWorldClubs(r.clubs);
     else setWorldId("");
   }
@@ -467,11 +470,16 @@ export function TieredCareerApp() {
   const pickerOpen = opened && (choosing || view === null);
   useEffect(() => {
     if (!pickerOpen || worlds !== null) return;
-    void run({ type: "WORLD_CHOICES" }).then((r) => setWorlds(r?.worlds ?? []));
+    void (async () => {
+      const choices = await run({ type: "WORLD_CHOICES" });
+      setWorlds(choices?.worlds ?? []);
+      // Last, so that what the page says when the names cannot be read stays on it.
+      if (realNames && layerClubs.length === 0) await readLayerClubs();
+    })();
   }, [pickerOpen, worlds]);
 
   async function create(teamId: string) {
-    const r = await run({ type: "CREATE", teamId, ...(names === "AUSTRALIAN_DOMESTIC" ? { names } : {}), ...(worldId !== "" ? { editSetId: worldId } : {}) });
+    const r = await run({ type: "CREATE", teamId, ...(realNames ? { names: "DEFAULT" } : {}), ...(worldId !== "" ? { editSetId: worldId } : {}) });
     if (r) {
       setChoosing(false);
       toTop.current = true;
@@ -1090,9 +1098,10 @@ export function TieredCareerApp() {
           <p>Choose any of the 24 clubs. The top tier is tier 1. Two clubs go up and two go down between tiers each season.</p>
           <fieldset data-testid="tiered-names">
             <legend>Names</legend>
-            <label><input type="radio" name="tiered-names" checked={names === "FICTIONAL"} disabled={busy} data-testid="tiered-names-fictional" onChange={() => void chooseNames("FICTIONAL")} /> Fictional names (default)</label>
-            <label><input type="radio" name="tiered-names" checked={names === "AUSTRALIAN_DOMESTIC"} disabled={busy} data-testid="tiered-names-australian" onChange={() => void chooseNames("AUSTRALIAN_DOMESTIC")} /> Australian domestic names</label>
-            {names === "AUSTRALIAN_DOMESTIC" && <p data-testid="tiered-names-note">Altered names of real Australian domestic clubs and players, so not fictional. Only the names change: the clubs' ratings, roles and results are the game's own. Saved careers keep the names they were started with.</p>}
+            <label><input type="checkbox" checked={realNames} disabled={busy} data-testid="tiered-names-default" onChange={(e) => void chooseNames(e.target.checked)} /> Use altered names of real clubs and players</label>
+            <p data-testid="tiered-names-note">{realNames
+              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. The names change nothing in a match. Two invented star players also start: Julian Penwright at the Hobart club and Sam Forbes at the Brisbane club in tier 1."
+              : "Every club and player has an invented name, and there are no star players."} Saved careers keep the names they were started with.</p>
           </fieldset>
           <fieldset data-testid="tiered-world">
             <legend>World</legend>
@@ -1111,10 +1120,10 @@ export function TieredCareerApp() {
             <div key={tierNumber} role="group" aria-labelledby={`tiered-pick-${tierNumber}`}>
               <h3 id={`tiered-pick-${tierNumber}`}>Tier {tierNumber}</h3>
               <div className="team-picker">
-                {(worldId !== "" ? worldClubs : names === "AUSTRALIAN_DOMESTIC" ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
-                  <button key={c.teamId} type="button" className="team-card" disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
+                {(worldId !== "" ? worldClubs : realNames ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
+                  <button key={c.teamId} type="button" className="team-card" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
                     <strong>{c.name}</strong>
-                    <span>{c.listed ? `${c.listed.competition}, ${c.listed.gender} (${c.listed.clubId})` : c.nation}</span>
+                    <span>{c.listed ? c.listed.competition : c.nation}</span>
                   </button>
                 ))}
               </div>

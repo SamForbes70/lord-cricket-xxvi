@@ -125,7 +125,7 @@ import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLa
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
-import { displayNameSwapper, readMatchDisplayNames } from "./tiered/display-names.js";
+import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
 // largest screens the title, exhibition, scenario and tournament routes never draw, and splitting them takes about a
 // quarter off the main script (measured in docs/pavilion/creative/CP13_ACCESSIBILITY_PERFORMANCE.md). Their own
@@ -573,6 +573,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       name: owner,
     });
     worker.current = w;
+    // The worker writes a three-tier match's text with these names itself, by id: in text alone two players may share a generated name.
+    const left = readLeftDisplayNames();
+    if (left) w.postMessage({ type: "SHOWN_NAMES", matchGameId: left.matchGameId, shownNames: left.ids });
     const onReply = (e: MessageEvent<Response | AnalyticsProgress>) => {
       const r = e.data;
       if (

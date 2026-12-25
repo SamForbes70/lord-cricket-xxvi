@@ -1,6 +1,6 @@
 /**
- * The optional name layer at display time (owner decisions of 17 December 2026). A world state V16 career keeps the
- * fictional world's names in its save, its roster packs and the match worker, so every hash stays as it is; what the
+ * A name layer at display time (owner decisions of 17 December 2026; owner items 242 to 248). A career with one keeps the
+ * generated world's names in its save, its roster packs and the match worker, so every hash stays as it is; what the
  * screens show is swapped here, after it leaves the simulation:
  *
  * - by id: a `name` beside a `playerId`, `teamId` or `groundId` takes the layer's name for that id;
@@ -38,26 +38,36 @@ export function displayNameSwapper(names: DisplayNames, skip: ReadonlySet<string
   return <T>(value: T) => walk(value) as T;
 }
 
-/** Where the career page leaves a V16 match's display names for the match screen, keyed by the match's game id. */
+/** Where the career page leaves a match's display names for the match screen, with the match's game id. */
 export const TIERED_DISPLAY_NAMES_KEY = "lcxxvi-tiered-display-names";
+type LeftNames = DisplayNames & { matchGameId: string };
+/** The same, for as long as the page stays open: enough to play the match when the browser keeps nothing for the site. */
+let held: LeftNames | null = null;
 
-/** The display names left for the match `matchGameId`, or null (no layer, another match, or storage unavailable). */
-export function readMatchDisplayNames(matchGameId: string | undefined): DisplayNames | null {
-  if (!matchGameId) return null;
+/** The display names left for the last three-tier match opened, or null. */
+export function readLeftDisplayNames(): LeftNames | null {
+  if (held) return held;
   try {
     const raw = localStorage.getItem(TIERED_DISPLAY_NAMES_KEY);
-    const parsed = raw ? (JSON.parse(raw) as { matchGameId?: unknown; ids?: unknown; text?: unknown }) : null;
-    return parsed && parsed.matchGameId === matchGameId && typeof parsed.ids === "object" && parsed.ids !== null && typeof parsed.text === "object" && parsed.text !== null
-      ? { ids: parsed.ids as Record<string, string>, text: parsed.text as Record<string, string> } : null;
+    const parsed = raw ? (JSON.parse(raw) as Partial<LeftNames>) : null;
+    return parsed && typeof parsed.matchGameId === "string" && typeof parsed.ids === "object" && parsed.ids !== null && typeof parsed.text === "object" && parsed.text !== null
+      ? { matchGameId: parsed.matchGameId, ids: parsed.ids, text: parsed.text } : null;
   } catch {
     return null;
   }
 }
 
+/** The display names left for the match `matchGameId`, or null (no layer or another match). */
+export function readMatchDisplayNames(matchGameId: string | undefined): DisplayNames | null {
+  const left = readLeftDisplayNames();
+  return left && left.matchGameId === matchGameId ? { ids: left.ids, text: left.text } : null;
+}
+
 /** Keeps a match's display names (or clears them when the match has none). */
 export function writeMatchDisplayNames(matchGameId: string, names: DisplayNames | null | undefined): void {
+  held = names ? { matchGameId, ...names } : null;
   try {
-    if (names) localStorage.setItem(TIERED_DISPLAY_NAMES_KEY, JSON.stringify({ matchGameId, ...names }));
+    if (names) localStorage.setItem(TIERED_DISPLAY_NAMES_KEY, JSON.stringify(held));
     else localStorage.removeItem(TIERED_DISPLAY_NAMES_KEY);
-  } catch { /* the match screen then shows the fictional names */ }
+  } catch { /* the match plays with the names held here; only a reload would lose them */ }
 }

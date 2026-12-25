@@ -758,6 +758,8 @@ export function advanceTieredCareerAtRollover(input: {
   finalTables: TieredTiers;
   seasonPlayerStats: readonly TieredSeasonPlayerStats[];
   managedTeamId: string | null;
+  /** World state V22: the rating limits of the career's star players when players develop, by id; absent, none has its own. */
+  playerCeilings?: ReadonlyMap<string, number>;
   /**
    * Stage 7A, required with a V3 economy: the scouting state of the season just finished and the matches each club saw
    * of each player in it. Each club buys its level for the new season, then signs free agents on its own ranges for
@@ -844,6 +846,7 @@ export function advanceTieredCareerAtRollover(input: {
     // Stage E2b (owner item 194): a career from an edit set (lifecycle V4) develops every player up to the set mode's
     // maximum; every other career keeps the model's 86.
     ...(ceiling !== undefined ? { seasonCloseCeiling: ceiling } : {}),
+    ...(input.playerCeilings ? { playerCeilings: input.playerCeilings } : {}),
   });
   const stage3Transition = stage3.transitions[stage3.transitions.length - 1]!;
   const newlyRetiredIds = new Set(stage3Transition.retiredPlayerIds);

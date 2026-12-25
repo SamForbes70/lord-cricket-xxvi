@@ -2,6 +2,7 @@ import worldUrl from "../../../../packages/data/worlds/fictional-tiers-24-01.jso
 import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-01.manifest.json" with { type: "json" };
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
+import nameLayerV2Url from "../../../../packages/data/worlds/australian-indian-names-24-02.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredUserOrder } from "@lcxxvi/simulation/tiered";
@@ -27,15 +28,15 @@ export type TieredWorkerRequest =
   | { id: number; type: "RECOVER" }
   /** Whether the open career is the copy recovered from that one (the answer is `applied`). */
   | { id: number; type: "COPIED_FROM"; saveId: string }
-  /** With `names` "AUSTRALIAN_DOMESTIC", a world state V16 career shown with the name layer (owner decisions of 17 December 2026). */
+  /** With `names` "DEFAULT", a career shown with the second name layer and with the two star players (owner items 242 to 248 and 272). */
   /** Stage E2b: every new career is world state V19 (from stage 9B, V20); with `editSetId`, from that saved three-tier player edit set. */
-  | { id: number; type: "CREATE"; teamId: string; names?: "AUSTRALIAN_DOMESTIC"; editSetId?: string }
+  | { id: number; type: "CREATE"; teamId: string; names?: "DEFAULT"; editSetId?: string }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */
   | { id: number; type: "LAYER_CLUBS" }
   /** Stage E2b: the saved three-tier player edit sets a new career can start from. */
   | { id: number; type: "WORLD_CHOICES" }
   /** Stage E2b: the new-career club choice from an edit set (its names, and the layer's when asked). */
-  | { id: number; type: "WORLD_CLUBS"; editSetId: string; names?: "AUSTRALIAN_DOMESTIC" }
+  | { id: number; type: "WORLD_CLUBS"; editSetId: string; names?: "DEFAULT" }
   | { id: number; type: "ADVANCE" }
   | { id: number; type: "EXPORT" }
   | { id: number; type: "IMPORT"; file: Blob }
@@ -113,9 +114,9 @@ async function getRuntime(): Promise<TieredRuntime> {
     store: new IndexedDbTieredWorldStore(), ownerId: self.name || "tiered-worker",
     now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
-    nameLayerBytes: async () => {
-      const layerResponse = await fetch(nameLayerUrl);
-      if (!layerResponse.ok) throw new Error("The Australian domestic names could not be loaded.");
+    nameLayerBytes: async (id) => {
+      const layerResponse = await fetch(id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
+      if (!layerResponse.ok) throw new Error("The names of real clubs and players could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
     },
     // Stage E2b: the player editor's saved sets, read from the game's database when a new career is being chosen.

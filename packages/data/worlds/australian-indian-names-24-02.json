@@ -1,0 +1,5112 @@
+{
+  "nameLayerVersion": "LC_TIERED_NAME_LAYER_V2",
+  "nameLayerId": "australian-indian-names-24-02",
+  "worldPackId": "fictional-tiers-24-01",
+  "worldCanonicalSha256": "0a108f101d6f48b2d985caec76e4ae0c5b02e42c9b523795c9236da9a609bcc4",
+  "fictional": false,
+  "description": "Altered names of Australian domestic and Indian Premier League clubs and players, shown over the fictional three-tier world. Not fictional.",
+  "clubs": [
+    {
+      "teamId": "team-01",
+      "listedClubId": "CLB-07",
+      "name": "Adelaide Stryckers",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-01",
+      "groundName": "Adelaide Oval",
+      "groundNameModified": false,
+      "listedCaptain": "Matt Shurt",
+      "listedCaptainPlayerId": null
+    },
+    {
+      "teamId": "team-02",
+      "listedClubId": "CLB-08",
+      "name": "Brisbane Heet",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-02",
+      "groundName": "The Gabba",
+      "groundNameModified": false,
+      "listedCaptain": "Nathan K. McSweenie",
+      "listedCaptainPlayerId": "p032"
+    },
+    {
+      "teamId": "team-03",
+      "listedClubId": "CLB-09",
+      "name": "Hobart Hurricains",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-03",
+      "groundName": "Bellerive Oval",
+      "groundNameModified": false,
+      "listedCaptain": "Nathan T. Elis",
+      "listedCaptainPlayerId": "p043"
+    },
+    {
+      "teamId": "team-04",
+      "listedClubId": "CLB-10",
+      "name": "Melbourne Renegaids",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-04",
+      "groundName": "MCG / Junction Oval",
+      "groundNameModified": false,
+      "listedCaptain": "Will R. Sutherlend",
+      "listedCaptainPlayerId": "p069"
+    },
+    {
+      "teamId": "team-05",
+      "listedClubId": "CLB-11",
+      "name": "Melbourne Starrs",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-05",
+      "groundName": "MCG / Junction Oval No. 2 Ground",
+      "groundNameModified": true,
+      "listedCaptain": "Markus Stoinis",
+      "listedCaptainPlayerId": "p089"
+    },
+    {
+      "teamId": "team-06",
+      "listedClubId": "CLB-12",
+      "name": "Perth Scorchors",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-06",
+      "groundName": "Perth Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Ashton L. Turnar",
+      "listedCaptainPlayerId": "p112"
+    },
+    {
+      "teamId": "team-07",
+      "listedClubId": "CLB-13",
+      "name": "Sydney Sixors",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-07",
+      "groundName": "Sydney Cricket Ground",
+      "groundNameModified": false,
+      "listedCaptain": "Jack R. Edwardes",
+      "listedCaptainPlayerId": "p129"
+    },
+    {
+      "teamId": "team-08",
+      "listedClubId": "CLB-14",
+      "name": "Sydney Thundor",
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "groundId": "ground-08",
+      "groundName": "Sydney Showground Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Davyd Warner",
+      "listedCaptainPlayerId": "p152"
+    },
+    {
+      "teamId": "team-09",
+      "listedClubId": "CLB-25",
+      "name": "Chennai Super Kyngs",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-09",
+      "groundName": "MA Chidambaram Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Ruturaj Gaikward",
+      "listedCaptainPlayerId": "p172"
+    },
+    {
+      "teamId": "team-10",
+      "listedClubId": "CLB-26",
+      "name": "Delhi Capitols",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-10",
+      "groundName": "Arun Jaitley Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "K. L. Rahool",
+      "listedCaptainPlayerId": "p181"
+    },
+    {
+      "teamId": "team-11",
+      "listedClubId": "CLB-27",
+      "name": "Punjab Kinges",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-11",
+      "groundName": "Maharaja Yadavindra Singh Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Shreyas Iyar",
+      "listedCaptainPlayerId": "p212"
+    },
+    {
+      "teamId": "team-12",
+      "listedClubId": "CLB-28",
+      "name": "Kolkata Knight Rydars",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-12",
+      "groundName": "Eden Gardens",
+      "groundNameModified": false,
+      "listedCaptain": "Benn Stoakes",
+      "listedCaptainPlayerId": "p229"
+    },
+    {
+      "teamId": "team-13",
+      "listedClubId": "CLB-29",
+      "name": "Mumbai Indyans",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-13",
+      "groundName": "Wankhede Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Rohit Sharmah",
+      "listedCaptainPlayerId": "p252"
+    },
+    {
+      "teamId": "team-14",
+      "listedClubId": "CLB-30",
+      "name": "Rajasthan Royels",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-14",
+      "groundName": "Sawai Mansingh Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Riyan Paraag",
+      "listedCaptainPlayerId": "p269"
+    },
+    {
+      "teamId": "team-15",
+      "listedClubId": "CLB-31",
+      "name": "Royal Challengars Bengaluru",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-15",
+      "groundName": "M. Chinnaswamy Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Rajat Patidaar",
+      "listedCaptainPlayerId": "p293"
+    },
+    {
+      "teamId": "team-16",
+      "listedClubId": "CLB-32",
+      "name": "Sunrisors Hyderabad",
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "groundId": "ground-16",
+      "groundName": "Rajiv Gandhi International Stadium",
+      "groundNameModified": false,
+      "listedCaptain": "Patrick Cummons",
+      "listedCaptainPlayerId": "p303"
+    },
+    {
+      "teamId": "team-17",
+      "listedClubId": "CLB-01",
+      "name": "New South Wales Bleus",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-17",
+      "groundName": "SCG / Cricket Central, Sydney",
+      "groundNameModified": false,
+      "listedCaptain": "Nic Madinson",
+      "listedCaptainPlayerId": "p334"
+    },
+    {
+      "teamId": "team-18",
+      "listedClubId": "CLB-02",
+      "name": "Queensland Bulles",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-18",
+      "groundName": "The Gabba, Brisbane",
+      "groundNameModified": false,
+      "listedCaptain": "Marnus Labuschang",
+      "listedCaptainPlayerId": "p352"
+    },
+    {
+      "teamId": "team-19",
+      "listedClubId": "CLB-03",
+      "name": "South Austrailia",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-19",
+      "groundName": "Adelaide Oval, Adelaide",
+      "groundNameModified": false,
+      "listedCaptain": "Nathan McSweenie",
+      "listedCaptainPlayerId": "p374"
+    },
+    {
+      "teamId": "team-20",
+      "listedClubId": "CLB-04",
+      "name": "Tasmanian Tygers",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-20",
+      "groundName": "Bellerive Oval, Hobart",
+      "groundNameModified": false,
+      "listedCaptain": "Jordan Sylk",
+      "listedCaptainPlayerId": "p392"
+    },
+    {
+      "teamId": "team-21",
+      "listedClubId": "CLB-05",
+      "name": "Victorian Menn",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-21",
+      "groundName": "MCG / Junction Oval, Melbourne",
+      "groundNameModified": false,
+      "listedCaptain": "Peter Handskomb",
+      "listedCaptainPlayerId": null
+    },
+    {
+      "teamId": "team-22",
+      "listedClubId": "CLB-06",
+      "name": "Westurn Australia",
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "groundId": "ground-22",
+      "groundName": "WACA Ground, Perth",
+      "groundNameModified": false,
+      "listedCaptain": "Ashton Turnar",
+      "listedCaptainPlayerId": "p432"
+    },
+    {
+      "teamId": "team-23",
+      "listedClubId": "CLB-33",
+      "name": "ACT Comits",
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "groundId": "ground-23",
+      "groundName": "Manuka Oval, Canberra",
+      "groundNameModified": false,
+      "listedCaptain": "Scott Murne",
+      "listedCaptainPlayerId": "p449"
+    },
+    {
+      "teamId": "team-24",
+      "listedClubId": "CLB-24",
+      "name": "Austrailia A XI",
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "groundId": "ground-24",
+      "groundName": "Allan Border Field / Various",
+      "groundNameModified": false,
+      "listedCaptain": "Sean Abbot",
+      "listedCaptainPlayerId": null
+    }
+  ],
+  "players": [
+    {
+      "playerId": "p001",
+      "listedPlayerId": "PLR-122",
+      "listedClubId": "CLB-07",
+      "name": "Alex J. Cairy",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p002",
+      "listedPlayerId": "PLR-130",
+      "listedClubId": "CLB-07",
+      "name": "Harry T. Neylsen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p003",
+      "listedPlayerId": "PLR-125",
+      "listedClubId": "CLB-07",
+      "name": "Harris Rauf",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (PAK)"
+    },
+    {
+      "playerId": "p004",
+      "listedPlayerId": "PLR-131",
+      "listedClubId": "CLB-07",
+      "name": "Mitchell Pery",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p005",
+      "listedPlayerId": "PLR-132",
+      "listedClubId": "CLB-07",
+      "name": "Lloyd D. Popp",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p006",
+      "listedPlayerId": "PLR-135",
+      "listedClubId": "CLB-07",
+      "name": "Tom C. Strayker",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p007",
+      "listedPlayerId": "PLR-136",
+      "listedClubId": "CLB-07",
+      "name": "Henry P. Thornten",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p008",
+      "listedPlayerId": "PLR-138",
+      "listedClubId": "CLB-07",
+      "name": "Lachlan Bengs",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p009",
+      "listedPlayerId": "PLR-121",
+      "listedClubId": "CLB-07",
+      "name": "Matt Shert",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p010",
+      "listedPlayerId": "PLR-123",
+      "listedClubId": "CLB-07",
+      "name": "Ben Stoakes",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p011",
+      "listedPlayerId": "PLR-129",
+      "listedClubId": "CLB-07",
+      "name": "Nathan A. McAndru",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p012",
+      "listedPlayerId": "PLR-124",
+      "listedClubId": "CLB-07",
+      "name": "Marc Chapman",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p013",
+      "listedPlayerId": "PLR-126",
+      "listedClubId": "CLB-07",
+      "name": "Jason M. Sanga",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p014",
+      "listedPlayerId": "PLR-127",
+      "listedClubId": "CLB-07",
+      "name": "Mackenzie R. Harvie",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p015",
+      "listedPlayerId": "PLR-128",
+      "listedClubId": "CLB-07",
+      "name": "Thomas Kely",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p016",
+      "listedPlayerId": "PLR-134",
+      "listedClubId": "CLB-07",
+      "name": "Harjas S. Syngh",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p017",
+      "listedPlayerId": "PLR-140",
+      "listedClubId": "CLB-07",
+      "name": "Alex Ros",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p018",
+      "listedPlayerId": "PLR-133",
+      "listedClubId": "CLB-07",
+      "name": "Liam L. Scot",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p019",
+      "listedPlayerId": "PLR-137",
+      "listedClubId": "CLB-07",
+      "name": "Jerrssis Wedia",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p020",
+      "listedPlayerId": "PLR-139",
+      "listedClubId": "CLB-07",
+      "name": "Cameron Boyse",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p021",
+      "listedPlayerId": "PLR-145",
+      "listedClubId": "CLB-08",
+      "name": "Jimmy H. Peirsen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p022",
+      "listedPlayerId": "PLR-160",
+      "listedClubId": "CLB-08",
+      "name": "Oli Paterson",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p023",
+      "listedPlayerId": "PLR-147",
+      "listedClubId": "CLB-08",
+      "name": "Xavier B. Bartlet",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p024",
+      "listedPlayerId": "PLR-148",
+      "listedClubId": "CLB-08",
+      "name": "Spencer G. Johnsen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p025",
+      "listedPlayerId": "PLR-150",
+      "listedClubId": "CLB-08",
+      "name": "Matthew N. Kuhneman",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p026",
+      "listedPlayerId": "PLR-156",
+      "listedClubId": "CLB-08",
+      "name": "Gurinder Sendhu",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p027",
+      "listedPlayerId": "PLR-157",
+      "listedClubId": "CLB-08",
+      "name": "Callum R. Vidlar",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p028",
+      "listedPlayerId": "PLR-159",
+      "listedClubId": "CLB-08",
+      "name": "Tom Balkyn",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p029",
+      "listedPlayerId": "PLR-149",
+      "listedClubId": "CLB-08",
+      "name": "Michael W. Nesar",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p030",
+      "listedPlayerId": "PLR-151",
+      "listedClubId": "CLB-08",
+      "name": "Tom Curan",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p031",
+      "listedPlayerId": "PLR-154",
+      "listedClubId": "CLB-08",
+      "name": "Jack J. Wildarmuth",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p032",
+      "listedPlayerId": "PLR-141",
+      "listedClubId": "CLB-08",
+      "name": "Nathan K. McSweenie",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p033",
+      "listedPlayerId": "PLR-142",
+      "listedClubId": "CLB-08",
+      "name": "Marnus E. Labuschang",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p034",
+      "listedPlayerId": "PLR-143",
+      "listedClubId": "CLB-08",
+      "name": "Usman Khawaj",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p035",
+      "listedPlayerId": "PLR-144",
+      "listedClubId": "CLB-08",
+      "name": "Matt Renshawe",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p036",
+      "listedPlayerId": "PLR-146",
+      "listedClubId": "CLB-08",
+      "name": "Max Briant",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p037",
+      "listedPlayerId": "PLR-152",
+      "listedClubId": "CLB-08",
+      "name": "Bevon Jecobs",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p038",
+      "listedPlayerId": "PLR-153",
+      "listedClubId": "CLB-08",
+      "name": "Tim Robinsen",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p039",
+      "listedPlayerId": "PLR-155",
+      "listedClubId": "CLB-08",
+      "name": "Lachlan M. Heerne",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p040",
+      "listedPlayerId": "PLR-158",
+      "listedClubId": "CLB-08",
+      "name": "Hugh A. Waibgen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p041",
+      "listedPlayerId": "PLR-163",
+      "listedClubId": "CLB-09",
+      "name": "Ben D. McDermot",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p042",
+      "listedPlayerId": "PLR-169",
+      "listedClubId": "CLB-09",
+      "name": "Shay Hope",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p043",
+      "listedPlayerId": "PLR-161",
+      "listedClubId": "CLB-09",
+      "name": "Nathan T. Elis",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p044",
+      "listedPlayerId": "PLR-165",
+      "listedClubId": "CLB-09",
+      "name": "Riley L. Maredith",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p045",
+      "listedPlayerId": "PLR-166",
+      "listedClubId": "CLB-09",
+      "name": "Adam S. Zampah",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p046",
+      "listedPlayerId": "PLR-170",
+      "listedClubId": "CLB-09",
+      "name": "Rishad Husain",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (BAN)"
+    },
+    {
+      "playerId": "p047",
+      "listedPlayerId": "PLR-172",
+      "listedClubId": "CLB-09",
+      "name": "Cameron E. Ganon",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p048",
+      "listedPlayerId": "PLR-174",
+      "listedClubId": "CLB-09",
+      "name": "Billy H. Stenlake",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p049",
+      "listedPlayerId": "PLR-162",
+      "listedClubId": "CLB-09",
+      "name": "Tim Davyd",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p050",
+      "listedPlayerId": "PLR-164",
+      "listedClubId": "CLB-09",
+      "name": "Mitchell Owan",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p051",
+      "listedPlayerId": "PLR-167",
+      "listedClubId": "CLB-09",
+      "name": "Beau C. Webstar",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p052",
+      "listedPlayerId": "PLR-168",
+      "listedClubId": "CLB-09",
+      "name": "Jake P. Weetherald",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p053",
+      "listedPlayerId": "PLR-173",
+      "listedClubId": "CLB-09",
+      "name": "Nick Hobsen",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p054",
+      "listedPlayerId": "PLR-178",
+      "listedClubId": "CLB-09",
+      "name": "Tim N. Werd",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p055",
+      "listedPlayerId": "PLR-179",
+      "listedClubId": "CLB-09",
+      "name": "Caleb J. Jewel",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p056",
+      "listedPlayerId": "PLR-171",
+      "listedClubId": "CLB-09",
+      "name": "Nikhil K. Chaudhari",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p057",
+      "listedPlayerId": "PLR-175",
+      "listedClubId": "CLB-09",
+      "name": "Will B. Prastwidge",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p058",
+      "listedPlayerId": "PLR-176",
+      "listedClubId": "CLB-09",
+      "name": "Iain G. Cerlisle",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p059",
+      "listedPlayerId": "PLR-177",
+      "listedClubId": "CLB-09",
+      "name": "Marcus W. Been",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p060",
+      "listedPlayerId": "PLR-180",
+      "listedClubId": "CLB-09",
+      "name": "Gabe M. Bel",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p061",
+      "listedPlayerId": "PLR-182",
+      "listedClubId": "CLB-10",
+      "name": "Jonnie Bairstow",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p062",
+      "listedPlayerId": "PLR-199",
+      "listedClubId": "CLB-10",
+      "name": "Kane Richardsen",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p063",
+      "listedPlayerId": "PLR-184",
+      "listedClubId": "CLB-10",
+      "name": "Mustafizer Rahman",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (BAN)"
+    },
+    {
+      "playerId": "p064",
+      "listedPlayerId": "PLR-188",
+      "listedClubId": "CLB-10",
+      "name": "Jason Behrenderff",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p065",
+      "listedPlayerId": "PLR-189",
+      "listedClubId": "CLB-10",
+      "name": "Brendan T. Dogget",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p066",
+      "listedPlayerId": "PLR-190",
+      "listedClubId": "CLB-10",
+      "name": "Tom D. Rogars",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p067",
+      "listedPlayerId": "PLR-196",
+      "listedClubId": "CLB-10",
+      "name": "Callum Stuw",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p068",
+      "listedPlayerId": "PLR-197",
+      "listedClubId": "CLB-10",
+      "name": "Michael Archar",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p069",
+      "listedPlayerId": "PLR-181",
+      "listedClubId": "CLB-10",
+      "name": "Will R. Sutherlend",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p070",
+      "listedPlayerId": "PLR-183",
+      "listedClubId": "CLB-10",
+      "name": "Micheal Bracewell",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p071",
+      "listedPlayerId": "PLR-191",
+      "listedClubId": "CLB-10",
+      "name": "Ben L. Menenti",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p072",
+      "listedPlayerId": "PLR-185",
+      "listedClubId": "CLB-10",
+      "name": "Jake A. Fraser-McGirk",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p073",
+      "listedPlayerId": "PLR-186",
+      "listedClubId": "CLB-10",
+      "name": "Kris Lynn",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p074",
+      "listedPlayerId": "PLR-187",
+      "listedClubId": "CLB-10",
+      "name": "Josh Bruwn",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p075",
+      "listedPlayerId": "PLR-192",
+      "listedClubId": "CLB-10",
+      "name": "Caleb S. Jewel",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p076",
+      "listedPlayerId": "PLR-193",
+      "listedClubId": "CLB-10",
+      "name": "Harry C. Dixen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p077",
+      "listedPlayerId": "PLR-195",
+      "listedClubId": "CLB-10",
+      "name": "Oliver K. Peeke",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p078",
+      "listedPlayerId": "PLR-200",
+      "listedClubId": "CLB-10",
+      "name": "Marcus E. Haris",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p079",
+      "listedPlayerId": "PLR-194",
+      "listedClubId": "CLB-10",
+      "name": "Sam P. Eliott",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p080",
+      "listedPlayerId": "PLR-198",
+      "listedClubId": "CLB-10",
+      "name": "Matt Henig",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p081",
+      "listedPlayerId": "PLR-203",
+      "listedClubId": "CLB-11",
+      "name": "Finn Alen",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p082",
+      "listedPlayerId": "PLR-209",
+      "listedClubId": "CLB-11",
+      "name": "Sam B. Herper",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p083",
+      "listedPlayerId": "PLR-207",
+      "listedClubId": "CLB-11",
+      "name": "Peter Siddel",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p084",
+      "listedPlayerId": "PLR-210",
+      "listedClubId": "CLB-11",
+      "name": "Todd G. Murphi",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p085",
+      "listedPlayerId": "PLR-211",
+      "listedClubId": "CLB-11",
+      "name": "Mitchell W. Swepsen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p086",
+      "listedPlayerId": "PLR-212",
+      "listedClubId": "CLB-11",
+      "name": "Mark N. Steketey",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p087",
+      "listedPlayerId": "PLR-213",
+      "listedClubId": "CLB-11",
+      "name": "Liam J. Hatsher",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p088",
+      "listedPlayerId": "PLR-217",
+      "listedClubId": "CLB-11",
+      "name": "Austin T. Anlezerk",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p089",
+      "listedPlayerId": "PLR-201",
+      "listedClubId": "CLB-11",
+      "name": "Markus Stoinis",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p090",
+      "listedPlayerId": "PLR-202",
+      "listedClubId": "CLB-11",
+      "name": "Glen Maxwell",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p091",
+      "listedPlayerId": "PLR-204",
+      "listedClubId": "CLB-11",
+      "name": "Jamie Overten",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p092",
+      "listedPlayerId": "PLR-214",
+      "listedClubId": "CLB-11",
+      "name": "Campbell M. Kelaway",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p093",
+      "listedPlayerId": "PLR-215",
+      "listedClubId": "CLB-11",
+      "name": "Blayke R. MacDonald",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p094",
+      "listedPlayerId": "PLR-220",
+      "listedClubId": "CLB-11",
+      "name": "Mac Rite",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p095",
+      "listedPlayerId": "PLR-216",
+      "listedClubId": "CLB-11",
+      "name": "Liam A. Blackferd",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p096",
+      "listedPlayerId": "PLR-205",
+      "listedClubId": "CLB-11",
+      "name": "Craig Overten",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p097",
+      "listedPlayerId": "PLR-206",
+      "listedClubId": "CLB-11",
+      "name": "Paul Waltar",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p098",
+      "listedPlayerId": "PLR-208",
+      "listedClubId": "CLB-11",
+      "name": "Hilton H. Certwright",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p099",
+      "listedPlayerId": "PLR-218",
+      "listedClubId": "CLB-11",
+      "name": "Matthew Spors",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p100",
+      "listedPlayerId": "PLR-219",
+      "listedClubId": "CLB-11",
+      "name": "Tom D. Whitnie",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p101",
+      "listedPlayerId": "PLR-230",
+      "listedClubId": "CLB-12",
+      "name": "Aneurin Denald",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p102",
+      "listedPlayerId": "PLR-234",
+      "listedClubId": "CLB-12",
+      "name": "Joel W. Curtys",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p103",
+      "listedPlayerId": "PLR-226",
+      "listedClubId": "CLB-12",
+      "name": "Lance K. Moris",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p104",
+      "listedPlayerId": "PLR-227",
+      "listedClubId": "CLB-12",
+      "name": "Jhye E. Richardsen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p105",
+      "listedPlayerId": "PLR-228",
+      "listedClubId": "CLB-12",
+      "name": "Joel H. Peris",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p106",
+      "listedPlayerId": "PLR-232",
+      "listedClubId": "CLB-12",
+      "name": "Mahli B. Beerdman",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p107",
+      "listedPlayerId": "PLR-233",
+      "listedClubId": "CLB-12",
+      "name": "Brody G. Couche",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p108",
+      "listedPlayerId": "PLR-237",
+      "listedClubId": "CLB-12",
+      "name": "Albert Esterhusen",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p109",
+      "listedPlayerId": "PLR-222",
+      "listedClubId": "CLB-12",
+      "name": "Mitchel S. Marsh",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p110",
+      "listedPlayerId": "PLR-223",
+      "listedClubId": "CLB-12",
+      "name": "Ashton Ager",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p111",
+      "listedPlayerId": "PLR-224",
+      "listedClubId": "CLB-12",
+      "name": "Cooper C. Connoly",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p112",
+      "listedPlayerId": "PLR-221",
+      "listedClubId": "CLB-12",
+      "name": "Ashton L. Turnar",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p113",
+      "listedPlayerId": "PLR-229",
+      "listedClubId": "CLB-12",
+      "name": "Zac Crawley",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p114",
+      "listedPlayerId": "PLR-235",
+      "listedClubId": "CLB-12",
+      "name": "Sam N. Faning",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p115",
+      "listedPlayerId": "PLR-238",
+      "listedClubId": "CLB-12",
+      "name": "Corey Waslie",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p116",
+      "listedPlayerId": "PLR-239",
+      "listedClubId": "CLB-12",
+      "name": "Josh J. Ingles",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p117",
+      "listedPlayerId": "PLR-225",
+      "listedClubId": "CLB-12",
+      "name": "Aaron P. Hardey",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p118",
+      "listedPlayerId": "PLR-231",
+      "listedClubId": "CLB-12",
+      "name": "Calvin Harison",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p119",
+      "listedPlayerId": "PLR-236",
+      "listedClubId": "CLB-12",
+      "name": "Will Malaczuk",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p120",
+      "listedPlayerId": "PLR-240",
+      "listedClubId": "CLB-12",
+      "name": "Camron M. Green",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p121",
+      "listedPlayerId": "PLR-245",
+      "listedClubId": "CLB-13",
+      "name": "Josh L. Philipe",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p122",
+      "listedPlayerId": "PLR-251",
+      "listedClubId": "CLB-13",
+      "name": "Tim Seifart",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p123",
+      "listedPlayerId": "PLR-243",
+      "listedClubId": "CLB-13",
+      "name": "Sean T. Abbot",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p124",
+      "listedPlayerId": "PLR-244",
+      "listedClubId": "CLB-13",
+      "name": "Ben D. Dwarshuys",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p125",
+      "listedPlayerId": "PLR-250",
+      "listedClubId": "CLB-13",
+      "name": "Kris Jordan",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p126",
+      "listedPlayerId": "PLR-252",
+      "listedClubId": "CLB-13",
+      "name": "Jafar Chohan",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p127",
+      "listedPlayerId": "PLR-253",
+      "listedClubId": "CLB-13",
+      "name": "Fergus E. O'Neil",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p128",
+      "listedPlayerId": "PLR-254",
+      "listedClubId": "CLB-13",
+      "name": "Corey H. Rochiccioli",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p129",
+      "listedPlayerId": "PLR-241",
+      "listedClubId": "CLB-13",
+      "name": "Jack R. Edwardes",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p130",
+      "listedPlayerId": "PLR-247",
+      "listedClubId": "CLB-13",
+      "name": "Hayden C. Ker",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p131",
+      "listedPlayerId": "PLR-248",
+      "listedClubId": "CLB-13",
+      "name": "Joel P. Davys",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p132",
+      "listedPlayerId": "PLR-242",
+      "listedClubId": "CLB-13",
+      "name": "Steev A. Smyth",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p133",
+      "listedPlayerId": "PLR-246",
+      "listedClubId": "CLB-13",
+      "name": "Jordan S. Sylk",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p134",
+      "listedPlayerId": "PLR-249",
+      "listedClubId": "CLB-13",
+      "name": "Oliver K. Davys",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p135",
+      "listedPlayerId": "PLR-256",
+      "listedClubId": "CLB-13",
+      "name": "Riley Kingsel",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p136",
+      "listedPlayerId": "PLR-258",
+      "listedClubId": "CLB-13",
+      "name": "Lachlan G. Shew",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p137",
+      "listedPlayerId": "PLR-255",
+      "listedClubId": "CLB-13",
+      "name": "Bryce B. Jacksen",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p138",
+      "listedPlayerId": "PLR-257",
+      "listedClubId": "CLB-13",
+      "name": "Jake Scot",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p139",
+      "listedPlayerId": "PLR-259",
+      "listedClubId": "CLB-13",
+      "name": "Pat W. Cummons",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p140",
+      "listedPlayerId": "PLR-260",
+      "listedClubId": "CLB-13",
+      "name": "Mitchel N. Stark",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p141",
+      "listedPlayerId": "PLR-268",
+      "listedClubId": "CLB-14",
+      "name": "Matthew T. Gilkas",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p142",
+      "listedPlayerId": "PLR-270",
+      "listedClubId": "CLB-14",
+      "name": "Sam Billingz",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p143",
+      "listedPlayerId": "PLR-266",
+      "listedClubId": "CLB-14",
+      "name": "Tanveer R. Sanga",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p144",
+      "listedPlayerId": "PLR-267",
+      "listedClubId": "CLB-14",
+      "name": "Wes A. Ager",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p145",
+      "listedPlayerId": "PLR-271",
+      "listedClubId": "CLB-14",
+      "name": "Trent Bolt",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p146",
+      "listedPlayerId": "PLR-272",
+      "listedClubId": "CLB-14",
+      "name": "Lokie Ferguson",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p147",
+      "listedPlayerId": "PLR-276",
+      "listedClubId": "CLB-14",
+      "name": "Ryan S. Hadlie",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p148",
+      "listedPlayerId": "PLR-277",
+      "listedClubId": "CLB-14",
+      "name": "Harry Hoekstre",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p149",
+      "listedPlayerId": "PLR-264",
+      "listedClubId": "CLB-14",
+      "name": "Chris Grean",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p150",
+      "listedPlayerId": "PLR-265",
+      "listedClubId": "CLB-14",
+      "name": "Daniel Sems",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p151",
+      "listedPlayerId": "PLR-273",
+      "listedClubId": "CLB-14",
+      "name": "Tom Andraws",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p152",
+      "listedPlayerId": "PLR-261",
+      "listedClubId": "CLB-14",
+      "name": "Davyd Warner",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p153",
+      "listedPlayerId": "PLR-262",
+      "listedClubId": "CLB-14",
+      "name": "Cameron J. Bencroft",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p154",
+      "listedPlayerId": "PLR-263",
+      "listedClubId": "CLB-14",
+      "name": "Sam M. Konstes",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p155",
+      "listedPlayerId": "PLR-269",
+      "listedClubId": "CLB-14",
+      "name": "Nic D. Madinson",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p156",
+      "listedPlayerId": "PLR-275",
+      "listedClubId": "CLB-14",
+      "name": "Hugo L. Burden",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p157",
+      "listedPlayerId": "PLR-274",
+      "listedClubId": "CLB-14",
+      "name": "James Bazlie",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p158",
+      "listedPlayerId": "PLR-278",
+      "listedClubId": "CLB-14",
+      "name": "Aidan O'Conor",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p159",
+      "listedPlayerId": "PLR-279",
+      "listedClubId": "CLB-14",
+      "name": "Will Salzman",
+      "nameModified": false,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Local"
+    },
+    {
+      "playerId": "p160",
+      "listedPlayerId": "PLR-280",
+      "listedClubId": "CLB-14",
+      "name": "Josh C. Hazelwood",
+      "nameModified": true,
+      "competition": "Big Bash League",
+      "gender": "Men",
+      "contractStatus": "Replacement"
+    },
+    {
+      "playerId": "p161",
+      "listedPlayerId": "PLR-481",
+      "listedClubId": "CLB-25",
+      "name": "Sanju Samsen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p162",
+      "listedPlayerId": "PLR-482",
+      "listedClubId": "CLB-25",
+      "name": "Kartik Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p163",
+      "listedPlayerId": "PLR-483",
+      "listedClubId": "CLB-25",
+      "name": "Avesh Khann",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p164",
+      "listedPlayerId": "PLR-484",
+      "listedClubId": "CLB-25",
+      "name": "Tushar Deshpandey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p165",
+      "listedPlayerId": "PLR-485",
+      "listedClubId": "CLB-25",
+      "name": "Anshul Kambohj",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p166",
+      "listedPlayerId": "PLR-486",
+      "listedClubId": "CLB-25",
+      "name": "Rahul Chaher",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p167",
+      "listedPlayerId": "PLR-487",
+      "listedClubId": "CLB-25",
+      "name": "Akeal Hosine",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p168",
+      "listedPlayerId": "PLR-488",
+      "listedClubId": "CLB-25",
+      "name": "Noor Ahmadd",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AFG)"
+    },
+    {
+      "playerId": "p169",
+      "listedPlayerId": "PLR-489",
+      "listedClubId": "CLB-25",
+      "name": "Shivam Dubeh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p170",
+      "listedPlayerId": "PLR-490",
+      "listedClubId": "CLB-25",
+      "name": "Jak Edwardes",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p171",
+      "listedPlayerId": "PLR-491",
+      "listedClubId": "CLB-25",
+      "name": "Jaimie Overten",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p172",
+      "listedPlayerId": "PLR-492",
+      "listedClubId": "CLB-25",
+      "name": "Ruturaj Gaikward",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p173",
+      "listedPlayerId": "PLR-493",
+      "listedClubId": "CLB-25",
+      "name": "Ayush Mhatrey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p174",
+      "listedPlayerId": "PLR-494",
+      "listedClubId": "CLB-25",
+      "name": "Dewald Breviss",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p175",
+      "listedPlayerId": "PLR-495",
+      "listedClubId": "CLB-25",
+      "name": "Sarfaraz Khann",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p176",
+      "listedPlayerId": "PLR-496",
+      "listedClubId": "CLB-25",
+      "name": "Nitish Ranna",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p177",
+      "listedPlayerId": "PLR-497",
+      "listedClubId": "CLB-25",
+      "name": "Prashant Vear",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p178",
+      "listedPlayerId": "PLR-498",
+      "listedClubId": "CLB-25",
+      "name": "Daksh Kamrah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p179",
+      "listedPlayerId": "PLR-499",
+      "listedClubId": "CLB-25",
+      "name": "Urvil Patell",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p180",
+      "listedPlayerId": "PLR-500",
+      "listedClubId": "CLB-25",
+      "name": "Ramakrishna Ghoshe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p181",
+      "listedPlayerId": "PLR-501",
+      "listedClubId": "CLB-26",
+      "name": "K. L. Rahool",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p182",
+      "listedPlayerId": "PLR-502",
+      "listedClubId": "CLB-26",
+      "name": "Rishabh Pantt",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p183",
+      "listedPlayerId": "PLR-503",
+      "listedClubId": "CLB-26",
+      "name": "Lungi Ngidie",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p184",
+      "listedPlayerId": "PLR-504",
+      "listedClubId": "CLB-26",
+      "name": "Mukesh Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p185",
+      "listedPlayerId": "PLR-505",
+      "listedClubId": "CLB-26",
+      "name": "Kyle Jamiesen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p186",
+      "listedPlayerId": "PLR-506",
+      "listedClubId": "CLB-26",
+      "name": "Zeeshan Ansarey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p187",
+      "listedPlayerId": "PLR-507",
+      "listedClubId": "CLB-26",
+      "name": "Jaydev Unadkatt",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p188",
+      "listedPlayerId": "PLR-508",
+      "listedClubId": "CLB-26",
+      "name": "Sonny Bakar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p189",
+      "listedPlayerId": "PLR-509",
+      "listedClubId": "CLB-26",
+      "name": "Axar Patell",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p190",
+      "listedPlayerId": "PLR-510",
+      "listedClubId": "CLB-26",
+      "name": "Auqib Nabie",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p191",
+      "listedPlayerId": "PLR-511",
+      "listedClubId": "CLB-26",
+      "name": "Madhav Tiwarie",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p192",
+      "listedPlayerId": "PLR-512",
+      "listedClubId": "CLB-26",
+      "name": "David Millar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p193",
+      "listedPlayerId": "PLR-513",
+      "listedClubId": "CLB-26",
+      "name": "Tristan Stubbes",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p194",
+      "listedPlayerId": "PLR-514",
+      "listedClubId": "CLB-26",
+      "name": "Prithvi Shawe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p195",
+      "listedPlayerId": "PLR-515",
+      "listedClubId": "CLB-26",
+      "name": "Sameer Rizvee",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p196",
+      "listedPlayerId": "PLR-516",
+      "listedClubId": "CLB-26",
+      "name": "Ashutosh Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p197",
+      "listedPlayerId": "PLR-517",
+      "listedClubId": "CLB-26",
+      "name": "Paull Waltar",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p198",
+      "listedPlayerId": "PLR-518",
+      "listedClubId": "CLB-26",
+      "name": "Ashwin Hebber",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p199",
+      "listedPlayerId": "PLR-519",
+      "listedClubId": "CLB-26",
+      "name": "Sahil Parekhe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p200",
+      "listedPlayerId": "PLR-520",
+      "listedClubId": "CLB-26",
+      "name": "Vipraj Nigham",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p201",
+      "listedPlayerId": "PLR-521",
+      "listedClubId": "CLB-27",
+      "name": "Prabhsimran Syngh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p202",
+      "listedPlayerId": "PLR-522",
+      "listedClubId": "CLB-27",
+      "name": "Vishnu Vinodh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p203",
+      "listedPlayerId": "PLR-523",
+      "listedClubId": "CLB-27",
+      "name": "Akash Deepe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p204",
+      "listedPlayerId": "PLR-524",
+      "listedClubId": "CLB-27",
+      "name": "Vyshak Vijaykumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p205",
+      "listedPlayerId": "PLR-525",
+      "listedClubId": "CLB-27",
+      "name": "Yash Thakor",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p206",
+      "listedPlayerId": "PLR-526",
+      "listedClubId": "CLB-27",
+      "name": "Yuzvendra Chahel",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p207",
+      "listedPlayerId": "PLR-527",
+      "listedClubId": "CLB-27",
+      "name": "Trent Bolte",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p208",
+      "listedPlayerId": "PLR-528",
+      "listedClubId": "CLB-27",
+      "name": "Gurnoor Brarr",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p209",
+      "listedPlayerId": "PLR-529",
+      "listedClubId": "CLB-27",
+      "name": "Azmatullah Omarzay",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AFG)"
+    },
+    {
+      "playerId": "p210",
+      "listedPlayerId": "PLR-530",
+      "listedClubId": "CLB-27",
+      "name": "Hardik Pandyah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p211",
+      "listedPlayerId": "PLR-531",
+      "listedClubId": "CLB-27",
+      "name": "Harpreet Brarr",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p212",
+      "listedPlayerId": "PLR-532",
+      "listedClubId": "CLB-27",
+      "name": "Shreyas Iyar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p213",
+      "listedPlayerId": "PLR-533",
+      "listedClubId": "CLB-27",
+      "name": "Priyansh Aryah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p214",
+      "listedPlayerId": "PLR-534",
+      "listedClubId": "CLB-27",
+      "name": "Shashank Syngh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p215",
+      "listedPlayerId": "PLR-535",
+      "listedClubId": "CLB-27",
+      "name": "Harnoor Pannoo",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p216",
+      "listedPlayerId": "PLR-536",
+      "listedClubId": "CLB-27",
+      "name": "Aman Khann",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p217",
+      "listedPlayerId": "PLR-537",
+      "listedClubId": "CLB-27",
+      "name": "Markus Stoynis",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p218",
+      "listedPlayerId": "PLR-538",
+      "listedClubId": "CLB-27",
+      "name": "Couper Connoly",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p219",
+      "listedPlayerId": "PLR-539",
+      "listedClubId": "CLB-27",
+      "name": "Musheer Khann",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p220",
+      "listedPlayerId": "PLR-540",
+      "listedClubId": "CLB-27",
+      "name": "Nikhill Chaudhari",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p221",
+      "listedPlayerId": "PLR-541",
+      "listedClubId": "CLB-28",
+      "name": "Fin Alen",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p222",
+      "listedPlayerId": "PLR-542",
+      "listedClubId": "CLB-28",
+      "name": "Tim Seifurt",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p223",
+      "listedPlayerId": "PLR-543",
+      "listedClubId": "CLB-28",
+      "name": "Harshit Ranna",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p224",
+      "listedPlayerId": "PLR-544",
+      "listedClubId": "CLB-28",
+      "name": "Vaibhav Arorah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p225",
+      "listedPlayerId": "PLR-545",
+      "listedClubId": "CLB-28",
+      "name": "Kartik Tyagee",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p226",
+      "listedPlayerId": "PLR-546",
+      "listedClubId": "CLB-28",
+      "name": "Varun Chakravorthy",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p227",
+      "listedPlayerId": "PLR-547",
+      "listedClubId": "CLB-28",
+      "name": "Saurabh Dubay",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p228",
+      "listedPlayerId": "PLR-548",
+      "listedClubId": "CLB-28",
+      "name": "Prashant Solankey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p229",
+      "listedPlayerId": "PLR-549",
+      "listedClubId": "CLB-28",
+      "name": "Benn Stoakes",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain / ENG"
+    },
+    {
+      "playerId": "p230",
+      "listedPlayerId": "PLR-550",
+      "listedClubId": "CLB-28",
+      "name": "Sunil Narein",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p231",
+      "listedPlayerId": "PLR-551",
+      "listedClubId": "CLB-28",
+      "name": "Anukul Roye",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p232",
+      "listedPlayerId": "PLR-552",
+      "listedClubId": "CLB-28",
+      "name": "Angkrish Raghuvanshee",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p233",
+      "listedPlayerId": "PLR-553",
+      "listedClubId": "CLB-28",
+      "name": "Rinku Syngh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p234",
+      "listedPlayerId": "PLR-554",
+      "listedClubId": "CLB-28",
+      "name": "Nehal Wadherah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p235",
+      "listedPlayerId": "PLR-555",
+      "listedClubId": "CLB-28",
+      "name": "Manish Panday",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p236",
+      "listedPlayerId": "PLR-556",
+      "listedClubId": "CLB-28",
+      "name": "Rahul Tripathee",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p237",
+      "listedPlayerId": "PLR-557",
+      "listedClubId": "CLB-28",
+      "name": "Onkar Tarmaley",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p238",
+      "listedPlayerId": "PLR-558",
+      "listedClubId": "CLB-28",
+      "name": "Camron Greene",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p239",
+      "listedPlayerId": "PLR-559",
+      "listedClubId": "CLB-28",
+      "name": "Rovman Powel",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p240",
+      "listedPlayerId": "PLR-560",
+      "listedClubId": "CLB-28",
+      "name": "Dan Lawrance",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p241",
+      "listedPlayerId": "PLR-561",
+      "listedClubId": "CLB-29",
+      "name": "Quinten de Kok",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p242",
+      "listedPlayerId": "PLR-562",
+      "listedClubId": "CLB-29",
+      "name": "Ryan Rickelten",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p243",
+      "listedPlayerId": "PLR-563",
+      "listedClubId": "CLB-29",
+      "name": "Jasprit Bumra",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p244",
+      "listedPlayerId": "PLR-564",
+      "listedClubId": "CLB-29",
+      "name": "Matheesha Pathiranna",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SL)"
+    },
+    {
+      "playerId": "p245",
+      "listedPlayerId": "PLR-565",
+      "listedClubId": "CLB-29",
+      "name": "Jhathavedh Subramanyen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p246",
+      "listedPlayerId": "PLR-566",
+      "listedClubId": "CLB-29",
+      "name": "Raghu Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p247",
+      "listedPlayerId": "PLR-567",
+      "listedClubId": "CLB-29",
+      "name": "Arshdeep Syngh",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p248",
+      "listedPlayerId": "PLR-568",
+      "listedClubId": "CLB-29",
+      "name": "Ashwani Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p249",
+      "listedPlayerId": "PLR-569",
+      "listedClubId": "CLB-29",
+      "name": "Will Jackes",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p250",
+      "listedPlayerId": "PLR-570",
+      "listedClubId": "CLB-29",
+      "name": "Shardul Thakor",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p251",
+      "listedPlayerId": "PLR-571",
+      "listedClubId": "CLB-29",
+      "name": "Mitchell Santnar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p252",
+      "listedPlayerId": "PLR-572",
+      "listedClubId": "CLB-29",
+      "name": "Rohit Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p253",
+      "listedPlayerId": "PLR-573",
+      "listedClubId": "CLB-29",
+      "name": "Suryakumar Yadev",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p254",
+      "listedPlayerId": "PLR-574",
+      "listedClubId": "CLB-29",
+      "name": "Tilak Varmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p255",
+      "listedPlayerId": "PLR-575",
+      "listedClubId": "CLB-29",
+      "name": "Sherfane Rutherferd",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p256",
+      "listedPlayerId": "PLR-576",
+      "listedClubId": "CLB-29",
+      "name": "Rahul Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p257",
+      "listedPlayerId": "PLR-577",
+      "listedClubId": "CLB-29",
+      "name": "Krish Bhaget",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p258",
+      "listedPlayerId": "PLR-578",
+      "listedClubId": "CLB-29",
+      "name": "Naman Dheer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p259",
+      "listedPlayerId": "PLR-579",
+      "listedClubId": "CLB-29",
+      "name": "Raj Bawah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p260",
+      "listedPlayerId": "PLR-580",
+      "listedClubId": "CLB-29",
+      "name": "Corbin Bosche",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p261",
+      "listedPlayerId": "PLR-581",
+      "listedClubId": "CLB-30",
+      "name": "Dhruv Jurell",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p262",
+      "listedPlayerId": "PLR-582",
+      "listedClubId": "CLB-30",
+      "name": "Donovan Ferreera",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p263",
+      "listedPlayerId": "PLR-583",
+      "listedClubId": "CLB-30",
+      "name": "Jofra Archar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p264",
+      "listedPlayerId": "PLR-584",
+      "listedClubId": "CLB-30",
+      "name": "Mohammed Shamey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p265",
+      "listedPlayerId": "PLR-585",
+      "listedClubId": "CLB-30",
+      "name": "Nahid Ranna",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (BAN)"
+    },
+    {
+      "playerId": "p266",
+      "listedPlayerId": "PLR-586",
+      "listedClubId": "CLB-30",
+      "name": "Ravi Bishnoy",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p267",
+      "listedPlayerId": "PLR-587",
+      "listedClubId": "CLB-30",
+      "name": "Manimaran Siddarthe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p268",
+      "listedPlayerId": "PLR-588",
+      "listedClubId": "CLB-30",
+      "name": "Nandre Burgar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p269",
+      "listedPlayerId": "PLR-589",
+      "listedClubId": "CLB-30",
+      "name": "Riyan Paraag",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p270",
+      "listedPlayerId": "PLR-590",
+      "listedClubId": "CLB-30",
+      "name": "Ravindra Jadejah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p271",
+      "listedPlayerId": "PLR-591",
+      "listedClubId": "CLB-30",
+      "name": "James Colles",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p272",
+      "listedPlayerId": "PLR-592",
+      "listedClubId": "CLB-30",
+      "name": "Yashasvi Jaiswel",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p273",
+      "listedPlayerId": "PLR-593",
+      "listedClubId": "CLB-30",
+      "name": "Vaibhav Sooryavanshee",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p274",
+      "listedPlayerId": "PLR-594",
+      "listedClubId": "CLB-30",
+      "name": "Lhuan-dre Pretorious",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p275",
+      "listedPlayerId": "PLR-595",
+      "listedClubId": "CLB-30",
+      "name": "Shubham Dubay",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p276",
+      "listedPlayerId": "PLR-596",
+      "listedClubId": "CLB-30",
+      "name": "Aman Rao Peralah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p277",
+      "listedPlayerId": "PLR-597",
+      "listedClubId": "CLB-30",
+      "name": "Pukhraj Manne",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p278",
+      "listedPlayerId": "PLR-598",
+      "listedClubId": "CLB-30",
+      "name": "Kodimela Himatejah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p279",
+      "listedPlayerId": "PLR-599",
+      "listedClubId": "CLB-30",
+      "name": "Dasun Shanakah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SL)"
+    },
+    {
+      "playerId": "p280",
+      "listedPlayerId": "PLR-600",
+      "listedClubId": "CLB-30",
+      "name": "Vikalp Tiwarie",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p281",
+      "listedPlayerId": "PLR-601",
+      "listedClubId": "CLB-31",
+      "name": "Phil Sault",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p282",
+      "listedPlayerId": "PLR-602",
+      "listedClubId": "CLB-31",
+      "name": "Jitesh Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p283",
+      "listedPlayerId": "PLR-603",
+      "listedClubId": "CLB-31",
+      "name": "Josh Hazelwoode",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p284",
+      "listedPlayerId": "PLR-604",
+      "listedClubId": "CLB-31",
+      "name": "Bhuvneshwar Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p285",
+      "listedPlayerId": "PLR-605",
+      "listedClubId": "CLB-31",
+      "name": "Kanishk Chouhen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p286",
+      "listedPlayerId": "PLR-606",
+      "listedClubId": "CLB-31",
+      "name": "Suyash Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p287",
+      "listedPlayerId": "PLR-607",
+      "listedClubId": "CLB-31",
+      "name": "Yash Dayall",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p288",
+      "listedPlayerId": "PLR-608",
+      "listedClubId": "CLB-31",
+      "name": "Jacob Duffey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p289",
+      "listedPlayerId": "PLR-609",
+      "listedClubId": "CLB-31",
+      "name": "Krunal Pandyah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p290",
+      "listedPlayerId": "PLR-610",
+      "listedClubId": "CLB-31",
+      "name": "Vicky Ostwel",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p291",
+      "listedPlayerId": "PLR-611",
+      "listedClubId": "CLB-31",
+      "name": "Romario Shepperd",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p292",
+      "listedPlayerId": "PLR-612",
+      "listedClubId": "CLB-31",
+      "name": "Virat Kohley",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p293",
+      "listedPlayerId": "PLR-613",
+      "listedClubId": "CLB-31",
+      "name": "Rajat Patidaar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p294",
+      "listedPlayerId": "PLR-614",
+      "listedClubId": "CLB-31",
+      "name": "Devdutt Padikkel",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p295",
+      "listedPlayerId": "PLR-615",
+      "listedClubId": "CLB-31",
+      "name": "Jordan Coxe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p296",
+      "listedPlayerId": "PLR-616",
+      "listedClubId": "CLB-31",
+      "name": "Shahrukh Khann",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p297",
+      "listedPlayerId": "PLR-617",
+      "listedClubId": "CLB-31",
+      "name": "Tim Davide",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (AUS)"
+    },
+    {
+      "playerId": "p298",
+      "listedPlayerId": "PLR-618",
+      "listedClubId": "CLB-31",
+      "name": "Venkatesh Iyar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p299",
+      "listedPlayerId": "PLR-619",
+      "listedClubId": "CLB-31",
+      "name": "Thom Curan",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p300",
+      "listedPlayerId": "PLR-620",
+      "listedClubId": "CLB-31",
+      "name": "Manvanth Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p301",
+      "listedPlayerId": "PLR-621",
+      "listedClubId": "CLB-32",
+      "name": "Heinrich Klaasan",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SA)"
+    },
+    {
+      "playerId": "p302",
+      "listedPlayerId": "PLR-622",
+      "listedClubId": "CLB-32",
+      "name": "Ishan Kishen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p303",
+      "listedPlayerId": "PLR-623",
+      "listedClubId": "CLB-32",
+      "name": "Patrick Cummons",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Captain / AUS"
+    },
+    {
+      "playerId": "p304",
+      "listedPlayerId": "PLR-624",
+      "listedClubId": "CLB-32",
+      "name": "Khaleel Ahmede",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p305",
+      "listedPlayerId": "PLR-625",
+      "listedClubId": "CLB-32",
+      "name": "Eshan Malingah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (SL)"
+    },
+    {
+      "playerId": "p306",
+      "listedPlayerId": "PLR-626",
+      "listedClubId": "CLB-32",
+      "name": "Bailapudi Yeswanthe",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p307",
+      "listedPlayerId": "PLR-627",
+      "listedClubId": "CLB-32",
+      "name": "T. Natarajen",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p308",
+      "listedPlayerId": "PLR-628",
+      "listedClubId": "CLB-32",
+      "name": "Krains Fuletrah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p309",
+      "listedPlayerId": "PLR-629",
+      "listedClubId": "CLB-32",
+      "name": "Harsh Dubay",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p310",
+      "listedPlayerId": "PLR-630",
+      "listedClubId": "CLB-32",
+      "name": "Brydon Carss",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (ENG)"
+    },
+    {
+      "playerId": "p311",
+      "listedPlayerId": "PLR-631",
+      "listedClubId": "CLB-32",
+      "name": "Nitish Kumer Reddey",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p312",
+      "listedPlayerId": "PLR-632",
+      "listedClubId": "CLB-32",
+      "name": "Smaran Ravichandren",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p313",
+      "listedPlayerId": "PLR-633",
+      "listedClubId": "CLB-32",
+      "name": "Aniket Vermah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p314",
+      "listedPlayerId": "PLR-634",
+      "listedClubId": "CLB-32",
+      "name": "Shimron Hetmyar",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p315",
+      "listedPlayerId": "PLR-635",
+      "listedClubId": "CLB-32",
+      "name": "Rachin Ravindrah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (NZ)"
+    },
+    {
+      "playerId": "p316",
+      "listedPlayerId": "PLR-636",
+      "listedClubId": "CLB-32",
+      "name": "Abishek Porell",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p317",
+      "listedPlayerId": "PLR-637",
+      "listedClubId": "CLB-32",
+      "name": "Abhishek Sharmah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p318",
+      "listedPlayerId": "PLR-638",
+      "listedClubId": "CLB-32",
+      "name": "Shaye Hope",
+      "nameModified": true,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Overseas (WI)"
+    },
+    {
+      "playerId": "p319",
+      "listedPlayerId": "PLR-639",
+      "listedClubId": "CLB-32",
+      "name": "Salil Arorah",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p320",
+      "listedPlayerId": "PLR-640",
+      "listedClubId": "CLB-32",
+      "name": "Shivang Kumer",
+      "nameModified": false,
+      "competition": "Indian Premier League",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p321",
+      "listedPlayerId": "PLR-012",
+      "listedClubId": "CLB-01",
+      "name": "Josh Philipe",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p322",
+      "listedPlayerId": "PLR-019",
+      "listedClubId": "CLB-01",
+      "name": "Lachlan Shew",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p323",
+      "listedPlayerId": "PLR-002",
+      "listedClubId": "CLB-01",
+      "name": "Pat Cummons",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p324",
+      "listedPlayerId": "PLR-003",
+      "listedClubId": "CLB-01",
+      "name": "Josh Hazelwood",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p325",
+      "listedPlayerId": "PLR-004",
+      "listedClubId": "CLB-01",
+      "name": "Mitchel Stark",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p326",
+      "listedPlayerId": "PLR-005",
+      "listedClubId": "CLB-01",
+      "name": "Nathan Lyonn",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p327",
+      "listedPlayerId": "PLR-010",
+      "listedClubId": "CLB-01",
+      "name": "Sean Abbot",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p328",
+      "listedPlayerId": "PLR-011",
+      "listedClubId": "CLB-01",
+      "name": "Ben Dwarshuys",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p329",
+      "listedPlayerId": "PLR-009",
+      "listedClubId": "CLB-01",
+      "name": "Jack Edwardes",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p330",
+      "listedPlayerId": "PLR-014",
+      "listedClubId": "CLB-01",
+      "name": "Joel Davys",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p331",
+      "listedPlayerId": "PLR-015",
+      "listedClubId": "CLB-01",
+      "name": "Tanveer Sanga",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p332",
+      "listedPlayerId": "PLR-001",
+      "listedClubId": "CLB-01",
+      "name": "Steev Smyth",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p333",
+      "listedPlayerId": "PLR-006",
+      "listedClubId": "CLB-01",
+      "name": "Sam Konstes",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p334",
+      "listedPlayerId": "PLR-007",
+      "listedClubId": "CLB-01",
+      "name": "Nic Madinson",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Captain / State"
+    },
+    {
+      "playerId": "p335",
+      "listedPlayerId": "PLR-008",
+      "listedClubId": "CLB-01",
+      "name": "Kurtis Paterson",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p336",
+      "listedPlayerId": "PLR-013",
+      "listedClubId": "CLB-01",
+      "name": "Oliver Davys",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p337",
+      "listedPlayerId": "PLR-020",
+      "listedClubId": "CLB-01",
+      "name": "Harjas Syngh",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Rookie"
+    },
+    {
+      "playerId": "p338",
+      "listedPlayerId": "PLR-016",
+      "listedClubId": "CLB-01",
+      "name": "Liam Hatsher",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p339",
+      "listedPlayerId": "PLR-017",
+      "listedClubId": "CLB-01",
+      "name": "Ryan Hadlie",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p340",
+      "listedPlayerId": "PLR-018",
+      "listedClubId": "CLB-01",
+      "name": "Bryce Jacksen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p341",
+      "listedPlayerId": "PLR-026",
+      "listedClubId": "CLB-02",
+      "name": "Jimmy Peirsen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p342",
+      "listedPlayerId": "PLR-040",
+      "listedClubId": "CLB-02",
+      "name": "Dylan McLaughlan",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p343",
+      "listedPlayerId": "PLR-023",
+      "listedClubId": "CLB-02",
+      "name": "Xavier Bartlet",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p344",
+      "listedPlayerId": "PLR-024",
+      "listedClubId": "CLB-02",
+      "name": "Adam Zampah",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p345",
+      "listedPlayerId": "PLR-027",
+      "listedClubId": "CLB-02",
+      "name": "Mitchell Swepsen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p346",
+      "listedPlayerId": "PLR-028",
+      "listedClubId": "CLB-02",
+      "name": "Mark Steketey",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p347",
+      "listedPlayerId": "PLR-029",
+      "listedClubId": "CLB-02",
+      "name": "Cameron Ganon",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p348",
+      "listedPlayerId": "PLR-035",
+      "listedClubId": "CLB-02",
+      "name": "Tom Strayker",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p349",
+      "listedPlayerId": "PLR-022",
+      "listedClubId": "CLB-02",
+      "name": "Michael Nesar",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p350",
+      "listedPlayerId": "PLR-033",
+      "listedClubId": "CLB-02",
+      "name": "Hayden Ker",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p351",
+      "listedPlayerId": "PLR-034",
+      "listedClubId": "CLB-02",
+      "name": "Angus Lovel",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p352",
+      "listedPlayerId": "PLR-021",
+      "listedClubId": "CLB-02",
+      "name": "Marnus Labuschang",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p353",
+      "listedPlayerId": "PLR-025",
+      "listedClubId": "CLB-02",
+      "name": "Matthew Renshawe",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p354",
+      "listedPlayerId": "PLR-030",
+      "listedClubId": "CLB-02",
+      "name": "Jack Claiton",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p355",
+      "listedPlayerId": "PLR-031",
+      "listedClubId": "CLB-02",
+      "name": "Hugo Burden",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p356",
+      "listedPlayerId": "PLR-032",
+      "listedClubId": "CLB-02",
+      "name": "Lachlan Heerne",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p357",
+      "listedPlayerId": "PLR-037",
+      "listedClubId": "CLB-02",
+      "name": "Hugh Waibgen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p358",
+      "listedPlayerId": "PLR-036",
+      "listedClubId": "CLB-02",
+      "name": "Callum Vidlar",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p359",
+      "listedPlayerId": "PLR-038",
+      "listedClubId": "CLB-02",
+      "name": "Tom Whitnie",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p360",
+      "listedPlayerId": "PLR-039",
+      "listedClubId": "CLB-02",
+      "name": "Jack Wildarmuth",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p361",
+      "listedPlayerId": "PLR-042",
+      "listedClubId": "CLB-03",
+      "name": "Alex Cairy",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p362",
+      "listedPlayerId": "PLR-047",
+      "listedClubId": "CLB-03",
+      "name": "Matthew Gilkas",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p363",
+      "listedPlayerId": "PLR-043",
+      "listedClubId": "CLB-03",
+      "name": "Brendan Dogget",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p364",
+      "listedPlayerId": "PLR-052",
+      "listedClubId": "CLB-03",
+      "name": "Spencer Johnsen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p365",
+      "listedPlayerId": "PLR-053",
+      "listedClubId": "CLB-03",
+      "name": "Wes Ager",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p366",
+      "listedPlayerId": "PLR-054",
+      "listedClubId": "CLB-03",
+      "name": "Jordan Bukingham",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p367",
+      "listedPlayerId": "PLR-057",
+      "listedClubId": "CLB-03",
+      "name": "Lloyd Popp",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p368",
+      "listedPlayerId": "PLR-058",
+      "listedClubId": "CLB-03",
+      "name": "Henry Thornten",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p369",
+      "listedPlayerId": "PLR-051",
+      "listedClubId": "CLB-03",
+      "name": "Nathan McAndru",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p370",
+      "listedPlayerId": "PLR-055",
+      "listedClubId": "CLB-03",
+      "name": "Ben Menenti",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p371",
+      "listedPlayerId": "PLR-059",
+      "listedClubId": "CLB-03",
+      "name": "Liam Scot",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p372",
+      "listedPlayerId": "PLR-041",
+      "listedClubId": "CLB-03",
+      "name": "Travis Heed",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p373",
+      "listedPlayerId": "PLR-044",
+      "listedClubId": "CLB-03",
+      "name": "Jake Weetherald",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p374",
+      "listedPlayerId": "PLR-045",
+      "listedClubId": "CLB-03",
+      "name": "Nathan McSweenie",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Captain / State"
+    },
+    {
+      "playerId": "p375",
+      "listedPlayerId": "PLR-046",
+      "listedClubId": "CLB-03",
+      "name": "Jake Fraser-McGirk",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p376",
+      "listedPlayerId": "PLR-048",
+      "listedClubId": "CLB-03",
+      "name": "Henry Hunte",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p377",
+      "listedPlayerId": "PLR-049",
+      "listedClubId": "CLB-03",
+      "name": "Jake Lehman",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p378",
+      "listedPlayerId": "PLR-050",
+      "listedClubId": "CLB-03",
+      "name": "Jason Sanga",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p379",
+      "listedPlayerId": "PLR-060",
+      "listedClubId": "CLB-03",
+      "name": "Mackenzie Harvie",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p380",
+      "listedPlayerId": "PLR-056",
+      "listedClubId": "CLB-03",
+      "name": "Harry Neylsen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p381",
+      "listedPlayerId": "PLR-065",
+      "listedClubId": "CLB-04",
+      "name": "Ben McDermot",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p382",
+      "listedPlayerId": "PLR-068",
+      "listedClubId": "CLB-04",
+      "name": "Jake Doren",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p383",
+      "listedPlayerId": "PLR-061",
+      "listedClubId": "CLB-04",
+      "name": "Nathan Elis",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p384",
+      "listedPlayerId": "PLR-062",
+      "listedClubId": "CLB-04",
+      "name": "Matthew Kuhneman",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p385",
+      "listedPlayerId": "PLR-069",
+      "listedClubId": "CLB-04",
+      "name": "Riley Maredith",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p386",
+      "listedPlayerId": "PLR-070",
+      "listedClubId": "CLB-04",
+      "name": "Billy Stenlake",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p387",
+      "listedPlayerId": "PLR-071",
+      "listedClubId": "CLB-04",
+      "name": "Jackson Byrd",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p388",
+      "listedPlayerId": "PLR-072",
+      "listedClubId": "CLB-04",
+      "name": "Gabe Bel",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p389",
+      "listedPlayerId": "PLR-063",
+      "listedClubId": "CLB-04",
+      "name": "Beau Webstar",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p390",
+      "listedPlayerId": "PLR-073",
+      "listedClubId": "CLB-04",
+      "name": "Brad Hopa",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p391",
+      "listedPlayerId": "PLR-074",
+      "listedClubId": "CLB-04",
+      "name": "Mitch Owan",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p392",
+      "listedPlayerId": "PLR-064",
+      "listedClubId": "CLB-04",
+      "name": "Jordan Sylk",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Captain / State"
+    },
+    {
+      "playerId": "p393",
+      "listedPlayerId": "PLR-066",
+      "listedClubId": "CLB-04",
+      "name": "Caleb Jewel",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p394",
+      "listedPlayerId": "PLR-067",
+      "listedClubId": "CLB-04",
+      "name": "Tim Werd",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p395",
+      "listedPlayerId": "PLR-079",
+      "listedClubId": "CLB-04",
+      "name": "Teague Wylie",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p396",
+      "listedPlayerId": "PLR-075",
+      "listedClubId": "CLB-04",
+      "name": "Nikhil Chaudhari",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p397",
+      "listedPlayerId": "PLR-076",
+      "listedClubId": "CLB-04",
+      "name": "Lawrence Nail-Smith",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p398",
+      "listedPlayerId": "PLR-077",
+      "listedClubId": "CLB-04",
+      "name": "Iain Cerlisle",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p399",
+      "listedPlayerId": "PLR-078",
+      "listedClubId": "CLB-04",
+      "name": "Will Prastwidge",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p400",
+      "listedPlayerId": "PLR-080",
+      "listedClubId": "CLB-04",
+      "name": "Marcus Been",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p401",
+      "listedPlayerId": "PLR-083",
+      "listedClubId": "CLB-05",
+      "name": "Peter Hendscomb",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Captain / State"
+    },
+    {
+      "playerId": "p402",
+      "listedPlayerId": "PLR-086",
+      "listedClubId": "CLB-05",
+      "name": "Sam Herper",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p403",
+      "listedPlayerId": "PLR-081",
+      "listedClubId": "CLB-05",
+      "name": "Skott Boland",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p404",
+      "listedPlayerId": "PLR-082",
+      "listedClubId": "CLB-05",
+      "name": "Todd Murphi",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p405",
+      "listedPlayerId": "PLR-087",
+      "listedClubId": "CLB-05",
+      "name": "Fergus O'Neil",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p406",
+      "listedPlayerId": "PLR-094",
+      "listedClubId": "CLB-05",
+      "name": "Mitch Pery",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p407",
+      "listedPlayerId": "PLR-095",
+      "listedClubId": "CLB-05",
+      "name": "Tom Rogars",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p408",
+      "listedPlayerId": "PLR-096",
+      "listedClubId": "CLB-05",
+      "name": "Cam McLure",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p409",
+      "listedPlayerId": "PLR-085",
+      "listedClubId": "CLB-05",
+      "name": "Will Sutherlend",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p410",
+      "listedPlayerId": "PLR-093",
+      "listedClubId": "CLB-05",
+      "name": "Sam Eliott",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p411",
+      "listedPlayerId": "PLR-097",
+      "listedClubId": "CLB-05",
+      "name": "David Moodi",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p412",
+      "listedPlayerId": "PLR-084",
+      "listedClubId": "CLB-05",
+      "name": "Marcus Haris",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p413",
+      "listedPlayerId": "PLR-088",
+      "listedClubId": "CLB-05",
+      "name": "Campbell Kelaway",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p414",
+      "listedPlayerId": "PLR-089",
+      "listedClubId": "CLB-05",
+      "name": "Oliver Peeke",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p415",
+      "listedPlayerId": "PLR-090",
+      "listedClubId": "CLB-05",
+      "name": "Harry Dixen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p416",
+      "listedPlayerId": "PLR-091",
+      "listedClubId": "CLB-05",
+      "name": "Ashley Chendrasinghe",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p417",
+      "listedPlayerId": "PLR-092",
+      "listedClubId": "CLB-05",
+      "name": "Blayke MacDonald",
+      "nameModified": true,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p418",
+      "listedPlayerId": "PLR-099",
+      "listedClubId": "CLB-05",
+      "name": "Dylan Brashar",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p419",
+      "listedPlayerId": "PLR-098",
+      "listedClubId": "CLB-05",
+      "name": "Liam Blackferd",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p420",
+      "listedPlayerId": "PLR-100",
+      "listedClubId": "CLB-05",
+      "name": "Austin Anlezerk",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p421",
+      "listedPlayerId": "PLR-103",
+      "listedClubId": "CLB-06",
+      "name": "Josh Ingles",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p422",
+      "listedPlayerId": "PLR-119",
+      "listedClubId": "CLB-06",
+      "name": "Joel Curtys",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p423",
+      "listedPlayerId": "PLR-110",
+      "listedClubId": "CLB-06",
+      "name": "Jhye Richardsen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p424",
+      "listedPlayerId": "PLR-111",
+      "listedClubId": "CLB-06",
+      "name": "Lance Moris",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p425",
+      "listedPlayerId": "PLR-112",
+      "listedClubId": "CLB-06",
+      "name": "Joel Peris",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p426",
+      "listedPlayerId": "PLR-113",
+      "listedClubId": "CLB-06",
+      "name": "Corey Rochiccioli",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p427",
+      "listedPlayerId": "PLR-114",
+      "listedClubId": "CLB-06",
+      "name": "Mahli Beerdman",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p428",
+      "listedPlayerId": "PLR-115",
+      "listedClubId": "CLB-06",
+      "name": "Brody Couche",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p429",
+      "listedPlayerId": "PLR-101",
+      "listedClubId": "CLB-06",
+      "name": "Camron Green",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p430",
+      "listedPlayerId": "PLR-102",
+      "listedClubId": "CLB-06",
+      "name": "Mitchel Marsh",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "CA Contract"
+    },
+    {
+      "playerId": "p431",
+      "listedPlayerId": "PLR-107",
+      "listedClubId": "CLB-06",
+      "name": "Hilton Certwright",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p432",
+      "listedPlayerId": "PLR-104",
+      "listedClubId": "CLB-06",
+      "name": "Ashton Turnar",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "Captain / State"
+    },
+    {
+      "playerId": "p433",
+      "listedPlayerId": "PLR-105",
+      "listedClubId": "CLB-06",
+      "name": "Cameron Bencroft",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p434",
+      "listedPlayerId": "PLR-106",
+      "listedClubId": "CLB-06",
+      "name": "Sam Whitemen",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p435",
+      "listedPlayerId": "PLR-116",
+      "listedClubId": "CLB-06",
+      "name": "Sam Faning",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p436",
+      "listedPlayerId": "PLR-117",
+      "listedClubId": "CLB-06",
+      "name": "Jayden Goodwyn",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p437",
+      "listedPlayerId": "PLR-108",
+      "listedClubId": "CLB-06",
+      "name": "Aaron Hardey",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p438",
+      "listedPlayerId": "PLR-109",
+      "listedClubId": "CLB-06",
+      "name": "Cooper Connoly",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p439",
+      "listedPlayerId": "PLR-118",
+      "listedClubId": "CLB-06",
+      "name": "Liam Hasket",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p440",
+      "listedPlayerId": "PLR-120",
+      "listedClubId": "CLB-06",
+      "name": "Kieran Eliott",
+      "nameModified": false,
+      "competition": "Sheffield Shield",
+      "gender": "Men",
+      "contractStatus": "State"
+    },
+    {
+      "playerId": "p441",
+      "listedPlayerId": "PLR-641",
+      "listedClubId": "CLB-33",
+      "name": "Mikey McNamarra",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p442",
+      "listedPlayerId": "PLR-642",
+      "listedClubId": "CLB-33",
+      "name": "Zac Maren",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p443",
+      "listedPlayerId": "PLR-643",
+      "listedClubId": "CLB-33",
+      "name": "Lewis Evens",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p444",
+      "listedPlayerId": "PLR-644",
+      "listedClubId": "CLB-33",
+      "name": "Harry Thomass",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p445",
+      "listedPlayerId": "PLR-645",
+      "listedClubId": "CLB-33",
+      "name": "Esam Rahmen",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p446",
+      "listedPlayerId": "PLR-646",
+      "listedClubId": "CLB-33",
+      "name": "Kai Brunkar",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p447",
+      "listedPlayerId": "PLR-647",
+      "listedClubId": "CLB-33",
+      "name": "Sam Skelley",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p448",
+      "listedPlayerId": "PLR-648",
+      "listedClubId": "CLB-33",
+      "name": "Jake Smyth",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p449",
+      "listedPlayerId": "PLR-649",
+      "listedClubId": "CLB-33",
+      "name": "Scott Murne",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Captain"
+    },
+    {
+      "playerId": "p450",
+      "listedPlayerId": "PLR-650",
+      "listedClubId": "CLB-33",
+      "name": "Dave Dubay",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p451",
+      "listedPlayerId": "PLR-651",
+      "listedClubId": "CLB-33",
+      "name": "Raakin Rahmen",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p452",
+      "listedPlayerId": "PLR-652",
+      "listedClubId": "CLB-33",
+      "name": "Nic Broas",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p453",
+      "listedPlayerId": "PLR-653",
+      "listedClubId": "CLB-33",
+      "name": "Mark Solwey",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p454",
+      "listedPlayerId": "PLR-654",
+      "listedClubId": "CLB-33",
+      "name": "Tyler Van Luyn",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p455",
+      "listedPlayerId": "PLR-655",
+      "listedClubId": "CLB-33",
+      "name": "Zac Wordan",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p456",
+      "listedPlayerId": "PLR-656",
+      "listedClubId": "CLB-33",
+      "name": "Akshay Josephe",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p457",
+      "listedPlayerId": "PLR-657",
+      "listedClubId": "CLB-33",
+      "name": "Jack Sansen",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p458",
+      "listedPlayerId": "PLR-658",
+      "listedClubId": "CLB-33",
+      "name": "Zak Keoghe",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p459",
+      "listedPlayerId": "PLR-659",
+      "listedClubId": "CLB-33",
+      "name": "Nick Allan",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p460",
+      "listedPlayerId": "PLR-660",
+      "listedClubId": "CLB-33",
+      "name": "Dylan Huntar",
+      "nameModified": false,
+      "competition": "Men's Second XI",
+      "gender": "Men",
+      "contractStatus": "Squad"
+    },
+    {
+      "playerId": "p461",
+      "listedPlayerId": "PLR-464",
+      "listedClubId": "CLB-24",
+      "name": "Ryan Hycks",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "NSW"
+    },
+    {
+      "playerId": "p462",
+      "listedPlayerId": "PLR-480",
+      "listedClubId": "CLB-24",
+      "name": "Doug Waren",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "VIC"
+    },
+    {
+      "playerId": "p463",
+      "listedPlayerId": "PLR-461",
+      "listedClubId": "CLB-24",
+      "name": "Charlie Andersen",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "NSW Rookie"
+    },
+    {
+      "playerId": "p464",
+      "listedPlayerId": "PLR-462",
+      "listedClubId": "CLB-24",
+      "name": "Jack Nisbat",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "NSW"
+    },
+    {
+      "playerId": "p465",
+      "listedPlayerId": "PLR-463",
+      "listedClubId": "CLB-24",
+      "name": "Charlie Stubo",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "NSW"
+    },
+    {
+      "playerId": "p466",
+      "listedPlayerId": "PLR-468",
+      "listedClubId": "CLB-24",
+      "name": "Charlie Lechmund",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "QLD Rookie"
+    },
+    {
+      "playerId": "p467",
+      "listedPlayerId": "PLR-469",
+      "listedClubId": "CLB-24",
+      "name": "Hanno Jecobs",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA"
+    },
+    {
+      "playerId": "p468",
+      "listedPlayerId": "PLR-471",
+      "listedClubId": "CLB-24",
+      "name": "Campbell Thompsen",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA"
+    },
+    {
+      "playerId": "p469",
+      "listedPlayerId": "PLR-465",
+      "listedClubId": "CLB-24",
+      "name": "Jack Sinfeeld",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "QLD"
+    },
+    {
+      "playerId": "p470",
+      "listedPlayerId": "PLR-466",
+      "listedClubId": "CLB-24",
+      "name": "Tom Campbel",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "QLD Rookie"
+    },
+    {
+      "playerId": "p471",
+      "listedPlayerId": "PLR-470",
+      "listedClubId": "CLB-24",
+      "name": "Noah McFadien",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA"
+    },
+    {
+      "playerId": "p472",
+      "listedPlayerId": "PLR-467",
+      "listedClubId": "CLB-24",
+      "name": "Steven Hogen",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "QLD Rookie"
+    },
+    {
+      "playerId": "p473",
+      "listedPlayerId": "PLR-473",
+      "listedClubId": "CLB-24",
+      "name": "Kane Halfpeny",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA Rookie"
+    },
+    {
+      "playerId": "p474",
+      "listedPlayerId": "PLR-472",
+      "listedClubId": "CLB-24",
+      "name": "Thomas Bruwn",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA Rookie"
+    },
+    {
+      "playerId": "p475",
+      "listedPlayerId": "PLR-474",
+      "listedClubId": "CLB-24",
+      "name": "Douwtjie Hooganboezem",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA Rookie"
+    },
+    {
+      "playerId": "p476",
+      "listedPlayerId": "PLR-475",
+      "listedClubId": "CLB-24",
+      "name": "Hayden Schiler",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "SA Rookie"
+    },
+    {
+      "playerId": "p477",
+      "listedPlayerId": "PLR-476",
+      "listedClubId": "CLB-24",
+      "name": "Raf MacMilan",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "TAS"
+    },
+    {
+      "playerId": "p478",
+      "listedPlayerId": "PLR-477",
+      "listedClubId": "CLB-24",
+      "name": "Caelan Maladai",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "TAS"
+    },
+    {
+      "playerId": "p479",
+      "listedPlayerId": "PLR-478",
+      "listedClubId": "CLB-24",
+      "name": "Nivethan Radhakrishnen",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "TAS"
+    },
+    {
+      "playerId": "p480",
+      "listedPlayerId": "PLR-479",
+      "listedClubId": "CLB-24",
+      "name": "Tyler Peerson",
+      "nameModified": false,
+      "competition": "Australia Domestic Select",
+      "gender": "Men",
+      "contractStatus": "VIC"
+    }
+  ],
+  "createdNames": [
+    {
+      "competitions": ["Sheffield Shield", "Big Bash League", "Australia Domestic Select", "Men's Second XI"],
+      "given": ["Aaron", "Adam", "Aidan", "Aiden", "Alec", "Angus", "Archie", "Ashton", "Austin", "Bailey", "Beau", "Blake", "Bradley", "Brandon", "Brayden", "Brendan", "Brodie", "Bryce", "Byron", "Caleb", "Callan", "Cameron", "Campbell", "Carter", "Chase", "Clayton", "Cody", "Connor", "Cooper", "Corey", "Curtis", "Dallas", "Damon", "Darcy", "Declan", "Dominic", "Dylan", "Edison", "Elijah", "Elliot", "Ethan", "Fergus", "Finley", "Finn", "Flynn", "Fraser", "Gavin", "Grayson", "Griffin", "Hamish", "Harley", "Harrison", "Harvey", "Heath", "Hudson", "Hunter", "Isaac", "Jackson", "Jacob", "Jaden", "Jarrod", "Jarvis", "Jasper", "Jayden", "Jett", "Joel", "Jonah", "Judd", "Kane", "Keegan", "Kieran", "Kobe", "Koby", "Kurt", "Kyle", "Kynan", "Lachlan", "Lawson", "Leo", "Levi", "Lewis", "Liam", "Lincoln", "Logan", "Lucas", "Marcus", "Mason", "Max", "Mitchell", "Nathaniel", "Noah", "Oscar", "Preston", "Quinn", "Reece", "Reid", "Rhys", "Riley", "Rohan", "Rory", "Ryder", "Samson", "Scott", "Seth", "Shaun", "Spencer", "Stefan", "Tate", "Theo", "Toby", "Travis", "Tristan", "Tyson", "Wade", "Xavier", "Zachary", "Zander"],
+      "family": ["Abery", "Ackland", "Ainsworth", "Aldred", "Ambrose", "Amery", "Ansell", "Appleby", "Armitage", "Arnott", "Ashworth", "Aspinall", "Auld", "Aylward", "Backhouse", "Badgery", "Bainbridge", "Bancks", "Barham", "Barlow", "Bartram", "Beamish", "Beckwith", "Bellamy", "Benbow", "Bickerton", "Biddle", "Birdsall", "Birtles", "Blakeney", "Blenkinsop", "Boddington", "Bolger", "Boothby", "Borland", "Bracken", "Braddock", "Brannigan", "Brereton", "Brinkworth", "Broadbent", "Bromfield", "Brophy", "Bullivant", "Bunting", "Burnell", "Burrage", "Butterworth", "Caldicott", "Callaghan", "Cardwell", "Carmody", "Cartledge", "Cashman", "Cathcart", "Chadwick", "Charlesworth", "Chatterton", "Chidgey", "Chilcott", "Claxton", "Cleary", "Clutterbuck", "Coates", "Coghlan", "Colquhoun", "Conroy", "Coombes", "Corrigan", "Costigan", "Coughlan", "Cracknell", "Crawshaw", "Crichton", "Cronin", "Cruickshank", "Cudmore", "Cumberland", "Dalgleish", "Danaher", "Dangerfield", "Daventry", "Dearden", "Dempster", "Denholm", "Dewhurst", "Dinsdale", "Dorrington", "Dougherty", "Drummond", "Drysdale", "Dunstan", "Eagleton", "Eccleston", "Edgerton", "Emmett", "Fairbairn", "Fairclough", "Farquhar", "Fearnley", "Fennell", "Ferndale", "Flannery", "Fothergill", "Gallagher", "Garland", "Geoghegan", "Gilchrest", "Goddard", "Goodfellow", "Greenhalgh", "Grimshaw", "Hammersley", "Hanrahan", "Harcourt", "Haslam", "Hazelwood", "Heffernan", "Hetherington", "Higginbotham", "Holdsworth", "Horrigan", "Huxley", "Illingsworth", "Ingleby", "Kavanagh", "Keating", "Kenworthy", "Kilpatrick", "Kirkbride", "Knapp", "Langtry", "Latham", "Leadbetter", "Leckie", "Lethbridge", "Liddell", "Lockyer", "Longbottom", "Loughlin", "Lovelace", "Lysaght", "Macarthur", "Maguire", "Mallinson", "Manning", "Markham", "Marlow", "McAllister", "McCafferty", "McConville", "McCrae", "McElroy", "McGrath", "McNaughton", "McPhee", "McTavish", "Meagher", "Merrick", "Middlemiss", "Molloy", "Monaghan", "Montague", "Moorcroft", "Mulcahy", "Mulligan", "Nankivell", "Narracott", "Newbold", "Norrington", "Oakden", "Ogilvie", "Oldfield", "Osgood", "Outhwaite", "Paget", "Pakenham", "Partridge", "Passmore", "Pendlebury", "Penhaligon", "Peverell", "Philpott", "Pilkington", "Plumridge", "Priestley", "Quigley", "Raffety", "Ramsbottom", "Renfrew", "Rickard", "Roache", "Rowbotham", "Rutherglen", "Satterley", "Scarborough", "Scrimgeour", "Seabrook", "Selwyn", "Shackleton", "Sheehan", "Sherwin", "Silcock", "Skeffington", "Somerville", "Southwell", "Sprague", "Stanhope", "Starling", "Stockdale", "Swinburne", "Tarrant", "Teasdale", "Templeton", "Thorburn", "Threlfall", "Tindale", "Tomkinson", "Treloar", "Trevelyan", "Trevorrow", "Twomey", "Tyndall", "Vickery", "Waddington", "Walmsley", "Warburton", "Warrender", "Weatherall", "Wetherill", "Whitelaw", "Whitlam", "Whittaker", "Winchester", "Windsor", "Wolfenden", "Woodbridge", "Wooldridge", "Worthington", "Yelland"]
+    },
+    {
+      "competitions": ["Indian Premier League"],
+      "given": ["Aadesh", "Aakash", "Aarav", "Abhay", "Advait", "Ajinkya", "Akhil", "Akshat", "Alok", "Amol", "Anand", "Anant", "Aniket", "Anirudh", "Ankur", "Arjun", "Arnav", "Arun", "Aryan", "Ashwin", "Avinash", "Ayaan", "Bhavesh", "Chetan", "Darshan", "Dev", "Devansh", "Dhruv", "Dinesh", "Eshan", "Gaurav", "Girish", "Gopal", "Harish", "Hitesh", "Indrajit", "Ishaan", "Jatin", "Jayesh", "Kabir", "Kapil", "Kartik", "Kedar", "Keshav", "Kiran", "Krishna", "Lakshya", "Manav", "Manish", "Mayank", "Mukul", "Naveen", "Neeraj", "Nishant", "Omkar", "Piyush", "Pradeep", "Pranav", "Prasad", "Rahul", "Ranjit", "Ravindra", "Ritesh", "Rudra", "Sachin", "Sahil", "Samar", "Sandeep", "Sanjay", "Sarthak", "Shantanu", "Shashank", "Shreyas", "Soham", "Sourav", "Srinivas", "Sudhir", "Suhas", "Swapnil", "Tanmay"],
+      "family": ["Acharya", "Adhikari", "Agarkhed", "Ahluwalia", "Ambekar", "Anandani", "Apte", "Athawale", "Awasthi", "Bajoria", "Bakshi", "Bandekar", "Banerji", "Barthakur", "Basak", "Bhalerao", "Bhandarkar", "Bhargava", "Bhaskaran", "Bhattacharjee", "Bhide", "Bidwai", "Birla", "Brahmbhatt", "Chakladar", "Chandrachud", "Chaphekar", "Chaturvedi", "Chitnis", "Choksi", "Dalmia", "Damle", "Dasgupta", "Dastidar", "Desai", "Deshmukh", "Devarajan", "Dhavale", "Dhillon", "Dikshit", "Dubashi", "Dutta", "Gadgil", "Gadkari", "Gangadharan", "Ganguli", "Ghatge", "Ghoshal", "Gokhale", "Gopalakrishnan", "Govindan", "Goyal", "Gunjal", "Gurnani", "Hardikar", "Hegde", "Heranjal", "Inamdar", "Iyengar", "Jahagirdar", "Jaiswara", "Jhaveri", "Jhunjhunwala", "Kadakia", "Kale", "Kamath", "Kanitkar", "Karandikar", "Karmarkar", "Kasturi", "Kelkar", "Khanolkar", "Khare", "Kher", "Khosla", "Kolhatkar", "Kothari", "Kunte", "Lahiri", "Lele", "Limaye", "Lokhande", "Mahadevan", "Mahajan", "Mainkar", "Malhotra", "Mandal", "Mangeshkar", "Mehrotra", "Menon", "Mirchandani", "Mittal", "Mohanty", "Mudaliar", "Mundhra", "Nadkarni", "Nagarkar", "Namboodiri", "Naravane", "Narayanan", "Navalkar", "Nerurkar", "Nimbalkar", "Oberoi", "Padukone", "Pagnis", "Paliwal", "Pandit", "Paranjape", "Parulekar", "Patankar", "Patwardhan", "Pendse", "Phatak", "Pillai", "Poddar", "Pradhan", "Puranik", "Purohit", "Rajagopal", "Rajwade", "Ramamurthy", "Ranade", "Ratnaparkhi", "Rege", "Sabharwal", "Sabnis", "Saigal", "Sankaran", "Saraf", "Sardesai", "Satpathy", "Savarkar", "Shahane", "Shanbhag", "Shastri", "Shenoy", "Shirodkar", "Shroff", "Singhania", "Sovani", "Srinivasan", "Sukthankar", "Suri", "Talwalkar", "Tambe", "Tatake", "Telang", "Tilak", "Tipnis", "Tulpule", "Upadhye", "Varadarajan", "Vartak", "Velankar", "Venkatesan", "Wadhwa", "Wagle", "Wassan", "Yajnik"]
+    }
+  ]
+}
