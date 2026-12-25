@@ -36,9 +36,9 @@ function rng(seed: number): () => number {
   };
 }
 
-const CROWD = ["#c94a3a", "#e7bb5f", "#3d6fa8", "#e8e2d0", "#5aa36b", "#8a5fb0", "#d9773f", "#2f3e46"] as const;
+const CROWD = ["#c94a3a", "#e7bb5f", "#3d6fa8", "#e8e2d0", "#5aa36b", "#8a5fb0", "#d9773f", "#25374c"] as const;
 const ROOFS = ["#7a4a2a", "#3d5a6b", "#6b2f2f", "#4b5b3a", "#5a4a6b", "#8a6a2a"] as const;
-const SKIES = [["#04101a", "#0c2b33"], ["#060f14", "#13302c"], ["#07121f", "#1a2c3d"], ["#050d10", "#162b25"]] as const;
+const SKIES = [["#04101a", "#0f1d2e"], ["#070c12", "#151f2c"], ["#07121f", "#1a2c3d"], ["#060a0f", "#151e2a"]] as const;
 
 /** The procedural stadium for a ground, as an SVG document (1600 by 900). Exported for tests. */
 export function stadiumSvg(name: string): string {
@@ -55,9 +55,9 @@ export function stadiumSvg(name: string): string {
     const w = 90 + Math.round(r() * 170);
     const tall = 40 + Math.round(r() * 90);
     const top = horizon - tall;
-    stands += `<path d="M${x} ${horizon + 6} L${x} ${top + 14} L${x + 14} ${top} L${x + w - 10} ${top} L${x + w} ${top + 12} L${x + w} ${horizon + 6} Z" fill="#0a1a1f"/>`;
+    stands += `<path d="M${x} ${horizon + 6} L${x} ${top + 14} L${x + 14} ${top} L${x + w - 10} ${top} L${x + w} ${top + 12} L${x + w} ${horizon + 6} Z" fill="#0b131d"/>`;
     // A roof canopy, then the crowd: rows of tiny figures in muted shirt colours, thinning towards the back.
-    stands += `<rect x="${x - 2}" y="${top - 5}" width="${w + 4}" height="7" rx="2" fill="#132a30"/>`;
+    stands += `<rect x="${x - 2}" y="${top - 5}" width="${w + 4}" height="7" rx="2" fill="#151f2c"/>`;
     for (let row = top + 12; row < horizon - 2; row += 7) {
       const density = 0.35 + 0.5 * ((row - top) / Math.max(1, horizon - top));
       for (let cx2 = x + 5; cx2 < x + w - 5; cx2 += 5) {
@@ -82,7 +82,7 @@ export function stadiumSvg(name: string): string {
     const ax = px + 16 + i * ((pw - 32) / 6);
     arches += `<rect x="${ax.toFixed(1)}" y="${pTop + 20}" width="${((pw - 32) / 6 - 8).toFixed(1)}" height="${ph - 28}" rx="10" fill="#f6c977" opacity="0.55"/>`;
   }
-  const pavilion = `<path d="${roofPath}" fill="${roof}"/><rect x="${px}" y="${pTop}" width="${pw}" height="${ph + 6}" fill="#1d2a2a"/>${arches}<rect x="${px + pw / 2 - 2}" y="${pTop - (shape === 0 ? 92 : shape === 1 ? 104 : 62)}" width="4" height="34" fill="#c9cfd2"/>`;
+  const pavilion = `<path d="${roofPath}" fill="${roof}"/><rect x="${px}" y="${pTop}" width="${pw}" height="${ph + 6}" fill="#17212e"/>${arches}<rect x="${px + pw / 2 - 2}" y="${pTop - (shape === 0 ? 92 : shape === 1 ? 104 : 62)}" width="4" height="34" fill="#c9cfd2"/>`;
 
   // Floodlights: four towers with lamp heads and glows.
   let lights = "";
@@ -95,8 +95,8 @@ export function stadiumSvg(name: string): string {
   towers.forEach((tx, i) => {
     const top = 70 + Math.round(r() * 70);
     const lean = i < 2 ? 18 : -18;
-    lights += `<path d="M${tx.toFixed(0)} ${horizon} L${(tx + 6).toFixed(0)} ${top + 30} L${(tx + 12).toFixed(0)} ${horizon} Z" fill="#0b161a"/>`;
-    lights += `<g transform="rotate(${lean} ${(tx + 6).toFixed(0)} ${top + 18})"><rect x="${(tx - 34).toFixed(0)}" y="${top}" width="80" height="34" rx="3" fill="#1a2629"/>`;
+    lights += `<path d="M${tx.toFixed(0)} ${horizon} L${(tx + 6).toFixed(0)} ${top + 30} L${(tx + 12).toFixed(0)} ${horizon} Z" fill="#0c1118"/>`;
+    lights += `<g transform="rotate(${lean} ${(tx + 6).toFixed(0)} ${top + 18})"><rect x="${(tx - 34).toFixed(0)}" y="${top}" width="80" height="34" rx="3" fill="#151f2c"/>`;
     for (let k = 0; k < 4; k += 1) lights += `<rect x="${(tx - 30 + k * 19).toFixed(0)}" y="${top + 4}" width="15" height="11" fill="#fffbe8"/><rect x="${(tx - 30 + k * 19).toFixed(0)}" y="${top + 19}" width="15" height="11" fill="#fffbe8"/>`;
     lights += `</g>`;
     glows += `<circle cx="${(tx + 6).toFixed(0)}" cy="${top + 17}" r="260" fill="url(#glow)"/>`;
@@ -117,7 +117,7 @@ export function stadiumSvg(name: string): string {
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skyTop}"/><stop offset="1" stop-color="${skyLow}"/></linearGradient>
 <radialGradient id="glow"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.42"/><stop offset="0.35" stop-color="#d9e8e0" stop-opacity="0.10"/><stop offset="1" stop-color="#d9e8e0" stop-opacity="0"/></radialGradient>
-<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5a3a"/><stop offset="0.45" stop-color="#2c7a48"/><stop offset="1" stop-color="#1a4a30"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#223853"/><stop offset="0.45" stop-color="#2c7a48"/><stop offset="1" stop-color="#1d2f44"/></linearGradient>
 <radialGradient id="pool" cx="0.5" cy="0.25" r="0.75"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
 <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e0" stop-opacity="0.1"/><stop offset="1" stop-color="#fff8e0" stop-opacity="0"/></linearGradient>
 <clipPath id="oval"><ellipse cx="${cx}" cy="${fieldTop + 480}" rx="1150" ry="500"/></clipPath>
@@ -189,13 +189,13 @@ export function hasPainting(name: string): boolean {
 /** Night washes laid over the art so text on top keeps its contrast. */
 export const ART_WASH = {
   /** Career fixture panel: dark on the text side, the ground showing on the right. */
-  fixture: "linear-gradient(95deg, #0f2526 22%, rgba(15, 37, 38, 0.93) 45%, rgba(15, 37, 38, 0.5) 75%, rgba(15, 37, 38, 0.2))",
+  fixture: "linear-gradient(95deg, #101923 22%, rgba(16, 25, 35, 0.93) 45%, rgba(16, 25, 35, 0.5) 75%, rgba(16, 25, 35, 0.2))",
   /** Match scoreboard. */
-  scoreboard: "linear-gradient(95deg, rgba(11, 38, 34, 0.97) 28%, rgba(11, 38, 34, 0.84) 55%, rgba(11, 38, 34, 0.66))",
+  scoreboard: "linear-gradient(95deg, rgba(13, 23, 35, 0.97) 28%, rgba(13, 23, 35, 0.84) 55%, rgba(13, 23, 35, 0.66))",
   /** Exhibition match-up banner. */
-  banner: "linear-gradient(0deg, rgba(8, 23, 26, 0.75), rgba(8, 23, 26, 0.25))",
+  banner: "linear-gradient(0deg, rgba(9, 16, 24, 0.75), rgba(9, 16, 24, 0.25))",
   /** Scenario card header, fading into the card. */
-  card: "linear-gradient(0deg, #10292b 0%, rgba(16, 41, 43, 0) 70%)",
+  card: "linear-gradient(0deg, #111c28 0%, rgba(17, 28, 40, 0) 70%)",
 } as const;
 
 /**

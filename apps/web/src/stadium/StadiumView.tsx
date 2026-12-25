@@ -19,11 +19,11 @@ export type StadiumProps = {
   ground: string; format: "T20" | "ODI" | "RED_BALL"; batting: ClubRef; bowling: ClubRef; home: ClubRef; away: ClubRef;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
 };
-const COLOURS = { FOUR: "#6cc5f0", SIX: "#ffcf5c", WICKET: "#ff8f6b", EXTRA: "#e6d27a", RUNS: "#ffffff", DOT: "#e8eef2" } as const;
-const FONT = '"Barlow Condensed", sans-serif';
+export const COLOURS = { FOUR: "#6cc5f0", SIX: "#ffcf5c", WICKET: "#ff8f6b", EXTRA: "#e6d27a", RUNS: "#ffffff", DOT: "#e8eef2" } as const;
+export const FONT = '"Barlow Condensed", sans-serif';
 const HOLD_MS = 1700;
 
-function castFor(p: StadiumProps, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
+export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
   const whites = p.format === "RED_BALL", cache = new Map<string, Dress>();
   const dress = (id: string | null, as: "BATTER" | "FIELDER" | "KEEPER" | "BOWLER"): Dress => {
     const key = `${id}|${as}`, known = cache.get(key);

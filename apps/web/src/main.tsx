@@ -128,6 +128,7 @@ import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLabel } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
+import "./broadcast.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
 import { displayNameSwapper, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the

@@ -20,7 +20,7 @@
   margin-inline: auto;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md, 8px);
-  background-color: var(--surface-sunken, #0b211a);
+  background-color: var(--surface-sunken, #0c141e);
   pointer-events: none;
 }
 .match-canvas-text {

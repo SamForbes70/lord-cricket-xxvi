@@ -1,8 +1,8 @@
 /* Pavilion paper, ink and brass are shared by career ledgers and match graphics. */
 :root {
   --paper: #f5f1e6;
-  --ink: #132f2a;
-  --pine: #123e35;
+  --ink: #141f2c;
+  --pine: #152539;
   --brass: #d6ad60;
   --rule: #c7cec0;
   --surface: #fffdf7;
@@ -14,7 +14,7 @@
 .career-shell, .match-shell { padding-inline: var(--gutter); }
 :is(.career-shell,.match-shell) :is(button,.button-link) { border-radius: 4px; }
 :is(.career-shell,.match-shell) button.primary { background: var(--pine); color: white; border-color: var(--pine); }
-:is(.career-shell,.match-shell) button.primary:enabled:hover { background: #24614e; }
+:is(.career-shell,.match-shell) button.primary:enabled:hover { background: #273e5a; }
 .career-shell .career-masthead, .match-shell .masthead {
   background: var(--pine); color: var(--surface); border-bottom: 3px solid var(--brass);
   padding: 12px var(--gutter); margin-inline: calc(-1 * var(--gutter));
@@ -121,7 +121,7 @@
 .match-shell button.primary:disabled { color: #53615b; background: #e2e5dd; border-color: #bec7bd; }
 
 .captain-station { margin: .5rem 0; background: #fdfbf3; border: 1px solid #bdc9bb; border-radius: 6px; overflow: hidden; }
-.captain-station > header { display:flex; align-items:center; flex-wrap:wrap; gap:.45em 1em; padding:.45em 1em; background:#143e36; color:#fff9e9; }
+.captain-station > header { display:flex; align-items:center; flex-wrap:wrap; gap:.45em 1em; padding:.45em 1em; background:#162639; color:#fff9e9; }
 .captain-station > header > div { margin-right:auto; }
 .captain-station .eyebrow { color:#e3c591; margin:0; font-size:.62em; }
 .captain-station header label { display:flex; align-items:center; gap:.45em; font-size:.85em; }
@@ -133,7 +133,7 @@
 .close-finish .action-row button:hover { border-top-color:#b3863c; }
 .close-finish .passage-report { border-left:3px solid var(--brass); padding:.55em .8em; background:#f1ecdc; }
 @media(max-width:750px){ .field-read {float:none;width:auto;margin:0 0 .6em;padding:0;border:0;} }
-.selection-call {margin:1em 0;padding:1em 1.25em;background:#163d35;color:#fff9e9;border-left:4px solid var(--brass);border-radius:4px;}
+.selection-call {margin:1em 0;padding:1em 1.25em;background:#182738;color:#fff9e9;border-left:4px solid var(--brass);border-radius:4px;}
 .selection-call .eyebrow {color:#e6c886;}
 .selection-call h3,.score-notebook h3 {font:600 1.35em var(--display);margin:.3em 0;}
 .score-notebook {border-top:3px solid var(--brass);}

@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { TeamCrest } from "./world/TeamCrest.js";
 import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuestionAnswered } from "./ui-sound.js";
-import { ClubKit } from "./world/ClubArt.js";
 import { careerWorld } from "./career/world-state.js";
 import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
 import { takeLeaveNotice } from "./break-glass.js";
 import "./leave-to-title.css";
 import { requestNewMatch } from "./new-match-request.js";
 import { readReducedMotionSetting, reducedMotionClass } from "./motion-setting.js";
+
+/** The ground behind the title, drawn by the match view's own painter. Without it the title stands on plain navy. */
+const TitleGround = lazy((): Promise<{ default: () => ReactNode }> => import("./stadium/TitleGround.js").catch(() => ({ default: () => null })));
 
 /** Session flag read by the exhibition setup: start a T20 with the suggested XIs straight away (valid for a minute). */
 export const QUICK_MATCH_KEY = "lcxxvi-quick-match";
@@ -84,8 +86,7 @@ export function TitleScreen() {
   return (
     <main className={`title-screen ${reducedMotionClass(reducedMotion)}`} data-testid="title-screen">
       <div className="title-hero">
-        {teams[0] && <ClubKit {...teams[0]} className="title-figure title-figure-left" view="locker" height={160} number={26} />}
-        {teams[4] && <ClubKit {...teams[4]} className="title-figure title-figure-right" view="locker" height={160} number={26} />}
+        <Suspense fallback={null}><TitleGround /></Suspense>
         <div className="title-crests" aria-hidden="true">
           {teams.map((team) => (
             <TeamCrest key={team.teamId} teamId={team.teamId} name={team.name} colours={team.colours ?? []} size={76} decorative />

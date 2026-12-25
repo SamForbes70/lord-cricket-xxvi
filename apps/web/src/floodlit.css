@@ -5,31 +5,31 @@
  * contrast checks measure against a real colour. Fonts are bundled (SIL Open Font Licence) so the game stays offline.
  */
 :root {
-  --fl-bg: #08171a;
-  --fl-bg-2: #0c2226;
-  --fl-surface: #10292b;
-  --fl-surface-2: #163536;
-  --fl-surface-3: #1d4342;
-  --fl-raise: #23504d;
-  --fl-edge: rgba(214, 236, 226, 0.14);
-  --fl-edge-strong: rgba(228, 184, 96, 0.55);
-  --fl-text: #eef4ef;
-  --fl-muted: #b6c8bf;
-  --fl-faint: #8fa79c;
-  --fl-gold: #e7bb5f;
-  --fl-gold-hi: #f6d58d;
-  --fl-gold-ink: #1b1305;
-  --fl-red: #f07a6c;
-  --fl-green: #79d79e;
-  --fl-link: #8fd3ff;
+  --fl-bg: #091421;
+  --fl-bg-2: #0c1a2a;
+  --fl-surface: #101f31;
+  --fl-surface-2: #172a40;
+  --fl-surface-3: #203751;
+  --fl-raise: #294463;
+  --fl-edge: rgba(206, 220, 236, 0.13);
+  --fl-edge-strong: rgba(212, 175, 99, 0.5);
+  --fl-text: #f5f3ee;
+  --fl-muted: #b9c4d0;
+  --fl-faint: #8f9fb0;
+  --fl-gold: #d9b465;
+  --fl-gold-hi: #f0d497;
+  --fl-gold-ink: #1a1306;
+  --fl-red: #ff8a7a;
+  --fl-green: #6fd6a4;
+  --fl-link: #8ccbf2;
   --fl-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --fl-body: Inter, ui-sans-serif, system-ui, sans-serif;
-  --fl-radius: 10px;
-  --fl-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --fl-radius: 5px;
+  --fl-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   /* Pavilion tokens follow the night palette, so screens styled with them change together. */
   --paper: var(--fl-bg);
   --ink: var(--fl-text);
-  --pine: #0e3a33;
+  --pine: #112134;
   --brass: var(--fl-gold);
   --rule: var(--fl-edge);
   --surface: var(--fl-surface);
@@ -48,7 +48,7 @@ body {
     radial-gradient(60vw 40vh at 12% -8%, rgba(255, 246, 214, 0.16), transparent 70%),
     radial-gradient(60vw 40vh at 88% -8%, rgba(255, 246, 214, 0.16), transparent 70%),
     radial-gradient(120vw 60vh at 50% 120%, rgba(46, 140, 92, 0.32), transparent 70%),
-    linear-gradient(180deg, #0a1d22 0%, #08171a 55%, #0a201a 100%);
+    linear-gradient(180deg, #0b141f 0%, #091018 55%, #0b131d 100%);
   background-attachment: fixed;
 }
 main, .career-shell, .match-shell { background-color: transparent; color: var(--fl-text); }
@@ -94,13 +94,13 @@ a { color: var(--fl-link); }
 .career-warning, .highlight-fallback-note, .audio-fallback-note { background-color: #3a2c10; border-color: #8a6a24; color: #ffe6b0; }
 .career-disclosure { box-shadow: none; }
 .career-disclosure.compact { background-color: transparent; border: 0; border-top: 1px solid var(--fl-edge); border-radius: 0; }
-.fixture-lead::before { background: linear-gradient(105deg, #10312c, #0f2526) !important; }
+.fixture-lead::before { background: linear-gradient(105deg, #121e2d, #101923) !important; }
 .career-shell .fixture-lead { border-top: 3px solid var(--fl-gold); }
 
 /* Mastheads: broadcast bars with a gold rule. */
 .career-shell .career-masthead, .match-shell .masthead, .masthead {
-  background-color: #0b2a27;
-  background-image: linear-gradient(90deg, #0d3530 0%, #0b2a27 55%, #10251f 100%);
+  background-color: #0d1826;
+  background-image: linear-gradient(90deg, #101e30 0%, #0d1826 55%, #111922 100%);
   color: var(--fl-text);
   border-bottom: 3px solid var(--fl-gold);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -123,7 +123,7 @@ button, .button-link, .career-nav a {
   font-family: var(--fl-display); font-weight: 600; font-size: 1.05em; letter-spacing: 0.04em;
 }
 button, .button-link, .save-file-actions button, .skip {
-  background-color: var(--fl-surface-2); color: var(--fl-text); border: 1px solid rgba(214, 236, 226, 0.28);
+  background-color: var(--fl-surface-2); color: var(--fl-text); border: 1px solid rgba(206, 220, 236, 0.28);
   border-radius: 8px; transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 button:hover:enabled, .button-link:hover { background-color: var(--fl-surface-3); border-color: var(--fl-gold); }
@@ -132,12 +132,12 @@ button.primary, :is(.career-shell, .match-shell) button.primary, .tactical-badge
   background-color: var(--fl-gold);
   background-image: linear-gradient(180deg, var(--fl-gold-hi), var(--fl-gold));
   color: var(--fl-gold-ink); border-color: var(--fl-gold);
-  box-shadow: 0 4px 14px rgba(231, 187, 95, 0.25);
+  box-shadow: 0 4px 14px rgba(217, 180, 101, 0.25);
 }
 button.primary:hover:enabled, :is(.career-shell, .match-shell) button.primary:enabled:hover {
   background-color: var(--fl-gold-hi); background-image: none; color: var(--fl-gold-ink); transform: translateY(-1px);
 }
-button:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); box-shadow: none; }
+button:disabled { background-color: #16202d; background-image: none; color: #8ea097; border-color: rgba(206, 220, 236, 0.12); box-shadow: none; }
 .career-shell .player-link { color: var(--fl-link); background: none; border: 0; font-family: var(--fl-body); font-weight: 600; text-decoration: none; }
 .career-shell .player-link:hover { text-decoration: underline; }
 /* Keyboard focus: the single ring is defined in tokens.css. */
@@ -146,7 +146,7 @@ button:disabled { background-color: #1a2b2a; background-image: none; color: #8ea
    so it is a solid colour at least 3:1 against every surface, from the page (7.1:1) to the most raised (3.5:1). It was
    30% white, 1.9:1 to 2.6:1 as measured. */
 select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea {
-  background-color: #0b1f21; color: var(--fl-text); border: 1px solid var(--fl-faint); border-radius: 8px;
+  background-color: #0c141e; color: var(--fl-text); border: 1px solid var(--fl-faint); border-radius: 8px;
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--fl-gold); }
 input[type="file"] { color: var(--fl-muted); }
@@ -154,12 +154,12 @@ input[type="file"] { color: var(--fl-muted); }
 /* Tables: dark ledger with a sticky gold-ruled header. */
 table, .career-shell table { background-color: var(--fl-surface); color: var(--fl-text); border-radius: var(--fl-radius); overflow: hidden; }
 th, .career-shell th {
-  background-color: #0c2224; color: var(--fl-gold-hi); font-family: var(--fl-display); font-weight: 600;
+  background-color: #0d1621; color: var(--fl-gold-hi); font-family: var(--fl-display); font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid var(--fl-gold);
 }
 td, .career-shell td, .career-shell th { border-bottom: 1px solid var(--fl-edge); }
 tbody tr:nth-child(even) td { background-color: rgba(255, 255, 255, 0.025); }
-tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
+tbody tr:hover td { background-color: rgba(217, 180, 101, 0.07); }
 .managed-fixture, .career-shell .managed-fixture { background-color: #133a2f; box-shadow: inset 4px 0 var(--fl-gold); }
 
 /* Chips and badges. */
@@ -175,12 +175,12 @@ tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
 .save-badge[data-status="saving"] { background-color: #3a2c10; }
 .save-badge[data-status="read-only"], .save-badge[data-status="error"] { background-color: #3a1915; }
 .team-colours i { border-color: rgba(255, 255, 255, 0.35); }
-.analytics-sector-track { background-color: #21403c; }
+.analytics-sector-track { background-color: #1f2d3f; }
 .live-field-svg { background-color: #0f2a22; }
 
 /* Scoreboard: broadcast score bug. */
 .scorestrip, .match-shell .scorestrip {
-  background-color: #0b2622; background-image: linear-gradient(100deg, #0e3a33 0%, #0b2622 60%, #10301f 100%);
+  background-color: #0d1723; background-image: linear-gradient(100deg, #112134 0%, #0d1723 60%, #121e2c 100%);
   color: var(--fl-text); border: 1px solid var(--fl-edge-strong); border-radius: var(--fl-radius);
 }
 .scorestrip p { color: var(--fl-muted); }
@@ -209,20 +209,20 @@ tbody tr:hover td { background-color: rgba(231, 187, 95, 0.07); }
 .career-match-banner { border-left: 4px solid var(--fl-gold); box-shadow: var(--fl-shadow); }
 .tactical-disclosure > summary, .tactical-subdisclosure > summary { color: var(--fl-text); }
 .captain-station { border: 1px solid var(--fl-edge-strong); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow); }
-.captain-station > header { background-color: #0b2a27; background-image: linear-gradient(90deg, #0e3a33, #0b2a27); color: var(--fl-text); }
+.captain-station > header { background-color: #0d1826; background-image: linear-gradient(90deg, #112134, #0d1826); color: var(--fl-text); }
 .captain-station .eyebrow { color: var(--fl-gold-hi); }
 .match-shell a { color: var(--fl-link); }
 .close-finish .passage-report { border-left: 3px solid var(--fl-gold); background-color: var(--fl-surface-2); }
 .close-finish .action-row button { border-top: 3px solid var(--fl-green); }
 .close-finish .action-row button:hover:enabled { border-top-color: var(--fl-gold); }
 .field-read { border-left-color: var(--fl-edge); color: var(--fl-muted); }
-.career-shell th, .match-shell table th { background-color: #0c2224; color: var(--fl-gold-hi); }
+.career-shell th, .match-shell table th { background-color: #0d1621; color: var(--fl-gold-hi); }
 .career-shell tbody tr:nth-child(even):not(.managed-fixture) { background-color: rgba(255, 255, 255, 0.025); }
-.career-shell tbody tr:focus-within { background-color: rgba(231, 187, 95, 0.12); }
+.career-shell tbody tr:focus-within { background-color: rgba(217, 180, 101, 0.12); }
 /* The gold rule above is more specific than button:disabled, so a locked gold button has to be greyed here. */
-:is(.career-shell, .match-shell) button.primary:disabled { background-color: #1a2b2a; background-image: none; color: #8ea097; border-color: rgba(214, 236, 226, 0.12); box-shadow: none; }
+:is(.career-shell, .match-shell) button.primary:disabled { background-color: #16202d; background-image: none; color: #8ea097; border-color: rgba(206, 220, 236, 0.12); box-shadow: none; }
 .fixture-lead[data-quay="true"]::before {
-  background: linear-gradient(95deg, #0f2526 19%, rgba(15, 37, 38, 0.92) 45%, rgba(15, 37, 38, 0.45) 72%, transparent),
+  background: linear-gradient(95deg, #101923 19%, rgba(16, 25, 35, 0.92) 45%, rgba(16, 25, 35, 0.45) 72%, transparent),
     url("./art/aster-quay.webp") center 58% / cover !important;
 }
 .career-match-banner a, .career-match-banner button { color: var(--fl-text); }
@@ -245,8 +245,8 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .rating-badge strong { font: 700 1.55em/1 var(--fl-display); font-variant-numeric: tabular-nums; color: inherit; }
 .rating-badge small { font: 600 0.62em/1.2 var(--fl-display); letter-spacing: 0.14em; color: inherit; opacity: 0.85; }
 .rating-badge[data-tier="ELITE"] { background-color: #3a2c08; border-color: #ffd877; color: #ffe39a; box-shadow: 0 0 14px rgba(255, 216, 119, 0.28); }
-.rating-badge[data-tier="STRONG"] { background-color: #1f3524; border-color: #79d79e; color: #a7f0c3; }
-.rating-badge[data-tier="SOLID"] { background-color: #1a2c36; border-color: #7fb6d9; color: #bfe2f7; }
+.rating-badge[data-tier="STRONG"] { background-color: #1b2737; border-color: #79d79e; color: #a7f0c3; }
+.rating-badge[data-tier="SOLID"] { background-color: #1a2534; border-color: #7fb6d9; color: #bfe2f7; }
 .rating-badge[data-tier="DEVELOPING"] { background-color: #262a2c; border-color: #8fa0a6; color: #d3dde0; }
 .role-chip {
   display: inline-flex; align-items: center; gap: 0.35em; padding: 0.2em 0.6em 0.2em 0.45em; border-radius: 999px;
@@ -254,7 +254,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
   font: 600 0.92em/1.2 var(--fl-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
 }
 .role-chip[data-role="BOWLER"] { border-color: rgba(240, 122, 108, 0.5); }
-.role-chip[data-role="KEEPER"] { border-color: rgba(231, 187, 95, 0.55); }
+.role-chip[data-role="KEEPER"] { border-color: rgba(217, 180, 101, 0.55); }
 .role-chip[data-role="ALLROUNDER"] { border-color: rgba(143, 211, 255, 0.5); }
 .career-shell td.player-cell { width: 330px; min-width: 280px; vertical-align: middle; }
 .career-shell td:has(> strong + small) { min-width: 8.5em; }
@@ -271,17 +271,17 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .auction-room { padding: clamp(14px, 2vw, 26px); border-color: var(--fl-edge-strong); }
 .auction-room-head p:not(.eyebrow) { color: var(--fl-muted); max-width: 70ch; }
 .auction-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 16px; margin: 14px 0; align-items: start; }
-.auction-col { background-color: #0c2224; border: 1px solid var(--fl-edge); border-radius: var(--fl-radius); padding: 12px; min-width: 0; }
-.auction-col > h3 { margin: 0 0 10px; padding: 6px 10px; text-align: center; border-radius: 6px; background-color: #123630; color: var(--fl-gold-hi); }
+.auction-col { background-color: #0d1621; border: 1px solid var(--fl-edge); border-radius: var(--fl-radius); padding: 12px; min-width: 0; }
+.auction-col > h3 { margin: 0 0 10px; padding: 6px 10px; text-align: center; border-radius: 6px; background-color: #142132; color: var(--fl-gold-hi); }
 .auction-block > h3 { background-color: var(--fl-gold); color: var(--fl-gold-ink); }
 .auction-teams table { min-width: 0; width: 100%; font-size: 0.95em; }
 .auction-teams th[scope="row"] { color: var(--fl-text); font-family: var(--fl-body); text-transform: none; letter-spacing: 0; font-weight: 600; white-space: nowrap; border-bottom-width: 1px; }
-.auction-teams tr[data-mine="true"] :is(th, td) { background-color: rgba(231, 187, 95, 0.16); }
+.auction-teams tr[data-mine="true"] :is(th, td) { background-color: rgba(217, 180, 101, 0.16); }
 .auction-mine-tag { display: block; font: 600 0.72em/1.2 var(--fl-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fl-gold-hi); }
 .auction-wallet { font: 700 1.2em var(--fl-display); color: var(--fl-gold-hi); font-variant-numeric: tabular-nums; }
 .auction-lot-card {
   text-align: center; padding: 14px 12px 16px; border-radius: 12px;
-  background-color: #10302b; background-image: radial-gradient(120% 80% at 50% 0%, rgba(231, 187, 95, 0.22), transparent 60%);
+  background-color: #121e2c; background-image: radial-gradient(120% 80% at 50% 0%, rgba(217, 180, 101, 0.22), transparent 60%);
   border: 1px solid var(--fl-edge-strong);
 }
 .auction-lot-top { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; gap: 14px; }
@@ -299,7 +299,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .auction-bid-field input { width: 7em; font: 700 1.3em var(--fl-display); text-align: center; }
 .auction-bid .action-row button { flex: 1 1 8rem; }
 .auction-bid-button { font-size: 1.45em; letter-spacing: 0.12em; min-height: 52px; }
-.auction-purse { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 8px; background-color: #123630; margin: 8px 0; }
+.auction-purse { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 8px; background-color: #142132; margin: 8px 0; }
 .auction-purse span { display: flex; flex-direction: column; font: 600 0.72em/1.1 var(--fl-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fl-muted); }
 .auction-purse strong { font: 700 2.1em/1 var(--fl-display); color: var(--fl-gold-hi); }
 .auction-makeup { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 8px 0 12px; }
@@ -312,13 +312,13 @@ body .captain-station .field-read { color: var(--fl-muted); }
 
 /* The start screen keeps the Aster Quay painting behind the title, under a night wash. */
 .career-shell.club-selection .career-masthead {
-  background-color: #0b2a27;
-  background-image: linear-gradient(90deg, rgba(6, 24, 22, 0.94) 4%, rgba(8, 30, 27, 0.55) 55%, rgba(8, 30, 27, 0.25)),
-    linear-gradient(0deg, rgba(6, 20, 20, 0.85), transparent 45%), url("./art/aster-quay.webp");
+  background-color: #0d1826;
+  background-image: linear-gradient(90deg, rgba(7, 14, 22, 0.94) 4%, rgba(9, 18, 27, 0.55) 55%, rgba(9, 18, 27, 0.25)),
+    linear-gradient(0deg, rgba(7, 12, 18, 0.85), transparent 45%), url("./art/aster-quay.webp");
   background-position: center 58%; background-size: cover;
   min-height: 300px;
 }
-.club-selection .career-masthead .button-link { background-color: rgba(10, 34, 31, 0.86); color: var(--fl-text); border-color: rgba(231, 187, 95, 0.55); }
+.club-selection .career-masthead .button-link { background-color: rgba(11, 20, 31, 0.86); color: var(--fl-text); border-color: rgba(217, 180, 101, 0.55); }
 
 /* Phase 5: every ground has a backdrop (its painting, or a procedural floodlit stadium). The image and its night wash
    are set inline (see ground-art.ts); these rules only place it. Each surface keeps a solid background-color underneath
@@ -326,23 +326,23 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .career-shell .fixture-lead[data-art="true"] { background-size: cover; background-position: center 58%; }
 .career-shell .fixture-lead[data-art="true"]::before { display: none; }
 .scorestrip[data-art="true"], .match-shell .scorestrip[data-art="true"] {
-  background-color: #0b2622; background-size: cover; background-position: center 36%;
+  background-color: #0d1723; background-size: cover; background-position: center 36%;
 }
 @media (max-width: 650px) {
   /* Text runs the full width on a phone, so the whole panel gets a heavier wash. */
-  .career-shell .fixture-lead[data-art="true"]::before { display: block; height: 100%; background: rgba(15, 37, 38, 0.85) !important; }
+  .career-shell .fixture-lead[data-art="true"]::before { display: block; height: 100%; background: rgba(16, 25, 35, 0.85) !important; }
 }
 
 /* Match screen: the batters and bowler with their faces, like a broadcast lower third. */
 .active .active-player { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
-.active .active-player .player-portrait { flex: none; border-radius: 50%; box-shadow: 0 0 0 2px rgba(231, 187, 95, 0.35); }
+.active .active-player .player-portrait { flex: none; border-radius: 50%; box-shadow: 0 0 0 2px rgba(217, 180, 101, 0.35); }
 .active .active-player strong { font-family: var(--fl-display); font-size: 1.12em; letter-spacing: 0.02em; }
 
 /* Exhibition setup: a match-up banner over the chosen ground, and faces in the XI picker. */
 .setup-hero {
   display: flex; align-items: center; justify-content: center; gap: clamp(16px, 5vw, 56px);
   min-height: 190px; margin-bottom: 14px; border-radius: var(--fl-radius); border: 1px solid var(--fl-edge-strong);
-  background-color: #0b2622;
+  background-color: #0d1723;
   background-size: cover; background-position: center 34%; box-shadow: var(--fl-shadow);
 }
 .setup-hero svg { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
@@ -361,7 +361,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .scenario-card > .primary { margin-top: auto; align-self: flex-start; }
 .scenario-art {
   margin: 0 -16px 12px; height: 120px; position: relative;
-  background-color: #0b2622;
+  background-color: #0d1723;
   background-size: cover; background-position: center 38%;
 }
 .scenario-difficulty {
@@ -370,7 +370,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
   background-color: var(--fl-gold); color: var(--fl-gold-ink);
 }
 .scenario-card[data-difficulty="ELITE"] .scenario-difficulty { background-color: #c94a3a; color: #fff; }
-.scenario-card[data-difficulty="STANDARD"] .scenario-difficulty { background-color: #79d79e; color: #08240f; }
+.scenario-card[data-difficulty="STANDARD"] .scenario-difficulty { background-color: #79d79e; color: #0b1420; }
 [data-testid="scenarios-screen"] .career-stories { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 
 /* Tournament cards: the competing sides' crests, and a tidy start row pinned to the bottom. */
@@ -395,13 +395,13 @@ body .captain-station .field-read { color: var(--fl-muted); }
   position: relative; overflow: hidden; isolation: isolate;
   display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr); align-items: center; gap: 12px 24px;
   margin: 10px 0; padding: 14px 20px; border-radius: var(--fl-radius);
-  background-color: #0a1f22; border: 1px solid var(--fl-edge-strong); box-shadow: var(--fl-shadow);
+  background-color: #0b141f; border: 1px solid var(--fl-edge-strong); box-shadow: var(--fl-shadow);
 }
 .stage-glow {
   position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse at 18% 50%, var(--stage-glow, transparent), transparent 62%);
 }
-.broadcast-stage[data-moment="SIX"] { --stage-glow: rgba(231, 187, 95, 0.55); border-color: rgba(231, 187, 95, 0.7); }
+.broadcast-stage[data-moment="SIX"] { --stage-glow: rgba(217, 180, 101, 0.55); border-color: rgba(217, 180, 101, 0.7); }
 .broadcast-stage[data-moment="FOUR"] { --stage-glow: rgba(121, 215, 158, 0.45); border-color: rgba(121, 215, 158, 0.6); }
 .broadcast-stage[data-moment="WICKET"] { --stage-glow: rgba(214, 82, 64, 0.55); border-color: rgba(214, 82, 64, 0.75); }
 .stage-call { display: grid; gap: 2px; grid-column: 1; }
@@ -421,7 +421,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
   min-width: 2.1em; height: 2.1em; padding: 0 6px; display: grid; place-items: center; border-radius: 999px;
   font: 700 1em var(--fl-display); background-color: var(--fl-surface-3); color: var(--fl-text); border: 1px solid var(--fl-edge);
 }
-.stage-ball[data-kind="FOUR"] { background-color: #1d5a3a; border-color: #79d79e; }
+.stage-ball[data-kind="FOUR"] { background-color: #213753; border-color: #79d79e; }
 .stage-ball[data-kind="SIX"] { background-color: var(--fl-gold); color: var(--fl-gold-ink); border-color: var(--fl-gold-hi); }
 .stage-ball[data-kind="WICKET"] { background-color: #8c2f24; border-color: #ff9a8a; color: #fff; }
 .stage-ball[data-kind="EXTRA"] { color: var(--fl-gold-hi); }
@@ -442,14 +442,14 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .title-hero {
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
   padding: clamp(28px, 6vw, 70px) 20px clamp(26px, 5vw, 56px); border-radius: 18px;
-  background-color: #08171a;
+  background-color: #091018;
   background-image:
     radial-gradient(circle at 12% 0%, rgba(255, 246, 216, 0.28), transparent 32%),
     radial-gradient(circle at 88% 0%, rgba(255, 246, 216, 0.28), transparent 32%),
-    linear-gradient(180deg, rgba(6, 20, 22, 0.55), rgba(6, 20, 22, 0.92) 70%),
+    linear-gradient(180deg, rgba(7, 13, 20, 0.55), rgba(7, 13, 20, 0.92) 70%),
     url("./art/aster-quay.webp");
   background-size: cover; background-position: center 60%;
-  border: 1px solid rgba(231, 187, 95, 0.45); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(217, 180, 101, 0.45); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 .title-crests { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
 .title-crests svg { max-width: 20%; height: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
@@ -463,11 +463,11 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .title-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .title-actions button { display: grid; gap: 2px; min-width: 15rem; padding: 14px 26px; font-size: 1.35em; text-transform: uppercase; }
 .title-actions button small { font: 500 0.55em var(--fl-body); text-transform: none; letter-spacing: 0; opacity: 0.85; }
-.title-actions .title-guided, .title-actions .title-play:not(.primary) { background-color: rgba(10, 34, 31, 0.9); border-color: rgba(231, 187, 95, 0.6); color: var(--fl-text); }
+.title-actions .title-guided, .title-actions .title-play:not(.primary) { background-color: rgba(11, 20, 31, 0.9); border-color: rgba(217, 180, 101, 0.6); color: var(--fl-text); }
 /* CP12B: with an unfinished match, says where it goes when a new one starts. On a solid backing so it reads over the art. */
 .title-new-match-note {
   display: inline-block; margin: 14px auto 0; max-width: 36rem; padding: 6px 12px; border-radius: 8px;
-  background-color: rgba(6, 20, 22, 0.88); color: #d8e6df; font-size: 0.95em;
+  background-color: rgba(7, 13, 20, 0.88); color: #d8e6df; font-size: 0.95em;
 }
 /* CP12B: on the match screen, where an unfinished match went when the title started a new one. */
 .set-aside-note {
@@ -538,7 +538,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
 /* E5: the first-run sound question, in the page flow so it never covers another control. */
 /* CP09 (CD-028): a compact bar, so the question is in view on first launch. CP12: it sits in the hero after the
    wordmark (heading order), above the actions, on a solid backing so it reads over the ground art. */
-.title-sound-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; max-width: 46rem; margin: -10px auto 18px; padding: 8px 14px; text-align: left; background-color: rgba(6, 20, 22, 0.88); border: 1px solid var(--fl-gold); border-radius: 10px; }
+.title-sound-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; max-width: 46rem; margin: -10px auto 18px; padding: 8px 14px; text-align: left; background-color: rgba(7, 13, 20, 0.88); border: 1px solid var(--fl-gold); border-radius: 10px; }
 .title-sound-question-text { min-width: 0; flex: 1 1 18rem; }
 .title-sound-question h2 { margin: 0; font-size: 1rem; }
 .title-sound-question p { margin: 2px 0 0; font-size: 0.9rem; }
@@ -567,7 +567,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .player-hero {
   display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "face kit main ovr" "face kit bars bars";
   align-items: center; gap: 8px 18px; margin: 6px 0 14px; padding: 16px 20px; border-radius: var(--fl-radius);
-  background-color: var(--fl-surface); background-image: linear-gradient(100deg, rgba(231, 187, 95, 0.1), transparent 45%);
+  background-color: var(--fl-surface); background-image: linear-gradient(100deg, rgba(217, 180, 101, 0.1), transparent 45%);
   border: 1px solid var(--fl-edge-strong); border-top: 3px solid var(--fl-gold); box-shadow: var(--fl-shadow);
 }
 .player-hero > .player-portrait { grid-area: face; }

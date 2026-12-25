@@ -15,9 +15,9 @@ export type Camera = {
   ground(sx: number, sy: number): readonly [x: number, z: number, distance: number] | null;
 };
 
-export function camera(o: { w: number; h: number; f: number; at: Vec; pitch: number; oy?: number }): Camera {
+export function camera(o: { w: number; h: number; f: number; at: Vec; pitch: number; oy?: number; ox?: number }): Camera {
   const { w, h, f, at, pitch } = o;
-  const [cx, cy, cz] = at, s = Math.sin(pitch), c = Math.cos(pitch), ox = w / 2, oy = o.oy ?? h / 2;
+  const [cx, cy, cz] = at, s = Math.sin(pitch), c = Math.cos(pitch), ox = o.ox ?? w / 2, oy = o.oy ?? h / 2;
   return {
     w, h, f, at, horizon: oy - f * Math.tan(pitch),
     p(x, y, z) {
@@ -36,10 +36,10 @@ export function camera(o: { w: number; h: number; f: number; at: Vec; pitch: num
 
 export type ShotName = "close" | "wide";
 
-/** The two cameras: low behind the batter, and high in the stand with the whole ground in the picture. */
-export function stadiumCamera(shot: ShotName, w: number, h: number): Camera {
+/** `middle` slides the picture sideways, as a lens shift does. The two cameras: low behind the batter, and high in the stand with the whole ground in the picture. */
+export function stadiumCamera(shot: ShotName, w: number, h: number, middle = 0.5): Camera {
   const aspect = w / h;
-  if (shot === "close") return camera({ w, h, f: h * (aspect < 1.2 ? 1.4 : 1.78), at: [1.9, 4.9, -26.6], pitch: 0.098, oy: h * 0.5 });
+  if (shot === "close") return camera({ w, h, f: h * (aspect < 1.2 ? 1.4 : 1.78), at: [1.9, 4.9, -26.6], pitch: 0.098, oy: h * 0.5, ox: w * middle });
   // Wide enough for both square boundaries, whichever way the box is shaped.
   const f = Math.min(w / 1.5, h * 1.2);
   return camera({ w, h, f, at: [0, 36, -110], pitch: 0.32, oy: h * 0.5 });

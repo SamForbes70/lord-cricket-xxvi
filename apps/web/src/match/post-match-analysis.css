@@ -3,7 +3,7 @@
   border: 1px solid var(--fl-edge, #b4c4b5);
   border-radius: var(--fl-radius, 8px);
   background: var(--fl-surface, #f5f8ee);
-  color: var(--fl-text, #18362d);
+  color: var(--fl-text, #192533);
   margin: 1em 0;
   padding: 1em;
   min-width: 0;
@@ -14,8 +14,8 @@
 .post-match-analysis h3 { margin-top: 0; }
 .post-match-analysis h4 { margin: 1.2em 0 0.4em; }
 .post-match-analysis h5 { margin: 0.8em 0 0.3em; }
-.pma-intro, .pma-sub-intro { color: var(--fl-muted, #3f5a50); margin: 0.3em 0 0.6em; }
-.pma-sub { display: block; font-size: 0.85em; color: var(--fl-muted, #3f5a50); font-weight: 400; }
+.pma-intro, .pma-sub-intro { color: var(--fl-muted, #314863); margin: 0.3em 0 0.6em; }
+.pma-sub { display: block; font-size: 0.85em; color: var(--fl-muted, #314863); font-weight: 400; }
 .pma-table-wrap { max-width: 100%; overflow-x: auto; }
 .pma-phases { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 /* In the career replay viewer the career table rules (a 760 px minimum and unwrapped headers) would push the phases off screen. */

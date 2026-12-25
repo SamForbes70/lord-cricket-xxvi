@@ -29,7 +29,7 @@ export default function EditSetPicker({ base, disabled, onStage, onStageRoster }
     return () => { live = false; };
   }, []);
   if (sets === null) return null;
-  if (sets.length === 0) return <p className="muted pe-picker">No player edit sets yet. Make one in the <a href="#player-editor">Player editor</a>.</p>;
+  if (sets.length === 0) return <p className="muted pe-picker"><span>No player edit sets yet. Make one in the <a href="#player-editor">Player editor</a>.</span></p>;
 
   function use() {
     const set = sets!.find(candidate => candidate.editSetId === chosen);
