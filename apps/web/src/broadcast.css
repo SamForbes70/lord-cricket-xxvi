@@ -279,3 +279,9 @@ body .career-shell .career-masthead .save-badge { border: 0; background-image: n
 .career-shell :is(.actions, .action-row) > button[aria-pressed="true"] { background-color: var(--fl-gold); background-image: linear-gradient(#e0bd72, #d3ad5c); color: var(--fl-gold-ink); border-color: var(--fl-gold); }
 .career-shell :is(.actions, .action-row) + p { margin-top: 14px; }
 .career-shell button + h2 { margin-top: 14px; }
+/* Full time: the result stands in front of the ground it was won on. */
+.result-stage { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: space-between; gap: 12px; min-height: clamp(220px, 40vh, 420px); margin-bottom: 14px; padding: 18px 20px 14px; border-radius: var(--radius-md); background-color: #0b1929; }
+.result-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(7, 14, 25, 0.86), rgba(7, 14, 25, 0.5) 32%, rgba(7, 14, 25, 0.12) 60%); }
+.result-stage h2 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.8rem); line-height: 1.05; color: #fff; text-wrap: balance; }
+.career-panel + .dashboard-grid { margin-top: 16px; }
+body .career-shell .career-masthead { padding-block: 10px 18px; }

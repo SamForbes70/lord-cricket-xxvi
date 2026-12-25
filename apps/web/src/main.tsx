@@ -2035,8 +2035,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           )}
           {view.resultText && (
             <section className="result">
-              <h2>{view.resultText}</h2>
-              <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
+              <div className="result-stage">
+                {graphicsQuality !== "map" && <StillGround scene="empty" ground={view.ground} format={view.format} innings={view.activeIndex} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+                <h2>{view.resultText}</h2>
+                <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
+              </div>
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
