@@ -25,3 +25,5 @@ All five keep the tail-end rules, the wickets-in-hand rule and the last-over rul
 **Choice rule.** Seasons 1 to 20 of seed prefix `tune-chase`: 1,120 first innings, each chased once under every rule. The rule with the most chases won is chosen if its paired 95% interval against K0 is wholly above zero; otherwise K0 stays. No real-cricket figure enters the choice.
 
 **Report seeds.** Seasons 1 to 20 of prefix `report`, 1,120 matches an arm, not used for the choice: V2, V3, the live captain on both sides, and the live captain against a side left at the match screen's defaults.
+
+**Added after the choice and before the report runs.** The tuning seeds chose K4. Because the best of five candidates tends to look better than it is, K0 and K4 are also compared on the report seeds (the same 1,120 first innings chased under each). That comparison is reported whatever it shows; it does not reopen the choice.

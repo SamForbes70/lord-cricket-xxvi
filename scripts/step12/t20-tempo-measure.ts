@@ -11,9 +11,9 @@
  *             standard bowling plan, bowlers from the career's own V2 choice)
  *
  *   node --import tsx scripts/step12/t20-tempo-measure.ts season <arm> <seed prefix> <first> <last> <out.json>
- *   node --import tsx scripts/step12/t20-tempo-measure.ts chase <seed prefix> <first> <last> <out.json>
+ *   node --import tsx scripts/step12/t20-tempo-measure.ts chase <seed prefix> <first> <last> <out.json> [rules, comma separated]
  *
- * `chase` plays each fixture's first innings once (V3, fresh players) and then the same chase with every chase rule.
+ * `chase` plays each fixture's first innings once (V3, fresh players) and then the same chase with every chase rule (or those named).
  * Read-only: no game file is changed. The output is a working file and is not committed; t20-tempo-summary.ts reads it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -114,7 +114,7 @@ function playSeason(arm: string, prefix: string, season: number): MatchRow[] {
 }
 
 export type ChaseRow = { season: number; fixture: string; target: number; won: Record<string, 0 | 0.5 | 1>; runs: Record<string, number>; wickets: Record<string, number> };
-function chaseSeason(prefix: string, season: number): ChaseRow[] {
+function chaseSeason(prefix: string, season: number, rules: readonly T20FixtureChaseRule[]): ChaseRow[] {
   const schedule = scheduleFor(prefix, season), state0 = createRosterCareerDayState("t20-tempo", schedule, pack);
   let state = state0;
   return schedule.fixtures.map((fixture) => {
@@ -123,7 +123,7 @@ function chaseSeason(prefix: string, season: number): ChaseRow[] {
     const interval = play(createRosterT20Session(pack, { gameId: "t20-tempo", matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20", selection: { groundId: fixture.groundId, teams } }, model),
       stepFor("v3-K0"), (s) => s.core.activeInningsIndex === 1);
     const row: ChaseRow = { season, fixture: fixture.fixtureId, target: 0, won: {}, runs: {}, wickets: {} };
-    for (const rule of CHASE_RULES) {
+    for (const rule of rules) {
       const s = play(interval, stepFor(`v3-${rule}`), complete) as unknown as T20Session, chase = s.core.innings[1]!.innings;
       row.target = chase.targetToWin!;
       row.won[rule] = s.core.result!.winnerTeamId === chase.battingTeamId ? 1 : s.core.result!.winnerTeamId === null ? 0.5 : 0;
@@ -136,12 +136,13 @@ function chaseSeason(prefix: string, season: number): ChaseRow[] {
 
 const [mode, ...rest] = process.argv.slice(2);
 const arm = mode === "season" ? rest.shift()! : "";
-const [prefix, first, last, out] = rest;
+const [prefix, first, last, out, only] = rest;
+const rules = only ? CHASE_RULES.filter((rule) => only.split(",").includes(rule)) : CHASE_RULES;
 if ((mode !== "season" && mode !== "chase") || !out) throw new Error("usage: season <arm> <prefix> <first> <last> <out> | chase <prefix> <first> <last> <out>");
 const rows: unknown[] = [];
 const started = Date.now();
 for (let season = Number(first); season <= Number(last); season += 1) {
-  rows.push(...(mode === "season" ? playSeason(arm, prefix!, season) : chaseSeason(prefix!, season)));
+  rows.push(...(mode === "season" ? playSeason(arm, prefix!, season) : chaseSeason(prefix!, season, rules)));
   console.error(`${mode} ${arm} season ${season}: ${rows.length} rows, ${Math.round((Date.now() - started) / 1000)} s`);
   writeFileSync(out, JSON.stringify({ mode, arm, prefix, first: Number(first), last: season, model: model.modelId, rows }));
 }

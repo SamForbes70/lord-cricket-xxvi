@@ -40,6 +40,9 @@ export type T20FixtureBattingView = Readonly<{
  */
 export type T20FixtureChaseRule = "K0" | "K1" | "K2" | "K3" | "K4";
 
+/** The rule in force: most chases won of the five on the tuning seeds, and its paired interval against K0 is above zero. */
+export const T20_FIXTURE_CHASE_RULE: T20FixtureChaseRule = "K4";
+
 const T20_INNINGS_BALLS = 120;
 const POWERPLAY_TO_BALL = 36;
 const DEATH_FROM_BALL = 90;
@@ -170,4 +173,9 @@ export function fixtureAutopilotStepV3With(s: T20Session, rule: T20FixtureChaseR
     }
   }
   return v2;
+}
+
+/** `LC_FIXTURE_CAPTAIN_V3`: the V3 family with the chosen chase rule. */
+export function fixtureAutopilotStepV3(s: T20Session): T20Command {
+  return fixtureAutopilotStepV3With(s, T20_FIXTURE_CHASE_RULE);
 }
