@@ -5,7 +5,7 @@ import { adviseT20BattingV3 } from "@lcxxvi/ai";
 import type { WorldPack } from "@lcxxvi/contracts";
 import {
   createT20CorpusRequest, createT20Session, executeT20Command, FIXTURE_CAPTAIN_V3_POLICY_ID, fixtureAutopilotStepV2, fixtureAutopilotStepV3,
-  GAMEPLAY_T20_MODEL_ID, T20_FIXTURE_TAIL_BELOW, t20FixtureBattingPlan, t20FixtureDeathPlan, validateT20ResearchMatchSetup, type T20Session,
+  GAMEPLAY_T20_MODEL_ID, T20_FIXTURE_CHASE_RULE, T20_FIXTURE_TAIL_BELOW, t20FixtureBattingPlan, t20FixtureDeathPlan, validateT20ResearchMatchSetup, type T20Session,
 } from "@lcxxvi/simulation";
 
 const worldBytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
@@ -14,6 +14,8 @@ const manifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-0
 const base = JSON.parse(readFileSync("tests/fixtures/world/t20-valid-setup.json", "utf8"));
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: unknown[] };
 const setup = (index: number) => validateT20ResearchMatchSetup(createT20CorpusRequest(corpus.cases[index], base, world), worldBytes, manifest, GAMEPLAY_T20_MODEL_ID);
+/** A batter whose four skills add up to the given sum. */
+const skills = (total: number | null) => (total === null ? null : { timing: total, power: 0, defence: 0, rotation: 0 });
 const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 function play(index: number, step: typeof fixtureAutopilotStepV2, check: (s: T20Session, kind: string) => void = () => undefined): T20Session {
@@ -32,7 +34,7 @@ describe("career fixture captain V3", () => {
     for (let balls = 0; balls < 120; balls += 1) for (let wickets = 0; wickets < 10; wickets += 1)
       for (const strikerSkill of [null, T20_FIXTURE_TAIL_BELOW - 1, T20_FIXTURE_TAIL_BELOW]) for (const partnerSkill of [null, 100, 260]) {
         const view = { inningsLegalBalls: balls, inningsRuns: balls, wicketsLost: wickets, targetToWin: null };
-        const advice = adviseT20BattingV3({ ...view, strikerId: "a", strikerSkill, partnerSkill });
+        const advice = adviseT20BattingV3({ ...view, striker: skills(strikerSkill), partner: skills(partnerSkill) });
         expect(t20FixtureBattingPlan({ ...view, strikerSkill, partnerSkill }, "K0")).toEqual({ aggression: advice.aggression, intent: advice.intent });
       }
   });
@@ -41,9 +43,18 @@ describe("career fixture captain V3", () => {
     for (let balls = 0; balls < 120; balls += 3) for (const wickets of [0, 3, 4, 6, 7, 9]) for (let needed = 1; needed <= 220; needed += 4)
       for (const [strikerSkill, partnerSkill] of [[260, 260], [120, 260], [120, 120]] as const) {
         const view = { inningsLegalBalls: balls, inningsRuns: 20, wicketsLost: wickets, targetToWin: 20 + needed };
-        const advice = adviseT20BattingV3({ ...view, strikerId: "a", strikerSkill, partnerSkill });
+        const advice = adviseT20BattingV3({ ...view, striker: skills(strikerSkill), partner: skills(partnerSkill) });
         expect(t20FixtureBattingPlan({ ...view, strikerSkill, partnerSkill }, "K0")).toEqual({ aggression: advice.aggression, intent: advice.intent });
       }
+  });
+
+  it("in a chase holds back the powerplay slog, and keeps pace with a side setting a total unless the rate is easy", () => {
+    expect(T20_FIXTURE_CHASE_RULE).toBe("K4");
+    const plan = (balls: number, runs: number, target: number) => t20FixtureBattingPlan({ inningsLegalBalls: balls, inningsRuns: runs, wicketsLost: 2, targetToWin: target, strikerSkill: 260, partnerSkill: 260 }, T20_FIXTURE_CHASE_RULE).aggression;
+    expect(plan(0, 0, 230)).toBe(3);
+    expect(plan(60, 120, 140)).toBe(1);
+    expect(plan(72, 90, 146)).toBe(3);
+    expect(plan(96, 130, 180)).toBe(4);
   });
 
   it("goes for the yorker at the death with a pace bowler and leaves earlier overs alone", () => {
