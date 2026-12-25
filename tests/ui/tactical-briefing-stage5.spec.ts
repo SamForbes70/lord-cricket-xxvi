@@ -81,7 +81,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   });
   await expect(page.getByTestId("apply-preset-BOWL_DISCIPLINED_CHANNEL")).toBeDisabled();
   await expect(page.getByTestId("apply-preset-BOWL_DISCIPLINED_CHANNEL")).toContainText(
-    "Active: Disciplined off-stump channel",
+    "In use: Disciplined off-stump channel",
   );
 
   await page.getByTestId("apply-preset-FIELD_BOUNDARY_PROTECT").click();
@@ -110,7 +110,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   const battingStints = page.getByTestId("batting-stint-reviews");
   await battingStints.locator("summary").click();
   // CP02B (CD-031): the accepted intent is shown in words ("Rotate"), not its stored spelling.
-  await expect(battingStints).toContainText("Aggression 2/4 · Rotate");
+  await expect(battingStints).toContainText("Aggression 2 of 4 · Rotate");
 
   // 5. Hiding tactical briefings does not mutate engine revision; reload preserves factual reviews
   const revBefore = await page.locator("#decision").getAttribute("data-revision");
