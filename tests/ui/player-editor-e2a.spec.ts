@@ -31,6 +31,19 @@ test("the player editor edits, saves, survives a reload and restores", async ({ 
   await page.getByRole("button", { name: "Redo" }).click();
   await expect(name).toHaveValue("The Wall");
 
+  // Height and weight can be typed one digit at a time, though "1" and "18" are out of range on their own.
+  const height = page.getByLabel("Height (cm)");
+  await height.pressSequentially("185");
+  await expect(height).toHaveValue("185");
+  const weight = page.getByLabel("Weight (kg)");
+  await weight.pressSequentially("999");
+  await weight.blur();
+  await expect(page.locator(".pe-identity").getByRole("alert")).toHaveText("Not saved: type a whole number from 35 to 180.");
+  await weight.fill("");
+  await weight.pressSequentially("82");
+  await expect(weight).toHaveValue("82");
+  await expect(page.locator(".pe-identity").getByRole("alert")).toHaveCount(0);
+
   await page.getByLabel("Name of this set").fill("Spec set");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("player-editor-message")).toContainText('Saved "Spec set"');
@@ -49,6 +62,10 @@ test("the player editor edits, saves, survives a reload and restores", async ({ 
   await rows.first().getByRole("button").click();
   await expect(detail.getByRole("heading", { name: /The Wall/ })).toBeVisible();
   await expect(page.locator("#pe-T20-defence")).toHaveValue("75");
+  await page.getByRole("tab", { name: "Identity" }).click();
+  await expect(page.getByLabel("Height (cm)")).toHaveValue("185");
+  await expect(page.getByLabel("Weight (kg)")).toHaveValue("82");
+  await page.getByRole("tab", { name: "Batting" }).click();
 
   // The exhibition set-up offers the saved set: ability edits play as an imported roster (owner item 182), or the names alone.
   await page.goto("/#exhibition");
@@ -64,6 +81,10 @@ test("the player editor edits, saves, survives a reload and restores", async ({ 
   await page.locator(".pe-players li").first().getByRole("button").click();
   await page.getByRole("button", { name: "Restore this player" }).click();
   await expect(page.locator("#pe-T20-defence")).toHaveValue(before);
+  // Restoring a player keeps identity text, so the height and weight are cleared by hand.
+  await page.getByRole("tab", { name: "Identity" }).click();
+  await page.getByLabel("Height (cm)").fill("");
+  await page.getByLabel("Weight (kg)").fill("");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("player-editor-message")).toContainText("Saved");
   await page.reload();

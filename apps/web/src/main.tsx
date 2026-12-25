@@ -101,7 +101,7 @@ import { GUIDED_MATCH_KEY, QUICK_MATCH_KEY, TitleScreen } from "./TitleScreen.js
 import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
 import { WorldEditor } from "./world/WorldEditor.js";
-import { openPlayerInEditor, PLAYER_EDITOR_ROUTE } from "./editor/editor-route.js";
+import { openPlayerInEditor, PLAYER_EDITOR_ROUTE, WORLD_EDITOR_ROUTE } from "./editor/editor-route.js";
 import { offlineUpdateCoordinator } from "./offline-update.js";
 import { focusScreenHeading, restoreDecisionFocus, screenTitle } from "./route-focus.js";
 import {
@@ -146,6 +146,8 @@ const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ def
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
 const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m) => ({ default: m.PlayerEditorApp })));
+/** Plan step 10, stage 10C: the world editor, its own chunk. */
+const WorldEditorApp = lazy(() => import("./editor/WorldEditorApp.js").then((m) => ({ default: m.WorldEditorApp })));
 const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
 // Stage 11A: Settings, "Save safety" (back up all saves, restore, the address and persistent storage), in its own chunk.
@@ -3413,7 +3415,7 @@ function RootApp() {
   }, []);
   const inspect = (roster: boolean) => { sessionStorage.setItem("lcxxvi-inspecting-match", "1"); setRetainedMatch(true); window.location.hash = roster ? "#roster-career" : "#career"; };
   const finish = (route: string) => { sessionStorage.removeItem("lcxxvi-inspecting-match"); setRetainedMatch(false); window.location.hash = route; };
-  const careerRoute = !["#exhibition", "#title", "#scenarios", "#tournaments", "#rain", PLAYER_EDITOR_ROUTE].includes(shown);
+  const careerRoute = !["#exhibition", "#title", "#scenarios", "#tournaments", "#rain", PLAYER_EDITOR_ROUTE, WORLD_EDITOR_ROUTE].includes(shown);
   const settings = shown === "#settings";
   return <>
     {/* One box for all that comes before "Reset game data", which holds the box's height while it has the focus. */}
@@ -3448,6 +3450,7 @@ function RootApp() {
       <Suspense fallback={null}>
         {shown === "#rain" && <RainApp />}
         {shown === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
+        {shown === WORLD_EDITOR_ROUTE && <WorldEditorApp />}
         {careerRoute && (
           // The career screens have their own masthead, so their way out is a slim strip above them.
           <LeaveControlElsewhere.Provider value={true}>

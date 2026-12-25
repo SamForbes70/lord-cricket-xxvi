@@ -1,22 +1,47 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { PlayerEditSetV1, StagedRosterPack, WorldPack } from "@lcxxvi/contracts";
 import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
-import { PlayerEditSetStore } from "@lcxxvi/persistence";
+import { IndexedDbPlayerEditSetKv, PlayerEditSetStore, WORLD_EDIT_SET_KEY_PREFIX } from "@lcxxvi/persistence";
 import { stageEditSetForExhibition, type ExhibitionEditStaging } from "../world/player-edit-staging.js";
 import type { NewGameWorldCopy } from "../world/new-game-world.js";
 import "./player-editor.css";
+import { WORLD_EDITOR_ROUTE } from "./editor-route.js";
+
+const WorldSetPicker = lazy((): Promise<Pick<typeof import("./WorldSetPicker.js"), "default">> => import("./WorldSetPicker.js").catch(() => ({ default: () => <p role="alert">World edits could not be loaded.</p> })));
+
+type PickerProps = {
+  base: WorldPack;
+  disabled: boolean;
+  onStage: (copy: NewGameWorldCopy | null, note: string) => void;
+  onStageRoster: (pack: StagedRosterPack, note: string) => void;
+};
+
+/** The two edit choices of the exhibition set-up: player edits, and (stage 10C) world edits when a world is saved. */
+export default function EditSetPicker(props: PickerProps) {
+  const [worlds, setWorlds] = useState(false);
+  /** Using a world replaces any player edits in use, so the player choice starts again. */
+  const [worldUses, setWorldUses] = useState(0);
+  useEffect(() => {
+    let live = true;
+    new IndexedDbPlayerEditSetKv().listPrefix(WORLD_EDIT_SET_KEY_PREFIX).then(rows => { if (live) setWorlds(rows.length > 0); }).catch(() => { /* the player choice still works */ });
+    return () => { live = false; };
+  }, []);
+  return <>
+    <PlayerSetPicker key={worldUses} {...props} />
+    {worlds
+      ? <Suspense fallback={null}><WorldSetPicker {...props}
+        onStage={(copy, note) => { setWorldUses(count => count + 1); props.onStage(copy, note); }}
+        onStageRoster={(pack, note) => { setWorldUses(count => count + 1); props.onStageRoster(pack, note); }} /></Suspense>
+      : <p className="muted pe-picker">No world edits yet. Change clubs and grounds in the <a href={WORLD_EDITOR_ROUTE}>World editor</a>.</p>}
+  </>;
+}
 
 /**
  * The exhibition set-up's "Player edits" choice (stage E2a). Loaded on demand so the match screen's first load does not
  * carry the editor's code. An empty set starts the original world; a names-only set becomes an existing world copy;
  * a set with ability edits becomes an existing imported roster (owner item 182), with "Use its names only" beside it.
  */
-export default function EditSetPicker({ base, disabled, onStage, onStageRoster }: {
-  base: WorldPack;
-  disabled: boolean;
-  onStage: (copy: NewGameWorldCopy | null, note: string) => void;
-  onStageRoster: (pack: StagedRosterPack, note: string) => void;
-}) {
+function PlayerSetPicker({ base, disabled, onStage, onStageRoster }: PickerProps) {
   const [sets, setSets] = useState<PlayerEditSetV1[] | null>(null);
   const [chosen, setChosen] = useState("");
   const [result, setResult] = useState<{ staging: ExhibitionEditStaging; label: string } | null>(null);

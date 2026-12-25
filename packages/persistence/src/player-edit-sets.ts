@@ -18,8 +18,10 @@ const DB_VERSION = 1;
 export const PLAYER_EDIT_SET_KEY_PREFIX = "player-edit-set:v1:";
 export const PLAYER_EDIT_SET_BACKUP_KEY_PREFIX = "player-edit-set-backup:v1:";
 export const PLAYER_EDIT_SET_BACKUPS_KEPT = 5;
+/** Stage 10A section 1.11: world edit sets sit beside them (world-edit-sets.ts). Here so a screen can look for one without loading their format. */
+export const WORLD_EDIT_SET_KEY_PREFIX = "world-edit-set:v1:";
 
-async function sha256Hex(text: string): Promise<string> {
+export async function editSetSha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -28,11 +30,12 @@ async function sha256Hex(text: string): Promise<string> {
 export async function validateStoredPlayerEditSet(raw: unknown): Promise<PlayerEditSetV1> {
   const set = PlayerEditSetV1Schema.parse(raw);
   const { editSetSha256, ...core } = set;
-  if ((await sha256Hex(canonicalJson(core))) !== editSetSha256) throw new Error("PLAYER_EDIT_SET_SEAL_MISMATCH");
+  if ((await editSetSha256Hex(canonicalJson(core))) !== editSetSha256) throw new Error("PLAYER_EDIT_SET_SEAL_MISMATCH");
   return set;
 }
 
-export type PlayerEditSetListing = { sets: PlayerEditSetV1[]; damaged: { key: string; reason: string }[] };
+export type EditSetListing<T> = { sets: T[]; damaged: { key: string; reason: string }[] };
+export type PlayerEditSetListing = EditSetListing<PlayerEditSetV1>;
 
 /** The key-value rows the store needs: the `settings` store in the browser, a map in tests. */
 export interface PlayerEditSetKv {
@@ -42,62 +45,85 @@ export interface PlayerEditSetKv {
   write(puts: { key: string; value: unknown }[], deletes: string[]): Promise<void>;
 }
 
-export class PlayerEditSetStore {
-  constructor(private readonly kv: PlayerEditSetKv = new IndexedDbPlayerEditSetKv()) {}
+/** What one kind of sealed edit set needs to live in the `settings` rows. */
+export type EditSetKind<T> = Readonly<{
+  prefix: string;
+  backupPrefix: string;
+  keyMismatch: string;
+  id: (set: T) => string;
+  seal: (set: T) => string;
+  /** Strict schema and seal; throws on a damaged or tampered row. */
+  validate: (raw: unknown) => Promise<T>;
+}>;
 
-  async list(): Promise<PlayerEditSetListing> {
-    const listing: PlayerEditSetListing = { sets: [], damaged: [] };
-    for (const row of await this.kv.listPrefix(PLAYER_EDIT_SET_KEY_PREFIX)) {
+/** One row a set, five backups, damaged rows reported: shared by player edit sets and world edit sets (stage 10C). */
+export class EditSetStore<T extends { modifiedAt: string }> {
+  constructor(private readonly kv: PlayerEditSetKv, private readonly kind: EditSetKind<T>) {}
+
+  async list(): Promise<EditSetListing<T>> {
+    const { prefix, keyMismatch, id, validate } = this.kind;
+    const listing: EditSetListing<T> = { sets: [], damaged: [] };
+    for (const row of await this.kv.listPrefix(prefix)) {
       try {
-        const set = await validateStoredPlayerEditSet(row.value);
-        if (row.key !== PLAYER_EDIT_SET_KEY_PREFIX + set.editSetId) throw new Error("PLAYER_EDIT_SET_KEY_MISMATCH");
+        const set = await validate(row.value);
+        if (row.key !== prefix + id(set)) throw new Error(keyMismatch);
         listing.sets.push(set);
       } catch (reason) {
         listing.damaged.push({ key: row.key, reason: reason instanceof Error ? reason.message : String(reason) });
       }
     }
-    listing.sets.sort((a, b) => (a.modifiedAt < b.modifiedAt ? 1 : a.modifiedAt > b.modifiedAt ? -1 : a.editSetId < b.editSetId ? -1 : 1));
+    listing.sets.sort((a, b) => (a.modifiedAt < b.modifiedAt ? 1 : a.modifiedAt > b.modifiedAt ? -1 : id(a) < id(b) ? -1 : 1));
     return listing;
   }
 
-  async get(editSetId: string): Promise<PlayerEditSetV1 | null> {
-    const raw = await this.kv.get(PLAYER_EDIT_SET_KEY_PREFIX + editSetId);
+  async get(setId: string): Promise<T | null> {
+    const raw = await this.kv.get(this.kind.prefix + setId);
     if (raw === undefined) return null;
-    const set = await validateStoredPlayerEditSet(raw);
-    if (set.editSetId !== editSetId) throw new Error("PLAYER_EDIT_SET_KEY_MISMATCH");
+    const set = await this.kind.validate(raw);
+    if (this.kind.id(set) !== setId) throw new Error(this.kind.keyMismatch);
     return set;
   }
 
   /** Saves a set; the version it replaces becomes a backup, and only the newest five backups are kept. */
-  async put(raw: PlayerEditSetV1): Promise<void> {
-    const set = await validateStoredPlayerEditSet(raw);
-    const previousRaw = await this.kv.get(PLAYER_EDIT_SET_KEY_PREFIX + set.editSetId);
-    const puts = [{ key: PLAYER_EDIT_SET_KEY_PREFIX + set.editSetId, value: set }];
+  async put(raw: T): Promise<void> {
+    const { prefix, backupPrefix, id, seal, validate } = this.kind;
+    const set = await validate(raw);
+    const previousRaw = await this.kv.get(prefix + id(set));
+    const puts = [{ key: prefix + id(set), value: set }];
     const deletes: string[] = [];
     if (previousRaw !== undefined) {
-      const previous = await validateStoredPlayerEditSet(previousRaw).catch(() => null);
-      if (previous && previous.editSetSha256 !== set.editSetSha256) {
-        puts.push({ key: `${PLAYER_EDIT_SET_BACKUP_KEY_PREFIX}${set.editSetId}:${previous.editSetSha256}`, value: previous });
-        const existing = (await this.backups(set.editSetId)).filter(backup => backup.editSetSha256 !== previous.editSetSha256);
-        for (const stale of existing.slice(PLAYER_EDIT_SET_BACKUPS_KEPT - 1)) deletes.push(`${PLAYER_EDIT_SET_BACKUP_KEY_PREFIX}${set.editSetId}:${stale.editSetSha256}`);
+      const previous = await validate(previousRaw).catch(() => null);
+      if (previous && seal(previous) !== seal(set)) {
+        puts.push({ key: `${backupPrefix}${id(set)}:${seal(previous)}`, value: previous });
+        const existing = (await this.backups(id(set))).filter(backup => seal(backup) !== seal(previous));
+        for (const stale of existing.slice(PLAYER_EDIT_SET_BACKUPS_KEPT - 1)) deletes.push(`${backupPrefix}${id(set)}:${seal(stale)}`);
       }
     }
     await this.kv.write(puts, deletes);
   }
 
   /** Backups of one set, newest first. Damaged backup rows are left out. */
-  async backups(editSetId: string): Promise<PlayerEditSetV1[]> {
-    const rows = await this.kv.listPrefix(`${PLAYER_EDIT_SET_BACKUP_KEY_PREFIX}${editSetId}:`);
-    const sets: PlayerEditSetV1[] = [];
+  async backups(setId: string): Promise<T[]> {
+    const rows = await this.kv.listPrefix(`${this.kind.backupPrefix}${setId}:`);
+    const sets: T[] = [];
     for (const row of rows) {
-      try { sets.push(await validateStoredPlayerEditSet(row.value)); } catch { /* a damaged backup is not offered */ }
+      try { sets.push(await this.kind.validate(row.value)); } catch { /* a damaged backup is not offered */ }
     }
     return sets.sort((a, b) => (a.modifiedAt < b.modifiedAt ? 1 : a.modifiedAt > b.modifiedAt ? -1 : 0));
   }
 
-  async remove(editSetId: string): Promise<void> {
-    const backups = await this.kv.listPrefix(`${PLAYER_EDIT_SET_BACKUP_KEY_PREFIX}${editSetId}:`);
-    await this.kv.write([], [PLAYER_EDIT_SET_KEY_PREFIX + editSetId, ...backups.map(row => row.key)]);
+  async remove(setId: string): Promise<void> {
+    const backups = await this.kv.listPrefix(`${this.kind.backupPrefix}${setId}:`);
+    await this.kv.write([], [this.kind.prefix + setId, ...backups.map(row => row.key)]);
+  }
+}
+
+export class PlayerEditSetStore extends EditSetStore<PlayerEditSetV1> {
+  constructor(kv: PlayerEditSetKv = new IndexedDbPlayerEditSetKv()) {
+    super(kv, {
+      prefix: PLAYER_EDIT_SET_KEY_PREFIX, backupPrefix: PLAYER_EDIT_SET_BACKUP_KEY_PREFIX, keyMismatch: "PLAYER_EDIT_SET_KEY_MISMATCH",
+      id: set => set.editSetId, seal: set => set.editSetSha256, validate: validateStoredPlayerEditSet,
+    });
   }
 }
 
