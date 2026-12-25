@@ -84,6 +84,9 @@ import { PlayerPortrait } from "./world/PlayerPortrait.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
+import { MatchStadium } from "./stadium/MatchStadium.js";
+import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
+import { readReducedMotionSetting } from "./motion-setting.js";
 import { noteWorkerReply } from "./match/match-canvas-metrics.js";
 import { momentStingMode } from "./match/moment-sound.js";
 import { continuesFrom, momentBaseline, readMomentsPreference, settleMoment, writeMomentsPreference, type MomentBaseline, type MomentsPreference } from "./match/match-moments.js";
@@ -1022,6 +1025,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // CP04: match moments. A batched advance (Finish innings, Finish match, Next key moment) keeps the baseline from
   // its start and settles once when it ends, so at most one moment (the batch's most significant) is shown and no
   // backlog is replayed. A single reply (Next delivery, Finish over) settles at once. See match-moments.ts.
+  // The match drawn in its ground (stadium/), with the field map in the corner, unless the player chose the map only.
+  const graphicsQuality = useGraphicsQuality(), inGround = graphicsQuality !== "map" && Boolean(view?.fieldPresentation && view.innings.length > 0);
   const momentBatching = batchState !== "idle" || resumeAfterAi.current !== null;
   const momentBase = useRef<MomentBaseline | null>(null);
   const momentToken = useRef(0);
@@ -1058,6 +1063,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const bedInnings = view?.innings[view.activeIndex]?.innings;
   const bedLive = !!view && view.phase !== "COMPLETE" && !!view.matchId;
   const bedCalm = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const timedCalls = inGround && !bedCalm && !momentBatching && !readReducedMotionSetting();
   const bedProfile = ambienceProfile({
     format: view?.format ?? "T20",
     live: bedLive,
@@ -1993,7 +1999,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         <>
           {/* The one-screen match (match/one-screen.css): one region for the ground, which every other tab takes over, one score
               bar and one control bar. Only the panels scroll, never the page. */}
-          <div className="match-stage" data-tab={tab} style={groundArtBackground(view.ground, ART_WASH.banner)}>
+          <div className="match-stage" data-tab={tab} data-stadium={inGround ? "true" : undefined} data-calls={timedCalls ? "timed" : undefined} style={groundArtBackground(view.ground, ART_WASH.banner)}>
           <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
             <BroadcastStage view={view} quiet={momentBatching} />
             <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
@@ -2005,11 +2011,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={56} />}
                 crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
                 onDone={() => setShownMoment(null)}
+                lateMs={timedCalls && tab === "ground" && shownMoment.moment.kind !== "RESULT" ? STADIUM_CALL_MS : 0}
               />
             )}
           </div>
             <MatchTabPanel id="ground" tab={tab}>
-              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} />}
+              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
+              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
           {view.phase === "COMPLETE" && superOver && (

@@ -140,6 +140,7 @@ export const TIERED_MATCH_SETTINGS: [string, string, string[], string[]][] = [
   ["lcxxvi-match-commentary", "Match commentary", ["full", "detailed", "brief", "off"], ["Standard", "Detailed", "Brief", "Off"]],
   ["lcxxvi-match-moments", "Match moments", ["full", "brief", "off"], ["Full", "Brief", "Off"]],
   ["lcxxvi-highlight-pacing", "Highlight pacing", ["KEY_MOMENT", "EVERY_BALL", "FAST"], ["Key moments", "Every ball", "Fast"]],
+  ["lcxxvi-graphics-quality", "Graphics quality", ["auto", "ultra", "high", "medium", "low", "map"], ["Automatic", "Ultra", "High", "Medium", "Low", "Field map only"]],
   ["lcxxvi-highlight-motion", "Highlight motion", ["AUTO", "REDUCED"], ["System default", "Reduced motion"]],
   ["lcxxvi-tactical-briefings", "Tactical briefings and assistant", ["shown", "hidden"], ["Shown", "Hidden"]],
 ];

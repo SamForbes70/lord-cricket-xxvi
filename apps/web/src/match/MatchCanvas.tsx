@@ -30,7 +30,7 @@ import "./match-canvas.css";
  * while a batched advance runs, it draws the ball's end state at once. The paragraph under it is the text equivalent.
  */
 
-function useSystemReducedMotion(): boolean {
+export function useSystemReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
   const [reduce, setReduce] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches);
   useEffect(() => {
@@ -258,9 +258,9 @@ function drawScene(
     ctx.textBaseline = "alphabetic";
     ctx.lineWidth = Math.max(1.2, 3 / unit);
     ctx.strokeStyle = "rgba(4, 16, 12, 0.85)";
-    ctx.strokeText(word.toUpperCase(), 100, 188 - (1 - Math.min(1, p * 3)) * 4);
+    ctx.strokeText(word.toUpperCase(), 100, 188 - (1 - Math.min(1, p * 3)) * 4, 184);
     ctx.fillStyle = colour;
-    ctx.fillText(word.toUpperCase(), 100, 188 - (1 - Math.min(1, p * 3)) * 4);
+    ctx.fillText(word.toUpperCase(), 100, 188 - (1 - Math.min(1, p * 3)) * 4, 184);
     ctx.restore();
   }
 }
@@ -270,12 +270,15 @@ export function MatchCanvas({
   activeIndex,
   motionMode,
   quiet = false,
+  leadInMs = 0,
 }: {
   presentation: LiveFieldPresentation;
   activeIndex: number;
   motionMode: HighlightMotionMode;
   /** True while a batched advance runs: the end state is drawn at once, as the broadcast stage does. */
   quiet?: boolean;
+  /** The run-up the ground view shows first: the ball here is released at the same moment as there. */
+  leadInMs?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [cssSize, setCssSize] = useState(0);
@@ -357,7 +360,7 @@ export function MatchCanvas({
     canvas.dataset.animState = "playing";
     const draw = (now: number) => {
       if (state.start === null) state.start = now;
-      const elapsed = Math.max(0, now - state.start);
+      const elapsed = Math.max(0, now - state.start - leadInMs);
       const drawStart = performance.now();
       drawScene(ctx, ground, plan, sceneAt(plan, elapsed), palette, word, unit);
       state.maxDrawMs = Math.max(state.maxDrawMs, performance.now() - drawStart);
@@ -402,7 +405,7 @@ export function MatchCanvas({
       canvas.dataset.doneSequence = String(plan.sequence);
     });
     return () => cancelAnimationFrame(handle);
-  }, [plan, cssSize, reduced, quiet, presentation, fielders, word]);
+  }, [plan, cssSize, reduced, quiet, presentation, fielders, word, leadInMs]);
 
   return (
     <figure className="match-canvas" data-testid="match-canvas" data-reduced-motion={reduced ? "true" : "false"} aria-labelledby="match-canvas-title">
