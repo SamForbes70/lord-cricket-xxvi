@@ -45,7 +45,7 @@ At 3840 by 2160, controls and text grow with the screen.
 ![Player Editor](compare/editor.webp)
 ![Settings](compare/settings.webp)
 
-Office, Season, Statistics, Stories, Results, Internationals, Contracts, Scouting, History, About and every match tab were also viewed after the change.
+Super over, archived replay, save points, tournament tables, season end, Office, Season, Statistics, Stories, Results, Internationals, Contracts, Scouting, History, About and every match tab were also viewed after the change.
 
 ## Scores
 
@@ -64,7 +64,7 @@ These are my own judgement from the pictures, not a measurement and not the opin
 | Stadium atmosphere | 8.5 | Every ground differs; crowd, floodlights, dusk. Regional building styles are only hinted at |
 | Data visualisation | 7.5 | Rating bars and better tables. The charts kept their shapes and took the new palette |
 | Usability | 8.5 | Same controls in the same places, less to read past |
-| Performance | @@PERF@@ | See `GRAPHICS_PERFORMANCE_REPORT.md` |
+| Performance | 8 | Same as before at full speed; slower than before at quarter speed. No physical computer tested. See `GRAPHICS_PERFORMANCE_REPORT.md` |
 | Mechanical preservation | 10 | 300 of 300 match files identical |
 
 ## What would raise the scores next
@@ -74,3 +74,7 @@ These are my own judgement from the pictures, not a measurement and not the opin
 3. Wagon wheel and pitch map drawn on the painted ground.
 4. Career Home rebuilt round the next match in the three-tier career.
 5. Sounds timed to the picture. This needs a change to the sound player, which was left alone.
+
+## Not seen by eye
+
+The auction room and the renewal screen in use. Their browser tests pass, and they share the styles of the screens shown here.

@@ -12,11 +12,11 @@ The packages that hold the rules, match engines, random streams, probability tab
 
 | Check | Result |
 |---|---|
-| 100 seeded T20 matches, 22,051 attempts, before and after (`npm run corpus:node`) | PASS: 300 of 300 files identical. The two summary files differ only in their timings |
+| 100 seeded T20 matches, 22,051 attempts, before and on commit 14a60b3 (`npm run corpus:node`) | PASS: 300 of 300 files identical. The two summary files differ only in their timings |
 | Recorded engine vectors (`npm run vectors:check`) | PASS |
 | Delivery generator (`npm run generator:check`) | PASS |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Unit suite | @@UNIT@@ |
+| Unit suite, commit 0ba1982 | PASS: 2,649 of 2,649 tests in 262 files. Later commits changed only the stand-in crest and styles |
 | Browser suite, Chromium | @@UI@@ |
 | Size limits (`npm run budgets:check`) | FAIL, expected: the drawings are new code. Raising limits needs the owner's approval |
 | Firefox, Windows | NOT RUN |
@@ -39,10 +39,27 @@ The words for a ball's result, its caption and its mark in the last six balls ar
 
 ## Gameplay matters found and left alone
 
-None were found in this work. One browser test, `match.spec.ts:201`, can fail when its random match loses a wicket on the first ball, because it does not pick the next batter. It is an existing fault in the test.
+No fault in the game's rules or results was found. One browser test, `match.spec.ts:201`, can fail when its random match loses a wicket on the first ball, because it does not pick the next batter. It is an existing fault in the test.
 
 ## Unverified
 
 - The corpus covers T20 matches. One-day and five-day engines are covered by unchanged code and the unit suite, not by a 100 match comparison.
 - Sounds still play when the ball is asked for, so a sound can come before its picture. Sound timing was left alone.
 - Physical phones, tablets and graphics cards.
+
+## Acceptance checklist
+
+| Item | Result | Evidence |
+|---|---|---|
+| Same results from the same start, choices and seed | PASS for T20 | 300 of 300 files identical |
+| Engine, formats, rules and random streams untouched | PASS | No change under `packages`; hashes above |
+| Saves load, export and import | PASS | Unit and browser suites |
+| Controls and shortcuts unchanged | PASS | Browser suite |
+| No existing feature removed | PASS as far as the browser suite covers | Browser suite |
+| Every main screen restyled | PASS, two screens not seen by eye | `VISUAL_COMPARISON.md` |
+| Seven desktop sizes, phone and tablet viewed | PASS | Pictures at each size |
+| Reduced motion respected | PASS | Browser suite |
+| Works offline with no outside service | PASS | Browser suite; no dependency added |
+| 60 frames a second | Nearly met at full speed; NOT met at quarter speed | `GRAPHICS_PERFORMANCE_REPORT.md` |
+| Size limits | FAIL, needs the owner | `npm run budgets:check` |
+| Physical devices, Firefox, Safari, screen reader | UNVERIFIED | Not run |

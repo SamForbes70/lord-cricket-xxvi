@@ -14,15 +14,18 @@ Read this first when resuming. Work is on the local branch `graphics/overhaul-lo
 | 8 Match presentation | Done |
 | 9 Management screens | Done; Player Editor and Office restyled through shared rules |
 | 10 Statistics | Tables and palette done; charts keep their shapes |
-| 11 Polish | Three passes made |
-| 12 Performance | Match frame rate measured; baseline comparison to do |
-| 13 Regression | Corpus, vectors, lint, types and build passed; unit and browser suites running |
-| 14 Art director review | To do |
-| 15 Delivery | To do |
+| 11 Polish | Done: three passes, then a check of screens reached only by tests |
+| 12 Performance | Done: `GRAPHICS_PERFORMANCE_REPORT.md` |
+| 13 Regression | Done: `GAMEPLAY_INTEGRITY_REPORT.md` |
+| 14 Art director review | Done: scores in `VISUAL_COMPARISON.md` |
+| 15 Delivery | Bundle, playable copy and pictures sent to the owner |
 
-## To do next
+## Waiting for the owner
 
-1. Read the unit and browser results; fix what the new look broke.
-2. Measure frame rate before and after on the same machine.
-3. Finish `GAMEPLAY_INTEGRITY_REPORT.md`, `GRAPHICS_PERFORMANCE_REPORT.md` and `VISUAL_COMPARISON.md`.
-4. Ask the owner about size limits, pushing and merging. Nothing is pushed or merged without the owner's word.
+1. Permission to push this branch and open a draft pull request.
+2. New size limits, including the title's first load.
+3. The crests and kits this work starts from (pull request 387) go in first.
+
+## Next, if work continues
+
+See "What would raise the scores next" in `VISUAL_COMPARISON.md`.

@@ -44,12 +44,16 @@ Everything here is drawing, layout or style. Commits are on the local branch `gr
 - Low, Medium and High drew the same picture at 1366 by 768, so the automatic step changed nothing. Low now draws under half the pixels, and levels that would change nothing are skipped.
 - One drawing file read club names through the career service. It now reads the plain world file, and `tests/unit/graphics-isolation.test.ts` watches for this.
 
+- Until a crest loaded, its stand-in added the club's initials to a table's words. It is now a plain shield.
+- Key moments flashed the first theme's cream over the navy panels.
+- Team names in tournament tables looked like tiny column headings.
+
 ## Files
 
 No dependency was added. No image, font or sound was added. `git diff --name-status 2eeb58d` gives the exact list.
 
-- New: `apps/web/src/stadium/` (`camera.ts`, `figure.ts`, `plate.ts`, `scene.ts`, `venue.ts`, `quality.ts`, `StadiumView.tsx`, `MatchStadium.tsx`, `GroundPicture.tsx`, `StillGround.tsx`, `GraphicsQualitySelect.tsx`), `match/DuelCard.tsx`, `tiered/Ratings.tsx`, `broadcast.css`, two unit tests, `docs/graphics/`.
-- Changed: `main.tsx`, the title, home, rain, scenario, editor picker and three-tier screens, `MatchCanvas.tsx`, `MatchMomentBanner.tsx`, `LiveFieldPanel.tsx`, `ground-art.ts`, and the style files.
+- New: `apps/web/src/stadium/` (`camera.ts`, `figure.ts`, `plate.ts`, `scene.ts`, `venue.ts`, `quality.ts`, `StadiumView.tsx`, `MatchStadium.tsx`, `GroundPicture.tsx`, `StillGround.tsx`, `GraphicsQualitySelect.tsx`), `match/DuelCard.tsx`, `tiered/Ratings.tsx`, `broadcast.css`, three unit tests, `docs/graphics/`.
+- Changed: `main.tsx`, the title, home, rain, scenario, editor picker and three-tier screens, `MatchCanvas.tsx`, `MatchMomentBanner.tsx`, `LiveFieldPanel.tsx`, `ground-art.ts`, `TeamCrest.tsx`, and the style files.
 - `tiered/tiered-runtime.ts`: one settings row, "Graphics quality".
 
 ## Known limits
