@@ -3,7 +3,7 @@ import type { HighlightMotionMode } from "@lcxxvi/contracts";
 import { useSystemReducedMotion } from "../match/MatchCanvas.js";
 import type { View } from "../match/protocol.js";
 import { readReducedMotionSetting } from "../motion-setting.js";
-import { careerWorld } from "../career/service.js";
+import { careerWorld } from "../career/world-state.js";
 import { useGraphicsQuality } from "./quality.js";
 import type { StadiumProps } from "./StadiumView.js";
 
