@@ -94,7 +94,7 @@ export const BALL_PACK_START = {
     BREAK: { moves: null, shape: "MOVES", condition: "TURN", grip: { movement: 7, control: 3, variation: 0, less: 0 }, own: TURN, lengths: allLengths(50, 100, 100, 60), aims: SPIN_AIMS, hides: 0, difficultyBp: 0, always: { runs: { "4": 300 } }, speedTenths: 0 },
     OVERSPINNER: { moves: null, shape: "SLOW", condition: "ATTACK", grip: { movement: 5, control: 5, variation: 0, less: 0 }, own: { contact: { MISS: 1200, EDGE: 1000 }, runs: { "4": -1000, "6": -2000 } },
       lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 2, difficultyBp: 300, speedTenths: -20 },
-    ARM_BALL: { moves: null, shape: "SKID", condition: "TURN", grip: { movement: 0, control: 6, variation: 4, less: 0 }, own: { contact: { PAD: 2200, MISS: 1800 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
+    ARM_BALL: { moves: null, shape: "SKID", condition: "TURN", grip: { movement: 0, control: 6, variation: 4, less: 0 }, own: { contact: { PAD: 2600, MISS: 2200 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
       lengths: allLengths(100, 100, 100, 50), aims: SPIN_AIMS, hides: 3, difficultyBp: 200, always: { runs: { "4": 900 } }, speedTenths: 30 },
     QUICKER: { moves: null, shape: "SKID", condition: "ATTACK", grip: { movement: 0, control: 10, variation: 0, less: 0 }, own: { contact: { MISS: 1000, PAD: 500 }, runs: { "4": -1500, "6": -3000 } },
       lengths: allLengths(100, 100, 100, 70), aims: SPIN_AIMS, hides: 1, difficultyBp: 200, speedTenths: 60 },
@@ -105,9 +105,9 @@ export const BALL_PACK_START = {
   } satisfies Record<BallKind, KindPack> as Readonly<Record<BallKind, KindPack>>,
   /** Percent of `own`, by legal balls bowled in the innings, by the pitch, or by the batter's aggression (0 to 4). */
   conditions: {
-    NEW_BALL: { from: 140, to: -200, at: 12, until: 54 } as Line,
-    OLD_BALL: { from: -120, to: 230, at: 12, until: 54 } as Line,
-    SEAM: { from: -200, to: 190, at: 3900, until: 7300 } as Line,
+    NEW_BALL: { from: 150, to: -250, at: 12, until: 54 } as Line,
+    OLD_BALL: { from: -170, to: 230, at: 12, until: 54 } as Line,
+    SEAM: { from: -200, to: 240, at: 3900, until: 7300 } as Line,
     TURN: { from: -160, to: 260, at: 3600, until: 6700 } as Line,
     ATTACK: [-70, -70, -60, 80, 120] as readonly number[],
   },
@@ -162,7 +162,7 @@ export const BALL_PACK_START = {
     priorLength: { YORKER: 10, FULL: 25, GOOD: 50, SHORT: 15 } as Readonly<Record<IntendedLength, number>>,
     /** Percent of expectation that comes from the kind of ball; the rest is its length. */
     kindShare: 60,
-    expectCentre: 35, /** Readiness points for a whole. */ expectPoints: 80,
+    expectCentre: 35, /** Readiness points for a whole. */ expectPoints: 115,
     /** Readiness points hidden for ten points of variation over the centre. */
     disguisePerTen: 3, disguiseCentre: 60,
     /** Percent fooled and picked at a readiness of 50, and for each point from it, in hundredths. */
@@ -178,8 +178,10 @@ export const BALL_PACK_START = {
     SKID: { contact: { MISS: 3000, PAD: 3500 }, dismissal: { BOWLED: 2000, LBW: 1000 } },
   } satisfies Record<Shape, BallTerms> as Readonly<Record<Shape, BallTerms>>,
   pickedPercent: 100,
+  /** Percent of `rare` taken away once two of the last six were that ball. */
+  rareShownPercent: 140,
   /** Added to every ball, so that an average ball to an average batter plays as it does without this model. */
-  centre: { PACE: { contact: { MISS: -500, EDGE: -500 }, runs: { "0": -2000, "4": 1200, "6": 500 } } as BallTerms, SPIN: { contact: { MISS: -500, EDGE: -500 }, runs: { "0": -2000, "4": 1200, "6": 500 } } as BallTerms },
+  centre: { PACE: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 900, "6": 500 } } as BallTerms, SPIN: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 900, "6": 500 } } as BallTerms },
   /** The limit on every outcome's total: speed, effort, tiredness, repetition, ball and read together. */
   boundBp: 7000,
   choice: {

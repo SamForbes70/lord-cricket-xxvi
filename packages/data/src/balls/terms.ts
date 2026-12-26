@@ -34,7 +34,7 @@ export function termsFor(p: BallPack, s: BallSituation, kind: BallKind, length: 
     addTerms(out, own, div(k.lengths[length] * conditionPercent(p, facing, s.at, s.aggression), 100));
     if (k.always) addTerms(out, k.always);
     if (k.again && s.seen[s.seen.length - 1]?.kind === facing) addTerms(out, k.again);
-    if (k.rare) { const shown = s.seen.slice(-6).filter((b) => b.kind === facing).length; addTerms(out, k.rare, shown === 0 ? 100 : shown === 1 ? 0 : -100); }
+    if (k.rare) { const shown = s.seen.slice(-6).filter((b) => b.kind === facing).length; addTerms(out, k.rare, shown === 0 ? 100 : shown === 1 ? 0 : -p.rareShownPercent); }
   } else addTerms(out, cameOut ? (k.own as BallTerms) : p.failed);
   if (cameOut && p.kinds[facing].often && s.seen.slice(-6).filter((b) => b.kind === facing).length >= 3) addTerms(out, p.kinds[facing].often!);
   const late = s.at.legalBalls >= p.stage.lateFromBall;
