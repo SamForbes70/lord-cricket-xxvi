@@ -23,7 +23,7 @@ import { bowlingPlanFields, publicT20CaptainView } from "../../../apps/batch/src
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import { componentsFor, repeatedSpellBalls } from "../../stage-c/t2004/t2004-model.js";
 import { t20Request } from "../../stage-c/t2004/t2004-game.js";
-import { needsRest, paceAggression, paceBowlerChoice, paceEffort, type OpposingBowlerView, type OwnBowlerView } from "./pace-captain.js";
+import { paceAggression, paceBowlerChoice, paceEffort, shownFatigue, type OpposingBowlerView, type OwnBowlerView } from "./pace-captain.js";
 import {
   afterBall, afterInnings, afterOver, BASE_T20_04, effortInForce, freshStamina, paceComponents, speedAt, staminaLabel, type PaceBall, type PaceModel, type StaminaState,
 } from "./pace-model.js";
@@ -50,7 +50,7 @@ export type PaceBallRow = Readonly<{
 }>;
 export type PaceMatchResult = Readonly<{ session: T20Session; rows: readonly PaceBallRow[]; stamina: StaminaState }>;
 
-type State = { s: T20Session; stamina: StaminaState; recent: Map<string, { over: number; speed: number }[]>; history: Map<string, { over: number; intended: string }[]>; rows: PaceBallRow[] };
+type State = { s: T20Session; stamina: StaminaState; recent: Map<string, { over: number; speed: number }[]>; history: Map<string, { over: number; intended: string }[]>; rows: PaceBallRow[]; /** Who has reached 160 in the over in progress. */ fearsomeNow: string | null };
 
 const players = (setup: FrozenT20Setup) => new Map(setup.teams.flatMap((t) => t.xi).map((p) => [p.playerId, p as Readonly<Player>]));
 
@@ -128,7 +128,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
   const { setup, model } = input, engine = input.commit === "engine";
   const byId = players(setup), ranges = rangesFor(setup, input.ranges);
   const staminaRating = (id: string) => input.staminaRatings?.[id] ?? byId.get(id)!.skills.T20.stamina;
-  const st: State = { s: createT20Session(setup), stamina: freshStamina(setup.teams.flatMap((t) => t.playerIds)), recent: new Map(), history: new Map(), rows: [] };
+  const st: State = { s: createT20Session(setup), stamina: freshStamina(setup.teams.flatMap((t) => t.playerIds)), recent: new Map(), history: new Map(), rows: [], fearsomeNow: null };
 
   const commit = (command: T20Command) => {
     // The toss and the start of an innings always go through the engine; the fast way copies the rest.
@@ -137,7 +137,8 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
   };
   const ownView = (id: string): OwnBowlerView => {
     const bowled = st.s.core.innings[st.s.core.activeInningsIndex]!.bowling[id]!.legalBalls;
-    return { playerId: id, range: ranges.get(id)!, staminaBp: st.stamina.bp[id]!, staminaRating: staminaRating(id), oversLeft: Math.floor((24 - bowled) / 6) };
+    return { playerId: id, range: ranges.get(id)!, staminaBp: st.stamina.bp[id]!, staminaRating: staminaRating(id), oversLeft: Math.floor((24 - bowled) / 6),
+      fearsomeOvers: st.stamina.fearsomeOvers[id]!, fearsomeNow: st.fearsomeNow === id };
   };
 
   /** One command, or null when the next ball is to be bowled. */
@@ -145,9 +146,9 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     const s = st.s, i = s.core.innings[s.core.activeInningsIndex]?.innings;
     if (!i || !["AWAITING_BATTER", "AWAITING_BOWLER", "READY"].includes(s.core.phase)) return fixtureAutopilotStep(s);
     const bowlCaptain = input.captains[i.bowlingTeamId]!, batCaptain = input.captains[i.battingTeamId]!;
-    // The captains read stamina where today's read fatigue. A pace bowler who needs rest is shown as spent, so goes last.
+    // The captains read stamina where today's read fatigue. See `shownFatigue`.
     const seen = model ? { ...s, core: { ...s.core, fatigueBp: Object.fromEntries(Object.entries(st.stamina.bp).map(([id, bp]) =>
-      [id, bowlCaptain.kind !== "V6" && s.core.phase === "AWAITING_BOWLER" && ranges.has(id) && sideOf(s, i.bowlingTeamId).playerIds.includes(id) && needsRest(ownView(id)) ? 10000 : 10000 - bp])) } } as T20Session : s;
+      [id, bowlCaptain.kind !== "V6" && s.core.phase === "AWAITING_BOWLER" && ranges.has(id) && sideOf(s, i.bowlingTeamId).playerIds.includes(id) ? shownFatigue(ownView(id)) : 10000 - bp])) } } as T20Session : s;
     const unwatched = bowlCaptain.kind === "PACE_UNWATCHED";
     const view = publicT20CaptainView(seen)!, advice = adviseT20Captain(view);
     const base = { expectedRevision: s.revision, commandId: `pace-${String(s.revision + 1).padStart(6, "0")}` };
@@ -220,6 +221,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
       runs: event.batRuns + Object.values(event.extras).reduce((a, b) => a + b, 0), batRuns: event.batRuns, wides: event.extras.wides, noBalls: event.extras.noBalls,
       wicket: event.dismissal?.kind ?? "", aggression: s.core.battingPlans[context.strikerId]?.aggression ?? 2,
     });
+    if (speed >= FEARSOME_SPEED) st.fearsomeNow = bowlerId;
     st.recent.set(bowlerId, [...(st.recent.get(bowlerId) ?? []), { over, speed }]);
     if (event.legalBall) st.history.set(bowlerKey, [...history, { over, intended: plan.length }]);
     st.s = engine ? applyT20FixtureResolution(s, generated.resolution) : fastBall(s, event);
@@ -228,8 +230,9 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
       if (event.legalBall && (l.innings.legalBalls + 1) % 6 === 0) st.stamina = afterOver(model, st.stamina, sideOf(s, l.innings.bowlingTeamId).playerIds, bowlerId,
         st.rows.some((r) => r.inn === l.innings.index && r.over === over && r.speed >= FEARSOME_SPEED), staminaRating(bowlerId));
     }
+    if (event.legalBall && (l.innings.legalBalls + 1) % 6 === 0) st.fearsomeNow = null;
     if (!engine && st.s.core.phase === "INTERVAL") st.s = secondInnings(st.s);
-    if (st.s.core.activeInningsIndex !== s.core.activeInningsIndex) { st.recent.clear(); if (model) st.stamina = afterInnings(model, st.stamina); }
+    if (st.s.core.activeInningsIndex !== s.core.activeInningsIndex) { st.recent.clear(); st.fearsomeNow = null; if (model) st.stamina = afterInnings(model, st.stamina); }
   };
 
   for (let n = 0; st.s.core.phase !== "COMPLETE"; n += 1) {

@@ -19,7 +19,7 @@ import type { FrozenT20Setup } from "@lcxxvi/simulation";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { playPaceMatch, rangesFor, type Captain, type PaceMatch, type PaceMatchResult } from "./pace-game.js";
-import { PACE_C1, type PaceModel } from "./pace-model.js";
+import { PACE_C2, type PaceModel } from "./pace-model.js";
 
 export const ORDINARY_FAST: BowlingSpeedRange = { speedClass: "FAST", normal: 1380, best: 1420 };
 export const ORDINARY_EXPRESS: BowlingSpeedRange = { speedClass: "EXPRESS", normal: 1470, best: 1530 };
@@ -29,7 +29,7 @@ export type MatchSummary = {
   seed: string; tested: string | null; bowler: string | null; winner: string | null;
   innings: { team: string; runs: number; wickets: number; balls: number }[];
   /** The tested bowler's figures. */
-  spell: { balls: number; runs: number; wickets: number; fastOvers: number; staminaAfterFast: number[]; end: number } | null;
+  spell: { balls: number; runs: number; wickets: number; fastOvers: number; /** The innings overs, from 0, in which they reached 160, and all they bowled. */ fastAt: number[]; bowledAt: number[]; staminaAfterFast: number[]; end: number } | null;
   /** The most overs any one bowler had with a ball at 160.0 or more. */
   mostFastOvers: number;
   effort: Record<string, number>; lowestStamina: number;
@@ -53,7 +53,7 @@ function summarise(seed: string, tested: string | null, bowler: string | null, r
     seed, tested, bowler, winner: r.session.core.result?.winnerTeamId ?? null,
     innings: r.session.core.innings.map((l) => ({ team: l.innings.battingTeamId, runs: l.innings.runs, wickets: l.innings.wickets, balls: l.innings.legalBalls })),
     spell: bowler === null ? null : { balls: mine.filter((b) => b.legal).length, runs: mine.reduce((a, b) => a + b.batRuns + b.wides + b.noBalls, 0),
-      wickets: mine.filter((b) => b.wicket && b.wicket !== "RUN_OUT").length, fastOvers: overs.length, staminaAfterFast: overs.map(next), end: r.stamina.bp[bowler]! },
+      wickets: mine.filter((b) => b.wicket && b.wicket !== "RUN_OUT").length, fastOvers: overs.length, fastAt: overs, bowledAt: [...new Set(mine.map((b) => b.over))], staminaAfterFast: overs.map(next), end: r.stamina.bp[bowler]! },
     mostFastOvers: Math.max(0, ...[...fast.values()].map((o) => o.size)), effort, lowestStamina: Math.min(...r.rows.map((b) => b.staminaBefore)), contact,
   };
 }
@@ -96,7 +96,7 @@ if (process.argv[1]?.endsWith("pace-measure.ts")) {
   const [arm, first, repeats, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   if (!arm || !first || !repeats || !out) throw new Error("usage: pace-measure.ts <arm,arm,...> <first repeat> <repeats> <out.json> [--model=] [--cases=]");
-  const model: PaceModel = flag("model") ? { ...PACE_C1, ...(JSON.parse(readFileSync(flag("model")!, "utf8")) as Partial<PaceModel>) } : PACE_C1;
+  const model: PaceModel = flag("model") ? { ...PACE_C2, ...(JSON.parse(readFileSync(flag("model")!, "utf8")) as Partial<PaceModel>) } : PACE_C2;
   const arms = arm.split(","), started = Date.now(), rows: Record<string, MatchSummary[]> = Object.fromEntries(arms.map((a) => [a, []]));
   for (let r = Number(first); r < Number(first) + Number(repeats); r += 1) {
     for (let i = 0; i < Number(flag("cases") ?? 100); i += 1) for (const a of arms) rows[a]!.push(...playArm(a, model, i, r));

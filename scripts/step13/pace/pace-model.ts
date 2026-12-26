@@ -41,7 +41,9 @@ export type PaceModel = Readonly<{
   restPerOverBp: number;
   restAtInningsBp: number;
   /** At a stamina rating of 50, what one over with a ball at 160 takes off the bowler for the rest of the match, however long they rest. */
-  lastingPerFearsomeOverBp: number;
+  lastingFirstBp: number;
+  /** How much more each further one takes than the one before it. */
+  lastingGrowthBp: number;
   /** Below this Flat out is not offered. */
   flatOutFloorBp: number;
   /** From 145.0 to 159.9 km/h: straight lines from nothing at 145, through the value at 150 (misses and edges only), to the value at 160. */
@@ -57,19 +59,25 @@ export type PaceModel = Readonly<{
 /** The design's starting values (BOWLING_SPEED_AND_STAMINA_DESIGN.md sections 4 and 6). */
 export const PACE_START: PaceModel = Object.freeze({
   costBySpeed: Object.freeze([[900, 35], [1250, 60], [1380, 90], [1450, 120], [1500, 180], [1550, 260], [1600, 450], [1620, 600]] as const),
-  flatOutTimesHundredths: 100, restPerOverBp: 300, restAtInningsBp: 2500, lastingPerFearsomeOverBp: 0, flatOutFloorBp: 2000,
+  flatOutTimesHundredths: 100, restPerOverBp: 300, restAtInningsBp: 2500, lastingFirstBp: 0, lastingGrowthBp: 0, flatOutFloorBp: 2000,
   quick: Object.freeze({ missEdgeAt150Bp: 333, missEdgeBp: 1000, fourBp: 500 }),
   fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 1500 }),
   effort: Object.freeze({ missEdgeBp: 0, boundaryBp: 0 }),
   tiredMissEdgeBp: 0,
 });
 
-/** The candidate's values, tuned on repeats 100 to 199 (docs/pavilion/step13/PACE_TRIAL.md gives each round's reason). */
+/** The first trial's values, tuned on repeats 100 to 199 (docs/pavilion/step13/PACE_TRIAL.md gives each round's reason). */
 export const PACE_C1: PaceModel = Object.freeze({
-  ...PACE_START, flatOutTimesHundredths: 500, lastingPerFearsomeOverBp: 3600,
+  ...PACE_START, flatOutTimesHundredths: 500, lastingFirstBp: 3600, lastingGrowthBp: 0,
   quick: Object.freeze({ missEdgeAt150Bp: 3000, missEdgeBp: 3600, fourBp: 0 }), fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 0 }),
   effort: Object.freeze({ missEdgeBp: 1900, boundaryBp: -1000 }), tiredMissEdgeBp: 4000,
 });
+
+/**
+ * The second trial's values (PACE_TRIAL_2.md; owner item 302, a trial only). An average bowler has about half left after two
+ * overs at 160. Each further over at 160 costs more, so a very fit bowler (85) is too tired to reach 160 after three.
+ */
+export const PACE_C2: PaceModel = Object.freeze({ ...PACE_C1, lastingFirstBp: 1500, lastingGrowthBp: 2050 });
 
 const divRound = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d));
 
@@ -89,21 +97,25 @@ export function staminaCost(m: PaceModel, b: Readonly<{ speed: number; effort: B
 }
 
 /** Stamina now, and the most that rest can bring each player back to in this match. */
-export type StaminaState = Readonly<{ bp: Readonly<Record<string, number>>; ceiling: Readonly<Record<string, number>> }>;
+export type StaminaState = Readonly<{ bp: Readonly<Record<string, number>>; ceiling: Readonly<Record<string, number>>;
+  /** Overs with a ball at 160 so far. */
+  fearsomeOvers: Readonly<Record<string, number>> }>;
 export const freshStamina = (playerIds: readonly string[]): StaminaState => {
   const full = Object.fromEntries(playerIds.map((id) => [id, 10000]));
-  return { bp: full, ceiling: full };
+  return { bp: full, ceiling: full, fearsomeOvers: Object.fromEntries(playerIds.map((id) => [id, 0])) };
 };
 const rest = (s: StaminaState, ids: readonly string[], bp: number): StaminaState =>
   ({ ...s, bp: { ...s.bp, ...Object.fromEntries(ids.map((id) => [id, Math.max(s.bp[id]!, Math.min(s.ceiling[id]!, s.bp[id]! + bp))])) } });
 export const afterBall = (m: PaceModel, s: StaminaState, bowlerId: string, ball: Parameters<typeof staminaCost>[1], staminaRating: number): StaminaState =>
   ({ ...s, bp: { ...s.bp, [bowlerId]: Math.max(0, s.bp[bowlerId]! - staminaCost(m, ball, staminaRating)) } });
-/** What an over with a ball at 160 takes off the bowler for the rest of the match. */
-export const lastingCost = (m: PaceModel, staminaRating: number): number => divRound(m.lastingPerFearsomeOverBp * (150 - staminaRating), 100);
+/** What a bowler's next over with a ball at 160 takes off them for the rest of the match, after `before` such overs. */
+export const lastingCost = (m: PaceModel, staminaRating: number, before: number): number =>
+  divRound((m.lastingFirstBp + before * m.lastingGrowthBp) * (150 - staminaRating), 100);
 /** A completed over: its bowler, if they reached 160, cannot get all of it back in this match, and every other fielder rests. */
 export function afterOver(m: PaceModel, s: StaminaState, fieldingIds: readonly string[], bowlerId: string, reached160: boolean, staminaRating: number): StaminaState {
-  const ceiling = reached160 ? Math.max(0, s.ceiling[bowlerId]! - lastingCost(m, staminaRating)) : s.ceiling[bowlerId]!;
-  const spent = { bp: { ...s.bp, [bowlerId]: Math.min(ceiling, s.bp[bowlerId]!) }, ceiling: { ...s.ceiling, [bowlerId]: ceiling } };
+  const ceiling = reached160 ? Math.max(0, s.ceiling[bowlerId]! - lastingCost(m, staminaRating, s.fearsomeOvers[bowlerId]!)) : s.ceiling[bowlerId]!;
+  const spent = { bp: { ...s.bp, [bowlerId]: Math.min(ceiling, s.bp[bowlerId]!) }, ceiling: { ...s.ceiling, [bowlerId]: ceiling },
+    fearsomeOvers: { ...s.fearsomeOvers, [bowlerId]: s.fearsomeOvers[bowlerId]! + (reached160 ? 1 : 0) } };
   return rest(spent, fieldingIds.filter((id) => id !== bowlerId), m.restPerOverBp);
 }
 export const afterInnings = (m: PaceModel, s: StaminaState): StaminaState => rest(s, Object.keys(s.bp), m.restAtInningsBp);

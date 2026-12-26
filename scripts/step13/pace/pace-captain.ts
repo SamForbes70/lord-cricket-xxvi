@@ -21,7 +21,9 @@ export const PACE_CAPTAIN_ID = "LC_T20_TACTICAL_CAPTAIN_V8_TRIAL" as const;
 export const PACE_FIXTURE_CAPTAIN_ID = "LC_FIXTURE_CAPTAIN_V4_TRIAL" as const;
 
 /** One of the captain's own bowlers. */
-export type OwnBowlerView = Readonly<{ playerId: string; range: BowlingSpeedRange; staminaBp: number; staminaRating: number; oversLeft: number }>;
+export type OwnBowlerView = Readonly<{ playerId: string; range: BowlingSpeedRange; staminaBp: number; staminaRating: number; oversLeft: number;
+  /** Finished overs in which they reached 160, and whether they have in this one. */
+  fearsomeOvers: number; fearsomeNow: boolean }>;
 export type OpposingBowlerView = Readonly<{ label: StaminaLabel; /** The fastest ball of the bowler's last over and this one. */ fastestRecent: number | null }>;
 
 export const REST_BELOW_BP = 3500;
@@ -31,6 +33,13 @@ const DEATH_FROM_BALL = 90;
 
 const isPace = (b: OwnBowlerView) => b.range.speedClass !== "SPIN";
 export const needsRest = (b: OwnBowlerView): boolean => isPace(b) && b.staminaBp < REST_BELOW_BP;
+
+/**
+ * The tiredness the base captain is shown when it picks a bowler. It takes off a rating point for every 0.9% of tiredness,
+ * a rate set when bowlers lost a few percent in a match. A bowler at 65% is only a little worse, so it is shown a fifth of
+ * the tiredness, and a pace bowler who needs rest as spent.
+ */
+export const shownFatigue = (b: OwnBowlerView): number => (needsRest(b) ? 10000 : Math.floor((10000 - b.staminaBp) / 5));
 
 /** The bowler for the next over: the base captain's choice, made with tired pace bowlers last, except that the fastest opens. */
 export function paceBowlerChoice(input: Readonly<{ legalBalls: number; candidates: readonly OwnBowlerView[]; baseChoice: string }>): string {
@@ -57,8 +66,13 @@ export function paceEffort(m: PaceModel, v: EffortView): T20BowlingEffort {
   if (!isPace(bowler)) return v.planned;
   const ballsLeft = 6 - (v.legalBalls % 6);
   const spent = ballsLeft * staminaCost(m, { speed: bowler.range.best - 15, effort: "MAXIMUM", range: bowler.range }, bowler.staminaRating);
-  const flatOutLeaves = bowler.staminaBp - (bowler.range.best >= FEARSOME_SPEED ? Math.max(spent, lastingCost(m, bowler.staminaRating)) : spent);
+  const reaches160 = bowler.range.best >= FEARSOME_SPEED;
+  const flatOutLeaves = bowler.staminaBp - (reaches160 ? Math.max(spent, lastingCost(m, bowler.staminaRating, bowler.fearsomeOvers)) : spent);
   if (bowler.staminaBp < m.flatOutFloorBp) return v.planned === "MAXIMUM" ? "NORMAL" : v.planned;
+  // An over at 160 costs the same for one ball as for six. Once it is paid the rest of the over is flat out too, and it is
+  // not started with fewer than four balls to come.
+  if (reaches160 && bowler.fearsomeNow) return "MAXIMUM";
+  if (reaches160 && ballsLeft < 4) return v.planned === "MAXIMUM" ? "NORMAL" : v.planned;
   // At the death, flat out, unless the bowler has another over to come and would then have to be rested.
   if (v.legalBalls >= DEATH_FROM_BALL) return flatOutLeaves >= REST_BELOW_BP || (bowler.oversLeft < 1 || (bowler.oversLeft === 1 && ballsLeft === 6)) ? "MAXIMUM" : "NORMAL";
   const newBall = v.legalBalls < 6;

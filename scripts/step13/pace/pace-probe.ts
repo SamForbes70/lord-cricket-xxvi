@@ -17,11 +17,11 @@ import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import { ORDINARY_EXPRESS, ORDINARY_FAST, PAST_160 } from "./pace-measure.js";
 import { playPaceMatch, type ProbeBall } from "./pace-game.js";
-import { PACE_C1, paceComponents, type PaceModel } from "./pace-model.js";
+import { PACE_C2, paceComponents, type PaceModel } from "./pace-model.js";
 
 const [first, cases] = process.argv.slice(2).filter((a) => !a.startsWith("--")).map(Number);
 const file = process.argv.find((a) => a.startsWith("--model="))?.slice(8);
-const model: PaceModel = file ? { ...PACE_C1, ...(JSON.parse(readFileSync(file, "utf8")) as Partial<PaceModel>) } : PACE_C1;
+const model: PaceModel = file ? { ...PACE_C2, ...(JSON.parse(readFileSync(file, "utf8")) as Partial<PaceModel>) } : PACE_C2;
 const WICKET = 6;
 const types = { ordinary: ORDINARY_FAST, express: ORDINARY_EXPRESS, fearsome: PAST_160 } as const;
 const totals = new Map<string, { n: number; sum: number; sq: number; runs: number; wickets: number }>();
