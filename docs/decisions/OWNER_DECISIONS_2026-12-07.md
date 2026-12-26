@@ -757,6 +757,12 @@ The answer in full:
 322. **All 40 of the cheekiest commentary lines are approved.**
 323. **Size limits may be raised for the abandon career button,** the title screen's first download included, and it merges once every check passes.
 
+**The owner's answers on the new bowling version (26 December 2026).** His words: "1. yes 2. yes 3. yes".
+
+324. **Halen Orinmere may pass 160** in the new T20 match version, so that playtesters can see a ball at that speed in a quick match. Every earlier version is unchanged.
+325. **Size limits may be raised for the new bowling version** (`calibrated-t20-05`), the title screen's first download included. It merges once both trials and every check pass and he has seen the results.
+326. **Pull request 394 may merge** once its checks pass.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
