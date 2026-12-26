@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sharpness, simpler } from "../../apps/web/src/stadium/quality.js";
+import { sharpness, simpler } from "../../apps/web/src/stadium/levels.js";
 
 describe("graphics quality levels", () => {
   it("draws fewer pixels on low than on high at every tested window size and screen density", () => {

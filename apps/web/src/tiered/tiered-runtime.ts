@@ -112,6 +112,7 @@ import {
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
+const GONE = "This career is no longer saved in this browser.";
 /** Step 6: the settings row that keeps an auction under way (`LC_TIERED_AUCTION_PROGRESS_V1`), one per save. */
 export const tieredAuctionProgressKey = (saveId: string) => `tieredAuctionProgress:${saveId}`;
 /** Stage 7F: the settings row that keeps the renewal screen's choices (`LC_TIERED_RENEWAL_PROGRESS_V1`), one per save. */
@@ -890,15 +891,18 @@ export function createTieredRuntime(input: {
       ? [...parsed.data.decisions] : [];
   }
 
+  /** Writes a settings row of the career, unless the career is gone (abandoned in another tab): then nothing is written. */
+  const writeOwnSetting = (saveId: string, key: string, value: unknown): Promise<void> => input.store.readWrite(["games", "settings"], async (tx) => {
+    if (value === null) tx.delete("settings", key);
+    else if (await tx.get("games", saveId) !== undefined) tx.put("settings", { key, value });
+    else throw new Error(GONE);
+  });
+
   async function writeAuctionProgress(saveId: string, saved: TieredCareerSaveState, decisions: readonly TieredAuctionDecision[] | null): Promise<void> {
-    const key = tieredAuctionProgressKey(saveId);
-    await input.store.readWrite(["settings"], async (tx) => {
-      if (decisions === null) { tx.delete("settings", key); return; }
-      const value: TieredAuctionProgressV1 = TieredAuctionProgressV1Schema.parse({
-        progressVersion: TIERED_AUCTION_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions: [...decisions],
-      });
-      tx.put("settings", { key, value });
+    const value: TieredAuctionProgressV1 | null = decisions && TieredAuctionProgressV1Schema.parse({
+      progressVersion: TIERED_AUCTION_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions: [...decisions],
     });
+    await writeOwnSetting(saveId, tieredAuctionProgressKey(saveId), value);
   }
 
   /** The auction room after an optional decision; when the last decision ends the auction, the rollover is saved. */
@@ -964,11 +968,7 @@ export function createTieredRuntime(input: {
   }
 
   async function writeRenewalProgress(saveId: string, value: TieredRenewalProgressV1 | null): Promise<void> {
-    const key = tieredRenewalProgressKey(saveId);
-    await input.store.readWrite(["settings"], async (tx) => {
-      if (value === null) tx.delete("settings", key);
-      else tx.put("settings", { key, value: TieredRenewalProgressV1Schema.parse(value) });
-    });
+    await writeOwnSetting(saveId, tieredRenewalProgressKey(saveId), value && TieredRenewalProgressV1Schema.parse(value));
   }
 
   /** Plain words for a set of choices that breaks a limit (item 111), or null. */
@@ -1021,10 +1021,10 @@ export function createTieredRuntime(input: {
   /** Opens another saved career and makes it the one Continue resumes. One that cannot be read changes nothing. */
   async function openCareer(saveId: string): Promise<TieredView> {
     const loaded = await loadSave(saveId);
-    if (!loaded) throw new Error("This career is no longer saved in this browser.");
+    if (!loaded) throw new Error(GONE);
     await ready(saveId, loaded.state);
     const view = { ...viewOf(saveId, loaded.state, loaded.summary), ...(loaded.recovered && { recovered: true }) };
-    await input.store.readWrite(["settings"], async (tx) => tx.put("settings", { key: TIERED_ACTIVE_SAVE_KEY, value: saveId }));
+    await writeOwnSetting(saveId, TIERED_ACTIVE_SAVE_KEY, saveId);
     openId = saveId;
     return view;
   }
@@ -1342,8 +1342,9 @@ export function createTieredRuntime(input: {
     addAuction: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V11_VERSION, (s) => migrateTieredWorldStateV11ToV12(s as PersistentWorldStateV11),
       "The pre-season auction can be added only to a career saved before it, at a season opening."),
 
-    async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
-      const saveId = await activeSaveId();
+    /** The open career as a file, or with `which` that saved career, which is only read. */
+    async exportCareer(onProgress: (done: number, total: number) => void, which?: string): Promise<{ fileName: string; bytes: Uint8Array }> {
+      const saveId = which ?? await activeSaveId();
       if (saveId === null) throw new Error("No three-tier career is open.");
       // Stage 7A.0 (owner decision 62): the export and import code is its own chunk, loaded the first time it is needed.
       const { exportPortableCurrentStreamed } = await import("@lcxxvi/persistence/tiered-portable");

@@ -23,6 +23,10 @@
     "./world-edit": {
       "types": "./dist/world-edit-sets.d.ts",
       "default": "./dist/world-edit-sets.js"
+    },
+    "./abandon-career": {
+      "types": "./dist/abandon-career.d.ts",
+      "default": "./dist/abandon-career.js"
     }
   },
   "dependencies": {

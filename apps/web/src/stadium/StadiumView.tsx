@@ -4,9 +4,12 @@ import { matchKits, shirtNumber, type ClubRef, type Kit } from "../club-art/kit.
 import { portraitSpec } from "../world/player-visuals.js";
 import { CANVAS_TIMING } from "../match/match-canvas-geometry.js";
 import { stadiumCamera, type ShotName } from "./camera.js";
+import type { View } from "../match/protocol.js";
+import MatchReplay from "../scenes/MatchReplay.js";
 import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
-import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, sharpness, simpler, type DrawLevel, type GraphicsQuality } from "./quality.js";
+import { LEVELS, sharpness, simpler } from "./levels.js";
+import { STADIUM_LEAD_MS as LEAD_MS, type DrawLevel, type GraphicsQuality } from "./quality.js";
 import { extraMs } from "./flight.js";
 import { drawReplay, drawStadium, planBall, planSetUp, replayMs, replayStillMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
@@ -19,6 +22,8 @@ import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 export type StadiumProps = {
   presentation: LiveFieldPresentation; activeIndex: number; reduced: boolean; quiet: boolean; quality: Exclude<GraphicsQuality, "map">;
   ground: string; format: "T20" | "ODI" | "RED_BALL"; batting: ClubRef; bowling: ClubRef; home: ClubRef; away: ClubRef;
+  /** The match on show, for the replay after a ball (scenes/). */
+  view: View;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
   /** The recorded ball and, for a wicket, the balls that led to it (match/duel-set-up.ts). Only a match that records its balls has one. */
   bowled?: { ball: RecordedBall; before: readonly RecordedBall[] } | null;
@@ -28,6 +33,8 @@ export const FONT = '"Barlow Condensed", sans-serif';
 const HOLD_MS = 1700;
 /** From the end of a wicket to its replay: time to read the call. */
 const AGAIN_MS = 700;
+/** With motion off, how long the still of the set-up stays before the filmed replay. */
+const STILL_MS = 3000;
 
 export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
   const whites = p.format === "RED_BALL", cache = new Map<string, Dress>();
@@ -92,6 +99,8 @@ export default function StadiumView(props: StadiumProps) {
   const { presentation, activeIndex, reduced, quiet } = props, bowled = props.bowled ?? null;
   const cue = presentation.latestHighlight?.inningsIndex === activeIndex ? presentation.latestHighlight : null;
   const run = useRef<{ key: string; start: number; slow: number }>({ key: "", start: 0, slow: 0 });
+  /** How much longer than usual this ball holds the picture: a slower ball, then the balls that set up a wicket. The filmed replay waits for it. */
+  const held = useRef(0);
 
   useLayoutEffect(() => {
     const el = ref.current!, g = el.getContext("2d");
@@ -101,6 +110,7 @@ export default function StadiumView(props: StadiumProps) {
     // Shown again only for a wicket the ball took, with something before it that was different.
     const again = ball && bowled && bowled.before.length > 0 && ball.plan.outcome === "WICKET" && cue!.dismissalKind !== "RUN_OUT" ? planSetUp(ball, bowled.before, bowled.ball) : null;
     const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT");
+    held.current = !ball ? 0 : reduced ? (again ? STILL_MS : 0) : extraMs(ball.bowled?.flight ?? null, CANVAS_TIMING.deliveryMs) + (again ? AGAIN_MS + replayMs(again) : 0);
     const paint = (b: typeof ball, t: number) => drawStadium(g, plates, presentation, b, t, cast, FONT, q.lively && !reduced);
     el.dataset.level = level;
     if (!ball || !cue) { paint(null, 0); el.dataset.state = "idle"; return undefined; }
@@ -145,5 +155,5 @@ export default function StadiumView(props: StadiumProps) {
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
   }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score, bowled]);
 
-  return <canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" />;
+  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><MatchReplay view={props.view} reduced={reduced} quiet={quiet} held={held} /></>;
 }

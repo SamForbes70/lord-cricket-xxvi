@@ -102,3 +102,23 @@ Three-tier career matches are on the same model as eight-team ones, but section 
 - The win chance and post-match notes were measured with V6 on both sides, and the post-match support panel still names V6 as this build's captain. That was already out of date for V7.
 
 `tests/unit/opponent-captain-v8.test.ts` holds the tests.
+
+## 5. Checks (sections 4 and 5 of T20_CAREER_TEMPO, and this captain)
+
+Run on 26 December 2026 in a Linux container of 4 cores shared with other jobs, load average 8 to 30. Code of `870eabd`; the post-match analysis spec as changed in `32e47af`. Each command was held under 8 minutes, so long files ran in parts chosen with `-t`.
+
+| Check | Result |
+| --- | --- |
+| `npx tsc -b`, `npm run typecheck`, `npm run lint`, `npm run schemas`, `npm run schemas:check` (796), `npm run build` | PASS |
+| `npm run budgets:check` | **FAIL**: 12 limits exceeded, by 0.3% to 2.0%. None was raised |
+| `npx playwright test tests/ui/first-load-budget.spec.ts` | **FAIL**: 2,113,927 bytes against 2,106,100 (0.4% over). Not raised |
+| `npx vitest run --maxWorkers=1 <file>`: contracts count, scoring fixtures, career, three-tier, persistence, import and export, replay, captain and match corpus files | PASS, apart from the next two rows |
+| `tests/unit/stage9b-recovery.test.ts` | NOT RUN to the end: its set-up plays more than two seasons and does not fit in 8 minutes |
+| `tests/unit/tiered-user-match.test.ts`, "checks the line files" | NOT RUN to the end: over 8 minutes. The other 26 tests PASS |
+| Browser specs (Chromium): standing orders, quick match, edited world, careers, managed recovery, three-tier careers, wash-outs, imported squads, post-match analysis, and four in `tests/m4` | PASS. Some passed only on a retry, after timing out under load |
+| `persistent-world-stage2`, `historical-stats-stage9`, `player-lifecycle-stage3` browser specs | **FAIL** here on every try, by running out of time. The build before this work (`7d2faa9`) also fails all three here. They need a quieter machine |
+| Firefox, and the full unit and browser suites | NOT RUN |
+
+Budgets by part, over the limits in `docs/BUNDLE_BUDGETS.json`: 8 after the eight-team part, 10 after the three-tier part, 12 with this captain. The build before this work passes them all.
+
+"abandoning a career match" in `managed-recovery` failed once in its first run and then passed 7 times out of 7. The reason was not captured.

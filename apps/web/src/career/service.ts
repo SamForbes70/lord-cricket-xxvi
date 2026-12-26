@@ -695,6 +695,15 @@ export class CareerApplicationService {
     return this.saveId;
   }
 
+  getTitle(): string | null {
+    return this.saveTitle;
+  }
+
+  /** Whether the open career is no longer stored: abandoned in another tab or window while it was open here. */
+  async isGone(): Promise<boolean> {
+    return this.saveId !== null && this.persistentRepository !== null && (await this.persistentRepository.recordTypeOf(this.saveId)) === null;
+  }
+
   getStatus(): SaveStatus {
     return this.status;
   }
@@ -823,6 +832,11 @@ export class CareerApplicationService {
       this.setStatus("Idle");
       return;
     }
+    await this.inspectCareer(saveId);
+  }
+
+  /** Loads one saved career for reading only: no writer lease, no change to which career is active, nothing written. */
+  async inspectCareer(saveId: string): Promise<void> {
     if (await this.isPersistentSlot(saveId)) {
       const loaded = await this.persistentRepository!.load(saveId);
       if (!loaded) throw new Error("Career save not found.");

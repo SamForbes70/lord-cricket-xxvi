@@ -23,7 +23,7 @@ export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; 
   const pitch = view.livePitch, day = view.redBall;
   return (
     <Suspense fallback={null}>
-      <StadiumView
+      <StadiumView view={view}
         presentation={presentation} activeIndex={view.activeIndex} quality={quality} quiet={quiet} bowled={bowled ?? null}
         reduced={motionMode === "REDUCED" || system || readReducedMotionSetting()}
         ground={view.ground} format={view.format} batting={side(innings.battingTeamId)} bowling={side(innings.bowlingTeamId)}

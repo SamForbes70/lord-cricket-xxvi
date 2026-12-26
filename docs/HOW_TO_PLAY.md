@@ -115,6 +115,12 @@ Keys do nothing while you are typing, choosing from a list or in a dialog. On a 
 - **Bowlers.** Those who can bowl now are listed first. A bowler who cannot shows why (previous over, over limit, or a choice that would leave overs no one could bowl); on a phone, and in Captain's highlights, press **Show all** to see them. While you pick a player, the plan and advance buttons make way for the names; they come back in the same place when play is ready.
 - **Field and commentary.** The ground shows the last ball and the field. The Field tab names every position; the Commentary tab follows the play. Sound and narration are optional in Settings.
 
+## Abandoning a career
+
+- **Abandon career** deletes a career you no longer want. It is at the end of **Settings** in an eight-team career, at the end of **Home** in a three-tier career and at the end of an imported squad career. It is also on every row of the saved career lists, so a damaged career that will not open can go too.
+- It asks first. The warning names the career and offers **Save a backup first**, a file you can import later to carry on. Without that file the career cannot be brought back.
+- Only that career goes. Its matches stay in **Saved games** as exhibitions, and one still under way no longer counts. If the career is open in another tab or window, close it there first.
+
 ## If the game is stuck
 
 - **Leave and go to title** is at the top of every screen except the title. It asks first, then stops the match where it is, keeps it in **Saved games** on the match screen and takes you to the title screen, where Continue no longer drops you back into it. It never deletes a save or a career. In a career match it offers two choices: leave and keep the career match as it is, or abandon it (the match is kept as an exhibition in Saved games and the career fixture stays unplayed, as **Abandon career match** does).

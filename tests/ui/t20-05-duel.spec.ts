@@ -166,6 +166,24 @@ test("the other side's bowler gives nothing away before the ball", async ({ page
   await expect(await open()).toContainText("Signature");
 });
 
+test("the filmed replay waits until the balls that set up the wicket have been shown", async ({ page }) => {
+  await installFeed(page);
+  await openMatch(page, true);
+  await startFeed(page, { ...ownFixture, balls: FIXTURE_OVER.slice(4), filmed: true });
+  await advance(page); await advance(page); await advance(page);
+  await expect(stadium(page)).toHaveAttribute("data-state", "replay", { timeout: 15_000 });
+  const early = await page.evaluate(() => new Promise<boolean>((done) => {
+    const look = () => {
+      const state = document.querySelector<HTMLElement>("[data-testid=stadium-view]")!.dataset.state;
+      if (document.querySelector("[data-testid=scene]")) done(state === "replay"); else if (state === "set") done(false); else requestAnimationFrame(look);
+    };
+    look();
+  }));
+  expect(early, "the filmed replay covered the set-up").toBe(false);
+  await expect(page.getByTestId("scene")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("ball-replay")).toBeHidden();
+});
+
 test("reduced motion draws the finished path and the finished replay at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await installFeed(page);

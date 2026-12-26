@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { DeliveryHighlightCue } from "@lcxxvi/contracts";
 import { T20_BALL_EVENT_TYPE, type BallKind, type T20BallRecord } from "@lcxxvi/contracts/ball-record";
+import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { buildDuelView, type BallOrder, type CalledBall, type DuelFacts, type DuelView, type Hand, type Style } from "../../apps/web/src/match/duel-view.js";
 
 /**
@@ -15,6 +16,8 @@ export type WrittenBall = Readonly<{
 }>;
 export type Feed = Readonly<{
   own: boolean; style: Style; hand: Hand; set: readonly BallKind[]; signature: BallKind | null; calls?: readonly CalledBall[]; order?: BallOrder; stamina?: number; balls: readonly WrittenBall[];
+  /** Whether the wickets are ones the filmed replay picks (scenes/moments.ts). Off, none is: the live match decides that by chance. */
+  filmed?: boolean;
 }>;
 type Start = { sequence: number; bowlerId: string; strikerId: string; bowlingTeamId: string; battingTeamId: string; index: number; legalBalls: number };
 
@@ -103,6 +106,16 @@ export async function openMatch(page: Page, bowling: boolean): Promise<void> {
 const POINT: Record<number, { x10: number; y10: number }> = { 0: { x10: 1560, y10: 1500 }, 1: { x10: 1640, y10: 1120 }, 2: { x10: 1500, y10: 700 }, 3: { x10: 1180, y10: 420 }, 4: { x10: 820, y10: 420 }, 5: { x10: 480, y10: 720 }, 6: { x10: 340, y10: 1080 }, 7: { x10: 500, y10: 1480 } };
 const KEEPER = { x10: 1000, y10: 1330 };
 
+/** A recorded hash for the ball that the filmed replay picks, or passes over. */
+function hashFor(sequence: number, r: NonNullable<WrittenBall["result"]>, filmed: boolean): string {
+  const cue = { sequence, deliveryIndex: 0, inningsIndex: 0, boundary: r.boundary ?? "NONE", dismissalKind: r.dismissalKind ?? null, fieldOutcome: "NONE", trajectory: null, targetPoint: KEEPER, sectorStatus: "PITCH_CHANNEL_ONLY" } as const;
+  for (let n = 0; n < 200; n += 1) {
+    const eventHash = n.toString(16).padStart(64, "0");
+    if ((replayFor({ ...cue, eventHash }, []) !== null) === filmed) return eventHash;
+  }
+  return "0".repeat(64); // a ball the replay never picks, or always does
+}
+
 /** Hands the page the written balls. The first advance shows the first of them. Returns every step's view of the duel. */
 export async function startFeed(page: Page, feed: Feed): Promise<DuelView[]> {
   const at = await page.evaluate(() => window.__duel.start());
@@ -128,7 +141,7 @@ export async function startFeed(page: Page, feed: Feed): Promise<DuelView[]> {
     const target = sector === undefined ? (r.dismissalKind ? { x10: 1000, y10: 1190 } : KEEPER) : { ...POINT[sector]!, ...(feed.hand === "L" ? { x10: 2000 - POINT[sector]!.x10 } : {}) };
     const over = Math.floor(b.record.legalBallsBefore / 6), ball = (b.record.legalBallsBefore % 6) + 1;
     return step({
-      sequence, eventHash: "0".repeat(64), inningsIndex: at.index, deliveryIndex: 500 + i, overBallLabel: `${over}.${ball}${legality === "WIDE" ? "wd" : ""}`, strikerId: at.strikerId, strikerHand: feed.hand, bowlerId: at.bowlerId,
+      sequence, eventHash: hashFor(sequence, r, feed.filmed ?? false), inningsIndex: at.index, deliveryIndex: 500 + i, overBallLabel: `${over}.${ball}${legality === "WIDE" ? "wd" : ""}`, strikerId: at.strikerId, strikerHand: feed.hand, bowlerId: at.bowlerId,
       momentKind: "DOT", isKeyMoment: false, runsScored: r.runsScored ?? r.batRuns ?? (legality === "WIDE" ? 1 : 0), batRuns: r.batRuns ?? 0, boundary: r.boundary ?? "NONE", legality, dismissalKind: r.dismissalKind ?? null, dismissedPlayerName: null,
       fieldOutcome: "NONE", executedLength: b.record.bowled.length, trajectory: sector === undefined ? null : r.trajectory ?? "GROUND", recordedSector: sector ?? null, displaySector: sector ?? null, sectorStatus: sector === undefined ? "PITCH_CHANNEL_ONLY" : "RECORDED_SECTOR",
       releasePoint: { x10: 1000, y10: 760 }, pitchBouncePoint: { x10: 1000, y10: 1000 }, strikerCreasePoint: { x10: 1000, y10: 1160 }, targetPoint: target,
