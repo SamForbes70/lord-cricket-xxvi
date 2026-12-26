@@ -83,8 +83,8 @@ for (const [mode, cells] of probes) {
     for (const [ball, r] of [...rows].sort()) console.log(`  ${ball.padEnd(16)} good ${r.has("good") ? cellLine(join(r.get("good")!)) : "-"}; poor ${r.has("poor") ? cellLine(join(r.get("poor")!)) : "-"}; anywhere ${cellLine(join(r.get("anywhere") ?? [[0, 0, 0]]))}`);
   } else if (mode === "repeat" || mode === "conditions") {
     const m = (k: string) => cells.get(k)![1] / cells.get(k)![0], logit = (p: number) => Math.log(p / (1 - p));
-    if (mode === "repeat") for (const g of ["all", "full or good", "yorker or short"]) if (cells.has(`${g}|same`)) console.log(`  B4 ${g}: odds third the same against after two others ${Math.exp(logit(m(`${g}|same`)) - logit(m(`${g}|varied`))).toFixed(3)}, ${cells.get(`${g}|same`)![0]} balls (${(100 * m(`${g}|same`)).toFixed(1)}% and ${(100 * m(`${g}|varied`)).toFixed(1)}%)`);
-    else {
+    if (mode === "repeat") { for (const g of ["all", "full or good", "yorker or short"]) if (cells.has(`${g}|same`)) console.log(`  B4 ${g}: odds third the same against after two others ${Math.exp(logit(m(`${g}|same`)) - logit(m(`${g}|varied`))).toFixed(3)}, ${cells.get(`${g}|same`)![0]} balls (${(100 * m(`${g}|same`)).toFixed(1)}% and ${(100 * m(`${g}|varied`)).toFixed(1)}%)`);
+    } else {
       const gain = (on: Cell, off: Cell) => logit(on[1] / on[0]) - logit(off[1] / off[0]);
       const early = gain(cells.get("swing|overs 1 to 3|on")!, cells.get("swing|overs 1 to 3|off")!), late = gain(cells.get("swing|overs 10 to 15|on")!, cells.get("swing|overs 10 to 15|off")!);
       console.log(`  B6 swing: gain ${early.toFixed(3)} in overs 1 to 3 (${cells.get("swing|overs 1 to 3|on")![0]}), ${late.toFixed(3)} in overs 10 to 15 (${cells.get("swing|overs 10 to 15|on")![0]}); ${(early / late).toFixed(2)} times`);
