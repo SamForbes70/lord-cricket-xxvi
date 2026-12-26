@@ -239,6 +239,14 @@ describe("what the page is sent about the computer's side", () => {
     const l = s.core.innings[s.core.activeInningsIndex]!.innings;
     expect(l.battingTeamId).toBe(player);
   });
+  it("tells the page of the duel, with the computer side's bowler, order and choices left out", () => {
+    const s = settled(false), id = s.core.bowlingPlan!.bowlerId, view = viewOf(s, computer).duel!, open = viewOf(s, null).duel!;
+    expect(open.bowler).toMatchObject({ playerId: id, own: true });
+    expect(open.choice).not.toBeNull();
+    expect(view.bowler).toMatchObject({ playerId: id, own: false });
+    expect(["FRESH", "TIRING", "SPENT"]).toContain(view.bowler!.stamina);
+    expect(view.choice).toBeNull();
+  });
   it("is not the batting plan it has just set, only the one everybody saw", () => {
     const s = settled(true), changed = (s.events.at(-1)!.payload as unknown as { playerId: string; aggression: number; intent: string });
     expect(s.events.at(-1)!.type).toBe("BATTING_PLAN_CHANGED");
