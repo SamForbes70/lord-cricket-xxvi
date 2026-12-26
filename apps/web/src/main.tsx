@@ -2027,7 +2027,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
-            {inGround && <Suspense fallback={null}><MatchReplay view={view} quiet={momentBatching} showing={tab === "ground"} motionMode={highlightMotion} /></Suspense>}
+            {inGround && tab === "ground" && <Suspense fallback={null}><MatchReplay view={view} motionMode={highlightMotion} quiet={momentBatching} /></Suspense>}
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
           {view.phase === "COMPLETE" && superOver && (
             <SuperOverPanel

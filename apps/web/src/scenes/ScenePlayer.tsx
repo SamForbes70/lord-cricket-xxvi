@@ -36,12 +36,12 @@ export default function ScenePlayer({ make, label, reduced, modal, stillMs = nul
   }, [modal]);
 
   useEffect(() => {
-    const el = canvas.current!, g = el.getContext("2d", { alpha: false });
+    const el = canvas.current!, host = pane.current!, g = el.getContext("2d", { alpha: false });
     let gone = false, frame = 0, timer = 0, scene: Scene | null = null, time = 0, last = 0, scale = 1, slow = 0, frames = 0, since = 0;
     const finish = () => { if (!gone) { gone = true; calls.current.onDone(); } };
     if (!g) { finish(); return; }
     const size = () => {
-      const box = pane.current!.getBoundingClientRect(), aspect = clamp(box.width / Math.max(1, box.height), ASPECT.min, ASPECT.max), w = Math.min(box.width, box.height * aspect), h = w / aspect;
+      const box = host.getBoundingClientRect(), aspect = clamp(box.width / Math.max(1, box.height), ASPECT.min, ASPECT.max), w = Math.min(box.width, box.height * aspect), h = w / aspect;
       const k = sharpness(level, w, h, window.devicePixelRatio) * scale;
       const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
       if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
@@ -53,8 +53,8 @@ export default function ScenePlayer({ make, label, reduced, modal, stillMs = nul
       drawScene(g, s, w, at, still);
       if (!still) drawWipe(g, s.look, w, 0.5 + at / 760);
     };
-    const redraw = () => { size(); if (scene && reduced) paint(scene, stillTime(scene), true); };
-    const watch = new ResizeObserver(redraw); watch.observe(pane.current!);
+    const redraw = () => { if (gone) return; size(); if (scene && reduced) paint(scene, stillTime(scene), true); };
+    const watch = new ResizeObserver(redraw); watch.observe(host);
     const step = (now: number) => {
       if (gone || !scene) return;
       const past = last ? now - last : 16; last = now;

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { browserChoice } from "../browser-choice.js";
 
 /** Graphics quality: how the match is drawn on this computer. Kept in this browser, never in a save, and read by nothing but the drawings. */
 export const GRAPHICS_KEY = "lcxxvi-graphics-quality";
@@ -6,21 +6,7 @@ export const GRAPHICS_LEVELS = [["auto", "Automatic"], ["ultra", "Ultra"], ["hig
 export type GraphicsQuality = (typeof GRAPHICS_LEVELS)[number][0];
 export type DrawLevel = Exclude<GraphicsQuality, "auto" | "map">;
 
-let chosen: GraphicsQuality | null = null;
-const listeners = new Set<() => void>();
-function read(): GraphicsQuality {
-  try {
-    const v = localStorage.getItem(GRAPHICS_KEY);
-    return GRAPHICS_LEVELS.find(([id]) => id === v)?.[0] ?? "auto";
-  } catch { return chosen ?? "auto"; }
-}
-export function setGraphicsQuality(v: GraphicsQuality): void {
-  chosen = v;
-  try { localStorage.setItem(GRAPHICS_KEY, v); } catch { /* Storage refused: the choice lasts for this page only. */ }
-  listeners.forEach((tell) => tell());
-}
-const subscribe = (tell: () => void) => { listeners.add(tell); return () => void listeners.delete(tell); };
-export const useGraphicsQuality = (): GraphicsQuality => useSyncExternalStore(subscribe, read, read);
+export const { use: useGraphicsQuality, Select: GraphicsQualitySelect } = browserChoice<GraphicsQuality>(GRAPHICS_KEY, "Graphics quality", GRAPHICS_LEVELS, "auto");
 /** The run-up shown before the ball is released. The field map waits for it, so both release together. */
 export const STADIUM_LEAD_MS = 620;
 /** When the big call and the key moment are seen: as the ball in the picture is decided. */

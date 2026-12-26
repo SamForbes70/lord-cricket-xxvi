@@ -75,7 +75,7 @@ Stills show an empty ground, because no match is being played there.
 | Confetti, fireworks, spray, camera flashes | `effects.ts` |
 | The two kinds of scene so far | `party.ts`, `replay.ts` |
 | Which balls get a replay | `moments.ts` |
-| Playing, skipping, still picture | `ScenePlayer.tsx` |
+| Playing, skipping, still picture | `ScenePlayer.tsx`, `PartyPlayer.tsx`, `ReplayPlayer.tsx` |
 
 A new scene is a list of shots. Each shot has a name, a length, a camera move, captions, a sentence for screen readers and a drawing that depends only on the time. `ScenePlayer` does the rest: Skip, Escape, Enter, focus, reduced motion and slow computers. Camera flashes stay at least half a second apart.
 

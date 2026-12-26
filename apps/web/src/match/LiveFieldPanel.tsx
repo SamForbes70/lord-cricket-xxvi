@@ -1,5 +1,5 @@
-import { ScenesSelect } from "../scenes/ScenesSelect.js";
-import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
+import { ScenesSelect } from "../scenes/scene-setting.js";
+import { GraphicsQualitySelect } from "../stadium/quality.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type DeliveryHighlightCue,
