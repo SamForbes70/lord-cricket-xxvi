@@ -2,6 +2,7 @@ import { battingStyle } from "@lcxxvi/projections";
 import type { DeliveryRecorded, Player } from "@lcxxvi/contracts";
 import { recommendedPlayerId } from "./recommendation.js";
 import { bowlingKind, pickSkills, type Matchup, type PlayerCard } from "./player-facts.js";
+import type { PlayerStudy } from "./player-study.js";
 
 /**
  * What the match worker adds to a batter or bowler question so that it can be answered without opening another screen:
@@ -48,6 +49,38 @@ export function pickMatchup(s: Session, format: "T20" | "ODI" | "RED_BALL"): Mat
     row.balls += 1;
   }
   return { playerId: striker.playerId, ratings: { vsPace, vsSpin }, faced };
+}
+
+/**
+ * The two batters and the bowler, for the card opened from their name or their place in the picture. Balls are those of
+ * the whole match so far. In a three-tier fixture `scoutMatchReply` takes away what the page may not know.
+ */
+export function onFieldStudies(s: Session, format: "T20" | "ODI" | "RED_BALL"): Record<string, PlayerStudy> {
+  const i = s.core.innings[s.core.activeInningsIndex]?.innings;
+  if (!i || s.core.phase === "COMPLETE") return {};
+  const players = new Map(s.setup.teams.flatMap((t) => t.xi).map((p) => [p.playerId, p]));
+  const out: Record<string, PlayerStudy> = {};
+  for (const id of [i.northBatterId, i.southBatterId, i.bowlerId]) {
+    const p = id ? players.get(id) : undefined;
+    if (!p) continue;
+    const { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, catching, groundFielding, throwing } = p.skills[format]!;
+    out[p.playerId] = {
+      role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, style: battingStyle(p.skills[format]!)?.id ?? null, sectors: [...p.shotSectorWeights],
+      skills: { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, fielding: Math.round((catching + groundFielding + throwing) / 3) },
+      seen: { pace: { runs: 0, balls: 0 }, spin: { runs: 0, balls: 0 }, shots: [0, 0, 0, 0, 0, 0, 0, 0], runs: [0, 0, 0, 0, 0, 0, 0, 0] },
+    };
+  }
+  for (const e of s.events) {
+    if (e.type !== "DELIVERY_RECORDED") continue;
+    const d = (e.payload as { event: DeliveryRecorded }).event;
+    const seen = out[d.strikerId]?.seen, style = players.get(d.bowlerId)?.bowlingStyle;
+    if (!seen || !style || (d.legality !== "LEGAL" && d.legality !== "NO_BALL")) continue;
+    const row = seen[bowlingKind(style)];
+    row.runs += d.batRuns;
+    row.balls += 1;
+    if (d.shotSector !== null) { seen.shots[d.shotSector]! += 1; seen.runs[d.shotSector]! += d.batRuns; }
+  }
+  return out;
 }
 
 /**

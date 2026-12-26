@@ -2,7 +2,7 @@ import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentT20Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
-import { pickMatchup, withCards } from "./pick-cards.js";
+import { onFieldStudies, pickMatchup, withCards } from "./pick-cards.js";
 import { strandingReasons } from "./bowler-plan.js";
 import {
   createMatchAnalyticsCache,
@@ -403,6 +403,7 @@ export function createMatchController(
         decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId) : null,
       ), s, "T20", (position) => proposeOpponentT20Command(position, decisionTeamId!)),
       matchup: pickMatchup(s, "T20"),
+      studies: onFieldStudies(s, "T20"),
       recommendation: recommendDecisions({
         phase: c.phase,
         decisionTeamId,
