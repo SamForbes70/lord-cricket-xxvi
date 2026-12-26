@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { inventedNames } from "./tiered-career-helpers.js";
 
 /**
  * The saved three-tier careers, Continue on the title screen, and plain error messages. Two careers are started and
@@ -41,6 +42,7 @@ test("a saved three-tier career is listed, reopened and continued from the title
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await expect(saves).toHaveCount(0);
+  await inventedNames(page);
   await page.getByTestId("tiered-club-team-17").click();
   await expect(status).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Start another three-tier career" }).click();

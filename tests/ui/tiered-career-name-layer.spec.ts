@@ -4,22 +4,25 @@ import { dryStart } from "./tiered-career-helpers.js";
 import { inEveryMatchTab } from "../helpers/match-tabs.js";
 
 /**
- * The optional name layer (owner decisions of 17 December 2026): at a new three-tier career the user chooses between
- * the fictional names (the default) and the Australian domestic names, which are altered names of real clubs and
- * players and so not fictional. With the layer the club choice, the masthead, the Squad screen and a player's page show
- * the layer's names; the Squad screen shows the club list's details, with the listed captain marked as information only
- * and not the game's captain. Without the choice the picker is the fictional one, as before.
+ * The names of a new three-tier career (owner items 242 to 248 and 269 to 273): a tick box, on at first, starts it with
+ * altered names of real clubs and players, which are not fictional, and with six star players. The club choice, the
+ * masthead, the Squad screen, a player's page, the match screen and the replay then show those names; the Squad screen
+ * shows the club list's details, with the listed captain marked as information only and not the game's captain. Unticked,
+ * every name is an invented one.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
-const layer = JSON.parse(read("packages/data/worlds/australian-domestic-names-24-01.json").toString("utf8")) as {
+const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-02.json").toString("utf8")) as {
   clubs: { teamId: string; name: string; competition: string; listedClubId: string; listedCaptain: string }[];
   players: { playerId: string; name: string; listedPlayerId: string }[];
 };
 const world = JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.json").toString("utf8")) as {
   teams: { teamId: string; name: string; squadIds: string[] }[]; players: { playerId: string; name: string }[]; grounds: { groundId: string; name: string }[];
 };
+/** The star players, who take the places (and the ids) of six listed players. */
+const STARS = new Map([["p020", "Paul Bracewell"], ["p029", "Sam Forbes"], ["p041", "Julian Penwright"], ["p093", "Alex Forbes"], ["p103", "Lachlan Stuart"], ["p125", "Wade Taylor"]]);
+for (const p of layer.players) p.name = STARS.get(p.playerId) ?? p.name;
 const layerNames = new Set([...layer.players.map((p) => p.name), ...layer.clubs.map((c) => c.name)]);
-/** Every fictional club, ground and starting-player name the layer replaces (none of them may show in a V16 career). */
+/** Every fictional club, ground and starting-player name the layer replaces (none of them may show in a career with the default names). */
 const fictionalNames = [...world.players.map((p) => p.name), ...world.teams.map((t) => t.name), ...world.grounds.map((g) => g.name)].filter((n) => !layerNames.has(n));
 const shownFictional = (text: string) => fictionalNames.filter((n) => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u").test(text));
 
@@ -45,7 +48,7 @@ const CLUB = "team-11";
 // Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
 test.use({ serviceWorkers: "block" });
 
-test("a new career with the Australian domestic names shows them, and the listed captain as information only", async ({ page }) => {
+test("a new career has the default names unless the box is unticked, and the listed captain as information only", async ({ page }) => {
   test.setTimeout(600_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -54,13 +57,21 @@ test("a new career with the Australian domestic names shows them, and the listed
   await expect(button).toBeEnabled({ timeout: 60_000 });
   const fictional = world.teams.find((t) => t.teamId === CLUB)!.name;
   const club = layer.clubs.find((c) => c.teamId === CLUB)!;
-  // The default is the fictional names.
-  await expect(page.getByTestId("tiered-names-fictional")).toBeChecked();
-  await expect(button).toContainText(fictional);
-  await page.getByTestId("tiered-names-australian").check();
+  const box = page.getByRole("checkbox", { name: "Use altered names of real clubs and players" });
+  await expect(box).toBeChecked();
   await expect(page.getByTestId("tiered-names-note")).toContainText("not fictional");
-  await expect(button).toContainText(club.name, { timeout: 60_000 });
-  await expect(button).toContainText(`${club.competition}`);
+  await expect(button).toContainText(club.name);
+  await expect(button).toContainText(club.competition);
+  // The competition has its own line under the club's name, however long the name is.
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 768 });
+    for (const card of await page.locator("[data-testid^='tiered-club-team-']").all()) expect((await card.locator("span").boundingBox())!.width).toBeGreaterThan(90);
+  }
+  await box.uncheck();
+  await expect(button).toContainText(fictional);
+  await expect(page.getByTestId("tiered-names-note")).toContainText("invented name");
+  await box.check();
+  await expect(button).toContainText(club.name);
   await button.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(club.name, { timeout: 240_000 });
   await expect(page.getByTestId("tiered-status")).toContainText("Season 1");
@@ -81,23 +92,22 @@ test("a new career with the Australian domestic names shows them, and the listed
   expect(pageErrors).toEqual([]);
 });
 
-test("the match screen of a career with the Australian domestic names shows the layer's names and none of the fictional ones", async ({ page }) => {
+test("the match screen of a career with the default names shows the layer's names and none of the fictional ones", async ({ page }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await dryStart(page);
   await page.goto("/#tiered-career");
-  await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
-  await page.getByTestId("tiered-names-australian").check();
-  const club = layer.clubs.find((c) => c.teamId === "team-17")!;
-  await expect(page.getByTestId("tiered-club-team-17")).toContainText(club.name, { timeout: 60_000 });
-  await page.getByTestId("tiered-club-team-17").click();
-  await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 3.", { timeout: 240_000 });
+  await expect(page.getByTestId("tiered-club-team-03")).toBeEnabled({ timeout: 60_000 });
+  const club = layer.clubs.find((c) => c.teamId === "team-03")!;
+  await expect(page.getByTestId("tiered-club-team-03")).toContainText(club.name, { timeout: 60_000 });
+  await page.getByTestId("tiered-club-team-03").click();
+  await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 1.", { timeout: 240_000 });
   await expect(page.getByTestId("tiered-xi-count")).toContainText("11 of 11 picked.");
   await page.getByTestId("tiered-play-match").click();
   await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
-  const own = world.teams.find((t) => t.teamId === "team-17")!.squadIds.map((id) => layer.players.find((p) => p.playerId === id)!.name);
+  const own = world.teams.find((t) => t.teamId === "team-03")!.squadIds.map((id) => layer.players.find((p) => p.playerId === id)!.name);
   /** Everything the match shows, one tab after another. */
   const matchText = async () => {
     const shown: string[] = [];
@@ -110,6 +120,8 @@ test("the match screen of a career with the Australian domestic names shows the 
   await playToEnd(page);
   text = await matchText();
   expect(own.filter((name) => text.includes(name)).length).toBeGreaterThanOrEqual(5);
+  // The club's star player is in the match and named.
+  expect(text).toContain("Julian Penwright");
   expect(shownFictional(text)).toEqual([]);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });

@@ -5,15 +5,15 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { Buffer } from "node:buffer";
-import { ACCEPTANCE_SCOPES, BROWSERS, BROWSER_SUITES, SPLIT_SCOPES, UNIT_SCOPES } from "./acceptance-scope.mjs";
+import { ACCEPTANCE_SCOPES, BROWSERS, BROWSER_LEGS, BROWSER_SCOPES, BROWSER_SUITES, SPLIT_SCOPES, UI_SHARDS, UI_STEP, UNIT_SCOPES, compareFileLists, runsLaterSuites, scopeBrowser, uiSpecFiles } from "./acceptance-scope.mjs";
 import { UNIT_SHARDS, unitTestFiles } from "./ci-pr-gate.mjs";
 
 const OBSERVATION_FILES = ["chromium-performance.json", "chromium-engine-performance.json", "firefox-performance.json", "firefox-engine-performance.json"];
-/** The observation files one acceptance scope must produce: each browser leg writes its own browser's pair. */
+/** The observation files one acceptance scope must produce: each browser's last leg, which runs performance-observations, writes its browser's pair. */
 export function expectedObservations(scope) {
   if (scope === "all") return OBSERVATION_FILES;
   if (scope === "core" || UNIT_SCOPES.includes(scope)) return [];
-  if (BROWSERS.includes(scope)) return OBSERVATION_FILES.filter(name => name.startsWith(`${scope}-`));
+  if (BROWSER_SCOPES.includes(scope)) return runsLaterSuites(scope) ? OBSERVATION_FILES.filter(name => name.startsWith(`${scopeBrowser(scope)}-`)) : [];
   throw new Error("CI_EVIDENCE_ARGUMENT");
 }
 
@@ -71,31 +71,33 @@ export function publishCiEvidence(evidence, summaryPath) {
 export function legSummary(evidence) {
   if (!SPLIT_SCOPES.includes(evidence.scope)) throw new Error("CI_EVIDENCE_ARGUMENT");
   const commands = Array.isArray(evidence.primary.value.commands) ? evidence.primary.value.commands : [];
-  // V2 adds each command's files run and, on a unit leg, the files its shard planned (owner decision 70).
-  return { version: "LC_CI_LEG_SUMMARY_V2", scope: evidence.scope, commit: evidence.commit, status: evidence.status, upstreamStatus: evidence.upstreamStatus,
+  // V2 added each command's files run and, on a unit leg, the files its shard planned (owner decision 70). V3 adds the names
+  // of the UI spec files a browser leg ran, so the aggregating job can check that the legs ran every file exactly once.
+  return { version: "LC_CI_LEG_SUMMARY_V3", scope: evidence.scope, commit: evidence.commit, status: evidence.status, upstreamStatus: evidence.upstreamStatus,
     primary: { path: evidence.primary.path, sha256: evidence.primary.sha256 },
     evidenceSha256: createHash("sha256").update(JSON.stringify(evidence)).digest("hex"),
     commands: commands.map(command => ({ name: command.name, status: command.status, exitCode: command.exitCode, elapsedMs: command.elapsedMs ?? null, passed: command.evidence?.passed ?? null,
-      files: command.evidence?.files ?? null, plannedFiles: command.plannedFiles ?? null })),
+      files: command.evidence?.files ?? command.ranFiles?.length ?? null, plannedFiles: command.plannedFiles ?? null, ranFiles: command.ranFiles ?? null })),
     observations: evidence.observations.map(observation => observation.path.split("/").pop()), missing: evidence.missing.map(entry => entry.path) };
 }
 
 /**
  * Checks that the split Windows legs together are the whole acceptance run: every leg present, passed and from this
- * commit; each leg ran exactly its planned steps; together they cover every step of the full plan; each browser leg wrote
- * its own observations; and both browsers passed the same number of tests in every browser suite, so neither leg ran a
- * subset (or both browsers). The unit legs each ran exactly their planned files (checked in the leg), and together as many
+ * commit; each leg ran exactly its planned steps; together they cover every step of the full plan; each browser's last leg
+ * wrote its observations; each browser's legs together ran every UI spec file exactly once and nothing else, and every
+ * later suite in exactly one leg; and both browsers passed the same number of tests in every browser suite, leg by leg
+ * for match-ui (leg <i> has the same spec files in both), so no leg ran a subset (or both browsers). The unit legs each ran exactly their planned files (checked in the leg), and together as many
  * files as the unit suite holds.
  */
-export function combineCiEvidence({ legs, legsResult, commit, plans, expectedUnitFiles }) {
-  if (!commit || !plans || !Array.isArray(plans.all) || !Number.isSafeInteger(expectedUnitFiles) || expectedUnitFiles < 1) throw new Error("CI_EVIDENCE_ARGUMENT");
+export function combineCiEvidence({ legs, legsResult, commit, plans, expectedUnitFiles, expectedUiFiles }) {
+  if (!commit || !plans || !Array.isArray(plans.all) || !Number.isSafeInteger(expectedUnitFiles) || expectedUnitFiles < 1 || !Array.isArray(expectedUiFiles) || expectedUiFiles.length < 1) throw new Error("CI_EVIDENCE_ARGUMENT");
   const problems = [], summaries = {};
   if (legsResult !== "success") problems.push(`legs result ${legsResult}`);
   for (const scope of SPLIT_SCOPES) {
     let leg = null;
     try { leg = JSON.parse(legs?.[scope] ?? ""); } catch { problems.push(`${scope}: no leg evidence`); continue; }
     summaries[scope] = leg;
-    if (leg.version !== "LC_CI_LEG_SUMMARY_V2" || leg.scope !== scope) problems.push(`${scope}: wrong leg record`);
+    if (leg.version !== "LC_CI_LEG_SUMMARY_V3" || leg.scope !== scope) problems.push(`${scope}: wrong leg record`);
     if (leg.commit !== commit) problems.push(`${scope}: commit ${leg.commit}`);
     if (leg.status !== "PASS" || leg.upstreamStatus !== "success") problems.push(`${scope}: status ${leg.status}, upstream ${leg.upstreamStatus}`);
     const names = (leg.commands ?? []).map(command => command.name);
@@ -116,15 +118,40 @@ export function combineCiEvidence({ legs, legsResult, commit, plans, expectedUni
     else { unitFiles += unit.files; unitTests += unit.passed; }
   }
   if (unitFiles !== expectedUnitFiles) problems.push(`unit legs ran ${unitFiles} files, the suite has ${expectedUnitFiles}`);
+  const suiteRuns = (browser, name) => BROWSER_LEGS[browser].flatMap(scope => (summaries[scope]?.commands ?? []).filter(command => command.name === name).map(command => ({ scope, command })));
+  const uiFiles = {}, uiLegs = {};
+  for (const browser of BROWSERS) {
+    const ran = [];
+    for (const scope of BROWSER_LEGS[browser]) {
+      const ui = summaries[scope]?.commands?.find(command => command.name === UI_STEP);
+      const names = Array.isArray(ui?.ranFiles) ? ui.ranFiles : null;
+      uiLegs[scope] = ui ? { files: names?.length ?? null, plannedFiles: ui.plannedFiles ?? null, tests: ui.passed ?? null, elapsedMs: ui.elapsedMs ?? null } : null;
+      if (!names || names.length < 1 || names.length !== ui.plannedFiles || !Number.isSafeInteger(ui.passed) || ui.passed < 1)
+        problems.push(`${scope}: ${UI_STEP} files ${names?.length ?? "missing"} of ${ui?.plannedFiles ?? "missing"} planned, tests ${ui?.passed ?? "missing"}`);
+      ran.push(...names ?? []);
+    }
+    uiFiles[browser] = ran.length;
+    for (const [kind, files] of Object.entries(compareFileLists(ran, expectedUiFiles))) if (files.length) problems.push(`${browser} legs: ${kind} UI spec files [${files}]`);
+  }
+  for (let shard = 0; shard < UI_SHARDS; shard++) {
+    const scopes = BROWSERS.map(browser => BROWSER_LEGS[browser][shard]);
+    if (new Set(scopes.map(scope => uiLegs[scope]?.tests ?? null)).size !== 1) problems.push(`${UI_STEP}: ${scopes.map(scope => `${scope} passed ${uiLegs[scope]?.tests ?? "missing"}`).join(", ")}`);
+  }
   const browserCounts = {};
   for (const name of BROWSER_SUITES) {
-    const counts = BROWSERS.map(browser => summaries[browser]?.commands?.find(command => command.name === name)?.passed ?? null);
+    const counts = BROWSERS.map(browser => {
+      const runs = suiteRuns(browser, name);
+      // match-ui runs in every leg of a browser and its counts add up; any other suite runs in exactly one.
+      if (runs.length !== (name === UI_STEP ? UI_SHARDS : 1) || runs.some(({ command }) => !Number.isSafeInteger(command.passed))) return null;
+      return runs.reduce((sum, { command }) => sum + command.passed, 0);
+    });
     browserCounts[name] = Object.fromEntries(BROWSERS.map((browser, index) => [browser, counts[index]]));
     if (!plans.all.includes(name)) continue;
     if (counts.some(count => !Number.isSafeInteger(count) || count < 1) || new Set(counts).size !== 1) problems.push(`${name}: browser test counts ${JSON.stringify(browserCounts[name])}`);
   }
-  return { version: "LC_CI_EVIDENCE_AGGREGATE_V2", kind: "windows", commit, legsResult, status: problems.length ? "FAIL" : "PASS", problems, browserCounts,
-    unit: { files: unitFiles, expectedFiles: expectedUnitFiles, tests: unitTests, legs: unitLegs }, legs: summaries,
+  return { version: "LC_CI_EVIDENCE_AGGREGATE_V3", kind: "windows", commit, legsResult, status: problems.length ? "FAIL" : "PASS", problems, browserCounts,
+    unit: { files: unitFiles, expectedFiles: expectedUnitFiles, tests: unitTests, legs: unitLegs },
+    ui: { files: uiFiles, expectedFiles: expectedUiFiles.length, legs: uiLegs }, legs: summaries,
     retention: "Each leg's structured results and checksums are retained in that leg's job log and summary; this aggregate retains the leg records it checked. Full artifacts, screenshots and traces remain best-effort uploads subject to GitHub storage quota." };
 }
 
@@ -189,7 +216,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // The workflow passes toJSON(needs.windows-acceptance.outputs): one leg-<scope> output per leg.
     const outputs = JSON.parse(process.env.LCXXVI_LEG_OUTPUTS || "{}");
     const legs = Object.fromEntries(SPLIT_SCOPES.map(scope => [scope, outputs[`leg-${scope}`]]));
-    const evidence = combineCiEvidence({ legs, legsResult: process.env.LCXXVI_LEGS_RESULT ?? "failure", commit: revision.stdout.trim(), plans, expectedUnitFiles: unitTestFiles().length });
+    const evidence = combineCiEvidence({ legs, legsResult: process.env.LCXXVI_LEGS_RESULT ?? "failure", commit: revision.stdout.trim(), plans, expectedUnitFiles: unitTestFiles().length, expectedUiFiles: uiSpecFiles() });
     for (const problem of evidence.problems) console.error(`windows acceptance aggregate: ${problem}`);
     publishCiEvidence(evidence, process.env.GITHUB_STEP_SUMMARY);
     if (evidence.status !== "PASS") process.exitCode = 1;

@@ -261,9 +261,9 @@ function delegationKey(saveId: string) {
 function directiveKey(saveId: string) {
   return `directives:${saveId}`;
 }
-/** True when `prefix`'s entries are the first entries of `journal` (append-only). */
+/** True when `prefix`'s entries are the first entries of `journal` (append-only) and both are for the same format. */
 function directiveJournalExtends(journal: DirectiveJournal, prefix: DirectiveJournal): boolean {
-  return journal.entries.length >= prefix.entries.length &&
+  return (journal.version === "LC_DIRECTIVE_JOURNAL_V3") === (prefix.version === "LC_DIRECTIVE_JOURNAL_V3") && journal.entries.length >= prefix.entries.length &&
     canonicalJson(journal.entries.slice(0, prefix.entries.length)) === canonicalJson(prefix.entries);
 }
 function delegationCheckpointKey(saveId: string, generation: number) {

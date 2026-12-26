@@ -1,4 +1,4 @@
-# Full suite: the Linux pass07a acceptance (with Firefox), the three hosted Windows acceptance legs and the windows-game
+# Full suite: the Linux pass07a acceptance (with Firefox), the hosted Windows acceptance legs and the windows-game
 # package the owner downloads. Since the CI split (docs/VERIFICATION_GUIDE.md, "Hosted CI") it no longer runs on pull
 # requests, which run the fast pr-gate.yml instead. It runs on every push to main (so every main commit still gets a
 # windows-game artifact), nightly against main, and on demand: `gh workflow run verify.yml --ref <branch>` runs it on a
@@ -133,9 +133,10 @@ jobs:
   # Hosted Windows acceptance, split into parallel legs (docs/verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md):
   # core runs the non-browser checks, the Chromium persistence suite and the EXE build and smoke test once; unit-1 to
   # unit-4 run the unit suite in four shards (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md), each under the
-  # unit step's own 2,700 s limit; each browser leg runs every browser suite for its own browser. The job named
-  # windows-browser-acceptance below keeps the check name and fails unless every leg passed and together they are the
-  # whole run of scripts/owner-acceptance.mjs.
+  # unit step's own 2,700 s limit; each browser has two legs, each with half of the UI spec files by measured time, and
+  # its second leg also runs that browser's career, research and performance suites
+  # (docs/pavilion/ci/CI_SPLIT_BROWSER_LEGS.md). The job named windows-browser-acceptance below keeps the check name and
+  # fails unless every leg passed and together they are the whole run of scripts/owner-acceptance.mjs.
   windows-acceptance:
     name: windows-acceptance (${{ matrix.scope }})
     runs-on: windows-latest
@@ -148,15 +149,17 @@ jobs:
       # Every leg runs to the end, so one leg's failure does not hide another's result.
       fail-fast: false
       matrix:
-        scope: [core, unit-1, unit-2, unit-3, unit-4, chromium, firefox]
+        scope: [core, unit-1, unit-2, unit-3, unit-4, chromium-1, chromium-2, firefox-1, firefox-2]
     outputs:
       leg-core: ${{ steps.evidence.outputs.leg-core }}
       leg-unit-1: ${{ steps.evidence.outputs.leg-unit-1 }}
       leg-unit-2: ${{ steps.evidence.outputs.leg-unit-2 }}
       leg-unit-3: ${{ steps.evidence.outputs.leg-unit-3 }}
       leg-unit-4: ${{ steps.evidence.outputs.leg-unit-4 }}
-      leg-chromium: ${{ steps.evidence.outputs.leg-chromium }}
-      leg-firefox: ${{ steps.evidence.outputs.leg-firefox }}
+      leg-chromium-1: ${{ steps.evidence.outputs.leg-chromium-1 }}
+      leg-chromium-2: ${{ steps.evidence.outputs.leg-chromium-2 }}
+      leg-firefox-1: ${{ steps.evidence.outputs.leg-firefox-1 }}
+      leg-firefox-2: ${{ steps.evidence.outputs.leg-firefox-2 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -181,9 +184,9 @@ jobs:
         run: pwsh -NoProfile -File tools/windows/test-launcher-scripts.ps1
       - run: npm ci
       # Owner decision 48 (docs/decisions/OWNER_DECISIONS_2026-12-07.md): measure the antivirus on the hosted Windows
-      # runner, then reduce its disk work on the Firefox leg. Diagnostics only: these steps catch their own errors and
+      # runner, then reduce its disk work on the Firefox legs. Diagnostics only: these steps catch their own errors and
       # carry continue-on-error, so they never fail a leg or change what the legs run. The status is recorded on every
-      # leg, so the core and Chromium legs are a baseline for the Firefox leg. Windows PowerShell 5.1 is used because
+      # leg, so the core and Chromium legs are a baseline for the Firefox legs. Windows PowerShell 5.1 is used because
       # the Defender cmdlets are a Windows PowerShell module.
       - name: Record Windows Defender status (${{ matrix.scope }})
         continue-on-error: true
@@ -228,14 +231,15 @@ jobs:
           foreach ($row in $rows) { $summary += "| $($row[0]) | $($row[1]) |`n" }
           [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
           exit 0
-      # Firefox leg only, so the core and Chromium legs stay unchanged controls. Playwright starts Firefox with a new
+      # Firefox legs only, so the core and Chromium legs stay unchanged controls. Playwright starts Firefox with a new
       # profile (and its IndexedDB) under the temporary folder; the browsers live in the ms-playwright cache; the
       # acceptance run writes its reports and traces under test-results.
-      - name: Exclude the Playwright profile and temporary folders from Defender scanning (firefox)
-        if: matrix.scope == 'firefox'
+      - name: Exclude the Playwright profile and temporary folders from Defender scanning (${{ matrix.scope }})
+        if: startsWith(matrix.scope, 'firefox-')
         continue-on-error: true
         shell: powershell
         run: |
+          $scope = '${{ matrix.scope }}'
           $dir = Join-Path $env:GITHUB_WORKSPACE 'test-results/windows-ci-diagnostics'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $browsers = if ($env:PLAYWRIGHT_BROWSERS_PATH -and $env:PLAYWRIGHT_BROWSERS_PATH -ne '0') { $env:PLAYWRIGHT_BROWSERS_PATH } else { Join-Path $env:LOCALAPPDATA 'ms-playwright' }
@@ -256,12 +260,12 @@ jobs:
             $list = if ($entry.kind -eq 'path') { $after.exclusionPath } else { $after.exclusionProcess }
             $entry.confirmed = if ($after) { [bool](@($list) -contains $entry.value) } else { $null }
           }
-          $record = [ordered]@{ version = 'LC_WINDOWS_DEFENDER_EXCLUSIONS_V1'; scope = 'firefox'; recordedAtUtc = (Get-Date).ToUniversalTime().ToString('o'); requested = $applied; preferenceAfter = $after; preferenceAfterError = $afterError }
+          $record = [ordered]@{ version = 'LC_WINDOWS_DEFENDER_EXCLUSIONS_V1'; scope = $scope; recordedAtUtc = (Get-Date).ToUniversalTime().ToString('o'); requested = $applied; preferenceAfter = $after; preferenceAfterError = $afterError }
           $json = $record | ConvertTo-Json -Depth 5
           $utf8 = New-Object System.Text.UTF8Encoding $false
-          [IO.File]::WriteAllText((Join-Path $dir 'firefox-defender-exclusions.json'), $json + "`n", $utf8)
+          [IO.File]::WriteAllText((Join-Path $dir "$scope-defender-exclusions.json"), $json + "`n", $utf8)
           Write-Host $json
-          $summary = "## Windows Defender exclusions (firefox)`n`nDiagnostic only (owner decision 48). Confirmed means Get-MpPreference lists it afterwards.`n`n| Kind | Value | Applied | Confirmed | Error |`n| --- | --- | --- | --- | --- |`n"
+          $summary = "## Windows Defender exclusions ($scope)`n`nDiagnostic only (owner decision 48). Confirmed means Get-MpPreference lists it afterwards.`n`n| Kind | Value | Applied | Confirmed | Error |`n| --- | --- | --- | --- | --- |`n"
           foreach ($entry in $applied) { $summary += "| $($entry.kind) | $($entry.value) | $($entry.applied) | $(if ($null -eq $entry.confirmed) { 'unknown' } else { $entry.confirmed }) | $(if ($entry.error) { ($entry.error -replace '\|', '\|') } else { '' }) |`n" }
           if ($afterError) { $summary += "`nReading the preferences back failed: $afterError`n" }
           [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
@@ -270,13 +274,15 @@ jobs:
         run: node scripts/owner-acceptance.mjs --skip-install --scope=${{ matrix.scope }}
       # Owner decision 48: save durations from output the acceptance run already writes. The performance-observations
       # step times 20 full-season IndexedDB saves and loads (<browser>-engine-performance.json); it runs last, so it is
-      # missing when an earlier step failed. The browser suite's own report gives each test's duration. Diagnostic only.
+      # missing when an earlier step failed, and on each browser's first leg, which does not run that step. The browser
+      # suite's own report gives each test's duration. Diagnostic only.
       - name: Summarise save and test durations (${{ matrix.scope }})
-        if: always() && (matrix.scope == 'chromium' || matrix.scope == 'firefox')
+        if: always() && (startsWith(matrix.scope, 'chromium-') || startsWith(matrix.scope, 'firefox-'))
         continue-on-error: true
         shell: pwsh
         run: |
           $scope = '${{ matrix.scope }}'
+          $browser = $scope -replace '-\d+$', ''
           $dir = Join-Path $env:GITHUB_WORKSPACE 'test-results/windows-ci-diagnostics'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $utf8 = New-Object System.Text.UTF8Encoding $false
@@ -299,15 +305,15 @@ jobs:
               $acceptance = Get-Content -Raw $acceptancePath | ConvertFrom-Json
               $record.steps = @($acceptance.commands | ForEach-Object { [ordered]@{ name = $_.name; status = $_.status; elapsedMs = $_.elapsedMs } })
             } else { $record.notes += 'acceptance.json is missing.' }
-            $enginePath = Join-Path $run.FullName "$scope-engine-performance.json"
+            $enginePath = Join-Path $run.FullName "$browser-engine-performance.json"
             if (Test-Path $enginePath) {
               $engine = Get-Content -Raw $enginePath | ConvertFrom-Json
-              $record.engineObservations = "test-results/$($run.Name)/$scope-engine-performance.json"
+              $record.engineObservations = "test-results/$($run.Name)/$browser-engine-performance.json"
               $record.saveSamplesMs = @($engine.observations.saveMs | ForEach-Object { [math]::Round([double]$_, 1) })
               $record.loadSamplesMs = @($engine.observations.loadMs | ForEach-Object { [math]::Round([double]$_, 1) })
               $record.save = Get-Stats $engine.observations.saveMs
               $record.load = Get-Stats $engine.observations.loadMs
-            } else { $record.notes += "$scope-engine-performance.json is missing: the performance-observations step did not run or did not finish, so no save durations were timed on this leg." }
+            } else { $record.notes += "$browser-engine-performance.json is missing: the performance-observations step (planned only on the browser's last leg) did not run or did not finish, so no save durations were timed on this leg." }
             $uiPath = Join-Path $run.FullName 'match-ui.json'
             if (Test-Path $uiPath) {
               $results = New-Object System.Collections.Generic.List[object]

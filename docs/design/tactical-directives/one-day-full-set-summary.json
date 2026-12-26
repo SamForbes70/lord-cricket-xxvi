@@ -1,0 +1,204 @@
+{
+ "version": "LC_ONE_DAY_DIRECTIVES_STAGE1_SUMMARY_V1",
+ "model": "calibrated-odi-01",
+ "corpus": "tests/fixtures/t20/seed_corpus.json",
+ "firstRepeat": 41,
+ "arms": [
+  {
+   "baseline": "captain",
+   "arm": "all-orders",
+   "description": "Every order together: 1 and 2 Anchor and protect, 3 and 4 Floater and farm, 5 to 7 Finisher, 8 to 11 rotate, target fifth +1, see off strongest -1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 542,
+   "resultsChanged": 183,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0475,
+     "ci95": [
+      0.0269,
+      0.0681
+     ]
+    },
+    "ownRuns": {
+     "mean": 7.801,
+     "ci95": [
+      5.089,
+      10.513
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.259,
+     "ci95": [
+      0.1571,
+      0.3609
+     ]
+    },
+    "theirRuns": {
+     "mean": 2.847,
+     "ci95": [
+      0.671,
+      5.023
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.114,
+     "ci95": [
+      0.0122,
+      0.2158
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "captain",
+   "arm": "best-orders",
+   "description": "Only the orders that did best alone: 1 to 3 protect, 5 to 7 Finisher, target fifth +1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 547,
+   "resultsChanged": 173,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0515,
+     "ci95": [
+      0.0306,
+      0.0724
+     ]
+    },
+    "ownRuns": {
+     "mean": 6.343,
+     "ci95": [
+      3.9159,
+      8.7701
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.416,
+     "ci95": [
+      0.3331,
+      0.4989
+     ]
+    },
+    "theirRuns": {
+     "mean": 0.191,
+     "ci95": [
+      -2.099,
+      2.481
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.144,
+     "ci95": [
+      0.0388,
+      0.2492
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "all-orders",
+   "description": "Every order together: 1 and 2 Anchor and protect, 3 and 4 Floater and farm, 5 to 7 Finisher, 8 to 11 rotate, target fifth +1, see off strongest -1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 520,
+   "resultsChanged": 178,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0695,
+     "ci95": [
+      0.0444,
+      0.0946
+     ]
+    },
+    "ownRuns": {
+     "mean": 12.026,
+     "ci95": [
+      9.7737,
+      14.2783
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.856,
+     "ci95": [
+      0.7429,
+      0.9691
+     ]
+    },
+    "theirRuns": {
+     "mean": 2.937,
+     "ci95": [
+      1.0871,
+      4.7869
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.185,
+     "ci95": [
+      0.0846,
+      0.2854
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  },
+  {
+   "baseline": "player",
+   "arm": "best-orders",
+   "description": "Only the orders that did best alone: 1 to 3 protect, 5 to 7 Finisher, target fifth +1",
+   "matches": 1000,
+   "seeds": 500,
+   "wins": 537,
+   "resultsChanged": 187,
+   "ordersNeverChangedAnything": 0,
+   "change": {
+    "matchPoints": {
+     "mean": 0.0815,
+     "ci95": [
+      0.0547,
+      0.1083
+     ]
+    },
+    "ownRuns": {
+     "mean": 12.644,
+     "ci95": [
+      10.5925,
+      14.6955
+     ]
+    },
+    "ownWicketsLost": {
+     "mean": 0.864,
+     "ci95": [
+      0.7587,
+      0.9693
+     ]
+    },
+    "theirRuns": {
+     "mean": 2.532,
+     "ci95": [
+      0.6459,
+      4.4181
+     ]
+    },
+    "theirWicketsLost": {
+     "mean": 0.189,
+     "ci95": [
+      0.0879,
+      0.2901
+     ]
+    }
+   },
+   "freeGain": true,
+   "visible": true
+  }
+ ]
+}

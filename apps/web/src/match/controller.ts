@@ -92,7 +92,11 @@ export function createMatchController(
    * the world's clubs, or an LC_T20_ROSTER_SETUP_V3 match on a tour's or auction's generated roster, on that model. It
    * never applies to a career fixture, and a START that names its own `model` is refused. Without it nothing changes.
    */
-  options: { tournamentModel?: { modelId: string; modelHash: string } | null } = {},
+  options: {
+    tournamentModel?: { modelId: string; modelHash: string } | null;
+    /** The names the screens show for players of a three-tier career's match, by id (its roster pack keeps the generated ones). */
+    shownNames?: (gameId: string) => Readonly<Record<string, string>> | null;
+  } = {},
 ) {
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
   if (options.tournamentModel && (!tournamentGameplay || !tournamentGameplay.gameplay || tournamentGameplay.modelId === "synthetic-alpha-01"))
@@ -212,8 +216,9 @@ export function createMatchController(
       i = l?.innings;
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectT20Scorecard(s) : null;
-    const names = Object.fromEntries(
-      s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, displayWorld.players.find(player => player.playerId === p.playerId)?.name ?? p.name])),
+    const shownNames = options.shownNames?.(String(s.setup.gameId));
+    const names: Record<string, string> = Object.fromEntries(
+      s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, shownNames?.[p.playerId] ?? displayWorld.players.find(player => player.playerId === p.playerId)?.name ?? p.name])),
     );
     const tn = (id: string | null) =>
       displayWorld.teams.find((t) => t.teamId === id)?.name ?? "";

@@ -681,6 +681,24 @@ On 24 December the owner approved raising the limits for pull requests 378, 377 
 275. **Selection for internationals: one junior place, recent form counts a little, and the ranking sets the second window's fixtures.** Junior growth is measured before it is changed.
 276. **Graphics start with crests and kits, then the match view.** Images are made with code, not bought, and are to be "spectacular".
 
+## Sixty-first answer, 26 December: seventeen numbered questions
+
+The owner answered yes to 1, 2, 4 to 14, 16 and 17; "Close as they do in real life" to 3; and no to 15. Every merge below waits until all its checks pass.
+
+277. **The new look of the graphics overhaul is approved.**
+278. **The crests and kits are approved,** with the Queensland and men's Hobart crests redrawn.
+279. **Clubs with altered real names wear colours close to the real clubs',** in the game's own patterns.
+280. **Crests and kits (pull request 387):** the stand-in crest fix is pushed, the size limits are raised, including the title's first download, and it merges.
+281. **The graphics overhaul is pushed as a draft pull request,** its size limits are raised, including the title's first download, and it merges after 387.
+282. **Turning points and left-arm spinners (386):** two size limits are raised and it merges.
+283. **The T20 computer captain that chases better (389) merges.** It then goes into the eight-team career for new seasons only, with new linked version numbers, and into three-tier internationals. A new version of the captain the player faces is built so it chases better too. Being bowled out in about one chase in four is accepted.
+284. **One-day orders (380) keep the full set;** seven size limits are raised and it merges.
+285. **Sam Forbes's bowling ratings come down to the high 80s and are measured again. Julian Penwright starts on a three-season contract.**
+286. **The 17-year-old in the second-tier list stays** (the answer to replacing them was no).
+287. **The new names (388):** the size limits are raised and it merges once item 285 is done.
+288. **Faster browser checks (390):** the test fix is pushed and it merges.
+289. **Four more star players are added:** an opening batter, a middle-order batter, an off-spinner and an express fast bowler.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

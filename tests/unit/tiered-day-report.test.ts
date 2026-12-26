@@ -9,7 +9,8 @@ import type { T20Scorecard } from "@lcxxvi/contracts";
 import { TIER_MATCH_COMPLETION_V3_VERSION, type TieredOpeningState } from "@lcxxvi/contracts/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
-import { placeMeaning, tieredDayReport, whereItTurned, type TieredDayReportView } from "../../apps/web/src/tiered/tiered-day-report.js";
+import { matchTurningPoint } from "@lcxxvi/projections/report";
+import { placeMeaning, tieredDayReport, type TieredDayReportView } from "../../apps/web/src/tiered/tiered-day-report.js";
 import { createTieredRuntime, type TieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import type { ViewContext } from "../../apps/web/src/tiered/tiered-views.js";
 
@@ -202,7 +203,7 @@ describe("the report of a match day", () => {
 
 describe("where it turned", () => {
   const id = (x: string) => x;
-  const turned = (a: Side, b: Side) => whereItTurned(card("A", "B", a, b, () => []), id);
+  const turned = (a: Side, b: Side) => matchTurningPoint(card("A", "B", a, b, () => []), id)?.text ?? null;
   const quiet: Side = { runs: 150, balls: 120, falls: [[30, 20], [60, 45], [100, 80], [125, 105]] };
 
   it("does not offer wickets in a chase that was already gone", () => {

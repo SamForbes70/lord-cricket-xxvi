@@ -6,12 +6,14 @@ import {
   redBallProfileForTeam,
   replayDelegationJournal,
   type DelegationJournal,
+  BowlingStyleSchema,
 } from "@lcxxvi/contracts";
 import {
   adviseODICaptain,
   adviseRed5Captain,
   type ODITacticalPublicView,
   type Red5TacticalPublicView,
+  isSpinBowling,
 } from "@lcxxvi/ai";
 import {
   createODISession,
@@ -156,6 +158,12 @@ describe("Batch 6: ODI & Red-ball tactical captains, profiles, delegation, and r
     expect(proposeOpponentODICommand(partial, partial.setup.teams[0]!.teamId, ["BOWLER"])).toBeNull();
     expect(proposeOpponentODICommand(partial, partial.setup.teams[0]!.teamId, ["TOSS"])?.kind).toBe("CALL_TOSS");
   }, 30_000);
+
+  it("counts both left-arm spin styles as spin, whatever the style is called", () => {
+    expect(BowlingStyleSchema.options.filter((style) => isSpinBowling(style))).toEqual(BowlingStyleSchema.options.filter((style) => style !== "FAST" && style !== "MEDIUM"));
+    expect(isSpinBowling("SLOW_LEFT_ARM") && isSpinBowling("LEFT_ARM_WRIST")).toBe(true);
+    expect(isSpinBowling(null)).toBe(false);
+  });
 
   it("bounds red-ball tactical advice by profile across declarations, follow-on, new ball, workload and fields", () => {
     const bowlers = [

@@ -65,7 +65,7 @@ describe("match report", () => {
     expect(report.innings[0].topBatters.map((b) => b.playerId)).toEqual(["b1", "b2"]);
     expect(report.innings[1].topBowlers[0]).toEqual({ playerId: "w1", wickets: 3, runsConceded: 21, overs: "4" });
     expect(report.turningPoint).toMatchObject({ kind: "COLLAPSE", battingTeamId: "t1", wickets: 3, runs: 6, fromOver: "14.2", toOver: "16.1" });
-    expect(report.turningPoint?.text).toBe("Aster Harbour lost 3 wickets for 6 runs between overs 14.2 and 16.1.");
+    expect(report.turningPoint?.text).toBe("Aster Harbour lost 3 wickets for 6 runs between 14.2 and 16.1 overs, with 32 needed from 34 balls when it began.");
     expect(report.bestPartnership).toMatchObject({ inningsIndex: 1, runs: 80, wicketNumber: 2, unbroken: false });
     expect(report.tableMove).toEqual({ before: 1, after: 3, text: "Down from 1st to 3rd." });
   });
@@ -85,6 +85,15 @@ describe("match report", () => {
     expect(report.turningPoint).toMatchObject({ kind: "STAND", battingTeamId: "t1", runs: 106 });
     expect(report.turningPoint?.text).toBe("Aster Harbour put on 106 for the 2nd wicket, unbroken.");
     expect(report.tableMove?.text).toBe("1st on the table after round 1.");
+  });
+
+  test("no turning point is named when wickets fell in a chase already gone and no stand was big", () => {
+    const report = buildMatchReport({
+      completion: completion(1, innings("t2", "t1", 160, 5, 120, { fallOfWickets: [30, 60, 90, 120, 150].map((runs, i) => ({ playerId: `x${i}`, runs, legalBalls: 20 * (i + 1), sequence: i + 1 })) }),
+        innings("t1", "t2", 98, 3, 120, { fallOfWickets: [{ playerId: "y1", runs: 40, legalBalls: 40, sequence: 1 }, { playerId: "y2", runs: 95, legalBalls: 104, sequence: 2 }, { playerId: "y3", runs: 95, legalBalls: 106, sequence: 3 }] }), winByRuns("t2", 62)),
+      focusTeamId: "t1", teamIds: TEAMS, teamName, playerName, appliedMatches: [],
+    });
+    expect(report.turningPoint).toBeNull();
   });
 
   test("a chase won in the last over is a thriller even with wickets in hand", () => {

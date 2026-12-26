@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "featuredPackId": {
+      "type": "string",
+      "const": "featured-tiers-24-01"
+    },
+    "featuredPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "playerIds": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    }
+  },
+  "required": [
+    "featuredPackId",
+    "featuredPackCanonicalSha256",
+    "playerIds"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredFeaturedPlayersRef:1",
+  "title": "TieredFeaturedPlayersRef"
+}

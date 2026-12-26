@@ -10,7 +10,7 @@ const SCENE: CSSProperties = { display: "flex", alignItems: "center", overflow: 
 
 const palette = (club: ClubRef) => {
   const d = clubDesign(club.teamId, club.name);
-  return clubPalette(clubColours(club.teamId, club.colours), d.accent, d.metal);
+  return clubPalette(clubColours(club.teamId, club.colours, club.name), d.accent, d.metal);
 };
 
 function Art({ box, height, children, style }: { box: readonly [number, number, number, number]; height: number; children: ReactNode; style?: CSSProperties }) {
