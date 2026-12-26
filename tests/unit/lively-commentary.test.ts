@@ -442,7 +442,7 @@ describe("lively commentary: five-day innings and results", () => {
 describe("lively commentary: a five-day match drawn on time", () => {
   it("signs off on the last entry once the recorded result says so, and changes nothing before it", () => {
     const { match, feed } = told.find((x) => x.match.format === "RED_BALL")!;
-    const cut = feed.slice(0, feed.findLastIndex((e) => e.eventType === "DELIVERY_RECORDED") - 20);
+    const cut = feed.slice(0, feed.map((e) => e.eventType).lastIndexOf("DELIVERY_RECORDED") - 20);
     const playing = contextFor(match), over = { ...playing, drawn: true };
     const before = projectLivelyCommentary(cut, playing), after = projectLivelyCommentary(cut, over);
     const last = cut.at(-1)!.sequence;
