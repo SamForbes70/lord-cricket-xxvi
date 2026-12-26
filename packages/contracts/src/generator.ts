@@ -29,6 +29,22 @@ export const GeneratorFieldSlotSchema = z.strictObject({
   throwingRating: RatingSchema,
 });
 /** Full fixture request. Never passed to public AI views because it holds the hidden match seed. */
+const TermBp = z.number().int().min(-20000).max(20000);
+const BallLengthTermsSchema = z.strictObject({
+  contact: z.strictObject({ MISS: TermBp, PAD: TermBp, GROUND: TermBp, AERIAL: TermBp, EDGE: TermBp }),
+  runs: z.strictObject({ "0": TermBp, "4": TermBp, "6": TermBp }),
+  dismissal: z.strictObject({ BOWLED: TermBp, LBW: TermBp }),
+});
+export const GeneratorBallTermsSchema = z.strictObject({
+  length: z.strictObject({ YORKER: BallLengthTermsSchema, FULL: BallLengthTermsSchema, GOOD: BallLengthTermsSchema, SHORT: BallLengthTermsSchema, FULL_TOSS: BallLengthTermsSchema }),
+  /** Added to the model's effort terms. */
+  effort: z.strictObject({ contact: z.strictObject({ MISS: TermBp, EDGE: TermBp }), runs: z.strictObject({ "4": TermBp, "6": TermBp }) }),
+  /** The weights of a full ball and a full toss when a yorker is missed. */
+  yorkerMiss: z.strictObject({ FULL: z.number().int().min(0).max(10000), FULL_TOSS: z.number().int().min(0).max(10000) }),
+  /** Added to the weight of the length aimed at. */
+  intendedBp: TermBp,
+});
+export type GeneratorBallTerms = z.infer<typeof GeneratorBallTermsSchema>;
 export const GenerateDeliveryRequestSchema = z.strictObject({
   kind: z.literal("GENERATE_DELIVERY"),
   generatorVersion: z.literal(DELIVERY_GENERATOR_VERSION),
@@ -69,6 +85,12 @@ export const GenerateDeliveryRequestSchema = z.strictObject({
      * changes.
      */
     repeatedLengthBalls: z.number().int().min(0).max(120).optional(),
+    /**
+     * ADR 051, calibrated-t20-05 only: what this ball's speed, the bowler's tiredness and effort, the kind of ball and the
+     * batter's reading of it add to the model's own terms, in basis points by the length bowled, and what a missed yorker
+     * becomes. In memory only. Required for that model and refused for every other.
+     */
+    ballTerms: GeneratorBallTermsSchema.optional(),
   }),
   batting: z.strictObject({
     defenceRating: RatingSchema,

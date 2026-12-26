@@ -349,7 +349,11 @@ it("every generated schema file is there: the count and the names each stage add
   // calibrated-t20-05, step 1 (docs/pavilion/step13/T20_05_BUILD.md): T20BallRecordSchema, the extra event of a -05 ball.
   // Every earlier schema file is byte-identical. 796 + 1 = 797.
   expect(files).toContain("T20BallRecordSchema.json");
-  expect(files.length).toBe(797);
+  // calibrated-t20-05, steps 2 and 3, add 5: the ball's generator terms, set-up V4, the V4 match manifest, its union and the
+  // super-over record V4. As at ADR 048, the files that list the model ids gain one id, and the two unions one member; every
+  // other earlier schema file is byte-identical. 797 + 5 = 802.
+  for (const name of ["GeneratorBallTermsSchema.json", "T20MatchSetupRequestV4Schema.json", "T20MatchExecutionManifestV4Schema.json", "AnyT20MatchExecutionManifestSchema.json", "T20SuperOverRecordV4Schema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(802);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

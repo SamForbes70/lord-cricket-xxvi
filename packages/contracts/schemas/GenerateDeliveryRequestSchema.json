@@ -34,7 +34,8 @@
         "calibrated-t20-02",
         "calibrated-t20-03",
         "calibrated-odi-01",
-        "calibrated-t20-04"
+        "calibrated-t20-04",
+        "calibrated-t20-05"
       ]
     },
     "modelHash": {
@@ -324,6 +325,581 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 120
+        },
+        "ballTerms": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "object",
+              "properties": {
+                "YORKER": {
+                  "type": "object",
+                  "properties": {
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "MISS": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "PAD": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "GROUND": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "AERIAL": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "EDGE": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "MISS",
+                        "PAD",
+                        "GROUND",
+                        "AERIAL",
+                        "EDGE"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "runs": {
+                      "type": "object",
+                      "properties": {
+                        "0": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "4": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "6": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "0",
+                        "4",
+                        "6"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dismissal": {
+                      "type": "object",
+                      "properties": {
+                        "BOWLED": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "LBW": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "BOWLED",
+                        "LBW"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contact",
+                    "runs",
+                    "dismissal"
+                  ],
+                  "additionalProperties": false
+                },
+                "FULL": {
+                  "type": "object",
+                  "properties": {
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "MISS": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "PAD": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "GROUND": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "AERIAL": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "EDGE": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "MISS",
+                        "PAD",
+                        "GROUND",
+                        "AERIAL",
+                        "EDGE"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "runs": {
+                      "type": "object",
+                      "properties": {
+                        "0": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "4": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "6": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "0",
+                        "4",
+                        "6"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dismissal": {
+                      "type": "object",
+                      "properties": {
+                        "BOWLED": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "LBW": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "BOWLED",
+                        "LBW"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contact",
+                    "runs",
+                    "dismissal"
+                  ],
+                  "additionalProperties": false
+                },
+                "GOOD": {
+                  "type": "object",
+                  "properties": {
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "MISS": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "PAD": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "GROUND": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "AERIAL": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "EDGE": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "MISS",
+                        "PAD",
+                        "GROUND",
+                        "AERIAL",
+                        "EDGE"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "runs": {
+                      "type": "object",
+                      "properties": {
+                        "0": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "4": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "6": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "0",
+                        "4",
+                        "6"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dismissal": {
+                      "type": "object",
+                      "properties": {
+                        "BOWLED": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "LBW": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "BOWLED",
+                        "LBW"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contact",
+                    "runs",
+                    "dismissal"
+                  ],
+                  "additionalProperties": false
+                },
+                "SHORT": {
+                  "type": "object",
+                  "properties": {
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "MISS": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "PAD": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "GROUND": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "AERIAL": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "EDGE": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "MISS",
+                        "PAD",
+                        "GROUND",
+                        "AERIAL",
+                        "EDGE"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "runs": {
+                      "type": "object",
+                      "properties": {
+                        "0": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "4": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "6": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "0",
+                        "4",
+                        "6"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dismissal": {
+                      "type": "object",
+                      "properties": {
+                        "BOWLED": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "LBW": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "BOWLED",
+                        "LBW"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contact",
+                    "runs",
+                    "dismissal"
+                  ],
+                  "additionalProperties": false
+                },
+                "FULL_TOSS": {
+                  "type": "object",
+                  "properties": {
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "MISS": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "PAD": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "GROUND": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "AERIAL": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "EDGE": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "MISS",
+                        "PAD",
+                        "GROUND",
+                        "AERIAL",
+                        "EDGE"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "runs": {
+                      "type": "object",
+                      "properties": {
+                        "0": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "4": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "6": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "0",
+                        "4",
+                        "6"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dismissal": {
+                      "type": "object",
+                      "properties": {
+                        "BOWLED": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        },
+                        "LBW": {
+                          "type": "integer",
+                          "minimum": -20000,
+                          "maximum": 20000
+                        }
+                      },
+                      "required": [
+                        "BOWLED",
+                        "LBW"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contact",
+                    "runs",
+                    "dismissal"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "YORKER",
+                "FULL",
+                "GOOD",
+                "SHORT",
+                "FULL_TOSS"
+              ],
+              "additionalProperties": false
+            },
+            "effort": {
+              "type": "object",
+              "properties": {
+                "contact": {
+                  "type": "object",
+                  "properties": {
+                    "MISS": {
+                      "type": "integer",
+                      "minimum": -20000,
+                      "maximum": 20000
+                    },
+                    "EDGE": {
+                      "type": "integer",
+                      "minimum": -20000,
+                      "maximum": 20000
+                    }
+                  },
+                  "required": [
+                    "MISS",
+                    "EDGE"
+                  ],
+                  "additionalProperties": false
+                },
+                "runs": {
+                  "type": "object",
+                  "properties": {
+                    "4": {
+                      "type": "integer",
+                      "minimum": -20000,
+                      "maximum": 20000
+                    },
+                    "6": {
+                      "type": "integer",
+                      "minimum": -20000,
+                      "maximum": 20000
+                    }
+                  },
+                  "required": [
+                    "4",
+                    "6"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "contact",
+                "runs"
+              ],
+              "additionalProperties": false
+            },
+            "yorkerMiss": {
+              "type": "object",
+              "properties": {
+                "FULL": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "FULL_TOSS": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "FULL",
+                "FULL_TOSS"
+              ],
+              "additionalProperties": false
+            },
+            "intendedBp": {
+              "type": "integer",
+              "minimum": -20000,
+              "maximum": 20000
+            }
+          },
+          "required": [
+            "length",
+            "effort",
+            "yorkerMiss",
+            "intendedBp"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

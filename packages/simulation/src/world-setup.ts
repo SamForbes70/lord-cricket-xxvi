@@ -24,7 +24,7 @@ import {
   validateDefaultWorld,
 } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
-import { isOneDayGameplayModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
+import { isOneDayGameplayModel, isT20BallChoiceModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
 const VERIFIED_SETUP_INSTANCES = new WeakSet<object>();
 const VERIFIED_ODI_SETUP_INSTANCES = new WeakSet<object>();
@@ -146,7 +146,16 @@ export function validateT20MatchSetup(
   modelInput: unknown = SYNTHETIC_ALPHA_PACK,
   stageInput: unknown = DELIVERY_STAGE_PACK,
 ): FrozenT20Setup {
-  return buildT20MatchSetup(input, worldBytes, manifestInput, ruleInput, modelInput, stageInput, null);
+  return buildT20MatchSetup(input, worldBytes, manifestInput, ruleInput, modelInput, stageInput, null, false);
+}
+
+/**
+ * ADR 051, tests and development only: the same validation, and it also accepts a model whose values are not final
+ * (`unreleased` in the model registry, today calibrated-t20-05). `validateT20MatchSetup`, which every game start and every
+ * reopened save goes through by default, refuses one. No screen, worker or export path may call this by default.
+ */
+export function validateUnreleasedT20MatchSetup(input: unknown, worldBytes: Readonly<Uint8Array>, manifestInput: unknown): FrozenT20Setup {
+  return buildT20MatchSetup(input, worldBytes, manifestInput, T20_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, null, true);
 }
 
 /**
@@ -169,7 +178,7 @@ export function validateT20ResearchMatchSetup(
   assert(researchModelId === CALIBRATED_T20_MODEL_ID || researchModelId === CALIBRATED_T20_02_MODEL_ID ||
     researchModelId === CALIBRATED_T20_03_MODEL_ID, "unsupported research model ID");
   return buildT20MatchSetup(input, worldBytes, manifestInput, T20_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK,
-    MODEL_REGISTRY[researchModelId]);
+    MODEL_REGISTRY[researchModelId], false);
 }
 
 function buildT20MatchSetup(
@@ -180,6 +189,7 @@ function buildT20MatchSetup(
   modelInput: unknown,
   stageInput: unknown,
   research: RegisteredModel | null,
+  allowUnreleased: boolean,
 ): FrozenT20Setup {
   const request = AnyT20MatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
@@ -198,6 +208,12 @@ function buildT20MatchSetup(
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20ExhibitionModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
+  } else if (request.setupVersion === "LC_T20_SETUP_V4") {
+    // ADR 051: V4 names calibrated-t20-05 and nothing else; V2 and V3 never name it.
+    assert(research === null, "a research set-up must use a V1 request");
+    gameplay = registeredModel(request.setup.modelId, request.modelHash);
+    assert(isT20BallChoiceModel(gameplay), "unsupported gameplay model");
+    assert(!gameplay.unreleased || allowUnreleased, "this model is not released");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }

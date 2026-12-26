@@ -1,5 +1,5 @@
 import {
-  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
+  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
   type ProbabilityModelId,
 } from "@lcxxvi/contracts";
 import {
@@ -14,6 +14,7 @@ import {
   DELIVERY_STAGE_PACK_SHA256, MODEL_PACK_SHA256,
   CALIBRATED_T20_04_MODEL_HASH, CALIBRATED_T20_04_TERMS_PACK, CALIBRATED_T20_04_TERMS_PACK_SHA256, type CalibratedT20TermsPack,
 } from "@lcxxvi/data";
+import { T20_05_BOWLING_PACK, type T20BowlingPack } from "@lcxxvi/data/t20-05";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 /**
@@ -85,6 +86,16 @@ export type RegisteredModel = Readonly<{
    * it is present, so no other model's request or draw changes.
    */
   termsPack: CalibratedT20TermsPack | null;
+  /**
+   * ADR 051: the fifth component, of calibrated-t20-05 only: bowling speed, stamina and the bowler's choice of ball. A match on
+   * a model that has it is played by the engine LC_T20_MATCH_V4; every other match by LC_T20_MATCH_V1, as before.
+   */
+  bowlingPack: T20BowlingPack | null;
+  /**
+   * ADR 051: true while a model's values may still change. A normal start refuses it (world-setup.ts), so no screen can begin
+   * a match on it, and its hash is not a released one.
+   */
+  unreleased: boolean;
 }>;
 
 if (sha256Hex(canonicalStateBytes(CALIBRATED_T20_PACK)) !== CALIBRATED_T20_PACK_SHA256)
@@ -167,20 +178,31 @@ if (sha256Hex(canonicalStateBytes({ deliveryPackSha256: CALIBRATED_T20_03_DELIVE
   tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256, termsPackSha256: CALIBRATED_T20_04_TERMS_PACK_SHA256 })) !== CALIBRATED_T20_04_MODEL_HASH)
   throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-04 model hash does not cover its pinned components");
 
+// ADR 051: calibrated-t20-05 is calibrated-t20-04's four components, shared unchanged, and the bowling pack. The hash is worked
+// out here, not compared with a pinned one, because the pack is NOT FINAL (packages/data/src/t20-05/pack.ts). At release a
+// constant takes its place, as for every model above, and `unreleased` becomes false.
+if (T20_05_BOWLING_PACK.manifest.modelId !== CALIBRATED_T20_05_MODEL_ID) throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-05 bowling pack names another model");
+const T20_05_BOWLING_PACK_SHA256 = sha256Hex(canonicalStateBytes(T20_05_BOWLING_PACK));
+const CALIBRATED_T20_05_UNPINNED_HASH = sha256Hex(canonicalStateBytes({ bowlingPackSha256: T20_05_BOWLING_PACK_SHA256, deliveryPackSha256: CALIBRATED_T20_03_DELIVERY_PACK_SHA256,
+  skillPackSha256: CALIBRATED_T20_PACK_SHA256, tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256, termsPackSha256: CALIBRATED_T20_04_TERMS_PACK_SHA256 }));
+
 export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel>> = Object.freeze({
   [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, format: null, gameplay: true, oneDayGameplay: false,
-    skillPack: null, deliveryPack: null, tacticsPack: null, t20ExhibitionGameplay: false, termsPack: null }),
+    skillPack: null, deliveryPack: null, tacticsPack: null, t20ExhibitionGameplay: false, termsPack: null, bowlingPack: null, unreleased: false }),
   [CALIBRATED_T20_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_MODEL_ID, modelHash: CALIBRATED_T20_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null, bowlingPack: null, unreleased: false }),
   [CALIBRATED_T20_02_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_02_MODEL_ID, modelHash: CALIBRATED_T20_02_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
+    skillPack: CALIBRATED_T20_02_PACK, deliveryPack: CALIBRATED_T20_02_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null, bowlingPack: null, unreleased: false }),
   [CALIBRATED_T20_03_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_03_MODEL_ID, modelHash: CALIBRATED_T20_03_MODEL_HASH, format: "T20", gameplay: true, oneDayGameplay: false,
-    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null, bowlingPack: null, unreleased: false }),
   [CALIBRATED_ODI_01_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_ODI_01_MODEL_ID, modelHash: CALIBRATED_ODI_01_MODEL_HASH, format: "ODI", gameplay: false, oneDayGameplay: true,
-    skillPack: CALIBRATED_ODI_01_SKILL_PACK, deliveryPack: CALIBRATED_ODI_01_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null }),
+    skillPack: CALIBRATED_ODI_01_SKILL_PACK, deliveryPack: CALIBRATED_ODI_01_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false, termsPack: null, bowlingPack: null, unreleased: false }),
   [CALIBRATED_T20_04_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_04_MODEL_ID, modelHash: CALIBRATED_T20_04_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
     skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: true,
-    termsPack: CALIBRATED_T20_04_TERMS_PACK }),
+    termsPack: CALIBRATED_T20_04_TERMS_PACK, bowlingPack: null, unreleased: false }),
+  [CALIBRATED_T20_05_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_05_MODEL_ID, modelHash: CALIBRATED_T20_05_UNPINNED_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false,
+    termsPack: CALIBRATED_T20_04_TERMS_PACK, bowlingPack: T20_05_BOWLING_PACK, unreleased: true }),
 });
 
 /**
@@ -212,6 +234,12 @@ export const EXHIBITION_T20_MODEL_HASH = CALIBRATED_T20_04_MODEL_HASH;
 /** True for a registered model approved for new standalone T20 exhibitions only (calibrated-t20-04). */
 export function isT20ExhibitionModel(model: RegisteredModel | null): model is RegisteredModel {
   return model !== null && model.format === "T20" && model.t20ExhibitionGameplay && !model.gameplay && model.modelId !== PROBABILITY_MODEL_ID;
+}
+/** The registered model with this id, or null. Its hash is the caller's to check. */
+export const registeredModelById = (modelId: string): RegisteredModel | null => (Object.hasOwn(MODEL_REGISTRY, modelId) ? MODEL_REGISTRY[modelId as ProbabilityModelId] : null);
+/** ADR 051: true for calibrated-t20-05, the model whose matches LC_T20_MATCH_V4 plays. It says nothing about release: see `unreleased`. */
+export function isT20BallChoiceModel(model: RegisteredModel | null): model is RegisteredModel & Readonly<{ bowlingPack: T20BowlingPack; termsPack: CalibratedT20TermsPack }> {
+  return model !== null && model.bowlingPack !== null;
 }
 /** True for a registered model approved for new one-day games (calibrated-odi-01). */
 export function isOneDayGameplayModel(model: RegisteredModel | null): model is RegisteredModel {

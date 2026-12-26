@@ -51,6 +51,8 @@ for (const name of names) {
             // Stage 11A: the save bundle contract sits on its own entry too, read only by the persistence package.
             !(name === "persistence" && mod === "@lcxxvi/contracts/save-bundle") &&
             !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
+            // ADR 051: calibrated-t20-05's pack and ball functions sit on their own entry, off the pages that never bowl one.
+            !(name === "simulation" && mod === "@lcxxvi/data/t20-05") &&
             !(name === "simulation" && ["@lcxxvi/data", "@lcxxvi/domain"].includes(mod))
           )
             throw new Error(`Forbidden dependency ${file}: ${mod}`);

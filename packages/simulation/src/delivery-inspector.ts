@@ -68,7 +68,7 @@ import {
 } from "./generator.js";
 import { createProbabilityService, legalityCategories, roundDivTiesAway } from "./probability.js";
 import { registeredModel, type RegisteredModel } from "./model-registry.js";
-import { replayT20EventsFromInitial, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
+import { nextT20Ball, replayT20EventsFromInitial, t20PlannedBowling, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
 import { odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
 
 export const DELIVERY_INSPECTOR_VERSION = "LC_DELIVERY_INSPECTOR_V1" as const;
@@ -218,6 +218,8 @@ function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null):
   const skills = bat.skills[format], bowSkills = bowl.skills[format];
   const plan = s.core.bowlingPlan;
   if (!plan) throw new Error("INSPECTOR_NO_BOWLING_PLAN");
+  // ADR 051: for calibrated-t20-05, the ball the engine chose from this same state, chosen again; null for every other match.
+  const planned = format === "T20" ? t20PlannedBowling(s as T20Session, nextT20Ball(s as T20Session)) : { line: plan.line, intendedLength: plan.length, effort: plan.effort, variationId: "stock" as const };
   const req = {
     kind: "GENERATE_DELIVERY" as const, generatorVersion: "LC_CONDITIONAL_DELIVERY_V1" as const,
     stagePackId: "synthetic-alpha-01-delivery-v1" as const, stagePackHash: DELIVERY_STAGE_PACK_SHA256,
@@ -227,10 +229,10 @@ function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null):
     phase: expectedGeneratorPhase(format, l.innings.legalBalls), context,
     bowling: {
       bowlingStyle: bowl.bowlingStyle!, controlRating: bowSkills.control, movementRating: bowSkills.movement,
-      fatigueBp: s.core.fatigueBp[bowl.playerId]!, line: plan.line, intendedLength: plan.length, effort: plan.effort,
-      variationId: "stock" as const, ...(model.skillPack ? { variationRating: bowSkills.variation } : {}),
+      fatigueBp: s.core.fatigueBp[bowl.playerId]!, ...planned,
+      ...(model.skillPack ? { variationRating: bowSkills.variation } : {}),
       // ADR 048: calibrated-t20-04's spell count, from the replayed events before this ball, as the engine counts it.
-      ...(model.termsPack ? { repeatedLengthBalls: t20SpellRepeatedLengthBalls(model, s.events, l.innings.index, bowl.playerId, plan.length, l.innings.legalBalls)! } : {}),
+      ...(model.termsPack ? { repeatedLengthBalls: t20SpellRepeatedLengthBalls(model, s.events, l.innings.index, bowl.playerId, planned.intendedLength, l.innings.legalBalls)! } : {}),
     },
     batting: {
       defenceRating: skills.defence, timingRating: skills.timing, powerRating: skills.power, rotationRating: skills.rotation,

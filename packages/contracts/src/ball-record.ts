@@ -39,6 +39,20 @@ export const BALL_KINDS = [
 ] as const;
 export type BallKind = (typeof BALL_KINDS)[number];
 
+/**
+ * What a bowling plan's `variationId` may say in an LC_T20_MATCH_V4 match (the plan command itself is unchanged; every older
+ * engine still accepts `stock` alone):
+ *  - `bowlers-choice`: the bowler picks every ball. Every new bowler starts with it.
+ *  - a spell plan: the bowler still picks, leaning one way. It lasts while the bowler's spell does.
+ *  - one of `BALL_KINDS`: that ball, at the plan's `length`, for the next ball only. Then the order before it is back.
+ * With the first two the plan's `length` is not used: the bowler picks the length too.
+ */
+export const BOWLERS_CHOICE = "bowlers-choice" as const;
+export const SPELL_PLANS = ["plan-swing", "plan-yorkers", "plan-short", "plan-change"] as const;
+export type SpellPlanId = (typeof SPELL_PLANS)[number];
+export const isSpellPlan = (id: string): id is SpellPlanId => (SPELL_PLANS as readonly string[]).includes(id);
+export const isCalledBall = (id: string): id is BallKind => (BALL_KINDS as readonly string[]).includes(id);
+
 /** Who chose the ball: the bowler (the usual case), the bowler leaning on a plan for the spell, or a called ball. */
 export const BALL_CHOOSERS = ["BOWLER", "SPELL_PLAN", "CALLED"] as const;
 export type BallChooser = (typeof BALL_CHOOSERS)[number];

@@ -35,7 +35,9 @@ describe("calibrated-t20-04 release: the registered model is the research candid
     expect(m.t20ExhibitionGameplay).toBe(true);
     expect(isT20ExhibitionModel(m)).toBe(true);
     expect(Object.values(MODEL_REGISTRY).filter((e) => e.t20ExhibitionGameplay).map((e) => e.modelId)).toEqual(["calibrated-t20-04"]);
-    expect(Object.values(MODEL_REGISTRY).filter((e) => e.termsPack !== null).map((e) => e.modelId)).toEqual(["calibrated-t20-04"]);
+    expect(Object.values(MODEL_REGISTRY).filter((e) => e.termsPack !== null).map((e) => e.modelId)).toEqual(["calibrated-t20-04",
+      // ADR 051: calibrated-t20-05 shares it and adds a bowling pack. It is unreleased, so the exhibition list above is unchanged.
+      "calibrated-t20-05"]);
     expect(m.skillPack).toBe(CALIBRATED_T20_PACK);
     expect(m.deliveryPack).toBe(CALIBRATED_T20_03_DELIVERY_PACK);
     expect(m.tacticsPack).toBe(CALIBRATED_T20_TACTICS_PACK);

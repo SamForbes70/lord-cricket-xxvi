@@ -81,6 +81,8 @@ export type ResearchTacticsComponent = Readonly<{
   }>;
   effort: Readonly<{ contact: ByContact; runs: ByRun; intendedLengthBp: number }>;
   field: Readonly<{ keeperEdgeBp: number; slipEdgeBp: number }>;
+  /** Ball choice trial only (scripts/step13/balls): where a missed yorker goes, and a term on the intended length. Absent: no change. */
+  accuracy?: Readonly<{ yorkerMiss: Readonly<{ FULL: number; FULL_TOSS: number }>; intendedBp: number }>;
 }>;
 /** The three calibrated components, each optional, as the registry carries them for a registered model. */
 export type ResearchComponents = Readonly<{
@@ -180,10 +182,13 @@ export function generateResearchDelivery(input: ResearchRequest, components: Res
     for (const n of neighbours) weighted.set(n, (weighted.get(n) ?? 0) + piece);
     const error = position < 2 ? "FULL_TOSS" : "FULL";
     weighted.set(error, (weighted.get(error) ?? 0) + DELIVERY_STAGE_PACK.length.gross);
+    const accuracy = tactics?.accuracy;
+    if (accuracy && intent === "YORKER") { weighted.set("FULL", accuracy.yorkerMiss.FULL); weighted.set("FULL_TOSS", accuracy.yorkerMiss.FULL_TOSS); }
     const scaleTerm = [
       { coefficientBp: DELIVERY_STAGE_PACK.length.intendedControlBp, featureBp: rating(req.bowling.controlRating) },
       { coefficientBp: DELIVERY_STAGE_PACK.length.intendedFatigueBp, featureBp: req.bowling.fatigueBp },
       ...(tactics ? [{ coefficientBp: tactics.effort.intendedLengthBp, featureBp: effortBp(req) }] : []),
+      ...(accuracy ? [{ coefficientBp: accuracy.intendedBp, featureBp: 10000 }] : []),
     ];
     return [...LENGTHS, "FULL_TOSS"].filter((id) => (weighted.get(id) ?? 0) > 0)
       .map((id) => cat(id, weighted.get(id)!, 0, id === intent ? scaleTerm : []));
