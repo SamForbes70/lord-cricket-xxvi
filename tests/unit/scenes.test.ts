@@ -14,7 +14,7 @@ import { SCENE_CHOICES } from "../../apps/web/src/scenes/scene-setting.js";
 
 const shot = (id: string, ms: number, more: Partial<Shot> = {}): Shot => ({ id, ms, words: id, draw: () => undefined, ...more });
 const cue = (sequence: number, more: object = {}) => ({
-  sequence, eventHash: `${sequence}`.padStart(64, "a"), inningsIndex: 0, boundary: "NONE" as const, dismissalKind: null, fieldOutcome: "NONE" as const,
+  sequence, deliveryIndex: sequence, eventHash: `${sequence}`.padStart(64, "a"), inningsIndex: 0, boundary: "NONE" as const, dismissalKind: null, fieldOutcome: "NONE" as const,
   trajectory: "AERIAL" as const, targetPoint: { x10: 1800, y10: 960 }, sectorStatus: "RECORDED_SECTOR" as const, ...more,
 }) as Parameters<typeof replayFor>[0];
 const six = (n: number) => cue(n, { boundary: "SIX" });
@@ -82,6 +82,11 @@ describe("which balls get a replay", () => {
   });
   it("leaves a gap between ordinary replays", () => {
     const run = Array.from({ length: 400 }, (_, i) => six(i + 1)), shown = run.filter((c, i) => replayFor(c, run.slice(Math.max(0, i - 24), i))).map((c) => c.sequence);
+    expect(shown.length).toBeGreaterThan(5);
+    shown.slice(1).forEach((n, i) => expect(n - shown[i]!).toBeGreaterThanOrEqual(REPLAY_GAP));
+  });
+  it("counts the gap in balls, also when a match records two events for each", () => {
+    const run = Array.from({ length: 400 }, (_, i) => ({ ...six(i * 2 + 1), deliveryIndex: i })), shown = run.filter((c, i) => replayFor(c, run.slice(Math.max(0, i - 24), i))).map((c) => c.deliveryIndex);
     expect(shown.length).toBeGreaterThan(5);
     shown.slice(1).forEach((n, i) => expect(n - shown[i]!).toBeGreaterThanOrEqual(REPLAY_GAP));
   });

@@ -48,7 +48,9 @@ export default function ScenePlayer({ make, label, reduced, modal, inline, still
       clearTimeout(wait); ends.forEach((name) => window.removeEventListener(name, released, true));
       const held = document.activeElement, own = !held || held === document.body || pane.current?.contains(held) || held === skip.current;
       if (box?.open) box.close();
-      if (own && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+      // A scene can open while the match controls are locked, with nothing to go back to. Focusing the page itself or a
+      // locked or departed control does nothing, so the next decision's heading then keeps the keyboard.
+      if (own) for (const el of [document.querySelector("#decision h2"), before]) (el as HTMLElement | null)?.focus({ preventScroll: true });
     };
   }, [modal, within]);
 
