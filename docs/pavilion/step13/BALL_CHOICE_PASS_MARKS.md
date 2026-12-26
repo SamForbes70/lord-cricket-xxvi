@@ -1,6 +1,6 @@
 # The bowler chooses the ball, trial: pass marks
 
-**Status:** written and committed on 26 December 2026, before any trial code existed and before any run. These marks do not change afterwards. A mark that is missed is reported as missed.
+**Status:** B1 to B13 were written and committed on 26 December 2026, before any trial code existed and before any run. B14 was added the same day, before any measuring run. These marks do not change afterwards. A mark that is missed is reported as missed.
 
 This is stage 2 of the [design](BALL_CHOICE_DESIGN.md), which the owner approved with an edge of up to 5 wins in 100 for a user who calls every ball well, and one release with bowling speed. It is research only: no contract, saved format or shipped model changes. Every effect is a design choice; the project has no recorded swing, seam or spin data.
 
@@ -33,7 +33,19 @@ This is stage 2 of the [design](BALL_CHOICE_DESIGN.md), which the owner approved
 | **B12** | With ball choice on, the speed trial's marks for an ordinary express bowler, a 160 bowler, and overs at 160 | 3,100 matches an arm, and 580 stress | As the speed trial: more wins but at most 5 in 100, and never more than 3 overs | Both features share the 7,000 limit, which could squeeze the speed effect |
 | **B13** | Nothing given away | Tests | The chooser and the captains give the same answers whatever the read and movement results will be. The other side's view has no ball that has not been bowled | The owner's rule |
 
+| **B14** | Halen Orinmere able to pass 160 and choosing his balls, against the same matches with him at an ordinary fast bowler's speed. Added later, see below | Every Moonstone Bay match in repeats 300 to 339, about 1,000 an arm | His side wins no more than 5 in 100 more, and he never has more than 3 overs with a ball at 160 | The owner's limits for a 160 bowler, held for the one player testers will meet |
+
 "Wins in 100 above half" is the share of decided matches, in percent, less 50.
+
+## Halen Orinmere (B14)
+
+**Added on 26 December 2026** after the owner approved Halen Orinmere (`p143`, Moonstone Bay, eight-club world) being able to pass 160. No other mark changed. No arm had been measured and nothing had been tuned. The code had been tried on two probe matches and one unit test match, all on repeat 250, a tuning seed.
+
+- **His speed in the trial:** usual 149.0, best 161.5 km/h, the speed trial's 160 bowler. The owner approved passing 160, not these exact figures. His ratings and stamina (56) are his own.
+- **He has to be picked specially.** The suggested Moonstone Bay eleven, which every other arm uses, leaves him out. In these arms he replaces the specialist bowler with the lowest bowling score and bats last. So the other marks do not cover him, and B1 is measured without him.
+- **Four arms on the same seeds, all with ball choice on both sides:** him at 160 speed, at an ordinary fast bowler's speed (138.0, best 142.0), at his present speed, and the usual eleven without him.
+- **Reported separately:** his side's wins in each arm and the differences; his overs, runs and wickets; his overs at 160; and the balls he chose. Only the comparison with ordinary speed is marked.
+- With about 1,000 matches the interval is near 2 wins in 100 either way. A small gain or loss will not be separated from zero, and will be reported that way.
 
 ## The good place and the poor place (B3)
 
@@ -70,4 +82,4 @@ Kinds are compared with the other kinds in the set, each at the length the bowle
 
 ## Changes from the design's proposed marks
 
-B3's cells grew from 2,000 to 10,000 balls, because 2,000 could not separate 0.10 runs an over, and its places are now fixed. B5 moved from matches to the probe for the same reason. B2 names its arms. B13 is new.
+B3's cells grew from 2,000 to 10,000 balls, because 2,000 could not separate 0.10 runs an over, and its places are now fixed. B5 moved from matches to the probe for the same reason. B2 names its arms. B13 and B14 are new.
