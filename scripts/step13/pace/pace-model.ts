@@ -44,8 +44,8 @@ export type PaceModel = Readonly<{
   lastingPerFearsomeOverBp: number;
   /** Below this Flat out is not offered. */
   flatOutFloorBp: number;
-  /** From 145.0 to 159.9 km/h: the terms at 160, reached in a straight line from nothing at 145. */
-  quick: Readonly<{ missEdgeBp: number; fourBp: number }>;
+  /** From 145.0 to 159.9 km/h: straight lines from nothing at 145, through the value at 150 (misses and edges only), to the value at 160. */
+  quick: Readonly<{ missEdgeAt150Bp: number; missEdgeBp: number; fourBp: number }>;
   /** At 160.0 and above. 4,055 bp is an odds ratio of 1.5. */
   fearsome: Readonly<{ missEdgeBp: number; fourBp: number }>;
   /** Added to calibrated-t20-04's effort terms on a miss or an edge, and on a four or six (feature +1 flat out, -1 Conserve). */
@@ -58,7 +58,7 @@ export type PaceModel = Readonly<{
 export const PACE_START: PaceModel = Object.freeze({
   costBySpeed: Object.freeze([[900, 35], [1250, 60], [1380, 90], [1450, 120], [1500, 180], [1550, 260], [1600, 450], [1620, 600]] as const),
   flatOutTimesHundredths: 100, restPerOverBp: 300, restAtInningsBp: 2500, lastingPerFearsomeOverBp: 0, flatOutFloorBp: 2000,
-  quick: Object.freeze({ missEdgeBp: 1000, fourBp: 500 }),
+  quick: Object.freeze({ missEdgeAt150Bp: 333, missEdgeBp: 1000, fourBp: 500 }),
   fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 1500 }),
   effort: Object.freeze({ missEdgeBp: 0, boundaryBp: 0 }),
   tiredMissEdgeBp: 0,
@@ -66,9 +66,9 @@ export const PACE_START: PaceModel = Object.freeze({
 
 /** The candidate's values, tuned on repeats 100 to 199 (docs/pavilion/step13/PACE_TRIAL.md gives each round's reason). */
 export const PACE_C1: PaceModel = Object.freeze({
-  ...PACE_START, flatOutTimesHundredths: 400, lastingPerFearsomeOverBp: 3600,
-  quick: Object.freeze({ missEdgeBp: 3000, fourBp: 500 }), fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 1000 }),
-  effort: Object.freeze({ missEdgeBp: 1500, boundaryBp: -500 }), tiredMissEdgeBp: 4000,
+  ...PACE_START, flatOutTimesHundredths: 500, lastingPerFearsomeOverBp: 3600,
+  quick: Object.freeze({ missEdgeAt150Bp: 3000, missEdgeBp: 3600, fourBp: 0 }), fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 0 }),
+  effort: Object.freeze({ missEdgeBp: 1900, boundaryBp: -1000 }), tiredMissEdgeBp: 4000,
 });
 
 const divRound = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d));
@@ -126,7 +126,8 @@ export type SpeedTerms = Readonly<{ missEdgeBp: number; fourBp: number }>;
 export function speedTerms(m: PaceModel, speed: number, vsPaceRating: number, effort: BowlingEffortLevel): SpeedTerms {
   if (speed <= 1450) return { missEdgeBp: 0, fourBp: 0 };
   const at = speed >= FEARSOME_SPEED ? m.fearsome
-    : { missEdgeBp: divRound(m.quick.missEdgeBp * (speed - 1450), 150), fourBp: divRound(m.quick.fourBp * (speed - 1450), 150) };
+    : { missEdgeBp: speed <= 1500 ? divRound(m.quick.missEdgeAt150Bp * (speed - 1450), 50)
+      : m.quick.missEdgeAt150Bp + divRound((m.quick.missEdgeBp - m.quick.missEdgeAt150Bp) * (speed - 1500), 100), fourBp: divRound(m.quick.fourBp * (speed - 1450), 150) };
   const effortUnits = effort === "MAXIMUM" ? 1 : 0;
   const room = (own: number) => PACE_TERM_BOUND_BP - effortUnits * Math.max(0, BASE_EFFORT_BP + own);
   return {

@@ -86,7 +86,7 @@ describe("the pace trial's model", () => {
     const speeds = Array.from({ length: 73 }, (_, i) => 900 + i * 10), cost = (speed: number, rating = 50, effort: "NORMAL" | "MAXIMUM" = "NORMAL") => staminaCost(PACE_C1, { speed, effort, range: ORDINARY }, rating), costs = speeds.map((s) => cost(s));
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
     expect(costs[0]).toBe(35); expect(cost(1380)).toBe(90); expect(cost(1600)).toBe(450);
-    expect(cost(1420, 50, "MAXIMUM")).toBe(360);
+    expect(cost(1420, 50, "MAXIMUM")).toBe(450);
     expect(cost(1600, 85)).toBeLessThan(cost(1600));
   });
 
@@ -95,7 +95,7 @@ describe("the pace trial's model", () => {
     expect([20, 50, 80, 95].map(fearPercent)).toEqual([160, 100, 40, 20]);
     for (let speed = 1300; speed <= 1620; speed += 5) for (const rating of [1, 20, 50, 80, 99]) for (const effort of ["CONSERVE", "NORMAL", "MAXIMUM"] as const) {
       const t = speedTerms(PACE_C1, speed, rating, effort), unit = effort === "MAXIMUM" ? 1 : 0;
-      for (const [term, own] of [[t.missEdgeBp, 2500], [t.fourBp, 500]] as const) { expect(Number.isSafeInteger(term)).toBe(true); expect(term).toBeGreaterThanOrEqual(0); expect(term + unit * own).toBeLessThanOrEqual(PACE_TERM_BOUND_BP); }
+      for (const [term, own] of [[t.missEdgeBp, 2900], [t.fourBp, 0]] as const) { expect(Number.isSafeInteger(term)).toBe(true); expect(term).toBeGreaterThanOrEqual(0); expect(term + unit * own).toBeLessThanOrEqual(PACE_TERM_BOUND_BP); }
       if (speed <= 1450) expect(t).toEqual({ missEdgeBp: 0, fourBp: 0 });
     }
   });
@@ -134,6 +134,9 @@ describe("the pace trial's captain", () => {
     expect(at(own("a", 1420, 10000), { strikerIsTail: true })).toBe("MAXIMUM");
     expect(at(own("a", 1420, 4600), { strikerIsTail: true })).toBe("NORMAL");
     expect(at(own("a", 1615, 7000, 3, "EXPRESS"), { strikerIsTail: true })).toBe("NORMAL");
+    expect(at(own("a", 1420, 9000, 2), { legalBalls: 96 })).toBe("MAXIMUM");
+    expect(at(own("a", 1420, 5000, 2), { legalBalls: 96 })).toBe("NORMAL");
+    expect(at(own("a", 1420, 5000, 1), { legalBalls: 108 })).toBe("MAXIMUM");
     expect(at(own("a", 1420, 1500), { planned: "MAXIMUM" })).toBe("NORMAL");
     expect(effortInForce(PACE_C1, "MAXIMUM", 1999)).toBe("NORMAL");
   });

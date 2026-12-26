@@ -4,8 +4,8 @@
  *
  * It is today's captain V6 (or, unwatched, the career's fixture captain V3) with speed and stamina added:
  *  - the fastest bowler opens;
- *  - Flat out is kept for a few moments: one over with the new ball, a new batter, a tail-ender and overs 16 to 20, and
- *    before the death only while 45% would be left afterwards;
+ *  - Flat out is kept for a few moments: one over with the new ball, a new batter, a tail-ender and overs 16 to 20.
+ *    Before the death it must leave 45%, and at the death enough for the bowler's next over, if they have one;
  *  - a pace bowler below 35% is rested while anyone else can bowl, never leaving overs that cannot be bowled;
  *  - batting, it attacks a step less against a bowler seen to reach 160 and a step more against one who is nearly spent.
  *
@@ -26,7 +26,6 @@ export type OpposingBowlerView = Readonly<{ label: StaminaLabel; /** The fastest
 
 export const REST_BELOW_BP = 3500;
 export const KEEP_FOR_DEATH_BP = 4500;
-const EXPRESS_BEST = 1500;
 const NEW_BATTER_BALLS = 6;
 const DEATH_FROM_BALL = 90;
 
@@ -56,12 +55,12 @@ export type EffortView = Readonly<{
 export function paceEffort(m: PaceModel, v: EffortView): T20BowlingEffort {
   const { bowler } = v;
   if (!isPace(bowler)) return v.planned;
-  const express = bowler.range.best >= EXPRESS_BEST;
   const ballsLeft = 6 - (v.legalBalls % 6);
   const spent = ballsLeft * staminaCost(m, { speed: bowler.range.best - 15, effort: "MAXIMUM", range: bowler.range }, bowler.staminaRating);
   const flatOutLeaves = bowler.staminaBp - (bowler.range.best >= FEARSOME_SPEED ? Math.max(spent, lastingCost(m, bowler.staminaRating)) : spent);
   if (bowler.staminaBp < m.flatOutFloorBp) return v.planned === "MAXIMUM" ? "NORMAL" : v.planned;
-  if (v.legalBalls >= DEATH_FROM_BALL) return express && flatOutLeaves >= m.flatOutFloorBp ? "MAXIMUM" : v.planned;
+  // At the death, flat out, unless the bowler has another over to come and would then have to be rested.
+  if (v.legalBalls >= DEATH_FROM_BALL) return flatOutLeaves >= REST_BELOW_BP || (bowler.oversLeft < 1 || (bowler.oversLeft === 1 && ballsLeft === 6)) ? "MAXIMUM" : "NORMAL";
   const newBall = v.legalBalls < 6;
   const newBatter = v.strikerBallsFaced < NEW_BATTER_BALLS && v.wicketsLost > 0;
   if ((newBall || newBatter || v.strikerIsTail) && flatOutLeaves >= KEEP_FOR_DEATH_BP) return "MAXIMUM";
