@@ -123,7 +123,7 @@ The match the user plays is not affected: it is recorded as played, and the live
 
 ## 6. The chase fix (item 267)
 
-No report on computer chasing was found under that name in any branch. The nearest record is C7 section 8, so this work took the item to mean: measure a better chase rule against the tactical captain's own. K4 is that rule, and it is in V3 only. The live captain (V6 and V7) still chases by K0; giving it K4 needs a new captain version and is an owner question.
+No report on computer chasing was found under that name in any branch. The nearest record is C7 section 8, so this work took the item to mean: measure a better chase rule against the tactical captain's own. K4 is that rule. The owner then approved it for the captain people play against (item 283). It passed its own registered test, and new exhibitions and eight-team career matches now use it as `LC_T20_TACTICAL_CAPTAIN_V8`: see [OPPONENT_CHASE_V8](OPPONENT_CHASE_V8.md). V6 and V7 still chase by K0 in the matches that keep them.
 
 ## 7. Checks
 

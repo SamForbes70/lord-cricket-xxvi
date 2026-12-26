@@ -78,3 +78,27 @@ Reported with no mark:
 V8 wins more chases at every target without being bowled out more often. Its smallest gain is in a career against a side left at the defaults, where the interval only just clears zero. How it plays against a person making real decisions is not known.
 
 The figures are in [opponent-chase-v8-report.json](opponent-chase-v8-report.json). They were made with `scripts/step12/opponent-v8-measure.ts` and `opponent-v8-summary.ts` on the code of `525a815`. The working files are not committed.
+
+## 4. Built
+
+| Match | Captain |
+| --- | --- |
+| New T20 exhibition on `calibrated-t20-04` with the world's players | **V8** (was V7) |
+| New match in an eight-team career on `calibrated-t20-03` | **V8** (was V6) |
+| T20 exhibition with edited players, or on another model | V7, as before |
+| Three-tier career match, a career with edited or imported players, an older-model career, a tournament, a scenario or an imported squad | V6, as before |
+| Any match already saved or exported | The captain it had |
+
+Three-tier career matches are on the same model as eight-team ones, but section 1 did not test them, so they keep V6. Whether to test and add them is an owner question.
+
+| New id | Holds |
+| --- | --- |
+| `LC_DIRECTIVE_JOURNAL_V4` | The pin, saved with the match: it names V8. Its `playerOrders` is true in an exhibition. In a career match it is false: the journal refuses the player's standing orders, and the screen shows none, as before |
+| `LC_ARCHIVE_V14_T20_EXHIBITION_CAPTAIN_V8` | An exhibition on V8 in which the player has given standing orders, exported |
+
+- The older journal and archive versions, and their schema files, are unchanged. An older build refuses a V14 file.
+- **An unfinished match exported without standing orders plays on under V6 after import.** The file is still V11, which does not name a captain. V7 matches already behaved this way.
+- A finished match does not depend on any of this: a replay never asks a captain.
+- The win chance and post-match notes were measured with V6 on both sides, and the post-match support panel still names V6 as this build's captain. That was already out of date for V7.
+
+`tests/unit/opponent-captain-v8.test.ts` holds the tests.
