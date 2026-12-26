@@ -73,6 +73,9 @@ for (const size of SIZES) {
       await shot(page, "picker-eight-batting", "[data-testid=squad-numbers]");
       await block.getByRole("button", { name: "Bowling", exact: true }).click();
       await block.getByRole("button", { name: "Economy", exact: true }).click();
+      // Moved all the way across, the names are still in sight.
+      const inSight = await block.locator(".table-wrap").evaluate((wrap) => { wrap.scrollLeft = 9999; return wrap.querySelector("tbody th")!.getBoundingClientRect().left - wrap.getBoundingClientRect().left; });
+      expect(inSight).toBeGreaterThanOrEqual(0);
       const economy = await cells(10), numbers = economy.filter((t) => t !== "none").map(Number);
       expect(numbers.length).toBeGreaterThan(3);
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b));

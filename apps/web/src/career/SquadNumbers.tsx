@@ -38,7 +38,7 @@ const VIEWS: Record<"Batting" | "Bowling" | "Fielding and freshness", Column[]> 
     { label: "Latest form", text: (r) => r.recent },
   ],
 };
-/** The name stays in sight while a phone's table is moved sideways. */
+/** The name stays in sight while a phone's table is moved sideways (the table must not clip, or it holds the name itself). */
 const STAY = { position: "sticky", left: 0, zIndex: 1, backgroundColor: "var(--surface-1)" } as const;
 type ViewName = keyof typeof VIEWS;
 
@@ -64,7 +64,7 @@ export function SquadNumbers({ players, service, season, completed }: {
         {(Object.keys(VIEWS) as ViewName[]).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setSort(VIEWS[v].find((c) => c.value)!.label); }}>{v}</button>)}
       </div>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={`${view} numbers`}>
-        <table className="data-table">
+        <table className="data-table" style={{ overflow: "visible" }}>
           <thead>
             <tr>
               <th scope="col" style={STAY}>Player</th>
