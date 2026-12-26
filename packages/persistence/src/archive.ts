@@ -17,9 +17,15 @@ import { AnySuperOverRecordSchema, type AnySuperOverRecord, T20_SUPER_OVER_RECOR
   PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
   PersistentWorldPortableV8ManifestSchema,
   type PersistentWorldPortableV8Manifest,
+  PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION,
+  PersistentWorldPortableV24ManifestSchema,
+  type PersistentWorldPortableV24Manifest,
   PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION,
   PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION,
   type PersistentWorldStateV7,
+  PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION,
+  PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION,
+  type PersistentWorldStateV23,
   PERSISTENT_WORLD_PRESENTATION_SAVE_V5_SCHEMA_VERSION,
   PERSISTENT_WORLD_SAVE_V5_SCHEMA_VERSION,
   type PersistentWorldStateV5,
@@ -37,7 +43,7 @@ import { createGzipCollector, createIncrementalSha256, gunzipChunks, ndjsonLines
 import { MAX_ARCHIVE_BYTES, makeZip, makeZipFromParts, parseZip, type Entry, type PartsEntry } from "./zip.js";
 // Stage 7A.0: the zip code moved to zip.ts, so the three-tier career worker can load it only with its export and import.
 export { indexZip, makeZip, makeZipFromParts, parseZip, zipSourceOf, type ZipSource } from "./zip.js";
-import { compareMatchEventArchiveExportOrder, createPersistentWorldMatchEventArchiveValidator, createPreparedCareerMatchEventArchiveCollector, type PreparedCareerMatchEventArchives, validatePersistentWorldMatchEventArchiveSet, validatePersistentWorldState, validatePersistentWorldStateV2, validatePersistentWorldStateV3, validatePersistentWorldStateV4, validatePersistentWorldStateV5, validatePersistentWorldStateV6, validatePersistentWorldStateV7, type AnyPersistentWorldState } from "./persistent-world.js";
+import { compareMatchEventArchiveExportOrder, createPersistentWorldMatchEventArchiveValidator, createPreparedCareerMatchEventArchiveCollector, type PreparedCareerMatchEventArchives, validatePersistentWorldMatchEventArchiveSet, validatePersistentWorldState, validatePersistentWorldStateV2, validatePersistentWorldStateV3, validatePersistentWorldStateV4, validatePersistentWorldStateV5, validatePersistentWorldStateV6, validatePersistentWorldStateV7, validatePersistentWorldStateV23, type AnyPersistentWorldState } from "./persistent-world.js";
 
 export const ARCHIVE_EXTENSION = ".lcxxvi";
 export const ARCHIVE_VERSION = "LC_ARCHIVE_V1" as const;
@@ -1502,9 +1508,9 @@ async function buildPersistentWorldV3Contents(
   worldCopyRaw: unknown | null = null,
   matchEventArchivesRaw: readonly unknown[] | null = null,
   seasonRosterPacksRaw: readonly unknown[] | null = null,
-  worldVersion: "V3" | "V4" | "V5" | "V6" | "V7" = "V3",
+  worldVersion: "V3" | "V4" | "V5" | "V6" | "V7" | "V23" = "V3",
 ): Promise<{
-  state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7;
+  state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23;
   summary: PersistentWorldSaveSummary;
   worldCopy: NewGameWorldCopy | null;
   sortedRosterPacks: [string, StagedRosterPack][];
@@ -1512,7 +1518,9 @@ async function buildPersistentWorldV3Contents(
   payloads: Entry[];
 }> {
   const state =
-    worldVersion === "V7"
+    worldVersion === "V23"
+      ? await validatePersistentWorldStateV23(stateRaw)
+      : worldVersion === "V7"
       ? await validatePersistentWorldStateV7(stateRaw)
       : worldVersion === "V6"
       ? await validatePersistentWorldStateV6(stateRaw)
@@ -1558,7 +1566,7 @@ async function buildPersistentWorldV3Contents(
     const activeSha = await sha256Bytes(encoder.encode(canonicalJson(activePack)));
     packMap.set(activeSha, activePack);
   }
-  if (worldVersion === "V4" || worldVersion === "V5" || worldVersion === "V6" || worldVersion === "V7") {
+  if (worldVersion === "V4" || worldVersion === "V5" || worldVersion === "V6" || worldVersion === "V7" || worldVersion === "V23") {
     // The stored rows are the full history; the embedded packs are included in case a row is missing.
     for (const pack of state.lifecycle.historicalRosterPacks) {
       const parsedPack = StagedRosterPackSchema.parse(pack);
@@ -1642,7 +1650,11 @@ function persistentWorldV3ManifestCore(
   const { state, summary, worldCopy, sortedRosterPacks, eventArchiveCount } = contents;
   return {
     saveSchema:
-      state.worldStateVersion === "LC_PERSISTENT_WORLD_STATE_V7"
+      state.worldStateVersion === "LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN"
+        ? worldCopy
+          ? PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION
+          : PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION
+        : state.worldStateVersion === "LC_PERSISTENT_WORLD_STATE_V7"
         ? worldCopy
           ? PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION
           : PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION
@@ -1811,6 +1823,28 @@ export async function createPersistentWorldPortableArchiveV8(
   return gzipPersistentWorldArchive(manifest, contents.payloads);
 }
 
+/**
+ * V24 (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md section 4): the V8 layout for a world state V23 save of
+ * the eight-team career. Older readers refuse it, and the V24 reader refuses every other world state version.
+ */
+export async function createPersistentWorldPortableArchiveV24(
+  stateRaw: unknown,
+  summaryRaw: unknown,
+  exportedAt: string,
+  worldCopyRaw: unknown | null = null,
+  matchEventArchivesRaw: readonly unknown[] | null = null,
+  seasonRosterPacksRaw: readonly unknown[] | null = null,
+): Promise<Uint8Array> {
+  const contents = await buildPersistentWorldV3Contents(stateRaw, summaryRaw, exportedAt, worldCopyRaw, matchEventArchivesRaw, seasonRosterPacksRaw, "V23");
+  const fileMeta = await payloadFileMeta(contents.payloads);
+  const manifest = PersistentWorldPortableV24ManifestSchema.parse({
+    archiveVersion: PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION,
+    compression: "gzip",
+    ...persistentWorldV3ManifestCore(contents, exportedAt, fileMeta),
+  });
+  return gzipPersistentWorldArchive(manifest, contents.payloads);
+}
+
 async function gzipPersistentWorldArchive(manifest: unknown, payloads: readonly Entry[]): Promise<Uint8Array> {
   const compressed: Entry[] = [];
   for (const payload of payloads) {
@@ -1824,13 +1858,14 @@ async function gzipPersistentWorldArchive(manifest: unknown, payloads: readonly 
   return archive;
 }
 
-/** The gzip export versions (V4 to V8) and the world state version each carries. */
+/** The gzip export versions of the eight-team career (V4 to V8, and V24) and the world state version each carries. */
 const STREAMED_EXPORT_WORLD_VERSION = {
   [PERSISTENT_WORLD_PORTABLE_V4_ARCHIVE_VERSION]: "V3",
   [PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION]: "V4",
   [PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION]: "V5",
   [PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION]: "V6",
   [PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION]: "V7",
+  [PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION]: "V23",
 } as const;
 
 export type PersistentWorldGzipArchiveVersion = keyof typeof STREAMED_EXPORT_WORLD_VERSION;
@@ -1880,7 +1915,9 @@ export async function createPersistentWorldPortableArchiveStreamed(
   const manifestCore = persistentWorldV3ManifestCore({ ...contents, eventArchiveCount }, exportedAt, fileMeta);
   const manifestBody = { archiveVersion, compression: "gzip" as const, ...manifestCore };
   const manifest =
-    archiveVersion === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+    archiveVersion === PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION
+      ? PersistentWorldPortableV24ManifestSchema.parse(manifestBody)
+      : archiveVersion === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
       ? PersistentWorldPortableV8ManifestSchema.parse(manifestBody)
       : archiveVersion === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
         ? PersistentWorldPortableV7ManifestSchema.parse(manifestBody)
@@ -1958,7 +1995,8 @@ type PersistentWorldV3ReadResult = {
     | PersistentWorldPortableV5Manifest
     | PersistentWorldPortableV6Manifest
     | PersistentWorldPortableV7Manifest
-    | PersistentWorldPortableV8Manifest;
+    | PersistentWorldPortableV8Manifest
+    | PersistentWorldPortableV24Manifest;
   worldCopy: NewGameWorldCopy | null;
   matchEventArchives: AnyCareerMatchEventArchive[];
   seasonRosterPacks: StagedRosterPack[];
@@ -2028,6 +2066,17 @@ type PersistentWorldV8ReadResult = Omit<PersistentWorldV3ReadResult, "state" | "
 export async function readPersistentWorldPortableArchiveV8(bytes: Uint8Array): Promise<PersistentWorldV8ReadResult> {
   const files = await gunzipPersistentWorldArchive(bytes);
   return (await readPersistentWorldV3Files(files, PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION)) as unknown as PersistentWorldV8ReadResult;
+}
+
+type PersistentWorldV24ReadResult = Omit<PersistentWorldV3ReadResult, "state" | "manifest"> & {
+  state: PersistentWorldStateV23;
+  manifest: PersistentWorldPortableV24Manifest;
+};
+
+/** Reads a V24 export: the V8 layout carrying a world state V23 save (fixture captain V3). */
+export async function readPersistentWorldPortableArchiveV24(bytes: Uint8Array): Promise<PersistentWorldV24ReadResult> {
+  const files = await gunzipPersistentWorldArchive(bytes);
+  return (await readPersistentWorldV3Files(files, PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION)) as unknown as PersistentWorldV24ReadResult;
 }
 
 /**
@@ -2143,7 +2192,8 @@ export type PersistentWorldPreparedReadResult = {
     | PersistentWorldPortableV5Manifest
     | PersistentWorldPortableV6Manifest
     | PersistentWorldPortableV7Manifest
-    | PersistentWorldPortableV8Manifest;
+    | PersistentWorldPortableV8Manifest
+    | PersistentWorldPortableV24Manifest;
   worldCopy: NewGameWorldCopy | null;
   seasonRosterPacks: StagedRosterPack[];
   /** The archives in stored form only, validated against `state`; null when the export has none. */
@@ -2184,12 +2234,13 @@ async function readPersistentWorldV3Files(
     | typeof PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION
     | typeof PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION
     | typeof PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
-    | typeof PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
+    | typeof PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+    | typeof PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION,
   /** Set by the streaming reader: the match events stay compressed and are prepared, not returned (ADR 044). */
   streamedMatchEvents: StreamedNdjsonPayload | null = null,
 ): Promise<
   Omit<PersistentWorldV3ReadResult, "state"> & {
-    state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7;
+    state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23;
     preparedMatchEventArchives?: PreparedCareerMatchEventArchives;
   }
 > {
@@ -2198,6 +2249,7 @@ async function readPersistentWorldV3Files(
   const isV6 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION;
   const isV7 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION;
   const isV8 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION;
+  const isV24 = archiveVersion === PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION;
   const allowed = new Set([
     "manifest.json",
     "game.json",
@@ -2237,7 +2289,9 @@ async function readPersistentWorldV3Files(
   if (archiveVersion !== PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION && files.has("awards-ledger.json")) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_FILE_NOT_ALLOWED");
   }
-  const manifest = isV8
+  const manifest = isV24
+    ? PersistentWorldPortableV24ManifestSchema.parse(manifestRaw)
+    : isV8
     ? PersistentWorldPortableV8ManifestSchema.parse(manifestRaw)
     : isV7
     ? PersistentWorldPortableV7ManifestSchema.parse(manifestRaw)
@@ -2253,7 +2307,8 @@ async function readPersistentWorldV3Files(
     manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V4_SCHEMA_VERSION ||
     manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V5_SCHEMA_VERSION ||
     manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION ||
-    manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION;
+    manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION ||
+    manifest.saveSchema === PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION;
   if (expectsWorldCopy !== files.has("world-copy.json")) {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_WORLD_COPY_FILE_MISMATCH");
   }
@@ -2307,8 +2362,10 @@ async function readPersistentWorldV3Files(
   } catch {
     throw new Error("PERSISTENT_WORLD_ARCHIVE_GAME_JSON_INVALID");
   }
-  // A V8 archive carries only world state V7, V7 only V6, V6 only V5, V5 only V4, and V3 and V4 archives only V3.
-  const state = isV8
+  // A V24 archive carries only world state V23, V8 only V7, V7 only V6, V6 only V5, V5 only V4, and V3 and V4 archives only V3.
+  const state = isV24
+    ? await validatePersistentWorldStateV23(stateRaw)
+    : isV8
     ? await validatePersistentWorldStateV7(stateRaw)
     : isV7
     ? await validatePersistentWorldStateV6(stateRaw)
@@ -2466,7 +2523,7 @@ async function readPersistentWorldV3Files(
       await validatePersistentWorldMatchEventArchiveSet(rawArchives, state)
     ).archives;
   }
-  if (isV5 || isV6 || isV7 || isV8) {
+  if (isV5 || isV6 || isV7 || isV8 || isV24) {
     const packHashes = new Set(manifest.rosterPackHashes);
     for (const pack of [state.lifecycle.activeRosterPack, ...state.lifecycle.historicalRosterPacks]) {
       if (pack) packHashes.add(await sha256Bytes(encoder.encode(canonicalJson(pack))));

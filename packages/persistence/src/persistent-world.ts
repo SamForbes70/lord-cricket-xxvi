@@ -49,6 +49,15 @@ import {
   type PersistentWorldStateV7,
   type PersistentWorldStateV7Core,
   type PersistentWorldStateV7Stored,
+  PERSISTENT_WORLD_STATE_V23_VERSION,
+  PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION,
+  PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION,
+  PersistentWorldStateV23CoreSchema,
+  PersistentWorldStateV23Schema,
+  PersistentWorldStateV23StoredSchema,
+  type PersistentWorldStateV23,
+  type PersistentWorldStateV23Core,
+  type PersistentWorldStateV23Stored,
   LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
   isLifecycleSeasonState,
   PersistentCareerProjectionCoreSchema,
@@ -123,7 +132,8 @@ export type AnyPersistentWorldState =
   | PersistentWorldStateV4
   | PersistentWorldStateV5
   | PersistentWorldStateV6
-  | PersistentWorldStateV7;
+  | PersistentWorldStateV7
+  | PersistentWorldStateV23;
 
 type PersistentWorldSchemaVersion =
   | typeof PERSISTENT_WORLD_SAVE_SCHEMA_VERSION
@@ -139,7 +149,9 @@ type PersistentWorldSchemaVersion =
   | typeof PERSISTENT_WORLD_SAVE_V6_SCHEMA_VERSION
   | typeof PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION
   | typeof PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION
-  | typeof PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION;
+  | typeof PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION
+  | typeof PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION
+  | typeof PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION;
 
 const ALLOWED_PERSISTENT_WORLD_SCHEMAS: readonly PersistentWorldSchemaVersion[] = [
   PERSISTENT_WORLD_SAVE_SCHEMA_VERSION,
@@ -156,6 +168,8 @@ const ALLOWED_PERSISTENT_WORLD_SCHEMAS: readonly PersistentWorldSchemaVersion[] 
   PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION,
   PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION,
   PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION,
+  PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION,
+  PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION,
 ];
 
 function isPresentationPersistentSchema(schemaVersion: string): boolean {
@@ -166,11 +180,19 @@ function isPresentationPersistentSchema(schemaVersion: string): boolean {
     schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V4_SCHEMA_VERSION ||
     schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V5_SCHEMA_VERSION ||
     schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V6_SCHEMA_VERSION ||
-    schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION
+    schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION ||
+    schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION
   );
 }
 
-function persistentSchemaTier(schemaVersion: string): 1 | 2 | 3 | 4 | 5 | 6 | 7 {
+/** The number in the save schema's name; 8 is the three-tier career's, which has a repository of its own. */
+function persistentSchemaTier(schemaVersion: string): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 {
+  if (
+    schemaVersion === PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION ||
+    schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION
+  ) {
+    return 9;
+  }
   if (
     schemaVersion === PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION ||
     schemaVersion === PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION
@@ -648,7 +670,7 @@ const VERIFIED_LEDGER_ENTRY_OBJECTS = new WeakMap<object, string>();
 const VERIFIED_ROSTER_PACK_OBJECTS = new WeakMap<object, { packSha: string; worldJson: string }>();
 
 async function validateSharedLifecycleWorldInvariants(
-  state: PersistentWorldStateV2 | PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7,
+  state: PersistentWorldStateV2 | PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23,
 ): Promise<void> {
   const cachedLifecycleSha = VERIFIED_LIFECYCLE_OBJECTS.get(state.lifecycle as object);
   const lifecycle =
@@ -657,7 +679,8 @@ async function validateSharedLifecycleWorldInvariants(
       : state.worldStateVersion === PERSISTENT_WORLD_STATE_V4_VERSION ||
           state.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ||
           state.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ||
-          state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
+          state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ||
+          state.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION
         ? PlayerLifecycleStateV2Schema.parse(state.lifecycle)
         : PlayerLifecycleStateSchema.parse(state.lifecycle);
   if (cachedLifecycleSha !== lifecycle.lifecycleSha256) {
@@ -874,7 +897,7 @@ function persistentStateV3Core(state: PersistentWorldStateV3): PersistentWorldSt
 }
 
 async function validatePersistentEconomyInvariants(
-  state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7,
+  state: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23,
 ): Promise<void> {
   const cachedEconomySha = VERIFIED_ECONOMY_OBJECTS.get(state.economy as object);
   const economy =
@@ -1017,7 +1040,7 @@ const PersistentWorldStateV5WithoutSeasonsSchema = PersistentWorldStateV5Schema.
  * `validateCompletedSeasonRecord` checks in full.
  */
 function persistentWorldStateV5HashText(
-  core: Omit<PersistentWorldStateV5, "stateSha256"> | Omit<PersistentWorldStateV6, "stateSha256"> | Omit<PersistentWorldStateV7, "stateSha256">,
+  core: Omit<PersistentWorldStateV5, "stateSha256"> | Omit<PersistentWorldStateV6, "stateSha256"> | Omit<PersistentWorldStateV7, "stateSha256"> | Omit<PersistentWorldStateV23, "stateSha256">,
 ): string {
   return canonicalJson({ ...core, completedSeasons: core.completedSeasons.map((record) => record.recordSha256) });
 }
@@ -1197,6 +1220,62 @@ export function persistentWorldStateV7StoredForm(state: PersistentWorldStateV7):
   };
 }
 
+const VERIFIED_STATE_V23_OBJECTS = new WeakSet<object>();
+const PersistentWorldStateV23CoreWithoutSeasonsSchema = PersistentWorldStateV23CoreSchema.omit({ completedSeasons: true });
+const PersistentWorldStateV23WithoutSeasonsSchema = PersistentWorldStateV23Schema.omit({ completedSeasons: true });
+
+/**
+ * World state V23 (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md section 4): V23 with a lifecycle season state
+ * V4, whose computer-run fixtures are captained by `LC_FIXTURE_CAPTAIN_V3`, as its current season. Hashed, stored and
+ * checked exactly as V23.
+ */
+export async function sealPersistentWorldStateV23(
+  raw: PersistentWorldStateV23Core,
+): Promise<PersistentWorldStateV23> {
+  const { completedSeasons: rawSeasons, ...rest } = raw;
+  const core: PersistentWorldStateV23Core = {
+    ...PersistentWorldStateV23CoreWithoutSeasonsSchema.parse(rest),
+    completedSeasons: await verifiedCompletedSeasons(rawSeasons),
+  };
+  const stateSha256 = await seasonSha256Text(persistentWorldStateV5HashText(core));
+  const state: PersistentWorldStateV23 = { ...core, stateSha256 };
+  await validatePersistentEconomyInvariants(state);
+  await validateSharedLifecycleWorldInvariants(state);
+  VERIFIED_STATE_V23_OBJECTS.add(state);
+  return state;
+}
+
+export async function validatePersistentWorldStateV23(raw: unknown): Promise<PersistentWorldStateV23> {
+  if (typeof raw === "object" && raw !== null && VERIFIED_STATE_V23_OBJECTS.has(raw)) {
+    return raw as PersistentWorldStateV23;
+  }
+  assertPersistent(typeof raw === "object" && raw !== null, "STATE_V23_INVALID");
+  const { completedSeasons: rawSeasons, ...rest } = raw as Record<string, unknown>;
+  const { stateSha256, ...withoutHash } = PersistentWorldStateV23WithoutSeasonsSchema.parse(rest);
+  const core: PersistentWorldStateV23Core = {
+    ...withoutHash,
+    completedSeasons: await verifiedCompletedSeasons(rawSeasons),
+  };
+  const expectedHash = await seasonSha256Text(persistentWorldStateV5HashText(core));
+  assertPersistent(stateSha256 === expectedHash, "STATE_V23_HASH_MISMATCH");
+  const state: PersistentWorldStateV23 = { ...core, stateSha256 };
+  await validatePersistentEconomyInvariants(state);
+  await validateSharedLifecycleWorldInvariants(state);
+  VERIFIED_STATE_V23_OBJECTS.add(state);
+  return state;
+}
+
+/** A V23 state as its checkpoint stores it: finished seasons as references, as for V5 to V7. */
+export function persistentWorldStateV23StoredForm(state: PersistentWorldStateV23): PersistentWorldStateV23Stored {
+  return {
+    ...state,
+    completedSeasons: state.completedSeasons.map((record) => ({
+      seasonId: record.seasonId,
+      recordSha256: record.recordSha256,
+    })),
+  };
+}
+
 /**
  * Reads a stored world checkpoint. A V5 checkpoint's finished seasons are rebuilt from the save's
  * COMPLETED_SEASON_RECORD_V1 rows: each row must match its stored hash and the reference's record hash, or the
@@ -1209,10 +1288,13 @@ async function decodePersistentWorldCheckpoint(
   const raw = JSON.parse(payload) as { worldStateVersion?: unknown };
   const isV6 = raw?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION;
   const isV7 = raw?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION;
-  if (raw?.worldStateVersion !== PERSISTENT_WORLD_STATE_V5_VERSION && !isV6 && !isV7) {
+  const isV23 = raw?.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION;
+  if (raw?.worldStateVersion !== PERSISTENT_WORLD_STATE_V5_VERSION && !isV6 && !isV7 && !isV23) {
     return validateAnyPersistentWorldState(raw);
   }
-  const stored = isV7
+  const stored = isV23
+    ? PersistentWorldStateV23StoredSchema.parse(raw)
+    : isV7
     ? PersistentWorldStateV7StoredSchema.parse(raw)
     : isV6 ? PersistentWorldStateV6StoredSchema.parse(raw) : PersistentWorldStateV5StoredSchema.parse(raw);
   const rowsBySeason = new Map(seasonRecordRows.map((row) => [row.key, row] as const));
@@ -1225,7 +1307,9 @@ async function decodePersistentWorldCheckpoint(
     assertPersistent(seasonRecord.recordSha256 === reference.recordSha256, "COMPLETED_SEASON_ROW_MISMATCH");
     completedSeasons.push(seasonRecord);
   }
-  return isV7
+  return isV23
+    ? validatePersistentWorldStateV23({ ...stored, completedSeasons })
+    : isV7
     ? validatePersistentWorldStateV7({ ...stored, completedSeasons })
     : isV6
     ? validatePersistentWorldStateV6({ ...stored, completedSeasons })
@@ -1239,6 +1323,9 @@ export async function validateAnyPersistentWorldState(
     typeof raw === "object" && raw !== null
       ? (raw as { worldStateVersion?: unknown }).worldStateVersion
       : undefined;
+  if (version === PERSISTENT_WORLD_STATE_V23_VERSION) {
+    return validatePersistentWorldStateV23(raw);
+  }
   if (version === PERSISTENT_WORLD_STATE_V7_VERSION) {
     return validatePersistentWorldStateV7(raw);
   }
@@ -1277,10 +1364,11 @@ export function collectPersistentWorldCompletions(
 
 /**
  * Rollout step 3 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a world state V7 holds only lifecycle archives V3
- * naming its own season's model (a V7 world never changes model), and no earlier world holds an archive V3.
+ * naming its own season's model (a V7 world never changes model), and no earlier world holds an archive V3. A world state
+ * V23 is held to the same rule: a V7 career that became V23 kept its model.
  */
 export function assertArchiveModelMatchesWorld(archive: AnyCareerMatchEventArchive, worldState: AnyPersistentWorldState): void {
-  if (worldState.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION) {
+  if (worldState.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION || worldState.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION) {
     assertPersistent(
       archive.archiveVersion === LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION &&
         archive.modelId === worldState.currentSeason.modelId &&
@@ -1864,17 +1952,20 @@ export class IndexedDbPersistentWorldRepository {
     const isStateV5 = state.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION;
     const isStateV6 = state.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION;
     const isStateV7 = state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION;
-    /** Lifecycle V2 (two embedded roster packs): world states V4 to V7. */
-    const boundedPacks = isStateV4 || isStateV5 || isStateV6 || isStateV7;
-    const stateTier: 1 | 2 | 3 | 4 | 5 | 6 | 7 =
-      isStateV7 ? 7 : isStateV6 ? 6 : isStateV5 ? 5 : isStateV4 ? 4 : isStateV3 ? 3 : isStateV2 ? 2 : 1;
+    const isStateV23 = state.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION;
+    /** Lifecycle V2 (two embedded roster packs): world states V4 to V7 and V23. */
+    const boundedPacks = isStateV4 || isStateV5 || isStateV6 || isStateV7 || isStateV23;
+    const stateTier: ReturnType<typeof persistentSchemaTier> =
+      isStateV23 ? 9 : isStateV7 ? 7 : isStateV6 ? 6 : isStateV5 ? 5 : isStateV4 ? 4 : isStateV3 ? 3 : isStateV2 ? 2 : 1;
     const command = input.command ? SeasonDurableCommandSchema.parse(input.command) : null;
     assertPersistent(
       input.updatedAt.length > 0 && !Number.isNaN(Date.parse(input.updatedAt)),
       "UPDATED_AT_INVALID",
     );
     // A V5 checkpoint stores finished seasons as references; their records are the rows written below.
-    const payload = state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
+    const payload = state.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION
+      ? canonicalJson(persistentWorldStateV23StoredForm(state))
+      : state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
       ? canonicalJson(persistentWorldStateV7StoredForm(state))
       : state.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION
       ? canonicalJson(persistentWorldStateV6StoredForm(state))
@@ -2235,7 +2326,11 @@ export class IndexedDbPersistentWorldRepository {
       }
     }
 
-    const nextSchemaVersion: PersistentWorldSchemaVersion = isStateV7
+    const nextSchemaVersion: PersistentWorldSchemaVersion = isStateV23
+      ? copyHash
+        ? PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION
+        : PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION
+      : isStateV7
       ? copyHash
         ? PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION
         : PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION

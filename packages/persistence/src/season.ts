@@ -7,11 +7,12 @@ import {
   CompletedLifecycleModelMatchEventArchiveSchema,
   LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
   LIFECYCLE_SEASON_STATE_V3_VERSION,
+  LIFECYCLE_SEASON_STATE_V4_VERSION,
   type CompletedLifecycleModelMatchEventArchive,
   LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
   LIFECYCLE_SEASON_STATE_VERSION,
-  EveryLifecycleSeasonStateCoreSchema,
-  EveryLifecycleSeasonStateSchema,
+  LifecycleSeasonStateV1ToV4CoreSchema,
+  LifecycleSeasonStateV1ToV4Schema,
   LIFECYCLE_SEASON_STATE_V2_VERSION,
   T20_SEASON_STATE_V2_VERSION,
   T20SeasonStateV2CoreSchema,
@@ -305,12 +306,12 @@ export async function validateT20SeasonArchive(raw: unknown): Promise<SeasonArch
 function lifecycleSeasonCore(state: LifecycleSeasonState): LifecycleSeasonStateCore {
   const { stateSha256, ...core } = state;
   void stateSha256;
-  return EveryLifecycleSeasonStateCoreSchema.parse(core);
+  return LifecycleSeasonStateV1ToV4CoreSchema.parse(core);
 }
 
 /** Either lifecycle season state version; the world state's own schema decides which it may hold. */
 export async function validateLifecycleSeasonState(raw: unknown): Promise<LifecycleSeasonState> {
-  const state = EveryLifecycleSeasonStateSchema.parse(raw);
+  const state = LifecycleSeasonStateV1ToV4Schema.parse(raw);
   const expectedHash = await seasonSha256Text(canonicalJson(lifecycleSeasonCore(state)));
   assertSeason(state.stateSha256 === expectedHash, "LIFECYCLE_SEASON_HASH_MISMATCH");
   const { scheduleSha256, ...scheduleCore } = state.schedule;
@@ -353,7 +354,7 @@ export async function validateActivePersistentSeasonState(
     typeof raw === "object" && raw !== null
       ? (raw as { seasonStateVersion?: unknown }).seasonStateVersion
       : undefined;
-  if (version === LIFECYCLE_SEASON_STATE_VERSION || version === LIFECYCLE_SEASON_STATE_V2_VERSION || version === LIFECYCLE_SEASON_STATE_V3_VERSION) {
+  if (version === LIFECYCLE_SEASON_STATE_VERSION || version === LIFECYCLE_SEASON_STATE_V2_VERSION || version === LIFECYCLE_SEASON_STATE_V3_VERSION || version === LIFECYCLE_SEASON_STATE_V4_VERSION) {
     return validateLifecycleSeasonState(raw);
   }
   if (version === T20_SEASON_STATE_V2_VERSION) {

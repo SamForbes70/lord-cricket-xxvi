@@ -201,7 +201,9 @@ it("accounts for all exported schema definitions", () => {
   // Player Editor stage E2a: PlayerEditModeSchema and LC_PLAYER_EDIT_SET_V1 (PlayerEditSetV1CoreSchema, PlayerEditSetV1Schema).
   // One-day standing orders, stage 1: the LC_DIRECTIVE_JOURNAL_V3 schemas (journal, entry, sheet entry, applied entry,
   // sheet, source, kind, captain) and EveryDirectiveJournalSchema.
-  expect(names).toHaveLength(480);
+  // Fixture captain V3 in the eight-team career (owner item 283): 10 more (season state V4, the V1 to V4 season unions,
+  // world state V23, export V24 and the roster off-screen outcome V5).
+  expect(names).toHaveLength(490);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.
