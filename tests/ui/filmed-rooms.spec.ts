@@ -111,6 +111,27 @@ test("the auction scene plays beside the lot while the clock runs, the buttons w
   expect(errors).toEqual([]);
 });
 
+test("a party that arrives in the middle of a press does not swallow it", async ({ page }) => {
+  test.setTimeout(600_000);
+  const bytes = await finishedSeason();
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  await page.route(/\/assets\/PartyPlayer[^/]*\.js$/, async (route) => { await held; await route.continue(); });
+  await page.goto("/#tiered-career");
+  await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
+  await page.getByTestId("tiered-import").setInputFiles({ name: "rooms.lcxxvi-world", mimeType: "application/zip", buffer: bytes });
+  const review = page.getByTestId("tiered-advance"), party = page.locator("dialog[data-testid='scene']");
+  await expect(review).toHaveText("Review renewals", { timeout: 240_000 });
+  await expect(page.getByTestId("party-again")).toBeVisible();
+  await review.hover();
+  await page.mouse.down();
+  letGo();
+  await expect(party).toBeAttached({ timeout: 15_000 });
+  await expect(party).not.toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByTestId("tiered-renewals-confirm")).toBeVisible({ timeout: 60_000 });
+});
+
 test("with filmed scenes off the auction room is as it was", async ({ page }) => {
   test.setTimeout(600_000);
   await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));

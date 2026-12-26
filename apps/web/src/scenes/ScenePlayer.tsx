@@ -40,9 +40,12 @@ export default function ScenePlayer({ make, label, reduced, modal, inline, still
   useEffect(() => {
     if (within) return;
     const before = document.activeElement, box = dialog.current;
-    if (modal && box && !box.open) box.showModal();
-    skip.current?.focus({ preventScroll: true });
+    const open = () => { if (modal && box && !box.open) box.showModal(); skip.current?.focus({ preventScroll: true }); };
+    // A press already under way on the page is finished first, so a scene that arrives late never swallows it.
+    let wait = 0; const released = () => { wait = window.setTimeout(open, 0); }, ends = ["pointerup", "pointercancel", "keyup"];
+    if (modal && document.querySelector(":active")) ends.forEach((name) => window.addEventListener(name, released, { capture: true, once: true })); else open();
     return () => {
+      clearTimeout(wait); ends.forEach((name) => window.removeEventListener(name, released, true));
       const held = document.activeElement, own = !held || held === document.body || pane.current?.contains(held) || held === skip.current;
       if (box?.open) box.close();
       if (own && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
