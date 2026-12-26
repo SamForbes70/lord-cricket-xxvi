@@ -1,0 +1,63 @@
+/**
+ * The lively commentary for the match screen, shared by the Commentary tab and the line on the Ground screen: its code and
+ * lines are fetched the first time they are wanted, and the exchanges are worked out once for each feed.
+ */
+import { useEffect, useMemo, useState } from "react";
+import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
+import type { ColourExchange, LivelyCommentary } from "./lively-talk.js";
+
+type Lively = typeof import("./lively-talk.js");
+export interface TalkSource {
+  entries: readonly CommentaryEntry[];
+  format: Format;
+  /** The match's id: the same match always gets the same exchanges. */
+  matchKey: string;
+  names: Readonly<Record<string, string>>;
+  /** A five-day match drawn on time: its feed has no entry for the result. */
+  drawn: boolean;
+}
+export interface Talk {
+  exchanges: ReadonlyMap<number, ColourExchange>;
+  speakers: Lively["SPEAKERS"];
+}
+
+let loaded: Lively | null = null;
+let latest: { source: TalkSource; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
+
+function exchangesOf(lively: Lively, source: TalkSource): ReadonlyMap<number, ColourExchange> {
+  const { entries, format, matchKey, names, drawn } = source, before = latest?.source;
+  if (before && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
+  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn });
+  latest = { source, lively: talk, exchanges: new Map(talk.exchanges) };
+  return latest.exchanges;
+}
+
+/** The exchanges so far, or null while they are not wanted, while they load, or if they cannot be had. */
+export function useLively(wanted: boolean, { entries, format, matchKey, names, drawn }: TalkSource): Talk | null {
+  const [lively, setLively] = useState<Lively | null>(loaded);
+  useEffect(() => {
+    if (!wanted || lively) return undefined;
+    let live = true;
+    import("./lively-talk.js").then(
+      (module) => {
+        loaded = module;
+        if (live) setLively(module);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted, lively]);
+  return useMemo(() => {
+    if (!wanted || !lively) return null;
+    // The talk is decoration: if it ever fails, the feed carries on without it.
+    try {
+      return { exchanges: exchangesOf(lively, { entries, format, matchKey, names, drawn }), speakers: lively.SPEAKERS };
+    } catch (error) {
+      console.error("Lively commentary stopped", error);
+      latest = null;
+      return null;
+    }
+  }, [wanted, lively, entries, format, matchKey, names, drawn]);
+}

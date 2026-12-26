@@ -5,6 +5,7 @@ import type {
 } from "@lcxxvi/contracts";
 import { PITCH_HEADLINE } from "@lcxxvi/projections";
 import type { Action } from "./protocol.js";
+import { HIDDEN_PLAN, NOTHING_HIDDEN, type HiddenPlans } from "./other-side-plans.js";
 import { OPPOSITION_CAPTAIN_NOTE } from "./side-control.js";
 import { NoValue } from "../NoValue.js";
 import { enumLabel, roleLabel } from "../display-labels.js";
@@ -137,6 +138,7 @@ export function InMatchTacticalAssistantPanel({
   activeBowlerId,
   bowlingTeamId,
   ownSide = { batting: true, bowling: true },
+  hidden = NOTHING_HIDDEN,
   onApplyAction,
 }: {
   assistant: InMatchTacticalAssistantView;
@@ -147,6 +149,8 @@ export function InMatchTacticalAssistantPanel({
   bowlingTeamId: string | null;
   /** Which sides' plans the person may set; the computer captain sets the other side's (own-side controls). */
   ownSide?: { batting: boolean; bowling: boolean };
+  /** The other captain's plans, which are never marked as in use or named. */
+  hidden?: HiddenPlans;
   onApplyAction: (action: Action) => void;
 }) {
   const battingPresets = assistant.presets.filter(
@@ -159,6 +163,8 @@ export function InMatchTacticalAssistantPanel({
     (p) => p.commandKind === "SET_FIELD",
   );
 
+  const inUse = (preset: TacticalPresetOption) =>
+    preset.activeNow && !(preset.commandKind === "SET_BATTING_PLAN" ? hidden.batting : preset.commandKind === "SET_BOWLING_PLAN" && hidden.bowling);
   const presetAllowed = (preset: TacticalPresetOption) =>
     preset.commandKind === "SET_BATTING_PLAN" ? ownSide.batting : ownSide.bowling;
   function triggerPreset(preset: TacticalPresetOption) {
@@ -247,7 +253,7 @@ export function InMatchTacticalAssistantPanel({
                     {group.list.map((preset) => (
                       <div
                         key={preset.presetId}
-                        className={`tactical-preset-card${preset.contextualMatch ? " contextual" : ""}${preset.activeNow ? " active" : ""}`}
+                        className={`tactical-preset-card${preset.contextualMatch ? " contextual" : ""}${inUse(preset) ? " active" : ""}`}
                         data-testid={`preset-card-${preset.presetId}`}
                       >
                         <div className="tactical-preset-header">
@@ -256,7 +262,7 @@ export function InMatchTacticalAssistantPanel({
                             {preset.contextualMatch && (
                               <span className="tactical-badge fit">Suits now</span>
                             )}
-                            {preset.activeNow && (
+                            {inUse(preset) && (
                               <span className="tactical-badge active">In use</span>
                             )}
                           </span>
@@ -274,11 +280,11 @@ export function InMatchTacticalAssistantPanel({
                         </p>
                         <button
                           type="button"
-                          disabled={busy || preset.activeNow || !presetAllowed(preset)}
+                          disabled={busy || inUse(preset) || !presetAllowed(preset)}
                           data-testid={`apply-preset-${preset.presetId}`}
                           onClick={() => triggerPreset(preset)}
                         >
-                          {preset.activeNow ? `In use: ${preset.label}` : `Apply: ${preset.label}`}
+                          {inUse(preset) ? `In use: ${preset.label}` : `Apply: ${preset.label}`}
                         </button>
                         {!presetAllowed(preset) && (
                           <small className="control-owner-note">{OPPOSITION_CAPTAIN_NOTE}.</small>
@@ -311,7 +317,7 @@ export function InMatchTacticalAssistantPanel({
                     <td>
                       <strong>{item.label}</strong>
                     </td>
-                    <td>{item.currentSetting}</td>
+                    <td>{(item.side === "BATTING" && hidden.batting) || (item.side === "BOWLING" && hidden.bowling) ? HIDDEN_PLAN : item.currentSetting}</td>
                     <td>{item.upside}</td>
                     <td>{item.tradeOff}</td>
                   </tr>
