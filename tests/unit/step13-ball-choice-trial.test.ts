@@ -181,6 +181,32 @@ describe("in a match", () => {
     });
     expect(balls).toBeGreaterThan(150);
   }, 60000);
+  it("gives the captains, the batter's plan and the chooser no sight of how a ball will come out or be read (B13)", () => {
+    const s = setup(), ids = s.teams.map((t) => t.teamId);
+    let differed = 0;
+    /** Every decision in order, with the movement and read answers of ball `changed` drawn afresh. */
+    const decisions = (changed: number) => {
+      let last: Parameters<BallProbe>[0] | null = null;
+      const { hook } = ballHook({ pack: p, callers: Object.fromEntries(ids.map((id) => [id, { kind: "BOWLER" }])), probe: (x) => { last = x; } }), made: string[] = [];
+      playPaceMatch({ setup: s, model: SPEED_MODEL, captains: Object.fromEntries(ids.map((id) => [id, { kind: "PACE" }])), balls: (m, tools) => {
+        const r = hook(m, tools), x = last!, call = x.choiceOf(), n = made.length;
+        made.push(JSON.stringify([m.inn, m.over, m.legalBalls, m.bowler.playerId, m.striker.playerId, m.aggression, m.plannedLength, tools.ball.line, tools.ball.effort, call]));
+        return n === changed ? { ...r, components: (model, ball) => {
+          const other = x.componentsOf(call, ball, { salt: "another" });
+          if (JSON.stringify(other) !== JSON.stringify(r.components(model, ball))) differed += 1;
+          return other;
+        } } : r;
+      } });
+      return made;
+    };
+    const plain = decisions(-1);
+    for (const changed of [5, 20, 41, 60, 77, 98]) {
+      const other = decisions(changed);
+      expect(other.slice(0, changed + 1)).toEqual(plain.slice(0, changed + 1));
+    }
+    // The change was a real one: those balls were bowled with other terms.
+    expect(differed).toBeGreaterThan(2);
+  }, 120000);
   it("picks Halen Orinmere at 160 for his own side only, with a full eleven", () => {
     const raw = Array.from({ length: 100 }, (_, i) => seededCase(i, 250)).find((r) => JSON.stringify(r).includes(HALEN.teamId))!;
     const usual = releaseSetupFor(raw), picked = setupWithHalen(raw);
