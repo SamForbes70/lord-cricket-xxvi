@@ -1,0 +1,295 @@
+/*
+ * Broadcast: the game's visual system (docs/graphics/GRAPHICS_DESIGN_SYSTEM.md). Loaded last. The raw palette is in
+ * floodlit.css and the named values in tokens.css; this file is the shape of things: the seam, panels, navigation, tables,
+ * buttons and the title. Navy carries the page, crimson marks where you are and what has just happened, gold is what you can do
+ * next, cricket green is the ground and your own side. Flat surfaces, hairlines and space do the work, not boxes and glows.
+ */
+:root {
+  --crimson: #c8102e;
+  --crimson-hi: #ff6b7d;
+  --turf: #10523b;
+  --turf-soft: #11372f;
+  --stitch: rgba(245, 243, 238, 0.8);
+  --numeral: 600 1em/1 var(--fl-display);
+  --radius-sm: 3px; --radius-md: 5px; --radius-lg: 8px;
+  --motion-fast: 80ms; --motion-base: 180ms; --motion-slow: 320ms;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; } }
+
+body { background-color: var(--fl-bg); background-image: linear-gradient(180deg, #0e1f32 0, #091421 30rem); background-attachment: scroll; background-repeat: no-repeat; }
+table, .big-stat, .score, .ratings, .money { font-variant-numeric: tabular-nums; }
+
+/* Type: capitals for the name of the screen only. */
+h2, h3, h4, .career-shell .team-card strong, .auction-lot-name, .guided-coach h2 { text-transform: none; letter-spacing: 0; }
+h1 { letter-spacing: 0.005em; }
+h2 { font-size: 1.55em; }
+h3 { font-size: 1.25em; }
+.eyebrow, .career-masthead .eyebrow, .masthead .eyebrow, .fixture-round { letter-spacing: 0.08em; }
+
+/* The seam: a crimson band between two rows of stitches, under the name of every screen. */
+.career-shell .career-masthead, .match-shell .masthead, .masthead, .match-shell[data-live="true"] > .masthead.mode-masthead {
+  border-bottom: 0; box-shadow: none; background-color: #0b1929;
+  background-image: repeating-linear-gradient(90deg, var(--stitch) 0 4px, transparent 4px 9px), linear-gradient(var(--crimson), var(--crimson)), repeating-linear-gradient(90deg, var(--stitch) 0 4px, transparent 4px 9px);
+  background-size: 100% 1px, 100% 3px, 100% 1px; background-position: 0 calc(100% - 6px), 0 calc(100% - 2px), 4px 100%; background-repeat: no-repeat;
+}
+body .career-shell .career-masthead, body .masthead.mode-masthead.mode-masthead { padding-bottom: calc(var(--space-2) + 9px); }
+body .match-shell[data-live="true"] > .masthead.mode-masthead { padding-bottom: 9px; }
+
+/* The way out sits in the masthead's own corner, not on a strip above it. */
+@media (min-width: 700px) {
+  .leave-title-strip { width: max-content; position: absolute; z-index: 40; top: 0; right: 0; padding: 10px clamp(16px, 2.8vw, 40px) 0; }
+  main:has(> .career-masthead) { position: relative; }
+  .leave-title-strip ~ * .career-masthead, .leave-title-strip + .career-shell > .career-masthead { padding-right: 190px; }
+}
+.leave-title .leave-title-panel { background: var(--surface-2); }
+
+/* Panels. */
+.panel, .career-panel, .decision, .recovery, .save-card, .tactical-card, .tactical-preset-card, .tactical-subdisclosure, .live-field-card, .match-award-box,
+.career-disclosure, .audio-presentation-bar, .import-control, .checkpoint-inspector, .replay-viewer, .tactical-situation-bar, .legality-box, .result, .active, .player-hero,
+.career-shell .fixture-lead, .career-shell .team-card, .captain-station { background-image: none; box-shadow: none; border-color: var(--fl-edge); border-radius: var(--radius-md); }
+.career-shell .career-panel > :is(h2, h3):first-child, .career-shell .career-panel > header:first-child > :is(h2, h3) { margin-top: 0; padding-bottom: 0.45em; border-bottom: 1px solid var(--fl-edge); }
+.career-shell .fixture-lead, .career-shell .clubhouse .clubhouse-lead, .player-hero { border-top: 3px solid var(--crimson); }
+.match-shell .decision { border-left: 1px solid var(--fl-edge); border-top: 3px solid var(--crimson); }
+.captain-station > header { background-image: none; background-color: var(--fl-surface-2); }
+.big-stat { color: var(--fl-text); font-size: 2.6em; line-height: 1; }
+
+/* Navigation: words on a line, the current one underlined, the same in a career and in a match. */
+.career-shell .career-nav { gap: 0 4px; border-bottom: 1px solid var(--fl-edge); padding-bottom: 0 !important; }
+.career-shell .career-nav :is(button, a), .career-nav button, .career-nav a {
+  position: relative; border: 0; border-radius: 0; background: none; text-transform: none; letter-spacing: 0.01em; font-size: 1.12em; color: var(--fl-muted); padding-inline: 0.75em;
+}
+.career-shell .career-nav :is(button, a)::after { content: ""; position: absolute; inset: auto 0.6em -1px; height: 3px; background: var(--crimson); transform: scaleX(0); transition: transform var(--motion-base) var(--ease-out); }
+.career-shell .career-nav :is(button, a):hover:enabled, .career-shell .career-nav a:hover { background: none; color: var(--fl-text); }
+.career-shell .career-nav :is(button, a):hover::after { transform: scaleX(0.4); }
+.career-shell .career-nav [aria-current="page"], .career-nav button[aria-current="page"] { background: none; border: 0; color: #fff; }
+.career-shell .career-nav [aria-current="page"]::after { transform: none; }
+.career-shell .career-nav-modes { border: 0; }
+.career-shell .career-nav-modes :is(button, a) { font-size: 0.95em; font-weight: 500; }
+.match-shell .match-tabs button { transition: color var(--motion-base), border-color var(--motion-base); }
+.match-shell .match-tabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--crimson); }
+
+/* Buttons: gold does the thing, navy is everything else. */
+button, .button-link, .save-file-actions button { border-radius: var(--radius-sm); border-color: rgba(206, 220, 236, 0.24); letter-spacing: 0.02em; }
+button:hover:enabled, .button-link:hover { border-color: rgba(206, 220, 236, 0.55); }
+button.primary, :is(.career-shell, .match-shell) button.primary, .replay-viewer button[aria-pressed="true"], .scope-bar button[aria-pressed="true"], .career-panel button[aria-pressed="true"] { background-image: linear-gradient(#e0bd72, #d3ad5c); box-shadow: none; }
+button.primary:hover:enabled, :is(.career-shell, .match-shell) button.primary:enabled:hover { transform: none; }
+select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea { border-radius: var(--radius-sm); background-color: #0a1726; }
+.badge, .tactical-badge, .highlight-chip, .role-chip, .save-badge, .rating-badge { border-radius: var(--radius-sm); }
+.role-chip { text-transform: none; letter-spacing: 0.01em; background: none; border: 0; border-left: 3px solid var(--fl-faint); border-radius: 0; padding: 0 0 0 0.5em; }
+.role-chip[data-role="BOWLER"] { border-color: var(--crimson); }
+.role-chip[data-role="KEEPER"] { border-color: var(--fl-gold); }
+.role-chip[data-role="ALLROUNDER"] { border-color: #54a8d8; }
+.role-chip svg { display: none; }
+.rating-badge, .rating-badge[data-tier] { background-image: none; box-shadow: none; }
+.save-badge { white-space: nowrap; flex: none; background: none; border: 0; }
+
+/* Tables: a ledger. Quiet headings, hairlines, figures lined up on the right, your own side in cricket green. */
+table, .career-shell table { background-color: transparent; border-radius: 0; }
+th, .career-shell th, .match-shell table th { background-color: transparent; color: var(--fl-faint); letter-spacing: 0.04em; font-weight: 600; border-bottom: 1px solid rgba(206, 220, 236, 0.32); }
+tbody tr:nth-child(even) td, .career-shell tbody tr:nth-child(even):not(.managed-fixture) { background-color: transparent; }
+tbody tr:hover td { background-color: rgba(206, 220, 236, 0.05); }
+.managed-fixture, .career-shell .managed-fixture, .career-shell tbody tr[data-mine="true"] { background-color: var(--turf-soft); box-shadow: inset 3px 0 var(--fl-gold); }
+table.data-table[class] { width: 100%; }
+.table-wrap:has(> table.data-table) { width: 100%; }
+table.data-table[class] thead th { letter-spacing: 0.03em; }
+table.data-table[class] :is(th, td).num { width: 1%; }
+table.data-table[class] tbody tr:nth-child(even) th { background-color: transparent; }
+.league-table th:first-child, .league-table td:first-child { color: var(--fl-muted); }
+
+/* The score bug: flat, no picture behind the numbers. */
+.scorestrip, .match-shell .scorestrip, .scorestrip[data-art="true"], .match-shell .scorestrip[data-art="true"] { background-color: #0b1929; background-image: none !important; border-color: var(--fl-edge); }
+.match-shell .match-score .scorestrip { border-left: 5px solid var(--side, var(--crimson)); }
+@media (min-width: 900px) { .match-shell .match-score .scorestrip .score { font-size: calc(3rem * var(--text-scale)); line-height: 0.95; } }
+.match-shell .match-score .scorestrip[data-stage="toss"] .score { font-size: calc(1.6rem * var(--text-scale)); line-height: 1.1; }
+@media (max-width: 899px) { .match-shell .match-score .scorestrip[data-stage="result"] { flex-wrap: wrap; } .match-shell .match-score .scorestrip[data-stage="result"] .target { flex: 1 1 100%; display: flex; gap: 10px; align-items: baseline; text-align: left; } .match-shell .match-score .scorestrip[data-stage="result"] .target > span { display: none; } }
+.match-shell .match-score { border-color: var(--fl-edge); }
+.match-stage { border-color: var(--fl-edge); }
+.active .active-player .player-portrait { box-shadow: none; }
+
+/* Club cards. */
+.career-shell .team-card { border: 1px solid var(--fl-edge); border-bottom: 3px solid var(--fl-edge); transition: border-color var(--motion-base), background-color var(--motion-base); }
+.career-shell .team-card:enabled:hover { transform: none; border-bottom-color: var(--crimson); }
+
+/* Skill bars: flat, on a scale that shows where 50 is. */
+.skill-bar { border-radius: 0; height: 5px; background-color: rgba(206, 220, 236, 0.14); }
+.skill-bar::before { border-radius: 0; background-image: none; background-color: var(--fl-gold); }
+.skill-bar::after { content: ""; position: absolute; inset: 0 auto 0 50%; width: 1px; background: var(--fl-bg); }
+
+/* Title: the ground is the page. */
+main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 18px; display: flex; flex-direction: column; }
+.title-screen .title-hero {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: 0; min-height: min(74vh, 60rem);
+  padding: clamp(24px, 4vh, 56px) clamp(20px, 5.5vw, 110px); border: 0; border-radius: 0; box-shadow: none; background-color: #0a1524; background-image: none;
+}
+.title-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7, 14, 25, 0.94) 0, rgba(7, 14, 25, 0.78) 34%, rgba(7, 14, 25, 0) 66%), linear-gradient(0deg, #091421 0, transparent 22%); }
+.title-ground { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; animation: fl-fade-in 700ms ease-out both; }
+.title-screen .title-crests { justify-content: flex-start; gap: 4px; margin: 0 0 14px -4px; }
+.title-screen .title-crests svg { width: clamp(30px, 3.4vw, 54px); filter: none; }
+.title-screen .title-eyebrow { letter-spacing: 0.06em; text-transform: none; font-weight: 600; font-size: 1.1em; color: var(--fl-muted); }
+.title-screen .title-wordmark { margin: 0; font-size: clamp(3.4rem, 9.4vw, 9rem); line-height: 0.86; letter-spacing: -0.012em; text-shadow: none; max-width: 7em; }
+.title-screen .title-wordmark span { color: var(--fl-gold); }
+.title-screen .title-wordmark::after {
+  content: ""; display: block; width: min(100%, 4.1em); height: 9px; margin: 0.16em 0 0;
+  background-image: repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 6px 13px), linear-gradient(var(--crimson), var(--crimson)), repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 6px 13px);
+  background-size: 100% 1px, 100% 4px, 100% 1px; background-position: 0 0, 0 50%, 6px 100%; background-repeat: no-repeat;
+}
+.title-screen .title-tagline { margin: 16px 0 22px; font-size: 1.15em; color: var(--fl-text); }
+.title-screen .title-actions { justify-content: flex-start; gap: 10px; }
+.title-screen .title-actions button { min-width: 13.5rem; justify-items: start; text-align: left; text-transform: none; padding: 13px 20px; font-size: 1.45em; line-height: 1.15; }
+.title-screen .title-actions .title-guided, .title-screen .title-actions .title-play:not(.primary) { background-color: rgba(11, 25, 41, 0.92); border-color: rgba(206, 220, 236, 0.35); }
+.title-screen :is(.title-continue, .title-sound-question, .title-new-match-note) { margin-inline: 0; }
+.title-screen .title-continue { width: auto; min-width: min(100%, 27.8rem); margin: 0 0 10px; justify-items: start; border-radius: var(--radius-sm); box-shadow: none; }
+.title-screen .title-continue-action { text-transform: none; letter-spacing: 0; }
+.title-screen .title-sound-question { margin-top: 0; max-width: 36rem; border: 0; border-left: 3px solid var(--crimson); border-radius: 0; background-color: rgba(7, 14, 25, 0.86); }
+.title-screen .title-modes { gap: 0; margin: 0 clamp(20px, 5.5vw, 110px); border-top: 1px solid var(--fl-edge); grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.title-screen .title-mode { position: relative; padding: 16px 18px 14px 0; border: 0; border-radius: 0; background: none; }
+.title-screen .title-mode + .title-mode { padding-left: 18px; border-left: 1px solid var(--fl-edge); }
+.title-screen .title-mode::before { content: ""; position: absolute; inset: -2px 0 auto; height: 3px; background: var(--crimson); transform: scaleX(0); transform-origin: left; transition: transform var(--motion-base) var(--ease-out); }
+.title-screen .title-mode:is(:hover, :focus-visible)::before { transform: none; }
+.title-screen .title-mode:hover { transform: none; background: none; }
+.title-screen .title-mode svg { width: 22px; height: 22px; color: var(--fl-gold); }
+.title-screen .title-mode strong { text-transform: none; font-size: 1.4em; letter-spacing: 0; }
+.title-screen .title-mode span { font-size: 0.88em; }
+.title-screen .title-sound { justify-content: flex-start; margin: 14px clamp(20px, 5.5vw, 110px) 0; gap: 8px; }
+.title-screen .title-footer { margin: 10px clamp(20px, 5.5vw, 110px) 0; text-align: left; font-size: 0.82em; }
+@media (max-width: 900px) {
+  .title-screen .title-modes { grid-template-columns: 1fr 1fr; }
+  .title-screen .title-mode, .title-screen .title-mode + .title-mode { padding: 12px 10px 12px 0; border: 0; border-bottom: 1px solid var(--fl-edge); }
+  .title-screen .title-hero { justify-content: flex-end; min-height: 78vh; }
+  .title-hero::before { background: linear-gradient(0deg, #091421 0, rgba(7, 14, 25, 0.86) 52%, rgba(7, 14, 25, 0.1) 82%); }
+  .title-screen .title-actions { width: 100%; }
+  .title-screen .title-actions button { flex: 1 1 9rem; min-width: 0; font-size: 1.25em; padding: 12px 14px; }
+}
+
+.leave-title .leave-title-open { white-space: nowrap; }
+.career-shell .career-masthead { min-height: 0; }
+
+/* Ratings: the figure, its name and a bar out of 100; a scouted range is drawn as a range. */
+.ratings { position: relative; display: inline-grid; grid-template-columns: repeat(4, 5.6em); gap: 4px 18px; white-space: nowrap; }
+.rate { position: relative; display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 7px; }
+.rate-name { color: var(--fl-muted); font-size: 0.86em; white-space: pre; }
+.rate-name { display: inline-block; }
+.rate-name::first-letter { text-transform: uppercase; }
+.rate b { font: 600 1.15em/1 var(--fl-display); color: var(--fl-text); }
+.rate-name::before, .rate b::before { content: attr(data-text); }
+.ratings-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rate::before, .rate::after { content: ""; position: absolute; bottom: 0; height: 3px; }
+.rate::before { inset-inline: 0; background: rgba(206, 220, 236, 0.14); }
+.rate::after { left: calc(var(--lo) * 1%); width: calc((var(--hi) - var(--lo)) * 1%); min-width: 2px; background: var(--fl-gold); }
+.ratings[data-wide] { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); width: 100%; font-size: 1.1em; }
+.ratings:not([data-wide]) { max-width: 100%; }
+td:has(> .ratings) { white-space: nowrap; }
+@media (max-width: 760px) { .ratings { grid-template-columns: repeat(2, 5.6em); } .ratings[data-wide] { grid-template-columns: 1fr 1fr; } }
+
+/* The tier player's page: face and shirt beside the name, details in two columns, ratings across the panel. */
+.tier-player-hero { display: flex; align-items: flex-end; gap: 20px; margin: 10px 0 0; padding: 18px 20px 0; background: linear-gradient(0deg, var(--fl-surface-2), var(--fl-surface)); border: 1px solid var(--fl-edge); border-top: 3px solid var(--crimson); border-bottom: 0; }
+.tier-player-hero + p { margin: 0 0 14px; padding: 12px 20px; font: 600 1.25em/1.3 var(--fl-display); background: var(--fl-surface-2); border: 1px solid var(--fl-edge); border-top: 0; }
+.career-shell .player-details { max-width: none; }
+.career-shell [data-testid="tiered-player-details"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0; }
+.career-shell [data-testid="tiered-player-details"] { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 24px; row-gap: 10px; }
+.career-shell [data-testid="tiered-player-details"] dt { color: var(--fl-muted); }
+.career-shell [data-testid="tiered-player-details"] dd { margin: 0; text-align: left; font-weight: 600; }
+.career-shell [data-testid="tiered-player-details"] dd[data-testid="tiered-player-ratings"] { grid-column: 2 / -1; font-weight: 400; }
+@media (max-width: 760px) { .career-shell [data-testid="tiered-player-details"] { grid-template-columns: max-content minmax(0, 1fr); } }
+
+/* Panels keep their distance wherever they are stacked. */
+.career-shell section:not([class*="grid"]) > .career-panel + .career-panel, .career-shell .career-panel + .career-grid, .career-shell > .career-panel + .career-panel { margin-top: 16px; }
+:is(.career-grid, [class*="grid"], .career-stories) > .career-panel + .career-panel { margin-top: 0 !important; }
+.career-shell .action-row, .match-report .action-row, .match-report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.table-wrap caption { padding: 10px 12px !important; }
+
+/* Setting up a match: the two sides first and large, the choices in a row beneath, the file tools quiet. */
+.match-shell .intro h2 { font: 700 2.4rem/1 var(--fl-display); margin: 0 0 8px; }
+.world-customization { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 4px 0 16px; padding: 10px 0; border-block: 1px solid var(--fl-edge); font-size: 0.95em; }
+.world-customization > * { margin: 0; }
+.world-customization > :has(input:not([type="file"]):not([type="checkbox"])), .world-customization > section { flex: 1 1 100%; }
+.world-customization .roster-file { flex-direction: row; align-items: center; gap: 10px; color: var(--fl-muted); }
+.world-customization button { min-height: 38px; padding: 4px 12px; font-size: 1em; }
+input[type="file"]::file-selector-button { margin-right: 10px; padding: 8px 12px; border: 1px solid rgba(206, 220, 236, 0.24); border-radius: var(--radius-sm); background: var(--fl-surface-2); color: var(--fl-text); font: 600 1em var(--fl-display); cursor: pointer; }
+input[type="file"]::file-selector-button:hover { border-color: rgba(206, 220, 236, 0.55); }
+.setup-hero { min-height: 230px; border-radius: var(--radius-md); border-color: var(--fl-edge); box-shadow: none; }
+.setup > fieldset { border: 0; padding: 0; }
+.setup > fieldset > legend { font: 700 1.55em var(--fl-display); }
+
+/* The rain match form: four choices across, then the switches. */
+.rain-new > p:nth-of-type(1) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 12px 16px; }
+.rain-new > p:nth-of-type(1) label { display: grid; gap: 4px; margin: 0; color: var(--fl-muted); }
+.rain-new > p:nth-of-type(2) { display: flex; gap: 24px; }
+
+/* Difficulty is a word with a rule under it, not a sweet. */
+.scenario-difficulty, .scenario-card[data-difficulty] .scenario-difficulty { border-radius: 0; text-transform: none; letter-spacing: 0.02em; font-size: 0.95em; background-color: #091421; color: #fff; border-bottom: 3px solid var(--fl-gold); padding: 2px 9px; }
+.scenario-card[data-difficulty="ELITE"] .scenario-difficulty { border-color: var(--crimson-hi); }
+.scenario-card[data-difficulty="STANDARD"] .scenario-difficulty { border-color: var(--fl-green); }
+.career-stories > .career-panel { border-top-color: var(--fl-edge); }
+
+/* Score bar: status column wide enough for its words. */
+.match-shell .match-score .active { letter-spacing: 0; }
+.match-shell .match-score .active :is(h3, h4, .eyebrow, dt) { letter-spacing: 0.03em; white-space: nowrap; }
+
+/* Grounds behind other screens: the match view's painter, before anyone has walked out. */
+.still-ground { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.still-ground[data-state="done"] { animation: fl-fade-in 400ms ease-out both; }
+.setup-hero, .scenario-art, .career-shell .clubhouse .clubhouse-lead-art, .match-panel-ground { position: relative; isolation: isolate; overflow: hidden; }
+.setup-hero { min-height: clamp(230px, 38vh, 420px); align-items: center; background-color: #0b1929; background-image: none; }
+.scenario-art { height: 150px; background-image: none; }
+.setup-hero::after, .clubhouse .clubhouse-lead-art::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(7, 14, 25, 0.28); }
+
+/* The squad: columns take the room their words need. */
+.career-shell .squad-table table, .career-shell table:has(td.player-cell) { table-layout: auto; }
+.career-shell table:has(td.player-cell) th:first-child { width: auto; }
+.career-shell table:has(td.player-cell) td { padding: 7px 10px; }
+.career-shell td.player-cell { width: auto; min-width: 17rem; }
+
+/* The masthead's last line clears the seam. */
+body main.career-shell:not(.club-selection) > .career-masthead { padding-block: 10px 18px; }
+body .career-shell .career-masthead .save-badge { border: 0; background-image: none; text-align: right; }
+
+/* A report is a scoreboard first. */
+.match-report > h3, .match-report > :is(h2, h3)[id] { font-size: 2.2em; line-height: 1.05; border: 0; margin: 0.1em 0; padding: 0; }
+.match-report-innings { gap: 0 32px; border-top: 1px solid var(--fl-edge); }
+.match-report-innings h4 { font: 700 1.9em/1 var(--fl-display); padding: 14px 0 4px; }
+.match-report-innings h4 small { font-size: 0.55em; font-weight: 500; }
+.match-report-facts { border-top: 1px solid var(--fl-edge); padding-top: 14px; }
+.match-report-facts dt, .match-report-bowling-label { text-transform: none; letter-spacing: 0; color: var(--fl-muted); font-size: 0.9em; }
+.match-report > button { margin-right: 8px; }
+
+/* Small print in small letters: capitals are kept for the name of the screen. */
+.match-shell .match-score .active span:not([class]), .last-six-label, .stage-over, .career-nav-modes > span { text-transform: none !important; letter-spacing: 0 !important; }
+.eyebrow { font-weight: 600; }
+
+/* A very large screen is read from further away: everything grows together. */
+@media (min-width: 2300px) { :root { font-size: 118%; } body { font-size: 1.05rem; } }
+@media (min-width: 3400px) { :root { font-size: 140%; } body { font-size: 1.05rem; } }
+
+/* Fields are as tall as the lists beside them. */
+:is(.career-shell, .match-shell, .pe-shell, main) input:is([type="text"], [type="number"], [type="search"], :not([type])) { min-height: 40px; padding: 4px 10px; }
+.career-shell td input { min-height: 36px; }
+.career-shell .clubhouse .clubhouse-front > .clubhouse-lead { border-top: 3px solid var(--crimson); }
+/* Rounds are told apart by their headings, not by gold rules. */
+.round-block.round-block { border-top: 0; padding-top: 0; margin-top: 28px; }
+.career-shell [data-testid="club-budget-summary"].emphasis, .career-shell [data-testid="club-budget-summary"] .emphasis { border-color: var(--fl-edge); border-top: 3px solid var(--crimson); }
+/* A scouted range needs room for two figures. */
+.ratings[data-range]:not([data-wide]) { grid-template-columns: repeat(4, 8.2em); }
+@media (max-width: 760px) { .ratings[data-range]:not([data-wide]) { grid-template-columns: repeat(2, 8.2em); } }
+.rate { gap: 6px; }
+.career-shell :is(.career-grid, [class*="grid"]) + .career-panel { margin-top: 16px; }
+.career-shell .career-panel > label > select, .career-shell .career-panel > select { max-width: 30rem; }
+.career-shell .scope-bar + p, .career-shell [data-testid="tiered-results"] .actions + p { margin-top: 14px; }
+/* A chosen view looks chosen wherever its button sits. */
+.career-shell :is(.actions, .action-row) > button[aria-pressed="true"] { background-color: var(--fl-gold); background-image: linear-gradient(#e0bd72, #d3ad5c); color: var(--fl-gold-ink); border-color: var(--fl-gold); }
+.career-shell :is(.actions, .action-row) + p { margin-top: 14px; }
+.career-shell button + h2 { margin-top: 14px; }
+/* Full time: the result stands in front of the ground it was won on. */
+.result-stage { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: space-between; gap: 12px; min-height: clamp(220px, 40vh, 420px); margin-bottom: 14px; padding: 18px 20px 14px; border-radius: var(--radius-md); background-color: #0b1929; }
+.result-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(7, 14, 25, 0.86), rgba(7, 14, 25, 0.5) 32%, rgba(7, 14, 25, 0.12) 60%); }
+.result-stage h2 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.8rem); line-height: 1.05; color: #fff; text-wrap: balance; }
+.career-panel + .dashboard-grid { margin-top: 16px; }
+body .career-shell .career-masthead { padding-block: 10px 18px; }
+/* A key moment arrives with a brief lift from the panel's own navy, not the first theme's cream. */
+@keyframes pavilion-moment { from { background-color: #24405f; } }
+/* A row's name reads like the row, not like a column heading. */
+body tbody th[scope="row"] { color: var(--fl-text); font-family: var(--fl-body); font-size: inherit; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.career-shell .checkpoint-inspector th:first-child { width: 7rem; }
+.career-shell .checkpoint-inspector th:last-child { width: 13rem; }
+.career-shell .checkpoint-inspector th:nth-last-child(2) { width: 14rem; }
+body .career-shell fieldset.pe-modes > label, body fieldset.pe-modes > label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-right: 14px; white-space: nowrap; }

@@ -49,7 +49,7 @@
 
   /* Surfaces, darkest to most raised. */
   --surface-page: var(--fl-bg);
-  --surface-sunken: #0a1e20;
+  --surface-sunken: #0b131d;
   --surface-1: var(--fl-surface);
   --surface-2: var(--fl-surface-2);
   --surface-3: var(--fl-surface-3);
@@ -57,7 +57,7 @@
   --surface-field: #134030;
   --surface-field-outer: #0e3024;
   --border-subtle: var(--fl-edge);
-  --border-strong: rgba(214, 236, 226, 0.28);
+  --border-strong: rgba(206, 220, 236, 0.28);
   --border-accent: var(--fl-edge-strong);
 
   /* Text levels. Each is at least 4.5:1 on --surface-1 and --surface-2. */
@@ -76,7 +76,7 @@
   --colour-positive: #6cc5f0;
   --colour-negative: #ff9b73;
   --colour-boundary: #6cc5f0;
-  --colour-boundary-fill: #164a66;
+  --colour-boundary-fill: #1e395a;
   --colour-six: var(--fl-gold-hi);
   --colour-six-fill: #5a4512;
   --colour-wicket: #ff8f6b;
@@ -92,8 +92,8 @@
   --chart-series-4: #e7a6cf;
   --chart-marker: var(--text-strong);
   --chart-track: var(--surface-sunken);
-  --chart-grid: rgba(214, 236, 226, 0.13);
-  --chart-axis: rgba(214, 236, 226, 0.5);
+  --chart-grid: rgba(206, 220, 236, 0.13);
+  --chart-axis: rgba(206, 220, 236, 0.5);
 
   /* Radii. */
   --radius-sm: 6px;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { StillGround } from "./stadium/StillGround.js";
 import { TeamCrest } from "./world/TeamCrest.js";
 import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuestionAnswered } from "./ui-sound.js";
-import { ClubKit } from "./world/ClubArt.js";
 import { careerWorld } from "./career/world-state.js";
 import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
 import { takeLeaveNotice } from "./break-glass.js";
@@ -85,8 +85,7 @@ export function TitleScreen() {
   return (
     <main className={`title-screen ${reducedMotionClass(reducedMotion)}`} data-testid="title-screen">
       <div className="title-hero">
-        {teams[0] && <ClubKit {...teams[0]} className="title-figure title-figure-left" view="locker" height={160} number={26} />}
-        {teams[4] && <ClubKit {...teams[4]} className="title-figure title-figure-right" view="locker" height={160} number={26} />}
+        {teams[0] && teams[4] && <StillGround scene="title" className="title-ground" ground="Aster Quay" format="T20" clubs={[teams[0], teams[4]]} />}
         <div className="title-crests" aria-hidden="true">
           {teams.map((team) => (
             <TeamCrest key={team.teamId} teamId={team.teamId} name={team.name} colours={team.colours ?? []} size={76} decorative />

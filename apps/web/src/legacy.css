@@ -4,7 +4,7 @@
 body {
   margin: 0;
   background: #f4f2eb;
-  color: #152d2b;
+  color: #151f2b;
   font-family: Arial, sans-serif;
 }
 main {
@@ -78,7 +78,7 @@ textarea {
   line-height: 1.5;
   border: 1px solid #687b74;
   background: #f7f9f7;
-  color: #132c26;
+  color: #141e29;
   resize: vertical;
 }
 button,
@@ -89,13 +89,13 @@ select {
 }
 button {
   border: 0;
-  background: #174d42;
+  background: #1a2e47;
   color: white;
   cursor: pointer;
 }
 button:disabled {
   background: #dce1dd;
-  color: #46534f;
+  color: #314863;
   cursor: not-allowed;
 }
 button:focus-visible,

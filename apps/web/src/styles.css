@@ -1,6 +1,6 @@
 :root {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #18362d;
+  color: #192533;
   background: #f3f0e7;
   font-synthesis: none;
 }
@@ -56,11 +56,11 @@ select {
 select {
   max-width: 100%;
   background: #fff;
-  color: #19392d;
+  color: #1a2635;
 }
 button {
   cursor: pointer;
-  color: #143c2d;
+  color: #162537;
   background: #fff;
   font-weight: 600;
 }
@@ -68,9 +68,9 @@ button:hover:enabled {
   background: #e4eddf;
 }
 button.primary {
-  background: #194b38;
+  background: #1c2e45;
   color: white;
-  border-color: #194b38;
+  border-color: #1c2e45;
 }
 button:disabled {
   cursor: not-allowed;
@@ -199,7 +199,7 @@ label {
   margin-top: 20px;
 }
 .scorestrip {
-  background: #163d30;
+  background: #182738;
   color: #fff8df;
   padding: 18px 24px;
   border-radius: 8px;
@@ -691,7 +691,7 @@ code {
   cursor: pointer;
   font-weight: 600;
   padding: 0.55rem 0.85rem;
-  color: #163b2d;
+  color: #182637;
 }
 .tactical-disclosure-body {
   padding: 0.65rem 0.85rem 0.85rem;
@@ -750,7 +750,7 @@ code {
   min-width: 0;
 }
 .tactical-preset-card.contextual {
-  border-color: #2f6b52;
+  border-color: #314864;
   background: #f5faf7;
 }
 .tactical-preset-card.active {
@@ -776,7 +776,7 @@ code {
   border-radius: 4px;
 }
 .tactical-badge.fit {
-  background: #194b38;
+  background: #1c2e45;
   color: #ffffff;
 }
 .tactical-badge.active {
@@ -785,7 +785,7 @@ code {
   border: 1px solid #a87b34;
 }
 .tactical-context-reason {
-  color: #194b38;
+  color: #1c2e45;
   font-weight: 600;
 }
 .tactical-spell-section {
@@ -804,7 +804,7 @@ code {
   border-bottom: 1px solid #dde4de;
 }
 .tactical-empty {
-  color: #485a4e;
+  color: #344c69;
   font-size: 0.93em;
 }
 
@@ -823,7 +823,7 @@ code {
 }
 .live-field-subtitle {
   margin: 0.25rem 0 0;
-  color: #35473b;
+  color: #283a51;
   font-size: 0.93em;
 }
 .live-field-prefs {
@@ -857,7 +857,7 @@ code {
 .live-field-legend {
   margin: 0.45rem 0 0;
   font-size: 0.88em;
-  color: #26382b;
+  color: #1e2c3d;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -880,7 +880,7 @@ code {
 }
 .highlight-headline {
   margin: 0.2rem 0;
-  color: #162a1d;
+  color: #141e2a;
 }
 .highlight-fallback-note {
   margin: 0.35rem 0;
@@ -893,7 +893,7 @@ code {
 .highlight-disclaimer {
   margin: 0.35rem 0 0;
   font-size: 0.84em;
-  color: #3f5245;
+  color: #2e445e;
 }
 .recent-highlights-strip {
   margin-top: 0.6rem;
@@ -905,7 +905,7 @@ code {
 .strip-label {
   font-size: 0.86em;
   font-weight: 700;
-  color: #2f4235;
+  color: #243549;
 }
 .highlight-chip {
   padding: 0.22rem 0.5rem;
@@ -913,19 +913,19 @@ code {
   border-radius: 4px;
   border: 1px solid #b8c7bb;
   background: #f6f9f6;
-  color: #182b1e;
+  color: #151f2c;
 }
 .highlight-chip.key-moment {
-  border-color: #2f5d3a;
+  border-color: #2d425b;
   font-weight: 700;
 }
 .highlight-chip.active {
-  background: #194b38;
+  background: #1c2e45;
   color: #ffffff;
-  border-color: #194b38;
+  border-color: #1c2e45;
 }
 .legality-box.legal {
-  border-color: #2f6b52;
+  border-color: #314864;
   background: #f5faf7;
 }
 .legality-box.illegal {
@@ -935,16 +935,16 @@ code {
 .legality-phase {
   margin: 0.15rem 0;
   font-weight: 700;
-  color: #1d3224;
+  color: #192533;
 }
 .legality-counts {
   margin: 0.2rem 0;
   font-size: 0.9em;
-  color: #233729;
+  color: #1d2a3a;
 }
 .legality-ok {
   margin: 0.25rem 0 0;
-  color: #194b38;
+  color: #1c2e45;
   font-size: 0.9em;
 }
 .legality-violations {
@@ -956,7 +956,7 @@ code {
 .keyboard-help {
   margin: 0.2rem 0 0.55rem;
   font-size: 0.9em;
-  color: #35473b;
+  color: #283a51;
 }
 .keyboard-field-grid {
   display: grid;
@@ -994,9 +994,9 @@ code {
   display: inline-block;
   padding: 0.1rem 0.42rem;
   border-radius: 4px;
-  border: 1px solid #194b38;
+  border: 1px solid #1c2e45;
   background: #edf7f1;
-  color: #143d2d;
+  color: #162638;
   font-size: 0.78em;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -1007,7 +1007,7 @@ code {
   border: 1px solid #c9d6cc;
   border-radius: 8px;
   background: #f6faf7;
-  color: #16221b;
+  color: #121a24;
 }
 .audio-bar-actions {
   display: flex;
@@ -1021,16 +1021,16 @@ code {
   border-radius: 999px;
   border: 1px solid #8ea896;
   background: #ffffff;
-  color: #1a3a2a;
+  color: #1b2737;
   font-size: 0.82em;
   font-weight: 600;
 }
 .audio-caption-banner {
   margin: 0.5rem 0 0;
   padding: 0.4rem 0.6rem;
-  border-left: 3px solid #194b38;
+  border-left: 3px solid #1c2e45;
   background: #edf7f1;
-  color: #143d2d;
+  color: #162638;
   font-size: 0.9em;
 }
 .audio-fallback-note {
@@ -1071,10 +1071,10 @@ code {
   margin: 0.9rem 0;
   padding: 0.85rem 1rem;
   border: 1px solid #8ea896;
-  border-left: 4px solid #194b38;
+  border-left: 4px solid #1c2e45;
   border-radius: 6px;
   background: #f5f9f6;
-  color: #16261d;
+  color: #131c27;
 }
 .match-award-head {
   display: flex;
@@ -1090,7 +1090,7 @@ code {
   border-radius: 999px;
   border: 1px solid #8ea896;
   background: #ffffff;
-  color: #143d2d;
+  color: #162638;
   font-size: 0.82em;
   font-weight: 600;
   /* The tag carries a long unbroken version identifier: let it wrap on narrow screens. */
@@ -1102,11 +1102,11 @@ code {
 .award-notice {
   margin: 0.3rem 0;
   font-size: 0.92em;
-  color: #243b2f;
+  color: #1e2d3e;
 }
 .award-notice {
   font-size: 0.84em;
-  color: #354f41;
+  color: #2a3e56;
 }
 .match-award-candidates {
   margin: 0.45rem 0 0.25rem 1.25rem;
@@ -1116,7 +1116,7 @@ code {
 
 .close-finish { flex: 1 1 100%; border-inline-start: 4px solid #946d28; }
 .close-finish .action-row { margin-top: .65em; }
-.close-finish .passage-report { font-weight: 650; color: #164935; }
+.close-finish .passage-report { font-weight: 650; color: #192c43; }
 
 /* Player Editor stage E2a: the pencil beside a player in the exhibition set-up. */
 .player-choice .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }

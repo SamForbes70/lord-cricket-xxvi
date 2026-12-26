@@ -5,10 +5,10 @@
  * class so they win over the older Pavilion and Floodlit rules without !important.
  */
 .career-shell .clubhouse {
-  --club-surface: var(--fl-surface, #10292b);
-  --club-surface-raised: var(--fl-surface-2, #163536);
-  --club-surface-sunk: var(--fl-bg-2, #0c2226);
-  --club-rule: var(--fl-edge, rgba(214, 236, 226, 0.14));
+  --club-surface: var(--fl-surface, #111c28);
+  --club-surface-raised: var(--fl-surface-2, #182432);
+  --club-surface-sunk: var(--fl-bg-2, #0e1723);
+  --club-rule: var(--fl-edge, rgba(206, 220, 236, 0.14));
   --club-text: var(--fl-text, #eef4ef);
   --club-text-muted: var(--fl-muted, #b6c8bf);
   --club-accent: var(--fl-gold, #e7bb5f);
@@ -123,8 +123,8 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
   font: 700 0.95em/1 var(--club-display); background-color: var(--club-surface-raised); color: var(--club-text);
   border: 1px solid var(--club-rule);
 }
-.clubhouse .clubhouse-form-guide li[data-outcome="W"] { background-color: var(--club-good); color: var(--fl-bg, #08171a); border-color: transparent; }
-.clubhouse .clubhouse-form-guide li[data-outcome="L"] { background-color: var(--club-bad); color: var(--fl-bg, #08171a); border-color: transparent; }
+.clubhouse .clubhouse-form-guide li[data-outcome="W"] { background-color: var(--club-good); color: var(--fl-bg, #091018); border-color: transparent; }
+.clubhouse .clubhouse-form-guide li[data-outcome="L"] { background-color: var(--club-bad); color: var(--fl-bg, #091018); border-color: transparent; }
 .career-shell .clubhouse .clubhouse-rail .board-card h3 { text-transform: uppercase; letter-spacing: 0.04em; }
 .clubhouse .clubhouse-rail .board-card p { margin: 0.2em 0 0.45em; }
 
@@ -170,10 +170,10 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
 /* The painting's inner edge fades into the panel: from the left beside the text, from below on a phone banner. */
 .clubhouse .clubhouse-lead-art { position: relative; }
 .clubhouse .clubhouse-lead-art::after {
-  content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, var(--club-surface) 0%, rgba(16, 41, 43, 0) 38%);
+  content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, var(--club-surface) 0%, rgba(17, 28, 40, 0) 38%);
 }
 @media (max-width: 700px) {
-  .clubhouse .clubhouse-lead-art::after { background-image: linear-gradient(0deg, var(--club-surface) 0%, rgba(16, 41, 43, 0) 60%); }
+  .clubhouse .clubhouse-lead-art::after { background-image: linear-gradient(0deg, var(--club-surface) 0%, rgba(17, 28, 40, 0) 60%); }
 }
 
 /* The players about to leave: a compact grid, so eleven names and the three choices fit above the next match. */

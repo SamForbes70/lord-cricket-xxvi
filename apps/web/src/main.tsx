@@ -29,6 +29,7 @@ import {
   LiveFieldPanel,
   type CommittedSequenceWindow,
 } from "./match/LiveFieldPanel.js";
+import { DuelCard } from "./match/DuelCard.js";
 import { AudioCaption, AudioControlsPanel } from "./match/AudioControlsPanel.js";
 import { MatchTabList, MatchTabPanel, Keyed, useNarrowMatch, type MatchTab } from "./match/MatchTabs.js";
 import { LastSix, PickList, PlanButtons } from "./match/ControlBar.js";
@@ -84,6 +85,10 @@ import { PlayerPortrait } from "./world/PlayerPortrait.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
+import { MatchStadium } from "./stadium/MatchStadium.js";
+import { StillGround } from "./stadium/StillGround.js";
+import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
+import { readReducedMotionSetting } from "./motion-setting.js";
 import { noteWorkerReply } from "./match/match-canvas-metrics.js";
 import { momentStingMode } from "./match/moment-sound.js";
 import { continuesFrom, momentBaseline, readMomentsPreference, settleMoment, writeMomentsPreference, type MomentBaseline, type MomentsPreference } from "./match/match-moments.js";
@@ -125,6 +130,7 @@ import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK
 import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLabel } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
+import "./broadcast.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
 import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
@@ -1027,6 +1033,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // CP04: match moments. A batched advance (Finish innings, Finish match, Next key moment) keeps the baseline from
   // its start and settles once when it ends, so at most one moment (the batch's most significant) is shown and no
   // backlog is replayed. A single reply (Next delivery, Finish over) settles at once. See match-moments.ts.
+  // The match drawn in its ground (stadium/), with the field map in the corner, unless the player chose the map only.
+  const graphicsQuality = useGraphicsQuality(), inGround = graphicsQuality !== "map" && Boolean(view?.fieldPresentation && view.innings.length > 0);
   const momentBatching = batchState !== "idle" || resumeAfterAi.current !== null;
   const momentBase = useRef<MomentBaseline | null>(null);
   const momentToken = useRef(0);
@@ -1063,6 +1071,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const bedInnings = view?.innings[view.activeIndex]?.innings;
   const bedLive = !!view && view.phase !== "COMPLETE" && !!view.matchId;
   const bedCalm = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const timedCalls = inGround && !bedCalm && !momentBatching && !readReducedMotionSetting();
   const bedProfile = ambienceProfile({
     format: view?.format ?? "T20",
     live: bedLive,
@@ -1998,7 +2007,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         <>
           {/* The one-screen match (match/one-screen.css): one region for the ground, which every other tab takes over, one score
               bar and one control bar. Only the panels scroll, never the page. */}
-          <div className="match-stage" data-tab={tab} style={groundArtBackground(view.ground, ART_WASH.banner)}>
+          <div className="match-stage" data-tab={tab} data-stadium={inGround ? "true" : undefined} data-calls={timedCalls ? "timed" : undefined} style={groundArtBackground(view.ground, ART_WASH.banner)}>
           <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
             <BroadcastStage view={view} quiet={momentBatching} />
             <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
@@ -2010,11 +2019,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={56} />}
                 crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
                 onDone={() => setShownMoment(null)}
+                lateMs={timedCalls && tab === "ground" && shownMoment.moment.kind !== "RESULT" ? STADIUM_CALL_MS : 0}
               />
             )}
           </div>
             <MatchTabPanel id="ground" tab={tab}>
-              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} />}
+              {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
+              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
           {view.phase === "COMPLETE" && superOver && (
@@ -2028,8 +2040,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           )}
           {view.resultText && (
             <section className="result">
-              <h2>{view.resultText}</h2>
-              <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
+              <div className="result-stage">
+                {graphicsQuality !== "map" && <StillGround scene="empty" ground={view.ground} format={view.format} innings={view.activeIndex} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+                <h2>{view.resultText}</h2>
+                <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
+              </div>
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
@@ -2372,7 +2387,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <MatchTabPanel id="saves" tab={tab}>
               {fileTools}
             </MatchTabPanel>
-            {audioPrefs.captionsEnabled && <AudioCaption caption={audioSnapshot.lastCaption} />}
+            {audioPrefs.captionsEnabled && <AudioCaption key={audioSnapshot.lastCaption} caption={audioSnapshot.lastCaption} />}
           </div>
           <div className="match-score">
           <section
@@ -2726,6 +2741,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   {view.recommendation?.newBall && <RecommendedTag id="recommended-new-ball" />}
                 </div>
               )}
+              {view.phase === "READY" && striker && i?.bowlerId && (
+                <DuelCard
+                  batter={{ name: view.names[striker] ?? "", line: `${ledger!.batting[striker]!.runs} (${ledger!.batting[striker]!.ballsFaced})`,
+                    portrait: <PlayerPortrait playerId={striker} role={activeRole(view, striker)} kit={activeKit(view, striker)} club={activeClub(view, striker)} size={112} /> }}
+                  bowler={{ name: view.names[i.bowlerId] ?? "", line: `${ledger!.bowling[i.bowlerId]!.wickets}/${ledger!.bowling[i.bowlerId]!.runsConceded}`,
+                    portrait: <PlayerPortrait playerId={i.bowlerId} role="BOWLER" kit={activeKit(view, i.bowlerId)} club={activeClub(view, i.bowlerId)} size={112} /> }}
+                />
+              )}
               {view.phase === "COMPLETE" && view.resultText ? (
                 <ResultMoment
                   view={view}
@@ -2927,7 +2950,8 @@ function Setup({
   return (
     <section className="setup">
       {/* The match-up banner: both crests over the chosen ground's art. Decorative: the selects below carry the names. */}
-      <div className="setup-hero" aria-hidden="true" data-art="true" style={groundArtBackground(selectedGround.name, ART_WASH.banner)}>
+      <div className="setup-hero" aria-hidden="true" data-art="true" >
+        <StillGround scene="empty" ground={selectedGround.name} format={format} clubs={teams.map((sel) => world.teams.find((t) => t.teamId === sel.teamId) ?? { teamId: sel.teamId, name: sel.teamId })} />
         <MatchUp height={160} clubs={teams.map((sel) => {
           const team = world.teams.find((candidate) => candidate.teamId === sel.teamId);
           return { teamId: sel.teamId, name: team?.name ?? sel.teamId, colours: team?.colours };

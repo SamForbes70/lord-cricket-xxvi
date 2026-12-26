@@ -266,7 +266,7 @@ export function RainApp() {
         part of any career or tournament.
       </p>
       {problem && <p role="alert">{problem}</p>}
-      <section aria-label="New rain match">
+      <section aria-label="New rain match" className="career-panel rain-new">
         <h2>New match</h2>
         <p>
           <label>Format <select value={format} onChange={(e) => setFormat(e.target.value as "T20" | "ODI")}><option value="T20">T20</option><option value="ODI">One-day</option></select></label>{" "}
@@ -279,9 +279,9 @@ export function RainApp() {
           <label><input type="checkbox" checked={reviews} onChange={(e) => setReviews(e.target.checked)} /> Player reviews (DRS)</label>
         </p>
         <EngineNote testId="rain-new-engine" lead="A saved match keeps the engine it started with. A new one is played on" modelId={newRainMatchModel(format).modelId} />
-        <p><button type="button" disabled={busy || records === null} onClick={() => void start()}>Start match</button></p>
+        <p><button type="button" className="primary" disabled={busy || records === null} onClick={() => void start()}>Start match</button></p>
       </section>
-      <section aria-label="Saved rain matches">
+      <section aria-label="Saved rain matches" className="career-panel">
         <h2>Saved matches</h2>
         {records === null ? <p>Loading.</p> : records.length === 0 ? <p>No rain matches yet.</p> : (
           <ul aria-label="Rain matches">

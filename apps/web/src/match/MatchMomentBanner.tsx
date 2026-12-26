@@ -15,23 +15,26 @@ export interface ShownMoment {
  * CSS that is switched off under prefers-reduced-motion and the match's Reduced motion setting: then it is a static
  * caption. Presentation only: it renders a moment derived from the authoritative view and changes nothing.
  */
-export function MatchMomentBanner({ shown, mode, portrait, crest, onDone }: {
+export function MatchMomentBanner({ shown, mode, portrait, crest, onDone, lateMs = 0 }: {
   shown: ShownMoment;
   mode: Exclude<MomentsPreference, "off">;
   portrait: (playerId: string) => ReactNode;
   crest: (teamId: string) => ReactNode;
   onDone: () => void;
+  /** How long the ball takes to finish in the ground view: the moment is seen when it does, for as long as ever. */
+  lateMs?: number;
 }) {
   const { moment, summary } = shown;
   const [held, setHeld] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
   const duration = moment.kind === "RESULT" ? MOMENT_DURATION_MS[mode] + 1800 : MOMENT_DURATION_MS[mode];
+  const total = duration + lateMs;
   useEffect(() => {
     if (held) return undefined;
-    const timer = window.setTimeout(() => done.current(), duration);
+    const timer = window.setTimeout(() => done.current(), total);
     return () => window.clearTimeout(timer);
-  }, [shown.token, held, duration]);
+  }, [shown.token, held, total]);
   const art = mode === "full"
     ? moment.playerId ? portrait(moment.playerId) : moment.teamId ? crest(moment.teamId) : null
     : null;
@@ -43,7 +46,8 @@ export function MatchMomentBanner({ shown, mode, portrait, crest, onDone }: {
       data-mode={mode}
       data-held={held ? "true" : undefined}
       aria-label="Match moment"
-      style={{ ["--moment-ms" as string]: `${duration}ms` }}
+      data-late={lateMs > 0 ? "true" : undefined}
+      style={{ ["--moment-ms" as string]: `${total}ms` }}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}

@@ -1,3 +1,4 @@
+import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type DeliveryHighlightCue,
@@ -858,6 +859,10 @@ export function LiveFieldPanel({
                 <option value="KEY_MOMENT">Key moments</option>
                 <option value="FAST">Fast</option>
               </select>
+            </label>
+            <label>
+              Graphics quality{" "}
+              <GraphicsQualitySelect />
             </label>
             <label>
               Highlight motion{" "}

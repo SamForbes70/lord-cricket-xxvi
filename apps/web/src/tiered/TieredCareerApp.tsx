@@ -1,3 +1,4 @@
+import { Ratings } from "./Ratings.js";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredOrderView, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
@@ -810,7 +811,7 @@ export function TieredCareerApp() {
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td>{p.ratings}</td><td><Duty duty={p.away} /></td>
+                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td>
                 </tr>
               ))}
             </tbody>
@@ -952,7 +953,7 @@ export function TieredCareerApp() {
                 <table className="data-table" data-testid="tiered-free-agents">
                   <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
                   <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th>{s.freeAgents[0]?.character && <th scope="col">Character</th>}</tr></thead>
-                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td>{f.ratings}</td>{f.character && <td>{f.character}</td>}</tr>)}</tbody>
+                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td><Ratings text={f.ratings} /></td>{f.character && <td>{f.character}</td>}</tr>)}</tbody>
                 </table>
               </div>
             </>}
@@ -1029,16 +1030,16 @@ export function TieredCareerApp() {
       <section aria-labelledby="tiered-player-heading" data-testid="tiered-player">
         <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
         <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>Player: {p.name}</h2>
-        {view && <div style={{ display: "flex", gap: 16, margin: "8px 0" }}><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /></div>}
+        {view && <div className="tier-player-hero"><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /></div>}
         <p>{p.role}. {p.batting}. {p.bowling}. Age {p.age}.</p>
         <section className="career-panel" aria-labelledby="tiered-player-details">
           <h3 id="tiered-player-details">Details</h3>
-          <dl className="player-details" data-testid="tiered-player-details" style={{ maxWidth: "520px" }}>
+          <dl className="player-details" data-testid="tiered-player-details">
             <dt>Club</dt><dd>{p.club}</dd>
             <dt>Nationality</dt><dd>{p.nation}</dd>
             <dt>International caps</dt><dd>{p.caps}</dd>
             <dt>Availability</dt><dd><Duty duty={p.duty} /></dd>
-            {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings">{p.ratings}</dd></>}
+            {p.ratings && <><dt>Ratings</dt><dd data-testid="tiered-player-ratings"><Ratings text={p.ratings} wide /></dd></>}
             {p.listed && <><dt>Club list entry</dt><dd data-testid="tiered-player-listed">{p.listed.listedPlayerId}, {p.listed.competition}, {p.listed.gender}, {p.listed.contractStatus}{p.listed.nameModified ? " (name changed slightly to keep names unique)" : ""}</dd></>}
           </dl>
         </section>
