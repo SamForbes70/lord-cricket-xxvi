@@ -77,8 +77,7 @@ export function recommendationWhy<S extends Session>(s: S, format: "T20" | "ODI"
     // No help from the ball or the pitch: past the new ball's 120 balls, on a pitch without wear.
     if (ask({ core: { pitch: { ...pitch, wearPoints: 0 } }, innings: { ballAgeLegalBalls: 120 } }) !== chosen) {
       const style = s.setup.teams.flatMap((t) => t.xi).find((p) => p.playerId === chosen)?.bowlingStyle;
-      // That captain counts only the styles named SPIN as spin; for a left-arm spinner neither reason would be true.
-      return style?.includes("SPIN") ? "spin suits the worn pitch" : style && bowlingKind(style) === "pace" ? "pace suits the newer ball" : null;
+      return !style ? null : bowlingKind(style) === "spin" ? "spin suits the worn pitch" : "pace suits the newer ball";
     }
     return ask({ core: fresh }) === chosen ? "your strongest bowler now" : "better bowlers need a rest";
   }

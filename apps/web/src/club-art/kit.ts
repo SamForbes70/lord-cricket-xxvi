@@ -23,7 +23,7 @@ export const SHIRT = {
 
 export function clubKit(teamId: string, name: string, colours: readonly string[] | undefined, which: Kit["which"] = "home"): Kit {
   const d = clubDesign(teamId, name);
-  const p = clubPalette(clubColours(teamId, colours), d.accent, d.metal);
+  const p = clubPalette(clubColours(teamId, colours, name), d.accent, d.metal);
   const home = which === "home";
   // The alternate swaps cloth and pattern: a light shirt for most clubs, a dark one for the few whose second colour is dark.
   const base = home ? p.main : p.trim;

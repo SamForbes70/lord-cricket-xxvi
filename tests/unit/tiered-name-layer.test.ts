@@ -129,18 +129,20 @@ describe("world state V16: the fictional career with the layer's reference", () 
 });
 
 describe("the career page's runtime with the layer", () => {
-  it("offers the layer's clubs, starts a V16 career shown with the layer's names, and plays a match day", async () => {
+  it("opens a V16 career, still shown with the layer's names, and plays a match day", async () => {
     let id = 0;
+    const store = new MemoryTieredWorldStore();
+    const old = createNewTieredWorldState({ ...CAREER, worldStateVersion: PERSISTENT_WORLD_STATE_V16_VERSION });
+    const repo = new TieredWorldRepository(store);
+    expect(await repo.acquireLease("old", "page", 1_000)).toBe(true);
+    await repo.commit({ saveId: "old", kind: "AUTO", title: "Old names", expectedRevision: null, state: old.state, ownerId: "page", now: 1_000, updatedAt: "2027-03-01T00:00:00.000Z", rosterPacks: [old.seasonPack] });
+    const asked: string[] = [];
     const runtime = createTieredRuntime({
-      worldBytes, manifest, nationBytes, store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => "2027-03-01T00:00:00.000Z",
-      newId: () => `layer${++id}`, turn, nameLayerBytes: async () => layerBytes,
+      worldBytes, manifest, nationBytes, store, ownerId: "page", now: () => 3_000, isoNow: () => "2027-03-01T00:00:00.000Z",
+      newId: () => `layer${++id}`, turn, nameLayerBytes: async (layerId) => { asked.push(layerId); return layerBytes; },
     });
-    const fictional = runtime.clubs();
-    const named = await runtime.layerClubs();
-    expect(named.map((c) => [c.teamId, c.tierNumber])).toEqual(fictional.map((c) => [c.teamId, c.tierNumber]));
-    expect(named.map((c) => c.name)).toEqual(named.map((c) => layer.clubs.find((x) => x.teamId === c.teamId)!.name));
-
-    const view = await runtime.create(MANAGED, "AUSTRALIAN_DOMESTIC");
+    const view = await runtime.openCareer("old");
+    expect(asked).toEqual([TIERED_NAME_LAYER_PINS.nameLayerId]);
     const club = layer.clubs.find((c) => c.teamId === MANAGED)!;
     const layerName = new Map(layer.players.map((p) => [p.playerId, p.name]));
     expect(view.clubName).toBe(club.name);
@@ -190,12 +192,12 @@ describe("the career page's runtime with the layer", () => {
     expect(await runtime.prepareMatch(plain.userMatch!.suggested)).toMatchObject({ displayNames: null });
   }, 300_000);
 
-  it("refuses a V16 career when the layer cannot be loaded", async () => {
+  it("refuses a career with the default names when the layer cannot be loaded", async () => {
     const runtime = createTieredRuntime({
       worldBytes, manifest, nationBytes, store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => "2027-03-01T00:00:00.000Z",
       newId: () => "nolayer", turn,
     });
-    await expect(runtime.create(MANAGED, "AUSTRALIAN_DOMESTIC")).rejects.toThrow(/could not be loaded/);
+    await expect(runtime.create(MANAGED, "DEFAULT")).rejects.toThrow(/could not be loaded/);
   });
 });
 

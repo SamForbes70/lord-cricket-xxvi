@@ -86,7 +86,7 @@ const LANDSCAPES: ReadonlySet<string> = new Set(["valley", "peaks", "bridge", "v
 export function CrestShape(props: CrestProps & { detail: boolean; ribbon?: boolean; flat?: boolean }) {
   const id = `c${useId().replace(/\W/g, "")}`;
   const d = clubDesign(props.teamId, props.name);
-  const p = clubPalette(clubColours(props.teamId, props.colours), d.accent, d.metal);
+  const p = clubPalette(clubColours(props.teamId, props.colours, props.name), d.accent, d.metal);
   const [light, mid, dark, deepest] = p.metal;
   const outline = SHAPES[d.shape];
   const paint = paints(p, id);

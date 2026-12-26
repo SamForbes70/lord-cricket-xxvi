@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "playerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "listedPlayerId": {
+      "type": "string",
+      "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+    },
+    "listedClubId": {
+      "type": "string",
+      "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "nameModified": {
+      "type": "boolean"
+    },
+    "competition": {
+      "type": "string",
+      "enum": [
+        "Sheffield Shield",
+        "Big Bash League",
+        "Australia Domestic Select",
+        "Indian Premier League",
+        "Men's Second XI"
+      ]
+    },
+    "gender": {
+      "type": "string",
+      "const": "Men"
+    },
+    "contractStatus": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,40}$"
+    }
+  },
+  "required": [
+    "playerId",
+    "listedPlayerId",
+    "listedClubId",
+    "name",
+    "nameModified",
+    "competition",
+    "gender",
+    "contractStatus"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerPlayerV2:1",
+  "title": "TieredNameLayerPlayerV2"
+}

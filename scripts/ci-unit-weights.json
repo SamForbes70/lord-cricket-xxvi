@@ -1,6 +1,6 @@
 {
   "version": "LC_CI_UNIT_WEIGHTS_V1",
-  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; tiered-saved-order and tiered-day-report from local runs",
+  "source": "pr-gate unit shard logs of runs 51557452100 (0ba3160) and 51577817971 (236821f), 24 December 2026: the mean of the two, in seconds per file as Vitest's console reporter prints them at two workers, which include beforeAll set-up that the JSON report leaves out; files under 3 s and new files count as defaultSeconds; tiered-saved-order, tiered-day-report and tiered-names-v2 from local runs",
   "defaultSeconds": 2,
   "seconds": {
     "tests/unit/tiered-user-match.test.ts": 497,
@@ -9,6 +9,7 @@
     "tests/unit/tiered-match-day.test.ts": 278,
     "tests/unit/world-state-copy-forward.test.ts": 255,
     "tests/unit/tiered-name-layer-season.test.ts": 242,
+    "tests/unit/tiered-names-v2.test.ts": 66,
     "tests/unit/stage9a-pitch-determinism.test.ts": 221,
     "tests/unit/item139-receipt-rebind.test.ts": 183,
     "tests/unit/world-state-v5.test.ts": 175,

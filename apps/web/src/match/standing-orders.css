@@ -3,7 +3,7 @@
 .standing-orders-intro { color: var(--text-muted); margin: var(--space-1, 0.25rem) 0; }
 .standing-orders ul { margin: var(--space-1, 0.25rem) 0; padding-left: 1.25rem; }
 .standing-orders-editor { margin-top: var(--space-3, 0.75rem); }
-.standing-orders-editor > summary { cursor: pointer; font-weight: 600; }
+.standing-orders-editor summary { cursor: pointer; font-weight: 600; }
 .standing-orders-editor fieldset { margin: var(--space-2, 0.5rem) 0; min-width: 0; }
 .standing-orders-table { width: 100%; }
 .standing-orders-table select { max-width: 100%; }

@@ -477,6 +477,8 @@ export function createInitialTieredEconomyState(input: {
   userTopUpSetting?: CashTopUpSetting;
   /** Stage 7A: a world state V11 career starts on economy V3 (cash state V2, no entry yet); plan step 6: V12 on economy V4. */
   economyVersion?: typeof SQUAD_ECONOMY_STATE_V3_VERSION | typeof SQUAD_ECONOMY_STATE_V4_VERSION;
+  /** First contracts whose length is set rather than staggered by place in the list (the star players', owner item 285). */
+  initialTermSeasons?: ReadonlyMap<string, number>;
 }): TieredEconomyState {
   const lifecycle = validateTieredLifecycleState(input.lifecycle);
   const model = input.model ?? TIERED_SQUAD_ECONOMY_MODEL_V1;
@@ -495,7 +497,8 @@ export function createInitialTieredEconomyState(input: {
     const raw = [...team.squadIds].sort(compareCodePoints).map((id, idx) => {
       const player = playerById.get(id)!;
       const view = buildPublicMarketPlayerView(player, input.calendarYear);
-      const span = view.ageYears >= 34 ? 0 : idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2;
+      const set = input.initialTermSeasons?.get(id);
+      const span = set !== undefined ? set - 1 : view.ageYears >= 34 ? 0 : idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2;
       return { player, rawWageK: estimatePlayerMarketWageK(view, market), expiresAfterSeasonNumber: seasonNumber + span };
     });
     const rawSum = raw.reduce((sum, item) => sum + item.rawWageK, 0);
@@ -758,6 +761,8 @@ export function advanceTieredCareerAtRollover(input: {
   finalTables: TieredTiers;
   seasonPlayerStats: readonly TieredSeasonPlayerStats[];
   managedTeamId: string | null;
+  /** World state V22: the rating limits of the career's star players when players develop, by id; absent, none has its own. */
+  playerCeilings?: ReadonlyMap<string, number>;
   /**
    * Stage 7A, required with a V3 economy: the scouting state of the season just finished and the matches each club saw
    * of each player in it. Each club buys its level for the new season, then signs free agents on its own ranges for
@@ -844,6 +849,7 @@ export function advanceTieredCareerAtRollover(input: {
     // Stage E2b (owner item 194): a career from an edit set (lifecycle V4) develops every player up to the set mode's
     // maximum; every other career keeps the model's 86.
     ...(ceiling !== undefined ? { seasonCloseCeiling: ceiling } : {}),
+    ...(input.playerCeilings ? { playerCeilings: input.playerCeilings } : {}),
   });
   const stage3Transition = stage3.transitions[stage3.transitions.length - 1]!;
   const newlyRetiredIds = new Set(stage3Transition.retiredPlayerIds);

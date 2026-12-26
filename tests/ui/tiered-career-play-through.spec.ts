@@ -134,8 +134,6 @@ test("Home leads with the player's match, answers every press at once and reads 
   await dryStart(page);
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
-  await page.getByTestId("tiered-names-australian").check();
-  await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-club-team-17").click();
   await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 3.", { timeout: 60_000 });
 

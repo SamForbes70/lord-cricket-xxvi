@@ -1102,6 +1102,8 @@ export function advancePlayerLifecycleAtSeasonClose(input: {
    * generation and the academy's training bump keep the model's bound either way.
    */
   seasonCloseCeiling?: number;
+  /** The same bound for the listed players alone (the two star players of a world state V22 career), over the one above. */
+  playerCeilings?: ReadonlyMap<string, number>;
 }): PlayerLifecycleState {
   const validated = validatePlayerLifecycleState(input.lifecycle);
   assertLifecycle(input.toSeasonNumber === input.fromSeasonNumber + 1, "NON_SEQUENTIAL_SEASON");
@@ -1152,7 +1154,7 @@ export function advancePlayerLifecycleAtSeasonClose(input: {
       nextCalendarYear: input.nextCalendarYear,
       exposure,
       seasonStats,
-      model: developModel,
+      model: input.playerCeilings?.has(player.playerId) ? { ...developModel, maxPermanentSkill: input.playerCeilings.get(player.playerId)! } : developModel,
     });
     developedById.set(player.playerId, updatedPlayer);
     reports.push(report);

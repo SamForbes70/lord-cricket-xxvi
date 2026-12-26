@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "LC_ODI_TACTICAL_CAPTAIN_V2",
+    "LC_ODI_TACTICAL_CAPTAIN_V3"
+  ],
+  "$id": "urn:lcxxvi:ODIDirectiveJournalCaptain:1",
+  "title": "ODIDirectiveJournalCaptain"
+}

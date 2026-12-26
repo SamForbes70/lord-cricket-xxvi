@@ -85,10 +85,10 @@ const BY_NAME: Record<string, Row> = {
   // The first altered-real list: Big Bash League sides, their women's sides, then the states.
   "Adelaide Stryckers": ["strike", "octagon", "saltire", "enamel", "gold", "#ffc53d", "bolts", "vee", 0.88],
   "Brisbane Heet": ["bridge", "arch", "plain", "metal", "bronze", "#ffa62b", "rays", "crew", 0.86, 2],
-  "Hobart Hurricains": ["tornado", "kite", "stripes", "enamel", "silver", "#8fe3d0", "contour", "stand", 0.8, -4],
+  "Hobart Hurricains": ["cyclone", "kite", "rays", "enamel", "silver", "#ffd23f", "contour", "stand", 0.8, -4],
   "Melbourne Renegaids": ["brumby", "notched", "bend", "metal", "silver", "#f05a6e", "sash", "wrap", 0.84, 0],
   "Melbourne Starrs": ["comet", "swiss", "night", "enamel", "gold", "#ff8f3a", "fade", "polo", 0.82, 0],
-  "Perth Scorchors": ["scorpion", "flame", "pile", "metal", "silver", "#ff8126", "shards", "vee", 0.84, 0],
+  "Perth Scorchors": ["scorpion", "flame", "pile", "metal", "silver", "#ffe2a8", "shards", "vee", 0.84, 0],
   "Sydney Sixors": ["helm", "hexagon", "waves", "enamel", "gold", "#e9b04a", "diamonds", "crew", 0.84],
   "Sydney Thundor": ["rhino", "heater", "rings", "metal", "silver", "#f2c53d", "chevron", "stand", 0.8, -4],
   "Adelaide Stryckers W": ["serpent", "drop", "rings", "enamel", "gold", "#f0a13a", "scales", "wrap", 0.76, 8],
@@ -100,7 +100,7 @@ const BY_NAME: Record<string, Row> = {
   "Sydney Sixors W": ["bee", "badge", "lozenge", "enamel", "gold", "#ffc02e", "hoops", "vee", 0.78, -2],
   "Sydney Thundor W": ["drum", "wide", "stripes", "metal", "bronze", "#d8452f", "band", "polo", 0.8, -2],
   "New South Wales Bleus": ["breaker", "oval", "split", "enamel", "gold", "#3aa7f0", "waves", "polo", 0.8, 2],
-  "Queensland Bulles": ["horseshoe", "square", "chief", "metal", "gold", "#8fcf5a", "sash", "stand", 0.8, 0],
+  "Queensland Bulles": ["bull", "square", "chief", "metal", "gold", "#f2c14e", "sash", "stand", 0.8, 0],
   "South Austrailia": ["grapes", "eared", "hills", "stitch", "gold", "#9b4fc4", "centre", "crew", 0.82, 2],
   "Tasmanian Tygers": ["tiger", "ticket", "pale", "stitch", "gold", "#f2902e", "claws", "vee", 0.86, 0],
   "Victorian Menn": ["cockatoo", "tower", "bend", "enamel", "silver", "#ffd23f", "halves", "wrap", 0.8, 2],
@@ -132,6 +132,17 @@ const BY_NAME: Record<string, Row> = {
 const DEFAULT_COLOURS =
   "254B69E6C97D9B4A32EEE5D1254A3DD1DBDC433E79E7CBE5A43D3827282E5F7480F3E6CA395431F3B76D2A5B69D9DDEA6B4F3AE9DCC33B3B45E58E4B2F3C66C9B8E02E5E3ADDE8C94A7C8CF1F1E67A2E3BEBD2B43E5A4FE2C26E8A5A2BD6E2EAB0702A2B2B33356E9EF2E9D86E6A63E8D9A85B4B6ED9CFC02F6B6BF0E4C86A3D2EC8D4B84E6B2FEADFD08C3F5CE6E0C6";
 
+/** Clubs with altered real names wear colours close to the real clubs' (owner decision 279), in this game's own patterns. */
+const TRUE_COLOURS: Record<string, string> = {
+  "Adelaide Stryckers": "0B6FC2FFFFFF", "Brisbane Heet": "0FA3A3C42B33", "Hobart Hurricains": "5B2D91F1EEF7", "Melbourne Renegaids": "C8202B1A1A1E",
+  "Melbourne Starrs": "0A763A0E1F17", "Perth Scorchors": "F0701C2B2B2E", "Sydney Sixors": "D91A78F7E9F0", "Sydney Thundor": "8CC63E1E2A1C",
+  "New South Wales Bleus": "6CB4E40F2A5F", "Queensland Bulles": "701C32E9B949", "South Austrailia": "C6202F1B2440", "Tasmanian Tygers": "0C5B3AE3B23C",
+  "Victorian Menn": "14285AF2F4F8", "Westurn Australia": "E8B52A17171A", "ACT Meteors W": "1F4FA0F2C230", "ACT Comits": "1F4FA0F2C230", "Austrailia A XI": "0B6B3FF4C430",
+  "Chennai Super Kyngs": "F6C71A1F4C9A", "Delhi Capitols": "1D4FA8D9252F", "Punjab Kinges": "D41F2DD9DCE1", "Kolkata Knight Rydars": "45236FE0B24A",
+  "Mumbai Indyans": "0E54A6E3BE5C", "Rajasthan Royels": "E73C8A20397D", "Royal Challengars Bengaluru": "C8181F161616", "Sunrisors Hyderabad": "F2661F17171A",
+};
+const pair = (hex: string): readonly string[] => [`#${hex.slice(0, 6)}`, `#${hex.slice(6, 12)}`];
+
 function hash(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
@@ -155,8 +166,15 @@ export function clubDesign(teamId: string, name: string): Design {
   return { ...design(parts), shape: other[1], field: other[2], pattern: kit[6], collar: kit[7], scale: 0.72, dy: 0 };
 }
 
-export function clubColours(teamId: string, colours: readonly string[] | undefined): readonly string[] {
-  if (colours && colours.length > 0) return colours;
-  const at = slot(teamId);
-  return at < 0 ? [] : [`#${DEFAULT_COLOURS.slice(at * 12, at * 12 + 6)}`, `#${DEFAULT_COLOURS.slice(at * 12 + 6, at * 12 + 12)}`];
+/**
+ * The colours a club wears: those it was given, or its place's in the first world. An altered-real club still in that
+ * place's colours wears its true ones; colours the player chose always win.
+ */
+export function clubColours(teamId: string, colours: readonly string[] | undefined, name = ""): readonly string[] {
+  const at = slot(teamId), given = colours && colours.length > 0 ? colours : undefined;
+  const usual = at < 0 ? undefined : pair(DEFAULT_COLOURS.slice(at * 12, at * 12 + 12));
+  const club = name.trim().replace(/^(Adelaide|Brisbane|Hobart|Melbourne|Perth|Sydney)(.*) W$/, "$1$2");
+  const own = Object.hasOwn(TRUE_COLOURS, club) ? TRUE_COLOURS[club] : undefined;
+  if (own && (!given || given.join().toUpperCase() === usual?.join().toUpperCase())) return pair(own);
+  return given ?? usual ?? [];
 }
