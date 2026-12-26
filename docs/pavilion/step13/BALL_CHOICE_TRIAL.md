@@ -1,8 +1,22 @@
 # The bowler chooses the ball, trial: values and results
 
-**Status:** values fixed on 26 December 2026, after tuning on repeats 250 to 280 and before any result run. Results are not in yet. The marks were [written first](BALL_CHOICE_PASS_MARKS.md). Nothing here can be chosen in the game.
+**Status:** values fixed on 26 December 2026, after tuning on repeats 250 to 280 and before any result run (commit `bdd96ff`). The result run is part done. The marks were [written first](BALL_CHOICE_PASS_MARKS.md). Nothing here can be chosen in the game.
 
 The project has no recorded swing, seam or spin. Every number is a design choice, not a fact about real cricket or real players.
+
+## Results so far
+
+Still to come: the rest of B2b, and B3 to B6, B8, B12 and B14.
+
+| Mark | Matches an arm | Measured | Limit | Result |
+| --- | --- | --- | --- | --- |
+| B1 first innings, new less old and less speed | 1,200 | -1.6 runs (-2.7 to -0.4) and -0.7 (-1.7 to 0.3) | within 4 | PASS |
+| B1 wickets | 1,200 | +0.11 (0.05 to 0.18) and +0.10 (0.04 to 0.16) | within 0.3 | PASS |
+| B1 chases won in 100 | 1,200 | -0.6 (-2.8 to 1.6) and +0.9 (-1.1 to 2.8) | within 5 | PASS |
+| B2a bowler's choice against stock ball, signature, yorkers, short | 1,200 | 58.3%, 58.0%, 63.9%, 71.9% | at least 52% | PASS |
+| B7a untouched user side | 100 | all identical | identical | PASS |
+| B7b unwatched less watched | 1,200 | -2.1 runs (-2.8 to -1.3) | within 5 | PASS |
+| B9 random caller | 1,200 | wins 42.4% | at least 40% | PASS |
 
 ## The values and why
 
