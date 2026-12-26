@@ -11,7 +11,7 @@ export const ONE_IN: Record<ReplayKind, number> = { SIX: 3, BOWLED: 3, LBW: 5, C
 /** Balls that must pass between two replays, unless the second is one that is always shown. */
 export const REPLAY_GAP = 6;
 
-type Cue = Pick<DeliveryHighlightCue, "sequence" | "eventHash" | "inningsIndex" | "boundary" | "dismissalKind" | "fieldOutcome" | "trajectory" | "targetPoint" | "sectorStatus">;
+type Cue = Pick<DeliveryHighlightCue, "sequence" | "deliveryIndex" | "eventHash" | "inningsIndex" | "boundary" | "dismissalKind" | "fieldOutcome" | "trajectory" | "targetPoint" | "sectorStatus">;
 
 export function hashOf(text: string): number {
   let h = 2166136261;
@@ -34,7 +34,7 @@ export function replayFor(cue: Cue, recent: readonly Cue[], hatTrick = false): R
   const kind = replayKind(cue);
   if (!kind || !picked(cue, hatTrick)) return null;
   if (hatTrick || ONE_IN[kind] === 1) return kind;
-  const crowded = recent.some((c) => c.inningsIndex === cue.inningsIndex && c.sequence < cue.sequence && cue.sequence - c.sequence < REPLAY_GAP && picked(c, false));
+  const crowded = recent.some((c) => c.inningsIndex === cue.inningsIndex && c.sequence < cue.sequence && cue.deliveryIndex - c.deliveryIndex < REPLAY_GAP && picked(c, false));
   return crowded ? null : kind;
 }
 

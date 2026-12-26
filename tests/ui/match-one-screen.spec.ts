@@ -187,11 +187,15 @@ test("a full T20 is played by keyboard alone at 1366 by 768 and the page never s
 test("on a phone the score, plan and advance buttons stay in view through an innings", async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
+  // On a phone a replay fills the screen for a few seconds, by design (filmed-scenes.spec.ts tests it); this test is about what is under it.
+  await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));
   await quickMatch(page, "off");
   const decision = decisionOf(page);
   let innings = 0;
   let sawShowAll = false;
-  for (let n = 0; n < 200 && innings === 0; n += 1) {
+  // The match is drawn afresh each time, and a side batting first can lose no wicket at all (168 for 0 has happened), so no
+  // one is picked after the openers. The list is then looked at when the second innings asks for its first bowler.
+  for (let n = 0; n < 200 && (innings === 0 || !sawShowAll); n += 1) {
     const phase = await phaseOf(page);
     if (phase === "READY") {
       await expectNoScroll(page, `${phase} ${n}`);
@@ -223,7 +227,14 @@ test("on a phone the score, plan and advance buttons stay in view through an inn
     if (phase !== "READY") await (await offered(page)).click();
     else await decision.getByRole("button", { name: n < 12 ? "Next delivery" : "Finish over", exact: true }).click();
     await settled(page);
-    if (/Innings 2/.test((await page.getByTestId("scorestrip").textContent()) ?? "")) innings = 1;
+    if (innings === 0 && /Innings 2/.test((await page.getByTestId("scorestrip").textContent()) ?? "")) {
+      innings = 1;
+      // The second innings opens with a pick, the openers or the first bowler, and the score bar now holds the target as well.
+      await expect(decision).toHaveAttribute("data-phase", /^AWAITING_BA|^AWAITING_BO/);
+      await expectWhollyVisible(page.getByTestId("scorestrip"), "score, second innings");
+      for (const name of (await decision.locator("[data-candidate]:enabled").all()).slice(0, 6)) await expectWhollyVisible(name, "pick, second innings");
+      await expectNoScroll(page, "second innings");
+    }
   }
   // Every tab fits the width: its panel scrolls down only, and the page not at all.
   await inEveryMatchTab(page, async (name) => {

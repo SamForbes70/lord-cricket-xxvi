@@ -101,7 +101,8 @@ table.data-table[class] tbody tr:nth-child(even) th { background-color: transpar
 .match-shell .match-score .scorestrip { border-left: 5px solid var(--side, var(--crimson)); }
 @media (min-width: 900px) { .match-shell .match-score .scorestrip .score { font-size: calc(3rem * var(--text-scale)); line-height: 0.95; } }
 .match-shell .match-score .scorestrip[data-stage="toss"] .score { font-size: calc(1.6rem * var(--text-scale)); line-height: 1.1; }
-@media (max-width: 899px) { .match-shell .match-score .scorestrip[data-stage="result"] { flex-wrap: wrap; } .match-shell .match-score .scorestrip[data-stage="result"] .target { flex: 1 1 100%; display: flex; gap: 10px; align-items: baseline; text-align: left; } .match-shell .match-score .scorestrip[data-stage="result"] .target > span { display: none; } }
+/* On a phone the target has its own row under the score, in a chase as at full time: beside the score it wraps into seven lines and pushes the players to pick out of view. */
+@media (max-width: 899px) { .match-shell .match-score .scorestrip { flex-wrap: wrap; } .match-shell .match-score .scorestrip .target { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; text-align: left; } .match-shell .match-score .scorestrip[data-stage="result"] .target > span { display: none; } }
 .match-shell .match-score { border-color: var(--fl-edge); }
 .match-stage { border-color: var(--fl-edge); }
 .active .active-player .player-portrait { box-shadow: none; }

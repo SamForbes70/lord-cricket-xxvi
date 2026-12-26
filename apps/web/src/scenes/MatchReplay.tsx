@@ -31,15 +31,15 @@ export default function MatchReplay({ view, quiet, reduced }: { view: View; quie
     const at = streakerBall(match);
     if (scenes === "all" && at !== null && before?.match === match && before.sequence < at && sequence >= at) due.current = match;
     if (off) return;
-    const now = latest.current.view, ball = now.fieldPresentation?.latestHighlight, recent = now.fieldPresentation?.recentHighlights ?? [];
+    const now = latest.current.view, recent = now.fieldPresentation?.recentHighlights ?? [], ball = recent.at(-1);
     if (!ball) return;
     const show = (next: Playing) => {
       const timer = setTimeout(() => { due.current = ""; setPlaying(next); }, latest.current.reduced ? 900 : STADIUM_LEAD_MS + planDelivery(ball, ball.strikerHand, []).totalMs);
       return () => clearTimeout(timer);
     };
     if (due.current === match && match && now.phase !== "COMPLETE") { void loadStreaker(); return show({ sequence, view: now, ball: null }); }
-    // Only the very next ball is shown again, not several at once.
-    if (!before || before.match !== match || sequence !== before.sequence + 1) return;
+    // Only the very next ball is shown again, not several at once. Counted in balls: other events come between two of them.
+    if (before?.match !== match || (recent.at(-2)?.sequence ?? 0) !== before.sequence) return;
     const hatTrick = ball.dismissalKind !== null && ball.dismissalKind !== "RUN_OUT" && isHatTrick(recent, ball), kind = replayFor(ball, recent, hatTrick);
     if (!kind) return;
     void loadReplay();
