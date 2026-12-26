@@ -51,8 +51,24 @@ It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BA
 ## What is left
 
 1. **Final values.** Change `packages/data/src/t20-05/pack.ts`, whose `balls` come from `packages/data/src/balls/pack.ts`. Set `status` to `FINAL`.
+   - **The ball trial's later commits add an input as well as values:** at `273c1a1` the ball rules also ask whether the batter is number eight or lower (`lowerOrder`). When that branch is merged, `t20Ball` in `packages/data/src/t20-05/bowl.ts` and `nextT20Ball` in the engine must pass it. `npx tsc -b` fails until they do, and the ball for ball test then checks it.
 2. **Check V9 and the two halves together** on fresh seeds from repeat 340, with marks written first.
 3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
 4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.
 5. **Screens,** and the words named above.
 6. **Turn it on:** remove the `unreleased` marker, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
+
+## Checks
+
+Run at `52de1b4`, one worker at a time. Only this document changed afterwards.
+
+| Command | Result |
+| --- | --- |
+| `npx tsc -b`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run schemas:check` | PASS |
+| `npm run corpus:node`, compared with `tests/fixtures/t20/node-corpus-oracle.json` without elapsed time | PASS, none of the 100 matches differs |
+| `npm run vectors:check`, `npm run probability:check`, `npm run generator:check` | PASS |
+| `npx vitest run` on the four `-05` test files, both step 13 trials, and the engine, model, captain, journal, archive and persistence files | PASS |
+| `npm run budgets:check` | FAIL, 16 limits passed. The limits have not been changed |
+| Full unit suite, browser tests, Windows, one-day and five-day corpora | NOT RUN |
+
+The worker's own handling (`match.worker.ts`) is covered only through the functions it calls. No browser test plays a `-05` match yet.
