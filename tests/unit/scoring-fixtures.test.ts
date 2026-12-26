@@ -203,7 +203,8 @@ it("accounts for all exported schema definitions", () => {
   // sheet, source, kind, captain) and EveryDirectiveJournalSchema.
   // Fixture captain V3 in the eight-team career (owner item 283): 10 more (season state V4, the V1 to V4 season unions,
   // world state V23, export V24 and the roster off-screen outcome V5).
-  expect(names).toHaveLength(490);
+  // Tactical captain V8 (owner item 283): 2 more (directive journal V4 and the V1 to V4 journal union).
+  expect(names).toHaveLength(492);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.

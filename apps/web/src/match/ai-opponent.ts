@@ -43,9 +43,10 @@ import { directiveProvenance, t20DirectiveContext } from "./directive-runtime.js
  * started by this build as a standalone T20 exhibition carries a directive journal naming LC_T20_TACTICAL_CAPTAIN_V7
  * (docs/design/TACTICAL_DIRECTIVES.md, stage 1). `extraSheet` (measurement only) puts a directive arm's orders in place
  * of V7's own. V8 chases by rule K4 (docs/pavilion/step12/OPPONENT_CHASE_V8.md), so the match-aware option's chase
- * override leaves it alone; `candidate` is one of its two registered versions.
+ * override leaves it alone. A match started by this build as a T20 exhibition on calibrated-t20-04, or as a career match on
+ * calibrated-t20-03, carries a journal naming it. `candidate` (measurement only) is the registered version not chosen.
  */
-export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null } | { version: "V8"; candidate: T20CaptainV8Candidate }>;
+export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null } | { version: "V8"; candidate?: T20CaptainV8Candidate }>;
 export const T20_OPPONENT_CAPTAIN_V6: T20OpponentCaptain = Object.freeze({ version: "V6" });
 
 export type DelegationCategory = DelegationCategoryValue;
@@ -218,7 +219,7 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
   if (captain.version !== "V6" && phase === "READY") {
     const ctx = t20DirectiveContext(session);
     if (ctx) {
-      const compiled = captain.version === "V8" ? compileT20CaptainV8(view, ctx, advice, captain.candidate) : compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
+      const compiled = captain.version === "V8" ? compileT20CaptainV8(view, ctx, advice, captain.candidate ?? "A") : compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
       Object.assign(advice, compiled.advice);
       v7 = { batting: compiled.batting, bowling: compiled.bowling };
     }

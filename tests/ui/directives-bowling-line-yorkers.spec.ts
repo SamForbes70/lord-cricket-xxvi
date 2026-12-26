@@ -81,12 +81,12 @@ test("ADR 049: off line and death yorkers, applied, explained and exported as V1
   await expect(dialog).toBeHidden();
 
   await openMatchTab(page, "Saves");
-  // The orders travel in LC_DIRECTIVE_JOURNAL_V2, which only LC_ARCHIVE_V12_T20_EXHIBITION_DIRECTIVES holds.
+  // A new exhibition is captained by V8: its orders travel in LC_DIRECTIVE_JOURNAL_V4, which only V14 holds.
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const bytes = readFileSync(exported);
-  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V12_T20_EXHIBITION_DIRECTIVES"))).toBe(true);
+  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V14_T20_EXHIBITION_CAPTAIN_V8"))).toBe(true);
   expect(bytes.includes(Buffer.from("directive-journal.json"))).toBe(true);
   const context = await page.context().browser()!.newContext();
   try {
