@@ -39,7 +39,7 @@ This is stage 2 of the [design](BALL_CHOICE_DESIGN.md), which the owner approved
 
 ## Halen Orinmere (B14)
 
-**Added on 26 December 2026** after the owner approved Halen Orinmere (`p143`, Moonstone Bay, eight-club world) being able to pass 160. No other mark changed. No arm had been measured and nothing had been tuned. The code had been tried on two probe matches and one unit test match, all on repeat 250, a tuning seed.
+**Added on 26 December 2026** after the owner approved Halen Orinmere (`p143`, Moonstone Bay, eight-club world) being able to pass 160. No other mark changed. No arm had been measured and nothing had been tuned. The code had been tried on two probe matches and, in the unit tests, on several plays of one set-up, all on repeat 250, a tuning seed.
 
 - **His speed in the trial:** usual 149.0, best 161.5 km/h, the speed trial's 160 bowler. The owner approved passing 160, not these exact figures. His ratings and stamina (56) are his own.
 - **He has to be picked specially.** The suggested Moonstone Bay eleven, which every other arm uses, leaves him out. In these arms he replaces the specialist bowler with the lowest bowling score and bats last. So the other marks do not cover him, and B1 is measured without him.

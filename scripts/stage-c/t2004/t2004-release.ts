@@ -34,13 +34,16 @@ const base = JSON.parse(readFileSync("tests/fixtures/world/t20-valid-setup.json"
 const byId = new Map(world.players.map((p) => [p.playerId, p]));
 
 /** The research corpus case as a released new-exhibition set-up: an LC_T20_SETUP_V3 request on calibrated-t20-04. */
-export function releaseSetupFor(raw: unknown): FrozenT20Setup {
+type Eleven = ReturnType<typeof suggestedEleven>;
+/** `pick` is for the ball choice trial only (scripts/step13/balls): it may change a side's eleven. Absent: no change. */
+export function releaseSetupFor(raw: unknown, pick?: (teamId: string, eleven: Eleven, players: ReadonlyMap<string, (typeof world.players)[number]>) => Eleven): FrozenT20Setup {
   const request = createT20CorpusRequest(raw, base, world as never) as unknown as {
     setupVersion: string; modelHash: string; setup: Record<string, unknown>; selectedTeams: { teamId: string }[];
   };
-  request.selectedTeams = request.selectedTeams.map(({ teamId }) => ({
-    teamId, ...suggestedEleven(world.teams.find((t) => t.teamId === teamId)!.squadIds.map((id) => byId.get(id)!), "T20"),
-  }));
+  request.selectedTeams = request.selectedTeams.map(({ teamId }) => {
+    const eleven = suggestedEleven(world.teams.find((t) => t.teamId === teamId)!.squadIds.map((id) => byId.get(id)!), "T20");
+    return { teamId, ...(pick ? pick(teamId, eleven, byId) : eleven) };
+  });
   request.setupVersion = "LC_T20_SETUP_V3";
   request.setup = { ...request.setup, modelId: EXHIBITION_T20_MODEL_ID };
   request.modelHash = EXHIBITION_T20_MODEL_HASH;
