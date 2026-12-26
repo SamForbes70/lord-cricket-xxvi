@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { MatchReport } from "@lcxxvi/projections";
+import { MatchUp } from "../world/ClubArt.js";
 
 export const matchReportSeenKey = (save: string, season: string, fixture: string) =>
   JSON.stringify(["lcxxvi-match-report-seen", save, season, fixture]);
@@ -26,6 +27,7 @@ interface MatchReportPanelProps {
   onClose: () => void;
   onOpen: () => void;
   teamName: (teamId: string) => string;
+  teamColours: (teamId: string) => readonly string[] | undefined;
   playerName: (playerId: string) => string;
   /** The manager's own selection note, kept from the previous Home panel. */
   children?: ReactNode;
@@ -35,7 +37,7 @@ interface MatchReportPanelProps {
  * The match report shown on Home after a managed fixture (E1). Open, it is the first thing on the page;
  * closed, it is a one-line result with a way back to the report.
  */
-export function MatchReportPanel({ report, open, onClose, onOpen, teamName, playerName, children }: MatchReportPanelProps) {
+export function MatchReportPanel({ report, open, onClose, onOpen, teamName, teamColours, playerName, children }: MatchReportPanelProps) {
   const eyebrow = `LAST TIME OUT · ROUND ${report.roundNumber}`;
   if (!open) {
     return (
@@ -62,6 +64,7 @@ export function MatchReportPanel({ report, open, onClose, onOpen, teamName, play
       <p className="eyebrow">{eyebrow} · MATCH REPORT</p>
       <h3 id="match-report-headline" data-testid="match-report-headline">{report.headline}</h3>
       <p className="match-report-result" data-testid="match-report-result">{report.resultLine}</p>
+      <MatchUp height={170} clubs={report.innings.slice(0, 2).map((innings) => ({ teamId: innings.battingTeamId, name: teamName(innings.battingTeamId), colours: teamColours(innings.battingTeamId) }))} />
       <div className="match-report-innings">
         {report.innings.map((innings) => (
           <section key={innings.battingTeamId} aria-label={`${teamName(innings.battingTeamId)} innings`}>

@@ -6,6 +6,7 @@ import type {
 import {
   CareerApplicationService,
 } from "./service.js";
+import { ClubBanner } from "../world/ClubArt.js";
 import { PlayerPortrait, RatingBadge, RoleChip } from "../world/PlayerPortrait.js";
 import { overallRating, playerStrengths } from "../world/player-visuals.js";
 import { useMemo } from "react";
@@ -68,6 +69,7 @@ export function SquadScreen(props: SquadScreenProps) {
   return (
         <section aria-labelledby="squad-heading">
           <h2 id="squad-heading">Squad</h2>
+          {controlledTeam && <ClubBanner teamId={controlledTeam} name={service.teamName(controlledTeam)} colours={displayWorld.teams.find((team) => team.teamId === controlledTeam)?.colours} />}
           <p>
             {lifecycleState
               ? "Training changes how fresh a player is from day to day, and how their skills move in the off-season."
@@ -134,15 +136,14 @@ export function SquadScreen(props: SquadScreenProps) {
                         ledger.lastSeasonDelta.bowlingDelta +
                         ledger.lastSeasonDelta.fieldingDelta
                       : 0;
-                  const kit =
-                    displayWorld.teams.find((team) => team.squadIds.includes(player.playerId))?.colours ??
-                    displayWorld.teams.find((team) => team.teamId === controlledTeam)?.colours ??
-                    [];
+                  const club =
+                    displayWorld.teams.find((team) => team.squadIds.includes(player.playerId)) ??
+                    displayWorld.teams.find((team) => team.teamId === controlledTeam);
                   return (
                     <tr key={condition.playerId}>
                       <td className="player-cell">
                         <div className="player-cell-inner">
-                        <PlayerPortrait playerId={player.playerId} role={player.role} kit={kit} size={46} />
+                        <PlayerPortrait playerId={player.playerId} role={player.role} kit={club?.colours ?? []} club={club} size={52} />
                         <span className="player-cell-name">
                           <button
                             type="button"
