@@ -1,5 +1,7 @@
 # All-time greats: design
 
+> **Owner decision, 26 December:** the greats use their real names (item 296), not the altered names recommended below. Building waits until after the release (item 300). The trade mark findings below still stand and need settling before real names ship.
+
 26 December 2026. Request 5 in [the owner's requests](OWNER_REQUESTS_2026-12-26.md). **Design only. Nothing is built.** Code was read at `0b6f422`. No test or build was run for this page: NOT RUN.
 
 **This page is not legal advice.** It is a summary of web research by an AI. A lawyer should check it before the game is sold or widely promoted.

@@ -1,5 +1,7 @@
 # One player's career: design
 
+> **Owner decision, 26 December:** waits until after the January playtest and the release, and may have its own save version (items 300 and 301).
+
 26 December 2026. Design only: nothing is built, no format is approved, and no version number is taken. It answers request 7 in [OWNER_REQUESTS_2026-12-26.md](OWNER_REQUESTS_2026-12-26.md).
 
 **In short.** The game can already carry most of this mode. The match engines need no change: the user can make only their own player's choices while the computer captain makes the rest. Three things the owner stresses are missing from the three-tier career: a say in training, any choice of club or personal money, and a reason for morale to matter much. On the present rules, managing a player well would hardly change how good they become. That needs one new growth rule, which has to be measured.

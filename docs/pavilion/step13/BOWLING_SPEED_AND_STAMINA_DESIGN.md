@@ -1,5 +1,7 @@
 # Bowling speed and stamina: design
 
+> **Owner decision, 26 December:** approved (items 290 to 293): a new T20 match version, single matches first, then careers.
+
 **Status:** a proposal for the owner. Nothing is built, measured or approved. It answers request 1, and the speed part of request 3, in [OWNER_REQUESTS_2026-12-26.md](OWNER_REQUESTS_2026-12-26.md). Code was read at `602757a`; line numbers are from there. No test suite was run.
 
 ## 1. The recommendation

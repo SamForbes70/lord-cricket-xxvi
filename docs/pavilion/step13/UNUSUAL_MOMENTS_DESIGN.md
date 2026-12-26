@@ -1,5 +1,7 @@
 # Unusual moments and the streaker: research and design
 
+> **Owner decision, 26 December:** moments have real consequences (item 298), not the colour-only first release recommended below. T20 and one-day consequences need a new match version.
+
 Design paper for owner requests 10 (unusual moments), 6 (the streaker) and part of 9 (replay cutaways) in [OWNER_REQUESTS_2026-12-26.md](OWNER_REQUESTS_2026-12-26.md). Written 26 December 2026 against revision `0b6f422`. Nothing is built, decided or approved. The code was read, not run: tests, builds and the app are **NOT RUN** for this paper. A claim marked [Unverified] was not checked; [Inference] means worked out from reading.
 
 ## 1. Short version

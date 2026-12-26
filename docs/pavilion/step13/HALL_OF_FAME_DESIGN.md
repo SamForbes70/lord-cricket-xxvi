@@ -1,5 +1,7 @@
 # Hall of Fame: design
 
+> **Owner decision, 26 December:** approved (items 294 and 295): T20 first with no new save version, then a new version for the other formats and a lasting board.
+
 26 December 2026. Request 2 in [the owner's requests](OWNER_REQUESTS_2026-12-26.md). **Design only. Nothing is built.** Code was read at `0b6f422`. No test, build or season run was done for this page: NOT RUN.
 
 ## 1. The short answer

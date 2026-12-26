@@ -41,3 +41,24 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 ## 10. Unusual moments that really happened
 
 > I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
+
+## The owner's answers, 26 December
+
+Asked as twelve numbered questions. The answer in full:
+
+> 1. yes 2 yes 3 sure 4 yes 5. yes 6. yes 7. Real 8. yes 9. real consequences 10. yes 11 yes 12 yes
+
+These take owner items 290 to 301 in the decision log. They are copied there once pull request 386, which holds items 277 to 289, has merged.
+
+290. **Bowling speed and stamina count in play.** A new T20 match version with new save versions: single matches first, then careers. Old matches stay as they are.
+291. **Medium pacers bowl 122 to 135 km/h.** Fast bowlers bowl 135 to 145.
+292. **About 1 fast bowler in 8 is express and about 1 in 32 can pass 160.** Lachlan Stuart is one of those.
+293. **Above 160, misses and edges are about 1.5 times as likely,** and the bowler is spent after two overs.
+294. **The Hall of Fame starts with T20,** scored out of 1,000, with no new save version.
+295. **It then gets a new save version,** to cover one-day and five-day cricket and to outlive deleted saves.
+296. **The all-time greats use their real names.** The recommendation was altered names. The question also proposed players who have died only; the answer did not change that, so it stands unless the owner says otherwise.
+297. **The greats may be rated up to 95.**
+298. **Unusual moments have real consequences.** The recommendation was for show only at first. The question said T20 and one-day matches need a new match version for this.
+299. **One unusual moment every 23 matches and, separately, one streaker every 27.**
+300. **One-player careers and matches against the greats wait** until after the January playtest and the release.
+301. **One-player careers may have their own new save version.**
