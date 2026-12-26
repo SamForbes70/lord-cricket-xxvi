@@ -18,6 +18,14 @@ test("match digests round-trip, skip damaged rows, and single archives load by k
       creaseOrder: [["p001", "p002"], ["p012"]] as [string[], string[]],
       fielding: [{ playerId: "p005", teamId: "team-01", catches: 2, stumpings: 0, runOuts: 1 }],
     });
+    // Digests are written only for a career that is stored, so the two careers get a catalogue row first.
+    await repo.saveMatchDigests("pworld:gone", [digest("fx-1")]);
+    const gone = await repo.loadMatchDigests("pworld:gone");
+    const rows = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open(name); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    const add = rows.transaction("games", "readwrite");
+    for (const saveId of ["pworld:x", "pworld:other"]) add.objectStore("games").put({ saveId, recordType: persistence.PERSISTENT_WORLD_RECORD_TYPE });
+    await new Promise<void>((resolve, reject) => { add.oncomplete = () => resolve(); add.onabort = () => reject(add.error); });
+    rows.close();
     await repo.saveMatchDigests("pworld:x", [digest("fx-1"), digest("fx-2")]);
     await repo.saveMatchDigests("pworld:other", [digest("fx-1")]);
     const before = await repo.loadMatchDigests("pworld:x");
@@ -32,12 +40,14 @@ test("match digests round-trip, skip damaged rows, and single archives load by k
     const after = await repo.loadMatchDigests("pworld:x");
     const missingArchive = await repo.loadMatchEventArchive("pworld:x", "fx-1");
     return {
+      gone: gone.size,
       before: [...before.keys()],
       fx1: before.get("fx-1"),
       after: [...after.keys()],
       missingArchive,
     };
   }, persistenceUrl());
+  expect(result.gone).toBe(0);
   expect(result.before).toEqual(["fx-1", "fx-2"]);
   expect(result.fx1?.fielding[0]).toEqual({ playerId: "p005", teamId: "team-01", catches: 2, stumpings: 0, runOuts: 1 });
   expect(result.after).toEqual(["fx-1"]);

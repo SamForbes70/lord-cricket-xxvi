@@ -42,6 +42,10 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 
 > I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
 
+## 14. Abandon a career
+
+> a note when playing career, if you want to abandon that career, there should be a button with a warning that abandons that career. Simples.
+
 ## 15. The bowler chooses the ball
 
 > With bowling, the bowler should decide whether he's going to bowl good length, short length, or over pitch. Should be deciding whether he's going to bowl a Yorker, or it's going to be a in-swing or an outswinger, a in-seamer, an out-seamer. An off-spin, a leg spin, an overspin, a flipper, etc. So based on the particular type of bowler, the bowler should choose the over, and those kind of balls. And how what they've selected should impact their success based on the timing and the place where the game. So the result between bat and ball will be how well the batsman was ready for that ball with it, his particular statistics and abilities, versus the kind of ball you bowled, versus the time of the game, the type of the game, etc. So go forth and make this happen, please.

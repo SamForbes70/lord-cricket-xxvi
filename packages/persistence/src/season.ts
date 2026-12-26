@@ -197,6 +197,9 @@ export function projectionRowsForScope(store: IDBObjectStore, saveId: string, sc
   return req(store.getAll(IDBKeyRange.bound([saveId, scope], [saveId, scope, []]))) as Promise<ProjectionRecord[]>;
 }
 
+/** The saves whose catalogue row can be read, newest first. Each row is judged on its own: a damaged one never hides the others. */
+export const readableSummaries = <T extends { updatedAt: string }>(rows: readonly { success: boolean; data?: T | undefined }[]): T[] =>
+  rows.flatMap((row) => row.data ?? []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 function txDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
@@ -879,13 +882,12 @@ export class IndexedDbSeasonRepository {
     const tx = db.transaction("games", "readonly");
     const rows = await req(tx.objectStore("games").getAll()) as Array<Record<string, unknown>>;
     await txDone(tx);
-    return rows.filter((row) => row.recordType === SEASON_RECORD_TYPE)
-      .map((row) => SeasonSaveSummarySchema.parse({
+    return readableSummaries(rows.filter((row) => row.recordType === SEASON_RECORD_TYPE)
+      .map((row) => SeasonSaveSummarySchema.safeParse({
         saveId: row.saveId, kind: row.kind, title: row.title, seasonId: row.seasonId, careerId: row.careerId,
         controlledTeamId: row.controlledTeamId, currentDate: row.currentDate, revision: row.revision,
         completedFixtures: row.completedFixtures, phase: row.phase, stateSha256: row.stateSha256, updatedAt: row.updatedAt,
-      }))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      })));
   }
 
   async acquireLease(saveId: string, ownerId: string, now: number): Promise<boolean> {
@@ -949,7 +951,8 @@ export class IndexedDbSeasonRepository {
     const lease = await req(settings.get(leaseKey(input.saveId))) as LeaseRecord | undefined;
     if (!lease || lease.ownerId !== input.ownerId || lease.expiresAt <= copyNow) { const done = txDone(tx); tx.abort(); try { await done; } catch { /* expected abort */ } throw new Error("SEASON_SAVE_READ_ONLY"); }
     const durableRevision = existing?.revision ?? 0;
-    if (input.expectedRevision !== null && durableRevision !== input.expectedRevision) { tx.abort(); try { await txDone(tx); } catch { /* expected abort */ } throw new Error(`SEASON_SAVE_STALE_REVISION:${input.expectedRevision}:${durableRevision}`); }
+    // A career that is gone (abandoned in another tab) has no revision, not revision 0: a late write never brings it back.
+    if (input.expectedRevision !== null && (!existing || durableRevision !== input.expectedRevision)) { tx.abort(); try { await txDone(tx); } catch { /* expected abort */ } throw new Error(`SEASON_SAVE_STALE_REVISION:${input.expectedRevision}:${durableRevision}`); }
     if (command) {
       const prior = await req(commands.get([input.saveId, command.commandId])) as CommandRecord | undefined;
       if (prior) { tx.abort(); try { await txDone(tx); } catch { /* expected abort */ } throw new Error(prior.requestCanonical === command.requestCanonical ? "SEASON_SAVE_DUPLICATE_COMMAND_ALREADY_COMMITTED" : "SEASON_SAVE_DUPLICATE_COMMAND_CONFLICT"); }
@@ -1049,11 +1052,11 @@ export class IndexedDbSeasonRepository {
   async listRoster(): Promise<SeasonSaveSummary[]> {
     const db = await this.open(); const tx = db.transaction("games", "readonly");
     const rows = await req(tx.objectStore("games").getAll()) as Array<Record<string, unknown>>; await txDone(tx);
-    return rows.filter(row => row.recordType === ROSTER_SEASON_RECORD_TYPE).map(row => SeasonSaveSummarySchema.parse({
+    return readableSummaries(rows.filter(row => row.recordType === ROSTER_SEASON_RECORD_TYPE).map(row => SeasonSaveSummarySchema.safeParse({
       saveId: row.saveId, kind: row.kind, title: row.title, seasonId: row.seasonId, careerId: row.careerId,
       controlledTeamId: row.controlledTeamId, currentDate: row.currentDate, revision: row.revision,
       completedFixtures: row.completedFixtures, phase: row.phase, stateSha256: row.stateSha256, updatedAt: row.updatedAt,
-    })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    })));
   }
 
   async commitRoster(input: { saveId: string; kind: "AUTO" | "MANUAL" | "IMPORTED"; title: string; expectedRevision: number | null;
@@ -1268,8 +1271,11 @@ export class IndexedDbSeasonRepository {
     const payload = canonicalJson(ledger);
     const sha256 = await seasonSha256Text(payload);
     const db = await this.open();
-    const tx = db.transaction("projections", "readwrite");
-    tx.objectStore("projections").put({ saveId, scope: CAREER_AWARDS_LEDGER_SCOPE, key: "ledger", payload, sha256 } satisfies ProjectionRecord);
+    const tx = db.transaction(["games", "projections"], "readwrite");
+    // Nothing is written for a career that is gone.
+    if (await req(tx.objectStore("games").getKey(saveId)) !== undefined) {
+      tx.objectStore("projections").put({ saveId, scope: CAREER_AWARDS_LEDGER_SCOPE, key: "ledger", payload, sha256 } satisfies ProjectionRecord);
+    }
     await txDone(tx);
     return ledger;
   }

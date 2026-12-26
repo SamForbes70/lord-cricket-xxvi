@@ -7,7 +7,7 @@ import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import { DeliveryInspector } from "../match/DeliveryInspector.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-problem.js";
-import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
+import { AbandonCareer, ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { Forecast } from "./TieredForecast.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 import { ClubBanner, ClubKit, MatchUp, PlayerShirt } from "../world/ClubArt.js";
@@ -533,6 +533,16 @@ export function TieredCareerApp() {
     }
   }
 
+  /** A saved career as a file, for the warning before it is abandoned, which says itself what went wrong. */
+  async function backup(saveId: string) {
+    setWorking(true);
+    const { file, error } = await ask({ type: "EXPORT", saveId });
+    setWorking(false);
+    setProgress(null);
+    if (!file) throw new Error(describeTieredProblem(error ?? "", "EXPORT").message);
+    return file;
+  }
+
   async function importCareer(file: File) {
     if (await run({ type: "IMPORT", file })) setChoosing(false);
   }
@@ -656,6 +666,9 @@ export function TieredCareerApp() {
           {download && <p><a href={download.url} download={download.fileName}>Download {download.fileName}</a></p>}
           {importer}
         </section>
+        <Suspense fallback={null}>
+          <AbandonCareer saveId={v.saveId} club={v.clubName} season={`Season ${v.seasonNumber} (${v.calendarYear})`} blocked={busy ? "BUSY" : null} isOpen backup={() => backup(v.saveId)} />
+        </Suspense>
       </>
     );
   }
@@ -1105,7 +1118,7 @@ export function TieredCareerApp() {
       {!opened && <p role="status">Opening the three-tier world...</p>}
       {problem && <ProblemBanner problem={problem} />}
       {(settling || progress) && <p role="status" data-testid="tiered-progress">{settling || progress}</p>}
-      {showPicker && <SavedCareers clubs={clubs} openId={view?.saveId ?? null} busy={busy} problem={problem} open={(id) => void openCareer(id)} />}
+      {showPicker && <SavedCareers clubs={clubs} openId={view?.saveId ?? null} busy={busy} problem={problem} open={(id) => void openCareer(id)} backup={backup} abandoned={() => setProblem(null)} />}
       {showPicker && (
         <section className="career-panel">
           <h2>New three-tier career</h2>
