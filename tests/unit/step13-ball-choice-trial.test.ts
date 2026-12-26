@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DELIVERY_DRAW_REGISTRY, MODEL_REGISTRY } from "@lcxxvi/simulation";
 import {
-  ballOutcome, ballRolls, ballSet, ballWorth, BALL_PACK_START, bowlerChoice, callsOf, comesOutPercent, expectationBp, heldTo, lengthChances, moveFor, naturalWay, possibleBalls, readChances, readiness, signatureBall,
+  ballOutcome, ballRolls, ballSet, ballWorth, BALL_PACK_START, bowlerChoice, callsOf, comesOutPercent, expectationBp, heldTo, lengthChances, moveFor, naturalWay, possibleBalls, readChances, readiness, signatureBall, termsFor,
   type BallKind, type BowlerRatings, type BowlingStyle, type ChoiceView, type SeenBall,
 } from "@lcxxvi/data/balls";
 import { seededCase } from "../../scripts/tactical-directives/td-game.js";
@@ -82,6 +82,29 @@ describe("reading the ball", () => {
   it("spreads the hash rolls evenly", () => {
     const rolls = Array.from({ length: 4000 }, (_, i) => ballRolls({ matchId: "m1", attemptOrdinal: i, bowlerId: "b1" }));
     for (const key of ["comesOut", "read"] as const) expect(Math.abs(rolls.filter((r) => r[key] < 2500).length / 4000 - 0.25)).toBeLessThan(0.03);
+  });
+});
+
+describe("what tuning added", () => {
+  const at = (style: BowlingStyle, seen: readonly SeenBall[], more: Partial<ChoiceView["situation"]> = {}) => ({ ...view(style, seen).situation, ...more });
+  const of = (kind: BallKind, length: SeenBall["length"], n: number): SeenBall[] => Array.from({ length: n }, () => ({ kind, length }));
+  const terms = (style: BowlingStyle, kind: BallKind, length: SeenBall["length"], seen: readonly SeenBall[], more = {}) => termsFor(p, at(style, seen, more), kind, length, true, "AS_IT_CAME");
+  it("gives a rare ball its surprise only until it has been shown", () => {
+    for (const [style, kind] of [["LEG_SPIN", "WRONG_UN"], ["LEG_SPIN", "FLIPPER"], ["OFF_SPIN", "CARROM"]] as const) {
+      const fresh = terms(style, kind, "GOOD", of("BREAK", "GOOD", 6)), once = terms(style, kind, "GOOD", [...of("BREAK", "GOOD", 5), ...of(kind, "GOOD", 1)]), shown = terms(style, kind, "GOOD", [...of("BREAK", "GOOD", 4), ...of(kind, "GOOD", 2)]);
+      expect(fresh.contact.MISS).toBeGreaterThan(once.contact.MISS); expect(once.contact.MISS).toBeGreaterThan(shown.contact.MISS);
+    }
+  });
+  it("makes a second bouncer, a second yorker and a fourth straight ball easier to hit away", () => {
+    expect(terms("FAST", "BOUNCER", "SHORT", of("BOUNCER", "SHORT", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "BOUNCER", "SHORT", of("STRAIGHT", "SHORT", 1)).runs["4"]);
+    expect(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "YORKER", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "GOOD", 1)).runs["4"]);
+    expect(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 3)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 2)).runs["4"]);
+  });
+  it("rewards the first short ball for a while, a straight one to the tail, and swing only while the ball is new", () => {
+    expect(terms("FAST", "STRAIGHT", "SHORT", of("STRAIGHT", "GOOD", 6)).runs["0"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "SHORT", of("STRAIGHT", "GOOD", 5)).runs["0"]);
+    expect(terms("FAST", "STRAIGHT", "GOOD", [], { lowerOrder: true }).dismissal.BOWLED).toBeGreaterThan(terms("FAST", "STRAIGHT", "GOOD", []).dismissal.BOWLED);
+    const when = (legalBalls: number) => terms("FAST", "OUTSWINGER", "GOOD", [], { at: { legalBalls, seamBp: 5000, turnBp: 5000 } }).contact.EDGE;
+    expect(when(0)).toBeGreaterThan(when(30)); expect(when(30)).toBeGreaterThan(when(80));
   });
 });
 

@@ -26,6 +26,7 @@ export const effectiveKind = (p: BallPack, kind: BallKind, length: ExecutedLengt
 export function termsFor(p: BallPack, s: BallSituation, kind: BallKind, length: ExecutedLength, cameOut: boolean, read: ReadAnswer): TermSums {
   const out = noTerms(), style = s.bowler.style, pace = isPaceStyle(style);
   addTerms(out, pace ? p.centre.PACE : p.centre.SPIN);
+  if (s.aggression <= 1) addTerms(out, p.centreDefending);
   if (length === "FULL_TOSS") return out;
   const facing = effectiveKind(p, kind, length, cameOut), k = p.kinds[facing];
   if (facing !== "STRAIGHT") {
@@ -43,7 +44,8 @@ export function termsFor(p: BallPack, s: BallSituation, kind: BallKind, length: 
   const newness = Math.max(0, onLine(p.conditions.NEW_BALL, s.at.legalBalls));
   if (length === "FULL" && newness > 0) addTerms(out, pace ? p.stage.fullNewBall : p.stage.fullNewBallSpin, newness);
   if (length === "GOOD" && late && s.aggression >= 3) addTerms(out, p.stage.goodLateAttack);
-  if (length === "FULL" && late) addTerms(out, p.stage.fullLate);
+  if (length === "FULL") addTerms(out, late ? p.stage.fullLate : p.stage.full);
+  if (length === "SHORT" && s.seen[s.seen.length - 1]?.length === "SHORT") addTerms(out, p.stage.shortAgain);
   if (length === "YORKER" && s.seen[s.seen.length - 1]?.length === "YORKER") addTerms(out, p.stage.yorkerAgain);
   if (length === "SHORT") addTerms(out, p.stage.short, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);
   if (length === "SHORT" && s.seen.length >= p.stage.shortSurpriseAfter && s.seen.slice(-p.stage.shortSurpriseAfter).every((b) => b.length !== "SHORT")) addTerms(out, p.stage.shortSurprise, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);

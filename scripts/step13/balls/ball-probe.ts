@@ -3,7 +3,7 @@
  *
  *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N] [--only=KIND,KIND]
  *
- * Modes: `worths` (thousandths of a run for 1,000 basis points), `moments` (situations for ball-tune.ts), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
+ * Modes: `worths` (thousandths of a run for 1,000 basis points), `moments` (situations for ball-tune.ts), `careless` (where a random caller loses), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
  * `repeat` (B4), `ability` (B5), `conditions` (B6). Matches are played by the full model with every bowler choosing.
  * `--only` (places): just these kinds, on just the balls of bowlers who have one, for places that come up rarely.
  * Value to the bowling side = 6 runs a wicket less the runs. The output holds sums, so blocks can be added together.
@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { TAIL_BELOW, battingSkill } from "@lcxxvi/ai";
 import { createT20Session, type FrozenT20Setup } from "@lcxxvi/simulation";
-import { ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type BallTerms, type ChoiceView } from "@lcxxvi/data/balls";
+import { callsOf, ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type BallTerms, type ChoiceView } from "@lcxxvi/data/balls";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import { playPaceMatch } from "../pace/pace-game.js";
@@ -73,6 +73,14 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
           const call: BallCall = { kind: stock, length }, plain = bowl(call, { pack: bare }, -m.repeated(length));
           for (const [name, t] of WORTH_TESTS) { const r = bowl(call, { pack: { ...bare, centre: { PACE: t, SPIN: t } } }, -m.repeated(length)); if (r.executed === length) note(`${length}|${name}`, (1000 * (r.value - plain.value)) / 3); }
         }
+        continue;
+      }
+      if (mode === "careless") {
+        // Each cell's sum over the whole count of "all" is that call's part of a random caller's loss, in runs an over.
+        const own = bowl(x.choiceOf()).value, calls = callsOf(pack, set), side = pace ? "pace" : "spin", state = attack === "attack" ? "attacking" : m.aggression <= 1 ? "defending" : "steady";
+        let total = 0;
+        for (const call of calls) { const d = (6 * (bowl(call).value - own)) / calls.length; total += d; for (const key of [`${side} length ${call.length}`, `${side} ${call.kind}`, `${side} ${stage}`, `${side} ${state}`]) note(key, d); }
+        note("all", total); note(`all ${side}`, total);
         continue;
       }
       if (mode === "ability") {

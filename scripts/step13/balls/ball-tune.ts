@@ -29,6 +29,7 @@ for (const m of moments) {
   for (const r of rated) if (!best.has(r.call.kind)) best.set(r.call.kind, r.call);
   const own = bowlerChoice(p, m.view, facts).call, mix = real(own), all = callsOf(p, m.set);
   note("mix", mix); note(`mix ${pace ? "pace" : "spin"}`, mix); note("best less mix", real(rated[0]!.call) - mix); note("random less mix", all.reduce((a, c) => a + real(c), 0) / all.length - mix);
+  if (process.argv.includes("--random")) for (const c of all) note(`R ${pace ? "pace" : "spin"} ${c.kind} ${c.length}`, (real(c) - mix) / all.length);
   note(`use ${own.kind}`, 1); note(`uselength ${pace ? "pace" : "spin"} ${own.length}`, 1);
   const fixed = (name: string, call: BallCall) => { const n = call.length === "YORKER" || call.length === "SHORT" ? 7000 : 0;
     note(`fixed ${name} less mix`, real(call, Array.from({ length: Math.min(12, s.seen.length) }, () => call), { ...m.view.repeatedBp, [call.length]: s.seen.length > 4 ? n : 1400 * (n ? s.seen.length : 0) }) - mix); };
@@ -61,9 +62,12 @@ for (const m of moments) {
   const as = (r: number) => ({ ...s.bowler, control: r, variation: r }), stockGood: BallCall = { kind: stock, length: "GOOD" };
   note("B5 good less poor", real(own, s.seen, m.view.repeatedBp, as(75)) - real(stockGood, s.seen, m.view.repeatedBp, as(75)) - real(own, s.seen, m.view.repeatedBp, as(50)) + real(stockGood, s.seen, m.view.repeatedBp, as(50)));
 }
-for (const [k] of [...sums].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (!k.startsWith("B3") && !k.startsWith("use")) console.log(`${k.padEnd(32)} ${mean(k).toFixed(1)}  (${count(k)})`);
+for (const [k] of [...sums].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (!k.startsWith("B3") && !k.startsWith("use") && !k.startsWith("R ")) console.log(`${k.padEnd(32)} ${mean(k).toFixed(1)}  (${count(k)})`);
 console.log(`use ${[...sums].filter(([k]) => k.startsWith("use")).sort((a, b) => b[1][0] - a[1][0]).map(([k, s]) => `${k.replace(/^use(length)? ?/, "")} ${((100 * s[0]) / moments.length).toFixed(1)}`).join(", ")}`);
 for (const k of [...new Set([...sums.keys()].filter((x) => x.startsWith("B3")).map((x) => x.split("|")[0]!))].sort()) {
   const g = mean(`${k}|good`), b = mean(`${k}|poor`);
   console.log(`${k.padEnd(20)} good ${g.toFixed(0).padStart(5)} (${count(`${k}|good`)})  poor ${b.toFixed(0).padStart(5)} (${count(`${k}|poor`)})  any ${mean(`${k}|any`).toFixed(0).padStart(5)}  ${g >= 17 && b <= -17 ? "ok" : "<<"}`);
 }
+// --random: what each call of a careless caller adds to the loss, and the call's own mean loss.
+const parts = [...sums].filter(([k]) => k.startsWith("R ")).sort((a, b) => a[1][1] - b[1][1]);
+for (const [k, x] of parts.slice(0, 30)) console.log(`${k.padEnd(30)} ${(x[1] / moments.length).toFixed(1)}`);
