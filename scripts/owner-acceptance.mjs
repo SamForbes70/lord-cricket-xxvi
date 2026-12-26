@@ -1,6 +1,6 @@
 /** Collects local acceptance evidence without uploading files or opening an existing browser profile. */
 import { spawnSync } from "node:child_process";
-import { parseAcceptanceArguments, scopeSteps } from "./acceptance-scope.mjs";
+import { UI_STEP, compareFileLists, parseAcceptanceArguments, reportSpecFiles, scopeSteps } from "./acceptance-scope.mjs";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ import { playwrightEvidence, vitestEvidence, npmInvocation } from "./acceptance-
 import { summariseNetLogDirectory } from "./chromium-netlog-summary.mjs";
 import { compareShardFiles } from "./ci-pr-gate.mjs";
 
-// --scope=core|chromium|firefox runs one leg of the hosted Windows split (scripts/acceptance-scope.mjs); the default is all.
+// --scope=<leg> (core, unit-<i>, chromium-<i> or firefox-<i>) runs one leg of the hosted Windows split (scripts/acceptance-scope.mjs); the default is all.
 const { flags, scope } = parseAcceptanceArguments(process.argv.slice(2));
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const directory = `test-results/owner-acceptance-${stamp}-${process.pid}`;
@@ -35,6 +35,8 @@ const steps = [
   // Raised to 100 minutes by owner direction (20 November 2026: "fix the CI time budget").
   // Raised to 140 minutes by owner direction (24 November 2026): with the Pavilion specs a green run reached test 218 of
   // 228 at the 100-minute limit on a slow runner (run 45408625785).
+  // Hosted Windows CI runs this step in two legs per browser, each on its own spec files under this same limit
+  // (docs/pavilion/ci/CI_SPLIT_BROWSER_LEGS.md); a full run, as on the owner's PC, runs it whole.
   { name: "match-ui", timeoutMs: 8_400_000, networkDiagnostics: { port: 4180 }, args: ["exec", "--", "playwright", "test", "--config=playwright.ui.config.ts", "--reporter=list,json", `--output=${directory}/ui`, "--trace=retain-on-failure"], report: "match-ui.json" },
   { name: "career", networkDiagnostics: { port: 4173 }, args: ["exec", "--", "playwright", "test", "--config=playwright.m6g.portable.config.ts", "--reporter=list,json", `--output=${directory}/career`, "--trace=retain-on-failure"], report: "career.json" },
   { name: "research-browser-build", args: ["exec", "--", "vite", "build", "--config=vite.m7k.config.ts"] },
@@ -100,7 +102,7 @@ if (flags.has("--plan")) {
   const revision = git(["rev-parse", "HEAD"]), changes = git(["status", "--porcelain"]);
   const npmVersionInvocation = npmInvocation(["--version"]);
   const npmVersion = spawnSync(npmVersionInvocation.executable, npmVersionInvocation.args, { encoding: "utf8", timeout: 10000 });
-  const report = { version: scope === "all" ? "LC_OWNER_ACCEPTANCE_EVIDENCE_V1" : "LC_OWNER_ACCEPTANCE_EVIDENCE_V2", ...scope === "all" ? {} : { scope }, startedAtUtc: new Date().toISOString(), directory,
+  const report = { version: scope === "all" ? "LC_OWNER_ACCEPTANCE_EVIDENCE_V1" : "LC_OWNER_ACCEPTANCE_EVIDENCE_V3", ...scope === "all" ? {} : { scope }, startedAtUtc: new Date().toISOString(), directory,
     declaredOwnerPc: flags.has("--owner-pc"), hostedCi: process.env.GITHUB_ACTIONS === "true",
     host: { platform: platform(), release: release(), arch: arch(), logicalCpus: cpus().length, availableParallelism: availableParallelism(), cpuModel: cpus()[0]?.model ?? null, totalMemoryBytes: totalmem(), fingerprint: createHash("sha256").update(hostname()).digest("hex") },
     source: { commit: revision.status === 0 ? revision.stdout.trim() : null, dirty: changes.status === 0 ? changes.stdout.trim() !== "" : null,
@@ -120,12 +122,17 @@ if (flags.has("--plan")) {
     if (diagnostics) await finishNetworkDiagnostics(diagnostics);
     const log = `${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? `\n${result.error.message}` : ""}`;
     const logPath = join(directory, `${step.name}.log`); writeFileSync(logPath, log);
-    let evidence = null, evidenceError = null;
+    let evidence = null, evidenceError = null, ranFiles = null;
     if (step.report && result.status === 0) {
       try {
         const payload = JSON.parse(readFileSync(join(directory, step.report), "utf8"));
         evidence = step.name === "unit" ? vitestEvidence(payload, started) : playwrightEvidence(payload);
-        if (step.shardFiles) {
+        if (step.shardFiles && step.name === UI_STEP) {
+          // Playwright's file filters are patterns: a browser leg passes only if it ran exactly its shard's spec files.
+          ranFiles = reportSpecFiles(payload);
+          const { missing, unknown } = compareFileLists(ranFiles, step.shardFiles);
+          if (missing.length || unknown.length) throw new Error(`UI_SHARD_FILES missing [${missing}] extra [${unknown}]`);
+        } else if (step.shardFiles) {
           // Vitest's file filters match by substring: a unit leg passes only if it ran exactly its shard's files.
           const { missing, extra } = compareShardFiles(payload, step.shardFiles);
           if (missing.length || extra.length) throw new Error(`UNIT_SHARD_FILES missing [${missing}] extra [${extra}]`);
@@ -133,7 +140,7 @@ if (flags.has("--plan")) {
       } catch (error) { evidenceError = error.message; }
     }
     const status = result.error?.code === "ETIMEDOUT" ? "BLOCKED" : result.status === 0 && !evidenceError ? "PASS" : "FAIL";
-    report.commands.push({ name: step.name, ...step.shardFiles ? { plannedFiles: step.shardFiles.length } : {}, executable: invocation.executable, args: invocation.args, startedAtUtc: new Date(started).toISOString(), elapsedMs: Date.now() - started, exitCode: result.status, signal: result.signal, status, evidence, evidenceError, log: logPath, sha256: createHash("sha256").update(log).digest("hex") });
+    report.commands.push({ name: step.name, ...step.shardFiles ? { plannedFiles: step.shardFiles.length } : {}, ...ranFiles ? { ranFiles } : {}, executable: invocation.executable, args: invocation.args, startedAtUtc: new Date(started).toISOString(), elapsedMs: Date.now() - started, exitCode: result.status, signal: result.signal, status, evidence, evidenceError, log: logPath, sha256: createHash("sha256").update(log).digest("hex") });
     save(); console.log(`${step.name}: ${status}`);
     if (status !== "PASS") { console.error(log.slice(-24_000)); report.status = status; process.exitCode = 1; break; }
   }
