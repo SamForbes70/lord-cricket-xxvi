@@ -42,6 +42,10 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 
 > I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
 
+## 14. Abandon a career
+
+> a note when playing career, if you want to abandon that career, there should be a button with a warning that abandons that career. Simples.
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:
