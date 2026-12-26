@@ -730,6 +730,13 @@ The answer in full:
 307. **Don Bradman appears as "Don Bradsmen".** The other greats keep their real names (item 296).
 308. **The five cricket fans for the early January playtest are found.** The date is still to come.
 
+**The owner's answers on namesakes, three more players and the playtest date (26 December 2026).** His words: "1 ok, 2 just modify them slightly 3. Yes 4. JAN 2".
+
+309. **Players who are clearly namesakes play like them** (request 13): role, hands, bowling type, batting position and standing. One new world version, for new careers only, shared with item 311. Building starts once the owner has seen the plan.
+310. **The 93 names that appear twice,** once for a Big Bash club and once for a state side, are changed slightly. Both are read as the same kind of player at the strength of their competition, with small differences between them.
+311. **Andrew Yoland, Richard Atkins and Mark Bryn are built** (request 12): Yoland bats at six or seven and is very hard to get out, Atkins has the best catching rating in the game and little else, Bryn keeps wicket and bats in the middle order. They appear at different clubs in each new career, and in quick matches.
+312. **The playtest is on 2 January 2027.**
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
