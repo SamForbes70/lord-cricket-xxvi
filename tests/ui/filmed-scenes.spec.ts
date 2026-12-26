@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
-import { matchNamed, WITHOUT } from "./match-name-helpers.js";
+import { matchNamed, pressNextDelivery, WITHOUT } from "./match-name-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
 
 /**
@@ -29,10 +29,7 @@ async function untilReplay(page: Page, lost = false): Promise<void> {
   for (let step = 0; step < 260; step += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     if (!(await next.isEnabled().catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
-    const before = await said.textContent();
-    await next.focus();
-    await page.keyboard.press("Enter");
-    await expect(said).not.toHaveText(before ?? "", { timeout: 30_000 });
+    await pressNextDelivery(page);
     if (!/\bsix\b|\bout\b|wicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "")) continue;
     if (lost) await page.evaluate(() => {
       const until = performance.now() + 5_500, drop = () => {
