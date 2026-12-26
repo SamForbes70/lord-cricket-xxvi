@@ -1,6 +1,6 @@
 # January 2027 playtest: five cricket fans, 45 minutes each
 
-For the owner to run, one person at a time. It is the session the playability brief asks for after its Part A, cut down from [HUMAN_EVALUATION_PLAN.md](../HUMAN_EVALUATION_PLAN.md).
+For the owner to run on 2 January 2027 (owner item 312), one person at a time. It is the session the playability brief asks for after its Part A, cut down from [HUMAN_EVALUATION_PLAN.md](../HUMAN_EVALUATION_PLAN.md).
 
 > **Nothing here has been run and no result exists.** Five people can show what to fix. They cannot prove that the game is fun, or give a percentage worth quoting.
 
@@ -20,7 +20,7 @@ Read the quoted words aloud as written. Otherwise stay quiet. Help only if they 
 
 | Minutes | Say | Watch for |
 | --- | --- | --- |
-| 0 to 4 | "Thanks for helping. This is a cricket management game that is still being made. The clubs and players are invented. I am testing the game, not you, so if something is confusing, that is the game's fault. Please think aloud as you play. I will take notes without your name. You can stop at any time without giving a reason. It takes about 45 minutes. Is that all right?" Then: "How closely do you follow cricket?" and "Do you play management or sports games?" | They agree. If not, stop there |
+| 0 to 4 | "Thanks for helping. This is a cricket management game that is still being made. Many of the names are altered versions of real clubs and players, and nothing in it is a statement about a real person. Please do not copy or share it. I am testing the game, not you, so if something is confusing, that is the game's fault. Please think aloud as you play. I will take notes without your name. You can stop at any time without giving a reason. It takes about 45 minutes. Is that all right?" Then: "How closely do you follow cricket?" and "Do you play management or sports games?" | They agree. If not, stop there |
 | 4 to 18 | "Please start a Quick match, press Play captain's highlights, and play it your way." | Time to the first ball. Where they stall. Which decisions they make, and why |
 | 18 to 33 | "Now please start a career with any club, and play as much of the season as you like." | Which club, and why. Whether they play matches or let the computer play them. What they look at between matches |
 | The first finished match after minute 30, or minute 35 at the latest | **"That is everything I needed. You can stop now, or keep playing if you like. Either is fine."** Then say nothing, and look at your notes, not at them. | **Whether they start another match.** Let them play for up to 5 minutes |
