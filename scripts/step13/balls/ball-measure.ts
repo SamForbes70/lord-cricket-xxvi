@@ -53,6 +53,18 @@ function ballFigures(log: BallLog): Pick<BallSummary, "balls" | "setUps" | "surp
   return { balls, setUps, surprise, largest: log.largest };
 }
 
+export const HALEN = { playerId: "p143", teamId: "team-08", range: PAST_160 } as const;
+/** His side with him in place of its specialist bowler with the lowest bowling score, batting last. */
+export const setupWithHalen = (raw: unknown): FrozenT20Setup => releaseSetupFor(raw, (teamId, eleven, players) => {
+  if (teamId !== HALEN.teamId || eleven.playerIds.includes(HALEN.playerId)) return eleven;
+  // The suggested-eleven rule's own bowling score.
+  const score = (id: string) => { const k = players.get(id)!.skills.T20; return k.control + k.movement + k.variation; };
+  const out = eleven.playerIds.filter((id) => players.get(id)!.role === "BOWLER").sort((a, b) => score(a) - score(b) || (a < b ? -1 : 1))[0]!;
+  return { ...eleven, playerIds: [...eleven.playerIds.filter((id) => id !== out), HALEN.playerId] };
+});
+/** He is a 160 bowler in every arm that has speeds. */
+export const HALEN_RANGES = { [HALEN.playerId]: HALEN.range };
+
 export function callerOf(name: string): Caller {
   if (name.startsWith("plan-")) return { kind: "USER", plan: name.slice(5) as SpellPlan };
   return { kind: name } as Caller;
@@ -61,7 +73,7 @@ export function playBallArm(arm: string, pack: BallPack, model: PaceModel, setup
   const ids = setup.teams.map((t) => t.teamId), both = <T,>(x: T): Record<string, T> => Object.fromEntries(ids.map((id) => [id, x]));
   const play = (captain: Captain, callers: Record<string, Caller> | null, on: PaceModel | null = model, tested: string | null = null): BallSummary => {
     const trial = callers ? ballHook({ pack, callers }) : null;
-    const { session } = playPaceMatch({ setup, model: on, captains: both(captain), ...(trial ? { balls: trial.hook } : {}) });
+    const { session } = playPaceMatch({ setup, model: on, captains: both(captain), ranges: HALEN_RANGES, ...(trial ? { balls: trial.hook } : {}) });
     return { seed, tested, winner: session.core.result?.winnerTeamId ?? null,
       innings: session.core.innings.map((l) => ({ team: l.innings.battingTeamId, runs: l.innings.runs, wickets: l.innings.wickets, balls: l.innings.legalBalls })), ...ballFigures(trial?.log ?? { rows: [], largest: { bp: 0, where: "" } }) };
   };
@@ -75,15 +87,6 @@ export function playBallArm(arm: string, pack: BallPack, model: PaceModel, setup
   return ids.map((id) => play({ kind: "PACE" }, { ...both(own), [id]: caller }, model, id));
 }
 
-export const HALEN = { playerId: "p143", teamId: "team-08", range: PAST_160 } as const;
-/** His side with him in place of its specialist bowler with the lowest bowling score, batting last. */
-export const setupWithHalen = (raw: unknown): FrozenT20Setup => releaseSetupFor(raw, (teamId, eleven, players) => {
-  if (teamId !== HALEN.teamId || eleven.playerIds.includes(HALEN.playerId)) return eleven;
-  // The suggested-eleven rule's own bowling score.
-  const score = (id: string) => { const k = players.get(id)!.skills.T20; return k.control + k.movement + k.variation; };
-  const out = eleven.playerIds.filter((id) => players.get(id)!.role === "BOWLER").sort((a, b) => score(a) - score(b) || (a < b ? -1 : 1))[0]!;
-  return { ...eleven, playerIds: [...eleven.playerIds.filter((id) => id !== out), HALEN.playerId] };
-});
 /** B14: nothing when his side is not playing. `balls` holds only the balls he bowled. */
 export function playHalenArm(arm: string, pack: BallPack, model: PaceModel, raw: { seed: string }): { match: MatchSummary; balls: BallSummary } | null {
   const without = arm === "halen-without", usual = releaseSetupFor(raw);
@@ -106,9 +109,10 @@ if (process.argv[1]?.endsWith("ball-measure.ts")) {
   const pack = packFrom(json(flag("pack"))), model = paceModelFrom(json(flag("model"))), from = Number(flag("from") ?? 0), cases = Number(flag("cases") ?? 100), started = Date.now();
   const arms: Record<string, BallSummary[]> = {}, speedArms: Record<string, MatchSummary[]> = {};
   for (let r = Number(first); r < Number(first) + Number(repeats); r += 1) for (let i = from; i < Math.min(100, from + cases); i += 1) {
-    const raw = seededCase(i, r), own = names.split(",").filter((a) => !a.startsWith("balls:") && !a.startsWith("halen-")), setup = own.length ? releaseSetupFor(raw) : null;
+    const raw = seededCase(i, r), own = names.split(",").filter((a) => !a.startsWith("balls:") && !a.startsWith("halen-")), setup = own.length ? setupWithHalen(raw) : null;
     for (const arm of names.split(",")) {
-      if (arm.startsWith("balls:")) (speedArms[arm] ??= []).push(...playArm(arm.slice(6), model, i, r, (s) => ({ balls: ballHook({ pack, callers: Object.fromEntries(s.teams.map((t) => [t.teamId, { kind: "BOWLER" }])) }).hook })));
+      if (arm.startsWith("balls:")) (speedArms[arm] ??= []).push(...playArm(arm.slice(6), model, i, r, {
+        setup: setupWithHalen, add: (s) => ({ ranges: HALEN_RANGES, balls: ballHook({ pack, callers: Object.fromEntries(s.teams.map((t) => [t.teamId, { kind: "BOWLER" }])) }).hook }) }));
       else if (arm.startsWith("halen-")) {
         const played = playHalenArm(arm, pack, model, raw);
         if (played) { (speedArms[arm] ??= []).push(played.match); (arms[arm] ??= []).push(played.balls); }

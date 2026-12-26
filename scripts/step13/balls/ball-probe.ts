@@ -12,9 +12,9 @@ import { TAIL_BELOW, battingSkill } from "@lcxxvi/ai";
 import { createT20Session, type FrozenT20Setup } from "@lcxxvi/simulation";
 import { ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type BallTerms, type ChoiceView } from "@lcxxvi/data/balls";
 import { seededCase } from "../../tactical-directives/td-game.js";
-import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import { playPaceMatch } from "../pace/pace-game.js";
+import { HALEN_RANGES, setupWithHalen } from "./ball-measure.js";
 import { ballHook, type BallProbe } from "./ball-game.js";
 import { packFrom, paceModelFrom } from "./ball-values.js";
 
@@ -32,7 +32,7 @@ type Bowled = { runs: number; wicket: number; value: number; executed: string; c
 export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>): ProbeOut {
   const cells: Record<string, Cell> = {}, moments: Moment[] = [];
   const note = (key: string, x: number) => { const c = (cells[key] ??= [0, 0, 0]); c[0] += 1; c[1] += x; c[2] += x * x; };
-  const setups = Array.from({ length: matches }, (_, i) => releaseSetupFor(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
+  const setups = Array.from({ length: matches }, (_, i) => setupWithHalen(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
   let count = 0, start = { turnBp: 0, seamBp: 0 };
   const probe: BallProbe = (x) => {
     count += 1;
@@ -138,7 +138,7 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
   for (const setup of setups) {
     start = startOf(setup);
     const { hook } = ballHook({ pack, callers: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "BOWLER" }])), probe });
-    playPaceMatch({ setup, model, captains: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "PACE" }])), balls: hook });
+    playPaceMatch({ setup, model, captains: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "PACE" }])), ranges: HALEN_RANGES, balls: hook });
   }
   return { mode, matches, cells, ...(mode === "moments" ? { moments } : {}) };
 }

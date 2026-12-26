@@ -70,12 +70,13 @@ const firstFast = (setup: FrozenT20Setup, side: number) => [...setup.teams[side]
   .sort((a, b) => (a.playerId < b.playerId ? -1 : 1))[0]?.playerId ?? null;
 
 /** `extra` is for the ball choice trial only (scripts/step13/balls): what every match of the arm adds. Absent: no change. */
-export function playArm(name: string, model: PaceModel, index: number, repeat: number, extra?: (setup: FrozenT20Setup) => Partial<PaceMatch>): MatchSummary[] {
+export function playArm(name: string, model: PaceModel, index: number, repeat: number, extra?: Readonly<{ setup: (raw: { seed: string }) => FrozenT20Setup; add: (setup: FrozenT20Setup) => Partial<PaceMatch> }>): MatchSummary[] {
   // "-plain" on any arm: the batters do not react to speed or tiredness. For diagnosis only.
   const plainBatting = name.endsWith("-plain"), arm = name.replace(/-plain$/, "");
-  const raw = seededCase(index, repeat), setup = setupOf(raw), ids = setup.teams.map((t) => t.teamId);
+  const raw = seededCase(index, repeat), setup = extra ? extra.setup(raw) : setupOf(raw), ids = setup.teams.map((t) => t.teamId);
   const captains = (c: Captain): Record<string, Captain> => Object.fromEntries(ids.map((id) => [id, { ...c, plainBatting }]));
-  const play = (rest: Omit<PaceMatch, "setup">, tested: string | null = null, bowler: string | null = null) => summarise(raw.seed, tested, bowler, playPaceMatch({ setup, ...rest, ...extra?.(setup) }));
+  const extraFor = (rest: Partial<PaceMatch>): Partial<PaceMatch> => { const e = extra?.add(setup); return e ? { ...e, ranges: { ...e.ranges, ...rest.ranges } } : {}; };
+  const play = (rest: Omit<PaceMatch, "setup">, tested: string | null = null, bowler: string | null = null) => summarise(raw.seed, tested, bowler, playPaceMatch({ setup, ...rest, ...extraFor(rest) }));
   if (arm === "old") return [play({ model: null, captains: captains({ kind: "V6" }) })];
   if (arm === "new") return [play({ model, captains: captains({ kind: "PACE" }) })];
   if (arm === "unwatched") return [play({ model, captains: captains({ kind: "PACE_UNWATCHED" }) })];
