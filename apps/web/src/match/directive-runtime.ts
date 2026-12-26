@@ -49,9 +49,9 @@ import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20
 import { bowlingPlanFields } from "./bowling-plan.js";
 import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, type Request } from "./protocol.js";
 
-/** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 /** ADR 051: the refusal for an order that forbids a length where the bowler chooses the ball (calibrated-t20-05). */
 export const FORBIDDEN_LENGTH_REFUSAL = "In this match your bowlers choose the ball, so an order cannot stop them bowling short or bowling yorkers. You can still ask for them.";
+/** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
 
 /**

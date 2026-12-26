@@ -1,6 +1,6 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveJournalTakesOrders, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveJournalTakesOrders, directiveSheetForTeam, emptyDirectiveJournal, emptyDirectiveJournalV5, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import { inspectDelivery, DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import {
@@ -23,7 +23,7 @@ import {
 import { createMatchController } from "./controller.js";
 import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
-import { computerSideOf, shownDirectiveEntries, shownInspection } from "./side-view.js";
+import { computerSideOf, EXPLANATION_HELD_BACK, explanationHeldBack, isBallChoiceMatch, shownDirectiveEntries } from "./side-view.js";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, newMatchJournal, newMatchPlace, type NewMatchPlace } from "./directive-runtime.js";
 import { directiveFifthBowler, rankDirectiveBowlers } from "@lcxxvi/ai";
@@ -112,7 +112,7 @@ function directivesView() {
   const journal = ordersJournal();
   if (!journal || !session) return null;
   const format = journal.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20";
-  const entries = session.setup.format === "T20" ? shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) : journal.entries;
+  const { entries } = shownJournal(session, journal);
   const recent = entries.filter((entry) => entry.kind === "APPLIED").slice(-8);
   return {
     format,
@@ -174,6 +174,8 @@ function makeScenarioController(format: "T20" | "ODI" | "RED_BALL", seed: string
 let toldComputerSide: Readonly<{ gameId: string; teamId: string | null }> | undefined;
 const toldFor = (session: AnySession): string | null | undefined => (toldComputerSide?.gameId === String(session.setup.gameId) ? toldComputerSide.teamId : undefined);
 const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSideOf(session as T20Session, delegation, toldFor(session)) : null;
+const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, journal: J): J =>
+  (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
@@ -993,7 +995,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         superOverRecord,
         // P1 item 3 (ADR 043): only a journal with the player's standing orders makes the export LC_ARCHIVE_V8_DIRECTIVES;
         // any other match exports exactly as before (createPortableArchive applies the same rule).
-        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal! : null,
+        // ADR 051: a calibrated-t20-05 match always travels with one, so a damaged journal is replaced by an empty one.
+        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal!
+          : fmt === "T20" && !loaded.rosterPack && isBallChoiceMatch(loaded.session as T20Session) ? emptyDirectiveJournalV5() : null,
       );
       return decorate(controller.currentResponse(request.requestId), archive);
     } catch (e) {
@@ -1351,10 +1355,11 @@ async function handleInner(raw: unknown): Promise<Response> {
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : session.setup.format === "T20"
-        ? shownInspection(session as T20Session, inspectDelivery(session as T20Session, request.sequence), hiddenSide(session))
-        : inspectDelivery(session as ODISession, request.sequence);
+        && explanationHeldBack(session as T20Session, request.sequence, hiddenSide(session))
+        ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: EXPLANATION_HELD_BACK }
+        : inspectDelivery(session as T20Session | ODISession, request.sequence);
     // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
-    const deliveryDirectives = directivesForDelivery(session, ordersJournal(), request.sequence);
+    const deliveryDirectives = directivesForDelivery(session, shownJournal(session, ordersJournal()), request.sequence);
     return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {

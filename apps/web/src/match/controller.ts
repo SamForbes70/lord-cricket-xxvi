@@ -61,7 +61,7 @@ import {
   type LiveFieldPresentation,
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
-import { shownPlans } from "./side-view.js";
+import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -173,6 +173,7 @@ export function createMatchController(
   const hash = (v: unknown) => sha256Hex(canonicalStateBytes(v));
   const analyticsCache = createMatchAnalyticsCache(2);
   let cachedAssistantSession: T20Session | null = null;
+  let cachedHidden: string | null = null;
   let cachedAssistantRevision = -1;
   let cachedDisplayWorld: typeof displayWorld | null = null;
   let cachedAssistant: InMatchTacticalAssistantView | null = null;
@@ -219,7 +220,9 @@ export function createMatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
-    const shown = shownPlans(s, options.computerTeamId?.(s) ?? null);
+    const hidden = options.computerTeamId?.(s) ?? null, shown = shownPlans(s, hidden);
+    // The captain whose advice the page shows: V6 as always, and V9 where only it knows the match.
+    const adviser = isBallChoiceMatch(s) ? { version: "V9" } as const : undefined;
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectT20Scorecard(s) : null;
     const shownNames = options.shownNames?.(String(s.setup.gameId));
@@ -321,6 +324,7 @@ export function createMatchController(
     if (
       cachedAssistantSession !== s ||
       cachedAssistantRevision !== s.revision ||
+      cachedHidden !== hidden ||
       cachedDisplayWorld !== displayWorld
     ) {
       const teamNames = Object.fromEntries(
@@ -328,7 +332,7 @@ export function createMatchController(
       );
       cachedCommentary = projectMatchCommentary({
         format: "T20",
-        events: s.events,
+        events: shown.events,
         playerNames: names,
         teamNames,
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
@@ -339,14 +343,14 @@ export function createMatchController(
         format: "T20",
         matchId: s.setup.matchId,
         commentaryEntries: cachedCommentary,
-        events: s.events,
+        events: shown.events,
       }).cues;
       cachedAssistant = projectInMatchTacticalAssistant({
         format: "T20",
         phase: c.phase,
         innings: c.innings,
         activeIndex: c.activeInningsIndex,
-        events: s.events,
+        events: shown.events,
         names,
         hands,
         pitch: c.pitch,
@@ -371,6 +375,7 @@ export function createMatchController(
       });
       cachedAssistantSession = s;
       cachedAssistantRevision = s.revision;
+      cachedHidden = hidden;
       cachedDisplayWorld = displayWorld;
     }
     const commentary = cachedCommentary;
@@ -406,17 +411,21 @@ export function createMatchController(
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
       candidates: withCards(withRecommendation(c.phase, candidates, () =>
-        decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId) : null,
-      ), s, "T20", (position) => proposeOpponentT20Command(position, decisionTeamId!)),
+        decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId, undefined, false, false, adviser) : null,
+      ), s, "T20", (position) => proposeOpponentT20Command(position, decisionTeamId!, undefined, false, false, adviser)),
       matchup: pickMatchup(s, "T20"),
       studies: onFieldStudies(s, "T20"),
       recommendation: recommendDecisions({
         phase: c.phase,
         decisionTeamId,
         innings: i,
-        battingPlans: c.battingPlans,
-        bowlingPlan: c.bowlingPlan,
-        propose: (teamId, categories) => proposeOpponentT20Command(s, teamId, categories),
+        battingPlans: shown.battingPlans,
+        bowlingPlan: shown.bowlingPlan,
+        // ADR 051: no advice on the computer side's plans, which would tell the player what it will do. A throw is "no advice".
+        propose: (teamId, categories) => {
+          if (teamId === hidden && isBallChoiceMatch(s)) throw new Error("NOT_THE_PLAYERS_SIDE");
+          return proposeOpponentT20Command(s, teamId, categories, false, false, adviser);
+        },
       }),
       bowlingPlan: shown.bowlingPlan,
       battingPlans: shown.battingPlans,

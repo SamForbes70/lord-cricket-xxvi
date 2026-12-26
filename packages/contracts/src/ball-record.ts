@@ -179,7 +179,8 @@ const STOCK_TO_RIGHT_HANDER: Readonly<Record<Style, readonly [BallPath, BallMove
  * A left-arm wrist spinner's wrong 'un goes the other way from a leg spinner's.
  */
 export function intendedPath(kind: BallKind, style: Style, batHand: Hand): Readonly<{ path: BallPath; movesFrom: BallMovesFrom }> {
-  let [path, movesFrom] = kind === "stock" ? STOCK_TO_RIGHT_HANDER[style] : TO_RIGHT_HANDER[kind];
+  const [toRight, movesFrom] = kind === "stock" ? STOCK_TO_RIGHT_HANDER[style] : TO_RIGHT_HANDER[kind];
+  let path = toRight;
   if (kind === "wrong-un" && style === "LEFT_ARM_WRIST") path = "AWAY";
   if (batHand === "L") path = path === "AWAY" ? "IN" : path === "IN" ? "AWAY" : path;
   return { path, movesFrom };
