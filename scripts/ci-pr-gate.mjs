@@ -49,12 +49,13 @@ export function orderUnitFilesHeaviestFirst(files, weights) {
 /**
  * Splits the unit files into UNIT_SHARDS groups of similar run time: longest file first, each into the group with the
  * least time so far (ties by name, so the split is the same on every runner). Vitest's own --shard splits by file
- * name and put 522 s in one shard and 128 s in another on the first gate run.
+ * name and put 522 s in one shard and 128 s in another on the first gate run. startSeconds gives a group's other work
+ * (the Windows browser legs, scripts/acceptance-scope.mjs, use the same split for the UI spec files); a unit shard has none.
  */
-export function partitionUnitFiles(files, weights, shards = UNIT_SHARDS) {
+export function partitionUnitFiles(files, weights, shards = UNIT_SHARDS, startSeconds = []) {
   const seconds = file => unitFileSeconds(file, weights);
   const ordered = orderUnitFilesHeaviestFirst(files, weights);
-  const groups = Array.from({ length: shards }, () => ({ seconds: 0, files: [] }));
+  const groups = Array.from({ length: shards }, (_, index) => ({ seconds: startSeconds[index] ?? 0, files: [] }));
   for (const file of ordered) {
     const lightest = groups.reduce((best, group) => (group.seconds < best.seconds ? group : best));
     lightest.files.push(file);
