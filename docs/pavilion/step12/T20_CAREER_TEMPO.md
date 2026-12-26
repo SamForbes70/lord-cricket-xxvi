@@ -100,16 +100,24 @@ One new version in the owner's sense is these linked ids:
 - Match archives need nothing new: they hold events, and a replay never asks a captain.
 - `tests/fixtures/captain-careers` holds a career saved by the build before this change. The tests load it, finish its season on V2 with the same results, and check that the next season runs on V3.
 
-## 5. Three-tier career: exactly what the wiring needs
+## 5. Three-tier career: internationals only (item 283)
 
-No version number is taken here. V22, opening V13 and export V23 are reserved for the new names.
+The computer plays every international. In a **new** three-tier career V3 captains them. Everything else is as it was.
 
-1. **Pin.** A new world state version, opening and match day, with its stored opening and export. It needs no new field: the version is the pin, as V15 is for morale. Add `hasTempoCaptain(opening)` beside `hasUserOrder` in `packages/simulation/src/tiered-world-state.ts`.
-2. **Season input.** An optional `captain?: "LC_FIXTURE_CAPTAIN_V3"` on `TieredSeasonInput` (`packages/simulation/src/tiered-season.ts`), set where `tiered-world-state.ts` builds `seasonInput` from the opening. Absent means V2, so older seasons take the path they take today.
-3. **Matches.** `playTieredSeasonDay` passes it to `simulateTierFixture` and `simulateInternational` (`packages/simulation/src/tiered-match.ts`); `playToEnd` takes the step function; both `captainPolicyId` literals in the hashed outcome name the captain used. Everything that replays a season day (loading a match-day save, importing, closing a season) goes through the same input, so it must come from the opening's version and never from a default.
-4. **Competition definition.** `internationals.captainPolicyId` is the literal V2 in `packages/contracts/src/tiered-world.ts` and `packages/data/src/tiered-competition.ts`. Either internationals keep V2, or the definition gets a new version. [Inference] No save stores the definition's hash, only its id; the wiring stage should confirm that before choosing.
-5. **Who gets it.** New careers, and existing careers from their next season through the usual copy-forward. A season under way keeps V2.
-6. **Tests.** A stored season in every older version replays to the same `resultSha256`; a new season gives the same result twice, and the same when played in one go or day by day; a career crossing the version keeps V2 before and V3 after.
+| New id | Holds |
+| --- | --- |
+| `LC_PERSISTENT_WORLD_STATE_V24_INTERNATIONAL_CAPTAIN`, and `_MATCH_DAY` | The pin. The fields are V22's; the version names the captain |
+| `LC_TIERED_STORED_OPENING_V14` | A V24 opening as stored |
+| `LC_PERSISTENT_WORLD_PORTABLE_V25_WORLD_V24` | That career, exported |
+
+**Choices made while building it.**
+
+- **New careers only.** A three-tier career changes version only when its owner chooses an upgrade, and V22 has none. An earlier career keeps V2 for good unless an upgrade is added later.
+- **Club fixtures stay on V2.** Item 283 names the internationals. The 168 club fixtures the computer plays each season still bat at one tempo.
+- **The competition definition is unchanged.** Its `internationals.captainPolicyId` still reads V2. No save stores the definition's hash, only its id, and the hashed outcome of each international names the captain used.
+- Everything that plays a season day again (loading a match-day save, importing, closing a season) takes the captain from the opening's version, so there is no default to get wrong.
+
+`tests/unit/tiered-captain-v3.test.ts` plays the same career on V22 and V24. The two are identical, club results included, until the first international.
 
 The match the user plays is not affected: it is recorded as played, and the live captain is separate code.
 
