@@ -346,7 +346,10 @@ it("every generated schema file is there: the count and the names each stage add
   // One-day standing orders, stage 1 (docs/design/ONE_DAY_STANDING_ORDERS.md), adds 9: LC_DIRECTIVE_JOURNAL_V3 (journal,
   // entry, sheet entry, applied entry, sheet, source, kind, captain) and EveryDirectiveJournalSchema. Every earlier schema
   // file is byte-identical. 755 + 9 = 764.
-  expect(files.length).toBe(796);
+  // calibrated-t20-05, step 1 (docs/pavilion/step13/T20_05_BUILD.md): T20BallRecordSchema, the extra event of a -05 ball.
+  // Every earlier schema file is byte-identical. 796 + 1 = 797.
+  expect(files).toContain("T20BallRecordSchema.json");
+  expect(files.length).toBe(797);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);
