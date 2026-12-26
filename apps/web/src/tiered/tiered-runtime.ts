@@ -61,10 +61,14 @@
  * is a world state V22 career that exports as V23: with the names box ticked, as it is at first, it shows the second name
  * layer and has six star players; unticked, invented names and neither. No earlier career is upgraded to it: each keeps
  * the names it was started with.
+ *
+ * With the better chasing captain in internationals (docs/pavilion/step12/T20_CAREER_TEMPO.md section 5; owner item 283)
+ * a new career is a world state V24 career that exports as V25: V22's fields, with its internationals played by
+ * `LC_FIXTURE_CAPTAIN_V3`. No earlier career is upgraded to it: each keeps the captain it was started with.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V22_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V22_VERSION, PERSISTENT_WORLD_STATE_V24_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
@@ -338,7 +342,7 @@ export function createTieredRuntime(input: {
   const repo = new TieredWorldRepository(input.store);
 
   /**
-   * The name layer a career names (world states V16 to V21: the first; V22: either), verified against its pins and the
+   * The name layer a career names (world states V16 to V21: the first; V22 and V24: either), verified against its pins and the
    * world the first time it is needed. Names are swapped only in copies made for the screens (`shown`); the saved state,
    * the simulation and every hash keep the generated names. The first layer names only the starting players. With the
    * second, a player made during the career has an ordinary name too (`tieredCreatedPlayerNames`).
@@ -409,7 +413,7 @@ export function createTieredRuntime(input: {
     const from = careerLayer!;
     const key = `${opening.careerId}:${opening.nationalityLedger.length}`;
     if (layer !== null && layerKey === key) return true;
-    const stars = tieredFeaturedNames(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION ? opening.featuredPlayers : null);
+    const stars = tieredFeaturedNames(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION ? opening.featuredPlayers : null);
     const created = from.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
       ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...stars.values()]) : [];
     layer = { ...from, players: new Map([...from.players, ...stars, ...created]), stars: new Set(stars.keys()) };
@@ -1046,7 +1050,7 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V22 career (the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
+     * Starts a new career with the club: a world state V24 career (the better chasing captain in internationals; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
      * has the six star players (owner items 242 to 248 and 272); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
@@ -1059,7 +1063,7 @@ export function createTieredRuntime(input: {
       if (withLayer) openLayer(await loadLayer(), worldEditSet);
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V22_VERSION, ...(withLayer ? { nameLayer: "V2", featuredPlayers: true } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V24_VERSION, ...(withLayer ? { nameLayer: "V2", featuredPlayers: true } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;

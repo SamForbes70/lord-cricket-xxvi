@@ -12,6 +12,7 @@ import { RULE_MANIFESTS, SYNTHETIC_ALPHA_PACK, T20_OFFSCREEN_FIXTURE_POLICY } fr
 import { createStateHasher } from "./determinism.js";
 import { conditionDeltaFromCompletedT20Session } from "./offscreen-fixture.js";
 import { fixtureAutopilotStepV2, selectSeasonXIV2 } from "./fixture-policy-v2.js";
+import { fixtureAutopilotStepV3 } from "./fixture-policy-v3.js";
 import { createStagedRosterPack } from "./roster-import.js";
 import {
   createRosterT20Session, executeRosterT20Command, rehydrateRosterT20Session, rosterSetupGameplayModel, type RosterGameplayModel, type RosterT20Session,
@@ -49,12 +50,15 @@ function assertMatch(condition: unknown, code: string): asserts condition {
   if (!condition) throw new Error(`TIERED_MATCH_${code}`);
 }
 
-/** Plays a prepared roster session to the end under policy V2's autopilot. */
-function playToEnd(session: RosterT20Session): RosterT20Session {
+/** The captain of a world state V24 career's internationals; absent, `LC_FIXTURE_CAPTAIN_V2`. */
+export type TieredInternationalCaptain = "LC_FIXTURE_CAPTAIN_V3";
+
+/** Plays a prepared roster session to the end under policy V2's autopilot, or the captain's given. */
+function playToEnd(session: RosterT20Session, step: typeof fixtureAutopilotStepV2 = fixtureAutopilotStepV2): RosterT20Session {
   let s = session;
   for (let steps = 0; s.core.phase !== "COMPLETE"; steps += 1) {
     assertMatch(steps < MATCH_COMMAND_LIMIT, "COMMAND_LIMIT");
-    s = executeRosterT20Command(s, fixtureAutopilotStepV2(s as unknown as T20Session)).session;
+    s = executeRosterT20Command(s, step(s as unknown as T20Session)).session;
   }
   return s;
 }
@@ -324,10 +328,10 @@ export type InternationalResult = Readonly<{
   session: RosterT20Session;
 }>;
 
-/** One international, played on the window's national roster pack by policy V2 and captain V2. */
+/** One international, played on the window's national roster pack by policy V2 and captain V2, or V3 where `captain` says so (world state V24). */
 export function simulateInternational(input: Readonly<{
   internationalPack: StagedRosterPack; model: RosterGameplayModel; calendar: InternationalT20Calendar; fixture: InternationalFixture;
-  careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; gameId: string;
+  careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; gameId: string; captain?: TieredInternationalCaptain | undefined;
 }>): InternationalResult {
   const { internationalPack: pack, calendar, fixture } = input;
   const before = input.careerState;
@@ -340,7 +344,7 @@ export function simulateInternational(input: Readonly<{
   const session = playToEnd(createRosterT20Session(pack, {
     gameId: input.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20",
     selection: { groundId: fixture.groundId, teams: selectedTeams },
-  }, input.model));
+  }, input.model), input.captain ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
   const baseline = session as unknown as T20Session;
   const scorecard = projectT20Scorecard(baseline);
   const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: calendar.seasonId, fixtureId: fixture.internationalFixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDate, session: baseline });
@@ -352,7 +356,7 @@ export function simulateInternational(input: Readonly<{
     hostNationId: fixture.hostNationId, awayNationId: fixture.awayNationId, groundId: fixture.groundId, calendarSha256: calendar.calendarSha256,
     rosterPackSha256: hash(pack), squads: [squad(fixture.hostNationId), squad(fixture.awayNationId)],
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
-    selectionPolicyId: "LC_SEASON_XI_BASELINE_V2", captainPolicyId: "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectionPolicyId: "LC_SEASON_XI_BASELINE_V2", captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
     selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: session.setup.versions.model, modelHash: session.setup.versions.modelHash,
     engineManifestSha256: hash(session.executionManifest),
