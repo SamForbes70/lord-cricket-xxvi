@@ -1,4 +1,4 @@
-# Nine requests from the owner, 26 December 2026
+# Ten requests from the owner, 26 December 2026
 
 The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
 
@@ -37,3 +37,7 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 ## 9. Replay cutaways
 
 > occasionally after a 6 or something like that, the game should pause and bring up a screen showing the replay, showing the ball going into the crowd, and showing the crowd going up for the ball, cheering, some smiling faces around it, etc. So it's got to be an action scene. People get excited, see it, it feels like a bit of a video, and then, runs for a few seconds, then goes back to the game. This should also be the case in any spectacular outs or any unusual moments which might happen in the game.
+
+## 10. Unusual moments that really happened
+
+> I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
