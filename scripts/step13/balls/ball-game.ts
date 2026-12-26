@@ -50,7 +50,7 @@ export function ballHook(trial: BallTrial): Readonly<{ hook: BallHook; log: Ball
     const history = log.rows.filter((r) => r.inn === m.inn && r.bowler === bowler.playerId && r.executed !== "");
     const seen = history.map((r): SeenBall => ({ kind: r.facing, length: r.executed as SeenBall["length"] }));
     const bat = m.striker.skills.T20, batter = { timing: bat.timing, defence: bat.defence, against: pace ? bat.vsPace : bat.vsSpin };
-    const situation: BallSituation = { bowler, batHand: m.striker.batHand as "R" | "L", batter, ballsFaced: m.ballsFaced, aggression: m.aggression, at: { legalBalls: m.legalBalls, seamBp: m.seamBp, turnBp: m.turnBp }, seen };
+    const situation: BallSituation = { bowler, batHand: m.striker.batHand as "R" | "L", batter, ballsFaced: m.ballsFaced, aggression: m.aggression, lowerOrder: m.battingPosition >= 8, at: { legalBalls: m.legalBalls, seamBp: m.seamBp, turnBp: m.turnBp }, seen };
     // The chooser is told how the batter has been batting, not the plan for this ball, and no rating.
     const repeatedBp = Object.fromEntries((["YORKER", "FULL", "GOOD", "SHORT"] as const).map((l) => [l, PREDICT_BP * Math.min(PREDICT_CAP, m.repeated(l))])) as ChoiceView["repeatedBp"];
     const view: ChoiceView = { situation: { ...situation, batter: null, aggression: lastAggression(m) }, repeatedBp };

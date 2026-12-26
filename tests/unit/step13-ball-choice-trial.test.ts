@@ -15,7 +15,7 @@ import { packFrom, SPEED_MODEL } from "../../scripts/step13/balls/ball-values.js
 const p = packFrom(), STYLES: readonly BowlingStyle[] = ["FAST", "MEDIUM", "OFF_SPIN", "LEG_SPIN", "SLOW_LEFT_ARM", "LEFT_ARM_WRIST"];
 const bowler = (style: BowlingStyle, r = 66, playerId = "b1"): BowlerRatings => ({ playerId, style, control: r, movement: r, variation: r });
 const view = (style: BowlingStyle, seen: readonly SeenBall[] = [], legalBalls = 12, r = 66, playerId = "b1"): ChoiceView => ({
-  situation: { bowler: bowler(style, r, playerId), batHand: "R", batter: null, ballsFaced: 10, aggression: 2, at: { legalBalls, seamBp: 5000, turnBp: 5000 }, seen }, repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } });
+  situation: { bowler: bowler(style, r, playerId), batHand: "R", batter: null, ballsFaced: 10, aggression: 2, lowerOrder: false, at: { legalBalls, seamBp: 5000, turnBp: 5000 }, seen }, repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } });
 const setup = () => releaseSetupFor(seededCase(3, 250));
 const play = (caller: Caller | null, more: Partial<Parameters<typeof playPaceMatch>[0]> = {}, probe?: BallProbe, second: Caller | null = caller) => {
   const s = setup(), [a, b] = s.teams.map((t) => t.teamId) as [string, string];

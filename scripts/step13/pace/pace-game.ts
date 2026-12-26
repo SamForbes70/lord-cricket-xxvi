@@ -46,7 +46,7 @@ export type PaceMatch = Readonly<{
 }>;
 /** What is known before a ball is bowled, by the match itself. The hook gives its chooser only the public part. */
 export type BallMoment = Readonly<{ setup: FrozenT20Setup; attemptOrdinal: number; inn: number; over: number; legalBalls: number; wicketsLost: number;
-  bowler: Readonly<Player>; striker: Readonly<Player>; ballsFaced: number; aggression: number; bowlingTeamId: string; plannedLength: BowlingPlan["length"];
+  bowler: Readonly<Player>; striker: Readonly<Player>; ballsFaced: number; aggression: number; /** 1 to 11. */ battingPosition: number; bowlingTeamId: string; plannedLength: BowlingPlan["length"];
   seamBp: number; turnBp: number; repeated: (length: BowlingPlan["length"]) => number }>;
 export type ChosenBall = Readonly<{ length: BowlingPlan["length"]; speedShift: number; components: (model: PaceModel | null, ball: PaceBall) => ResearchComponents; after: (event: DeliveryRecorded, row: PaceBallRow) => void }>;
 export type BallHook = (moment: BallMoment, tools: Readonly<{ request: Readonly<Record<string, unknown>>; variationRating: number; ball: PaceBall; model: PaceModel | null }>) => ChosenBall;
@@ -221,7 +221,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     if (model) request.bowling = { ...(request.bowling as object), fatigueBp: 10000 - st.stamina.bp[bowlerId]!, effort };
     const ballsFaced = l.batting[context.strikerId]!.ballsFaced;
     const chosen = input.balls?.({ setup, attemptOrdinal: ball.attemptOrdinal, inn: l.innings.index, over, legalBalls: l.innings.legalBalls, wicketsLost: l.innings.wickets, bowler: byId.get(bowlerId)!, striker,
-      ballsFaced, aggression: s.core.battingPlans[context.strikerId]?.aggression ?? 2, bowlingTeamId: l.innings.bowlingTeamId, plannedLength: plan.length,
+      ballsFaced, aggression: s.core.battingPlans[context.strikerId]?.aggression ?? 2, battingPosition: l.innings.battingOrder.indexOf(context.strikerId) + 1, bowlingTeamId: l.innings.bowlingTeamId, plannedLength: plan.length,
       seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp, repeated: repeats }, { request, variationRating, ball, model });
     if (chosen) {
       ball = { ...ball, intendedLength: chosen.length, repeatedLengthBalls: repeats(chosen.length), speedShift: chosen.speedShift };

@@ -3,14 +3,14 @@
  *
  *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N]
  *
- * Modes: `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
+ * Modes: `moments` (situations for ball-tune.ts), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
  * `repeat` (B4), `ability` (B5), `conditions` (B6). Matches are played by the full model with every bowler choosing.
  * Value to the bowling side = 6 runs a wicket less the runs. The output holds sums, so blocks can be added together.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { TAIL_BELOW, battingSkill } from "@lcxxvi/ai";
 import { createT20Session, type FrozenT20Setup } from "@lcxxvi/simulation";
-import { ratedCalls, stockBall, type BallCall, type BallPack } from "@lcxxvi/data/balls";
+import { ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type ChoiceView } from "@lcxxvi/data/balls";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
@@ -20,13 +20,15 @@ import { packFrom, paceModelFrom } from "./ball-values.js";
 
 /** Sums of one measure: number, total, total of squares. */
 export type Cell = [n: number, sum: number, squares: number];
-export type ProbeOut = { mode: string; matches: number; cells: Record<string, Cell> };
+export type ProbeOut = { mode: string; matches: number; cells: Record<string, Cell>; moments?: Moment[] };
+/** One ball about to be bowled, kept for ball-tune.ts. */
+export type Moment = { situation: BallSituation; view: ChoiceView; set: BallSet; turnBp: number; seamBp: number; attemptOrdinal: number; matchId: string; planned: BallCall["length"]; tail: boolean; repeats: { YORKER: number; SHORT: number } };
 /** The pitch as the match starts. */
 export const startOf = (setup: FrozenT20Setup): Readonly<{ turnBp: number; seamBp: number }> => createT20Session(setup).core.pitch;
 
 type Bowled = { runs: number; wicket: number; value: number; executed: string; contact: string; masses: Record<string, number> };
 export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>): ProbeOut {
-  const cells: Record<string, Cell> = {};
+  const cells: Record<string, Cell> = {}, moments: Moment[] = [];
   const note = (key: string, x: number) => { const c = (cells[key] ??= [0, 0, 0]); c[0] += 1; c[1] += x; c[2] += x * x; };
   const setups = Array.from({ length: matches }, (_, i) => releaseSetupFor(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
   let count = 0, start = { turnBp: 0, seamBp: 0 };
@@ -49,6 +51,11 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
       };
       const attack = m.aggression >= 3 ? "attack" : "calm", stage = m.legalBalls < 36 ? "POWERPLAY" : m.legalBalls < 90 ? "MIDDLE" : "DEATH";
       const stock = stockBall(bowler.style), pace = stock === "STRAIGHT";
+      if (mode === "moments") {
+        if (k === 0) moments.push({ situation: x.situation, view: x.view, set: [...set], turnBp: start.turnBp, seamBp: start.seamBp, attemptOrdinal: m.attemptOrdinal, matchId: m.setup.matchId, planned: m.plannedLength,
+          tail: battingSkill(m.striker.skills.T20) < TAIL_BELOW, repeats: { YORKER: m.repeated("YORKER"), SHORT: m.repeated("SHORT") } });
+        continue;
+      }
       if (mode === "tables") {
         for (const length of pack.kinds[stock].aims) {
           const r = bowl({ kind: stock, length }, { pack: bare }, -m.repeated(length));
@@ -124,7 +131,7 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
     const { hook } = ballHook({ pack, callers: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "BOWLER" }])), probe });
     playPaceMatch({ setup, model, captains: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "PACE" }])), balls: hook });
   }
-  return { mode, matches, cells };
+  return { mode, matches, cells, ...(mode === "moments" ? { moments } : {}) };
 }
 
 if (process.argv[1]?.endsWith("ball-probe.ts")) {
