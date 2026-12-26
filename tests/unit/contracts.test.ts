@@ -331,12 +331,22 @@ it("every generated schema file is there: the count and the names each stage add
   // reference to either layer, the star players' reference, world state V22 (core, sealed), the V22 match-day save (core,
   // stored, in memory), the stored opening V13 and the export V23 manifest. Every earlier schema file is byte-identical.
   // 764 + 13 = 777.
+  // Fixture captain V3 in the eight-team career (owner item 283) adds 10: lifecycle season state V4 (core, sealed), the
+  // V1 to V4 season unions (3), world state V23 (core, sealed, stored), the export V24 manifest and the roster off-screen
+  // outcome V5. Every earlier schema file is byte-identical. 777 + 10 = 787.
+  for (const name of ["LifecycleSeasonStateV4Schema.json", "PersistentWorldStateV23Schema.json", "PersistentWorldStateV23StoredSchema.json", "PersistentWorldPortableV24ManifestSchema.json", "RosterOffscreenFixtureOutcomeV5Schema.json"]) expect(files).toContain(name);
+  // Tactical captain V8 (owner item 283) adds 2: DirectiveJournalV4Schema and the V1 to V4 union. 794 + 2 = 796.
+  for (const name of ["DirectiveJournalV4Schema.json", "DirectiveJournalV1ToV4Schema.json"]) expect(files).toContain(name);
+  // Fixture captain V3 in three-tier internationals (owner item 283) adds 7: world state V24 (core, sealed), the V24
+  // match-day save (core, stored, in memory), the stored opening V14 and the export V25 manifest. Every earlier schema
+  // file is byte-identical. 787 + 7 = 794.
+  for (const name of ["PersistentWorldStateV24Schema.json", "PersistentWorldStateV24MatchDayStoredSchema.json", "TieredStoredOpeningV14Schema.json", "PersistentWorldPortableV25ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredNameLayerV2Schema.json", "TieredFeaturedPlayersRefSchema.json", "PersistentWorldStateV22Schema.json", "PersistentWorldStateV22MatchDayStoredSchema.json", "TieredStoredOpeningV13Schema.json", "PersistentWorldPortableV23ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredUserOrderV1Schema.json", "PersistentWorldStateV21Schema.json", "PersistentWorldStateV21MatchDayStoredSchema.json", "TieredStoredOpeningV12Schema.json", "PersistentWorldPortableV22ManifestSchema.json"]) expect(files).toContain(name);
   // One-day standing orders, stage 1 (docs/design/ONE_DAY_STANDING_ORDERS.md), adds 9: LC_DIRECTIVE_JOURNAL_V3 (journal,
   // entry, sheet entry, applied entry, sheet, source, kind, captain) and EveryDirectiveJournalSchema. Every earlier schema
   // file is byte-identical. 755 + 9 = 764.
-  expect(files.length).toBe(777);
+  expect(files.length).toBe(796);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

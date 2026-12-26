@@ -24,6 +24,7 @@ import type { PersistentWorldStateV17 } from "./tiered-traits.js";
 import type { PersistentWorldStateV18 } from "./tiered-press.js";
 import type { PersistentWorldStateV19 } from "./tiered-world-edit.js";
 import type { PersistentWorldStateV21 } from "./tiered-user-order.js";
+import type { PersistentWorldStateV24 } from "./tiered-captain-v3.js";
 import type { PersistentWorldStateV22 } from "./tiered-names-v2.js";
 import type { PersistentWorldStateV20 } from "./tiered-washouts.js";
 
@@ -116,8 +117,8 @@ export type PersistentWorldStateV9 = z.infer<typeof PersistentWorldStateV9Schema
  * V11 (stage 7A, scouted estimates), V12 (plan step 6, the auction), V13 (stage 7D, targeted scouting), V14 (stage 7F,
  * the managed club's own renewals), V15 (stage 8A, morale), V16 (V15 with the optional name layer), V17 (stage 8B, traits), V18 (stage 8C, press), V19
  * (stage E2b, world edit sets), V20 (stage 9B, wash-outs), V21 (the remembered batting order)
- * or V22 (the default names and the two star players).
+ * V22 (the default names and the two star players) or V24 (fixture captain V3 in internationals).
  */
 export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9 | PersistentWorldStateV10 | PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 |
   PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 | PersistentWorldStateV20 |
-  PersistentWorldStateV21 | PersistentWorldStateV22;
+  PersistentWorldStateV21 | PersistentWorldStateV22 | PersistentWorldStateV24;

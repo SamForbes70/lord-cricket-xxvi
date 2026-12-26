@@ -189,7 +189,7 @@ export class InMemoryPersistentWorldRepo implements CareerPersistentWorldReposit
     };
     for (const raw of input.seasonRosterPacks ?? []) await add(raw);
     if ("lifecycle" in state && state.lifecycle.activeRosterPack) await add(state.lifecycle.activeRosterPack);
-    if ("lifecycle" in state && ["LC_PERSISTENT_WORLD_STATE_V4", "LC_PERSISTENT_WORLD_STATE_V5", "LC_PERSISTENT_WORLD_STATE_V6", "LC_PERSISTENT_WORLD_STATE_V7"].includes(state.worldStateVersion) && input.expectedRevision === null) {
+    if ("lifecycle" in state && ["LC_PERSISTENT_WORLD_STATE_V4", "LC_PERSISTENT_WORLD_STATE_V5", "LC_PERSISTENT_WORLD_STATE_V6", "LC_PERSISTENT_WORLD_STATE_V7", "LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN"].includes(state.worldStateVersion) && input.expectedRevision === null) {
       for (const pack of state.lifecycle.historicalRosterPacks) await add(pack);
     }
     return packs;
