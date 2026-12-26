@@ -69,9 +69,11 @@ function setupOf(raw: { seed: string }): FrozenT20Setup {
 const firstFast = (setup: FrozenT20Setup, side: number) => [...setup.teams[side]!.xi].filter((p) => p.bowlingStyle === "FAST" && p.playerId !== setup.teams[side]!.keeperId)
   .sort((a, b) => (a.playerId < b.playerId ? -1 : 1))[0]?.playerId ?? null;
 
-export function playArm(arm: string, model: PaceModel, index: number, repeat: number): MatchSummary[] {
+export function playArm(name: string, model: PaceModel, index: number, repeat: number): MatchSummary[] {
+  // "-plain" on any arm: the batters do not react to speed or tiredness. For diagnosis only.
+  const plainBatting = name.endsWith("-plain"), arm = name.replace(/-plain$/, "");
   const raw = seededCase(index, repeat), setup = setupOf(raw), ids = setup.teams.map((t) => t.teamId);
-  const captains = (c: Captain): Record<string, Captain> => Object.fromEntries(ids.map((id) => [id, c]));
+  const captains = (c: Captain): Record<string, Captain> => Object.fromEntries(ids.map((id) => [id, { ...c, plainBatting }]));
   const play = (rest: Omit<PaceMatch, "setup">, tested: string | null = null, bowler: string | null = null) => summarise(raw.seed, tested, bowler, playPaceMatch({ setup, ...rest }));
   if (arm === "old") return [play({ model: null, captains: captains({ kind: "V6" }) })];
   if (arm === "new") return [play({ model, captains: captains({ kind: "PACE" }) })];

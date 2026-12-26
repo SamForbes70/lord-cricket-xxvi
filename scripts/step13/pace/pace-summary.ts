@@ -22,7 +22,8 @@ const chase = (r: MatchSummary) => (r.winner === null ? 0.5 : r.winner === r.inn
 const won = (r: MatchSummary) => (r.winner === null ? 0.5 : r.winner === r.tested ? 1 : 0);
 function paired(a: string, b: string, value: (r: MatchSummary) => number): number[] {
   const left = new Map(arms.get(a)!.map((r) => [`${r.seed}|${r.tested ?? ""}`, r]));
-  return arms.get(b)!.map((r) => { const other = left.get(`${r.seed}|${r.tested ?? ""}`); if (!other) throw new Error(`UNPAIRED ${r.seed}`); return value(r) - value(other); });
+  // Only seeds both arms played.
+  return arms.get(b)!.flatMap((r) => { const other = left.get(`${r.seed}|${r.tested ?? ""}`); return other ? [value(r) - value(other)] : []; });
 }
 for (const [arm, rows] of arms) {
   const effort: Record<string, number> = {};
@@ -40,7 +41,13 @@ for (const [arm, rows] of arms) {
       + `overs reaching 160 ${JSON.stringify(hist)}; stamina when next on after the 1st, 2nd, 3rd of them ${after(0)}, ${after(1)}, ${after(2)}`);
   }
   console.log(`  most overs reaching 160 by one bowler ${Math.max(...rows.map((r) => r.mostFastOvers))}; lowest stamina ${Math.min(...rows.map((r) => r.lowestStamina)) / 100}%`);
-  if (arm.startsWith("always-")) { const d = rows.filter((r) => r.winner !== null).map((r) => (r.winner === r.tested ? 0 : 1)); console.log(`  M3 captain's share of ${d.length} decided matches ${show(d, 100, 1)}`); }
+  if (arm.startsWith("always-")) {
+    // The two plays of a seed are not independent, so the interval comes from their average.
+    const seeds = new Map<string, number[]>();
+    for (const r of rows) seeds.set(r.seed, [...(seeds.get(r.seed) ?? []), 1 - won(r)]);
+    console.log(`  by seed, a tie as half ${show([...seeds.values()].map(mean), 100, 1)}`);
+    const d = rows.filter((r) => r.winner !== null).map((r) => (r.winner === r.tested ? 0 : 1)); console.log(`  M3 captain's share of ${d.length} decided matches ${show(d, 100, 1)}`);
+  }
 }
 const compare = (label: string, a: string, b: string) => {
   if (!arms.has(a) || !arms.has(b)) return;
