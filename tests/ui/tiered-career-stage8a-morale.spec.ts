@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { skipTheParty } from "./contract-warning-helpers.js";
 import { PERSISTENT_WORLD_STATE_V14_VERSION } from "@lcxxvi/contracts/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed } from "@lcxxvi/persistence/tiered-portable";
@@ -142,6 +143,7 @@ test("the renewal screen shows each player's morale and chance he refuses, and t
   expect(renewals.players.length).toBeGreaterThan(0);
   expect(renewals.players.every((p) => p.morale !== null && p.refused === null)).toBe(true);
   await recordReplies(page);
+  await skipTheParty(page);
   await importCareer(page, finished, "stage8a-finished.lcxxvi-world");
   const advance = page.getByTestId("tiered-advance");
   await expect(advance).toHaveText("Review renewals", { timeout: 240_000 });

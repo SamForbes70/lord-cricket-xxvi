@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { skipTheParty } from "./contract-warning-helpers.js";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { tieredRenewalRefuses, tieredRenewalRefusesV3 } from "@lcxxvi/simulation/tiered";
 import { createTieredRuntime, type RenewalsView } from "../../apps/web/src/tiered/tiered-runtime.js";
@@ -83,6 +84,7 @@ test("the renewal screen: keep for 1, 2 and 3 seasons, let go, a reload, the cei
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await recordReplies(page);
+  await skipTheParty(page);
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tiered-import").setInputFiles({ name: "stage7f.lcxxvi-world", mimeType: "application/zip", buffer: Buffer.from(bytes) });
