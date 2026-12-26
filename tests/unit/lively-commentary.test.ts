@@ -603,9 +603,12 @@ describe("Classic is today's commentary", () => {
   });
 });
 
-/** SHA-256 of JSON.stringify(feed), measured at d489767 (before this change) by `feedFor(playMatch(format, index))`. */
+/** SHA-256 of JSON.stringify(feed), measured at d489767 (before this change) by `feedFor(playMatch(format, index))`.
+ * The five-day one was measured again when the feed's sides, targets and batting positions from the second innings on were
+ * put right (five-day-feed-sides.test.ts); every five-day match that reaches a second innings changed then, and no T20 or
+ * one-day match did. */
 function CLASSIC_FEEDS(): [Format, number, string][] {
-  return [["T20", 0, "149282d7b4a6505c0a650db413e52da4ea5e12031468109bc4d553723a2fb71b"], ["T20", 7, "d79387cf5d325a18e9e9cc760a47d566640b6a0675ea3c1d6f4abd9a5e18d1ed"], ["ODI", 0, "bbb2396a77bc13f39596f782a17539e3fdf9ff0ebd832ac2b9e8a3abed29e23c"], ["RED_BALL", 0, "28734e2c4528708ae1606a3febb68c0b130f698602759f1fed771157c96e6779"]];
+  return [["T20", 0, "149282d7b4a6505c0a650db413e52da4ea5e12031468109bc4d553723a2fb71b"], ["T20", 7, "d79387cf5d325a18e9e9cc760a47d566640b6a0675ea3c1d6f4abd9a5e18d1ed"], ["ODI", 0, "bbb2396a77bc13f39596f782a17539e3fdf9ff0ebd832ac2b9e8a3abed29e23c"], ["RED_BALL", 0, "3f68ec86487da061b71a0d93ee525ed1e9a2a29c4158b47f45a2fc0f9a292374"]];
 }
 /** SHA-256 of the panel's markup for T20 match 2 in all four modes, measured on d489767's CommentaryPanel. */
 const CLASSIC_PANEL_SHA256 = "d498120fa79d5d36549e80f88ce1712b371b4021715a10c6018cb8af435d388c";

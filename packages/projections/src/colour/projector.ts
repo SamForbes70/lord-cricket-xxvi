@@ -405,8 +405,7 @@ export class LivelyCommentary {
 
   /**
    * A five-day match has an event for its first innings only, so the later ones are opened here, at the first opener's
-   * entry (or, failing that, the first ball). The feed's own team names are not used after the first innings: it takes the
-   * sides in turn from the first team listed, which is wrong when the second team listed bats first or a side follows on.
+   * entry (or, failing that, the first ball). The third innings' side is the opener's own, so a follow-on needs no rule here.
    */
   #nextInnings(before: Innings, opener: string | null): void {
     this.#closed.push({ team: before.team, runs: before.runs });

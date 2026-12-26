@@ -4,11 +4,11 @@ Two invented commentators now talk over the ball-by-ball feed in a match's Comme
 
 ## Settings
 
-"Commentators" sits beside "Commentary" in the match settings and in the career settings. Lively is the default. Classic is the feed on its own, exactly as it was. The choice is kept in the browser (`lcxxvi-match-commentary-style`). In Brief, Lively keeps the big moments and the summaries and drops the chatter. Off is still off.
+"Commentators" sits beside "Commentary" in the match settings and in the career settings. Lively is the default. Classic is the feed on its own, with nobody talking over it. The choice is kept in the browser (`lcxxvi-match-commentary-style`). In Brief, Lively keeps the big moments and the summaries and drops the chatter. Off is still off.
 
 ## How it works
 
-- The feed (`packages/projections/src/commentary.ts`) is unchanged: same schema, same text.
+- The feed (`packages/projections/src/commentary.ts`) keeps its schema, and its T20 and one-day text is unchanged. Its five-day text was corrected from the second innings on: the side batting, the fourth innings' target, the openers, batting positions and opening bowlers (`tests/unit/five-day-feed-sides.test.ts`).
 - `packages/projections/src/colour/projector.ts` reads the feed's entries and gives some of them one exchange. It keeps its own count of the match from the facts each entry carries. It never sees ratings, hidden values or later balls.
 - The lines are in `pool-wickets.ts`, `pool-runs.ts`, `pool-story.ts` and `pool-offtrack.ts` beside it: more than 1,000 exchanges in 121 sections. A section is used only when it is true of the ball. Figures and names come only from `{slots}`, and a line whose facts are missing is skipped.
 - A line is chosen by hashing the format, the match id and the entry. The same match always gets the same words. There is no random number and no clock.
@@ -26,11 +26,10 @@ Five-day feeds have an entry for the first innings only, and none for later inni
 
 ## Checks
 
-- `npx vitest run tests/unit/lively-commentary.test.ts` keeps a separate scorebook from the recorded events and holds every figure and name against it. `LCXXVI_LIVELY_MATCHES="100,40,24"` reads that many T20, one-day and five-day matches. The same file proves that Classic is byte for byte the earlier feed and panel.
+- `npx vitest run tests/unit/lively-commentary.test.ts` keeps a separate scorebook from the recorded events and holds every figure and name against it. `LCXXVI_LIVELY_MATCHES="100,40,24"` reads that many T20, one-day and five-day matches. The same file holds the Classic feed and panel to recorded digests.
 - `tests/ui/lively-commentary.spec.ts` covers the panel, both settings, 1366x768, 390x844 and 150% text.
 - `node --import tsx scripts/lively-commentary.ts measure` prints frequency, repeats and time. `node --import tsx scripts/lively-commentary.ts read T20 15` prints a whole match to read.
 
 ## Open
 
 - The new files take the build over the pinned limits in `docs/BUNDLE_BUDGETS.json`. The limits have not been changed; that is the owner's decision.
-- The feed itself names the wrong side from the second innings of a five-day match when the team listed second bats first, and gives new openers a position such as "number 13". The lively lines name the right side. The feed's text was left alone here because Classic had to stay identical.
