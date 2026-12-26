@@ -267,20 +267,17 @@ export const DirectiveJournalV1ToV4Schema = z.discriminatedUnion("version", [Dir
  * ADR 051: the journal of a calibrated-t20-05 match, whose computer side is captained by V9. Every such match has one from
  * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS), with or without standing
  * orders: a match without a journal is captained by V6, which knows nothing of stamina. It is never an upgrade of another
- * journal. Its orders are V2's, less the two that would stop the bowler choosing: a sheet may not forbid yorkers at the
- * death or short balls, because in these matches the bowler chooses the ball and no plan can hold them to that.
+ * journal. Its orders are V2's. The bowler chooses the ball in these matches, so an order that forbids a length is a limit
+ * on that choice (`standingOrderId`), and an order that asks for one calls a ball.
  */
 export const DIRECTIVE_JOURNAL_V5_VERSION = "LC_DIRECTIVE_JOURNAL_V5" as const;
 export const DIRECTIVE_JOURNAL_V5_CAPTAIN = "LC_T20_TACTICAL_CAPTAIN_V9" as const;
-/** Whether a sheet forbids a length, which a V5 journal cannot hold. */
-export const directiveSheetForbidsALength = (sheet: Pick<z.infer<typeof DirectiveSheetV2Schema>, "bowlers" | "deathYorkers">): boolean =>
-  sheet.deathYorkers === "NONE" || Object.values(sheet.bowlers).some((b) => b.shortBalls?.perOver === 0);
 export const DirectiveJournalV5Schema = z.strictObject({
   version: z.literal(DIRECTIVE_JOURNAL_V5_VERSION),
   captain: z.literal(DIRECTIVE_JOURNAL_V5_CAPTAIN),
   playerOrders: z.literal(true),
   entries: z.array(DirectiveJournalEntryV2Schema).max(20_000),
-}).refine((journal) => !journal.entries.some((e) => e.kind === "SHEET" && directiveSheetForbidsALength(e.sheet)), { message: "DIRECTIVE_SHEET_FORBIDS_A_LENGTH" });
+});
 /** Every journal version up to V5. DirectiveJournalV1ToV4Schema stays V1 to V4. */
 export const DirectiveJournalV1ToV5Schema = z.union([DirectiveJournalV1ToV4Schema, DirectiveJournalV5Schema]);
 
@@ -397,7 +394,6 @@ export function appendDirectiveEntry(
   if (input.kind === "SHEET" && !directiveJournalTakesOrders(journal)) throw new Error("DIRECTIVE_JOURNAL_TAKES_NO_ORDERS");
   const entry = entrySchema.parse({ ...input, seq: journal.entries.length });
   if (entry.matchRevision < (journal.entries.at(-1)?.matchRevision ?? 0)) throw new Error("DIRECTIVE_JOURNAL_STALE_MATCH");
-  if (entry.kind === "SHEET" && journal.version === DIRECTIVE_JOURNAL_V5_VERSION && directiveSheetForbidsALength(entry.sheet as DirectiveSheet)) throw new Error("DIRECTIVE_SHEET_FORBIDS_A_LENGTH");
   if (entry.kind === "APPLIED" && journal.entries.some((e) => e.kind === "APPLIED" && e.commandId === entry.commandId)) {
     throw new Error("DIRECTIVE_JOURNAL_DUPLICATE_COMMAND");
   }

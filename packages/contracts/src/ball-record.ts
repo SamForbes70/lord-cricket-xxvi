@@ -45,13 +45,28 @@ export type BallKind = (typeof BALL_KINDS)[number];
  *  - `bowlers-choice`: the bowler picks every ball. Every new bowler starts with it.
  *  - a spell plan: the bowler still picks, leaning one way. It lasts while the bowler's spell does.
  *  - one of `BALL_KINDS`: that ball, at the plan's `length`, for the next ball only. Then the order before it is back.
- * With the first two the plan's `length` is not used: the bowler picks the length too.
+ * With the first two the plan's `length` is not used: the bowler picks the length too. They may also name lengths the bowler
+ * is to leave out (`standingOrderId`): `plan-swing.no-yorkers.no-short`. A ball called by hand is bowled whatever they say.
  */
 export const BOWLERS_CHOICE = "bowlers-choice" as const;
 export const SPELL_PLANS = ["plan-swing", "plan-yorkers", "plan-short", "plan-change"] as const;
 export type SpellPlanId = (typeof SPELL_PLANS)[number];
 export const isSpellPlan = (id: string): id is SpellPlanId => (SPELL_PLANS as readonly string[]).includes(id);
 export const isCalledBall = (id: string): id is BallKind => (BALL_KINDS as readonly string[]).includes(id);
+
+/** The lengths a standing order may tell a bowler to leave out, and how the plan says so. */
+const LEFT_OUT_SUFFIX = { YORKER: ".no-yorkers", SHORT: ".no-short" } as const;
+export type LeftOutLength = keyof typeof LEFT_OUT_SUFFIX;
+export type StandingBallOrder = Readonly<{ order: typeof BOWLERS_CHOICE | SpellPlanId; leftOut: readonly LeftOutLength[] }>;
+export const standingOrderId = ({ order, leftOut }: StandingBallOrder): string =>
+  order + (["YORKER", "SHORT"] as const).filter((l) => leftOut.includes(l)).map((l) => LEFT_OUT_SUFFIX[l]).join("");
+/** The order and its left-out lengths, or null for a called ball or anything else. One spelling only: yorkers before short. */
+export function standingOrderOf(id: string): StandingBallOrder | null {
+  const order = id.split(".")[0]!;
+  if (order !== BOWLERS_CHOICE && !isSpellPlan(order)) return null;
+  const found = { order, leftOut: (["YORKER", "SHORT"] as const).filter((l) => id.slice(order.length).includes(LEFT_OUT_SUFFIX[l])) };
+  return standingOrderId(found) === id ? found : null;
+}
 
 /** Who chose the ball: the bowler (the usual case), the bowler leaning on a plan for the spell, or a called ball. */
 export const BALL_CHOOSERS = ["BOWLER", "SPELL_PLAN", "CALLED"] as const;

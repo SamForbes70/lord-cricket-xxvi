@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { appendDirectiveEntry, directiveJournalNeedsExport, DirectiveJournalV1ToV4Schema, EMPTY_DIRECTIVE_SHEET, emptyDirectiveJournalV4, emptyDirectiveJournalV5, replayDirectiveJournal, upgradeDirectiveJournalToV2, type DirectiveJournal, type DirectiveSheet } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, directiveJournalNeedsExport, DirectiveJournalV1ToV4Schema, EMPTY_DIRECTIVE_SHEET, emptyDirectiveJournalV4, emptyDirectiveJournalV5, replayDirectiveJournal, standingOrderOf, upgradeDirectiveJournalToV2, type DirectiveJournal, type DirectiveSheet } from "@lcxxvi/contracts";
 import { v9Aggression, v9BowlerChoice, v9Effort, v9ShownFatigue, type OwnBowlerFacts, type T20BowlingEffort } from "@lcxxvi/ai";
 import { PACE_C2, effortInForce, lastingCost, staminaCost, staminaLabel } from "@lcxxvi/data/t20-05";
-import { executeT20Command, recordedBalls, t20BowlerOnNow, t20BowlerSummaries, type T20Session } from "@lcxxvi/simulation";
+import { executeT20Command, recordedBalls, replayT20Events, t20BowlerOnNow, t20BowlerSummaries, t20CalledBallFor, type T20Session } from "@lcxxvi/simulation";
 import { paceAggression, paceBowlerChoice, paceEffort, shownFatigue, type OwnBowlerView } from "../../scripts/step13/pace/pace-captain.js";
 import { proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.js";
-import { proposeCaptainCommand } from "../../apps/web/src/match/advance-with-captains.js";
+import { captainSeats, proposeCaptainCommand } from "../../apps/web/src/match/advance-with-captains.js";
+import { bowlingPlanFields } from "../../apps/web/src/match/bowling-plan.js";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
-import { FORBIDDEN_LENGTH_REFUSAL, journalWithDirectiveSheet, newMatchJournal } from "../../apps/web/src/match/directive-runtime.js";
+import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, newMatchJournal, proposeT20DirectiveCommand } from "../../apps/web/src/match/directive-runtime.js";
 import { computerSideOf, explanationHeldBack, LABEL_FATIGUE_BP, shownDirectiveEntries, shownPlans } from "../../apps/web/src/match/side-view.js";
 import { UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { ballsBowled, newT2005, playOn, T2005, worldBytes, worldManifest } from "../helpers/t20-05.js";
@@ -95,14 +96,12 @@ describe("LC_DIRECTIVE_JOURNAL_V5", () => {
     expect(DirectiveJournalV1ToV4Schema.safeParse(journal).success).toBe(false);
     expect(() => upgradeDirectiveJournalToV2(journal)).toThrow("DIRECTIVE_JOURNAL_FORMAT_MISMATCH");
   });
-  it("refuses an order that forbids a length, and says so in plain words", () => {
-    const forbids = [sheet({ deathYorkers: "NONE" }), sheet({ bowlers: { p001: { shortBalls: { ball: 1, perOver: 0 } } } } as never)];
-    for (const s of forbids) {
-      expect(journalWithDirectiveSheet(journal, T2005.modelId, 1, "team-01", s)).toEqual({ error: FORBIDDEN_LENGTH_REFUSAL });
-      expect(() => appendDirectiveEntry(journal, entry(s))).toThrow("DIRECTIVE_SHEET_FORBIDS_A_LENGTH");
-      expect(() => replayDirectiveJournal({ ...journal, entries: [{ ...entry(s), seq: 0 }] })).toThrow();
+  it("takes every bowling order, those that forbid a length too", () => {
+    for (const s of [sheet({ deathYorkers: "NONE" }), sheet({ line: "OFF" }), sheet({ bowlers: { p001: { shortBalls: { ball: 1, perOver: 0 } } } } as never)]) {
+      const taken = journalWithDirectiveSheet(journal, T2005.modelId, 1, "team-01", s);
+      expect(taken).toMatchObject({ journal: { version: "LC_DIRECTIVE_JOURNAL_V5", entries: [{ sheet: s }] } });
+      expect(replayDirectiveJournal(appendDirectiveEntry(journal, entry(s)))).toEqual((taken as { journal: DirectiveJournal }).journal);
     }
-    expect(journalWithDirectiveSheet(journal, T2005.modelId, 1, "team-01", sheet({ line: "OFF" }))).toMatchObject({ journal: { version: "LC_DIRECTIVE_JOURNAL_V5", entries: [{ sheet: { line: "OFF" } }] } });
   });
   it("turns an order for yorkers at the death into called balls, one at a time", () => {
     const start = newT2005(3, 2), mine = start.setup.teams[0].teamId, theirs = start.setup.teams[1].teamId;
@@ -118,6 +117,93 @@ describe("LC_DIRECTIVE_JOURNAL_V5", () => {
     expect(death.length).toBeGreaterThan(0);
     for (const b of pace) expect(b).toMatchObject({ chosenBy: "CALLED", meant: { length: "YORKER" } });
     expect(new Set(balls.filter((b) => b.legalBallsBefore < 90).map((b) => b.chosenBy))).toEqual(new Set(["BOWLER"]));
+  });
+});
+
+describe("orders that forbid a length", () => {
+  const start = newT2005(3, 2), mine = start.setup.teams[0].teamId, theirs = start.setup.teams[1].teamId;
+  const xi = start.setup.teams[0].xi, pace = new Set(xi.filter((p) => ["FAST", "MEDIUM"].includes(p.bowlingStyle!)).map((p) => p.playerId));
+  const noShort = (perOver: number, ball = 4) => sheet({ bowlers: Object.fromEntries(xi.map((p) => [p.playerId, { shortBalls: { perOver, ball } }])) } as never);
+  const innings = (s: T20Session) => s.core.innings.findIndex((l) => l?.innings.bowlingTeamId === mine);
+  const mineOf = (s: T20Session) => recordedBalls(s.events).filter((b) => b.inningsIndex === innings(s));
+  const legal = (s: T20Session) => (s.core.innings[s.core.activeInningsIndex]?.innings.bowlingTeamId === mine ? s.core.innings[s.core.activeInningsIndex]!.innings.legalBalls : -1);
+  /** The match with the orders `sheetNow` gives before each ball, and the orders behind each of the bowling side's plans. */
+  function play(sheetNow: (s: T20Session) => DirectiveSheet, hand: (s: T20Session) => Record<string, unknown> | null = () => null) {
+    let orders: DirectiveJournal = journalWith(EMPTY_DIRECTIVE_SHEET), given = EMPTY_DIRECTIVE_SHEET;
+    const s = playOn(start, (x, teamId) => {
+      const now = sheetNow(x);
+      if (now !== given) { given = now; orders = (journalWithDirectiveSheet(orders, T2005.modelId, x.revision, mine, now) as { journal: DirectiveJournal }).journal; }
+      if (teamId === theirs) return proposeCaptainCommand(x, { teamId, delegated: false }, FLAGS, DELEGATION, orders) as Record<string, unknown> | null;
+      const byHand = x.core.phase === "READY" ? hand(x) : null;
+      if (byHand) return byHand;
+      if (!captainSeats(x, theirs, DELEGATION, orders).some((seat) => seat.directive && seat.teamId === mine)) return null;
+      const command = proposeCaptainCommand(x, { teamId: mine, delegated: false, directive: true }, FLAGS, DELEGATION, orders);
+      const why = command && directiveProvenance.get(command);
+      if (why) orders = appendDirectiveEntry(orders, { kind: "APPLIED", matchRevision: x.revision, commandId: `t-${x.revision + 1}`, teamId: why.teamId, by: why.by, plan: why.plan, sources: [...why.sources] } as never);
+      return command as Record<string, unknown> | null;
+    }, () => false);
+    return { s, orders };
+  }
+  const journalWith = (s: DirectiveSheet) => (journalWithDirectiveSheet(emptyDirectiveJournalV5(), T2005.modelId, 0, mine, s) as { journal: DirectiveJournal }).journal;
+  const none = play(() => EMPTY_DIRECTIVE_SHEET).s;
+  const FORBID = sheet({ deathYorkers: "NONE" }), NO_SHORT = noShort(0), ONE_SHORT = noShort(1);
+
+  it("without them, these bowlers do bowl yorkers at the death and short balls", () => {
+    expect(mineOf(none).some((b) => b.legalBallsBefore >= 90 && pace.has(b.bowlerId) && b.meant.length === "YORKER")).toBe(true);
+    expect(mineOf(none).some((b) => b.meant.length === "SHORT")).toBe(true);
+  });
+  it("no yorkers at the death: none is chosen from over 16, the balls before are as they were, and the ball says why", () => {
+    const { s, orders } = play(() => FORBID), death = mineOf(s).filter((b) => b.legalBallsBefore >= 90 && pace.has(b.bowlerId));
+    expect(death.length).toBeGreaterThan(5);
+    expect(new Set(death.map((b) => b.chosenBy))).toEqual(new Set(["BOWLER"]));
+    expect(death.filter((b) => b.meant.length === "YORKER")).toEqual([]);
+    const early = (x: T20Session) => mineOf(x).filter((b) => b.legalBallsBefore < 90);
+    if (innings(s) === 0) expect(early(s)).toEqual(early(none));
+    for (const b of death) {
+      const e = s.events.find((x) => x.type === "DELIVERY_RECORDED" && (x.payload as unknown as { attemptOrdinal: number }).attemptOrdinal === b.attemptOrdinal)!;
+      expect(directivesForDelivery(s, orders, e.sequence)!.bowling!.sources).toMatchObject([{ directive: "DEATH_YORKERS", field: "length", value: "NO_YORKERS" }]);
+    }
+    expect(replayT20Events(s.setup, s.events).lastEventHash).toBe(s.lastEventHash);
+  });
+  it("no short balls: none is chosen; one an over: only on the ball named", () => {
+    expect(mineOf(play(() => NO_SHORT).s).filter((b) => b.meant.length === "SHORT")).toEqual([]);
+    const { s, orders } = play(() => ONE_SHORT), short = mineOf(s).filter((b) => b.meant.length === "SHORT");
+    expect(short.length).toBeGreaterThan(10);
+    for (const b of short) expect(b).toMatchObject({ chosenBy: "CALLED" });
+    expect(new Set(short.map((b) => b.legalBallsBefore % 6))).toEqual(new Set([3]));
+    // A called ball is for one ball: the next is explained by the limit, not by the call.
+    const after = mineOf(s).find((b) => b.legalBallsBefore % 6 === 4 && b.chosenBy === "BOWLER")!;
+    const e = s.events.find((x) => x.type === "DELIVERY_RECORDED" && (x.payload as unknown as { attemptOrdinal: number }).attemptOrdinal === after.attemptOrdinal)!;
+    expect(directivesForDelivery(s, orders, e.sequence)!.bowling!.sources).toMatchObject([{ directive: "SHORT_BALL_QUOTA", value: "NO_SHORT_BALLS" }]);
+  });
+  it("a ball called by hand is bowled over the order, for that ball only, and a spell plan keeps the limit", () => {
+    let called = 0;
+    const by = (x: T20Session, change: Record<string, unknown>) => ({ actorId: `USER:${mine}`, kind: "SET_BOWLING_PLAN", payload: { ...bowlingPlanFields(x.core.bowlingPlan!), ...change } });
+    const { s } = play(() => NO_SHORT, (x) => {
+      const at = legal(x), over = Math.floor(at / 6), plan = x.core.bowlingPlan!;
+      if (at < 0) return null;
+      if (over % 4 === 0 && at % 6 === 0 && !plan.variationId.startsWith("plan-short")) return by(x, { variationId: "plan-short" });
+      const short = t20CalledBallFor(x, plan.bowlerId, "SHORT");
+      if (at % 6 === 2 && short && plan.variationId !== short.variationId && recordedBalls(x.events).at(-1)!.chosenBy !== "CALLED") { called += 1; return by(x, short); }
+      return null;
+    });
+    const short = mineOf(s).filter((b) => b.meant.length === "SHORT");
+    expect(called).toBeGreaterThan(10);
+    expect(short.length).toBe(called);
+    expect(new Set(short.map((b) => b.chosenBy))).toEqual(new Set(["CALLED"]));
+    expect(mineOf(s).some((b) => b.chosenBy === "SPELL_PLAN")).toBe(true);
+  });
+  it("is lifted as soon as the order is taken back or the bowling is left to a computer captain", () => {
+    let lifted = 0;
+    play((x) => (legal(x) >= 0 && legal(x) < 9 ? NO_SHORT : EMPTY_DIRECTIVE_SHEET), (x) => {
+      if (legal(x) > 9 && standingOrderOf(x.core.bowlingPlan!.variationId)?.leftOut.length === 0) lifted += 1;
+      return null;
+    });
+    expect(lifted).toBeGreaterThan(50);
+    const limited = playOn(start, (x, teamId) => (teamId === mine ? proposeT20DirectiveCommand(x, mine, NO_SHORT, journalWith(NO_SHORT)) as Record<string, unknown> | null : null),
+      (x) => x.core.phase === "READY" && standingOrderOf(x.core.bowlingPlan!.variationId)?.leftOut[0] === "SHORT");
+    expect(proposeT20DirectiveCommand(limited, mine, NO_SHORT, journalWith(NO_SHORT))).toBeNull();
+    expect(proposeT20DirectiveCommand(limited, mine, NO_SHORT, journalWith(NO_SHORT), { batting: true, bowling: true })).toMatchObject({ payload: { variationId: "bowlers-choice" } });
   });
 });
 

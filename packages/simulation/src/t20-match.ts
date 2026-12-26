@@ -2,7 +2,7 @@ import {
   T20CommandSchema, T20MatchExecutionManifestSchema, T20MatchEventSchema,
   T20CommandReceiptSchema, T20EventChainManifestSchema, T20ScorecardSchema, T20ReplayCaseSchema, T20MatchSetupRequestSchema,
   T20_MATCH_VERSION,T20_EVENT_CHAIN_VERSION,T20_CONDITIONS_VERSION,
-  T20_MATCH_V4_VERSION,T20_CONDITIONS_V2_VERSION,T20MatchExecutionManifestV4Schema,T20_BALL_EVENT_TYPE,T20BallRecordSchema,isCalledBall,
+  T20_MATCH_V4_VERSION,T20_CONDITIONS_V2_VERSION,T20MatchExecutionManifestV4Schema,T20_BALL_EVENT_TYPE,T20BallRecordSchema,isCalledBall,standingOrderOf,
   type AnyT20MatchExecutionManifest,type T20BallRecord,
   SCORING_ENGINE_VERSION,PROBABILITY_VERSION,RANDOM_VERSION,
   type T20Command,type T20MatchEvent,type T20CommandReceipt,type T20Scorecard,
@@ -318,10 +318,12 @@ export function t20BowlerSummaries(s:T20Session,playerId:string){
 export function t20BowlerOnNow(s:T20Session){
   const pack=t20BowlingPackOf(s),plan=s.core.bowlingPlan;if(!pack||!plan||s.core.phase==="COMPLETE")return null;
   const bowler=player(s,plan.bowlerId),range=t20SpeedRange(pack,bowler),set=ballSet(pack.balls,bowlerRatings(bowler)),kind=recordedKind;
-  const over=Math.floor(ledger(s).innings.legalBalls/6),called=isCalledBall(plan.variationId);
+  const over=Math.floor(ledger(s).innings.legalBalls/6),called=isCalledBall(plan.variationId),
+    standing=standingOrderOf(called?orderAfterCall(s.events,over).variationId:plan.variationId)!;
   return {playerId:plan.bowlerId,set:set.map(b=>kind(b.kind)),signature:kind(signatureBall(set)),staminaBp:10000-s.core.fatigueBp[plan.bowlerId]!,
     usualTenths:range.normal,topTenths:range.best,calls:callsFor(pack,bowler).map(c=>({kind:kind(c.kind),length:c.length})),
-    order:plan.variationId,/** What the plan goes back to after a called ball; the order itself otherwise. */then:called?orderAfterCall(s.events,over).variationId:plan.variationId};
+    order:called?plan.variationId:standing.order,/** What the plan goes back to after a called ball; the order itself otherwise. */then:standing.order,
+    /** Lengths the standing orders tell them to leave out when the choice is theirs. */leftOut:standing.leftOut};
 }
 /** The bowling part of a ball's generator request that the plan decides: LC_T20_MATCH_V4 reads it from the ball chosen. */
 export function t20PlannedBowling(s:T20Session,ball:BowledT20Ball|null){

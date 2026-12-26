@@ -15,7 +15,9 @@ export type SpellPlan = "SWING" | "YORKERS" | "SHORT" | "CHANGE";
 /** What the bowler knows. `batter` is always null and `aggression` is the last seen, not the plan for this ball. */
 export type ChoiceView = Readonly<{ situation: BallSituation & Readonly<{ batter: null }>;
   /** What the game's repeat rule would now take from a miss and an edge, and add to a hit, at each length aimed at. */
-  repeatedBp: Readonly<Record<IntendedLength, number>> }>;
+  repeatedBp: Readonly<Record<IntendedLength, number>>;
+  /** Lengths the bowler has been told to leave out. The trials never set it, and a bowler without it chooses exactly as they did there. */
+  leftOut?: readonly IntendedLength[] | undefined }>;
 
 const div = (n: number, d: number): number => Math.floor((2 * n + d) / (2 * d));
 const clamp = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
@@ -86,10 +88,12 @@ export function ratedCalls(p: BallPack, v: ChoiceView, set: BallSet = ballSet(p,
     .sort((a, b) => b.worth - a.worth || a.order - b.order).map(({ call, grip: g, worth }) => ({ call, grip: g, worth }));
 }
 
-/** The bowler's own choice, or, with a plan, the same choice leaning one way. */
+/** The bowler's own choice, or, with a plan, the same choice leaning one way. Lengths they were told to leave out are never picked. */
 export function bowlerChoice(p: BallPack, v: ChoiceView, facts: BallFacts, plan: SpellPlan | null = null): RatedCall {
   const pace = isPaceStyle(v.situation.bowler.style), c = p.choice;
-  const rated = ratedCalls(p, v).map((r) => ({ ...r, worth: r.worth + (plan !== null && inPlan(plan, pace, r.call) ? c.planLean : 0) }));
+  const all = ratedCalls(p, v), allowed = v.leftOut?.length ? all.filter((r) => !v.leftOut!.includes(r.call.length)) : all;
+  // Every bowler has a ball at a good or full length, so something is always left; if a pack ever changed that, the order gives way.
+  const rated = (allowed.length > 0 ? allowed : all).map((r) => ({ ...r, worth: r.worth + (plan !== null && inPlan(plan, pace, r.call) ? c.planLean : 0) }));
   const best = Math.max(...rated.map((r) => r.worth));
   const weights = rated.map((r) => { const near = Math.max(0, c.spread - (best - r.worth)); return near * near; });
   let at = speedHash(`LC_BOWLER_CHOICE|${facts.matchId}|${facts.attemptOrdinal}|${facts.bowlerId}`) % weights.reduce((a, b) => a + b, 0);

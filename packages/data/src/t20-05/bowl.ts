@@ -17,8 +17,8 @@ import { CALIBRATED_T20_04_TERMS_PACK } from "../calibrated-t20-04-pack.js";
 import { effortInForce, speedTerms, tiredTerm } from "./pace.js";
 import type { T20BowlingPack } from "./pack.js";
 
-/** What the captain or the player has asked for: nothing, a lean for the spell, or this one ball. */
-export type BallOrder = Readonly<{ kind: "OWN" }> | Readonly<{ kind: "SPELL"; plan: SpellPlan }> | Readonly<{ kind: "CALL"; call: BallCall }>;
+/** What the captain or the player has asked for: nothing, a lean for the spell, or this one ball. The first two may leave lengths out. */
+export type BallOrder = Readonly<{ kind: "OWN"; leftOut?: readonly IntendedLength[] }> | Readonly<{ kind: "SPELL"; plan: SpellPlan; leftOut?: readonly IntendedLength[] }> | Readonly<{ kind: "CALL"; call: BallCall }>;
 export type BallFactsBefore = Readonly<{
   matchId: string; attemptOrdinal: number; legalBalls: number;
   bowler: Readonly<Player>; striker: Readonly<Player>;
@@ -70,7 +70,7 @@ export function t20Ball(pack: T20BowlingPack, f: BallFactsBefore): ChosenT20Ball
   // The bowler knows how the batter has been batting, not the plan for this ball, and none of the batter's ratings.
   const call = f.order.kind === "CALL" ? f.order.call : bowlerChoice(p, {
     situation: { ...situation, batter: null, aggression: f.aggressionSeen },
-    repeatedBp: { YORKER: repeatBp("YORKER"), FULL: repeatBp("FULL"), GOOD: repeatBp("GOOD"), SHORT: repeatBp("SHORT") },
+    repeatedBp: { YORKER: repeatBp("YORKER"), FULL: repeatBp("FULL"), GOOD: repeatBp("GOOD"), SHORT: repeatBp("SHORT") }, leftOut: f.order.leftOut,
   }, facts, f.order.kind === "SPELL" ? f.order.plan : null).call;
   const grip = set.find((b) => b.kind === call.kind)?.grip;
   if (grip === undefined || !p.kinds[call.kind].aims.includes(call.length)) throw new Error("LC_T20_UNSUPPORTED_VARIATION");

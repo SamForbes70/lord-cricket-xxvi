@@ -4,7 +4,7 @@
  * needs no new saved state and a replay or an explanation sees exactly what the engine saw.
  */
 import {
-  BOWLERS_CHOICE, intendedPath, isCalledBall, isSpellPlan, T20_BALL_EVENT_TYPE, T20_BALL_RECORD_VERSION,
+  BOWLERS_CHOICE, intendedPath, isCalledBall, standingOrderId, standingOrderOf, T20_BALL_EVENT_TYPE, T20_BALL_RECORD_VERSION,
   type BowlingPlan, type DeliveryRecorded, type Player, type SpellPlanId, type T20BallRecord,
 } from "@lcxxvi/contracts";
 import {
@@ -22,15 +22,15 @@ export const recordedBalls = (events: readonly RecordedEvent[]): T20BallRecord[]
 
 /** Is this plan one the bowler can bowl: their own choice, a lean for the spell, or a ball from their own set at a length it is aimed at? */
 export function planIsBowlable(pack: T20BowlingPack, bowler: Readonly<Player>, plan: Pick<BowlingPlan, "variationId" | "length">): boolean {
-  if (plan.variationId === BOWLERS_CHOICE || isSpellPlan(plan.variationId)) return true;
+  if (standingOrderOf(plan.variationId) !== null) return true;
   if (!isCalledBall(plan.variationId)) return false;
   const kind = kindFromRecord(plan.variationId, bowler.bowlingStyle!);
   return callsFor(pack, bowler).some((c) => c.kind === kind && c.length === plan.length);
 }
 export function orderOf(plan: Pick<BowlingPlan, "variationId" | "length">, style: Style): BallOrder {
-  if (isSpellPlan(plan.variationId)) return { kind: "SPELL", plan: PLAN_OF[plan.variationId] };
   if (isCalledBall(plan.variationId)) return { kind: "CALL", call: { kind: kindFromRecord(plan.variationId, style), length: plan.length } };
-  return { kind: "OWN" };
+  const { order, leftOut } = standingOrderOf(plan.variationId) ?? { order: BOWLERS_CHOICE, leftOut: [] };
+  return order === BOWLERS_CHOICE ? { kind: "OWN", leftOut } : { kind: "SPELL", plan: PLAN_OF[order], leftOut };
 }
 
 export type StandingOrder = Readonly<{ variationId: string; length: Length }>;
@@ -38,6 +38,7 @@ const OWN_CHOICE: StandingOrder = Object.freeze({ variationId: BOWLERS_CHOICE, l
 /**
  * What the innings' overs so far were bowled to, by over: the last order that was not for one ball. A new over starts with the
  * bowler's order from two overs before when they bowled that over too (the same spell), and otherwise with their own choice.
+ * Lengths left out are not carried over: they belong to the standing orders, which are worked out afresh every over.
  */
 function standingOrders(events: readonly RecordedEvent[]): Map<number, StandingOrder & Readonly<{ bowlerId: string }>> {
   let orders = new Map<number, StandingOrder & Readonly<{ bowlerId: string }>>(), legal = 0;
@@ -53,7 +54,8 @@ function standingOrders(events: readonly RecordedEvent[]): Map<number, StandingO
 }
 function carried(orders: ReadonlyMap<number, StandingOrder & Readonly<{ bowlerId: string }>>, over: number, bowlerId: string): StandingOrder {
   const before = orders.get(over - 2);
-  return before?.bowlerId === bowlerId ? { variationId: before.variationId, length: before.length } : OWN_CHOICE;
+  const standing = before?.bowlerId === bowlerId ? standingOrderOf(before.variationId) : null;
+  return standing ? { variationId: standingOrderId({ ...standing, leftOut: [] }), length: before!.length } : OWN_CHOICE;
 }
 /** The order a bowler starts an over with. */
 export const orderAtOverStart = (events: readonly RecordedEvent[], over: number, bowlerId: string): StandingOrder => carried(standingOrders(events), over, bowlerId);

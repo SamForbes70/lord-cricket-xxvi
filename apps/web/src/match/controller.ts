@@ -204,6 +204,7 @@ export function createMatchController(
         teamNames: Object.fromEntries(s.setup.teams.map((t) => [t.teamId, displayWorld.teams.find((team) => team.teamId === t.teamId)?.name ?? t.teamId])),
         // The match's own record: the model and rules pinned in its setup. The captain version is not recorded.
         recordedVersions: { model: s.setup.versions.model, modelHash: s.setup.versions.modelHash, rules: s.setup.versions.rules },
+        ...(isBallChoiceMatch(s) ? { bowlingStyles: bowlingStylesOf(s) } : {}),
         buildCaptain: { captain: T20_TACTICAL_CAPTAIN_ID, battingPolicy: T20_BATTING_POLICY_V3_ID },
       });
     } catch {
@@ -362,6 +363,10 @@ export function createMatchController(
         bowlerVariationsByPlayerId: Object.fromEntries(
           s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, p.variations])),
         ),
+        ...(isBallChoiceMatch(s) ? { ballChoice: {
+          bowlingStyles: bowlingStylesOf(s),
+          plansHeldBack: c.phase === "COMPLETE" ? [] : s.setup.teams.find((t) => t.teamId === hidden)?.playerIds ?? [],
+        } } : {}),
       });
       cachedFieldPresentation = projectLiveFieldPresentation({
         format: "T20",
@@ -767,6 +772,8 @@ export function createMatchController(
     },
   };
 }
+
+const bowlingStylesOf = (s: Pick<T20Session, "setup">) => Object.fromEntries(s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, p.bowlingStyle])));
 
 function observedCaptainChoices(
   commands: readonly T20Command[],

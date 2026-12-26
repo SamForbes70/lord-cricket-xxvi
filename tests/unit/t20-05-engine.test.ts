@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  BOWLERS_CHOICE, T20BallRecordSchema, type DeliveryRecorded, type T20BallRecord, type T20Command, type WorldPack,
+  BOWLERS_CHOICE, standingOrderId, standingOrderOf, T20BallRecordSchema, type DeliveryRecorded, type T20BallRecord, type T20Command, type WorldPack,
 } from "@lcxxvi/contracts";
 import { suggestedEleven } from "@lcxxvi/data";
+import { bowlerChoice, inPlan, ratedCalls, type ChoiceView } from "../../packages/data/src/balls/index.js";
+import { speedHash } from "../../packages/data/src/bowling-speed.js";
 import { callsFor, recordedKind, T20_05_BOWLING_PACK, t20SpeedRange } from "@lcxxvi/data/t20-05";
 import {
   applyT20FixtureResolution, createT20CorpusRequest, createT20Session, createT20SuperOver, eventChainManifest, executeSuperOverCommand, executeT20Command, fixtureAutopilotStep, generateDelivery,
@@ -127,6 +129,42 @@ describe("the game plays the trial's matches ball for ball", () => {
         moved: r.facing === r.kind, read: trial.rows[i]!.contact === "" && trial.rows[i]!.wides > 0 ? null : r.read })));
     expect(Object.fromEntries(Object.entries(game.core.fatigueBp).map(([id, tired]) => [id, 10000 - tired]))).toEqual(trial.stamina.bp);
   }, 240_000);
+});
+
+describe("lengths a bowler is told to leave out", () => {
+  const p = PACK.balls, ratings = { playerId: "x", control: 70, movement: 60, variation: 60 };
+  const views = (["FAST", "MEDIUM", "OFF_SPIN", "LEG_SPIN", "SLOW_LEFT_ARM"] as const).flatMap((style) => [10, 50, 95, 112].map((legalBalls): ChoiceView => ({
+    situation: { bowler: { ...ratings, style }, batHand: "R", batter: null, ballsFaced: 5, aggression: legalBalls > 90 ? 3 : 2, at: { legalBalls, seamBp: 0, turnBp: 0 }, seen: [] },
+    repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } })));
+  const facts = (n: number) => ({ matchId: "m", attemptOrdinal: n, bowlerId: "x" }), plans = [null, "SWING", "YORKERS", "SHORT", "CHANGE"] as const;
+  /** The chooser as the trials ran it, before it could be told to leave a length out. */
+  const asInTheTrials = (v: ChoiceView, n: number, plan: (typeof plans)[number]) => {
+    const pace = ["FAST", "MEDIUM"].includes(v.situation.bowler.style), rated = ratedCalls(p, v).map((r) => ({ ...r, worth: r.worth + (plan !== null && inPlan(plan, pace, r.call) ? p.choice.planLean : 0) }));
+    const best = Math.max(...rated.map((r) => r.worth)), weights = rated.map((r) => Math.max(0, p.choice.spread - (best - r.worth)) ** 2);
+    let at = speedHash(`LC_BOWLER_CHOICE|m|${n}|x`) % weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < rated.length; i += 1) { at -= weights[i]!; if (at < 0) return rated[i]!; }
+    return rated[0]!;
+  };
+  it("changes nothing when it is not said, which is always in the trials", () => {
+    for (const v of views) for (const plan of plans) for (let n = 0; n < 12; n += 1) {
+      const was = asInTheTrials(v, n, plan);
+      expect(bowlerChoice(p, v, facts(n), plan)).toEqual(was);
+      expect(bowlerChoice(p, { ...v, leftOut: [] }, facts(n), plan)).toEqual(was);
+    }
+  });
+  it("is never chosen when it is, whatever the leaning, and every bowler still has a ball", () => {
+    for (const v of views) for (const plan of plans) for (const leftOut of [["YORKER"], ["SHORT"], ["YORKER", "SHORT"]] as const) for (let n = 0; n < 12; n += 1)
+      expect(leftOut).not.toContain(bowlerChoice(p, { ...v, leftOut }, facts(n), plan).call.length);
+  });
+  it("has one spelling in a plan, and the engine takes no other", () => {
+    expect(standingOrderId({ order: "plan-swing", leftOut: ["SHORT", "YORKER"] })).toBe("plan-swing.no-yorkers.no-short");
+    for (const order of ["bowlers-choice", "plan-swing"] as const) for (const leftOut of [[], ["YORKER"], ["SHORT"], ["YORKER", "SHORT"]] as const)
+      expect(standingOrderOf(standingOrderId({ order, leftOut }))).toEqual({ order, leftOut });
+    const s = ready();
+    expect(run(s, planOf(s, { variationId: "bowlers-choice.no-short" })).core.bowlingPlan!.variationId).toBe("bowlers-choice.no-short");
+    for (const variationId of ["bowlers-choice.no-short.no-yorkers", "bowlers-choice.no-good", "stock.no-short", "bowlers-choice."])
+      expect(() => run(s, planOf(s, { variationId }))).toThrow("UNSUPPORTED_VARIATION");
+  });
 });
 
 describe("LC_T20_MATCH_V4", () => {

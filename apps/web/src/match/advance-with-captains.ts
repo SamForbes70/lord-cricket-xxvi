@@ -17,7 +17,7 @@ import { isBallChoiceMatch } from "./side-view.js";
 import { delegationForTeam, directiveSheetForTeam, isEmptyDirectiveSheet, redBallProfileForTeam, type DelegationJournal, type DirectiveJournal, type RedBallTacticalProfile } from "@lcxxvi/contracts";
 import type { ODISession, Red5Session, T20Session } from "@lcxxvi/simulation";
 import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command, T20_OPPONENT_CAPTAIN_V6 } from "./ai-opponent.js";
-import { proposeODIDirectiveCommand, proposeT20DirectiveCommand } from "./directive-runtime.js";
+import { bowlingWithLengthsLeftOut, proposeODIDirectiveCommand, proposeT20DirectiveCommand } from "./directive-runtime.js";
 import { ADVANCE_WITH_CAPTAINS_VERSION, type Request } from "./protocol.js";
 
 export { ADVANCE_WITH_CAPTAINS_VERSION };
@@ -84,7 +84,9 @@ export function captainSeats(session: Readonly<AnySession>, aiTeamId: string | n
     ...(aiTeamId && teams.includes(aiTeamId) ? [{ teamId: aiTeamId, delegated: false }] : []),
     ...teams.filter(teamId => teamId !== aiTeamId && delegationForTeam(delegation, teamId).length > 0).map(teamId => ({ teamId, delegated: true })),
     ...(directives && session.setup.format === (directives.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20")
-      ? teams.filter(teamId => teamId !== aiTeamId && !isEmptyDirectiveSheet(directiveSheetForTeam(directives, teamId))).map(teamId => ({ teamId, delegated: false, directive: true as const }))
+      ? teams.filter(teamId => teamId !== aiTeamId && (!isEmptyDirectiveSheet(directiveSheetForTeam(directives, teamId))
+        // ADR 051: orders taken back while their limit on the bowler still stands: the seat stays to lift it.
+        || (session.setup.format === "T20" && bowlingWithLengthsLeftOut(session as T20Session, teamId)))).map(teamId => ({ teamId, delegated: false, directive: true as const }))
       : []),
   ];
 }

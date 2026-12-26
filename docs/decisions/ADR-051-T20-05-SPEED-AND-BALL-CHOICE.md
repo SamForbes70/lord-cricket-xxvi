@@ -31,7 +31,9 @@ The owner approved the ball sets, the three answers (picked it, played it as it 
 
 **What the page is not told.** Until the match is over, the worker leaves out of the page's view the computer side's bowling plans and effort, the batting plans it has set since the last ball, and its bowlers' exact stamina. It also withholds the explanation of a ball bowled by the computer side.
 
-**A V5 journal always exists and always travels,** because a match without one would be captained by V6 after import. It refuses the two orders that forbid a length (no yorkers at the death, and no short balls), because no plan can hold a bowler who chooses the ball to them. An order that asks for a length calls one ball at a time.
+**A V5 journal always exists and always travels,** because a match without one would be captained by V6 after import. It holds every bowling order. One that asks for a length calls one ball at a time. One that forbids a length (no yorkers at the death, no short balls, or one short ball an over kept for one ball) is a limit on the bowler's own choice.
+
+**The limit travels in the plan command.** The bowler chooses inside the step that bowls the ball, from the recorded state alone, so the limit has to be recorded. It is a suffix on the standing order in `variationId`: `bowlers-choice.no-yorkers`, `plan-swing.no-short`. There is one spelling only, and the engine refuses any other. The command's shape is unchanged. The chooser takes the lengths as an optional input, `leftOut` in `packages/data/src/balls/choice.ts`, which the trials never set, so their matches stay ball for ball the same. A ball called by hand is bowled whatever the limit says. A new over starts without a limit and the standing orders set it again, so it ends with the order; a limit still standing when the order is taken back, or the bowling is left to a computer captain, is lifted before the next ball.
 
 **One rule decides which export holds which match:** a table in `packages/persistence/src/archive.ts`, by model and then by journal version. The writer picks from it and the reader checks against it.
 
