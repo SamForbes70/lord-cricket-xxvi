@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
+import { matchNamed, WITH, WITHOUT } from "./match-name-helpers.js";
 import { streakerBall } from "../../apps/web/src/scenes/moments.js";
 import { skipTheParty } from "./contract-warning-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
@@ -62,20 +63,25 @@ test("the auction scene plays beside the lot while the clock runs, the buttons w
   const now = await bid.boundingBox();
   expect(now!.x).toBeCloseTo(place!.x, 0);
   expect(now!.width).toBeCloseTo(place!.width, 0);
-  expect((await page.getByTestId("scene").getAttribute("aria-label"))).toMatch(/^The auction room\. Lot \d+ of \d+: /);
+  const opening = await page.getByTestId("scene").getAttribute("aria-label");
+  expect(opening).toMatch(/^The auction room\. Lot \d+ of \d+: /);
 
   // A bid with the keyboard in the middle of the scene goes in at once.
   const lot = page.getByTestId("tiered-auction-lot"), text = (await lot.textContent()) ?? "";
   await bid.focus();
   await page.keyboard.press("Enter");
   await expect(lot).not.toHaveText(text, { timeout: 30_000 });
-  await expect(canvas(page)).toHaveAttribute("data-playing", "true", { timeout: 15_000 });
-
-  // Skip leaves the still picture and a way to watch; Escape does the same.
   await page.getByTestId("tiered-auction-clock").selectOption("off");
+  await expect(page.getByTestId("scene")).not.toHaveAttribute("aria-label", opening!, { timeout: 15_000 });
+  await expect(canvas(page)).toHaveAttribute("data-shot", /^(bid|hammer|call)$/, { timeout: 15_000 });
+
+  // Left alone it ends on the still picture with a way to watch again. Skip and Escape end it at once.
+  await expect(canvas(page)).toHaveAttribute("data-playing", "false", { timeout: 30_000 });
+  await expect(skip(page)).toHaveText("Watch");
+  await skip(page).click();
+  await expect(canvas(page)).toHaveAttribute("data-playing", "true");
   await skip(page).click();
   await expect(canvas(page)).toHaveAttribute("data-playing", "false");
-  await expect(skip(page)).toHaveText("Watch");
   await skip(page).click();
   await expect(canvas(page)).toHaveAttribute("data-playing", "true");
   await page.keyboard.press("Escape");
@@ -156,19 +162,6 @@ test("the press interview plays beside the questions, and again with the answers
   expect(errors).toEqual([]);
 });
 
-/** Starts an exhibition match with this name. Its results are random as usual: only the name is given. */
-async function matchNamed(page: Page, token: string) {
-  await page.route(/\/assets\/match\.worker[^/]*\.js$/, async (route) => {
-    const response = await route.fetch();
-    const patch = `\n;{const real=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=(a)=>{if(a instanceof Uint8Array&&a.length===12){a.set(${JSON.stringify(token)}.match(/../g).map((x)=>parseInt(x,16)));return a;}return real(a);};}\n`;
-    await route.fulfill({ response, body: `${await response.text()}${patch}` });
-  });
-  await page.goto("/#exhibition");
-  await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Confirm XIs and start" }).click();
-  await page.getByRole("button", { name: "Call heads" }).click();
-  await page.getByRole("button", { name: "Bat first" }).click();
-}
 /** Bowls ball by ball until the runner comes on, or for so many balls. */
 async function bowl(page: Page, most: number): Promise<boolean> {
   const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer"), runner = page.getByRole("region", { name: RUNNER });
@@ -186,9 +179,6 @@ async function bowl(page: Page, most: number): Promise<boolean> {
   return false;
 }
 const RUNNER = /barrel/i;
-/** Names found by trying them in order: the runner comes on after ball 14 of the first match and never in the second. */
-const WITH = "57ea00000000000000000087", WITHOUT = "57ea00000000000000000000";
-
 test("the runner stops play once, is skipped at once and changes nothing", async ({ page }, info) => {
   test.setTimeout(600_000);
   const errors: string[] = [];

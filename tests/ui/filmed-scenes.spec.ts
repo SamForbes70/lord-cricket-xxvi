@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { matchNamed, WITHOUT } from "./match-name-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
 
 /**
@@ -20,13 +21,8 @@ const nextId = (page: Page, id: string) => page.evaluate((value) => {
 /** The league champion of that season, found by trying ids in order. */
 const LEAGUE = { id: "5ce0e000-0000-0000-0000-000000000000", club: "Northlight Ridge" };
 
-async function ready(page: Page) {
-  await page.goto("/#exhibition");
-  await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Confirm XIs and start" }).click();
-  await page.getByRole("button", { name: "Call heads" }).click();
-  await page.getByRole("button", { name: "Bat first" }).click();
-}
+/** A match the uninvited runner never joins, so the first scene is a replay. */
+const ready = (page: Page) => matchNamed(page, WITHOUT);
 /** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. */
 async function untilReplay(page: Page): Promise<void> {
   const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
@@ -42,6 +38,8 @@ async function untilReplay(page: Page): Promise<void> {
   throw new Error("No replay in 260 steps");
 }
 
+test.describe("replays", () => {
+test.use({ serviceWorkers: "block" });
 test("a replay plays over the match, is skipped by the keyboard and gives focus back", async ({ page }) => {
   test.setTimeout(420_000);
   const errors: string[] = [];
@@ -75,6 +73,7 @@ test("with reduced motion a replay is one still picture", async ({ page }) => {
   expect(await picture(canvas(page))).toBe(one);
   await page.keyboard.press("Escape");
   await expect(scene(page)).toHaveCount(0);
+});
 });
 
 test("the league winners get a party once, can watch it again, and the season is unchanged", async ({ page }) => {
