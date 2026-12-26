@@ -3,8 +3,8 @@ import { t20StaminaLabel, executeT20Command, recordedBalls, t20BowlerOnNow, type
 import { proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.js";
 import { ballPanel, pressBall } from "../../apps/web/src/match/ball-choice.js";
 import { duelViewOf } from "../../apps/web/src/match/duel-from-session.js";
-import { orderAction } from "../../apps/web/src/match/duel-parts.js";
-import { staminaNote } from "../../apps/web/src/match/PickCard.js";
+import { orderAction } from "../../apps/web/src/match/ball-order.js";
+import { staminaNote } from "../../apps/web/src/match/stamina-note.js";
 import { staminaWord, type BallOrder } from "../../apps/web/src/match/duel-view.js";
 import type { View } from "../../apps/web/src/match/protocol.js";
 import { ballsBowled, newT2005, playOn } from "../helpers/t20-05.js";

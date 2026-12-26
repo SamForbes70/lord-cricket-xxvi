@@ -65,7 +65,7 @@ test("the tag never covers the four, six and wicket call", async ({ page }) => {
     await expect(stadium(page)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
     const overlap = await page.evaluate(() => {
       const a = document.querySelector('[data-testid="ball-readout"]')!.getBoundingClientRect();
-      return [...document.querySelectorAll(".stage-slot, .match-moment, .broadcast-stage")].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
+      return [...Array.from(document.querySelectorAll(".stage-slot, .match-moment, .broadcast-stage"))].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; });
     });
     expect(overlap).toBe(false);
   }
@@ -146,7 +146,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) 
   await page.evaluate(() => { const root = document.querySelector<HTMLElement>(".match-shell.text-scale-root")!; root.style.setProperty("--text-scale", "1.5"); root.style.fontSize = "1.5rem"; });
   for (let i = 0; i < 7; i += 1) await advance(page);
   await noScroll(page, "150% after the wicket");
-  const cut = () => panel(page).evaluate((el) => [...el.querySelectorAll<HTMLElement>("button, .plan-heading")].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2).map((b) => b.textContent));
+  const cut = () => panel(page).evaluate((el) => [...Array.from(el.querySelectorAll<HTMLElement>("button, .plan-heading"))].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2).map((b) => b.textContent));
   expect(await cut()).toEqual([]);
   await page.getByRole("button", { name: "Call a ball" }).click(); expect(await cut()).toEqual([]);
   await choice(page, 2).click(); expect(await cut()).toEqual([]);
