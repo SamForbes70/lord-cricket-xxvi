@@ -742,6 +742,13 @@ The answer in full:
 313. **The lead engineer's proposal to stop additions on 30 December, and to leave namesake abilities, the three new players and bowling speeds out of the playtest version, is declined.** The three are to be built for the playtest. Every check still has to pass, and the owner still sees the namesake plan and the second pace trial's results before those are built (items 302 and 309).
 314. **Size limits may be raised, the title screen's first download included, for the commentary, the filmed-style scenes and the computer captain,** and each merges once every check passes. The owner sees the scenes and the 40 cheekiest commentary lines before those two merge.
 
+**The owner's answers on the namesake plan (26 December 2026).** His words: "1. 2 no 3. Yes 4. No".
+
+315. **The build goes ahead under item 309.** The first question, whether to build the plan as described, was left blank. Item 309 had already approved the build once the owner had seen the plan, and he has now seen it.
+316. **The two players under 18 keep their names** (item 286 stands). Replacing both was recommended. They keep today's invented abilities and get no likeness to a real child.
+317. **Andrew Yoland, Richard Atkins and Mark Bryn are 24 and right-handed** when a career starts.
+318. **The owner did not accept leaving this work out of the playtest version if it fails its balance checks close to 2 January.** The question also offered moving the date, so his answer does not settle which he wants. It is put to him again only if it comes to that. No check is lowered.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
