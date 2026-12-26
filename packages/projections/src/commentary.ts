@@ -251,13 +251,26 @@ export function projectMatchCommentary(
   let activeInningsIndex = 0;
   let inningsStarted = 0;
 
+  let followOnEnforced = false;
+
+  /**
+   * The side batting in a five-day innings after the first, whose start the record does not carry: the other side
+   * second, the first side again third unless it enforced the follow-on, and whoever did not bat third last.
+   */
+  const fiveDaySide = (inningsIndex: number): string | null => {
+    const first = inningsByIndex.get(0)?.battingTeamId;
+    if (input.format !== "RED_BALL" || !first || inningsIndex === 0) return null;
+    const third = followOnEnforced ? otherTeamId(first) : first;
+    return inningsIndex === 1 ? otherTeamId(first) : inningsIndex === 2 ? third : otherTeamId(third);
+  };
+
   const ensureInnings = (
     inningsIndex: number,
     battingTeamIdFallback?: string,
   ): InningsRunningProjection => {
     const existing = inningsByIndex.get(inningsIndex);
     if (existing) return existing;
-    const battingTeamId = battingTeamIdFallback ?? input.teamIds[inningsIndex % 2]!;
+    const battingTeamId = battingTeamIdFallback ?? fiveDaySide(inningsIndex) ?? input.teamIds[inningsIndex % 2]!;
     const priorCompleted = [...inningsByIndex.values()].filter(
       (inn) => inn.inningsIndex < inningsIndex,
     );
@@ -1435,6 +1448,9 @@ export function projectMatchCommentary(
     if (ev.type === "BATTER_SELECTED") {
       const playerId = (ev.payload as { playerId: string }).playerId;
       const batter = pName(playerId);
+      // A five-day innings after the first begins with its first opener: nothing else in the record says so.
+      const current = ensureInnings(activeInningsIndex);
+      if (input.format === "RED_BALL" && (current.declared || current.wickets >= 10)) activeInningsIndex += 1;
       const inn = ensureInnings(activeInningsIndex);
       // CP10: the batting position comes from the order of selections in this innings.
       inn.battersIn += 1;
@@ -1628,6 +1644,7 @@ export function projectMatchCommentary(
 
     if (ev.type === "FOLLOW_ON_CHOSEN") {
       const enforced = !!(ev.payload as { enforce: boolean }).enforce;
+      followOnEnforced = enforced;
       const text = enforced ? "Follow-on enforced." : "Follow-on declined.";
       entries.push({
         adapterVersion: COMMENTARY_ADAPTER_VERSION,
