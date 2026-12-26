@@ -43,7 +43,7 @@ function offlineAssetsPlugin(): Plugin {
       const manifest = {
         manifestVersion: "LC_OFFLINE_ASSET_MANIFEST_V1",
         buildId,
-        supportedEngines: ["LC_T20_MATCH_V1", "LC_ODI_MATCH_V1", "LC_RED5_MATCH_V1"],
+        supportedEngines: ["LC_T20_MATCH_V1", "LC_T20_MATCH_V4", "LC_ODI_MATCH_V1", "LC_RED5_MATCH_V1"],
         recoveryBuildPath: "/engineering.html",
         assets: ["/", ...files],
       };

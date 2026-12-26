@@ -2,6 +2,8 @@ export const OFFLINE_SAFE_UPDATE_VERSION = 'LC_OFFLINE_SAFE_UPDATE_V1' as const;
 
 export const RETAINED_SUPPORTED_ENGINES = [
   'LC_T20_MATCH_V1',
+  // ADR 051: calibrated-t20-05 matches.
+  'LC_T20_MATCH_V4',
   'LC_ODI_MATCH_V1',
   'LC_RED5_MATCH_V1',
 ] as const;
