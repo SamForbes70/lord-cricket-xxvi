@@ -11,6 +11,10 @@
     "./tiered": {
       "types": "./dist/tiered.d.ts",
       "default": "./dist/tiered.js"
+    },
+    "./bowling-speed": {
+      "types": "./dist/bowling-speed.d.ts",
+      "default": "./dist/bowling-speed.js"
     }
   },
   "dependencies": {
