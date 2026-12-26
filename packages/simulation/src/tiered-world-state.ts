@@ -61,7 +61,7 @@ import {
   type TieredPressLogEntry, type TieredPressOfficer, type TieredPressSeason, type TieredPressSeasonCounts, type TieredPressSeasonSetup,
 } from "./tiered-press.js";
 import { tieredNameLayerRef, tieredNameLayerV2Ref } from "./tiered-name-layer.js";
-import { assertTieredFeaturedPlayers, tieredFeaturedCeilings, withTieredFeaturedPlayers } from "./tiered-featured-players.js";
+import { assertTieredFeaturedPlayers, tieredFeaturedCeilings, tieredFeaturedContractSeasons, withTieredFeaturedPlayers } from "./tiered-featured-players.js";
 import { tieredUserOrderForSquad, updateTieredUserOrder, type TieredUserLineUp } from "./tiered-user-order.js";
 import { TieredRenewalsPending, type TieredRenewalSetup } from "./tiered-renewals.js";
 import {
@@ -985,6 +985,7 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
   const economy = createInitialTieredEconomyState({
     worldIdentity: v1, lifecycle, tiers, calendarYear, currentDate: input.startDate, ...(input.userTopUpSetting ? { userTopUpSetting: input.userTopUpSetting } : {}),
     ...(v11 ? { economyVersion: v12 ? SQUAD_ECONOMY_STATE_V4_VERSION : SQUAD_ECONOMY_STATE_V3_VERSION } : {}),
+    ...(featured?.ref ? { initialTermSeasons: tieredFeaturedContractSeasons(featured.ref) } : {}),
   });
   const nationalityLedger = appendNationalityEntries([], [
     ...lifecycle.youthAcademy.map((y) => ({ playerId: y.player.playerId, source: "YOUTH_PROSPECT" as const, teamId: y.teamId })),

@@ -1,4 +1,4 @@
-# New default names and two star players: build note
+# New default names and six star players: build note
 
 Branch `step5/tier-names-v2`, built on `step12/plain-cricket-words` at `ea7bd80`. Design: [TIER_NAMES_V2_DESIGN.md](TIER_NAMES_V2_DESIGN.md). Built to owner items 144 to 152, 242 to 248 and 269 to 273; where items 268 to 273 differ from the design, the items win.
 
@@ -6,7 +6,16 @@ Branch `step5/tier-names-v2`, built on `step12/plain-cricket-words` at `ea7bd80`
 
 - A new three-tier career has a tick box, **Use altered names of real clubs and players**, on at first. Tier 1 is the Big Bash League clubs, tier 2 is eight Indian Premier League clubs, tier 3 is state, second-eleven and academy sides, all men's.
 - Youth players, new free agents and top-up signings have ordinary names that suit their academy's competition. No two players in a career ever share a name, and no player's name changes.
-- Two invented star players start: Julian Penwright, a keeper-batter at the Hobart club, and Sam Forbes, a leg-spinner who hits hard and fields brilliantly, at the Brisbane club.
+- Six star players start in tier 1, one at each of six clubs (owner items 269, 285 and 289), each on a three-season contract:
+
+  | Player | Club | Plays as |
+  |---|---|---|
+  | Paul Bracewell | Adelaide | Middle-order batter, strongest against spin |
+  | Sam Forbes | Brisbane | Leg-spinner who hits hard and fields brilliantly |
+  | Julian Penwright | Hobart | Keeper-batter |
+  | Alex Forbes | Melbourne Starrs | Opening batter |
+  | Lachlan Stuart | Perth | Fast bowler |
+  | Wade Taylor | Sydney Sixors | Off-spinner |
 - Unticked, the career has the game's invented names and no star player, as before.
 - Careers already started keep the names they have. None is offered an upgrade.
 
@@ -24,11 +33,11 @@ Decided here, because the design leaves it open: how they enter the world.
 
 | Option | Effect |
 |---|---|
-| **Take the place and id of one player at each club (built)** | Squad sizes, list orders, club nationality counts and every draw keyed by a player id stay as they were. Only those two players' own names, ages, hands and ratings differ |
+| **Take the place and id of one player at each club (built)** | Squad sizes, list orders, club nationality counts and every draw keyed by a player id stay as they were. Only those six players' own names, ages, hands and ratings differ |
 | Add them as 21st players | Squads of 21, new contracts and wage totals at two clubs, and changed list orders |
 | Sign them as free agents | The user might never meet them, and an auction would place them |
 
-The places are `p029` (Brisbane, `team-02`) and `p041` (Hobart, `team-03`). The pack is `TIERED_FEATURED_PACK` in `packages/data/src/tiered-featured-players.ts`, pinned by its canonical hash. Nothing is drawn.
+The places are `p020`, `p029`, `p041`, `p093`, `p103` and `p125` (`team-01`, `02`, `03`, `05`, `06` and `07`). The pack is `TIERED_FEATURED_PACK` in `packages/data/src/tiered-featured-players.ts`, pinned by its canonical hash. Nothing is drawn.
 
 - **They come with the default names.** With the box unticked there are none. The other ways are to have them always, or to give them a box of their own.
 - **Limit.** Their strong ratings go up to 95 and may stay there when players develop. Every other player keeps the usual limit. They age, tire, lose form, ask for wages and retire as anyone does.
@@ -37,20 +46,22 @@ The places are `p029` (Brisbane, `team-02`) and `p041` (Hobart, `team-03`). The 
 
 ### What the star players do to results
 
-Measured with `scripts/names/star-players-soak.ts`: the same six base seeds played for one season with and without them, on auto, with the user's club elsewhere (`team-12`). Six seasons is a small sample, so read these as sizes, not exact figures.
+Measured with `scripts/names/star-players-soak.ts`: the same base seeds played for one season with and without the six, on auto, with the user's club elsewhere (`team-12`). Three seasons with them and two without finished (the third run without them hit its time limit), so read these as rough sizes.
 
-| Club, season 1 of 6 careers | Without | With |
-|---|---:|---:|
-| Brisbane, average wins of 14 | 3.3 | 7.2 |
-| Brisbane, average place of 8 | 7.0 | 4.0 |
-| Hobart, average wins of 14 | 8.3 | 8.8 |
-| Hobart, average place of 8 | 3.2 | 1.8 |
-| Hobart titles | 1 | 2 |
+| Player | Matches | Figures over three seasons |
+|---|---:|---|
+| Sam Forbes | 29 | 32 wickets at about 3.9 runs an over; 878 runs |
+| Lachlan Stuart | 28 | 27 wickets at about 3.5 runs an over |
+| Wade Taylor | 29 | 36 wickets at about 2.9 runs an over |
+| Paul Bracewell | 28 | 1,270 runs, strike rate 140 to 159 |
+| Julian Penwright | 27 | 956 runs, strike rate 135 to 146 |
+| Alex Forbes | 28 | 1,058 runs, strike rate 128 to 141 |
 
-- **Forbes is close to unplayable as a bowler:** 2.7 runs an over across the six seasons (619 runs from 1,392 balls), with 85 wickets. The engine was not tuned for ratings this high, and nothing here changes it.
-- Each plays 8 to 10 club matches a season; international call-ups take the rest.
-- **Wages:** Forbes asks 340k and Penwright 362k at the start, against 62k and 42k for the players they replace. Brisbane's wages are 1,809k and Hobart's 1,982k of a 2,500k budget, so both clubs can pay.
-- **They can leave.** Contract lengths follow a player's place in the list, so Penwright's first contract always ends after season 1 and Forbes's after season 3. In a five-season career on auto, Penwright went to a tier 3 club in the first auction, and Hobart later finished last without a win and went down. Forbes stayed at Brisbane, which won one title. Both still had a rating of 94 or 95 at the start of season 5, and no other player passed 86.
+- **Sam Forbes's bowling came down** from 92 to 95 in each skill to 87 to 89 (owner item 285). At the higher figures the cost was 2.7 runs an over in an earlier six-season run.
+- **One star does not carry a club.** Sydney's side finished last in all three seasons with Wade Taylor.
+- **The computer sends in its best batters first,** so Paul Bracewell opens for a computer club. A user who runs the club can set the order.
+- **The game has no bowling speed yet,** so Lachlan Stuart's pace shows only as strong movement and variation.
+- They age, tire, lose form and may leave when a contract ends.
 
 ## Formats
 
@@ -61,7 +72,7 @@ Measured with `scripts/names/star-players-soak.ts`: the same six base seeds play
 | Export V23 | Export V22's layout for a V22 save |
 | Name layer V2 | V1's layout with the new competitions and the lists of names for created players |
 
-That is 13 new schema files (768 in all). No earlier schema file changed. Every save, load and import refuses a reference to any other name file or star pack, and any other player id.
+`featuredPlayers` names up to six players. That is 13 new schema files (768 in all). No earlier schema file changed. Every save, load and import refuses a reference to any other name file or star pack, and any other player id.
 
 ## The names file
 

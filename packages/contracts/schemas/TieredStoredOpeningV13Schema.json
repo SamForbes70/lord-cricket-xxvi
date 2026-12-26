@@ -14742,7 +14742,7 @@
                 },
                 "playerIds": {
                   "minItems": 1,
-                  "maxItems": 2,
+                  "maxItems": 6,
                   "type": "array",
                   "items": {
                     "type": "string",

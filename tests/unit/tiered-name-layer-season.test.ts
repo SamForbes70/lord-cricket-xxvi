@@ -1,3 +1,4 @@
+import { TIERED_FEATURED_PACK } from "@lcxxvi/data/tiered";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
@@ -7,7 +8,7 @@ import type { AuctionRoomView } from "../../apps/web/src/tiered/tiered-auction.j
 /**
  * The default names over a whole season of a three-tier career, through the renewals and the auction to the next opening:
  * everything the worker sends the page is read. No player or club may show the name the game generated: a starting player
- * and a club have their listed name, the two star players their own, and a player made during the career an ordinary one,
+ * and a club have their listed name, the six star players their own, and a player made during the career an ordinary one,
  * and nobody's name may change. It also reads what Home says at a season's end. A full season is played, so it takes
  * a few minutes.
  */
@@ -16,7 +17,7 @@ const json = <T>(path: string) => JSON.parse(read(path).toString("utf8")) as T;
 type Named = { playerId: string; name: string };
 const world = json<{ players: Named[]; teams: { teamId: string; name: string }[] }>("packages/data/worlds/fictional-tiers-24-01.json");
 const layer = json<{ players: Named[]; clubs: { teamId: string; name: string }[]; createdNames: { given: string[]; family: string[] }[] }>("packages/data/worlds/australian-indian-names-24-02.json");
-const listed = new Map([...layer.players.map((p) => [p.playerId, p.name] as const), ...layer.clubs.map((c) => [c.teamId, c.name] as const), ["p029", "Sam Forbes"], ["p041", "Julian Penwright"]]);
+const listed = new Map([...layer.players.map((p) => [p.playerId, p.name] as const), ...layer.clubs.map((c) => [c.teamId, c.name] as const), ...TIERED_FEATURED_PACK.players.map((p) => [p.playerId, p.name] as const)]);
 const layerNames = new Set(listed.values());
 const ordinary = new Set(layer.createdNames.flatMap((g) => g.given.flatMap((first) => g.family.map((last) => `${first} ${last}`))));
 const own = [...world.players, ...world.teams].map((x) => x.name).filter((name) => !layerNames.has(name) && !ordinary.has(name));

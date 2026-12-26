@@ -6,7 +6,7 @@ import { tieredLifecycleSeasonCloseCeiling } from "./tiered-lifecycle.js";
 const clubOf = (world: WorldPack, playerId: string) => world.teams.find((t) => t.squadIds.includes(playerId))?.teamId;
 
 /**
- * Puts the two star players (`TIERED_FEATURED_PACK`) into a career's starting world, each in the place and under the id
+ * Puts the star players (`TIERED_FEATURED_PACK`) into a career's starting world, each in the place and under the id
  * of one player of their club. Nothing is drawn: the same world always gives the same result.
  *
  * With a world edit set, `effective` is the world the set gives. A star stays out where the set changed that player in
@@ -45,6 +45,11 @@ export function assertTieredFeaturedPlayers(ref: TieredFeaturedPlayersRef | null
 export function tieredFeaturedCeilings(ref: TieredFeaturedPlayersRef, lifecycle: TieredLifecycleState): ReadonlyMap<string, number> {
   const ceiling = Math.max(TIERED_FEATURED_PACK.ratingCeiling, tieredLifecycleSeasonCloseCeiling(lifecycle) ?? 0);
   return new Map(ref.playerIds.map((id) => [id, ceiling]));
+}
+
+/** How many seasons each placed star player's first contract runs. */
+export function tieredFeaturedContractSeasons(ref: TieredFeaturedPlayersRef | null): ReadonlyMap<string, number> {
+  return new Map((ref?.playerIds ?? []).map((id) => [id, TIERED_FEATURED_PACK.contractSeasons]));
 }
 
 /** The star players' names by id, for the screens (a career's name layer names the players whose places they took). */

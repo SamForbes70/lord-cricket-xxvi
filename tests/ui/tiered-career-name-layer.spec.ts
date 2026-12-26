@@ -5,7 +5,7 @@ import { inEveryMatchTab } from "../helpers/match-tabs.js";
 
 /**
  * The names of a new three-tier career (owner items 242 to 248 and 269 to 273): a tick box, on at first, starts it with
- * altered names of real clubs and players, which are not fictional, and with two star players. The club choice, the
+ * altered names of real clubs and players, which are not fictional, and with six star players. The club choice, the
  * masthead, the Squad screen, a player's page, the match screen and the replay then show those names; the Squad screen
  * shows the club list's details, with the listed captain marked as information only and not the game's captain. Unticked,
  * every name is an invented one.
@@ -18,8 +18,8 @@ const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-0
 const world = JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.json").toString("utf8")) as {
   teams: { teamId: string; name: string; squadIds: string[] }[]; players: { playerId: string; name: string }[]; grounds: { groundId: string; name: string }[];
 };
-/** The star players, who take the places (and the ids) of two listed players. */
-const STARS = new Map([["p029", "Sam Forbes"], ["p041", "Julian Penwright"]]);
+/** The star players, who take the places (and the ids) of six listed players. */
+const STARS = new Map([["p020", "Paul Bracewell"], ["p029", "Sam Forbes"], ["p041", "Julian Penwright"], ["p093", "Alex Forbes"], ["p103", "Lachlan Stuart"], ["p125", "Wade Taylor"]]);
 for (const p of layer.players) p.name = STARS.get(p.playerId) ?? p.name;
 const layerNames = new Set([...layer.players.map((p) => p.name), ...layer.clubs.map((c) => c.name)]);
 /** Every fictional club, ground and starting-player name the layer replaces (none of them may show in a career with the default names). */

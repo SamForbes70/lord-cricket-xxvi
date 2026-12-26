@@ -1,5 +1,5 @@
 /**
- * The default names of a new three-tier career and its two star players (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md; owner
+ * The default names of a new three-tier career and its six star players (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md; owner
  * items 242 to 248 and 269 to 273): the second name layer's file, world state V22, the star players' places and limits,
  * the names of players made during a career, and saving and exporting. A whole season with these names is played in
  * tiered-name-layer-season.test.ts, and one with invented names in stage9b-washouts.test.ts.
@@ -39,7 +39,7 @@ const plain = make({ worldStateVersion: PERSISTENT_WORLD_STATE_V22_VERSION });
 const named = make({ worldStateVersion: PERSISTENT_WORLD_STATE_V22_VERSION, nameLayer: "V2" });
 const starred = make({ worldStateVersion: PERSISTENT_WORLD_STATE_V22_VERSION, nameLayer: "V2", featuredPlayers: true });
 const stateOf = (c: typeof plain) => c.state as unknown as PersistentWorldStateV22;
-const STARS = ["p029", "p041"];
+const STARS = ["p020", "p029", "p041", "p093", "p103", "p125"];
 /** A save without what V22 adds and without its version and hashes. */
 const body = (state: object) => {
   const drop = new Set(["worldStateVersion", "matchDayVersion", "stateSha256", "openingStateSha256", "nameLayer", "featuredPlayers"]);
@@ -102,26 +102,40 @@ describe("names never change a result", () => {
   }, 300_000);
 });
 
-describe("the two star players", () => {
+describe("the six star players", () => {
   const opening = stateOf(starred);
   const players = opening.lifecycle.activeWorld.players;
 
-  it("take two places at their clubs and leave everyone else's ratings, club and place alone", () => {
+  it("take one place each at six clubs and leave everyone else's ratings, club and place alone", () => {
     expect(createStateHasher().hash(TIERED_FEATURED_PACK)).toBe(TIERED_FEATURED_PACK_CANONICAL_SHA256);
     expect(opening.featuredPlayers).toEqual({ featuredPackId: TIERED_FEATURED_PACK.featuredPackId, featuredPackCanonicalSha256: TIERED_FEATURED_PACK_CANONICAL_SHA256, playerIds: STARS });
     // The provenance hash is the whole roster's, so it is left out.
     const others = (all: WorldPack["players"]) => canonicalJson(all.filter((p) => !STARS.includes(p.playerId)).map(({ provenance: _p, ...p }) => { void _p; return p; }));
     expect(others(players)).toBe(others(stateOf(plain).lifecycle.activeWorld.players));
     expect(canonicalJson(opening.lifecycle.activeWorld.teams)).toBe(canonicalJson(stateOf(plain).lifecycle.activeWorld.teams));
-    const [forbes, penwright] = STARS.map((id) => players.find((p) => p.playerId === id)!);
+    const [bracewell, forbes, penwright, alex, stuart, taylor] = STARS.map((id) => players.find((p) => p.playerId === id)!);
     expect(forbes).toMatchObject({ name: "Sam Forbes", role: "ALLROUNDER", bowlingStyle: "LEG_SPIN", batHand: "R", bowlHand: "R" });
     expect(penwright).toMatchObject({ name: "Julian Penwright", role: "KEEPER", batHand: "R", bowlHand: "R" });
+    expect(bracewell).toMatchObject({ name: "Paul Bracewell", role: "BATTER", bowlingStyle: null });
+    expect(alex).toMatchObject({ name: "Alex Forbes", role: "BATTER", bowlingStyle: null });
+    expect(stuart).toMatchObject({ name: "Lachlan Stuart", role: "BOWLER", bowlingStyle: "FAST" });
+    expect(taylor).toMatchObject({ name: "Wade Taylor", role: "BOWLER", bowlingStyle: "OFF_SPIN" });
     const club = (id: string) => layer.clubs.find((c) => c.teamId === world.teams.find((t) => t.squadIds.includes(id))!.teamId)!.name;
-    expect([club("p029"), club("p041")]).toEqual([expect.stringMatching(/^Brisbane/), expect.stringMatching(/^Hobart/)]);
-    for (const p of [forbes!, penwright!]) {
+    expect(STARS.map((id) => club(id).split(" ").slice(0, 2).join(" "))).toEqual(["Adelaide Stryckers", "Brisbane Heet", "Hobart Hurricains", "Melbourne Starrs", "Perth Scorchors", "Sydney Sixors"]);
+    // Every star starts on three seasons, and nobody else's first contract changes length.
+    const terms = (s: PersistentWorldStateV22) => new Map(s.economy.contracts.map((c) => [c.playerId, c.expiresAfterSeasonNumber]));
+    const [now, before] = [terms(opening), terms(stateOf(plain))];
+    for (const [id, last] of now) expect(last, id).toBe(STARS.includes(id) ? 3 : before.get(id));
+    for (const p of [bracewell!, forbes!, penwright!, alex!, stuart!, taylor!]) {
       const birthday = p.birthDate.slice(5) <= "03-01" ? 0 : 1;
       expect(2027 - Number(p.birthDate.slice(0, 4)) - birthday).toBe(24);
-      for (const skills of Object.values(p.skills)) expect(Math.max(...Object.values(skills as Record<string, number>))).toBe(95);
+      for (const skills of Object.values(p.skills)) {
+        const best = Math.max(...Object.values(skills as Record<string, number>));
+        expect(best).toBeGreaterThanOrEqual(89);
+        expect(best).toBeLessThanOrEqual(95);
+        // Bowling in the high 80s at most (owner item 285): higher was close to unplayable.
+        for (const key of ["control", "movement", "variation"]) expect((skills as Record<string, number>)[key]).toBeLessThan(90);
+      }
     }
   });
 
@@ -134,9 +148,9 @@ describe("the two star players", () => {
     const edited = structuredClone(world);
     edited.players.find((p) => p.playerId === "p029")!.name = "Edited Name";
     const one = withTieredFeaturedPlayers({ base: world, effective: edited, editedTraitIds: new Set() });
-    expect(one.ref!.playerIds).toEqual(["p041"]);
+    expect(one.ref!.playerIds).toEqual(STARS.filter((id) => id !== "p029"));
     expect(one.world.players.find((p) => p.playerId === "p029")!.name).toBe("Edited Name");
-    const none = withTieredFeaturedPlayers({ base: world, effective: edited, editedTraitIds: new Set(["p041"]) });
+    const none = withTieredFeaturedPlayers({ base: world, effective: edited, editedTraitIds: new Set(STARS.slice(2).concat("p020")) });
     expect(none).toEqual({ world: edited, ref: null });
   });
 
@@ -200,6 +214,7 @@ describe("the career page's runtime", () => {
     turn, nameLayerBytes: async () => layerBytes,
   });
 
+  const starName = new Map(TIERED_FEATURED_PACK.players.map((p) => [p.playerId, p.name]));
   it("shows the default names and the club's star player, and gives the match screen every player's name by id", async () => {
     expect((await runtime.layerClubs()).map((c) => c.name)).toEqual((await runtime.layerClubs()).map((c) => layer.clubs.find((x) => x.teamId === c.teamId)!.name));
     const view = await runtime.create("team-03", "DEFAULT");
@@ -212,7 +227,7 @@ describe("the career page's runtime", () => {
     if ("abandoned" in prepared) throw new Error("the fixture was washed out");
     const inMatch = (prepared.launch as unknown as { selections: { playerIds: string[] }[] }).selections.flatMap((s) => s.playerIds);
     expect(inMatch).toHaveLength(22);
-    for (const playerId of inMatch) expect(prepared.displayNames!.ids[playerId]).toBe(playerId === "p041" ? "Julian Penwright" : playerId === "p029" ? "Sam Forbes" : listed.get(playerId));
+    for (const playerId of inMatch) expect(prepared.displayNames!.ids[playerId]).toBe(starName.get(playerId) ?? listed.get(playerId));
   }, 300_000);
 
   it("without them, starts with the invented names and no star player", async () => {

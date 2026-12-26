@@ -59,7 +59,7 @@
  *
  * With the default names (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md; owner items 242 to 248 and 269 to 273) a new career
  * is a world state V22 career that exports as V23: with the names box ticked, as it is at first, it shows the second name
- * layer and has two star players; unticked, invented names and neither. No earlier career is upgraded to it: each keeps
+ * layer and has six star players; unticked, invented names and neither. No earlier career is upgraded to it: each keeps
  * the names it was started with.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
@@ -1047,7 +1047,7 @@ export function createTieredRuntime(input: {
     /**
      * Starts a new career with the club: a world state V22 career (the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
-     * has the two star players (owner items 242 to 248 and 272); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
+     * has the six star players (owner items 242 to 248 and 272); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
      */
     async create(teamId: string, names?: "DEFAULT", editSetId?: string): Promise<TieredView> {

@@ -28,7 +28,7 @@ export type TieredWorkerRequest =
   | { id: number; type: "RECOVER" }
   /** Whether the open career is the copy recovered from that one (the answer is `applied`). */
   | { id: number; type: "COPIED_FROM"; saveId: string }
-  /** With `names` "DEFAULT", a career shown with the second name layer and with the two star players (owner items 242 to 248 and 272). */
+  /** With `names` "DEFAULT", a career shown with the second name layer and with the six star players (owner items 242 to 248 and 272). */
   /** Stage E2b: every new career is world state V19 (from stage 9B, V20); with `editSetId`, from that saved three-tier player edit set. */
   | { id: number; type: "CREATE"; teamId: string; names?: "DEFAULT"; editSetId?: string }
   /** The new-career choice with the name layer's names (the layer is fetched the first time it is asked for). */

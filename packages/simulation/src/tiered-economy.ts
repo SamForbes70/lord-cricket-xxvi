@@ -477,6 +477,8 @@ export function createInitialTieredEconomyState(input: {
   userTopUpSetting?: CashTopUpSetting;
   /** Stage 7A: a world state V11 career starts on economy V3 (cash state V2, no entry yet); plan step 6: V12 on economy V4. */
   economyVersion?: typeof SQUAD_ECONOMY_STATE_V3_VERSION | typeof SQUAD_ECONOMY_STATE_V4_VERSION;
+  /** First contracts whose length is set rather than staggered by place in the list (the star players', owner item 285). */
+  initialTermSeasons?: ReadonlyMap<string, number>;
 }): TieredEconomyState {
   const lifecycle = validateTieredLifecycleState(input.lifecycle);
   const model = input.model ?? TIERED_SQUAD_ECONOMY_MODEL_V1;
@@ -495,7 +497,8 @@ export function createInitialTieredEconomyState(input: {
     const raw = [...team.squadIds].sort(compareCodePoints).map((id, idx) => {
       const player = playerById.get(id)!;
       const view = buildPublicMarketPlayerView(player, input.calendarYear);
-      const span = view.ageYears >= 34 ? 0 : idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2;
+      const set = input.initialTermSeasons?.get(id);
+      const span = set !== undefined ? set - 1 : view.ageYears >= 34 ? 0 : idx % 3 === 0 ? 0 : idx % 3 === 1 ? 1 : 2;
       return { player, rawWageK: estimatePlayerMarketWageK(view, market), expiresAfterSeasonNumber: seasonNumber + span };
     });
     const rawSum = raw.reduce((sum, item) => sum + item.rawWageK, 0);

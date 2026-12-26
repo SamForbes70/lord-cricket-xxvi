@@ -1,11 +1,11 @@
 /**
- * The two star players of a new three-tier career (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md, "What the star players do to
+ * The star players of a new three-tier career (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md, "What the star players do to
  * results"): the same career played with and without them, from the same base seed. World state V22 with the default
  * names both times, so the star players are the only difference.
  *
  * Each season is played match day by match day on auto, the managed club keeps the players the computer's rule keeps and
  * drops out of every auction lot, and the season is closed twice from the same decisions, which must give the same
- * opening byte for byte. Recorded, not tuned: both clubs' place, wins and points in their tier; the star players' own
+ * opening byte for byte. Recorded, not tuned: their clubs' place, wins and points in their tier; the star players' own
  * figures, club, wage and best rating. Checked (exit 1): no other player above the usual limit when developed, every
  * player made during the career has an ordinary name of their own that never changes, and no balance is below 0.
  *
@@ -17,6 +17,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { PERSISTENT_WORLD_STATE_V22_VERSION, tierFixturePlayed, type PersistentWorldStateV22, type TieredAuctionDecision, type TieredMatchDayState, type TieredSeasonCompletion } from "@lcxxvi/contracts/tiered";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
+import { TIERED_FEATURED_PACK } from "@lcxxvi/data/tiered";
 import { runTieredAuction } from "@lcxxvi/simulation/auction";
 import * as sim from "@lcxxvi/simulation/tiered";
 import type { TieredCareerSaveState } from "@lcxxvi/simulation/tiered";
@@ -34,7 +35,7 @@ const { world, nationPack } = sim.verifyTieredWorldBytes(
 );
 const layer = sim.verifyTieredNameLayerV2Bytes(read("packages/data/worlds/australian-indian-names-24-02.json"), world);
 const officer = adviseTieredPressV1;
-const CLUBS = { "team-02": "p029", "team-03": "p041" } as const;
+const CLUBS: Record<string, string> = Object.fromEntries(TIERED_FEATURED_PACK.players.map((p) => [p.teamId, p.playerId]));
 let failed = false;
 const fail = (message: string) => { failed = true; console.error(message); };
 const emit = (row: unknown) => { console.log(JSON.stringify(row)); if (output) appendFileSync(output, `${JSON.stringify(row)}\n`); };
@@ -82,7 +83,7 @@ async function career(seed: string, stars: boolean) {
     if (new Set(names.values()).size !== names.size) fail(`${seed} season ${number}: a name shared by two players`);
     const listed = new Set(layer.players.map((p) => p.playerId));
     for (const p of [...next.lifecycle.activeWorld.players, ...next.economy.freeAgents]) if (!listed.has(p.playerId) && !names.has(p.playerId)) fail(`${seed} season ${number}: ${p.playerId} has no name`);
-    emit({ seed, stars, season: number, champion: record.championTeamId, clubs, starClub: { p029: clubOf("p029"), p041: clubOf("p041") }, wages, bestAt, highestOther: highest, created: created.size, figures, seconds: Math.round((Date.now() - started) / 1000) });
+    emit({ seed, stars, season: number, champion: record.championTeamId, clubs, starClub: Object.fromEntries(Object.values(CLUBS).map((id) => [id, clubOf(id)])), wages, bestAt, highestOther: highest, created: created.size, figures, seconds: Math.round((Date.now() - started) / 1000) });
     opening = next;
   }
 }

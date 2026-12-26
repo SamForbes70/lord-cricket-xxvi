@@ -67,7 +67,7 @@ export const TieredFeaturedPlayersRefSchema = z.strictObject({
   featuredPackId: z.literal(TIERED_FEATURED_PACK_ID),
   featuredPackCanonicalSha256: HashSchema,
   /** Fewer than the pack's where the career's own edit set changed or replaced the player whose place a star takes. */
-  playerIds: z.array(IDSchema).min(1).max(2),
+  playerIds: z.array(IDSchema).min(1).max(6),
 });
 
 /** `LC_PERSISTENT_WORLD_STATE_V22_NAMES` at a season opening. */
