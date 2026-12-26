@@ -36,10 +36,14 @@ export function termsFor(p: BallPack, s: BallSituation, kind: BallKind, length: 
     if (k.again && s.seen[s.seen.length - 1]?.kind === facing) addTerms(out, k.again);
     if (k.rare) { const shown = s.seen.slice(-6).filter((b) => b.kind === facing).length; addTerms(out, k.rare, shown === 0 ? 100 : shown === 1 ? 0 : -100); }
   } else addTerms(out, cameOut ? (k.own as BallTerms) : p.failed);
+  if (cameOut && p.kinds[facing].often && s.seen.slice(-6).filter((b) => b.kind === facing).length >= 3) addTerms(out, p.kinds[facing].often!);
+  const late = s.at.legalBalls >= p.stage.lateFromBall;
+  if (length === "YORKER" && late) addTerms(out, p.stage.yorkerLate);
+  if (length === "GOOD") addTerms(out, p.stage.good);
   const newness = Math.max(0, onLine(p.conditions.NEW_BALL, s.at.legalBalls));
   if (length === "FULL" && newness > 0) addTerms(out, pace ? p.stage.fullNewBall : p.stage.fullNewBallSpin, newness);
-  if (length === "GOOD" && s.at.legalBalls >= p.stage.lateFromBall && s.aggression >= 3) addTerms(out, p.stage.goodLateAttack);
-  if (length === "FULL" && s.at.legalBalls >= p.stage.lateFromBall) addTerms(out, p.stage.fullLate);
+  if (length === "GOOD" && late && s.aggression >= 3) addTerms(out, p.stage.goodLateAttack);
+  if (length === "FULL" && late) addTerms(out, p.stage.fullLate);
   if (length === "YORKER" && s.seen[s.seen.length - 1]?.length === "YORKER") addTerms(out, p.stage.yorkerAgain);
   if (length === "SHORT") addTerms(out, p.stage.short, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);
   if (length === "SHORT" && s.seen.length >= p.stage.shortSurpriseAfter && s.seen.slice(-p.stage.shortSurpriseAfter).every((b) => b.length !== "SHORT")) addTerms(out, p.stage.shortSurprise, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);
