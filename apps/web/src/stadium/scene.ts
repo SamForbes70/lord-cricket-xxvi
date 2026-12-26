@@ -4,7 +4,7 @@ import { HALF_PITCH, ROPE, toWorld, type Camera, type ShotName } from "./camera.
 import { POSES, blend, drawFigure, drawShadow, type Dress, type Pose, type PoseName } from "./figure.js";
 import { planFlight, toSceneMs, type Flight, type FlightBall } from "./flight.js";
 import { glow, type Plate } from "./plate.js";
-import { drawFaint, drawTracer } from "./tracer.js";
+import { drawFaint, drawNumber, drawTracer } from "./tracer.js";
 import { STADIUM_LEAD_MS as LEAD_MS } from "./quality.js";
 
 /**
@@ -359,7 +359,9 @@ export function drawReplay(g: CanvasRenderingContext2D, plate: Plate, s: SetUp, 
   g.setTransform(zoom, 0, 0, zoom, w * middle - c[0] * zoom, h * 0.5 - c[1] * zoom);
   stumps(g, cam, HALF_PITCH, 0, false);
   const lines = unit / Math.sqrt(zoom);
-  s.before.forEach((b, i) => drawFaint(g, cam, b, (time - i * FAINT_MS) / (FAINT_MS * 0.8), i + 1, lines, font));
+  const since = (i: number) => (time - i * FAINT_MS) / (FAINT_MS * 0.8);
+  s.before.forEach((b, i) => drawFaint(g, cam, b, since(i), lines));
+  s.before.forEach((b, i) => drawNumber(g, cam, b, since(i), i + 1, lines, font));
   drawTracer(g, cam, s.last, u, { unit: lines });
   // The batter, a shade back so the paths stay in front of the eye.
   const q = cam.p(-0.5 * f, 0, -9.35), stroke = POSES[s.ball.stroke], pose = u < 0.55 ? POSES.stance : u < 1 ? blend(POSES.stance, POSES.lift, (u - 0.55) / 0.45) : blend(POSES.lift, stroke, after);

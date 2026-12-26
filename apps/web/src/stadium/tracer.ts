@@ -73,8 +73,8 @@ function drawPitched(g: G, cam: Camera, flight: Flight, since: number, unit: num
   }
 }
 
-/** An earlier ball of the spell, faint, with a small ring where it pitched and its number on the way there, each further down so none hides another. */
-export function drawFaint(g: G, cam: Camera, flight: Flight, u: number, number: number, unit: number, font: string): void {
+/** An earlier ball of the spell, faint, with a small ring where it pitched. */
+export function drawFaint(g: G, cam: Camera, flight: Flight, u: number, unit: number): void {
   if (u <= 0) return;
   const to = Math.min(1, u), n = Math.max(2, Math.ceil(26 * to));
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -89,7 +89,13 @@ export function drawFaint(g: G, cam: Camera, flight: Flight, u: number, number: 
     const q = shift(cam, flight.at(flight.pitchAt)), r = wide(cam, q, 0.16, 3.5 * unit);
     g.globalAlpha = 0.8; g.strokeStyle = SET_UP; g.lineWidth = 1.3 * unit; g.beginPath(); g.ellipse(q[0], q[1], r, r * 0.4, 0, 0, 6.3); g.stroke();
   }
-  const mark = 0.56 - (number - 1) * 0.13;
+  g.restore();
+}
+/** Its number, over every faint path, each at its own height so none hides another. */
+export function drawNumber(g: G, cam: Camera, flight: Flight, u: number, number: number, unit: number, font: string): void {
+  const to = Math.min(1, u);
+  g.save();
+  const mark = (flight.pitchAt ?? 0.67) * (0.98 - number * 0.23);
   if (to >= mark) {
     const q = shift(cam, flight.at(mark)), r = 9 * unit;
     g.globalAlpha = 1; g.fillStyle = "#0a1524"; g.strokeStyle = SET_UP; g.lineWidth = 1.5 * unit;
