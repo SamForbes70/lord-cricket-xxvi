@@ -1,4 +1,4 @@
-# Seven requests from the owner, 26 December 2026
+# Eight requests from the owner, 26 December 2026
 
 The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
 
@@ -29,3 +29,7 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 ## 7. One player's career
 
 > I do want to build a mode where you select one player in a team and then you just manage that player, when they bowl, when they bat, how they field, how much money they make, who they play for, all the various things, and you progress their career all the way through to being an international from the tier 1 teams. There would be, you could modify anything you like for the player. You support him, help him for his morale, those sort of things. So it's an individual mode you can switch on to create that player, with the aim being that they become an international player and one of the greats. But this is going to be entirely up to how well you manage them, encourage them, train them, select them in the right teams, collect the right cash, etc. So it's very much up to your skill set whether your player can become an international legend.
+
+## 8. Filmed-style scenes
+
+> definitely want the press conferences and the celebrations and the auction times to have some video style coded video style scenes where in the auction you're seeing people bidding on players. In the media interviews you're seeing an attractive commentator interviewing the player, and at the end of the season when they have collect their trophy, etc., these should be coded video, attractive, good material which someone looks at and goes, that's excellent.
