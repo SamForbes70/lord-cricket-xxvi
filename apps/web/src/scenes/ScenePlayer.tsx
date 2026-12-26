@@ -8,6 +8,9 @@ import "./scenes.css";
 /** Lets the page breathe between two pieces of the set, so nothing freezes while a scene is built. */
 const breathe = () => new Promise<void>((done) => { setTimeout(done, 0); });
 
+/** A whole-screen scene is open: a picture inside the page waits behind it, so two never play at once. */
+const covered = () => document.querySelector("dialog.scene-screen[open]") !== null;
+
 export type ScenePlayerProps = {
   /** Builds the scene. Called once; it must read only what it was given. */
   make: (tick: () => Promise<void>) => Promise<Scene>;
@@ -80,6 +83,7 @@ export default function ScenePlayer({ make, label, reduced, modal, inline, still
     const watch = new ResizeObserver(redraw); watch.observe(host);
     const step = (now: number) => {
       if (gone || !scene || !seen) return;
+      if (within && covered()) { last = 0; frame = requestAnimationFrame(step); return; }
       const past = last ? now - last : 16; last = now;
       // A hidden page draws nothing, so the scene waits there instead of jumping ahead.
       time += Math.min(past, 120); frames += 1; since += past;
@@ -104,7 +108,7 @@ export default function ScenePlayer({ make, label, reduced, modal, inline, still
   }, [level, reduced, stillMs, within, chosen]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.key === "Escape" || e.key === "Enter") && !e.repeat) { if (within) { if (e.key === "Escape") end(); return; } e.preventDefault(); e.stopPropagation(); end(); } };
+    const key = (e: KeyboardEvent) => { if ((e.key === "Escape" || e.key === "Enter") && !e.repeat) { if (within) { if (e.key === "Escape" && !covered()) end(); return; } e.preventDefault(); e.stopPropagation(); end(); } };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, [end, within]);

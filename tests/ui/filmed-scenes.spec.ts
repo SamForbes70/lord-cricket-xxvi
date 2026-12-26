@@ -141,6 +141,9 @@ test("the league winners get a party once, can watch it again, and the season is
 
 test.describe("three tiers", () => {
   test.use({ serviceWorkers: "block" });
+  /** The party covers the page. The press interview is a picture in the page behind it, and waits. */
+  const party = (page: Page) => page.locator("dialog[data-testid='scene']");
+  const interview = (page: Page) => page.getByTestId("tiered-press").getByTestId("scene-canvas");
   test("a club that wins tier 3 gets the smaller party", async ({ page }) => {
     test.setTimeout(900_000);
     await dryStart(page);
@@ -153,11 +156,15 @@ test.describe("three tiers", () => {
       await page.getByTestId("tiered-advance").click({ timeout: 60_000 });
       await expect(status).not.toHaveText(before ?? "", { timeout: 60_000 });
     }
-    await expect(scene(page)).toHaveAttribute("aria-label", /celebrate as Tier 3 champions, Season 1$/, { timeout: 30_000 });
+    await expect(party(page)).toHaveAttribute("aria-label", /celebrate as Tier 3 champions, Season 1$/, { timeout: 30_000 });
     // No press pack and no helicopter: eight shots, not nine.
-    await expect(page.getByTestId("scene-words").locator("li")).toHaveCount(8, { timeout: 15_000 });
+    await expect(party(page).getByTestId("scene-words").locator("li")).toHaveCount(8, { timeout: 15_000 });
+    await expect(interview(page)).not.toHaveAttribute("data-shot", /./);
     await page.keyboard.press("Escape");
-    await expect(scene(page)).toHaveCount(0);
+    await expect(party(page)).toHaveCount(0);
+    // Closing the party leaves the interview unplayed: it starts when it comes into view.
+    await interview(page).scrollIntoViewIfNeeded();
+    await expect(interview(page)).toHaveAttribute("data-shot", /./, { timeout: 15_000 });
     await expect(page.getByTestId("party-again")).toBeVisible();
   });
 
@@ -173,14 +180,14 @@ test.describe("three tiers", () => {
       await page.getByTestId("tiered-advance").click({ timeout: 60_000 });
       await expect(status).not.toHaveText(before ?? "", { timeout: 60_000 });
     }
-    await expect(scene(page)).toHaveAttribute("aria-label", /celebrate promotion from Tier 3, Season 1$/, { timeout: 30_000 });
-    await expect(scene(page)).not.toHaveAttribute("aria-label", /champions/i);
+    await expect(party(page)).toHaveAttribute("aria-label", /celebrate promotion from Tier 3, Season 1$/, { timeout: 30_000 });
+    await expect(party(page)).not.toHaveAttribute("aria-label", /champions/i);
     // Left alone it plays every shot in order and closes by itself.
     const seen: string[] = [];
     await expect.poll(async () => {
-      const shot = await canvas(page).getAttribute("data-shot", { timeout: 500 }).catch(() => null);
+      const shot = await party(page).getByTestId("scene-canvas").getAttribute("data-shot", { timeout: 500 }).catch(() => null);
       if (shot && seen.at(-1) !== shot) seen.push(shot);
-      return await scene(page).count();
+      return await party(page).count();
     }, { timeout: 120_000, intervals: [250] }).toBe(0);
     expect(seen.length).toBeGreaterThan(5);
     expect(new Set(seen).size).toBe(seen.length);
