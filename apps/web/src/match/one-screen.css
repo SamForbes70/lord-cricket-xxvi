@@ -299,3 +299,10 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .duel-name::after, .duel-line::after { content: attr(data-text); }
 .duel-name { font: 600 calc(1.05rem * var(--text-scale))/1.15 var(--font-display); color: var(--fl-text); }
 .duel-line { font: 700 calc(1.5rem * var(--text-scale))/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--fl-gold-hi); }
+
+/* Under the painted ground the call has one slim strip, so the moment is one line in it: art, word, sentence, figures. */
+.match-shell [data-stadium] .match-moment { inset: auto 0 0; padding-block: 2px; }
+[data-stadium] .match-moment .moment-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+[data-stadium] .match-moment .moment-word { font-size: var(--type-xl); line-height: 1.1; }
+.match-shell [data-stadium] .moment-art .player-portrait { width: 30px; height: 30px; }
+[data-stadium] .match-moment .moment-dismiss { min-width: 28px; min-height: 28px; }

@@ -433,6 +433,8 @@ export type View = {
   candidates: Candidate[];
   /** On a batter or bowler question: the bowler now on, or the batter on strike. Display only, never saved. */
   matchup?: import("./player-facts.js").Matchup | null;
+  /** The two batters and the bowler, for their cards. Display only, never saved. */
+  studies?: Record<string, import("./player-study.js").PlayerStudy>;
   /** The computer captain's choice on each other open decision (shown as "Recommended"; the player decides). */
   recommendation?: DecisionRecommendation;
   bowlingPlan: BowlingPlan | null;

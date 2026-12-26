@@ -134,7 +134,7 @@ test.describe("three-tier career", () => {
         expect(text).toMatch(/(Left|Right)-hand bat, /);
         expect(text).toMatch(/Power \d+, defence \d+\. Against pace \d+, against spin \d+\./);
         expect(text).toContain("Scores: none this season");
-        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)|Spin: .+)Control \d+, movement \d+Figures: none this season|Does not bowl/);
+        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)|Spin: .+)Control \d+, movement \d+, variation \d+, stamina \d+Figures: none this season|Does not bowl/);
       }
       expect(await rows.filter({ hasText: "Pace: " }).count()).toBeGreaterThan(0);
 

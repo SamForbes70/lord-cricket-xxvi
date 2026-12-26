@@ -6,6 +6,8 @@
 .squad-cards > li[data-picked] { border-color: var(--border-strong); background-color: var(--surface-2); }
 .squad-tools label { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; }
 .squad-bat span { display: inline-block; }
+.squad-job { display: inline-block; margin: 2px 4px 2px 0; padding: 0 6px; border: 1px solid var(--accent); border-radius: 4px; font-size: var(--type-xs); font-weight: 600; }
+.order-facts { display: block; font-size: var(--type-sm); }
 /* The name keeps its full height to press, without pushing the lines apart. */
 .squad-who button { margin-block: -10px; }
 @media (max-width: 899px) {

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { T20TeamSelection } from "@lcxxvi/contracts";
+import { battingFigures, bowlingFigures, jobsText, suggestJobs } from "../match/squad-numbers.js";
+import type { ClubPlayerView } from "./tiered-views.js";
 import type { TieredOrderView } from "./tiered-runtime.js";
 
 /**
@@ -10,7 +12,7 @@ import type { TieredOrderView } from "./tiered-runtime.js";
  */
 export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, remembers, busy, suggest }: {
   xi: readonly string[]; own: TieredOrderView | null; setOwn: (own: TieredOrderView) => void; started: T20TeamSelection | null;
-  players: readonly { playerId: string; name: string; role: string }[]; fixtureId: string; remembers: boolean;
+  players: readonly ClubPlayerView[]; fixtureId: string; remembers: boolean;
   busy: boolean; suggest: (playerIds: string[], quiet: boolean) => Promise<TieredOrderView | null>;
 }) {
   const [open, setOpen] = useState(false);
@@ -50,6 +52,15 @@ export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, rem
     change({ playerIds: ids }, `${nameOf(ids[to]!)} now bats ${to + 1} of 11.`);
   };
   const eleven = own?.eleven;
+  const facts = new Map(players.flatMap((p) => (p.facts && xi.includes(p.playerId) ? [[p.playerId, p.facts] as const] : [])));
+  const jobs = suggestJobs([...facts].map(([playerId, f]) => ({ playerId, role: f.role, bowlingStyle: f.bowlingStyle, skills: f })), "T20");
+  /** What helps to place a player: the jobs, the batting numbers and the figures so far. */
+  const about = (id: string) => {
+    const f = facts.get(id);
+    if (!f) return null;
+    const line = [f.figures && battingFigures(f.figures.sums), f.bowlingStyle && f.figures && bowlingFigures(f.figures.sums)].filter(Boolean).join("; ");
+    return <small className="order-facts"><b>{jobsText(jobs.get(id))}.</b> {f.batHand === "L" ? "Left" : "Right"}-hand, batting {f.bat}, v pace {f.vsPace}, v spin {f.vsSpin}, power {f.power}.{line && ` ${f.figures!.label}: ${line}.`}</small>;
+  };
   const keepers = players.filter((p) => p.role === "Wicketkeeper" && xi.includes(p.playerId));
   return (
     <div>
@@ -71,6 +82,7 @@ export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, rem
                   const buttonId = `tiered-order-${word}-${id}`;
                   return <button key={word} type="button" id={buttonId} disabled={busy} aria-disabled={i + step < 0 || i + step > 10 || undefined} aria-label={`Move ${nameOf(id)} ${word}`} onClick={() => move(i, step, buttonId)}>{step < 0 ? "Up" : "Down"}</button>;
                 })}
+                {about(id)}
               </li>
             ))}
           </ol>
