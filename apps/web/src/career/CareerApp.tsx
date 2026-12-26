@@ -4,7 +4,7 @@ import { readMomentsPreference, writeMomentsPreference, type MomentsPreference }
 import { EngineNote, SupportNotes } from "../about/support.js";
 import { ClubKit } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AudioPreferences,
   HighlightMotionMode,
@@ -21,6 +21,7 @@ import {
   CareerApplicationService,
   careerWorld,
   type CareerReplayOutcome,
+  type CareerSlotSummary,
   type CareerUserMatchResult,
 } from "./service.js";
 import {
@@ -62,6 +63,13 @@ import { AWARD_NOTICE_TEXT, careerPhaseLabel, plainDisplayText } from "../displa
 import { ModeMasthead } from "../ModeMasthead.js";
 import { forgetSettledMatch, readPageLaunch, resultIsForCareer } from "./match-handoff.js";
 import { CareerBootStatus, resetCareerBootClock, type CareerBootPhase } from "./CareerBootStatus.js";
+
+/** Abandoning a career (owner request 14 of 26 December 2026), its own chunk. */
+const abandonChunk = () => import("./AbandonCareer.js");
+const AbandonCareer = lazy(() => abandonChunk().then((m) => ({ default: m.AbandonCareer })));
+const AbandonedNote = lazy(() => abandonChunk().then((m) => ({ default: m.AbandonedNote })));
+const UnreadableCareers = lazy(() => abandonChunk().then((m) => ({ default: m.UnreadableCareers })));
+const EIGHT_TEAM_KINDS = ["PERSISTENT_WORLD", "SEASON"] as const;
 
 const OWNER_KEY = "lcxxvi-career-writer-owner";
 const LAUNCH_KEY = "lcxxvi-career-match-launch";
@@ -142,7 +150,15 @@ function oversText(balls: number): string {
   return `${Math.floor(balls / 6)}.${balls % 6}`;
 }
 
+const CAREER_GONE = "This career is no longer saved in this browser. It was abandoned in another tab or window.";
+
 function ErrorBanner({ rawError }: { rawError: string }) {
+  if (rawError === CAREER_GONE) return (
+    <div role="alert" tabIndex={-1} className="career-error">
+      <strong>{CAREER_GONE}</strong>
+      <p>Nothing more can be saved to it. Use Choose career to open another one or start a new one.</p>
+    </div>
+  );
   const desc = service.describeError(rawError);
   const isStructured = desc.code !== "SEASON_PERSISTENCE_ERROR";
   return (
@@ -167,6 +183,20 @@ const CLUB_PLACES: readonly { id: string; label: string; screens: readonly Scree
   { id: "SETTINGS", label: "Settings", screens: ["SETTINGS"] },
 ];
 const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", STATISTICS: "Statistics", CAREER: "Stories" };
+
+/** The file name of a career's export. */
+function exportName(from: CareerApplicationService): string {
+  const world = from.getPersistentState();
+  return world
+    ? `lord-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
+    : `lord-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
+}
+
+/** The managed club of a listed career. Its row holds no names, so a club renamed in the career is given by the game's own name. */
+function listedClub(save: CareerSlotSummary): string | null {
+  const name = careerWorld.teams.find((team) => team.teamId === save.controlledTeamId)?.name;
+  return name ? (save.title.includes(name) ? name : `${name} (the game's own name)`) : null;
+}
 
 type CareerAppProps = { inspectionOnly?: boolean; openSettings?: boolean };
 
@@ -272,6 +302,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     localStorage.setItem("lcxxvi-player-format", value);
   }
   const [copyName, setCopyName] = useState("");
+  const [careersListed, setCareersListed] = useState(false);
   const [busy, setBusy] = useState(true);
   const [bootPhase, setBootPhase] = useState<CareerBootPhase>("CAREER");
   const [uiError, setUiError] = useState("");
@@ -444,7 +475,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         await afterBoot();
         if (alive) {
           setBootPhase("SAVES");
-          setSavedCareers(await service.listCareers());
+          await listSaved();
           setBusy(false);
           // LC_PLAYER_IDENTITY_V3: a match chip asked for this player's page. Inspection only, so nothing can change.
           const requested = inspectionOnly ? takeInspectPlayer() : null;
@@ -462,12 +493,14 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           await service.boot();
           if (!service.isReadOnly()) {
             await afterBoot();
-            if (alive) setSavedCareers(await service.listCareers());
+            if (alive) await listSaved();
           }
         }
       } catch (error) {
         if (alive) {
           setUiError(error instanceof Error ? error.message : "Career startup failed.");
+          // The other careers are still listed, and so is the one that stopped the start.
+          await listSaved().catch(() => undefined);
         }
       } finally {
         if (alive) setBusy(false);
@@ -501,6 +534,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  async function listSaved() {
+    setSavedCareers(await service.listCareers());
+    setCareersListed(true);
+  }
   async function action(work: () => Promise<void>) {
     if (inspectionOnly) {
       setUiError("Return to the active match before changing the career.");
@@ -510,9 +547,11 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     setUiError("");
     try {
       await work();
-      setSavedCareers(await service.listCareers());
+      await listSaved();
     } catch (error) {
-      setUiError(error instanceof Error ? error.message : "Operation failed.");
+      const gone = await service.isGone().catch(() => false);
+      setUiError(gone ? CAREER_GONE
+        : error instanceof Error ? error.message : "Operation failed.");
     } finally {
       setBusy(false);
     }
@@ -563,6 +602,20 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     });
   }
 
+  const [abandonedNote, setAbandonedNote] = useState<string | null>(null);
+  const abandonBlocked = inspectionOnly ? "MATCH" : busy ? "BUSY" : null;
+  /** The export of a saved career that is not open here. It is only read: no writer lease, and the open career stays. */
+  async function backupOf(saveId: string) {
+    const reader = new CareerApplicationService("career-backup-reader");
+    await reader.inspectCareer(saveId);
+    return { fileName: exportName(reader), bytes: await reader.exportCareer() };
+  }
+  async function careerAbandoned(message: string) {
+    setAbandonedNote(message);
+    setCheckpointView(null);
+    await action(async () => undefined);
+  }
+
   async function exportCareer() {
     await action(async () => {
       const bytes = await service.exportCareer();
@@ -572,9 +625,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = persistentWorld
-        ? `lord-cricket-world-${persistentWorld.worldIdentity.worldId}-s${persistentWorld.currentSeasonNumber}.lcxxvi`
-        : `lord-cricket-career-${state?.seasonId ?? "season"}.lcxxvi`;
+      a.download = exportName(service);
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 0);
     });
@@ -1339,6 +1390,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
 
         {activeError && <ErrorBanner rawError={activeError} />}
         {checkpointInspectorSection}
+        <Suspense fallback={null}>
+          {abandonedNote && <AbandonedNote text={abandonedNote} />}
+          <UnreadableCareers kinds={EIGHT_TEAM_KINDS} known={careersListed ? savedCareers.map((save) => save.saveId) : null} blocked={abandonBlocked} backup={backupOf} onGone={(message) => void careerAbandoned(message)} />
+        </Suspense>
         {savedCareers.length > 0 && (
           <section className="career-panel">
             <h2>Continue career</h2>
@@ -1395,6 +1450,18 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                     >
                       Checkpoints
                     </button>
+                    <Suspense fallback={null}>
+                      <AbandonCareer
+                        row
+                        saveId={save.saveId}
+                        title={save.title}
+                        club={listedClub(save)}
+                        season={modeLabel}
+                        blocked={abandonBlocked}
+                        backup={() => backupOf(save.saveId)}
+                        onGone={(message) => void careerAbandoned(message)}
+                      />
+                    </Suspense>
                   </div>
                 );
               })}
@@ -2054,6 +2121,20 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
               </button>
             </div>
           </section>
+          {currentSaveId && (
+            <Suspense fallback={null}>
+              <AbandonCareer
+                saveId={currentSaveId}
+                title={service.getTitle() ?? "This career"}
+                club={state.controlledTeamId ? service.teamName(state.controlledTeamId) : null}
+                season={persistentWorld ? `Season ${persistentWorld.currentSeasonNumber} (${persistentWorld.currentCalendarYear})` : null}
+                blocked={abandonBlocked}
+                isOpen
+                backup={async () => ({ fileName: exportName(service), bytes: await service.exportCareer() })}
+                leave={() => service.leaveCareer()}
+              />
+            </Suspense>
+          )}
           {checkpointInspectorSection}
         </section>
       )}

@@ -2,6 +2,7 @@ import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?
 import type { T20TeamSelection } from "@lcxxvi/contracts";
 import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
 import {
+  IndexedDbPersistentWorldRepository,
   IndexedDbSaveRepository,
   ManagedBindingError,
   createManagedMatchBindings,
@@ -21,6 +22,9 @@ const worldBytes = new TextEncoder().encode(worldText);
 
 export const managedBindings: ManagedMatchBindings = createManagedMatchBindings(() => new Date().toISOString());
 const matchRepository = new IndexedDbSaveRepository();
+const careerRows = new IndexedDbPersistentWorldRepository();
+/** Whether any career, readable or not, is stored under this id. */
+export const careerIsStored = async (saveId: string) => (await careerRows.recordTypeOf(saveId)) !== null;
 
 export function launchKind(launch: CareerFixtureLaunch): "STANDARD" | "ROSTER" {
   return launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "ROSTER" : "STANDARD";
@@ -33,6 +37,8 @@ export function launchKind(launch: CareerFixtureLaunch): "STANDARD" | "ROSTER" {
  */
 export async function recordManagedLaunch(rawLaunch: unknown): Promise<CareerFixtureLaunch> {
   const parsed = CareerFixtureLaunchSchema.parse(rawLaunch);
+  // Another tab may have abandoned the career: no link is made to one that is gone.
+  if (!(await careerIsStored(parsed.saveId))) throw new Error("This career is no longer saved in this browser.");
   const { bindings: existingBindings } = await managedBindings.list();
   const existing = existingBindings.find(
     (b) => b.careerSaveId === parsed.saveId && b.fixtureId === parsed.fixtureId && b.status !== "APPLIED",
