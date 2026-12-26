@@ -61,6 +61,7 @@ import {
   type LiveFieldPresentation,
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
+import { shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -96,6 +97,10 @@ export function createMatchController(
     tournamentModel?: { modelId: string; modelHash: string } | null;
     /** The names the screens show for players of a three-tier career's match, by id (its roster pack keeps the generated ones). */
     shownNames?: (gameId: string) => Readonly<Record<string, string>> | null;
+    /** ADR 051: the side the computer captains now, whose next plans and exact stamina a calibrated-t20-05 view leaves out. */
+    computerTeamId?: (session: T20Session) => string | null;
+    /** Tests and development only: reopen a match on a model that is not released. No game path passes it. */
+    unreleased?: boolean;
   } = {},
 ) {
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
@@ -214,6 +219,7 @@ export function createMatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
+    const shown = shownPlans(s, options.computerTeamId?.(s) ?? null);
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectT20Scorecard(s) : null;
     const shownNames = options.shownNames?.(String(s.setup.gameId));
@@ -344,9 +350,9 @@ export function createMatchController(
         names,
         hands,
         pitch: c.pitch,
-        fatigueBpByPlayerId: c.fatigueBp,
-        activeBattingPlans: c.battingPlans,
-        activeBowlingPlan: c.bowlingPlan,
+        fatigueBpByPlayerId: shown.fatigueBp,
+        activeBattingPlans: shown.battingPlans,
+        activeBowlingPlan: shown.bowlingPlan,
         activeFieldSlots: c.fieldSlots,
         outfieldIds: l?.outfieldIds ?? [],
         bowlerVariationsByPlayerId: Object.fromEntries(
@@ -377,8 +383,8 @@ export function createMatchController(
     return {
       format: "T20",
       modelId: s.setup.versions.model,
-      fatigueBp: { ...c.fatigueBp },
-      captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(s.commands, t.teamId, names)])),
+      fatigueBp: shown.fatigueBp,
+      captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(shown.commands[t.teamId]!, t.teamId, names)])),
       revision: s.revision,
       phase: c.phase,
       nextDecision: decision[c.phase as keyof typeof decision] ?? c.phase,
@@ -412,8 +418,8 @@ export function createMatchController(
         bowlingPlan: c.bowlingPlan,
         propose: (teamId, categories) => proposeOpponentT20Command(s, teamId, categories),
       }),
-      bowlingPlan: structuredClone(c.bowlingPlan),
-      battingPlans: structuredClone(c.battingPlans),
+      bowlingPlan: shown.bowlingPlan,
+      battingPlans: shown.battingPlans,
       fieldSlots: structuredClone(c.fieldSlots),
       positions: FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
@@ -540,7 +546,7 @@ export function createMatchController(
   }
   function restore(raw: unknown, rawRosterPack: StagedRosterPack | null = null): void {
     rosterPack = rawRosterPack;
-    session = rosterPack ? rehydrateRosterT20Session(raw, rosterPack) as unknown as T20Session : rehydrateT20Session(raw, worldBytes, manifest);
+    session = rosterPack ? rehydrateRosterT20Session(raw, rosterPack) as unknown as T20Session : rehydrateT20Session(raw, worldBytes, manifest, { unreleased: options.unreleased ?? false });
     bindCareerFixture(null);
     seen.clear();
     audit.splice(
