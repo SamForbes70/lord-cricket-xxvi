@@ -80,7 +80,7 @@ test("the commentators talk by default, stay out of the way of the feed, and Cla
   const feed = () => panel.locator("ol.commentary-feed > li > .commentary-text").allTextContents();
   const lively = await feed();
   await openMatchTab(page, "Settings");
-  const style = page.getByLabel("Commentary style", { exact: true });
+  const style = page.getByLabel("Commentators", { exact: true });
   await expect(style).toHaveValue("lively");
   await style.selectOption("classic");
   await openMatchTab(page, "Commentary");
@@ -135,7 +135,7 @@ test("the career settings hold the same choice", async ({ page }) => {
   await expect(team).toBeEnabled({ timeout: 30_000 });
   await team.click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const style = page.getByLabel("Commentary style", { exact: true });
+  const style = page.getByLabel("Commentators", { exact: true });
   await expect(style).toHaveValue("lively");
   await style.selectOption("classic");
   await page.reload();

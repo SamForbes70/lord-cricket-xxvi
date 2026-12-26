@@ -1504,8 +1504,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </select>
         </label>
         <label>
-          Commentary style{" "}
-          <select aria-label="Commentary style" value={commentaryStyle} onChange={(e) => setCommentaryStyle(e.target.value as CommentaryStyle)}>
+          Commentators{" "}
+          <select aria-label="Commentators" value={commentaryStyle} onChange={(e) => setCommentaryStyle(e.target.value as CommentaryStyle)}>
             <option value="lively">Lively</option>
             <option value="classic">Classic</option>
           </select>

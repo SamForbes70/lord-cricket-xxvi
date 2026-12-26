@@ -4,7 +4,7 @@ Two invented commentators now talk over the ball-by-ball feed in a match's Comme
 
 ## Settings
 
-"Commentary style" sits beside "Commentary" in the match settings and in the career settings. Lively is the default. Classic is the feed on its own, exactly as it was. The choice is kept in the browser (`lcxxvi-match-commentary-style`). In Brief, Lively keeps the big moments and the summaries and drops the chatter. Off is still off.
+"Commentators" sits beside "Commentary" in the match settings and in the career settings. Lively is the default. Classic is the feed on its own, exactly as it was. The choice is kept in the browser (`lcxxvi-match-commentary-style`). In Brief, Lively keeps the big moments and the summaries and drops the chatter. Off is still off.
 
 ## How it works
 

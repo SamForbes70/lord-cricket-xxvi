@@ -1129,8 +1129,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         </select>
       </label>
       <label>
-        Commentary style
-        <select aria-label="Commentary style" value={commentaryStyle} onChange={(event) => setCommentaryStyle(event.currentTarget.value as CommentaryStyle)}>
+        Commentators
+        <select aria-label="Commentators" value={commentaryStyle} onChange={(event) => setCommentaryStyle(event.currentTarget.value as CommentaryStyle)}>
           <option value="lively">Lively</option>
           <option value="classic">Classic</option>
         </select>
