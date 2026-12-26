@@ -48,3 +48,33 @@ If it fails in a place, today's captain stays there. If it fails in both, V8 is 
 | B | 48.4%, gain 3.17 (0.58 to 5.75) | 56.1%, gain 9.11 (6.55 to 11.67) | 604.5 |
 
 A goes forward. The gain is points in 100 chases, with its paired 95% interval. The better of two candidates tends to look better than it is, so section 3 is the result to quote.
+
+## 3. The result (report seeds): V8 passes in both places
+
+The gain is points in 100 chases, with its paired 95% interval.
+
+| | Exhibition, 1,200 chases | Career, 1,120 chases |
+| --- | --- | --- |
+| Won by today's captain | 49.0% | 48.7% |
+| Won by V8 | 54.5% | 56.5% |
+| **Mark 1:** gain, interval above zero | 5.50 (3.77 to 7.23): **met** | 7.86 (5.88 to 9.84): **met** |
+| **Mark 2:** gain against match-screen defaults, interval not below zero | 3.75 (2.06 to 5.44): **met** | 2.37 (0.45 to 4.28): **met** |
+| Match-aware opponent: V8's gain over today's | 5.79 (3.92 to 7.67) | 7.72 (5.60 to 9.85) |
+
+So V8 replaces today's captain in both places, and leaves the match-aware batting override out.
+
+Reported with no mark:
+
+| | Exhibition, today | Exhibition, V8 | Career, today | Career, V8 |
+| --- | --- | --- | --- | --- |
+| All out | 25.2% | 25.6% | 25.8% | 24.8% |
+| Mean runs | 135.2 | 137.3 | 140.1 | 143.2 |
+| Won, target under 130 | 79.2% | 85.9% | 83.6% | 88.7% |
+| Won, 130 to 149 | 61.5% | 67.7% | 63.7% | 78.2% |
+| Won, 150 to 169 | 46.7% | 54.8% | 54.0% | 61.2% |
+| Won, 170 to 189 | 40.3% | 44.3% | 38.6% | 50.5% |
+| Won, 190 or more | 12.4% | 14.5% | 14.0% | 16.7% |
+
+V8 wins more chases at every target without being bowled out more often. Its smallest gain is in a career against a side left at the defaults, where the interval only just clears zero. How it plays against a person making real decisions is not known.
+
+The figures are in [opponent-chase-v8-report.json](opponent-chase-v8-report.json). They were made with `scripts/step12/opponent-v8-measure.ts` and `opponent-v8-summary.ts` on the code of `525a815`. The working files are not committed.
