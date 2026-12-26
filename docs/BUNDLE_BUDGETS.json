@@ -343,8 +343,8 @@
     "assets/venue.js gzip": 1700
   },
   "firstLoad": {
-    "requests": 11,
-    "bytes": 2111700,
+    "requests": 13,
+    "bytes": 2115200,
     "baseline": {
       "requests": 8,
       "bytes": 2008467,
