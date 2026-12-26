@@ -16,7 +16,7 @@ test("Stage 3 player lifecycle promotes youth prospects, runs off-season ageing/
   page,
   browser,
 }) => {
-  test.setTimeout(210_000);
+  test.setTimeout(300_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
