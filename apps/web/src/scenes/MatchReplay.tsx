@@ -39,8 +39,7 @@ export default function MatchReplay({ view, quiet, reduced, held }: { view: View
     };
     if (due.current === match && match && now.phase !== "COMPLETE") { void loadStreaker(); return show({ sequence, view: now, ball: null }); }
     // Only the very next ball is shown again, not several at once. Counted in balls: other events come between two of them.
-    const previous = recent.reduce((most, c) => (c.sequence < sequence ? Math.max(most, c.sequence) : most), 0);
-    if (!before || before.match !== match || previous !== before.sequence) return;
+    if (before?.match !== match || recent.filter((c) => c.sequence > before.sequence).length !== 1) return;
     const hatTrick = ball.dismissalKind !== null && ball.dismissalKind !== "RUN_OUT" && isHatTrick(recent, ball), kind = replayFor(ball, recent, hatTrick);
     if (!kind) return;
     void loadReplay();
