@@ -51,7 +51,7 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
       const stock = stockBall(bowler.style), pace = stock === "STRAIGHT";
       if (mode === "tables") {
         for (const length of pack.kinds[stock].aims) {
-          const r = bowl({ kind: stock, length });
+          const r = bowl({ kind: stock, length }, { pack: bare }, -m.repeated(length));
           note(`length|${pace ? "pace" : "spin"}|${stage}|${attack}|${r.executed}`, r.value);
           if (r.contact !== "WIDE" && r.executed === length) { note(`contact|${length}|${r.contact}`, r.value); for (const [c, p] of Object.entries(r.masses)) note(`mass|${length}|${c}`, p); }
         }
@@ -116,6 +116,9 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
   };
   // B6's straight-on spin ball: the same stock ball with nothing of its own.
   const noTurn: BallPack = { ...pack, kinds: { ...pack.kinds, BREAK: { ...pack.kinds.BREAK, own: { AWAY: {}, IN: {} } } }, failed: {} };
+  // For the tables: what a length is worth with no ball terms at all, which the chooser then adds.
+  const bare: BallPack = { ...noTurn, stage: { ...pack.stage, fullNewBall: {}, goodLateAttack: {} }, centre: { PACE: {}, SPIN: {} },
+    fooled: Object.fromEntries(Object.keys(pack.fooled).map((k) => [k, {}])) as unknown as BallPack["fooled"] };
   for (const setup of setups) {
     start = startOf(setup);
     const { hook } = ballHook({ pack, callers: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "BOWLER" }])), probe });
