@@ -1,0 +1,31 @@
+# Seven requests from the owner, 26 December 2026
+
+The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
+
+## 1. Bowling speed and stamina
+
+> I do want to introduce bowling speed. Now, spinners doesn't really matter. They can spin something between 80 and 100, whatever they bowl. And the medium and the fast bowlers, they're like 135 to, say, 145. But then we want the occasional fast bowler to be an express bowler. The express meaning 145 up to 162 k's an hour. Any of them which bowl faster than 160 meant to be terrifying for the batsman, but they can only bowl a couple of overs like that before they're knackered. We want to put in there a knackered meter so that you can't just keep bowling and bowling. So the faster you bowl, the quicker your knackered meter shrinks. Now that I'm using the word knackered, what the word I want you to use on there is stamina. So bowlers run out of stamina after a period of time. Faster you bowl, the faster the stamina goes. Add that as it makes sense inside of your development.
+
+## 2. Hall of Fame
+
+> One thing we're very much missing is a Hall of Fame page, which we go to. And the Hall of Fame should have the greatest players of all time listed up there, and then the greatest current players. Now, this should cover the best batsmen, the best fielders, the best wicket keepers, the best bowlers, and in the different formats. What I would like to see is a wisdom style scoring so that you'll also get a score, like, say, Donald Bradman rated 936 out of 1,000. And on the side here, we would like to be able to have the highest ever scores through time, paused there, kept forever, so the players can see who were the greatest players of a particular time, as well as who are the good players now.
+
+## 3. Player information when picking teams and when bowling
+
+> When selecting teams and batting orders, really want to be able to see the characteristics, skills, skill numbers, appropriate averages and speeds, so that when you're doing it, you can select the team in the right order with the right methodologies of who does who. This also accounts for when we're seeing someone batting. We want to be able to run the cursor over the batsman when you're on the bowling side, and it should show the characteristics of that batsman, their skills and all those things, but also what they prefer, like whether it's they like it on the outside or on the offside, or whether they like it on the onside, or whether they like it short or such like, so that then the bowler can try and bowl in ways that batsman doesn't prefer.
+
+## 4. The champions' party
+
+> At the end of each season, if you're the winning team, I would like to see that there is a wild presentation party where the team goes up, collects their trophy, collects their medals, the crowd cheers, champagne is popped, spaghetti goes everywhere, fireworks flies up, the captain holds the trophy up high, they all drink out of it, and there's general cheers, and the screen's calling out, they are the champions, the champions, champions. This is from any grade which you've been gone up to, where you've raised up to the next tier, or if you actually win the overall first team tier. If you win the overall first team tier, it's a bigger celebration again. There are TV cameras, there's thousands of crowd, there's a helicopter flying over the top, there is all the media. You can see pretty media girls wanting to interview. You can see fans cheering and getting excited.
+
+## 5. The all-time greats
+
+> I want to add into the mix of players some of the all-time greats, ones which are past the time that we would have, been caught up with copyright and things like that. Dig back into players from the 50s, the 40s, the 30s, the 20s, the 10s of the last century. Some of the greats. Look up their skills, make something appropriate with in this game, and bring them back in so they can be selected, and so that it can also be our team versus the greats. So we want to be able to have some bespoke games with a modern team versus one of the great teams. Ensure that the great players, there's a mixture of opening batsmen, middle order batsmen, keepers, fast bowlers, spinners, and great fielders.
+
+## 6. The streaker
+
+> Ensure that once every 27 games or so, a streaker runs on the field. The streaker will run across the field, the commentator will get lost, the players will stop, the police will chase, the security will chase. They'll do something like leap over the wickets, they'll run across the field, they'll eventually get tackled and taken away and someone will put a coat over them. But it'll be an interesting interlude and we'll stop the game, create the crowd cheering, and just be a random little fun piece.
+
+## 7. One player's career
+
+> I do want to build a mode where you select one player in a team and then you just manage that player, when they bowl, when they bat, how they field, how much money they make, who they play for, all the various things, and you progress their career all the way through to being an international from the tier 1 teams. There would be, you could modify anything you like for the player. You support him, help him for his morale, those sort of things. So it's an individual mode you can switch on to create that player, with the aim being that they become an international player and one of the greats. But this is going to be entirely up to how well you manage them, encourage them, train them, select them in the right teams, collect the right cash, etc. So it's very much up to your skill set whether your player can become an international legend.
