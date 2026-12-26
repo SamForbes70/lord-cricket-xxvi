@@ -38,7 +38,8 @@ export type TieredWorkerRequest =
   /** Stage E2b: the new-career club choice from an edit set (its names, and the layer's when asked). */
   | { id: number; type: "WORLD_CLUBS"; editSetId: string; names?: "DEFAULT" }
   | { id: number; type: "ADVANCE" }
-  | { id: number; type: "EXPORT" }
+  /** The open career, or with `saveId` that saved one, which is not opened (a backup before it is abandoned). */
+  | { id: number; type: "EXPORT"; saveId?: string }
   | { id: number; type: "IMPORT"; file: Blob }
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
@@ -152,8 +153,8 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
       else if (type === "WORLD_CLUBS") done({ clubs: await rt.worldClubs(request.editSetId, request.names) });
       else if (type === "ADVANCE") done({ view: await rt.advance(progress) });
       else if (type === "EXPORT") {
-        const file = await rt.exportCareer(fileProgress);
-        done({ view: await rt.current(), file }, [file.bytes.buffer]);
+        const file = await rt.exportCareer(fileProgress, request.saveId);
+        done({ view: request.saveId ? null : await rt.current(), file }, [file.bytes.buffer]);
       } else if (type === "PLAYER") done({ player: await rt.player(request.playerId, fileProgress) });
       else if (type === "HISTORY") done({ history: await rt.history(fileProgress) });
       else if (type === "PREPARE") {
