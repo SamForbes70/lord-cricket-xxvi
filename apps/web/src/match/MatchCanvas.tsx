@@ -3,6 +3,7 @@ import type { HighlightMotionMode, LiveFieldPresentation } from "@lcxxvi/contrac
 import { readReducedMotionSetting } from "../motion-setting.js";
 import { ballCall } from "./ball-call.js";
 import {
+  CANVAS_TIMING,
   canvasTextEquivalent,
   planDelivery,
   sceneAt,
@@ -169,6 +170,7 @@ function drawScene(
   word: string,
   unit: number,
   bowler: Point | null,
+  way: readonly Point[] | null = null,
 ) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(ground, 0, 0);
@@ -215,7 +217,7 @@ function drawScene(
     ctx.beginPath();
     ctx.moveTo(release.x, release.y);
     const deliveryPoints = rest.slice(0, 2);
-    for (const point of deliveryPoints) ctx.lineTo(point.x, point.y);
+    for (const point of way ?? deliveryPoints) ctx.lineTo(point.x, point.y);
     ctx.stroke();
     if (rest.length >= 3) {
       ctx.setLineDash(plan.loft >= 16 ? [4, 2] : plan.loft > 0 ? [1.5, 1.5] : []);
@@ -273,6 +275,7 @@ export function MatchCanvas({
   motionMode,
   quiet = false,
   leadInMs = 0,
+  bowled = null,
 }: {
   presentation: LiveFieldPresentation;
   activeIndex: number;
@@ -281,6 +284,8 @@ export function MatchCanvas({
   quiet?: boolean;
   /** The run-up the ground view shows first: the ball here is released at the same moment as there. */
   leadInMs?: number;
+  /** A recorded ball's own way to the bat (match/duel-parts.tsx): how long it takes, where it is and the words for it. */
+  bowled?: { ms: number; note: string; at(u: number): Point } | null | undefined;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [cssSize, setCssSize] = useState(0);
@@ -307,7 +312,7 @@ export function MatchCanvas({
     [presentation.positions],
   );
   const plan = useMemo(() => (cue ? planDelivery(cue, presentation.strikerHand, fielders) : null), [cue, presentation.strikerHand, fielders]);
-  const text = cue ? canvasTextEquivalent(cue) : "No ball bowled yet this innings.";
+  const text = cue ? canvasTextEquivalent(cue) + (bowled ? ` ${bowled.note}` : "") : "No ball bowled yet this innings.";
   const word = cue ? ballCall(cue).word : "";
   // The ball being animated. A re-render with the same ball (a field change, a resize, a reply with no new ball)
   // carries its animation on from where it was, or redraws its end state once it has finished; it never plays it again.
@@ -351,9 +356,11 @@ export function MatchCanvas({
     const bowlerAt = (sinceMs: number): Point | null => (leadInMs > 0 ? { x: crease.x, y: crease.y - 34 * (1 - Math.min(1, sinceMs / leadInMs)) } : null);
     canvas.dataset.animSequence = String(plan.sequence);
     const current = run.current?.sequence === plan.sequence ? run.current : null;
+    // A recorded ball takes its own time and its own way to the bat; from there on nothing differs.
+    const wayTo = (u: number) => (bowled ? Array.from({ length: 21 }, (_, i) => bowled.at((u * i) / 20)) : null);
     if (reduced || quiet || current?.done) {
       run.current = { sequence: plan.sequence, start: null, frames: [], maxDrawMs: 0, done: true };
-      drawScene(ctx, ground, plan, sceneAt(plan, Number.POSITIVE_INFINITY), palette, word, unit, bowlerAt(Infinity));
+      drawScene(ctx, ground, plan, sceneAt(plan, Number.POSITIVE_INFINITY), palette, word, unit, bowlerAt(Infinity), wayTo(1));
       canvas.dataset.animState = "static";
       // A reply that did not start an animation is not counted against the latency target.
       takeReplyLatency(performance.now());
@@ -365,10 +372,11 @@ export function MatchCanvas({
     canvas.dataset.animState = "playing";
     const draw = (now: number) => {
       if (state.start === null) state.start = now;
-      const since = now - state.start, elapsed = Math.max(0, since - leadInMs);
+      const since = now - state.start, real = Math.max(0, since - leadInMs), elapsed = !bowled ? real : real < bowled.ms ? (real * CANVAS_TIMING.deliveryMs) / bowled.ms : real - bowled.ms + CANVAS_TIMING.deliveryMs;
       const drawStart = performance.now();
-      const scene = sceneAt(plan, elapsed), bowler = bowlerAt(since);
-      drawScene(ctx, ground, plan, bowler && since < leadInMs ? { ...scene, ball: bowler, trail: [] } : scene, palette, word, unit, bowler);
+      const plain = sceneAt(plan, elapsed), bowler = bowlerAt(since), u = Math.min(1, elapsed / CANVAS_TIMING.deliveryMs);
+      const scene = bowled && u < 1 ? { ...plain, ball: bowled.at(u) } : plain;
+      drawScene(ctx, ground, plan, bowler && since < leadInMs ? { ...scene, ball: bowler, trail: [] } : scene, palette, word, unit, bowler, wayTo(u));
       state.maxDrawMs = Math.max(state.maxDrawMs, performance.now() - drawStart);
       state.frames.push(now);
       return elapsed;
@@ -411,7 +419,7 @@ export function MatchCanvas({
       canvas.dataset.doneSequence = String(plan.sequence);
     });
     return () => cancelAnimationFrame(handle);
-  }, [plan, cssSize, reduced, quiet, presentation, fielders, word, leadInMs]);
+  }, [plan, cssSize, reduced, quiet, presentation, fielders, word, leadInMs, bowled]);
 
   return (
     <figure className="match-canvas" data-testid="match-canvas" data-reduced-motion={reduced ? "true" : "false"} aria-labelledby="match-canvas-title">

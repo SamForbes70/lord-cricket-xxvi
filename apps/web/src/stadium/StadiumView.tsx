@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LiveFieldPresentation } from "@lcxxvi/contracts";
 import { matchKits, shirtNumber, type ClubRef, type Kit } from "../club-art/kit.js";
 import { portraitSpec } from "../world/player-visuals.js";
+import { CANVAS_TIMING } from "../match/match-canvas-geometry.js";
 import { stadiumCamera, type ShotName } from "./camera.js";
 import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
 import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, sharpness, simpler, type DrawLevel, type GraphicsQuality } from "./quality.js";
-import { drawStadium, planBall, type Cast } from "./scene.js";
+import { extraMs } from "./flight.js";
+import { drawReplay, drawStadium, planBall, planSetUp, replayMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
 /**
@@ -18,10 +20,14 @@ export type StadiumProps = {
   presentation: LiveFieldPresentation; activeIndex: number; reduced: boolean; quiet: boolean; quality: Exclude<GraphicsQuality, "map">;
   ground: string; format: "T20" | "ODI" | "RED_BALL"; batting: ClubRef; bowling: ClubRef; home: ClubRef; away: ClubRef;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
+  /** The recorded ball and, for a wicket, the balls that led to it (match/duel-set-up.ts). Only a match that records its balls has one. */
+  bowled?: { ball: RecordedBall; before: readonly RecordedBall[] } | null;
 };
 export const COLOURS = { FOUR: "#6cc5f0", SIX: "#ffcf5c", WICKET: "#ff8f6b", EXTRA: "#e6d27a", RUNS: "#ffffff", DOT: "#e8eef2" } as const;
 export const FONT = '"Barlow Condensed", sans-serif';
 const HOLD_MS = 1700;
+/** From the end of a wicket to its replay: time to read the call. */
+const AGAIN_MS = 700;
 
 export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
   const whites = p.format === "RED_BALL", cache = new Map<string, Dress>();
@@ -83,7 +89,7 @@ export default function StadiumView(props: StadiumProps) {
     return () => window.clearTimeout(id);
   }, [plates]);
 
-  const { presentation, activeIndex, reduced, quiet } = props;
+  const { presentation, activeIndex, reduced, quiet } = props, bowled = props.bowled ?? null;
   const cue = presentation.latestHighlight?.inningsIndex === activeIndex ? presentation.latestHighlight : null;
   const run = useRef<{ key: string; start: number; slow: number }>({ key: "", start: 0, slow: 0 });
 
@@ -91,27 +97,41 @@ export default function StadiumView(props: StadiumProps) {
     const el = ref.current!, g = el.getContext("2d");
     if (!g || !plates) return undefined;
     if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
-    const ball = cue ? planBall(presentation, cue, plates.close.cam, props.leftArm) : null;
+    const ball = cue ? planBall(presentation, cue, plates.close.cam, props.leftArm, bowled?.ball ?? null) : null;
+    // Shown again only for a wicket the ball took, with something before it that was different.
+    const again = ball && bowled && bowled.before.length > 0 && ball.plan.outcome === "WICKET" && cue!.dismissalKind !== "RUN_OUT" ? planSetUp(ball, bowled.before, bowled.ball) : null;
     const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT");
     const paint = (b: typeof ball, t: number) => drawStadium(g, plates, presentation, b, t, cast, FONT, q.lively && !reduced);
     el.dataset.level = level;
     if (!ball || !cue) { paint(null, 0); el.dataset.state = "idle"; return undefined; }
     const key = `${activeIndex}:${cue.sequence}`, state = run.current;
-    if (reduced || quiet) { state.key = key; state.start = -1e9; paint(ball, Infinity); el.dataset.state = "static"; return undefined; }
+    if (reduced || quiet) { state.key = key; state.start = -1e9; 
+      if (again && !quiet) { drawReplay(g, plates.close, again, Infinity, cast, FONT); el.dataset.state = "replay-still"; }
+      else { paint(ball, Infinity); el.dataset.state = "static"; }
+      return undefined;
+    }
     if (state.key !== key) { state.key = key; state.start = performance.now(); }
+    const total = ball.plan.totalMs + extraMs(ball.bowled?.flight ?? null, CANVAS_TIMING.deliveryMs);
     let handle = 0, rest = 0, last = 0;
     const gaps: number[] = [];
     el.dataset.state = "playing";
     const settle = () => { paint(null, 0); el.dataset.state = "set"; };
+    const replay = (now: number) => {
+      const t = now - state.start - LEAD_MS - total - AGAIN_MS;
+      if (t >= replayMs(again!)) { settle(); return; }
+      if (t >= 0) { drawReplay(g, plates.close, again!, t, cast, FONT); el.dataset.state = "replay"; }
+      handle = requestAnimationFrame(replay);
+    };
     const frame = (now: number) => {
       const t = now - state.start - LEAD_MS;
       if (last) gaps.push(now - last);
       last = now;
-      if (t < ball.plan.totalMs) { paint(ball, t); handle = requestAnimationFrame(frame); return; }
-      if (t < ball.plan.totalMs + HOLD_MS) {
+      if (t < total) { paint(ball, t); handle = requestAnimationFrame(frame); return; }
+      if (again && t < total + AGAIN_MS + replayMs(again)) { paint(ball, Infinity); el.dataset.state = "done"; handle = requestAnimationFrame(replay); }
+      else if (t < total + HOLD_MS) {
         paint(ball, Infinity);
         el.dataset.state = "done";
-        rest = window.setTimeout(settle, ball.plan.totalMs + HOLD_MS - t);
+        rest = window.setTimeout(settle, total + HOLD_MS - t);
       } else settle();
       if (gaps.length > 20) {
         const p95 = gaps.sort((a, b) => a - b)[Math.floor(gaps.length * 0.95)]!, fps = 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
@@ -123,7 +143,7 @@ export default function StadiumView(props: StadiumProps) {
     };
     frame(performance.now());
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
-  }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score]);
+  }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score, bowled]);
 
   return <canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" />;
 }

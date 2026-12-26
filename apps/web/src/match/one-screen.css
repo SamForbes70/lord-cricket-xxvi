@@ -277,13 +277,13 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 .match-stage[data-stadium="true"] .match-panel-ground .match-canvas-box { flex: none; aspect-ratio: 1; }
 .match-stage[data-stadium="true"] .match-panel-ground .match-canvas-surface { width: 100%; border: 1px solid rgb(255 255 255 / 0.28); border-radius: var(--radius-md); opacity: 0.92; }
 /* The call waits for the ball: it is on the page at once for a screen reader, and seen when the ball in the picture is done. */
-.match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] .stage-call { animation: call-in 220ms 1250ms both ease-out; }
+.match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] .stage-call { animation: call-in 220ms var(--call-at, 1250ms) both ease-out; }
 @keyframes call-in { from { opacity: 0; transform: translateY(6px); } }
 .match-stage[data-stadium="true"] .match-panel-ground .match-canvas-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.match-shell .match-stage .match-moment[data-late="true"] { animation: call-in 220ms 1250ms both ease-out; }
+.match-shell .match-stage .match-moment[data-late="true"] { animation: call-in 220ms var(--call-at, 1250ms) both ease-out; }
 /* What gives the ball away waits with the call: the caption under the picture and the ball's own chip in the last six. */
 .match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] .audio-caption-banner,
-.match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] ~ .match-score .stage-over-group:last-child .stage-ball:last-child { animation: call-in 220ms 1250ms both ease-out; }
+.match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] ~ .match-score .stage-over-group:last-child .stage-ball:last-child { animation: call-in 220ms var(--call-at, 1250ms) both ease-out; }
 
 /* Batter against bowler, in the room left between the decision and the advance buttons; gone when there is no room. */
 .duel { display: none; }

@@ -456,6 +456,8 @@ export type View = {
   /** LC_POST_MATCH_ANALYSIS_V2, completed T20 matches only: derived from the event chain, commands, scorecard and the
    * setup's recorded versions. Never saved. */
   postMatchAnalysis?: import("@lcxxvi/projections").PostMatchAnalysisV2 | null;
+  /** The contest between bat and ball (duel-view.ts), only in a match that records its balls: calibrated-t20-05. */
+  duel?: import("./duel-view.js").DuelView;
   resultText: string | null;
   eventCount: number;
   lastEventHash: string;

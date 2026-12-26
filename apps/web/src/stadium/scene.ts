@@ -2,7 +2,9 @@ import type { DeliveryHighlightCue, LiveFieldPresentation } from "@lcxxvi/contra
 import { CANVAS_TIMING, clamp01, easeInOutSine, easeOutCubic, planDelivery, sceneAt, type CanvasPlan } from "../match/match-canvas-geometry.js";
 import { HALF_PITCH, ROPE, toWorld, type Camera, type ShotName } from "./camera.js";
 import { POSES, blend, drawFigure, drawShadow, type Dress, type Pose, type PoseName } from "./figure.js";
+import { planFlight, toSceneMs, type Flight, type FlightBall } from "./flight.js";
 import { glow, type Plate } from "./plate.js";
+import { drawFaint, drawTracer } from "./tracer.js";
 import { STADIUM_LEAD_MS as LEAD_MS } from "./quality.js";
 
 /**
@@ -27,8 +29,14 @@ export type Cast = {
 export type Ball = {
   cue: DeliveryHighlightCue; plan: CanvasPlan; shot: ShotName; stroke: PoseName;
   release: V; bounce: V; bat: V; end: V; endHeight: number; peak: number;
+  /** The recorded ball's own path, for a match that records one (flight.ts). Without it the ball is drawn as it always was. */
+  bowled?: { flight: Flight; name: string; speed: string; express: boolean };
 };
+/** A recorded ball and the words the big screen shows for it. */
+export type RecordedBall = FlightBall & { name: string; speed: string; express: boolean };
 type V = { x: number; z: number };
+/** Where the keeper waits for a recorded ball, off the line of its path; the same for every ball, so it gives nothing away. */
+const KEEPER_X = 1.3;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpV = (a: V, b: V, t: number): V => ({ x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t) });
 
@@ -42,7 +50,7 @@ export function ballFrame(p: LiveFieldPresentation): LiveFieldPresentation {
 
 const spots = (p: LiveFieldPresentation) => p.positions.map((s) => ({ id: s.slotId, playerId: s.occupiedByPlayerId, point: { x: s.point.x10 / 10, y: s.point.y10 / 10 }, occupied: s.occupiedByPlayerId !== null }));
 
-export function planBall(p: LiveFieldPresentation, cue: DeliveryHighlightCue, close: Camera, leftArm: boolean): Ball {
+export function planBall(p: LiveFieldPresentation, cue: DeliveryHighlightCue, close: Camera, leftArm: boolean, recorded: RecordedBall | null = null): Ball {
   const plan = planDelivery(cue, p.strikerHand, spots(p)), f = cue.strikerHand === "L" ? -1 : 1;
   const bat = { x: 0.18 * f, z: -8.9 };
   let end = toWorld(plan.end);
@@ -57,23 +65,40 @@ export function planBall(p: LiveFieldPresentation, cue: DeliveryHighlightCue, cl
   const stroke: PoseName = !plan.hasShot ? (cue.legality === "WIDE" ? "leave" : "block")
     : Math.abs(a) < 52 ? (air ? "driveUp" : plan.runsDrawn === 0 && plan.outcome === "DOT" ? "block" : "drive") : a >= 52 && a < 135 ? "cut" : a <= -52 && a > -128 ? "pull" : "glance";
   const seen = close.p(end.x, air ? 6 : 0, end.z), stay = !plan.hasShot || (end.z > -14 && seen[0] > close.w * 0.03 && seen[0] < close.w * 0.97 && seen[2] > 8 && seen[1] < close.h * 0.97);
+  const release = { x: (leftArm ? -1 : 1) * 0.52, z: 8.6 };
+  // A wide passes out of reach on the side it moved to, or outside off stump when it went straight. The side is not recorded.
+  const reach = recorded && cue.legality === "WIDE" ? { x: (recorded.moved && recorded.path === "IN" ? -1.15 : 1.35) * f, z: bat.z } : bat;
+  const flight = recorded && planFlight(recorded, cue.strikerHand, release, reach);
+  // Past the bat a ball goes on along the line it already had: it must not seem to move again. The keeper goes to it.
+  if (flight && !plan.hasShot && !plan.stumps && cue.dismissalKind === null) {
+    const [ax, , az] = flight.at(0.98), [bx, , bz] = flight.at(1);
+    end = { x: bx + ((bx - ax) / (bz - az)) * (-14.4 - bz), z: -14.4 };
+  }
   return {
-    cue, plan, stroke, shot: stay ? "close" : "wide", bat, end,
-    release: { x: (leftArm ? -1 : 1) * 0.52, z: 8.6 }, bounce: toWorld(plan.bounce),
-    endHeight: plan.outcome === "SIX" ? 4.5 : cue.dismissalKind === "CAUGHT" ? 1.7 : plan.hasShot ? 0.08 : plan.stumps ? 0.45 : 0.75,
+    ...(flight ? { bowled: { flight, name: recorded.name, speed: recorded.speed, express: recorded.express } } : {}),
+    cue, plan, stroke, shot: stay ? "close" : "wide", bat: flight ? reach : bat, end,
+    release, bounce: toWorld(plan.bounce),
+    endHeight: plan.outcome === "SIX" ? 4.5 : cue.dismissalKind === "CAUGHT" ? 1.7 : plan.hasShot ? 0.08 : plan.stumps ? 0.45 : flight ? Math.min(1.7, Math.max(1, flight.at(1)[1] + 0.2)) : 0.75,
     peak: plan.outcome === "SIX" ? 27 : cue.trajectory === "AERIAL" ? 13 : cue.trajectory === "EDGE" ? 1.1 : 0,
   };
 }
 
 const shotMs = (b: Ball) => (b.plan.hasShot ? CANVAS_TIMING.shotMs : Math.round(CANVAS_TIMING.shotMs * 0.45));
 function ballAt(b: Ball, t: number, smooth = false): [number, number, number] {
-  const c = CANVAS_TIMING.deliveryMs, at = 0.62 * c;
+  const c = CANVAS_TIMING.deliveryMs, at = 0.62 * c, flight = b.bowled?.flight;
+  if (flight && t < c) { const [x, y, z] = flight.at(clamp01(t / c)); return [x, y, z]; }
   if (t < at) { const v = clamp01(t / at), q = lerpV(b.release, b.bounce, v); return [q.x, 2.15 * (1 - v * v) + 0.06, q.z]; }
   if (t < c) { const v = (t - at) / (c - at), q = lerpV(b.bounce, b.bat, v); return [q.x, 0.06 + 0.66 * Math.sin((v * Math.PI) / 1.7), q.z]; }
   const v = easeOutCubic((t - c) / shotMs(b)), q = lerpV(b.bat, b.end, v);
   const hop = !smooth && b.peak === 0 && b.plan.hasShot ? Math.abs(Math.sin(v * 9)) * 0.5 * (1 - v) ** 2 : 0;
-  return [q.x, lerp(0.6, b.endHeight, v) + 4 * b.peak * v * (1 - v) + hop, q.z];
+  return [q.x, lerp(flight ? flight.at(1)[1] : 0.6, b.endHeight, v) + 4 * b.peak * v * (1 - v) + hop, q.z];
 }
+
+/** A ball the bat did not send anywhere carries on to the stumps or the keeper: that stretch, as far as it has come. */
+const beyond = (b: Ball, t: number): [number, number, number][] => {
+  const from = CANVAS_TIMING.deliveryMs, to = Math.min(t, from + shotMs(b));
+  return to <= from ? [] : Array.from({ length: 9 }, (_, i) => ballAt(b, lerp(from, to, i / 8), true));
+};
 
 type Actor = { x: number; z: number; pose: Pose; dress: Dress; flip?: boolean; back?: boolean; lift?: number };
 const run = (t: number, a: PoseName = "runA", b: PoseName = "runB") => blend(POSES[a], POSES[b], 0.5 - 0.5 * Math.cos((t / 115) * Math.PI));
@@ -108,7 +133,7 @@ function actors(p: LiveFieldPresentation, ball: Ball | null, t: number, cast: Ca
   // Keeper, behind the stumps with their back to the picture.
   const k = toWorld({ x: p.keeperPoint.x10 / 10, y: p.keeperPoint.y10 / 10 });
   const toKeeper = ball && !ball.plan.hasShot && !ball.plan.stumps, taken = t > hit + 200;
-  out.push({ x: k.x + (taken ? 0.75 : 0.95) * f, z: Math.max(k.z, -15.6), back: true, dress: cast.dress(p.keeperId, "KEEPER"), lift: wicket ? bob(3) : 0, pose: wicket ? POSES.joy : t > 260 ? blend(POSES.crouch, toKeeper || taken ? POSES.take : POSES.ready, clamp01((t - 260) / 260)) : POSES.crouch });
+  out.push({ x: ball?.bowled ? lerp(KEEPER_X * f, ball.end.x + 0.12 * f, toKeeper ? easeInOutSine((t - hit) / 260) : 0) : k.x + (taken ? 0.75 : 0.95) * f, z: Math.max(k.z, -15.6), back: true, dress: cast.dress(p.keeperId, "KEEPER"), lift: wicket ? bob(3) : 0, pose: wicket ? POSES.joy : t > 260 ? blend(POSES.crouch, toKeeper || taken ? POSES.take : POSES.ready, clamp01((t - 260) / 260)) : POSES.crouch });
 
   // Bowler: run-up, gather, stride, release, follow-through.
   const b = { x: arm * 0.75, z: 9.2 };
@@ -165,15 +190,23 @@ function stumps(g: CanvasRenderingContext2D, cam: Camera, z: number, broken: num
 
 /** Draws the whole picture at `t` milliseconds from the ball's release (negative during the run-up, Infinity when over). */
 export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName, Plate>, p: LiveFieldPresentation, ball: Ball | null, time: number, cast: Cast, font: string, lively: boolean): void {
-  const t = ball ? Math.min(time, ball.plan.totalMs) : -1e6;
-  const shot: ShotName = ball && ball.shot === "wide" && t >= CUT_MS ? "wide" : "close";
+  const bowled = ball?.bowled, t = ball ? Math.min(toSceneMs(time, bowled?.flight ?? null, CANVAS_TIMING.deliveryMs), ball.plan.totalMs) : -1e6;
+  // A recorded ball's path is worth a moment more before the cut to the high camera.
+  const cut = bowled ? CUT_MS + 140 : CUT_MS, shot: ShotName = ball && ball.shot === "wide" && t >= cut ? "wide" : "close";
   const plate = plates[shot], { cam, mood } = plate, night = mood.lamps > 0.5, w = cam.w, h = cam.h;
   const o = ball ? clamp01((t - ball.plan.startMs.outcome) / CANVAS_TIMING.outcomeMs) : 0;
   const pos = ball && t >= 0 ? ballAt(ball, t) : null;
   g.setTransform(1, 0, 0, 1, 0, 0);
+  const unit = h / 464;
+  if (bowled && shot === "close" && t > 0) {
+    // With a path to show, the camera moves in on the pitch as the ball comes down, and shakes once for a very fast one.
+    const z = 1 + (h < 420 ? 0.42 : 0.24) * easeInOutSine(clamp01(t / (CANVAS_TIMING.deliveryMs * 1.5))), px = cam.p(0, 0, -5.5)[0], py = h * (h < 420 ? 0.52 : 0.32), since = (t - CANVAS_TIMING.deliveryMs) / 320;
+    const shake = bowled.express && lively && since > 0 && since < 1 ? Math.sin(since * 26) * (1 - since) * 5 * unit : 0;
+    g.setTransform(z, 0, 0, z, px * (1 - z), py * (1 - z) + shake);
+  }
   // The camera follows the ball a little by moving in on it.
-  if (ball && pos && t > CANVAS_TIMING.deliveryMs) {
-    const v = easeInOutSine((t - (shot === "wide" ? CUT_MS : CANVAS_TIMING.deliveryMs)) / 800), z = 1 + v * (shot === "wide" ? 0.5 : 0.1), q = cam.p(...pos);
+  else if (ball && pos && t > CANVAS_TIMING.deliveryMs) {
+    const v = easeInOutSine((t - (shot === "wide" ? cut : CANVAS_TIMING.deliveryMs)) / 800), z = 1 + v * (shot === "wide" ? 0.5 : 0.1), q = cam.p(...pos);
     const fx = Math.max(0, Math.min(w, q[0])), fy = Math.max(0, Math.min(h, lerp(q[1], h * 0.45, 0.4)));
     const tx = Math.max(w - w * z, Math.min(0, w / 2 - fx * z)) * 0.8 + fx * (1 - z) * 0.2, ty = Math.max(h - h * z, Math.min(0, h / 2 - fy * z)) * 0.8 + fy * (1 - z) * 0.2;
     g.setTransform(z, 0, 0, z, Math.max(w - w * z, Math.min(0, tx * v)), Math.max(h - h * z, Math.min(0, ty * v)));
@@ -187,6 +220,7 @@ export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName
     g.save(); g.beginPath(); g.rect(x, y, sw, sh); g.clip();
     g.textAlign = "center"; g.textBaseline = "middle";
     if (big) { g.fillStyle = cast.outcomeColour; g.fillRect(x, y, sw, sh); g.fillStyle = "#0a0f1a"; g.font = `700 ${sh * 0.72}px ${font}`; g.fillText(big, x + sw / 2, y + sh * 0.54, sw * 0.92); }
+    else if (bowled && t >= CANVAS_TIMING.deliveryMs) { g.fillStyle = bowled.express ? "#ffcf5c" : "#cfe0f4"; g.font = `600 ${sh * 0.22}px ${font}`; g.fillText("KM/H", x + sw / 2, y + sh * 0.24, sw * 0.9); g.fillStyle = "#ffffff"; g.font = `700 ${sh * 0.54}px ${font}`; g.fillText(bowled.speed, x + sw / 2, y + sh * 0.67, sw * 0.9); }
     else { g.fillStyle = "#cfe0f4"; g.font = `600 ${sh * 0.22}px ${font}`; g.fillText(cast.screen[0].toUpperCase(), x + sw / 2, y + sh * 0.24, sw * 0.9); g.fillStyle = "#ffffff"; g.font = `700 ${sh * 0.54}px ${font}`; g.fillText(ball && o === 0 && t < ball.plan.totalMs ? ball.cue.overBallLabel : cast.screen[1], x + sw / 2, y + sh * 0.67, sw * 0.9); }
     g.restore();
   }
@@ -211,6 +245,7 @@ export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName
 
   // The ball's path since the bat.
   const drawPath = () => {
+    if (bowled && shot === "close") drawTracer(g, cam, bowled.flight, t / CANVAS_TIMING.deliveryMs, { hot: bowled.express, unit, on: ball!.plan.hasShot ? [] : beyond(ball!, t) });
     if (!ball || !ball.plan.hasShot || t <= CANVAS_TIMING.deliveryMs) return;
     const n = 26, from = CANVAS_TIMING.deliveryMs, pts = Array.from({ length: n + 1 }, (_, i) => cam.p(...ballAt(ball, lerp(from, Math.min(t, from + shotMs(ball)), i / n), true))).filter((q) => q[2] > 2);
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -224,7 +259,7 @@ export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName
     if (!pos) return;
     const q = cam.p(...pos), r = Math.max(h / 230, (0.062 * cam.f * scale) / q[2]);
     if (q[2] < 1.5) return;
-    if (t < CANVAS_TIMING.deliveryMs && t > 20) {
+    if (!bowled && t < CANVAS_TIMING.deliveryMs && t > 20) {
       g.strokeStyle = cast.ball === "white" ? "rgba(255,255,255,0.45)" : "rgba(190,30,30,0.45)"; g.lineCap = "round"; g.lineWidth = r * 1.5;
       const a = cam.p(...ballAt(ball!, Math.max(0, t - 46))); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(q[0], q[1]); g.stroke();
     }
@@ -249,6 +284,68 @@ export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName
     if (q[2] < 3 || q[0] < -w * 0.2 || q[0] > w * 1.2) continue;
     drawFigure(g, q[0], q[1], (1.86 * scale * cam.f) / q[2], a.pose, a.dress, { flip: a.flip ?? false, back: a.back ?? false, light: night ? 0.97 : 1 });
   }
-  if (ball?.shot === "wide" && t >= CUT_MS && t < CUT_MS + 90 && lively) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,12,20,${0.5 * (1 - (t - CUT_MS) / 90)})`; g.fillRect(0, 0, w, h); }
+  if (bowled?.express && lively && t >= CANVAS_TIMING.deliveryMs && t < CANVAS_TIMING.deliveryMs + 260 && shot === "close") {
+    const q = cam.p(...bowled.flight.at(1)); g.save(); g.globalCompositeOperation = "lighter"; glow(g, q[0], q[1], h * 0.9, "255,190,90", 0.6 * (1 - (t - CANVAS_TIMING.deliveryMs) / 260)); g.restore();
+  }
+  if (bowled && shot === "wide") drawInset(g, plates.close, bowled, unit);
+  if (ball?.shot === "wide" && t >= cut && t < cut + 90 && lively) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,12,20,${0.5 * (1 - (t - cut) / 90)})`; g.fillRect(0, 0, w, h); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/** The finished path in the corner of the high picture, which the ball itself has left. */
+function drawInset(g: CanvasRenderingContext2D, plate: Plate, bowled: NonNullable<Ball["bowled"]>, unit: number): void {
+  const { cam } = plate, tall = cam.h * 0.42, wide = tall * 0.86, x = 10 * unit, y = cam.h - tall - 10 * unit;
+  const middle = cam.p(0.1, 0.75, -4.5), high = cam.h * 0.54, z = tall / high;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.beginPath(); g.roundRect(x, y, wide, tall, 5 * unit); g.save(); g.clip();
+  g.setTransform(z, 0, 0, z, x + wide / 2 - middle[0] * z, y + tall / 2 - middle[1] * z);
+  g.drawImage(plate.canvas, 0, 0);
+  g.fillStyle = "rgba(6,14,28,0.35)"; g.fillRect(0, 0, cam.w, cam.h);
+  stumps(g, cam, HALF_PITCH, 0, false);
+  drawTracer(g, cam, bowled.flight, 1, { hot: bowled.express, unit: unit * 1.5 });
+  stumps(g, cam, -HALF_PITCH, 0, false);
+  g.restore();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.2 * unit; g.stroke();
+  g.restore();
+}
+
+/** The wicket shown again: the balls that led to it, one after another and faint, then the ball itself, slowed, over them. */
+export type SetUp = { before: Flight[]; last: Flight; ball: Ball };
+const FAINT_MS = 420, SLOW = 2.6, REST_MS = 1500;
+export const replayMs = (s: SetUp): number => s.before.length * FAINT_MS + s.last.ms * SLOW + REST_MS;
+
+/** In the replay a ball that moved ends further over, so balls that went different ways are seen to. The line is not recorded. */
+export function planSetUp(ball: Ball, before: readonly FlightBall[], last: FlightBall): SetUp {
+  const hand = ball.cue.strikerHand, path = (b: FlightBall) => { const f = planFlight(b, hand, ball.release, ball.bat), side = Math.sign(f.at(1)[0] - f.unmoved(1)[0]); return planFlight(b, hand, ball.release, { x: ball.bat.x + side * 0.5, z: ball.bat.z }); };
+  const end = ball.plan.stumps === "STRIKER" ? { x: 0.03, z: -HALF_PITCH + 0.05 } : ball.bat;
+  return { before: before.map(path), last: planFlight(last, hand, ball.release, end), ball };
+}
+
+export function drawReplay(g: CanvasRenderingContext2D, plate: Plate, s: SetUp, time: number, cast: Cast, font: string): void {
+  const { cam, mood } = plate, w = cam.w, h = cam.h, unit = h / 464, f = s.ball.cue.strikerHand === "L" ? -1 : 1;
+  const start = s.before.length * FAINT_MS, u = clamp01((time - start) / (s.last.ms * SLOW)), after = clamp01((time - start - s.last.ms * SLOW) / 420);
+  const zoom = (h < 420 ? 2.05 : 1.95) + 0.12 * easeInOutSine(clamp01(time / (start + s.last.ms * SLOW))), c = cam.p(0.1 * f, 0.95, -5);
+  // Left of centre, clear of the list of balls on the right.
+  const middle = h < 420 ? 0.3 : 0.42;
+  g.setTransform(zoom, 0, 0, zoom, w * middle - c[0] * zoom, h * 0.5 - c[1] * zoom);
+  g.drawImage(plate.canvas, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const dim = g.createRadialGradient(w * middle, h * 0.52, h * 0.15, w * middle, h * 0.52, Math.max(w, h) * 0.6);
+  dim.addColorStop(0, "rgba(6,14,28,0.42)"); dim.addColorStop(1, "rgba(6,14,28,0.88)");
+  g.fillStyle = dim; g.fillRect(0, 0, w, h);
+  g.setTransform(zoom, 0, 0, zoom, w * middle - c[0] * zoom, h * 0.5 - c[1] * zoom);
+  stumps(g, cam, HALF_PITCH, 0, false);
+  const lines = unit / Math.sqrt(zoom);
+  s.before.forEach((b, i) => drawFaint(g, cam, b, (time - i * FAINT_MS) / (FAINT_MS * 0.8), i + 1, lines, font));
+  drawTracer(g, cam, s.last, u, { unit: lines });
+  // The batter, a shade back so the paths stay in front of the eye.
+  const q = cam.p(-0.5 * f, 0, -9.35), stroke = POSES[s.ball.stroke], pose = u < 0.55 ? POSES.stance : u < 1 ? blend(POSES.stance, POSES.lift, (u - 0.55) / 0.45) : blend(POSES.lift, stroke, after);
+  g.globalAlpha = 0.72; drawFigure(g, q[0], q[1], (1.86 * 1.22 * cam.f) / q[2], pose, cast.dress(s.ball.cue.strikerId, "BATTER"), { flip: f < 0, back: true, light: 0.8 }); g.globalAlpha = 1;
+  stumps(g, cam, -HALF_PITCH, s.ball.plan.stumps === "STRIKER" && u >= 1 ? Math.max(0.01, after) : 0, mood.lamps > 0.5);
+  if (u > 0 && u < 1) {
+    const b = cam.p(...s.last.at(u)), r = Math.max(4 * lines, (0.075 * cam.f) / b[2]);
+    g.fillStyle = "rgba(6,12,20,0.6)"; g.beginPath(); g.arc(b[0], b[1], r * 1.25, 0, 6.3); g.fill();
+    g.fillStyle = cast.ball === "white" ? "#ffffff" : "#c8322e"; g.beginPath(); g.arc(b[0], b[1], r, 0, 6.3); g.fill();
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
