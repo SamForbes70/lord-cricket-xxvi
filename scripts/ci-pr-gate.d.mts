@@ -10,6 +10,7 @@ export function partitionUnitFiles(
   files: string[],
   weights: { defaultSeconds: number; seconds?: Record<string, number> },
   shards?: number,
+  startSeconds?: number[],
 ): Array<{ seconds: number; files: string[] }>;
 export function unitFileSeconds(file: string, weights: { defaultSeconds: number; seconds?: Record<string, number> }): number;
 export function orderUnitFilesHeaviestFirst(

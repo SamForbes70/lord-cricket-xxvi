@@ -279,7 +279,12 @@
   margin: 0; font: 600 var(--type-xs)/1.2 var(--font-display); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--accent-strong);
 }
 .result-card[data-outcome="LOST"] .result-outcome { color: var(--text-muted); }
-.result-card .result-scores li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.result-top { display: flex; align-items: center; }
+.result-top > svg { flex: none; }
+@media (max-width: 700px) { .result-top > svg { width: 60px; height: auto; } .result-moment .result-scores { row-gap: 0; } }
+.result-scores { flex: 1; }
+.score-against { white-space: nowrap; color: var(--text-muted); }
+.result-scores li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .result-card .result-scores li[data-winner="true"] strong { color: var(--accent-strong); }
 .result-card .result-scores .result-score-runs { font-family: var(--font-display); font-size: var(--type-xl); color: var(--text-strong); }
 .result-card .result-margin { margin: 0; color: var(--text-default); font-size: var(--type-sm); }

@@ -236,6 +236,8 @@ test("desktop essential strip, 150% scale, reduced motion, narrow view and long 
   ).toBeEnabled();
   await page.getByRole("button", { name: "Next delivery" }).click();
   await settle(page);
+  // That ball can take a wicket, and then the next batter is picked before the ball buttons return.
+  while ((await page.locator("#decision").getAttribute("data-phase")) !== "READY") await advance(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
   const narrow = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));

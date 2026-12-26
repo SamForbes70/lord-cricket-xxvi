@@ -558,7 +558,7 @@ export function TournamentsApp() {
                   <p>{c.summary}</p>
                   <div className="tournament-crests" aria-hidden="true">
                     {c.teamIds.map((id) => (
-                      <TeamCrest key={id} teamId={id} name={teamName(id)} colours={teamColours(id)} size={30} decorative />
+                      <TeamCrest key={id} teamId={id} name={teamName(id)} colours={teamColours(id)} size={48} decorative />
                     ))}
                   </div>
                   <div className="action-row tournament-start">
