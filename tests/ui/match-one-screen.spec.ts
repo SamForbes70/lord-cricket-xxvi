@@ -13,6 +13,17 @@ const settled = async (page: Page) => {
 };
 const phaseOf = (page: Page) => decisionOf(page).getAttribute("data-phase");
 
+/**
+ * The overs in the finished match, each innings rounded up. The match is drawn afresh each time and can be very short (13
+ * all out has happened), so the presses are held to the overs bowled: no press here plays more than one over.
+ */
+async function oversBowled(page: Page): Promise<number> {
+  const scores = await page.getByRole("list", { name: "Final scores" }).innerText();
+  const overs = [...scores.matchAll(/\((\d+(?:\.\d)?) overs?\)/g)].map((found) => Math.ceil(Number(found[1])));
+  expect(overs, scores).toHaveLength(2);
+  return overs[0]! + overs[1]!;
+}
+
 /** The page is one screen tall and has not moved. */
 async function expectNoScroll(page: Page, step: string) {
   const size = await page.evaluate(() => ({ y: scrollY, x: scrollX, height: document.scrollingElement!.scrollHeight, view: innerHeight }));
@@ -98,7 +109,7 @@ test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", 
     await press(decision.getByRole("button", { name: n < 16 ? "Next delivery" : "Finish over", exact: true }), `ball ${n}`);
   }
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
-  expect(steps).toBeGreaterThan(50);
+  expect(steps).toBeGreaterThanOrEqual(await oversBowled(page));
   expect([...plansUsed].sort()).toEqual(["BATTING", "BOWLING"]);
   // A button under the pointer lifts by a pixel.
   expect(Math.max(...advanceAt) - Math.min(...advanceAt), "Next delivery stays in one place whenever play is ready").toBeLessThanOrEqual(1.5);
@@ -167,7 +178,7 @@ test("a full T20 is played by keyboard alone at 1366 by 768 and the page never s
     steps += 1;
   }
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
-  expect(steps).toBeGreaterThan(50);
+  expect(steps).toBeGreaterThanOrEqual(await oversBowled(page));
   await page.keyboard.press("s");
   await expect(page.getByRole("heading", { name: "Scorecard", exact: true })).toBeVisible();
   await expectNoScroll(page, "scorecard at full time");
@@ -354,3 +365,26 @@ test("the match keys do nothing while the player types or chooses, and Space on 
   await expect(selected).toHaveText("Settings");
   await expect(next).not.toHaveAttribute("aria-keyshortcuts", /.*/);
 });
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`the ball banner shows in full above the score at ${viewport.width} by ${viewport.height}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize(viewport);
+    await quickMatch(page, "on");
+    await playToReady(page);
+    const moment = page.getByTestId("match-moment");
+    for (let n = 0; n < 60 && (await moment.count()) === 0; n += 1) {
+      if ((await phaseOf(page)) === "READY") await decisionOf(page).getByRole("button", { name: "Next delivery", exact: true }).click();
+      else await (await offered(page)).click();
+      await settled(page);
+    }
+    await expect(moment).toBeVisible();
+    await moment.hover();
+    await expect.poll(async () => moment.evaluate((banner) => {
+      const stage = banner.closest(".match-stage")!.getBoundingClientRect();
+      const box = banner.getBoundingClientRect();
+      const text = banner.querySelector(".moment-text")!.getBoundingClientRect();
+      return box.bottom <= stage.bottom + 1 && text.top >= box.top && text.bottom <= box.bottom;
+    })).toBe(true);
+  });
+}

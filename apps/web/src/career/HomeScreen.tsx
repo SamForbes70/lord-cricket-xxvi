@@ -5,7 +5,7 @@ import { groundArtBackground } from "../world/ground-art.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
 import { PitchInspection } from "../match/PitchInspection.js";
 import { PreMatchBriefingPanel } from "../match/TacticalBriefingPanels.js";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { buildFixturePreview, buildMatchReport, computeMatchAwardFromCompletion, playerForm, playerMilestones, playingStyle, projectSeasonReview, rankClubStrength, selectionAdvice, SELECTION_ADVICE_NOTE, seasonObjective, seasonObjectivePhrase, seasonObjectiveStatus, type SeasonReview } from "@lcxxvi/projections";
 import { overallRating, playerStrengths } from "../world/player-visuals.js";
 import { formatGameDate } from "./format.js";
@@ -16,12 +16,16 @@ import { SeasonFinale, readFinaleSeen, seasonFinaleSeenKey, writeFinaleSeen } fr
 import { CareerApplicationService } from "./service.js";
 import { ContractWarning, contractWarningKey, readContractWarningAnswered, SeasonCloseWarning, writeContractWarningAnswered } from "./ContractWarning.js";
 import { factsLine } from "../match/player-facts.js";
+import { SelectionNumbers } from "./SquadNumbers.js";
 
 export const selectionNoteKey = (
   save: string,
   season: string,
   fixture: string,
 ) => JSON.stringify(["lcxxvi-selection-focus", save, season, fixture]);
+
+/** The winners' party, loaded only at the end of a season that was won. */
+const SeasonParty = lazy(() => import("../scenes/SeasonParty.js").catch(() => ({ default: () => null })));
 
 /**
  * The ground painting sits in its own region beside (or, on a phone, above) the lead story, so no text is set over it.
@@ -326,6 +330,19 @@ export function HomeScreen(props: HomeScreenProps) {
                   See the season finale again
                 </button>
               )}
+              {controlledTeam && state.projection.table[0]?.teamId === controlledTeam && (
+                <Suspense fallback={null}>
+                <SeasonParty
+                  save={service.getSaveId() ?? ""} season={state.seasonId}
+                  party={{
+                    kind: "TOP", club: { teamId: controlledTeam, name: service.teamName(controlledTeam), colours: teamColours(controlledTeam) }, competition: "League", season: `Season ${persistentWorld?.currentSeasonNumber ?? 1}`,
+                    // Those who played most come first; the review counts their matches.
+                    squad: [...(seasonReview?.squad ?? [])].sort((a, b) => b.matches - a.matches).map((line) => ({ playerId: line.playerId, name: service.playerName(line.playerId), role: playersById.get(line.playerId)?.role ?? "" }))
+                      .concat(seasonReview?.squad.length ? [] : (squadCondition?.players ?? []).map((q) => ({ playerId: q.playerId, name: service.playerName(q.playerId), role: playersById.get(q.playerId)?.role ?? "" }))),
+                  }}
+                />
+                </Suspense>
+              )}
               <p>
                 Champion:{" "}
                 <strong>
@@ -483,6 +500,8 @@ export function HomeScreen(props: HomeScreenProps) {
                             {factsLine({ ...player, skills: player.skills.T20! }, "BAT")}.
                             {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
+                          <SelectionNumbers player={player} others={call.xi.filter((p) => p.playerId !== call.incumbent.playerId && p.playerId !== call.reserve.playerId)}
+                            season={state.projection.players} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} />
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}

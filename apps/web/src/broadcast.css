@@ -81,7 +81,7 @@ select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
 .role-chip[data-role="ALLROUNDER"] { border-color: #54a8d8; }
 .role-chip svg { display: none; }
 .rating-badge, .rating-badge[data-tier] { background-image: none; box-shadow: none; }
-.save-badge { white-space: nowrap; background: none; border: 0; }
+.save-badge { white-space: nowrap; flex: none; background: none; border: 0; }
 
 /* Tables: a ledger. Quiet headings, hairlines, figures lined up on the right, your own side in cricket green. */
 table, .career-shell table { background-color: transparent; border-radius: 0; }
