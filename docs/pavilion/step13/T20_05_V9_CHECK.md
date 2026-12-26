@@ -1,6 +1,6 @@
 # calibrated-t20-05: the last check before release
 
-**Status:** marks written before the run. They do not change afterwards, and a mark that is missed is reported as missed.
+**Status:** run once, at `9b74f37`, and every mark passes. The marks were committed there before the run and have not changed.
 
 The two trials put speed, stamina and ball choice on captain V6. People will play against captain V9, which adds the same steps to V8. V8 chases harder. This checks the game as it will ship: its own engine, the final values, and V9.
 
@@ -27,3 +27,17 @@ The two trials put speed, stamina and ball choice on captain V6. People will pla
 - **If C1 or C3 fails,** the model is not released, and the owner is told.
 
 **Not covered.** The gain from one 160 bowler (the build order's M2b) is not measured again. The game plays the ball choice trial's matches ball for ball, and that trial measured it with ball choice on (B12 and B14). V9 was not the captain there.
+
+## The result
+
+1,200 seeds. Intervals are 95%, paired by seed.
+
+| | Measured | Limit | Result |
+| --- | --- | --- | --- |
+| **C1** first innings | -2.5 runs (-3.8 to -1.3): 152.9 against 155.5 | within 4 | **PASS**, separated |
+| **C1** wickets | +0.12 (0.05 to 0.20) | within 0.3 | **PASS**, separated |
+| **C1** chases won in 100 | +0.1 (-2.2 to 2.4): 53.5 against 53.4 | within 5 | **PASS**, separated |
+| **C2** chases won in 100, V9 less V8 | +0.2 (-0.3 to 0.6) | interval not wholly below zero | **PASS** |
+| **C3** most overs at 160 | 3 | 3 | **PASS** |
+
+V9's batting step makes no difference anyone could notice in a chase, either way. It stays as built.

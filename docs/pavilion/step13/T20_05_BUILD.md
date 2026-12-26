@@ -95,7 +95,7 @@ For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in
 ## What is left
 
 1. **Final values: done.** The ball trial's branch is merged, `status` is `FINAL`, and the engine tells the ball rules whether the batter is number eight or lower. The ball for ball test passes on these values.
-2. **Check V9 and the two halves together** on fresh seeds from repeat 340, with marks written first.
+2. **Check V9 and the two halves together: done.** Every mark passes on 1,200 fresh seeds: [T20_05_V9_CHECK.md](T20_05_V9_CHECK.md).
 3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
 4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.
 5. **Commentary: done.** A captain's note gives a length only for a called ball, otherwise the order, and an order that only repeats itself is not noted again. The ball's record adds no line of its own. Tested in `t20-05-words.test.ts`.
