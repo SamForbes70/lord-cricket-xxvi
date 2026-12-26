@@ -749,6 +749,14 @@ The answer in full:
 317. **Andrew Yoland, Richard Atkins and Mark Bryn are 24 and right-handed** when a career starts.
 318. **The owner did not accept leaving this work out of the playtest version if it fails its balance checks close to 2 January.** The question also offered moving the date, so his answer does not settle which he wants. It is put to him again only if it comes to that. No check is lowered.
 
+**The owner's answers on ball choice, commentary and abandoning a career (26 December 2026).** His words: "1. yes 2 yes a modest edge 3 do them together swam to catch up 4 they are fine 5 yes".
+
+319. **The balls for each type of bowler are approved,** with the three answers "picked it", "played it as it came" and "fooled" (request 15).
+320. **Calling every ball well gives a modest edge:** up to 5 more wins in 100 matches.
+321. **Bowling speed and ball choice are released together,** in one new T20 match version, and work on them is sped up. The parts that do not depend on the trial values may be built now. The values, and the release, wait for both trials.
+322. **All 40 of the cheekiest commentary lines are approved.**
+323. **Size limits may be raised for the abandon career button,** the title screen's first download included, and it merges once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
