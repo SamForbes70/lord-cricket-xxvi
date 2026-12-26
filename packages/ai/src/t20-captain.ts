@@ -71,7 +71,7 @@ export const T20_TACTICAL_CAPTAIN_ID = "LC_T20_TACTICAL_CAPTAIN_V6" as const;
 export const T20_TACTICAL_CAPTAIN_V5_ID = "LC_T20_TACTICAL_CAPTAIN_V5" as const;
 export const T20_TACTICAL_CAPTAIN_V4_ID = "LC_T20_TACTICAL_CAPTAIN_V4" as const;
 /** V7 (directives.ts) is V6 plus standing orders through the directive compiler; new standalone T20 exhibitions use it. */
-export type T20TacticalCaptainId = typeof T20_TACTICAL_CAPTAIN_ID | typeof T20_TACTICAL_CAPTAIN_V5_ID | typeof T20_TACTICAL_CAPTAIN_V4_ID | "LC_T20_TACTICAL_CAPTAIN_V7";
+export type T20TacticalCaptainId = typeof T20_TACTICAL_CAPTAIN_ID | typeof T20_TACTICAL_CAPTAIN_V5_ID | typeof T20_TACTICAL_CAPTAIN_V4_ID | "LC_T20_TACTICAL_CAPTAIN_V7" | "LC_T20_TACTICAL_CAPTAIN_V8";
 export type T20BowlingLength = "GOOD" | "FULL" | "YORKER" | "SHORT";
 export type T20BowlingEffort = "CONSERVE" | "NORMAL" | "MAXIMUM";
 export type T20TacticalAdvice = Readonly<{
@@ -86,7 +86,7 @@ export type T20TacticalAdvice = Readonly<{
 }>;
 
 import { feasibleBowlerChoice, type BowlerOvers } from "./bowling-plan.js";
-import { adviseT20Batting, adviseT20BattingV2, adviseT20BattingV3, battingSkill, TAIL_BELOW, type BatterSkills, type BattingIntent } from "./batting-policy.js";
+import { adviseT20Batting, adviseT20BattingV2, adviseT20BattingV3, adviseT20BattingV4, battingSkill, TAIL_BELOW, type BatterSkills, type BattingIntent } from "./batting-policy.js";
 
 /** Every bowling-capable player with overs left, the previous over's bowler included, in whole overs. */
 export function bowlersWithOversLeft(
@@ -298,4 +298,12 @@ export function adviseT20CaptainV5(view: Readonly<T20TacticalPublicView>): T20Ta
 /** LC_T20_TACTICAL_CAPTAIN_V6, the current captain: V5 with LC_T20_BATTING_POLICY_V3. Rule-based, not fitted. */
 export function adviseT20Captain(view: Readonly<T20TacticalPublicView>): T20TacticalAdvice {
   return captainV5Plan(view, T20_TACTICAL_CAPTAIN_ID, adviseT20BattingV3(battingView(view)));
+}
+
+/**
+ * What LC_T20_TACTICAL_CAPTAIN_V8 (directives.ts) starts from: V6 with LC_T20_BATTING_POLICY_V4, whose chase is rule K4
+ * (docs/pavilion/step12/OPPONENT_CHASE_V8.md). Setting a total, and in the field, it is V6.
+ */
+export function adviseT20CaptainV8Base(view: Readonly<T20TacticalPublicView>): T20TacticalAdvice {
+  return captainV5Plan(view, "LC_T20_TACTICAL_CAPTAIN_V8", adviseT20BattingV4(battingView(view)));
 }

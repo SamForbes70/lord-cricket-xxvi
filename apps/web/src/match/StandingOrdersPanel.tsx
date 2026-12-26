@@ -108,7 +108,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
       </p> : <p className="standing-orders-intro">
         Orders are applied before every ball until you change them. They set the same batting and bowling plans you can set
         by hand, from what both captains can see. In the last over the batting orders step aside. A bowler bowls at most
-        one short ball an over. {directives.captain === "LC_T20_TACTICAL_CAPTAIN_V7"
+        one short ball an over. {directives.captain === "LC_T20_TACTICAL_CAPTAIN_V7" || directives.captain === "LC_T20_TACTICAL_CAPTAIN_V8"
           ? "The opposition captain uses the same orders."
           : "The opposition captain gives no standing orders, as in the match this was imported from."}
       </p>}

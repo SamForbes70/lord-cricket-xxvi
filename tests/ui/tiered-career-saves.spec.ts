@@ -52,7 +52,8 @@ test("a saved three-tier career is listed, reopened and continued from the title
   // The first career is listed and opens again.
   await page.getByTestId("tiered-open-saves").click();
   await expect(saves.getByRole("heading", { name: "Continue career" })).toBeFocused();
-  await expect(saves.getByRole("button")).toHaveCount(2);
+  await expect(saves.getByRole("button", { name: /club matches/ })).toHaveCount(2);
+  await expect(saves.getByRole("button", { name: "Abandon career" })).toHaveCount(2);
   await expect(saves.getByRole("button").first()).toContainText("Three-tier career: Aster Harbour · 0/168 club matches · In progress · Open now");
   const first = saves.getByRole("button", { name: /Lanternfield/ });
   await expect(first).toContainText(/Season 1 \(2027\) · Tier 3 · 0 closed · Mon 1 March 2027 · Last saved .*20\d\d/);
@@ -102,7 +103,8 @@ test("a saved three-tier career is listed, reopened and continued from the title
   await expect(problem).toHaveCount(0);
   await expect(status).toContainText("The season starts on Mon 1 March 2027.");
   await page.getByTestId("tiered-open-saves").click();
-  await expect(saves.getByRole("button")).toHaveCount(3);
+  await expect(saves.getByRole("button", { name: /club matches/ })).toHaveCount(3);
+  await expect(saves.getByRole("button", { name: "Abandon career" })).toHaveCount(3);
   await expect(saves.getByRole("button", { name: /Lanternfield \(Recovered\)/ })).toContainText("Open now");
   expect(await unlabelledControls(page)).toEqual([]);
   expect(pageErrors).toEqual([]);

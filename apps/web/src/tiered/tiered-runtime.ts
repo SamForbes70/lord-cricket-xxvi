@@ -61,10 +61,14 @@
  * is a world state V22 career that exports as V23: with the names box ticked, as it is at first, it shows the second name
  * layer and has six star players; unticked, invented names and neither. No earlier career is upgraded to it: each keeps
  * the names it was started with.
+ *
+ * With the better chasing captain in internationals (docs/pavilion/step12/T20_CAREER_TEMPO.md section 5; owner item 283)
+ * a new career is a world state V24 career that exports as V25: V22's fields, with its internationals played by
+ * `LC_FIXTURE_CAPTAIN_V3`. No earlier career is upgraded to it: each keeps the captain it was started with.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V22_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V22_VERSION, PERSISTENT_WORLD_STATE_V24_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
@@ -108,6 +112,7 @@ import {
 } from "./tiered-views.js";
 
 export const TIERED_ACTIVE_SAVE_KEY = "activeTieredWorldSaveId";
+const GONE = "This career is no longer saved in this browser.";
 /** Step 6: the settings row that keeps an auction under way (`LC_TIERED_AUCTION_PROGRESS_V1`), one per save. */
 export const tieredAuctionProgressKey = (saveId: string) => `tieredAuctionProgress:${saveId}`;
 /** Stage 7F: the settings row that keeps the renewal screen's choices (`LC_TIERED_RENEWAL_PROGRESS_V1`), one per save. */
@@ -338,7 +343,7 @@ export function createTieredRuntime(input: {
   const repo = new TieredWorldRepository(input.store);
 
   /**
-   * The name layer a career names (world states V16 to V21: the first; V22: either), verified against its pins and the
+   * The name layer a career names (world states V16 to V21: the first; V22 and V24: either), verified against its pins and the
    * world the first time it is needed. Names are swapped only in copies made for the screens (`shown`); the saved state,
    * the simulation and every hash keep the generated names. The first layer names only the starting players. With the
    * second, a player made during the career has an ordinary name too (`tieredCreatedPlayerNames`).
@@ -409,7 +414,7 @@ export function createTieredRuntime(input: {
     const from = careerLayer!;
     const key = `${opening.careerId}:${opening.nationalityLedger.length}`;
     if (layer !== null && layerKey === key) return true;
-    const stars = tieredFeaturedNames(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION ? opening.featuredPlayers : null);
+    const stars = tieredFeaturedNames(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION ? opening.featuredPlayers : null);
     const created = from.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
       ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...stars.values()]) : [];
     layer = { ...from, players: new Map([...from.players, ...stars, ...created]), stars: new Set(stars.keys()) };
@@ -886,15 +891,18 @@ export function createTieredRuntime(input: {
       ? [...parsed.data.decisions] : [];
   }
 
+  /** Writes a settings row of the career, unless the career is gone (abandoned in another tab): then nothing is written. */
+  const writeOwnSetting = (saveId: string, key: string, value: unknown): Promise<void> => input.store.readWrite(["games", "settings"], async (tx) => {
+    if (value === null) tx.delete("settings", key);
+    else if (await tx.get("games", saveId) !== undefined) tx.put("settings", { key, value });
+    else throw new Error(GONE);
+  });
+
   async function writeAuctionProgress(saveId: string, saved: TieredCareerSaveState, decisions: readonly TieredAuctionDecision[] | null): Promise<void> {
-    const key = tieredAuctionProgressKey(saveId);
-    await input.store.readWrite(["settings"], async (tx) => {
-      if (decisions === null) { tx.delete("settings", key); return; }
-      const value: TieredAuctionProgressV1 = TieredAuctionProgressV1Schema.parse({
-        progressVersion: TIERED_AUCTION_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions: [...decisions],
-      });
-      tx.put("settings", { key, value });
+    const value: TieredAuctionProgressV1 | null = decisions && TieredAuctionProgressV1Schema.parse({
+      progressVersion: TIERED_AUCTION_PROGRESS_VERSION, saveId, stateSha256: saved.stateSha256, revision: saved.revision, decisions: [...decisions],
     });
+    await writeOwnSetting(saveId, tieredAuctionProgressKey(saveId), value);
   }
 
   /** The auction room after an optional decision; when the last decision ends the auction, the rollover is saved. */
@@ -960,11 +968,7 @@ export function createTieredRuntime(input: {
   }
 
   async function writeRenewalProgress(saveId: string, value: TieredRenewalProgressV1 | null): Promise<void> {
-    const key = tieredRenewalProgressKey(saveId);
-    await input.store.readWrite(["settings"], async (tx) => {
-      if (value === null) tx.delete("settings", key);
-      else tx.put("settings", { key, value: TieredRenewalProgressV1Schema.parse(value) });
-    });
+    await writeOwnSetting(saveId, tieredRenewalProgressKey(saveId), value && TieredRenewalProgressV1Schema.parse(value));
   }
 
   /** Plain words for a set of choices that breaks a limit (item 111), or null. */
@@ -1017,10 +1021,10 @@ export function createTieredRuntime(input: {
   /** Opens another saved career and makes it the one Continue resumes. One that cannot be read changes nothing. */
   async function openCareer(saveId: string): Promise<TieredView> {
     const loaded = await loadSave(saveId);
-    if (!loaded) throw new Error("This career is no longer saved in this browser.");
+    if (!loaded) throw new Error(GONE);
     await ready(saveId, loaded.state);
     const view = { ...viewOf(saveId, loaded.state, loaded.summary), ...(loaded.recovered && { recovered: true }) };
-    await input.store.readWrite(["settings"], async (tx) => tx.put("settings", { key: TIERED_ACTIVE_SAVE_KEY, value: saveId }));
+    await writeOwnSetting(saveId, TIERED_ACTIVE_SAVE_KEY, saveId);
     openId = saveId;
     return view;
   }
@@ -1046,7 +1050,7 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V22 career (the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
+     * Starts a new career with the club: a world state V24 career (the better chasing captain in internationals; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
      * has the six star players (owner items 242 to 248 and 272); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
@@ -1059,7 +1063,7 @@ export function createTieredRuntime(input: {
       if (withLayer) openLayer(await loadLayer(), worldEditSet);
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V22_VERSION, ...(withLayer ? { nameLayer: "V2", featuredPlayers: true } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V24_VERSION, ...(withLayer ? { nameLayer: "V2", featuredPlayers: true } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
@@ -1338,8 +1342,9 @@ export function createTieredRuntime(input: {
     addAuction: (): Promise<TieredView> => upgrade(PERSISTENT_WORLD_STATE_V11_VERSION, (s) => migrateTieredWorldStateV11ToV12(s as PersistentWorldStateV11),
       "The pre-season auction can be added only to a career saved before it, at a season opening."),
 
-    async exportCareer(onProgress: (done: number, total: number) => void): Promise<{ fileName: string; bytes: Uint8Array }> {
-      const saveId = await activeSaveId();
+    /** The open career as a file, or with `which` that saved career, which is only read. */
+    async exportCareer(onProgress: (done: number, total: number) => void, which?: string): Promise<{ fileName: string; bytes: Uint8Array }> {
+      const saveId = which ?? await activeSaveId();
       if (saveId === null) throw new Error("No three-tier career is open.");
       // Stage 7A.0 (owner decision 62): the export and import code is its own chunk, loaded the first time it is needed.
       const { exportPortableCurrentStreamed } = await import("@lcxxvi/persistence/tiered-portable");
