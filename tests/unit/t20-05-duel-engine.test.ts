@@ -4,6 +4,7 @@ import { proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.
 import { ballPanel, pressBall } from "../../apps/web/src/match/ball-choice.js";
 import { duelViewOf } from "../../apps/web/src/match/duel-from-session.js";
 import { orderAction } from "../../apps/web/src/match/duel-parts.js";
+import { staminaNote } from "../../apps/web/src/match/PickCard.js";
 import { staminaWord, type BallOrder } from "../../apps/web/src/match/duel-view.js";
 import type { View } from "../../apps/web/src/match/protocol.js";
 import { ballsBowled, newT2005, playOn } from "../helpers/t20-05.js";
@@ -22,6 +23,8 @@ describe("the duel on the real engine", () => {
   it("uses the engine's stamina words at every percentage", () => {
     const words = { FRESH: "FRESH", TIRING: "TIRING", NEARLY_SPENT: "SPENT" } as const;
     for (let p = 0; p <= 100; p += 1) expect(staminaWord(p)).toBe(words[t20StaminaLabel(p * 100)]);
+    const notes = { FRESH: null, TIRING: "Tiring", NEARLY_SPENT: "Nearly spent" } as const;
+    for (let bp = 0; bp <= 10000; bp += 50) expect(staminaNote(bp)).toBe(notes[t20StaminaLabel(10000 - bp)]);
   });
   it("each ball carries its own delivery's sequence", () => {
     const s = at(20), v = duelViewOf(s, null)!, deliveries = s.events.filter((e) => e.type === "DELIVERY_RECORDED");

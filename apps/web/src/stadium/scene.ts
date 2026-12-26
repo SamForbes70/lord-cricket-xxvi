@@ -292,8 +292,21 @@ export function drawStadium(g: CanvasRenderingContext2D, plates: Record<ShotName
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/** The finished path in the corner of the high picture, which the ball itself has left. */
-function drawInset(g: CanvasRenderingContext2D, plate: Plate, bowled: NonNullable<Ball["bowled"]>, unit: number): void {
+/** The finished path in the corner of the high picture, which the ball itself has left. It never changes, so it is painted once. */
+const insets = new WeakMap<object, { plate: Plate; canvas: HTMLCanvasElement }>();
+function drawInset(out: CanvasRenderingContext2D, plate: Plate, bowled: NonNullable<Ball["bowled"]>, unit: number): void {
+  const left = 8 * unit, high = plate.cam.h * 0.42 + 4 * unit, top = plate.cam.h - high - 8 * unit;
+  let made = insets.get(bowled);
+  if (made?.plate !== plate) {
+    const canvas = document.createElement("canvas"); canvas.width = Math.ceil(left + plate.cam.h * 0.42 * 0.86 + 4 * unit); canvas.height = plate.cam.h;
+    paintInset(canvas.getContext("2d")!, plate, bowled, unit);
+    insets.set(bowled, (made = { plate, canvas }));
+  }
+  const { canvas } = made, y = Math.floor(top);
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  out.drawImage(canvas, 0, y, canvas.width, canvas.height - y, 0, y, canvas.width, canvas.height - y);
+}
+function paintInset(g: CanvasRenderingContext2D, plate: Plate, bowled: NonNullable<Ball["bowled"]>, unit: number): void {
   const { cam } = plate, tall = cam.h * 0.42, wide = tall * 0.86, x = 10 * unit, y = cam.h - tall - 10 * unit;
   const middle = cam.p(0.1, 0.75, -4.5), high = cam.h * 0.54, z = tall / high;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
@@ -310,9 +323,11 @@ function drawInset(g: CanvasRenderingContext2D, plate: Plate, bowled: NonNullabl
 }
 
 /** The wicket shown again: the balls that led to it, one after another and faint, then the ball itself, slowed, over them. */
-export type SetUp = { before: Flight[]; last: Flight; ball: Ball };
+export type SetUp = { before: Flight[]; last: Flight; ball: Ball; /** The darkened ground, painted once. */ ground?: { plate: Plate; canvas: HTMLCanvasElement } };
 const FAINT_MS = 420, SLOW = 2.6, REST_MS = 1500;
 export const replayMs = (s: SetUp): number => s.before.length * FAINT_MS + s.last.ms * SLOW + REST_MS;
+/** From here to the end the picture no longer changes, so it need not be drawn again. */
+export const replayStillMs = (s: SetUp): number => replayMs(s) - REST_MS + 420;
 
 /** In the replay a ball that moved ends further over, so balls that went different ways are seen to. The line is not recorded. */
 export function planSetUp(ball: Ball, before: readonly FlightBall[], last: FlightBall): SetUp {
@@ -324,15 +339,23 @@ export function planSetUp(ball: Ball, before: readonly FlightBall[], last: Fligh
 export function drawReplay(g: CanvasRenderingContext2D, plate: Plate, s: SetUp, time: number, cast: Cast, font: string): void {
   const { cam, mood } = plate, w = cam.w, h = cam.h, unit = h / 464, f = s.ball.cue.strikerHand === "L" ? -1 : 1;
   const start = s.before.length * FAINT_MS, u = clamp01((time - start) / (s.last.ms * SLOW)), after = clamp01((time - start - s.last.ms * SLOW) / 420);
-  const zoom = (h < 420 ? 2.05 : 1.95) + 0.12 * easeInOutSine(clamp01(time / (start + s.last.ms * SLOW))), c = cam.p(0.1 * f, 0.95, -5);
+  const near = h < 420 ? 2.05 : 1.95, zoom = near + 0.12 * easeInOutSine(clamp01(time / (start + s.last.ms * SLOW))), c = cam.p(0.1 * f, 0.95, -5);
   // Left of centre, clear of the list of balls on the right.
   const middle = h < 420 ? 0.3 : 0.42;
-  g.setTransform(zoom, 0, 0, zoom, w * middle - c[0] * zoom, h * 0.5 - c[1] * zoom);
-  g.drawImage(plate.canvas, 0, 0);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  const dim = g.createRadialGradient(w * middle, h * 0.52, h * 0.15, w * middle, h * 0.52, Math.max(w, h) * 0.6);
-  dim.addColorStop(0, "rgba(6,14,28,0.42)"); dim.addColorStop(1, "rgba(6,14,28,0.88)");
-  g.fillStyle = dim; g.fillRect(0, 0, w, h);
+  if (s.ground?.plate !== plate) {
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    const d = canvas.getContext("2d")!;
+    d.setTransform(near, 0, 0, near, w * middle - c[0] * near, h * 0.5 - c[1] * near);
+    d.drawImage(plate.canvas, 0, 0);
+    d.setTransform(1, 0, 0, 1, 0, 0);
+    const dim = d.createRadialGradient(w * middle, h * 0.52, h * 0.15, w * middle, h * 0.52, Math.max(w, h) * 0.6);
+    dim.addColorStop(0, "rgba(6,14,28,0.42)"); dim.addColorStop(1, "rgba(6,14,28,0.88)");
+    d.fillStyle = dim; d.fillRect(0, 0, w, h);
+    s.ground = { plate, canvas };
+  }
+  const push = zoom / near;
+  g.setTransform(push, 0, 0, push, w * middle * (1 - push), h * 0.5 * (1 - push));
+  g.drawImage(s.ground.canvas, 0, 0);
   g.setTransform(zoom, 0, 0, zoom, w * middle - c[0] * zoom, h * 0.5 - c[1] * zoom);
   stumps(g, cam, HALF_PITCH, 0, false);
   const lines = unit / Math.sqrt(zoom);

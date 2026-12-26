@@ -79,12 +79,15 @@
   .ball-replay { padding: 3px 6px; font-size: var(--type-xs); }
   .ball-replay > p:first-child { display: none; }
   .ball-replay .ball-replay-last { font-size: var(--type-sm); }
-  .match-shell .match-dock .ball-call { min-height: 44px; }
+  .match-shell .match-dock .ball-call, .match-shell .match-dock .ball-heading .keyed[data-key] .ball-call { min-height: 44px; padding: 4px 12px; }
+  /* No key hints show here, so nothing needs room for them. */
+  .match-shell .match-dock .ball-buttons .plan-row button { padding-top: 6px; }
 }
 /* Large text on a phone leaves the picture a strip: the speed and the read, side by side. */
 @container (max-height: 120px) {
   .ball-readout { grid-auto-flow: column; align-items: start; max-width: 96%; }
-  .ball-readout > :is(.ball-name, .ball-express) { display: none; }
+  /* Not display: none, which would start their entrance again when the picture first takes its size. */
+  .ball-readout > :is(.ball-name, .ball-express) { position: absolute; visibility: hidden; }
   .stadium-canvas[data-state^="replay"] ~ .ball-readout .ball-replay { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ball-readout > * { animation: none !important; } }

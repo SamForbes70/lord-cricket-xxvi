@@ -18,7 +18,7 @@ const wide = (cam: Camera, q: Screen, metres: number, least: number) => Math.max
 export function drawTracer(g: G, cam: Camera, flight: Flight, u: number, o: { hot?: boolean; unit: number; /** Where it went after passing the bat. */ on?: readonly (readonly [number, number, number])[] }): void {
   if (u <= 0) return;
   const to = Math.min(1, u), n = Math.max(2, Math.ceil(STEPS * to)), pts = Array.from({ length: n + 1 }, (_, i) => shift(cam, flight.at((to * i) / n)));
-  const line = (metres: number, least: number, alpha: number, colour: string, from: number) => {
+  const line = (metres: number, least: number, alpha: number, colour: string) => {
     g.strokeStyle = colour;
     const past = o.on ?? [];
     for (let i = 1; i < past.length; i += 1) {
@@ -26,13 +26,13 @@ export function drawTracer(g: G, cam: Camera, flight: Flight, u: number, o: { ho
       g.globalAlpha = alpha * 0.8; g.lineWidth = wide(cam, b, metres, least * o.unit);
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     }
-    for (let i = 1; i <= n; i += 1) {
+    // Three steps to a stroke: enough for the ribbon to swell and brighten, and a third of the work.
+    for (let i = Math.min(3, n), was = 0; was < n; was = i, i = Math.min(n, i + 3)) {
       const v = (to * i) / n;
-      if (v <= from) continue;
       // It fades in from the hand, so the eye goes to what the ball did.
       g.globalAlpha = alpha * (0.25 + 0.75 * v);
       g.lineWidth = wide(cam, pts[i]!, metres * (flight.bendsAt !== null && v > flight.bendsAt ? 1.35 : 1), least * o.unit);
-      g.beginPath(); g.moveTo(pts[i - 1]![0], pts[i - 1]![1]); g.lineTo(pts[i]![0], pts[i]![1]); g.stroke();
+      g.beginPath(); g.moveTo(pts[was]![0], pts[was]![1]); for (let k = was + 1; k <= i; k += 1) g.lineTo(pts[k]![0], pts[k]![1]); g.stroke();
     }
   };
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -49,9 +49,9 @@ export function drawTracer(g: G, cam: Camera, flight: Flight, u: number, o: { ho
   }
   if (flight.pitchAt !== null && to >= flight.pitchAt) drawPitched(g, cam, flight, (to - flight.pitchAt) / Math.max(0.02, 1 - flight.pitchAt), o.unit, "#ffffff");
   const colour = o.hot ? TRACER_HOT : TRACER;
-  line(0.3, 5, o.hot ? 0.3 : 0.2, colour, 0);
-  line(0.15, 3, 0.9, colour, 0);
-  line(0.05, 1.1, 1, "#ffffff", 0);
+  line(0.3, 5, o.hot ? 0.3 : 0.2, colour);
+  line(0.15, 3, 0.9, colour);
+  line(0.05, 1.1, 1, "#ffffff");
   g.globalAlpha = 1;
   for (let ms = BEAT_MS; ms < flight.ms * to; ms += BEAT_MS) {
     const q = shift(cam, flight.at(ms / flight.ms));
@@ -73,7 +73,7 @@ function drawPitched(g: G, cam: Camera, flight: Flight, since: number, unit: num
   }
 }
 
-/** An earlier ball of the spell, faint, with its number where it pitched (or half way, for a full toss). */
+/** An earlier ball of the spell, faint, with a small ring where it pitched and its number on the way there, each further down so none hides another. */
 export function drawFaint(g: G, cam: Camera, flight: Flight, u: number, number: number, unit: number, font: string): void {
   if (u <= 0) return;
   const to = Math.min(1, u), n = Math.max(2, Math.ceil(26 * to));
@@ -85,7 +85,11 @@ export function drawFaint(g: G, cam: Camera, flight: Flight, u: number, number: 
     for (let i = 0; i <= n; i += 1) { const q = shift(cam, flight.at((to * i) / n)); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
     g.stroke();
   }
-  const mark = flight.pitchAt ?? 0.6;
+  if (flight.pitchAt !== null && to >= flight.pitchAt) {
+    const q = shift(cam, flight.at(flight.pitchAt)), r = wide(cam, q, 0.16, 3.5 * unit);
+    g.globalAlpha = 0.8; g.strokeStyle = SET_UP; g.lineWidth = 1.3 * unit; g.beginPath(); g.ellipse(q[0], q[1], r, r * 0.4, 0, 0, 6.3); g.stroke();
+  }
+  const mark = 0.56 - (number - 1) * 0.13;
   if (to >= mark) {
     const q = shift(cam, flight.at(mark)), r = 9 * unit;
     g.globalAlpha = 1; g.fillStyle = "#0a1524"; g.strokeStyle = SET_UP; g.lineWidth = 1.5 * unit;

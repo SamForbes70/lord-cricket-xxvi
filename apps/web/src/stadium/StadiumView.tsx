@@ -8,7 +8,7 @@ import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
 import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, sharpness, simpler, type DrawLevel, type GraphicsQuality } from "./quality.js";
 import { extraMs } from "./flight.js";
-import { drawReplay, drawStadium, planBall, planSetUp, replayMs, type Cast, type RecordedBall } from "./scene.js";
+import { drawReplay, drawStadium, planBall, planSetUp, replayMs, replayStillMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
 /**
@@ -112,14 +112,14 @@ export default function StadiumView(props: StadiumProps) {
     }
     if (state.key !== key) { state.key = key; state.start = performance.now(); }
     const total = ball.plan.totalMs + extraMs(ball.bowled?.flight ?? null, CANVAS_TIMING.deliveryMs);
-    let handle = 0, rest = 0, last = 0;
+    let handle = 0, rest = 0, last = 0, still = false;
     const gaps: number[] = [];
     el.dataset.state = "playing";
     const settle = () => { paint(null, 0); el.dataset.state = "set"; };
     const replay = (now: number) => {
       const t = now - state.start - LEAD_MS - total - AGAIN_MS;
       if (t >= replayMs(again!)) { settle(); return; }
-      if (t >= 0) { drawReplay(g, plates.close, again!, t, cast, FONT); el.dataset.state = "replay"; }
+      if (t >= 0 && !still) { drawReplay(g, plates.close, again!, t, cast, FONT); el.dataset.state = "replay"; still = t >= replayStillMs(again!); }
       handle = requestAnimationFrame(replay);
     };
     const frame = (now: number) => {

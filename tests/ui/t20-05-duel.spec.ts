@@ -28,6 +28,14 @@ test("the over plays with its speeds, names, tags and wicket replay, and nothing
   for (const [i, tag] of tags.entries()) {
     await advance(page);
     await expect(readout(page)).toContainText(speeds[i]!);
+    if (i === 0) {
+      // On the first ball the picture is still taking its size: no line of the read-out may come in again, late.
+      const starts = await readout(page).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.ready)).then(async () => {
+        await new Promise((done) => setTimeout(done, 1200));
+        return ["ball-speed", "ball-name"].map((c) => Number(el.querySelector(`.${c}`)!.getAnimations()[0]!.startTime));
+      }));
+      expect(Math.abs(starts[0]! - starts[1]!)).toBeLessThan(60);
+    }
     if (tag) await expect(page.getByTestId("ball-tag")).toContainText(tag); else await expect(page.getByTestId("ball-tag")).toHaveCount(0);
     // One polite line, and the ball's words are at its end once.
     const said = page.getByTestId("match-announcer");
