@@ -13,7 +13,7 @@
  *
  * Public facts only. About its own bowlers it knows what any captain does. About the other side's it is given
  * `OpposingBowlerFacts`: a stamina label and whether they reached 160, both of which everybody can see. The costs come in as
- * numbers because this package reads no model. NOT YET MEASURED: the trials put these steps on V6 (build order, step 5).
+ * numbers because this package reads no model. The trials put these steps on V6; V9 itself is checked in docs/pavilion/step13/T20_05_V9_CHECK.md.
  */
 import { TAIL_BELOW, battingSkill, type BatterSkills } from "./batting-policy.js";
 import { feasibleBowlerChoice } from "./bowling-plan.js";
