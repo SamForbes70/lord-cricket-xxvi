@@ -763,6 +763,14 @@ The answer in full:
 325. **Size limits may be raised for the new bowling version** (`calibrated-t20-05`), the title screen's first download included. It merges once both trials and every check pass and he has seen the results.
 326. **Pull request 394 may merge** once its checks pass.
 
+**The owner's answers on the speed trial, the scenes and the namesakes (26 December 2026).** His words: "1 yes 2 yes 3 as is 4 yes, 5 yes".
+
+327. **Halen Orinmere goes into Moonstone Bay's suggested side** in the new T20 match version, in place of its weakest specialist bowler.
+328. **The speed and stamina values of the second trial are accepted** (every mark passed; a 160 bowler wins their side 2.1 more matches in 100, 1.2 to 3.0).
+329. **The 160 bowler's wickets stay as they are** until playtesters have tried them.
+330. **The filmed scenes are accepted as they look,** after he saw the pictures and film. Pull request 395 merges once every check passes.
+331. **Size limits may be raised for the namesakes and the three new players,** the title screen's first download included, and they merge once every check passes. He sees the balance results first.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
