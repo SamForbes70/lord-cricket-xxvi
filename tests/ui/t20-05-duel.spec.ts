@@ -117,7 +117,6 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) 
   // The buttons follow the batter, as in every match, with a way across to the bowler.
   await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
   await expect(panel(page)).toContainText("Aggression");
-  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/both-sides-batting-${size.width}.png` });
   const place = async () => page.getByRole("button", { name: "Next delivery", exact: true }).boundingBox(), at = await place();
   await page.getByRole("button", { name: "Set the bowling" }).click();
   await expect(panel(page)).toHaveAttribute("data-side", "BOWLING");
@@ -128,7 +127,6 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) 
   await expect(panel(page)).toContainText("Next ball: Outswinger, yorker");
   expect((await plans(page)).at(-1)).toMatchObject({ variationId: "outswinger", length: "YORKER" });
   await noScroll(page, "both sides, a ball called");
-  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/both-sides-bowling-${size.width}.png` });
   await page.getByRole("button", { name: "Set the batting" }).click();
   await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
   // By keyboard: C goes across, C again calls, Escape steps back and then across again. Focus stays on the way across.
@@ -136,7 +134,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) 
   await page.keyboard.press("Enter"); await expect(page.getByRole("button", { name: "Set the batting" })).toBeFocused();
   await page.keyboard.press("Escape"); await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
   await page.keyboard.press("c"); await expect(panel(page)).toHaveAttribute("data-side", "BOWLING");
-  await page.keyboard.press("c"); await settled(page); // A ball is called, so this takes it back.
+  await page.keyboard.press("c"); await expect(panel(page)).not.toContainText("Next ball:"); await settled(page); // A ball is called, so this takes it back.
   await page.keyboard.press("c"); await expect(panel(page)).toHaveAttribute("data-step", "BALL");
   await page.keyboard.press("Escape"); await expect(panel(page)).toHaveAttribute("data-step", "PLAN");
   // The Tactics tab names buttons that are there.
