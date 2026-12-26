@@ -115,8 +115,10 @@ test("the Home match report reopens the analysis of a simulated fixture from its
   // Opened for the analysis, focus lands on it rather than on the replay heading.
   await expect(panel).toBeFocused();
   await checkArchivedPanel(panel);
-  // A simulated fixture has no plan or field changes in its record.
-  await expect(panel.getByTestId("apma-no-changes")).toBeVisible();
+  // Fixture captain V3 (owner item 283) bats and bowls to the situation, so a simulated fixture's record has changes for
+  // both sides. Captain V2 made none.
+  await expect(panel.getByTestId("apma-no-changes")).toHaveCount(0);
+  await expect(panel.getByTestId("apma-change-count")).toHaveText(/^The record has \d+ changes: [1-9]\d* for .+ and [1-9]\d* for .+\.$/);
   // The ball-by-ball replay is still below it, unchanged.
   await openSupport(page);
   await expect(page.getByTestId("replay-archive-meta")).toContainText("LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL");

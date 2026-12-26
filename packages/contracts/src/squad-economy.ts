@@ -12,6 +12,7 @@ import {
   ActivePersistentSeasonStateSchema,
   ActivePersistentSeasonStateV2Schema,
   LifecycleSeasonStateV3Schema,
+  LifecycleSeasonStateV4Schema,
   LifecycleAbilityBandSummarySchema,
   PlayerLifecycleStateSchema,
   PlayerLifecycleStateV2Schema,
@@ -57,6 +58,16 @@ export const PERSISTENT_WORLD_STATE_V7_VERSION = "LC_PERSISTENT_WORLD_STATE_V7" 
 export const PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION = "LC_PERSISTENT_WORLD_SAVE_V7" as const;
 export const PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION =
   "LC_PERSISTENT_WORLD_SAVE_V7_PRESENTATION" as const;
+/**
+ * World state V23 (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md section 4): V7's shape, hashing and storage
+ * for the eight-team career, but its current season is a lifecycle season state V4, whose computer-run fixtures are
+ * captained by `LC_FIXTURE_CAPTAIN_V3`. New careers start on V23; a V7 career becomes V23 when it starts its next
+ * season, on the same gameplay model. World states V8 to V22 and save schema V8 belong to the three-tier career.
+ */
+export const PERSISTENT_WORLD_STATE_V23_VERSION = "LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN" as const;
+export const PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION = "LC_PERSISTENT_WORLD_SAVE_V9" as const;
+export const PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION =
+  "LC_PERSISTENT_WORLD_SAVE_V9_PRESENTATION" as const;
 
 export const DEFAULT_ANNUAL_CLUB_WAGE_BUDGET_K = 2_500 as const;
 export const MIN_PLAYER_ANNUAL_WAGE_K = 35 as const;
@@ -337,6 +348,23 @@ export const PersistentWorldStateV7StoredSchema = z.strictObject({
   completedSeasons: z.array(CompletedSeasonReferenceSchema).max(MAX_PERSISTENT_SEASONS - 1),
 });
 
+/** World state V23: V7 with a lifecycle season state V4 (fixture captain V3). Hashed and stored as V7 is. */
+export const PersistentWorldStateV23CoreSchema = PersistentWorldStateV7CoreSchema.extend({
+  worldStateVersion: z.literal(PERSISTENT_WORLD_STATE_V23_VERSION),
+  currentSeason: LifecycleSeasonStateV4Schema,
+});
+
+export const PersistentWorldStateV23Schema = z.strictObject({
+  ...PersistentWorldStateV23CoreSchema.shape,
+  stateSha256: HashSchema,
+});
+
+/** A V23 checkpoint payload: finished seasons as references, as in V5 to V7. */
+export const PersistentWorldStateV23StoredSchema = z.strictObject({
+  ...PersistentWorldStateV23Schema.shape,
+  completedSeasons: z.array(CompletedSeasonReferenceSchema).max(MAX_PERSISTENT_SEASONS - 1),
+});
+
 export const PersistentWorldPortableV3ManifestSchema = z.strictObject({
   archiveVersion: z.literal(PERSISTENT_WORLD_PORTABLE_V3_ARCHIVE_VERSION),
   saveSchema: z.enum([
@@ -444,6 +472,9 @@ export type PersistentWorldStateV6Stored = z.infer<typeof PersistentWorldStateV6
 export type PersistentWorldStateV7Core = z.infer<typeof PersistentWorldStateV7CoreSchema>;
 export type PersistentWorldStateV7 = z.infer<typeof PersistentWorldStateV7Schema>;
 export type PersistentWorldStateV7Stored = z.infer<typeof PersistentWorldStateV7StoredSchema>;
+export type PersistentWorldStateV23Core = z.infer<typeof PersistentWorldStateV23CoreSchema>;
+export type PersistentWorldStateV23 = z.infer<typeof PersistentWorldStateV23Schema>;
+export type PersistentWorldStateV23Stored = z.infer<typeof PersistentWorldStateV23StoredSchema>;
 export type PersistentWorldPortableV3Manifest = z.infer<
   typeof PersistentWorldPortableV3ManifestSchema
 >;

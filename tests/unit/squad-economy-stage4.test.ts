@@ -466,8 +466,8 @@ describe("Stage 4 domestic contracts, club budgets, and recruitment (LC_PERSISTE
     await service.createCareer(teamId);
 
     const persistent = service.getPersistentState()!;
-    // New careers start on world state V7 (rollout step 3, docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md; before it, V6).
-    expect(persistent.worldStateVersion).toBe("LC_PERSISTENT_WORLD_STATE_V7");
+    // New careers start on world state V23 (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md; before it, V7).
+    expect(persistent.worldStateVersion).toBe("LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN");
     const economy0 = service.getEconomyState()!;
     expect(economy0.model.modelVersion).toBe(SQUAD_ECONOMY_MODEL_VERSION);
     expect(economy0.clubBudgets).toHaveLength(8);

@@ -8,6 +8,8 @@ import {
   PERSISTENT_WORLD_SAVE_V6_SCHEMA_VERSION,
   PERSISTENT_WORLD_PRESENTATION_SAVE_V7_SCHEMA_VERSION,
   PERSISTENT_WORLD_SAVE_V7_SCHEMA_VERSION,
+  PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION,
+  PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION,
   PersistentWorldPortableV3ManifestSchema,
 } from "./squad-economy.js";
 
@@ -85,3 +87,19 @@ export const PersistentWorldPortableV8ManifestSchema = PersistentWorldPortableV4
   ]),
 });
 export type PersistentWorldPortableV8Manifest = z.infer<typeof PersistentWorldPortableV8ManifestSchema>;
+
+/**
+ * Export of a world state V23 save (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md section 4): the V8 export's
+ * layout with a V9 save schema and `game.json` holding the full V23 state. Exports V9 to V23 belong to the three-tier
+ * career. The V24 reader accepts only world state V23, and every other reader refuses V24.
+ */
+export const PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION = "LC_PERSISTENT_WORLD_PORTABLE_V24_WORLD_V23" as const;
+
+export const PersistentWorldPortableV24ManifestSchema = PersistentWorldPortableV4ManifestSchema.extend({
+  archiveVersion: z.literal(PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION),
+  saveSchema: z.enum([
+    PERSISTENT_WORLD_SAVE_V9_SCHEMA_VERSION,
+    PERSISTENT_WORLD_PRESENTATION_SAVE_V9_SCHEMA_VERSION,
+  ]),
+});
+export type PersistentWorldPortableV24Manifest = z.infer<typeof PersistentWorldPortableV24ManifestSchema>;

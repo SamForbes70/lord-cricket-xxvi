@@ -4,15 +4,19 @@ import {
   LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
   isLifecycleSeasonState,
   usesFixturePolicyV2,
+  usesFixtureCaptainV3,
   T20_SEASON_STATE_V2_VERSION,
   PERSISTENT_WORLD_STATE_V6_VERSION,
   PERSISTENT_WORLD_STATE_V7_VERSION,
+  PERSISTENT_WORLD_STATE_V23_VERSION,
+  PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION,
   PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION,
   PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
   LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
   seasonGameplayModel,
   type PersistentWorldStateV6,
   type PersistentWorldStateV7,
+  type PersistentWorldStateV23,
   LifecycleSquadTrainingConditionViewSchema,
   type LifecycleSquadTrainingConditionView,
   PERSISTENT_WORLD_PORTABLE_ARCHIVE_VERSION,
@@ -129,6 +133,7 @@ import {
   simulateRosterOffscreenFixture,
   simulateRosterOffscreenFixtureV2,
   simulateRosterOffscreenFixtureV4,
+  simulateRosterOffscreenFixtureV5,
   rosterSetupGameplayModel,
   submitContractOffer as applySubmitContractOffer,
   buildPublicMarketPlayerView,
@@ -160,6 +165,7 @@ import {
   createPersistentWorldPortableArchiveV6,
   createPersistentWorldPortableArchiveV7,
   createPersistentWorldPortableArchiveV8,
+  createPersistentWorldPortableArchiveV24,
   createPersistentWorldPortableArchiveStreamed,
   createSeasonPortableArchive,
   createT20SeasonArchive,
@@ -177,6 +183,7 @@ import {
   readPersistentWorldPortableArchiveV6,
   readPersistentWorldPortableArchiveV7,
   readPersistentWorldPortableArchiveV8,
+  readPersistentWorldPortableArchiveV24,
   readPersistentWorldPortableArchivePrepared,
   readSeasonPortableArchive,
   sealPersistentCareerProjection,
@@ -232,6 +239,8 @@ export * from "./world-state.js";
 /** The gzip export a world state version streams to (ADR 044); null for world states V1 and V2. */
 function streamedExportVersionFor(worldStateVersion: string): PersistentWorldGzipArchiveVersion | null {
   switch (worldStateVersion) {
+    case PERSISTENT_WORLD_STATE_V23_VERSION:
+      return PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION;
     case PERSISTENT_WORLD_STATE_V7_VERSION:
       return PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION;
     case PERSISTENT_WORLD_STATE_V6_VERSION:
@@ -457,13 +466,14 @@ type AnyCareerMutationResult =
 /** Contracts-era worlds: V3, and V4 (the same rules with bounded embedded roster packs). */
 function isEconomyWorld(
   world: AnyPersistentWorldState | null | undefined,
-): world is PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 {
+): world is PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23 {
   return (
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V3_VERSION ||
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V4_VERSION ||
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ||
     world?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ||
-    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
+    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ||
+    world?.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION
   );
 }
 
@@ -884,9 +894,10 @@ export class CareerApplicationService {
             ? await createInitialPersistentWorldCareerStateV2(createWorldArgs)
             : await createInitialPersistentWorldCareerStateV3({
                 ...createWorldArgs,
-                // New careers use world state V7 (V6 storage and fixture policy V2, every T20 fixture on the gameplay
-                // model calibrated-t20-03; docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). V3 to V6 stay selectable.
-                worldStateVersion: options?.worldStateVersion ?? PERSISTENT_WORLD_STATE_V7_VERSION,
+                // New careers use world state V23: V7 (every T20 fixture on the gameplay model calibrated-t20-03;
+                // docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md) with the computer's fixtures captained by
+                // LC_FIXTURE_CAPTAIN_V3 (docs/pavilion/step12/T20_CAREER_TEMPO.md). V3 to V7 stay selectable.
+                worldStateVersion: options?.worldStateVersion ?? PERSISTENT_WORLD_STATE_V23_VERSION,
               });
       const saveId = options?.saveId ?? `pworld:${worldId}`;
       if (!(await this.persistentRepository.acquireLease(saveId, this.ownerId, Date.now()))) {
@@ -1561,7 +1572,7 @@ export class CareerApplicationService {
       const { nextState }:
         | { nextState: PersistentWorldState }
         | { nextState: PersistentWorldStateV2 }
-        | { nextState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 } =
+        | { nextState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23 } =
         isEconomyWorld(beforeWorld)
           ? await rolloverPersistentWorldCareerSeasonV3(beforeWorld, expectedRevision + 1)
           : beforeWorld.worldStateVersion === PERSISTENT_WORLD_STATE_V2_VERSION
@@ -1703,7 +1714,7 @@ export class CareerApplicationService {
 
   async copySingleSeasonToPersistentWorld(
     customTitle?: string,
-  ): Promise<PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7> {
+  ): Promise<PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23> {
     const { state: sourceState, saveId: sourceSaveId } = this.requireWritable();
     if (this.persistentState) {
       throw new Error("This career is already a persistent multi-season world.");
@@ -2114,7 +2125,7 @@ export class CareerApplicationService {
     commandId: string,
     commandName: string,
     payload: unknown,
-    mutate: (worldState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7) => Promise<{
+    mutate: (worldState: PersistentWorldStateV3 | PersistentWorldStateV4 | PersistentWorldStateV5 | PersistentWorldStateV6 | PersistentWorldStateV7 | PersistentWorldStateV23) => Promise<{
       economy: SquadEconomyState;
       lifecycle: PlayerLifecycleState;
       rosterChanged: boolean;
@@ -2612,13 +2623,14 @@ export class CareerApplicationService {
     // Season states V2 run their computer fixtures under career fixture policy V2; V1 seasons keep V1, so a season
     // already under way finishes exactly as it began (docs/pavilion/CAREER_FIXTURE_POLICY_V2.md).
     const policyV2 = usesFixturePolicyV2(state);
-    // A lifecycle season state V3 plays every fixture on its own gameplay model (policy V2), so one season uses one
-    // model throughout (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). Every other season is synthetic-alpha-01.
+    // A lifecycle season state V3 or V4 plays every fixture on its own gameplay model (policy V2's elevens), so one
+    // season uses one model throughout (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md). Every other season is
+    // synthetic-alpha-01. The season's version also names the captain: V2 for V3, LC_FIXTURE_CAPTAIN_V3 for V4.
     const gameplayModel = seasonGameplayModel(state);
     if (isLifecycleSeasonState(state)) {
       const pack = this.requireActiveRosterPack();
       const simulated = gameplayModel
-        ? simulateRosterOffscreenFixtureV4(pack, state.schedule, state.careerState, fixtureId, gameplayModel)
+        ? (usesFixtureCaptainV3(state) ? simulateRosterOffscreenFixtureV5 : simulateRosterOffscreenFixtureV4)(pack, state.schedule, state.careerState, fixtureId, gameplayModel)
         : (policyV2 ? simulateRosterOffscreenFixtureV2 : simulateRosterOffscreenFixture)(
           pack,
           state.schedule,
@@ -2799,7 +2811,7 @@ export class CareerApplicationService {
     );
   }
 
-  /** The match-day XIs, under the season's own fixture policy (V2 only for season states V2). */
+  /** The match-day XIs, under the season's own fixture policy (V2 for season states V2 to V4). */
   private matchDayTeams(state: CareerActiveSeasonState, fixtureId: string) {
     const policyV2 = usesFixturePolicyV2(state);
     if (isLifecycleSeasonState(state)) {
@@ -3259,7 +3271,7 @@ export class CareerApplicationService {
       if (!loaded) throw new Error("Career save not found.");
       const streamedVersion = streamedExportVersionFor(loaded.state.worldStateVersion);
       if (streamedVersion && this.persistentRepository.openMatchEventArchiveStream) {
-        // World states V3 to V7 export as V4 to V8. The archives stream one at a time into the file
+        // World states V3 to V7 export as V4 to V8, and V23 as V24. The archives stream one at a time into the file
         // (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md): the same bytes as the in-memory writers below, without
         // holding every archive of a long career at once.
         const archiveStream = await this.persistentRepository.openMatchEventArchiveStream(saveId, loaded.state);
@@ -3285,6 +3297,17 @@ export class CareerApplicationService {
         : [];
       // The awards ledger is derived and no longer exported (rebuilt on import), so it is not synced here.
       const awardsLedger = null;
+      if (loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION) {
+        // World state V23 (fixture captain V3) exports as V24: the V8 layout, a V9 save schema.
+        return createPersistentWorldPortableArchiveV24(
+          loaded.state,
+          loaded.summary,
+          nowIso(),
+          loaded.worldCopy ?? null,
+          eventArchives.length > 0 ? eventArchives : null,
+          rosterPacks.length > 0 ? rosterPacks : null,
+        );
+      }
       if (loaded.state.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION) {
         // World state V7 (a gameplay-model career) exports as V8: the V7 layout, a V7 save schema.
         return createPersistentWorldPortableArchiveV8(
@@ -3402,13 +3425,14 @@ export class CareerApplicationService {
       version === PERSISTENT_WORLD_PORTABLE_V5_ARCHIVE_VERSION ||
       version === PERSISTENT_WORLD_PORTABLE_V6_ARCHIVE_VERSION ||
       version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION ||
-      version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+      version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION ||
+      version === PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION
     ) {
       if (!this.persistentRepository) {
         throw new Error("Persistent world storage is unavailable.");
       }
       if (isPersistentWorldGzipArchiveVersion(version) && this.persistentRepository.acceptsPreparedMatchEventArchives) {
-        // V4 to V8: the archives are streamed out of the file, validated one at a time and kept only in stored form
+        // V4 to V8 and V24: the archives are streamed out of the file, validated one at a time and kept only in stored form
         // (docs/decisions/ADR-044-STREAMING-CAREER-EXPORT.md); the same checks as the in-memory readers below.
         const prepared = await readPersistentWorldPortableArchivePrepared(bytes, version);
         return this.commitImportedWorld(prepared, prepared.preparedMatchEventArchives
@@ -3416,7 +3440,9 @@ export class CareerApplicationService {
           : {});
       }
       const imported =
-        version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
+        version === PERSISTENT_WORLD_PORTABLE_V24_ARCHIVE_VERSION
+          ? await readPersistentWorldPortableArchiveV24(bytes)
+          : version === PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION
           ? await readPersistentWorldPortableArchiveV8(bytes)
           : version === PERSISTENT_WORLD_PORTABLE_V7_ARCHIVE_VERSION
           ? await readPersistentWorldPortableArchiveV7(bytes)
@@ -4318,7 +4344,8 @@ export class CareerApplicationService {
           ...(this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V4_VERSION ||
           this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V5_VERSION ||
           this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V6_VERSION ||
-          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION
+          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ||
+          this.persistentState?.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION
             ? [...(await this.loadStoredRosterPacks()).values()].flatMap((pack) => pack.world.players)
             : []),
         ],
