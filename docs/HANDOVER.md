@@ -9,7 +9,7 @@ One page for a person or an AI picking this project up. It points at the evidenc
 
 ## What this is
 
-A browser-based statistical cricket management game: a TypeScript monorepo with a Vite and React web app, deterministic match engines, IndexedDB saves and portable `.lcxxvi` files. On Windows it also runs in its own WebView2 window. Everything is fictional by default. One optional name layer shows altered names of real Australian domestic clubs and players. It is an alpha. Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi, default branch `main`.
+A browser-based statistical cricket management game: a TypeScript monorepo with a Vite and React web app, deterministic match engines, IndexedDB saves and portable `.lcxxvi` files. On Windows it also runs in its own WebView2 window. Everything is fictional by default. The exception is a new three-tier career, which shows altered names of real clubs and players unless a box is unticked ([build note](pavilion/step5/TIER_NAMES_V2_BUILD.md)). It is an alpha. Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi, default branch `main`.
 
 ## Where it stands on `main` (`a0c2e00`)
 

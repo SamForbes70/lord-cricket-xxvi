@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { WET_UUID, dryStart } from "./tiered-career-helpers.js";
+import { WET_UUID, dryStart, inventedNames } from "./tiered-career-helpers.js";
 import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
@@ -14,6 +14,7 @@ async function start(page: Page, uuid?: string) {
   await dryStart(page, uuid);
   await page.goto("/#tiered-career");
   await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
+  await inventedNames(page);
   await page.getByTestId("tiered-club-team-17").click();
   await expect(page.getByTestId("tiered-status")).toContainText("The season starts on Mon 1 March 2027.", { timeout: 60_000 });
   // Nothing has happened yet, so nothing is reported.

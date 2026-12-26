@@ -252,7 +252,10 @@ it("accounts for all exported schema definitions", () => {
   // V11 and the export V21 manifest.
   // The remembered batting order adds 8: the user order V1, world state V21 (core, sealed), the V21 match-day save (core,
   // stored, in memory), the stored opening V12 and the export V22 manifest.
-  expect(tieredNames).toHaveLength(274);
+  // The default names add 13: the name layer club, player and layer V2, its reference and the reference to either layer,
+  // the star players' reference, world state V22 (core, sealed), the V22 match-day save (core, stored, in memory), the
+  // stored opening V13 and the export V23 manifest.
+  expect(tieredNames).toHaveLength(287);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)

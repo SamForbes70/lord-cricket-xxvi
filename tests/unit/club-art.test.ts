@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import tiers from "../../packages/data/worlds/fictional-tiers-24-01.json" with { type: "json" };
 import names from "../../packages/data/worlds/australian-domestic-names-24-01.json" with { type: "json" };
+import second from "../../packages/data/worlds/australian-indian-names-24-02.json" with { type: "json" };
 import { clubColours, clubDesign, NAMED_CLUBS, SHAPES } from "../../apps/web/src/club-art/designs.js";
 import { CLASH, clubKit, matchKits, patternPaths, shirtNumber } from "../../apps/web/src/club-art/kit.js";
 import { MOTIFS, motifLayers, type MotifId } from "../../apps/web/src/club-art/motifs.js";
@@ -14,7 +15,7 @@ const drawings = "../../apps/web/src/club-art/club-art.js";
 const { ClubBanner, CrestArt, KitArt, MatchUp, PortraitArt } = (await import(/* @vite-ignore */ drawings)) as Drawings;
 
 const invented = tiers.teams.map((t) => ({ teamId: t.teamId, name: t.name, colours: t.colours }));
-const altered = names.clubs.map((c) => ({ teamId: c.teamId, name: c.name, colours: tiers.teams.find((t) => t.teamId === c.teamId)!.colours }));
+const altered = [...names.clubs, ...second.clubs.filter((c) => !names.clubs.some((n) => n.name === c.name))].map((c) => ({ teamId: c.teamId, name: c.name, colours: tiers.teams.find((t) => t.teamId === c.teamId)!.colours }));
 const coming = ["Clarence", "Glenorchy", "Devonport", "North Hobart", "Valley", "South Brisbane", "Wynnum Manly", "Norths"]
   .map((name, i) => ({ ...invented[i]!, name }));
 const every = [...invented, ...altered, ...coming];
