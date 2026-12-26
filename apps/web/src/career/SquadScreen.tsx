@@ -14,6 +14,7 @@ import { isBowlingCapable } from "@lcxxvi/data";
 import { playerForm, playerMilestones, playingStyle, squadPlayerTags } from "@lcxxvi/projections";
 import { TRAINING_PRESETS, matchingPreset, planTrainingPreset, type TrainingPresetPlayer } from "./training-presets.js";
 import { NoValue } from "../NoValue.js";
+import { SquadNumbers } from "./SquadNumbers.js";
 import "../data-table.css";
 import { availabilityLabel, enumLabel, roleLabel } from "../display-labels.js";
 
@@ -261,6 +262,8 @@ export function SquadScreen(props: SquadScreenProps) {
               </tbody>
             </table>
           </div>
+          <SquadNumbers service={service} season={state.projection.players} completed={state.completedMatches}
+            players={squadIds.flatMap((id) => displayWorld.players.find((p) => p.playerId === id) ?? [])} />
           {lifecycleState && (
             <section
               className="career-panel"
