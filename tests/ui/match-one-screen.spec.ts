@@ -354,3 +354,26 @@ test("the match keys do nothing while the player types or chooses, and Space on 
   await expect(selected).toHaveText("Settings");
   await expect(next).not.toHaveAttribute("aria-keyshortcuts", /.*/);
 });
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`the ball banner shows in full above the score at ${viewport.width} by ${viewport.height}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize(viewport);
+    await quickMatch(page, "on");
+    await playToReady(page);
+    const moment = page.getByTestId("match-moment");
+    for (let n = 0; n < 60 && (await moment.count()) === 0; n += 1) {
+      if ((await phaseOf(page)) === "READY") await decisionOf(page).getByRole("button", { name: "Next delivery", exact: true }).click();
+      else await (await offered(page)).click();
+      await settled(page);
+    }
+    await expect(moment).toBeVisible();
+    await moment.hover();
+    await expect.poll(async () => moment.evaluate((banner) => {
+      const stage = banner.closest(".match-stage")!.getBoundingClientRect();
+      const box = banner.getBoundingClientRect();
+      const text = banner.querySelector(".moment-text")!.getBoundingClientRect();
+      return box.bottom <= stage.bottom + 1 && text.top >= box.top && text.bottom <= box.bottom;
+    })).toBe(true);
+  });
+}
