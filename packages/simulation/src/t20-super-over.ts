@@ -9,6 +9,9 @@ import {
   T20_SUPER_OVER_RECORD_SCHEMA_ID,
   T20_SUPER_OVER_RECORD_V2_SCHEMA_ID,
   T20_SUPER_OVER_RECORD_V3_SCHEMA_ID,
+  T20_SUPER_OVER_RECORD_V4_SCHEMA_ID,
+  CALIBRATED_T20_05_MODEL_ID,
+  BOWLERS_CHOICE,
   CALIBRATED_T20_04_MODEL_ID,
   ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID,
   T20_SUPER_OVER_RULES_ID,
@@ -17,6 +20,7 @@ import {
   type DeliveryRecorded,
   type InningsLedger,
   type Player,
+  type T20BallRecord,
   type SuperOverCommand,
   type SuperOverRoundSummary,
   type AnySuperOverRecord,
@@ -26,7 +30,8 @@ import { validateInningsLedger, contextFromLedger, reduceInningsLedger, selectIn
 import { createStateHasher } from "./determinism.js";
 import { generateDelivery, expectedGeneratorPhase } from "./generator.js";
 import { t20SlotSector, validateT20Field, type T20Session } from "./t20-match.js";
-import { isOneDayGameplayModel, isT20ExhibitionModel, registeredModel, type RegisteredModel } from "./model-registry.js";
+import { bowlT20Ball } from "./t20-bowling.js";
+import { isOneDayGameplayModel, isT20BallChoiceModel, isT20ExhibitionModel, registeredModel, type RegisteredModel } from "./model-registry.js";
 import { validateODIField, type ODISession } from "./odi-match.js";
 
 /**
@@ -92,7 +97,7 @@ function profileOf(session: SuperOverSession) {
 function superOverModel(session: SuperOverSession): RegisteredModel {
   const model = registeredModel(session.setup.versions.model, session.setup.versions.modelHash);
   // ADR 048: a tied standalone T20 exhibition on calibrated-t20-04 plays its super overs on it.
-  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && (model.gameplay || isT20ExhibitionModel(model))) ||
+  assert(model !== null && (model.modelId === PROBABILITY_MODEL_ID || (session.setup.format === "T20" && (model.gameplay || isT20ExhibitionModel(model) || isT20BallChoiceModel(model))) ||
     (session.setup.format === "ODI" && isOneDayGameplayModel(model))), "UNSUPPORTED_MODEL");
   return model;
 }
@@ -129,6 +134,11 @@ export type T20SuperOverState = {
    * for synthetic-alpha-01, so the state, and the hash every V1 record stores, are exactly as before.
    */
   gameplayModel?: { modelId: string; modelHash: string };
+  /**
+   * ADR 051: what each ball was, in the match's own record shape. Present only after a calibrated-t20-05 match, so every other
+   * super over's state and hash are as before.
+   */
+  balls?: T20BallRecord[];
 };
 
 function teamOf(session: SuperOverSession, teamId: string) {
@@ -225,6 +235,7 @@ export function createT20SuperOver(session: SuperOverSession): T20SuperOverState
     winnerTeamId: null,
     completionReason: null,
     ...(model.modelId === PROBABILITY_MODEL_ID ? {} : { gameplayModel: { modelId: model.modelId, modelHash: model.modelHash } }),
+    ...(isT20BallChoiceModel(model) ? { balls: [] } : {}),
   };
   openInnings(session, state, battedSecond);
   return state;
@@ -292,6 +303,31 @@ function fieldSlots(session: SuperOverSession, ledger: InningsLedger) {
   return [...ledger.outfieldIds].sort().map((id, index) => ({ slotId: slots[index]!, playerId: id }));
 }
 
+/** This super-over innings' recorded balls. An innings is one over from one bowler, so they are all from this spell. */
+const ballsThisInnings = (state: T20SuperOverState, ledger: InningsLedger): { ball: T20BallRecord; event: DeliveryRecorded }[] => {
+  const bowled = ledger.innings.deliveryAttempts;
+  return bowled === 0 ? [] : state.balls!.slice(-bowled).map((ball, i) => ({ ball, event: state.deliveries[state.deliveries.length - bowled + i]! }));
+};
+/** The match engine's repeat rule: earlier legal yorkers, or short balls, when this one is another. */
+const repeatedInOver = (state: T20SuperOverState, ledger: InningsLedger, length: string): number =>
+  length === "YORKER" || length === "SHORT" ? ballsThisInnings(state, ledger).filter((b) => b.event.legalBall && b.ball.meant.length === length).length : 0;
+/**
+ * ADR 051: the bowler's own choice of ball in a super over, by the match engine's rule. Tiredness and the pitch stay as the
+ * match left them and the effort is Normal, as in every super over. It is the first over with a new ball.
+ */
+function superOverBall(session: SuperOverSession, state: T20SuperOverState, ledger: InningsLedger, model: RegisteredModel) {
+  const context = contextFromLedger(ledger), before = ballsThisInnings(state, ledger);
+  const aggression = state.aggression[context.strikerId] ?? 3;
+  return bowlT20Ball(model.bowlingPack!, {
+    matchId: session.setup.matchId, attemptOrdinal: state.attemptOrdinal, inningsIndex: ledger.innings.index as 0 | 1, legalBalls: ledger.innings.legalBalls,
+    bowler: playerOf(session, context.bowlerId), striker: playerOf(session, context.strikerId), ballsFaced: ledger.batting[context.strikerId]!.ballsFaced,
+    // The bowler goes by the usual super-over intent; the state does not keep how each earlier ball was played.
+    aggression, aggressionSeen: 3, staminaBp: 10000 - (session.core.fatigueBp[context.bowlerId] ?? 0),
+    plan: { variationId: BOWLERS_CHOICE, length: "GOOD", effort: "NORMAL" }, seamBp: session.core.pitch.seamBp, turnBp: session.core.pitch.turnBp,
+    balls: before.map((b) => b.ball), repeated: (length) => repeatedInOver(state, ledger, length),
+  });
+}
+
 function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
   const innings = currentInnings(state);
   const ledger = innings.ledger!;
@@ -304,6 +340,7 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
   profileOf(session).validateField(slots, ledger.outfieldIds, striker.batHand, ledger.innings.legalBalls);
   const model = superOverModel(session);
   assert((state.gameplayModel?.modelId ?? PROBABILITY_MODEL_ID) === model.modelId, "MODEL_MISMATCH");
+  const chosen = isT20BallChoiceModel(model) ? superOverBall(session, state, ledger, model) : null;
   const generated = generateDelivery({
     kind: "GENERATE_DELIVERY",
     generatorVersion: "LC_CONDITIONAL_DELIVERY_V1",
@@ -328,14 +365,16 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
       movementRating: bowler.skills[format].movement,
       fatigueBp: session.core.fatigueBp[bowler.playerId] ?? 0,
       line: "STUMPS",
-      intendedLength: "GOOD",
-      effort: "NORMAL",
+      intendedLength: chosen?.chosen.call.length ?? "GOOD",
+      effort: chosen?.chosen.effort ?? "NORMAL",
       variationId: "stock",
+      ...(chosen ? { ballTerms: chosen.chosen.terms } : {}),
       // As the match engine does: a calibrated model's skill pack reads the bowler's variation (absent otherwise).
       ...(model.skillPack ? { variationRating: bowler.skills[format].variation } : {}),
       // ADR 048: calibrated-t20-04 reads the spell count; a super over is always bowled at a good length, which the
       // predictability term does not count, so it is 0.
-      ...(model.termsPack ? { repeatedLengthBalls: 0 } : {}),
+      // ADR 051: after a calibrated-t20-05 match the bowler chooses, so the over's own earlier balls are counted.
+      ...(model.termsPack ? { repeatedLengthBalls: chosen ? repeatedInOver(state, ledger, chosen.chosen.call.length) : 0 } : {}),
     },
     batting: {
       defenceRating: striker.skills[format].defence,
@@ -372,6 +411,7 @@ function bowlBall(session: SuperOverSession, state: T20SuperOverState): void {
   innings.ledger = outcome.ledger;
   state.attemptOrdinal += 1;
   state.deliveries.push(event);
+  if (chosen) state.balls!.push(chosen.record(event));
   const i = outcome.ledger.innings;
   const wicketsAllowed = innings.batterIds!.length - 1;
   const targetReached = i.targetToWin !== null && i.runs >= i.targetToWin;
@@ -511,6 +551,7 @@ export function superOverRecord(state: T20SuperOverState, commands: readonly Sup
   if (state.gameplayModel)
     return AnySuperOverRecordSchema.parse({ schemaId: state.rulesId === ODI_SUPER_OVER_RULES_ID ? ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID
       // ADR 048: the T20 V3 record for a match on the T20 exhibition model (calibrated-t20-04).
+      : state.gameplayModel.modelId === CALIBRATED_T20_05_MODEL_ID ? T20_SUPER_OVER_RECORD_V4_SCHEMA_ID // ADR 051
       : state.gameplayModel.modelId === CALIBRATED_T20_04_MODEL_ID ? T20_SUPER_OVER_RECORD_V3_SCHEMA_ID : T20_SUPER_OVER_RECORD_V2_SCHEMA_ID, rulesId: state.rulesId,
       modelId: state.gameplayModel.modelId, modelHash: state.gameplayModel.modelHash, ...base });
   return AnySuperOverRecordSchema.parse({
@@ -529,9 +570,11 @@ export function verifySuperOverRecord(session: SuperOverSession, raw: unknown): 
   const model = superOverModel(session);
   // ADR 048: a V3 record names calibrated-t20-04, and a calibrated-t20-04 match has only a V3 record.
   assert(record.schemaId === T20_SUPER_OVER_RECORD_V2_SCHEMA_ID || record.schemaId === ODI_SUPER_OVER_RECORD_V2_SCHEMA_ID ||
-    record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID
+    record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID || record.schemaId === T20_SUPER_OVER_RECORD_V4_SCHEMA_ID
     ? record.modelId === model.modelId && record.modelHash === model.modelHash &&
-      (record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID) === (model.modelId === CALIBRATED_T20_04_MODEL_ID)
+      (record.schemaId === T20_SUPER_OVER_RECORD_V3_SCHEMA_ID) === (model.modelId === CALIBRATED_T20_04_MODEL_ID) &&
+      // ADR 051: likewise V4 and calibrated-t20-05.
+      (record.schemaId === T20_SUPER_OVER_RECORD_V4_SCHEMA_ID) === (model.modelId === CALIBRATED_T20_05_MODEL_ID)
     : model.modelId === PROBABILITY_MODEL_ID, "RECORD_MODEL_MISMATCH");
   const state = replaySuperOver(session, record.commands);
   assert(superOverStateSha256(state) === record.stateSha256, "RECORD_STATE_MISMATCH");

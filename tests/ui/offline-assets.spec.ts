@@ -20,6 +20,8 @@ test("V01-027: precaches offline assets, starts offline, retains recovery build,
   expect(manifest.manifestVersion).toBe("LC_OFFLINE_ASSET_MANIFEST_V1");
   expect(manifest.supportedEngines).toEqual([
     "LC_T20_MATCH_V1",
+    // ADR 051: calibrated-t20-05 matches.
+    "LC_T20_MATCH_V4",
     "LC_ODI_MATCH_V1",
     "LC_RED5_MATCH_V1",
   ]);

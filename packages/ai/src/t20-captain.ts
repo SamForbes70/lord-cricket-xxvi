@@ -71,7 +71,7 @@ export const T20_TACTICAL_CAPTAIN_ID = "LC_T20_TACTICAL_CAPTAIN_V6" as const;
 export const T20_TACTICAL_CAPTAIN_V5_ID = "LC_T20_TACTICAL_CAPTAIN_V5" as const;
 export const T20_TACTICAL_CAPTAIN_V4_ID = "LC_T20_TACTICAL_CAPTAIN_V4" as const;
 /** V7 (directives.ts) is V6 plus standing orders through the directive compiler; new standalone T20 exhibitions use it. */
-export type T20TacticalCaptainId = typeof T20_TACTICAL_CAPTAIN_ID | typeof T20_TACTICAL_CAPTAIN_V5_ID | typeof T20_TACTICAL_CAPTAIN_V4_ID | "LC_T20_TACTICAL_CAPTAIN_V7" | "LC_T20_TACTICAL_CAPTAIN_V8";
+export type T20TacticalCaptainId = typeof T20_TACTICAL_CAPTAIN_ID | typeof T20_TACTICAL_CAPTAIN_V5_ID | typeof T20_TACTICAL_CAPTAIN_V4_ID | "LC_T20_TACTICAL_CAPTAIN_V7" | "LC_T20_TACTICAL_CAPTAIN_V8" | "LC_T20_TACTICAL_CAPTAIN_V9";
 export type T20BowlingLength = "GOOD" | "FULL" | "YORKER" | "SHORT";
 export type T20BowlingEffort = "CONSERVE" | "NORMAL" | "MAXIMUM";
 export type T20TacticalAdvice = Readonly<{

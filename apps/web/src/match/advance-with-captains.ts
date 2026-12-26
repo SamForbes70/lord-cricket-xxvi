@@ -13,6 +13,7 @@
  *
  * Pure: no IndexedDB, no worker globals. The worker supplies the port; the unit tests supply an in-memory one.
  */
+import { isBallChoiceMatch } from "./side-view.js";
 import { delegationForTeam, directiveSheetForTeam, isEmptyDirectiveSheet, redBallProfileForTeam, type DelegationJournal, type DirectiveJournal, type RedBallTacticalProfile } from "@lcxxvi/contracts";
 import type { ODISession, Red5Session, T20Session } from "@lcxxvi/simulation";
 import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command, T20_OPPONENT_CAPTAIN_V6 } from "./ai-opponent.js";
@@ -102,7 +103,7 @@ export function seatKey(seat: CaptainSeat): string {
 
 /**
  * The one proposal `AI_STEP` makes for a seat; shared so both paths choose identically. A T20 computer side uses
- * captain V7 or V8 when the match's directive journal names it, and V6 otherwise (every older match, and a match imported
+ * captain V7, V8 or V9 when the match's directive journal names it, and V6 otherwise (every older match, and a match imported
  * from an archive without a journal).
  */
 export function proposeCaptainCommand(session: Readonly<AnySession>, seat: CaptainSeat, flags: CaptainFlags, delegation: DelegationJournal, directives: DirectiveJournal | null = null): EngineCommand | null {
@@ -118,7 +119,8 @@ export function proposeCaptainCommand(session: Readonly<AnySession>, seat: Capta
   const profile = flags.redBallProfile ?? redBallProfileForTeam(delegation, seat.teamId);
   return session.setup.format === "T20"
     ? proposeOpponentT20Command(session as T20Session, seat.teamId, delegatedCategories, !seat.delegated && flags.matchAware, !seat.delegated && flags.clubStyle,
-      directives?.captain === "LC_T20_TACTICAL_CAPTAIN_V8" ? { version: "V8" } : directives?.captain === "LC_T20_TACTICAL_CAPTAIN_V7" ? { version: "V7" } : T20_OPPONENT_CAPTAIN_V6)
+      // ADR 051: a calibrated-t20-05 match always has V9, even if its journal was damaged and left out on loading.
+      isBallChoiceMatch(session as T20Session) ? { version: "V9" } : directives?.captain === "LC_T20_TACTICAL_CAPTAIN_V8" ? { version: "V8" } : directives?.captain === "LC_T20_TACTICAL_CAPTAIN_V7" ? { version: "V7" } : T20_OPPONENT_CAPTAIN_V6)
     : session.setup.format === "ODI"
       ? proposeOpponentODICommand(session as ODISession, seat.teamId, delegatedCategories)
       : proposeOpponentRed5Command(session as Red5Session, seat.teamId, profile, delegatedCategories);

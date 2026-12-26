@@ -31,6 +31,9 @@ import {
   directiveSheetNeedsV2,
   emptyDirectiveJournal,
   emptyDirectiveJournalV4,
+  emptyDirectiveJournalV5,
+  directiveSheetForbidsALength,
+  isCalledBall,
   emptyODIDirectiveJournal,
   isEmptyDirectiveSheet,
   PROBABILITY_MODEL_ID,
@@ -42,10 +45,12 @@ import {
   type ODIDirectiveSheet,
   type T20Command,
 } from "@lcxxvi/contracts";
-import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20CalledBallFor, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
 import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, type Request } from "./protocol.js";
 
+/** ADR 051: the refusal for an order that forbids a length where the bowler chooses the ball (calibrated-t20-05). */
+export const FORBIDDEN_LENGTH_REFUSAL = "In this match your bowlers choose the ball, so an order cannot stop them bowling short or bowling yorkers. You can still ask for them.";
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
 
@@ -65,6 +70,8 @@ export function newMatchPlace(start: Pick<Extract<Request, { type: "START" }>, "
 export function newMatchJournal(format: string, model: string, place: NewMatchPlace): DirectiveJournal | null {
   if (place === "CAREER") return format === "T20" && model === GAMEPLAY_T20_MODEL_ID ? emptyDirectiveJournalV4(false) : null;
   if (place === "OTHER") return null;
+  // ADR 051: every calibrated-t20-05 match is captained by V9, from its first command.
+  if (format === "T20" && isT20BallChoiceModel(registeredModelById(model))) return emptyDirectiveJournalV5();
   if (format === "T20") return model === EXHIBITION_T20_MODEL_ID && place === "EXHIBITION" ? emptyDirectiveJournalV4(true) : emptyDirectiveJournal();
   return format === "ODI" && model !== PROBABILITY_MODEL_ID ? emptyODIDirectiveJournal() : null;
 }
@@ -85,6 +92,8 @@ export function journalWithDirectiveSheet(
     const { batters, target, seeOff } = sheet;
     return { journal: appendDirectiveEntry(journal, { kind: "SHEET", matchRevision, teamId, sheet: { batters, target, seeOff } }) };
   }
+  if (journal.version === "LC_DIRECTIVE_JOURNAL_V5") return directiveSheetForbidsALength(sheet) ? { error: FORBIDDEN_LENGTH_REFUSAL }
+    : { journal: appendDirectiveEntry(journal, { kind: "SHEET", matchRevision, teamId, sheet }) };
   const needsV2 = directiveSheetNeedsV2(sheet);
   // A V4 journal (captain V8) holds every T20 order, so it is never upgraded; the model rule is the same.
   const upgrade = needsV2 && journal.version !== "LC_DIRECTIVE_JOURNAL_V4";
@@ -112,7 +121,12 @@ export function shortBallsThisOver(session: Readonly<T20Session>): number {
   for (let n = start + 1; n < events.length; n += 1) {
     const e = events[n]!;
     if (e.type === "BOWLING_PLAN_CHANGED") length = String((e.payload as { length?: unknown }).length ?? length);
-    else if (e.type === "DELIVERY_RECORDED" && length === "SHORT") count += 1;
+    else if (e.type === "DELIVERY_RECORDED") {
+      // ADR 051: where the bowler chooses the ball, its own record says what it was aimed at.
+      const next = events[n + 1];
+      const aimed = next?.type === "BALL_RECORDED" ? (next.payload as { meant: { length: string } }).meant.length : length;
+      if (aimed === "SHORT") count += 1;
+    }
   }
   return count;
 }
@@ -210,9 +224,23 @@ export function proposeT20DirectiveCommand(
   }
   const current = session.core.bowlingPlan;
   if (i.bowlingTeamId === teamId && !skip.bowling && current) {
-    const out = compileT20BowlingDirectives(ctx, sheet, handBowlingBase(session, applied));
+    const hand = handBowlingBase(session, applied);
+    // ADR 051: a V5 journal's match has no planned length for an order to replace: the bowler chooses.
+    const out = compileT20BowlingDirectives(ctx, sheet, journal.version === "LC_DIRECTIVE_JOURNAL_V5" ? { ...hand, length: "GOOD" } : hand);
     // ADR 049: a line order sets the line too; without one the plan's line stands as it is.
     const line = out.line ?? current.line;
+    if (journal.version === "LC_DIRECTIVE_JOURNAL_V5") {
+      // ADR 051: the bowler chooses the ball. An order for a length calls one ball of it, if they have one, and the bowler
+      // then goes back to choosing. A ball called by hand stands.
+      const asked = out.sources.find((s) => s.field === "length");
+      const call = asked && !isCalledBall(current.variationId) ? t20CalledBallFor(session as T20Session, i.bowlerId!, out.length) : null;
+      if (!call && current.effort === out.effort && current.line === line) return null;
+      const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN",
+        payload: bowlingPlanFields({ ...current, ...(call ?? {}), line, effort: out.effort }) };
+      const sources = call ? out.sources : out.sources.filter((s) => s.field !== "length");
+      if (sources.length) directiveProvenance.set(command, { teamId, by: "USER", plan: "BOWLING", sources });
+      return command;
+    }
     if (current.length !== out.length || current.effort !== out.effort || current.line !== line) {
       // The plan's five fields only (bowlerId, line, length, variationId, effort): bowling-plan.ts.
       const command: T20Command = { ...base, actorId: `USER:${teamId}`, kind: "SET_BOWLING_PLAN",

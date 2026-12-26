@@ -47,7 +47,9 @@ describe("the pace trial's harness", () => {
   }, 120_000);
 
   it("registers nothing", () => {
-    expect(Object.keys(MODEL_REGISTRY).some((id) => id.startsWith("calibrated-t20-05"))).toBe(false);
+    // ADR 051: calibrated-t20-05 itself is registered now. The trial's own candidate still is not.
+    expect(Object.keys(MODEL_REGISTRY).filter((id) => id.startsWith("calibrated-t20-05"))).toEqual(["calibrated-t20-05"]);
+    expect(MODEL_REGISTRY["calibrated-t20-05"].unreleased).toBe(true);
     expect(Object.keys(DELIVERY_DRAW_REGISTRY)).toHaveLength(11);
   });
 });
