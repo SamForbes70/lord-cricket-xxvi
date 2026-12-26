@@ -42,6 +42,14 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 
 > I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
 
+## 11. Colourful commentary
+
+> the commentary to be colourful. So I'd like you to be able to go through and scan some of the great commentary over the years, some of the great lines, some of the bloopers, some of the funniest things people said, and we can just modify them just very slightly and use them in there. So the commentary should be exciting. It should be telling stories all the time. Sometimes slightly exaggerated, sometimes with a bit of a giggle, sometimes bouncing off with a fellow commentator, but it always should be entertaining, and it should be on track and off track, but of course summarise the game as it needs to be summarised as we go along. So the commentary section needs to be heavily updated, and we need it to be fun. We need it to be accurate. We need it to have wise anecdotes. We need it to have jokes. We need it to walk the edge of appropriateness. So over to you for that one.
+
+## 12. Three more star players
+
+> Other random superstar cricketers who should just appear in various teams for the games is 1. Andrew Yoland, late middle order batsman, gritty, hard to get out. 2. Richard Atkins, not much good at anything but fielding, the greatest hands in the game. 3. Mark Bryn, wicketkeeper, middle order batsman, jokester. 4. I will stop there.
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:
