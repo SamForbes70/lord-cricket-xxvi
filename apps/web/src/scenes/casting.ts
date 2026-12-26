@@ -46,15 +46,28 @@ export function spectator(seed: string, club: readonly [string, string], share =
 }
 
 /** The people at work at a presentation: the presenter, the officials with the medals, the camera crew. */
-export function crew(kind: "presenter" | "host" | "official" | "steward" | "umpire", seed: string, club: readonly [string, string]): Part {
+export function crew(kind: "presenter" | "host" | "auctioneer" | "bidder" | "official" | "steward" | "police" | "umpire", seed: string, club: readonly [string, string]): Part {
   const r = seeded(`crew|${kind}|${seed}`);
   const base = { eye: pick(r, EYES), jaw: 1, age: 0.3, hat: "none", hatColours: club, broad: 0.97, tall: 1, beard: 0 } as const;
   if (kind === "presenter") {
     const [skin, hair, style] = pick(r, [["#e8b88f", "#5a3218", "waves"], ["#a86e45", "#1d120d", "long"], ["#f1c9a5", "#c9965a", "waves"], ["#7d4f30", "#17100c", "ringlets"]] as const);
     return { name: "", look: { ...base, skin, hair, style, woman: true, lips: "#b52b40", earrings: true, age: 0.15 }, wear: { top: "blazer", main: pick(r, ["#8d1737", "#0f5b66", "#23407c"]), second: "#fbf4e8", legs: "#1b2030", shoes: "#141414" } };
   }
-  if (kind === "host") return { name: "", look: { ...base, skin: "#c68b5f", hair: "#17110d", style: "part", woman: false, beard: 1 }, wear: { top: "blazer", main: "#1d2b4d", second: "#ffffff", accent: "#b9903a", legs: "#1d2b4d", shoes: "#141414" } };
+  if (kind === "host") {
+    const [skin, hair, style, beard] = pick(r, [["#c68b5f", "#17110d", "part", 1], ["#f1c9a5", "#5a3a22", "part", 2], ["#7d4f30", "#17110d", "crop", 2]] as const), main = pick(r, ["#1d2b4d", "#2f3542", "#4a1f33"]);
+    return { name: "", look: { ...base, skin, hair, style, woman: false, beard, age: 0.2 }, wear: { top: "blazer", main, second: "#ffffff", accent: pick(r, ["#b9903a", "#8d1737", "#2f6f8f"]), legs: main, shoes: "#141414" } };
+  }
+  if (kind === "auctioneer") {
+    const woman = r() < 0.5;
+    return { name: "", look: { ...base, skin: pick(r, ["#f1c9a5", "#a86e45", "#5a3824", "#d59b6f"]), hair: woman ? pick(r, ["#241812", "#a7583f"]) : pick(r, ["#8f8f8c", "#17110d"]), style: woman ? "bun" : "part", woman, age: 0.45, beard: woman ? 0 : 2, glasses: !woman, ...(woman ? { lips: "#a83246", earrings: true } : {}) }, wear: { top: "blazer", main: "#191d2c", second: "#ffffff", accent: "#c39a3c", legs: "#191d2c", shoes: "#141414" } };
+  }
+  if (kind === "bidder") {
+    // Somebody from a club's front office, in the club's colours.
+    const woman = r() < 0.5, skin = pick(r, SKINS), pale = skin <= "#e0" ? 6 : 8;
+    return { name: "", look: { ...base, skin, hair: r() < 0.25 ? "#a5a29c" : HAIRS[Math.floor(r() * pale)]!, style: pick(r, woman ? (["long", "bob", "waves", "bun", "pony", "ringlets"] as const) : (["crop", "part", "curls", "bald", "part"] as const)), woman, age: 0.25 + r() * 0.6, beard: woman ? 0 : pick(r, [0, 1, 2, 3]), glasses: r() < 0.3, broad: 0.93 + r() * 0.16, ...(woman ? { lips: "#a83a48", earrings: true } : {}) }, wear: { top: "blazer", main: pick(r, ["#23293a", "#2d3140", "#3a3340", "#1f3140"]), second: "#f5f2ea", accent: club[0], legs: "#23293a", shoes: "#141414" } };
+  }
+  if (kind === "police") return { name: "", look: { ...base, skin: pick(r, SKINS), hair: pick(r, HAIRS.slice(0, 6)), style: pick(r, ["crop", "pony"] as const), woman: r() < 0.5, hat: "police", hatColours: ["#1c2748", "#0f1730"] }, wear: { top: "shirt", main: "#9fc0e2", second: "#1c2748", long: false, legs: "#1c2748", shoes: "#141414" } };
   if (kind === "official") return { name: "", look: { ...base, skin: pick(r, ["#e0ac83", "#7d4f30", "#c68b5f"]), hair: pick(r, ["#b9b6b0", "#3b2a1c"]), style: "bob", woman: true, age: 0.7, lips: "#a83a48", earrings: true }, wear: { top: "blazer", main: "#1f2d4f", second: "#f3ede0", legs: "#1f2d4f", shoes: "#1a1a1a" } };
-  if (kind === "umpire") return { name: "", look: { ...base, skin: pick(r, ["#c98f63", "#8a5836", "#e0ac83"]), hair: "#8f8f8c", style: "crop", woman: r() < 0.4, age: 0.8, hat: "sunhat", hatColours: ["#f4f3ee", "#1b222b"] }, wear: { top: "shirt", main: "#e9eef2", second: "#ffffff", long: false, legs: "#1b222b", shoes: "#141414" } };
+  if (kind === "umpire") return { name: "", look: { ...base, skin: pick(r, ["#c98f63", "#8a5836", "#e0ac83"]), eye: "#3a2415", hair: "#8f8f8c", style: "crop", woman: r() < 0.4, age: 0.8, hat: "sunhat", hatColours: ["#f4f3ee", "#1b222b"] }, wear: { top: "whites", main: "#f6f4ea", second: "#1f2d4f", long: true, legs: "#1b222b", shoes: "#141414" } };
   return { name: "", look: { ...base, skin: pick(r, SKINS), hair: pick(r, HAIRS), style: pick(r, ["crop", "pony"] as const), woman: r() < 0.5, hat: "cap", hatColours: ["#20242c", "#20242c"] }, wear: { top: "vest", main: "#d7e23a", second: "#2a303a", legs: "#20242c", shoes: "#141414" } };
 }

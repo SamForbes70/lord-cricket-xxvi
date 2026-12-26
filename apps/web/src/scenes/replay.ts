@@ -5,7 +5,7 @@ import type { Caption, Scene, SceneLook, Shot, View } from "./director.js";
 import { bokeh, confetti } from "./effects.js";
 import type { ReplayKind } from "./moments.js";
 import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, smooth, TAU, type Ctx, type P } from "./paint.js";
-import { blendFace, drawHand, drawPerson, FACES, type Pose, type Wear } from "./people.js";
+import { blendFace, drawPerson, FACES, type Pose, type Wear } from "./people.js";
 import { AIR, drawArena, drawBall, drawBat, drawDust, drawFlight, drawSoft, drawStumps, makeArena, type Hour } from "./set.js";
 
 /** A replay of one recorded ball. Everything it states (who, how out, which way) comes from the record. */
@@ -112,10 +112,10 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     draw(v) { const { g, t } = v, sag = ramp(t, 100, 900); v.layer(0.35, () => lens(v, -260, 460, 1.7, 0.2)); v.layer(1.06, () => drawPerson(g, 40, 480 + sag * 14, 1.75, batter.look, wearBat, { face: blendFace(FACES.awe, FACES.gutted, sag), turn: lerp(0.4, -0.3, ramp(t, 200, 1200)), nod: -0.6 * sag, tilt: 0.07 * sag, l: { to: [-86, 240], hand: "fist" }, r: { to: [70, 226], hand: "grip" } }, L, (gg) => drawBat(gg, 70, 226, 0.95, 1.9, bat.kit.palette.main))); },
   });
   /** Low behind the bowler's end, the stumps filling the frame as they go. */
-  const timber = (ms: number, how: "ball" | "bat" | "keeper" | "throw", words: string, caption: Caption): Shot => ({
+  const timber = (ms: number, how: "ball" | "bat" | "keeper", words: string, caption: Caption): Shot => ({
     id: "stumps", ms, enter: "wipe", cam: [[-24, 10, 1.03], [30, -4, 1.18]], shake: 0.9, words, captions: [tag, caption],
     draw(v) {
-      const { g, t, u } = v, hit = ms * 0.44, since = t - hit, e = how === "throw" ? (o.direction.x < 0 ? 1 : -1) : flip, slow = since > 0 ? since * 0.62 : -1;
+      const { g, t, u } = v, hit = ms * 0.44, since = t - hit, e = flip, slow = since > 0 ? since * 0.62 : -1;
       v.layer(0.3, () => lens(v, 0, 500, 1.7, 0.1));
       v.layer(1, () => {
         turf(g, 560, true); crease(g, 850, 900);
@@ -126,16 +126,46 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
           const kp = catcher; drawPerson(g, -flip * 40, 430, 1.35, { ...kp.look, hat: "cap" }, { ...dress(kp), pads: "#f1f4f6", gloves: mix(fld.kit.palette.trim, "#ffffff", 0.2) }, { face: since > 0 ? FACES.roar : FACES.effort, turn: flip * 0.2, lean: flip * 0.06, l: { to: [lerp(-40, -6 + flip * 24, clamp(t / hit)), lerp(70, 128, clamp(t / hit))], hand: "open" }, r: { to: [lerp(40, 30 + flip * 24, clamp(t / hit)), lerp(74, 126, clamp(t / hit))], hand: "open" }, feet: [[-70, 420], [70, 420]] }, L);
         }
         const hx = how === "keeper" ? flip * 6 : 0, foot = 812; drawStumps(g, hx, foot, 1.72, slow, e, how === "keeper" ? 1 : e > 0 ? 0 : 2);
-        const at: P = how === "keeper" ? [hx, 480] : how === "throw" ? [hx - e * 50, 610] : [hx - e * 52, 600];
-        if (how === "ball" || how === "throw") {
-          const path = (q: number): readonly [number, number, number] => { const m = clamp(q / 0.44); if (q <= 0.44) return how === "throw" ? [lerp(-e * 980, at[0], m), lerp(520, at[1], m) - Math.sin(m * Math.PI) * 40, 25] : [lerp(-e * 190, at[0], m), lerp(1040, at[1], easeOut(m)), lerp(70, 27, easeOut(m))]; const z = (q - 0.44) / 0.56; return [at[0] + e * 330 * z, at[1] - 40 * Math.sin(z * Math.PI) + 190 * z * z, 26 - 7 * z]; };
+        const at: P = how === "keeper" ? [hx, 480] : [hx - e * 52, 600];
+        if (how === "ball") {
+          const path = (q: number): readonly [number, number, number] => { const m = clamp(q / 0.44); if (q <= 0.44) return [lerp(-e * 190, at[0], m), lerp(1040, at[1], easeOut(m)), lerp(70, 27, easeOut(m))]; const z = (q - 0.44) / 0.56; return [at[0] + e * 330 * z, at[1] - 40 * Math.sin(z * Math.PI) + 190 * z * z, 26 - 7 * z]; };
           drawFlight(g, path, u, t / 130, white, 0.13);
         }
-        if (how === "throw") {
-          // The bat reaching for the line, short of it.
-          const s = easeOut(u); g.save(); g.translate(lerp(e * 760, e * 300, s), 846); drawBat(g, 0, 0, 1.35, e > 0 ? Math.PI - 0.06 : 0.06, bat.kit.palette.main); drawHand(g, [0, 0], e > 0 ? Math.PI : 0, "grip", 1, batter.look.skin, L, 1.6, "#f1f4f6"); g.restore(); drawDust(g, lerp(e * 700, e * 250, s), 870, 1, (t % 900) + 60, -e, "#b99a62");
-        }
         if (since > 0) { g.save(); g.globalCompositeOperation = "lighter"; glow(g, at[0], at[1], 230 + since * 0.1, "#fff0c0", 0.7 * clamp(1 - since / 420)); g.restore(); drawDust(g, hx, foot, 1.5, slow, e, "#8d6d3c"); }
+      });
+    },
+  });
+  /** The throw from the field, side on: the fielder lets go, the ball beats the batter's dive and the stumps go. */
+  const runOut = (ms: number, words: string, line: string): Shot => ({
+    id: "stumps", ms, enter: "wipe", cam: [[0, 0, 1.0], [0, 24, 1.14]], shake: 0.9, words, captions: [{ ...tag, text: line }],
+    draw(v) {
+      const { g, t, u, w } = v, e = o.direction.x < 0 ? 1 : -1, let1 = 0.2, hitU = 0.46, since = t - ms * hitU, slow = since > 0 ? since * 0.62 : -1, small = clamp(w / 1500, 0.6, 1), stumps = -e * 330, won = ramp(since, 260, 700);
+      v.layer(0.3, () => lens(v, -e * 260, 430, 1.55, 0.08));
+      v.layer(1, () => {
+        turf(g, 500, false);
+        g.save(); g.translate(0, 720); g.scale(small, small); g.translate(0, -720);
+        // The fielder, back in the field.
+        const k = clamp(u / let1), arm: P = u < let1 ? [lerp(-e * 116, e * 126, easeIn(k)), lerp(-96, -118, k) - Math.sin(k * Math.PI) * 50] : [lerp(e * 126, e * 26, clamp((u - let1) * 9)), lerp(-118, 150, clamp((u - let1) * 9))], other: P = [lerp(e * 120, -e * 146, clamp(u / 0.3)), lerp(-20, 44, clamp(u / 0.3))], cheer = (q: P, x: number): P => [lerp(q[0], x, won), lerp(q[1], -178 + Math.sin(t / 120) * 10, won)], right = e > 0;
+        const fx = -e * 545, fy = 214 - won * Math.abs(Math.sin(t / 170)) * 22;
+        g.fillStyle = "rgba(2,6,20,0.38)"; g.beginPath(); g.ellipse(fx, 566, 88, 11, 0, 0, TAU); g.fill();
+        drawPerson(g, fx, fy, 0.62, catcher.look, dress(catcher), { face: blendFace(FACES.effort, FACES.roar, won), turn: e * 0.6, lean: e * lerp(-0.12, 0.2, clamp(u / 0.3)) * (1 - won), l: { to: cheer(right ? other : arm, -112), hand: "open" }, r: { to: cheer(right ? arm : other, 112), hand: "open" }, feet: [[lerp(-104, -46, won), 558], [lerp(108, 46, won), 564]] }, L);
+        // The pitch from the side, the crease and the stumps.
+        const q = g.createLinearGradient(0, 590, 0, 800); q.addColorStop(0, mix("#c9b07c", air.shade, 0.3)); q.addColorStop(1, mix("#dcc592", air.shade, 0.06)); g.fillStyle = q; g.fillRect(-2600, 590, 5200, 212);
+        for (let i = 0; i < 110; i += 1) { const d = ((i * 37) % 97) / 97; g.fillStyle = i % 3 ? "rgba(110,80,40,0.2)" : "rgba(255,240,200,0.22)"; g.beginPath(); g.ellipse(((i * 211) % 2600) - 1300, 598 + d * 196, 9 + d * 24, 1.6 + d * 3, 0, 0, TAU); g.fill(); }
+        g.fillStyle = mix(air.turf[0], air.shade, 0.35); g.fillRect(-2600, 798, 5200, 7);
+        const line = -e * 122; g.strokeStyle = "rgba(255,255,255,0.93)"; g.lineWidth = 13; g.beginPath(); g.moveTo(line - e * 22, 596); g.lineTo(line + e * 34, 796); g.stroke();
+        drawStumps(g, stumps, 706, 1.28, slow, e, e > 0 ? 0 : 2);
+        // The batter, full stretch, with the bat short of the line.
+        const slide = easeOut(clamp(u / 0.62)), nx = e * lerp(980, 372, slide), ny = 650 + slide * 26 - Math.sin(clamp(u / 0.3) * Math.PI) * 34, s2 = 0.84;
+        g.fillStyle = "rgba(2,6,20,0.4)"; g.beginPath(); g.ellipse(nx + e * 170, 764, 330, 20, 0, 0, TAU); g.fill();
+        g.save(); g.translate(nx, ny); g.rotate(-e * 1.36); g.scale(e, 1);
+        drawPerson(g, 0, 0, s2, batter.look, wearBat, { face: since > 200 ? FACES.awe : FACES.effort, turn: 0.5, nod: 0.9, tilt: 0.12, l: { to: [-52, -172], hand: "grip" }, r: { to: [128, 74], hand: "flat" }, feet: [[-34, 560], [58, 520 + Math.sin(t / 150) * 14 * (1 - slide)]] }, L, (gg) => drawBat(gg, -52, -172, 0.86, -Math.PI / 2 - 0.1, bat.kit.palette.main));
+        g.restore();
+        for (let i = 0; i < 3; i += 1) drawDust(g, nx + e * (40 + i * 170), 764, 1.1, ((t + i * 260) % 900) + 60, e, "#b99a62");
+        // The ball, from the hand to the stumps.
+        if (u > let1) drawFlight(g, (z) => { const m = clamp((z - let1) / (hitU - let1)), after = clamp((z - hitU) / (1 - hitU)); return [lerp(fx + e * 74, stumps - e * 34, m) + e * 250 * after, lerp(136, 520, m) - Math.sin(m * Math.PI) * 74 - 60 * Math.sin(after * Math.PI) + 176 * after * after, lerp(9, 20, m)]; }, u, t / 130, white, 0.09);
+        if (since > 0) { g.save(); g.globalCompositeOperation = "lighter"; glow(g, stumps, 510, 220 + since * 0.1, "#fff0c0", 0.7 * clamp(1 - since / 420)); g.restore(); drawDust(g, stumps, 706, 1.3, slow, e, "#8d6d3c"); }
+        g.restore();
       });
     },
   });
@@ -189,12 +219,28 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
   } else if (o.kind === "BOWLED") shots.push(timber(2700, "ball", `The ball beats ${o.batter.name} and the stumps go flying.`, name(o.bowler.name, `Bowled ${o.batter.name}, ${overs.toLowerCase()}`)), joy(bowler, CALL.BOWLED, `${o.batter.name} b ${o.bowler.name}`, 2300), rueful(1700));
   else if (o.kind === "HIT_WICKET") shots.push(timber(2700, "bat", `${o.batter.name} knocks the stumps over with the bat.`, name(o.batter.name, `Hit wicket, ${overs.toLowerCase()}`)), joy(bowler, CALL.HIT_WICKET, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
   else if (o.kind === "STUMPED") shots.push(timber(2700, "keeper", "The keeper whips off the bails.", name(o.fielder?.name ?? o.bowler.name, `Stumping, ${overs.toLowerCase()}`)), joy(catcher, CALL.STUMPED, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
-  else if (o.kind === "RUN_OUT") shots.push(timber(2800, "throw", `The throw hits with ${o.batter.name} short of the line.`, name(o.fielder?.name ?? fld.club.name, `Run out, ${overs.toLowerCase()}`)), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 2300), rueful(1700));
+  else if (o.kind === "RUN_OUT") shots.push(runOut(3200, `The throw hits with ${o.batter.name} short of the line.`, `REPLAY  ${o.fielder ? `${o.fielder.name}, run out` : "Run out"}, ${overs.toLowerCase()}`), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 2300), rueful(1700));
   else if (o.kind === "LBW") {
     const ump = crew("umpire", o.seed, colours);
     shots.push(stroke("shot", 2200, "pad", `The ball strikes ${o.batter.name} on the pad.`, name(o.bowler.name, `To ${o.batter.name}, ${overs.toLowerCase()}`)), {
-      id: "umpire", ms: 2000, enter: "cut", cam: [[0, 0, 1.02], [0, -12, 1.14]], shake: 0.5, words: "The umpire raises a finger.", captions: [{ kind: "title", text: CALL.LBW, sub: `${o.batter.name} lbw b ${o.bowler.name}`, from: 800 }],
-      draw(v) { const { g, t } = v, k = ramp(t, 350, 850); v.layer(0.35, () => lens(v, 0, 440, 1.5)); v.layer(1.06, () => drawPerson(g, 0, 530, 1.6, ump.look, ump.wear, { face: { ...FACES.calm, smile: 0 }, turn: 0.1, l: { to: [-84, 250], hand: "fist" }, r: { to: [lerp(84, 92, k), lerp(250, -186, k)], hand: k > 0.5 ? "point" : "fist" } }, L)); },
+      id: "umpire", ms: 2700, enter: "cut", cam: [[-34, 10, 1.02], [26, -26, 1.2]], shake: 0.7, words: "The bowler appeals and the umpire raises a finger.", captions: [{ kind: "title", text: CALL.LBW, sub: `${o.batter.name} lbw b ${o.bowler.name}`, from: 1450 }],
+      draw(v) {
+        const { g, t, w } = v, k = ramp(t, 820, 1420), think = 1 - ramp(t, 500, 820), won = ramp(t, 1250, 1600), side = Math.min(w * 0.36, 520);
+        v.layer(0.35, () => lens(v, 120, 430, 1.5));
+        v.layer(0.62, () => { const f = others[2] ?? bowler, h = Math.sin(t / 140); drawPerson(g, side * 0.82, 470 - won * Math.abs(h) * 16, 0.8, f.look, dress(f), { face: blendFace(FACES.shout, FACES.roar, won), turn: -0.5, l: { to: [-110, -168 + h * 8], hand: "open" }, r: { to: [112, -160 - h * 8], hand: "open" } }, L); g.fillStyle = "rgba(5,10,28,0.16)"; g.fillRect(-w, -100, w * 2, 1200); });
+        v.layer(1.02, () => {
+          const y = 492;
+          drawPerson(g, 40, y, 1.6, ump.look, ump.wear, { face: { ...FACES.calm, smile: -0.1, brow: lerp(-0.35, 0.1, k), eyes: lerp(0.55, 0.92, 1 - think) }, turn: lerp(-0.34, -0.08, k), nod: -0.5 * think, tilt: Math.sin(t / 700) * 0.02, l: { to: [-60, 214], hand: "fist" }, r: { to: [lerp(74, 88, k), lerp(226, -190, k)], hand: k > 0.45 ? "point" : "fist" } }, L, (gg) => {
+            // The coat: its opening, tie, pocket and the counter clipped to it.
+            gg.fillStyle = "#1f2d4f"; gg.beginPath(); gg.moveTo(-7, 24); gg.lineTo(7, 24); gg.lineTo(11, 96); gg.lineTo(0, 112); gg.lineTo(-11, 96); gg.fill(); gg.fillStyle = "rgba(231,187,95,0.9)"; gg.fillRect(-9, 58, 18, 5); gg.fillRect(-10, 74, 20, 5);
+            gg.strokeStyle = "rgba(40,50,80,0.4)"; gg.lineWidth = 2.4; gg.beginPath(); gg.moveTo(-26, 4); gg.lineTo(0, 124); gg.lineTo(26, 4); gg.moveTo(0, 124); gg.lineTo(0, 236); gg.stroke(); gg.strokeRect(24, 76, 34, 36); gg.fillStyle = "#b51f22"; gg.fillRect(32, 66, 6, 18); gg.fillStyle = "#1b222b"; gg.fillRect(42, 68, 5, 16);
+            gg.fillStyle = "#1b222b"; for (const by of [146, 178, 210]) { gg.beginPath(); gg.arc(6, by, 3.4, 0, TAU); gg.fill(); }
+          });
+          if (k > 0.5) { g.save(); g.globalCompositeOperation = "lighter"; glow(g, 40 + 88 * 1.6, y - 250 * 1.6, 150, "#fff0c0", 0.5 * clamp(1 - (t - 1300) / 500)); g.restore(); }
+        });
+        // The bowler from behind, asking.
+        v.layer(1.3, () => { const h = Math.sin(t / 130); drawPerson(g, -side, 640 - won * Math.abs(Math.sin(t / 170)) * 30, 1.5, bowler.look, dress(bowler), { face: FACES.shout, back: true, lean: -0.06, tilt: h * 0.02, l: { to: [-126, lerp(-120, -178, won) + h * 7], hand: "open" }, r: { to: [118, lerp(-138, -182, won) - h * 7], hand: won > 0.5 ? "fist" : "open" } }, { ...L, depth: 0.72, rimAmount: 1.1 }); });
+      },
     }, joy(bowler, "OUT!", o.bowler.name, 2000));
   } else {
     const held = o.kind === "CAUGHT", who = held ? catcher.name : "In the field";

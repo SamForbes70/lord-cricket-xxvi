@@ -15,7 +15,7 @@ export const ASPECT = { min: 0.8, max: 2 } as const;
 export const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
 export type Cam = readonly [x: number, y: number, zoom: number];
-export type Caption = { kind: "title" | "lower" | "tag"; text: string; sub?: string; from?: number; to?: number; /** A title at the foot of the picture, clear of the faces. */ low?: boolean };
+export type Caption = { kind: "title" | "lower" | "tag"; text: string; sub?: string; from?: number; to?: number; /** A title at the foot of the picture, clear of the faces. */ low?: boolean; /** Another club's colours and crest, when the words are about that club. */ look?: SceneLook };
 export type View = {
   g: Ctx;
   /** Width of the picture in its own units, and time in the shot: milliseconds and 0 to 1. */
@@ -116,7 +116,7 @@ function drawCaption(g: Ctx, c: Caption, look: SceneLook, w: number, t: number, 
     g.textAlign = "left"; g.fillStyle = "#ffffff"; words(g, c.text, left + crest + 34, y + (c.sub ? 56 : 58), size, wide - crest - 52, FONT, 700);
     if (c.sub) { g.fillStyle = "#c9d6e8"; words(g, c.sub, left + crest + 34, y + 94, sub, wide - crest - 52, FONT, 500); }
   } else {
-    const size = narrow ? 34 : 34; g.font = `700 ${size}px ${FONT}`; const wide = g.measureText(c.text).width + 44;
+    g.font = `700 34px ${FONT}`; const wide = g.measureText(c.text).width + 44, k = Math.min(1, (w - 60) / wide); g.translate(left, 44); g.scale(k, k); g.translate(-left, -44);
     g.globalAlpha = on; g.fillStyle = look.main; g.beginPath(); g.roundRect(left, 44, wide, 54, 6); g.fill(); g.fillStyle = look.accent; g.fillRect(left, 44, 8, 54);
     g.fillStyle = look.ink; g.textAlign = "left"; g.fillText(c.text, left + 26, 83);
   }
@@ -144,7 +144,7 @@ export function drawScene(g: Ctx, scene: Scene, w: number, time: number, still =
   const v = g.createRadialGradient(0, HEIGHT * 0.46, HEIGHT * 0.5, 0, HEIGHT * 0.46, Math.max(w, HEIGHT) * 0.72);
   v.addColorStop(0, rgba("#040818", 0)); v.addColorStop(1, rgba("#040818", 0.5));
   g.fillStyle = v; g.fillRect(-w / 2, 0, w, HEIGHT);
-  for (const c of shot.captions ?? []) drawCaption(g, c, scene.look, w, still ? shot.ms * 0.5 + 900 : t, still ? shot.ms * 4 : shot.ms);
+  for (const c of shot.captions ?? []) drawCaption(g, c, c.look ?? scene.look, w, still ? shot.ms * 0.5 + 900 : t, still ? shot.ms * 4 : shot.ms);
   if (still) return;
   if (next?.enter === "wipe" && shot.ms - t < WIPE_MS / 2) drawWipe(g, scene.look, w, 0.5 - (shot.ms - t) / WIPE_MS);
   if (shot.enter === "wipe" && t < WIPE_MS / 2) drawWipe(g, scene.look, w, 0.5 + t / WIPE_MS);

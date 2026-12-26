@@ -30,11 +30,12 @@ export function leaderOf(squad: readonly Member[], captainId: string | null | un
 }
 
 const walk = (t: number, i: number, joy: number): Pose => {
-  const a = t / 178 + i * 1.9, s = Math.sin(a), up = i % 3 === 1 ? joy : 0;
+  const s = Math.sin(t / 178 + i * 1.9), up = i % 3 === 1 ? joy : 0, l = Math.max(0, s), r = Math.max(0, -s);
   return {
-    face: FACES[(["beam", "smile", "laugh", "roar"] as const)[i % 4]!], turn: ((i % 5) - 2) * 0.16 + Math.sin(t / 900 + i) * 0.12, tilt: s * 0.025,
-    l: { to: [-78 + s * 8, 256 + s * 14], hand: "fist" }, r: up ? { to: [120 + s * 12, -176 + s * 12], hand: i % 2 ? "fist" : "open" } : { to: [78 + s * 8, 256 - s * 14], hand: "fist" },
-    feet: [[-31, 566 - Math.max(0, s) * 52], [31, 566 - Math.max(0, -s) * 52]],
+    face: FACES[(["beam", "smile", "laugh", "roar"] as const)[i % 4]!], turn: ((i % 5) - 2) * 0.16 + Math.sin(t / 900 + i) * 0.12, tilt: s * 0.025, lean: s * 0.022,
+    // Each arm comes forward with the other leg.
+    l: { to: [-84 + r * 26, 252 - r * 84], hand: "fist" }, r: up ? { to: [120 + s * 12, -176 + s * 12], hand: i % 2 ? "fist" : "open" } : { to: [84 - l * 26, 252 - l * 84], hand: "fist" },
+    feet: [[-25 - l * 5, 566 - l * 74], [25 + r * 5, 566 - r * 74]], step: [l, r],
   };
 };
 
@@ -156,7 +157,7 @@ export async function makeParty(o: PartyInput, crest: Crest, tick: () => Promise
         });
         v.layer(1.08, () => {
           const mic = ramp(t, 1200, 1700), said = (on: boolean) => ({ ...FACES.talk, open: on ? 0.1 + talk * 0.5 : 0.12, smile: on ? 0.62 : 0.8 });
-          drawPerson(g, 214, 470, 1.6, star.look, wearing(star, true), { face: said(!hosts), turn: -0.46 + Math.sin(t / 700) * 0.08, tilt: Math.sin(t / 520) * 0.04, l: { to: [-84, 250], hand: "fist" }, r: { to: [112 + Math.sin(t / 330) * 12, 96 + Math.sin(t / 260) * 14], hand: "open", turn: -0.5 } }, L);
+          drawPerson(g, 214, 470, 1.6, star.look, wearing(star, true), { face: said(!hosts), turn: -0.46 + Math.sin(t / 700) * 0.08, tilt: Math.sin(t / 520) * 0.04, l: { to: [-84, 250], hand: "fist" }, r: { to: [112 + Math.sin(t / 330) * 12, 96 + Math.sin(t / 260) * 14], hand: "open", turn: -0.5, bend: 1 } }, L);
           const hand: P = [lerp(70, 196, mic), lerp(56, 26, mic) + Math.sin(t / 400) * 3];
           drawPerson(g, -226, 506, 1.5, host.look, host.wear, { face: said(hosts), turn: 0.42 + Math.sin(t / 800) * 0.08, tilt: -0.04 + Math.sin(t / 640) * 0.035, l: { to: [-40, 176], hand: "flat" }, r: { to: hand, hand: "grip" } }, L, (gg) => drawMic(gg, hand[0] + 4, hand[1] - 18, 0.86, lerp(-0.3, 0.42, mic), club));
         });

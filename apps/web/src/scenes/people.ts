@@ -33,6 +33,10 @@ export type Pose = {
   lean?: number; twist?: number;
   /** Feet, or nothing for a figure cut off by the frame. */
   feet?: readonly [P, P]; knees?: readonly [1 | -1, 1 | -1];
+  /** Walking towards the lens: how far each knee is brought forward, 0 to 1. The leg then shortens instead of bowing out. */
+  step?: readonly [number, number];
+  /** Nothing below the waist, for someone standing in or behind something. */
+  cut?: boolean;
   back?: boolean;
 };
 export type Light = { side: 1 | -1; key: string; shade: string; rim: string; depth: number; rimAmount: number };
@@ -69,7 +73,7 @@ function edge(g: Ctx, shape: Path2D, dx: number, dy: number, fill: string, box: 
 }
 
 /** A tapered, rounded length of arm or leg, lit across its width. */
-function limb(g: Ctx, a: P, b: P, ra: number, rb: number, colour: string, L: Light, dim = 0): void {
+export function limb(g: Ctx, a: P, b: P, ra: number, rb: number, colour: string, L: Light, dim = 0): void {
   const an = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(an), ny = Math.cos(an), toLight = nx * L.side - ny * 0.8 > 0 ? 1 : -1;
   const c = g.createLinearGradient(a[0] + nx * ra * toLight, a[1] + ny * ra * toLight, a[0] - nx * ra * toLight, a[1] - ny * ra * toLight);
   const base = dim ? mix(colour, L.shade, dim) : colour;
@@ -429,14 +433,21 @@ export function drawPerson(g: Ctx, x: number, y: number, s: number, o: Look, w: 
   if (p.feet) {
     // The body swings about the neck, so the hips follow the lean and the feet stay where they were put.
     p.feet.forEach((foot, i) => {
-      const e = i ? 1 : -1, hip = body([e * 27 * o.broad, long - 2]), knee = p.knees?.[i] ?? (e as 1 | -1), leg = reach(hip, [foot[0], foot[1] - 16], 178, 176, -knee, 0.99);
-      const dim = i ? 0.18 : 0;
+      const e = i ? 1 : -1, hip = body([e * 27 * o.broad, long - 2]), knee = p.knees?.[i] ?? (e as 1 | -1), lift = p.step?.[i], near = 1 + (lift ?? 0) * 0.16;
+      const leg = lift === undefined ? reach(hip, [foot[0], foot[1] - 16], 178, 176, -knee, 0.99) : { joint: [lerp(hip[0], foot[0], 0.46) + e * 3, hip[1] + 178 * (1 - lift * 0.24)] as P, end: [foot[0], foot[1] - 16] as P };
+      const dim = lift === undefined ? (i ? 0.18 : 0) : 0.2 * (1 - lift);
       if (w.skirt) { limb(g, leg.joint, leg.end, 19, 12, o.skin, L, dim); limb(g, hip, leg.joint, 33, 24, o.skin, L, dim); }
       else {
-        limb(g, leg.joint, leg.end, 25, 17, w.legs, L, dim); limb(g, hip, leg.joint, 38, 26, w.legs, L, dim);
+        limb(g, leg.joint, leg.end, 25 * near, 17, w.legs, L, lift === undefined ? dim : dim + lift * 0.3); limb(g, hip, leg.joint, 38, 26 * near, w.legs, L, dim);
         if (w.pads) { limb(g, along(hip, leg.joint, 0.72), along(leg.joint, leg.end, 0.94), 33, 26, w.pads, L, dim); g.strokeStyle = rgba(L.shade, 0.35); g.lineWidth = 3; for (const t of [0.1, 0.34, 0.58, 0.82]) { const q = along(along(hip, leg.joint, 0.8), leg.end, t); g.beginPath(); g.moveTo(q[0] - 27, q[1]); g.lineTo(q[0] + 27, q[1]); g.stroke(); } }
       }
       g.save(); g.translate(foot[0], foot[1]); g.scale(e, 1);
+      if (lift !== undefined) {
+        // A shoe seen from the front, its sole showing as the foot comes through.
+        g.fillStyle = mix(w.shoes, L.shade, 0.55); g.beginPath(); g.roundRect(-17, -12, 36, 16 + lift * 9, 9); g.fill();
+        g.fillStyle = mix(w.shoes, L.shade, dim + 0.06); g.fill(path("M-13 -28C-19 -16 -19 -6 -16 0C-8 4 10 4 18 0C21 -6 20 -16 13 -28Z"));
+        g.strokeStyle = rgba(L.shade, 0.35); g.lineWidth = 2; g.stroke(path("M-8 -20H9M-9 -14H11")); g.restore(); return;
+      }
       g.fillStyle = mix(w.shoes, L.shade, dim + 0.08); g.fill(path("M-15 -24C-19 -12 -20 -4 -17 0H32C38 -8 30 -16 18 -20C15 -22 14 -26 13 -27Z"));
       g.fillStyle = mix(w.shoes, L.shade, 0.55); g.fill(path("M-18 -3H34C36 2 34 4 30 4H-15C-19 4 -19 0 -18 -3Z"));
       g.restore();
@@ -444,7 +455,7 @@ export function drawPerson(g: Ctx, x: number, y: number, s: number, o: Look, w: 
     if (w.skirt) { g.save(); g.rotate(lean); g.fillStyle = mix(w.legs, L.shade, 0.12); g.fill(path(`M-58 ${long - 14}H58L70 ${long + 132}C40 ${long + 142} -40 ${long + 142} -70 ${long + 132}Z`)); g.restore(); }
   }
   // Someone cut off by the frame still has hips and legs, in case the camera drops a little.
-  if (!p.feet && s > 0.34) for (const e of [-1, 1]) { const hip = body([e * 27 * o.broad, long - 2]); limb(g, hip, [hip[0] + e * 6, hip[1] + 420], 37, 24, w.legs, L, e > 0 ? 0.18 : 0); }
+  if (!p.feet && !p.cut && s > 0.34) for (const e of [-1, 1]) { const hip = body([e * 27 * o.broad, long - 2]); limb(g, hip, [hip[0] + e * 6, hip[1] + 420], 37, 24, w.legs, L, e > 0 ? 0.18 : 0); }
   const sleeve = w.top === "kit" && w.kit ? (w.kit.pattern === "sleeves" || w.kit.second !== w.main ? w.kit.second : w.main) : w.top === "vest" ? w.second : w.main;
   const bare = w.top === "dress", longSleeve = w.long ?? (w.top === "blazer" || w.top === "hoodie" || w.top === "shirt");
   const joints = (side: -1 | 1, a: Arm) => {
