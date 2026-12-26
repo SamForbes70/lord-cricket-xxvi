@@ -11,7 +11,7 @@ import { scoutMatchReply } from "../../apps/web/src/match/scouted-match-view.js"
 
 const none = () => ({ pace: { runs: 0, balls: 0 }, spin: { runs: 0, balls: 0 }, shots: [0, 0, 0, 0, 0, 0, 0, 0], runs: [0, 0, 0, 0, 0, 0, 0, 0] });
 const skills = { timing: 50, power: 50, defence: 50, rotation: 50, vsPace: 60, vsSpin: 45, control: 50, movement: 50, variation: 50, stamina: 50, fielding: 50, keeping: 20 };
-const study = (o: Partial<PlayerStudy> = {}): PlayerStudy => ({ role: "BATTER", batHand: "R", bowlHand: "R", bowlingStyle: null, seen: none(), skills, sectors: [100, 100, 100, 100, 100, 100, 100, 100], ...o });
+const study = (o: Partial<PlayerStudy> = {}): PlayerStudy => ({ role: "BATTER", batHand: "R", bowlHand: "R", bowlingStyle: null, seen: none(), ratings: skills, sectors: [100, 100, 100, 100, 100, 100, 100, 100], ...o });
 
 describe("what a batter likes", () => {
   it("shares the eight sectors between off, leg, straight and behind, and names the most and least", () => {
@@ -37,14 +37,14 @@ describe("what a batter likes", () => {
   it("compares pace with spin, and says so when there is nothing in it", () => {
     expect(weakerAgainst(study())).toBe("spin");
     expect(paceSpinText(study())).toBe("Prefers pace 60 to spin 45.");
-    expect(paceSpinText(study({ skills: { ...skills, vsSpin: 58 } }))).toBe("No real difference: pace 60, spin 58.");
+    expect(paceSpinText(study({ ratings: { ...skills, vsSpin: 58 } }))).toBe("No real difference: pace 60, spin 58.");
     expect(bowlingSuggestion(study(), "LEG_SPIN")).toContain("Keep spin on");
     expect(bowlingSuggestion(study(), "FAST")).toContain("Bring on spin");
     expect(battingSuggestion("FAST", study(), "Ann")).toContain("Ann is stronger against pace");
     expect(battingSuggestion("LEG_SPIN", study(), "Ann")).toContain("Cautious");
   });
   it("judges another club's batter only from the balls seen, and only once there are enough", () => {
-    const hidden = (shots: number[]): PlayerStudy => { const { skills: _s, sectors: _w, ...rest } = study({ seen: { ...none(), shots, pace: { runs: 9, balls: 11 } } }); void _s; void _w; return rest; };
+    const hidden = (shots: number[]): PlayerStudy => { const { ratings: _s, sectors: _w, ...rest } = study({ seen: { ...none(), shots, pace: { runs: 9, balls: 11 } } }); void _s; void _w; return rest; };
     expect(likesText(readBatter(hidden([0, 1, 0, 0, 0, 0, 0, 0]))).likes).toBe("Too early to say: 1 shot seen.");
     expect(bowlingSuggestion(hidden([0, 1, 0, 0, 0, 0, 0, 0]), "FAST")).toBe("Start with the Channel plan and watch where this batter hits.");
     const seen = hidden([0, 1, 1, 1, 1, 5, 5, 0]);
@@ -74,7 +74,7 @@ describe("the players in the middle", () => {
     const balls = s.events.filter((e) => e.type === "DELIVERY_RECORDED").map((e) => (e.payload as { event: DeliveryRecorded }).event);
     for (const [id, one] of Object.entries(studies)) {
       expect(one.sectors).toEqual(all.get(id)!.shotSectorWeights);
-      expect(one.skills!.vsPace).toBe(all.get(id)!.skills.T20!.vsPace);
+      expect(one.ratings!.vsPace).toBe(all.get(id)!.skills.T20!.vsPace);
       const faced = balls.filter((d) => d.strikerId === id && (d.legality === "LEGAL" || d.legality === "NO_BALL"));
       expect(one.seen.pace.balls + one.seen.spin.balls).toBe(faced.length);
       expect(one.seen.pace.runs + one.seen.spin.runs).toBe(faced.reduce((a, d) => a + d.batRuns, 0));

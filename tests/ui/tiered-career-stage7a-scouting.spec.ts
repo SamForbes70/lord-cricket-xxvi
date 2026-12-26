@@ -40,7 +40,7 @@ async function recordWorkerMessages(page: Page) {
   });
 }
 
-type Kept = { studies?: Record<string, { skills?: unknown; sectors?: unknown; style?: unknown }>; matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
+type Kept = { studies?: Record<string, { ratings?: unknown; sectors?: unknown; style?: unknown }>; matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
 type Inspection = { status: string; factors?: Record<string, Record<string, unknown>> };
 const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
 
@@ -53,7 +53,7 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
     for (const c of m.candidates ?? []) if (hidden.has(c.id) && (c.why !== undefined || c.card?.ratings !== undefined || c.card?.style !== undefined)) leaks.push(`card ${c.id}`);
     if (m.matchup && hidden.has(m.matchup.playerId) && m.matchup.ratings !== undefined) leaks.push(`matchup ${m.matchup.playerId}`);
     // The cards of the players in the middle: no ratings, favourite scoring areas or batting style of the other club's.
-    for (const [id, one] of Object.entries(m.studies ?? {})) if (hidden.has(id) && (one.skills !== undefined || one.sectors !== undefined || one.style !== undefined)) leaks.push(`study ${id}`);
+    for (const [id, one] of Object.entries(m.studies ?? {})) if (hidden.has(id) && (one.ratings !== undefined || one.sectors !== undefined || one.style !== undefined)) leaks.push(`study ${id}`);
     for (const id of Object.keys(m.playingStyles ?? {})) if (hidden.has(id)) leaks.push(`style ${id}`);
     if (m.careerResultKeys?.includes("completedSession")) leaks.push("completedSession");
     for (const inspection of [m.deliveryInspection, m.inspection]) {

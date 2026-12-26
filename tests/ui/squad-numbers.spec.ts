@@ -31,7 +31,7 @@ for (const size of SIZES) {
         expect(text).toMatch(/[Ff]ielding \d+/);
       }
       expect((await side.getByTestId("setup-jobs").allTextContents()).filter((t) => t.includes("Opener"))).toHaveLength(2);
-      const sort = side.getByRole("combobox", { name: "Sort players, your team" });
+      const sort = side.getByRole("combobox", { name: "Sort players, side 1" });
       await sort.selectOption("vsSpin");
       falling((await rows.allTextContents()).map((t) => Number(/v spin (\d+)/.exec(t)![1])));
       await sort.selectOption("order");

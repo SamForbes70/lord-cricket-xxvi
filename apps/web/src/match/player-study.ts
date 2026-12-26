@@ -18,7 +18,7 @@ export type SeenBalls = { pace: { runs: number; balls: number }; spin: { runs: n
 export type PlayerStudy = {
   role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; seen: SeenBalls;
   /** Absent for another club's player in a three-tier career (`scoutMatchReply`). */
-  style?: string | null; skills?: StudySkills; sectors?: readonly number[];
+  style?: string | null; ratings?: StudySkills; sectors?: readonly number[];
   /** A bowling speed in words, once the game has one. The card shows it beside the bowling type when it is here. */
   speed?: string;
 };
@@ -56,13 +56,13 @@ export function readBatter(s: PlayerStudy): Reading {
 const EVEN_WITHIN = 3;
 /** The bowling the batter handles worse, or null when the two are close or not known. */
 export function weakerAgainst(s: PlayerStudy): BowlingKind | null {
-  if (!s.skills || Math.abs(s.skills.vsPace - s.skills.vsSpin) < EVEN_WITHIN) return null;
-  return s.skills.vsPace < s.skills.vsSpin ? "pace" : "spin";
+  if (!s.ratings || Math.abs(s.ratings.vsPace - s.ratings.vsSpin) < EVEN_WITHIN) return null;
+  return s.ratings.vsPace < s.ratings.vsSpin ? "pace" : "spin";
 }
 
 export function paceSpinText(s: PlayerStudy): string {
-  if (s.skills) {
-    const pace = `pace ${s.skills.vsPace}`, spin = `spin ${s.skills.vsSpin}`, weak = weakerAgainst(s);
+  if (s.ratings) {
+    const pace = `pace ${s.ratings.vsPace}`, spin = `spin ${s.ratings.vsSpin}`, weak = weakerAgainst(s);
     return weak === null ? `No real difference: ${pace}, ${spin}.` : weak === "spin" ? `Prefers ${pace} to ${spin}.` : `Prefers ${spin} to ${pace}.`;
   }
   const row = (kind: BowlingKind) => (s.seen[kind].balls === 0 ? `none of ${kind}` : `${s.seen[kind].runs} off ${s.seen[kind].balls} balls of ${kind}`);
@@ -103,13 +103,13 @@ export function bowlingSuggestion(s: PlayerStudy, bowlingNow: string | null): st
   }
   const weak = weakerAgainst(s);
   if (weak) out.push(bowlingNow && bowlingKind(bowlingNow) === weak ? `Keep ${weak} on: it is the weaker match for them.` : `Bring on ${weak} when you can: it is the weaker match for them.`);
-  if (s.skills) out.push(s.skills.power >= BIG_HITTER ? "Set the Boundary rider defence field: this is a big hitter." : "The Balanced slip & ring field is enough: this is not a big hitter.");
+  if (s.ratings) out.push(s.ratings.power >= BIG_HITTER ? "Set the Boundary rider defence field: this is a big hitter." : "The Balanced slip & ring field is enough: this is not a big hitter.");
   return out.join(" ");
 }
 
 /** The same for the batting side, from how the batter on strike handles this bowler's type. */
 export function battingSuggestion(bowlingStyle: string | null, striker: PlayerStudy | null, name: string): string | null {
-  if (!bowlingStyle || !striker?.skills) return null;
+  if (!bowlingStyle || !striker?.ratings) return null;
   const kind = bowlingKind(bowlingStyle), weak = weakerAgainst(striker);
   if (weak === null) return `${name} plays pace and spin equally well, so let the score decide how hard to go.`;
   return weak === kind ? `${name} is weaker against ${kind}. Cautious is the safer plan until the strike changes.` : `${name} is stronger against ${kind}. This is a good time for Positive.`;

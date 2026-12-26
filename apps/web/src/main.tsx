@@ -3029,7 +3029,7 @@ function Setup({
                 <h3>
                   Playing XI <span>{s.playerIds.length}/11</span>
                 </h3>
-                <SetupSquad squad={t} selection={s} world={world} format={format} editable={editable} label={index === 0 ? "your team" : "opponent"} onChange={(playerIds) => update(index, { ...s, playerIds })} />
+                <SetupSquad squad={t} selection={s} world={world} format={format} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} />
                 <div className="roles">
                   <label>
                     Captain, side {index + 1}

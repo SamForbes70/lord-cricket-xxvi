@@ -66,7 +66,7 @@ export function onFieldStudies(s: Session, format: "T20" | "ODI" | "RED_BALL"): 
     const { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, catching, groundFielding, throwing } = p.skills[format]!;
     out[p.playerId] = {
       role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, style: battingStyle(p.skills[format]!)?.id ?? null, sectors: [...p.shotSectorWeights],
-      skills: { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, fielding: Math.round((catching + groundFielding + throwing) / 3) },
+      ratings: { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, fielding: Math.round((catching + groundFielding + throwing) / 3) },
       seen: { pace: { runs: 0, balls: 0 }, spin: { runs: 0, balls: 0 }, shots: [0, 0, 0, 0, 0, 0, 0, 0], runs: [0, 0, 0, 0, 0, 0, 0, 0] },
     };
   }

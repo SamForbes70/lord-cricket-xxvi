@@ -50,7 +50,7 @@ const Numbers = ({ rows }: { rows: readonly (readonly [string, number])[] }) => 
 function Card({ view, id, scouted, own }: SpotProps) {
   const study = view.studies![id]!, ledger = view.innings[view.activeIndex]!, i = ledger.innings;
   const bowling = i.bowlerId === id;
-  const s = study.skills;
+  const s = study.ratings;
   const strikerId = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
   const known = s ? null : <p className="spot-guess">{scouted ? `Scouts' estimate: ${scouted}.` : "Not scouted: the ratings are not known."}</p>;
   if (bowling) {
