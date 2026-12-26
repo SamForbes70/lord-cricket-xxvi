@@ -207,11 +207,13 @@ test("the runner stops play once, is skipped at once and changes nothing", async
   expect(streakerBall(`match-${WITH}`)).toBe(14);
   await matchNamed(page, WITH);
   expect(await bowl(page, 20)).toBe(true);
-  const revision = await page.locator("#decision").getAttribute("data-revision");
   await expect(canvas(page)).toHaveAttribute("data-shot", "leap", { timeout: 30_000 });
   await page.screenshot({ path: info.outputPath("runner.png") });
   expect(await page.getByTestId("scene-words").locator("li").count()).toBe(5);
-  await expect(skip(page)).toBeFocused();
+  // On Skip, or on the next decision if the ball ended an over and the computer has picked the new bowler since.
+  await expect(page.locator("[data-testid='scene-skip']:focus, #decision :focus")).toHaveCount(1);
+  await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
+  const revision = await page.locator("#decision").getAttribute("data-revision");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("scene")).toHaveCount(0);
   expect(await page.locator("#decision").getAttribute("data-revision")).toBe(revision);

@@ -46,13 +46,15 @@ test("a replay plays over the match, is skipped by the keyboard and gives focus 
   page.on("pageerror", (e) => errors.push(String(e)));
   await ready(page);
   await untilReplay(page);
-  const revision = await page.locator("#decision").getAttribute("data-revision");
   await expect(scene(page)).toHaveAttribute("aria-label", /^Replay\. .+, over \d+\.\d/);
-  await expect(page.getByTestId("scene-skip")).toBeFocused();
+  // On Skip, or on the next decision if the ball ended an over and the computer has picked the new bowler since.
+  await expect(page.locator("[data-testid='scene-skip']:focus, #decision :focus")).toHaveCount(1);
   await expect(canvas(page)).toHaveAttribute("data-shot", /.+/, { timeout: 15_000 });
   expect(await page.getByTestId("scene-words").locator("li").count()).toBeGreaterThan(0);
   const one = await picture(canvas(page));
   await expect.poll(() => picture(canvas(page))).not.toBe(one);
+  await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false");
+  const revision = await page.locator("#decision").getAttribute("data-revision");
   await page.keyboard.press("Enter");
   await expect(scene(page)).toHaveCount(0);
   // Enter skipped the replay and bowled nothing.
