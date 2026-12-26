@@ -1,0 +1,1441 @@
+{
+ "report": {
+  "chase:tune-chase": {
+   "model": "calibrated-t20-03",
+   "chases": 1120,
+   "rules": {
+    "K0": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 55.7,
+      "low": 52.8,
+      "high": 58.6
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 25.9,
+      "low": 23.3,
+      "high": 28.5
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 212,
+       "mean": 89.6,
+       "low": 85.6,
+       "high": 93.6
+      },
+      "130 to 149": {
+       "n": 212,
+       "mean": 74.1,
+       "low": 68.3,
+       "high": 79.8
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 64,
+       "low": 57.7,
+       "high": 70.4
+      },
+      "170 to 189": {
+       "n": 218,
+       "mean": 45.2,
+       "low": 38.6,
+       "high": 51.7
+      },
+      "190 or more": {
+       "n": 268,
+       "mean": 16.4,
+       "low": 12,
+       "high": 20.8
+      }
+     }
+    },
+    "K1": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 56.5,
+      "low": 53.7,
+      "high": 59.4
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 0.8,
+      "low": -0.05,
+      "high": 1.66
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 22.5,
+      "low": 20.1,
+      "high": 24.9
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 212,
+       "mean": 89.6,
+       "low": 85.6,
+       "high": 93.6
+      },
+      "130 to 149": {
+       "n": 212,
+       "mean": 74.1,
+       "low": 68.3,
+       "high": 79.8
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 64,
+       "low": 57.7,
+       "high": 70.4
+      },
+      "170 to 189": {
+       "n": 218,
+       "mean": 45,
+       "low": 38.4,
+       "high": 51.5
+      },
+      "190 or more": {
+       "n": 268,
+       "mean": 20,
+       "low": 15.2,
+       "high": 24.7
+      }
+     }
+    },
+    "K2": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 53.8,
+      "low": 51,
+      "high": 56.7
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": -1.87,
+      "low": -3.7,
+      "high": -0.05
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 32.5,
+      "low": 29.8,
+      "high": 35.2
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 212,
+       "mean": 92.2,
+       "low": 88.8,
+       "high": 95.7
+      },
+      "130 to 149": {
+       "n": 212,
+       "mean": 75.9,
+       "low": 70.3,
+       "high": 81.6
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 61.7,
+       "low": 55.2,
+       "high": 68.2
+      },
+      "170 to 189": {
+       "n": 218,
+       "mean": 37.4,
+       "low": 31.1,
+       "high": 43.7
+      },
+      "190 or more": {
+       "n": 268,
+       "mean": 13.2,
+       "low": 9.3,
+       "high": 17.2
+      }
+     }
+    },
+    "K3": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 57.5,
+      "low": 54.6,
+      "high": 60.3
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 1.74,
+      "low": 0.08,
+      "high": 3.4
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 24.9,
+      "low": 22.4,
+      "high": 27.4
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 212,
+       "mean": 92.2,
+       "low": 88.8,
+       "high": 95.7
+      },
+      "130 to 149": {
+       "n": 212,
+       "mean": 75.9,
+       "low": 70.3,
+       "high": 81.6
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 61.9,
+       "low": 55.4,
+       "high": 68.4
+      },
+      "170 to 189": {
+       "n": 218,
+       "mean": 46.3,
+       "low": 39.8,
+       "high": 52.9
+      },
+      "190 or more": {
+       "n": 268,
+       "mean": 20.9,
+       "low": 16,
+       "high": 25.7
+      }
+     }
+    },
+    "K4": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 58.3,
+      "low": 55.4,
+      "high": 61.1
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 2.54,
+      "low": 0.77,
+      "high": 4.32
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 25.6,
+      "low": 23.1,
+      "high": 28.2
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 212,
+       "mean": 92.5,
+       "low": 88.9,
+       "high": 96
+      },
+      "130 to 149": {
+       "n": 212,
+       "mean": 75.9,
+       "low": 70.2,
+       "high": 81.7
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 63.8,
+       "low": 57.4,
+       "high": 70.3
+      },
+      "170 to 189": {
+       "n": 218,
+       "mean": 47.9,
+       "low": 41.3,
+       "high": 54.5
+      },
+      "190 or more": {
+       "n": 268,
+       "mean": 21.3,
+       "low": 16.4,
+       "high": 26.1
+      }
+     }
+    }
+   }
+  },
+  "season:captain:report": {
+   "model": "calibrated-t20-03",
+   "matches": 1120,
+   "seasons": 20,
+   "firstInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 161.43,
+     "low": 159.16,
+     "high": 163.71
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 7.01,
+     "low": 6.89,
+     "high": 7.12
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 14.2,
+     "low": 12.2,
+     "high": 16.2
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.84,
+       "low": 7.69,
+       "high": 7.98
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.317,
+       "low": 0.304,
+       "high": 0.329
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       11202,
+       29118,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.85,
+       "low": 7.74,
+       "high": 7.97
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.271,
+       "low": 0.262,
+       "high": 0.281
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       47783,
+       12542,
+       0
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 1107,
+       "rate": 9.26,
+       "low": 9.08,
+       "high": 9.43
+      },
+      "wicketsAnOver": {
+       "n": 1107,
+       "rate": 0.563,
+       "low": 0.544,
+       "high": 0.581
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       4307,
+       4746,
+       22835
+      ]
+     }
+    }
+   },
+   "secondInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 139.69,
+     "low": 137.69,
+     "high": 141.69
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 6,
+     "low": 5.81,
+     "high": 6.2
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 26.9,
+     "low": 24.3,
+     "high": 29.5
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.46,
+       "low": 7.33,
+       "high": 7.6
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.339,
+       "low": 0.322,
+       "high": 0.355
+      },
+      "ballsAtEachAggression": [
+       0,
+       5239,
+       13278,
+       13651,
+       8137
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1118,
+       "rate": 8.31,
+       "low": 8.2,
+       "high": 8.41
+      },
+      "wicketsAnOver": {
+       "n": 1118,
+       "rate": 0.315,
+       "low": 0.302,
+       "high": 0.328
+      },
+      "ballsAtEachAggression": [
+       0,
+       12103,
+       19314,
+       13559,
+       12827
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 944,
+       "rate": 7.09,
+       "low": 6.96,
+       "high": 7.21
+      },
+      "wicketsAnOver": {
+       "n": 944,
+       "rate": 0.381,
+       "low": 0.36,
+       "high": 0.403
+      },
+      "ballsAtEachAggression": [
+       0,
+       6771,
+       5803,
+       967,
+       8709
+      ]
+     }
+    }
+   },
+   "chaseWonPercent": {
+    "n": 1120,
+    "mean": 48.8,
+    "low": 45.9,
+    "high": 51.6
+   },
+   "chaseWonPercentByTarget": {
+    "under 130": {
+     "n": 214,
+     "mean": 79.7,
+     "low": 74.6,
+     "high": 84.8
+    },
+    "130 to 149": {
+     "n": 199,
+     "mean": 69.3,
+     "low": 63.4,
+     "high": 75.3
+    },
+    "150 to 169": {
+     "n": 238,
+     "mean": 55.7,
+     "low": 49.5,
+     "high": 61.8
+    },
+    "170 to 189": {
+     "n": 202,
+     "mean": 36.6,
+     "low": 30.1,
+     "high": 43.2
+    },
+    "190 or more": {
+     "n": 267,
+     "mean": 11.8,
+     "low": 8,
+     "high": 15.6
+    }
+   },
+   "seasonEconomyOfRegularBowlers": {
+    "best": {
+     "n": 20,
+     "mean": 5.28,
+     "low": 5.14,
+     "high": 5.42
+    },
+    "worst": {
+     "n": 20,
+     "mean": 11.18,
+     "low": 10.97,
+     "high": 11.39
+    },
+    "regularsASeason": {
+     "n": 20,
+     "mean": 42,
+     "low": 42,
+     "high": 42
+    }
+   },
+   "awaySideWonPercent": {
+    "n": 1120,
+    "mean": 49.8,
+    "low": 46.9,
+    "high": 52.6
+   },
+   "commandsAMatch": {
+    "n": 1120,
+    "mean": 380.7,
+    "low": 378.4,
+    "high": 383.1
+   },
+   "mostCommands": 441,
+   "eventKilobytesAMatch": {
+    "n": 1120,
+    "mean": 300.7,
+    "low": 299,
+    "high": 302.4
+   },
+   "eventGzipKilobytesAMatch": {
+    "n": 1120,
+    "mean": 51.8,
+    "low": 51.5,
+    "high": 52.1
+   }
+  },
+  "chase:report": {
+   "model": "calibrated-t20-03",
+   "chases": 1120,
+   "rules": {
+    "K0": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 56.2,
+      "low": 53.3,
+      "high": 59
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 26.2,
+      "low": 23.6,
+      "high": 28.7
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 230,
+       "mean": 88.9,
+       "low": 85,
+       "high": 92.9
+      },
+      "130 to 149": {
+       "n": 189,
+       "mean": 72.8,
+       "low": 66.5,
+       "high": 79
+      },
+      "150 to 169": {
+       "n": 231,
+       "mean": 64.1,
+       "low": 58,
+       "high": 70.2
+      },
+      "170 to 189": {
+       "n": 206,
+       "mean": 48.1,
+       "low": 41.3,
+       "high": 54.8
+      },
+      "190 or more": {
+       "n": 264,
+       "mean": 15.2,
+       "low": 10.9,
+       "high": 19.4
+      }
+     }
+    },
+    "K4": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 57.8,
+      "low": 54.9,
+      "high": 60.7
+     },
+     "againstK0Points": {
+      "n": 1120,
+      "mean": 1.65,
+      "low": -0.27,
+      "high": 3.57
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 25.4,
+      "low": 22.9,
+      "high": 28
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 230,
+       "mean": 90.7,
+       "low": 86.9,
+       "high": 94.4
+      },
+      "130 to 149": {
+       "n": 189,
+       "mean": 74.9,
+       "low": 68.7,
+       "high": 81
+      },
+      "150 to 169": {
+       "n": 231,
+       "mean": 66.7,
+       "low": 60.7,
+       "high": 72.6
+      },
+      "170 to 189": {
+       "n": 206,
+       "mean": 47.8,
+       "low": 41,
+       "high": 54.6
+      },
+      "190 or more": {
+       "n": 264,
+       "mean": 17,
+       "low": 12.5,
+       "high": 21.6
+      }
+     }
+    }
+   }
+  },
+  "season:person:report": {
+   "model": "calibrated-t20-03",
+   "matches": 1120,
+   "seasons": 20,
+   "firstInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 150.53,
+     "low": 148.37,
+     "high": 152.69
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 5.91,
+     "low": 5.78,
+     "high": 6.05
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 8.6,
+     "low": 6.9,
+     "high": 10.2
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.09,
+       "low": 6.95,
+       "high": 7.23
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.28,
+       "low": 0.267,
+       "high": 0.292
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       25442,
+       14878,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.3,
+       "low": 7.18,
+       "high": 7.42
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.253,
+       "low": 0.243,
+       "high": 0.263
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       53899,
+       6460,
+       0
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 1109,
+       "rate": 8.79,
+       "low": 8.58,
+       "high": 9
+      },
+      "wicketsAnOver": {
+       "n": 1109,
+       "rate": 0.407,
+       "low": 0.389,
+       "high": 0.424
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       18405,
+       2396,
+       11625
+      ]
+     }
+    }
+   },
+   "secondInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 130.69,
+     "low": 129.04,
+     "high": 132.35
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 4.75,
+     "low": 4.59,
+     "high": 4.92
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 9.6,
+     "low": 7.8,
+     "high": 11.3
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 6.61,
+       "low": 6.48,
+       "high": 6.74
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.24,
+       "low": 0.228,
+       "high": 0.252
+      },
+      "ballsAtEachAggression": [
+       0,
+       4420,
+       29585,
+       5378,
+       922
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1116,
+       "rate": 7.44,
+       "low": 7.34,
+       "high": 7.54
+      },
+      "wicketsAnOver": {
+       "n": 1116,
+       "rate": 0.251,
+       "low": 0.24,
+       "high": 0.262
+      },
+      "ballsAtEachAggression": [
+       0,
+       7814,
+       39747,
+       7632,
+       3431
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 988,
+       "rate": 7.34,
+       "low": 7.18,
+       "high": 7.5
+      },
+      "wicketsAnOver": {
+       "n": 988,
+       "rate": 0.315,
+       "low": 0.297,
+       "high": 0.334
+      },
+      "ballsAtEachAggression": [
+       0,
+       3724,
+       15507,
+       616,
+       4083
+      ]
+     }
+    }
+   },
+   "chaseWonPercent": {
+    "n": 1120,
+    "mean": 53.2,
+    "low": 50.3,
+    "high": 56.1
+   },
+   "chaseWonPercentByTarget": {
+    "under 130": {
+     "n": 314,
+     "mean": 84.6,
+     "low": 80.6,
+     "high": 88.5
+    },
+    "130 to 149": {
+     "n": 242,
+     "mean": 64.3,
+     "low": 58.3,
+     "high": 70.2
+    },
+    "150 to 169": {
+     "n": 229,
+     "mean": 51.5,
+     "low": 45.2,
+     "high": 57.8
+    },
+    "170 to 189": {
+     "n": 170,
+     "mean": 25.3,
+     "low": 18.8,
+     "high": 31.7
+    },
+    "190 or more": {
+     "n": 165,
+     "mean": 8.5,
+     "low": 4.3,
+     "high": 12.7
+    }
+   },
+   "seasonEconomyOfRegularBowlers": {
+    "best": {
+     "n": 20,
+     "mean": 4.16,
+     "low": 4,
+     "high": 4.31
+    },
+    "worst": {
+     "n": 20,
+     "mean": 11.87,
+     "low": 11.53,
+     "high": 12.21
+    },
+    "regularsASeason": {
+     "n": 20,
+     "mean": 42.5,
+     "low": 42.1,
+     "high": 42.8
+    }
+   },
+   "awaySideWonPercent": {
+    "n": 1120,
+    "mean": 64.7,
+    "low": 62,
+    "high": 67.5
+   },
+   "commandsAMatch": {
+    "n": 1120,
+    "mean": 336.3,
+    "low": 334.5,
+    "high": 338.1
+   },
+   "mostCommands": 386,
+   "eventKilobytesAMatch": {
+    "n": 1120,
+    "mean": 281.6,
+    "low": 280.2,
+    "high": 283
+   },
+   "eventGzipKilobytesAMatch": {
+    "n": 1120,
+    "mean": 47.7,
+    "low": 47.5,
+    "high": 47.9
+   }
+  },
+  "season:v2:report": {
+   "model": "calibrated-t20-03",
+   "matches": 1120,
+   "seasons": 20,
+   "firstInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 138.86,
+     "low": 136.99,
+     "high": 140.73
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 4.77,
+     "low": 4.64,
+     "high": 4.9
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 3.5,
+     "low": 2.4,
+     "high": 4.6
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 6.41,
+       "low": 6.28,
+       "high": 6.54
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.236,
+       "low": 0.225,
+       "high": 0.248
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       40320,
+       0,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 6.56,
+       "low": 6.46,
+       "high": 6.67
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.234,
+       "low": 0.224,
+       "high": 0.244
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       60391,
+       0,
+       0
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 1110,
+       "rate": 8.44,
+       "low": 8.3,
+       "high": 8.58
+      },
+      "wicketsAnOver": {
+       "n": 1110,
+       "rate": 0.255,
+       "low": 0.242,
+       "high": 0.267
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       32960,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "secondInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 122.27,
+     "low": 120.81,
+     "high": 123.73
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 4.17,
+     "low": 4.03,
+     "high": 4.3
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 2.9,
+     "low": 1.9,
+     "high": 3.8
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 6.46,
+       "low": 6.33,
+       "high": 6.59
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.232,
+       "low": 0.22,
+       "high": 0.243
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       40283,
+       0,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1116,
+       "rate": 6.53,
+       "low": 6.43,
+       "high": 6.63
+      },
+      "wicketsAnOver": {
+       "n": 1116,
+       "rate": 0.222,
+       "low": 0.213,
+       "high": 0.232
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       58067,
+       0,
+       0
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 940,
+       "rate": 8.04,
+       "low": 7.89,
+       "high": 8.2
+      },
+      "wicketsAnOver": {
+       "n": 940,
+       "rate": 0.254,
+       "low": 0.238,
+       "high": 0.27
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       22648,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "chaseWonPercent": {
+    "n": 1120,
+    "mean": 50.8,
+    "low": 47.9,
+    "high": 53.8
+   },
+   "chaseWonPercentByTarget": {
+    "under 130": {
+     "n": 417,
+     "mean": 82.3,
+     "low": 78.6,
+     "high": 85.9
+    },
+    "130 to 149": {
+     "n": 284,
+     "mean": 54,
+     "low": 48.3,
+     "high": 59.8
+    },
+    "150 to 169": {
+     "n": 217,
+     "mean": 28.1,
+     "low": 22.1,
+     "high": 34.1
+    },
+    "170 to 189": {
+     "n": 126,
+     "mean": 7.9,
+     "low": 3.2,
+     "high": 12.7
+    },
+    "190 or more": {
+     "n": 76,
+     "mean": 2.6,
+     "low": -1,
+     "high": 6.3
+    }
+   },
+   "seasonEconomyOfRegularBowlers": {
+    "best": {
+     "n": 20,
+     "mean": 3.58,
+     "low": 3.43,
+     "high": 3.72
+    },
+    "worst": {
+     "n": 20,
+     "mean": 11.38,
+     "low": 11.11,
+     "high": 11.65
+    },
+    "regularsASeason": {
+     "n": 20,
+     "mean": 40.5,
+     "low": 40.1,
+     "high": 40.9
+    }
+   },
+   "awaySideWonPercent": {
+    "n": 1120,
+    "mean": 47.6,
+    "low": 44.7,
+    "high": 50.5
+   },
+   "commandsAMatch": {
+    "n": 1120,
+    "mean": 99.5,
+    "low": 99,
+    "high": 100
+   },
+   "mostCommands": 121,
+   "eventKilobytesAMatch": {
+    "n": 1120,
+    "mean": 257.9,
+    "low": 256.7,
+    "high": 259.1
+   },
+   "eventGzipKilobytesAMatch": {
+    "n": 1120,
+    "mean": 42.2,
+    "low": 42,
+    "high": 42.4
+   }
+  },
+  "season:v3-K4:report": {
+   "model": "calibrated-t20-03",
+   "matches": 1120,
+   "seasons": 20,
+   "firstInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 160.5,
+     "low": 158.16,
+     "high": 162.84
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 6.87,
+     "low": 6.75,
+     "high": 6.98
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 12.1,
+     "low": 10.1,
+     "high": 14
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.88,
+       "low": 7.73,
+       "high": 8.04
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.321,
+       "low": 0.308,
+       "high": 0.333
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       11377,
+       28943,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 6.62,
+       "low": 6.51,
+       "high": 6.74
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.269,
+       "low": 0.259,
+       "high": 0.279
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       47771,
+       12541,
+       0
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 1106,
+       "rate": 11.3,
+       "low": 11.12,
+       "high": 11.49
+      },
+      "wicketsAnOver": {
+       "n": 1106,
+       "rate": 0.531,
+       "low": 0.513,
+       "high": 0.549
+      },
+      "ballsAtEachAggression": [
+       0,
+       0,
+       4177,
+       4610,
+       23169
+      ]
+     }
+    }
+   },
+   "secondInnings": {
+    "runs": {
+     "n": 1120,
+     "mean": 141.56,
+     "low": 139.41,
+     "high": 143.7
+    },
+    "wickets": {
+     "n": 1120,
+     "mean": 6.18,
+     "low": 6,
+     "high": 6.36
+    },
+    "allOutPercent": {
+     "n": 1120,
+     "mean": 25.4,
+     "low": 22.9,
+     "high": 28
+    },
+    "phases": {
+     "powerplay": {
+      "runsAnOver": {
+       "n": 1120,
+       "rate": 7.94,
+       "low": 7.79,
+       "high": 8.08
+      },
+      "wicketsAnOver": {
+       "n": 1120,
+       "rate": 0.311,
+       "low": 0.297,
+       "high": 0.325
+      },
+      "ballsAtEachAggression": [
+       0,
+       3437,
+       4346,
+       32523,
+       0
+      ]
+     },
+     "middle": {
+      "runsAnOver": {
+       "n": 1118,
+       "rate": 7.42,
+       "low": 7.3,
+       "high": 7.54
+      },
+      "wicketsAnOver": {
+       "n": 1118,
+       "rate": 0.343,
+       "low": 0.329,
+       "high": 0.357
+      },
+      "ballsAtEachAggression": [
+       0,
+       13674,
+       13024,
+       12184,
+       19835
+      ]
+     },
+     "death": {
+      "runsAnOver": {
+       "n": 994,
+       "rate": 9.26,
+       "low": 9.09,
+       "high": 9.43
+      },
+      "wicketsAnOver": {
+       "n": 994,
+       "rate": 0.419,
+       "low": 0.396,
+       "high": 0.442
+      },
+      "ballsAtEachAggression": [
+       0,
+       6305,
+       2355,
+       759,
+       11687
+      ]
+     }
+    }
+   },
+   "chaseWonPercent": {
+    "n": 1120,
+    "mean": 57.8,
+    "low": 54.9,
+    "high": 60.7
+   },
+   "chaseWonPercentByTarget": {
+    "under 130": {
+     "n": 230,
+     "mean": 90.7,
+     "low": 86.9,
+     "high": 94.4
+    },
+    "130 to 149": {
+     "n": 189,
+     "mean": 74.9,
+     "low": 68.7,
+     "high": 81
+    },
+    "150 to 169": {
+     "n": 231,
+     "mean": 66.7,
+     "low": 60.7,
+     "high": 72.6
+    },
+    "170 to 189": {
+     "n": 206,
+     "mean": 47.8,
+     "low": 41,
+     "high": 54.6
+    },
+    "190 or more": {
+     "n": 264,
+     "mean": 17,
+     "low": 12.5,
+     "high": 21.6
+    }
+   },
+   "seasonEconomyOfRegularBowlers": {
+    "best": {
+     "n": 20,
+     "mean": 4.57,
+     "low": 4.41,
+     "high": 4.73
+    },
+    "worst": {
+     "n": 20,
+     "mean": 12.79,
+     "low": 12.53,
+     "high": 13.05
+    },
+    "regularsASeason": {
+     "n": 20,
+     "mean": 40.5,
+     "low": 40.1,
+     "high": 40.9
+    }
+   },
+   "awaySideWonPercent": {
+    "n": 1120,
+    "mean": 50.8,
+    "low": 47.9,
+    "high": 53.8
+   },
+   "commandsAMatch": {
+    "n": 1120,
+    "mean": 143.9,
+    "low": 143.1,
+    "high": 144.7
+   },
+   "mostCommands": 180,
+   "eventKilobytesAMatch": {
+    "n": 1120,
+    "mean": 274.5,
+    "low": 273.2,
+    "high": 275.7
+   },
+   "eventGzipKilobytesAMatch": {
+    "n": 1120,
+    "mean": 46.3,
+    "low": 46.1,
+    "high": 46.5
+   }
+  }
+ },
+ "paired": {
+  "season:captain:report": {
+   "matches": 1120,
+   "firstInningsRunsAgainstV2": {
+    "n": 1120,
+    "mean": 22.57,
+    "low": 21.35,
+    "high": 23.79
+   }
+  },
+  "season:person:report": {
+   "matches": 1120,
+   "firstInningsRunsAgainstV2": {
+    "n": 1120,
+    "mean": 11.67,
+    "low": 10.54,
+    "high": 12.81
+   }
+  },
+  "season:v3-K4:report": {
+   "matches": 1120,
+   "firstInningsRunsAgainstV2": {
+    "n": 1120,
+    "mean": 21.64,
+    "low": 20.42,
+    "high": 22.86
+   }
+  }
+ }
+}
