@@ -91,3 +91,46 @@
   font-variant-numeric: tabular-nums;
   min-width: 9.5em;
 }
+
+/*
+ * Lively commentary: an exchange sits under the ball it is about, set in and ruled off, one line per speaker. The name is
+ * text on every line; its label also differs by shape (Dot solid, Barney outlined, Horrie dashed), never by colour alone.
+ */
+.commentary .commentary-talk {
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  border-left: 2px solid var(--border-strong, var(--border-subtle));
+  color: var(--text-strong);
+}
+.commentary .commentary-talk p {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  margin: 0;
+  padding: 2px 0;
+  max-width: 78ch;
+}
+.commentary .commentary-speaker {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong, currentColor);
+  border-radius: var(--radius-sm);
+  font-size: 0.85em;
+  font-weight: 700;
+  text-align: center;
+}
+.commentary p[data-speaker="DOT"] .commentary-speaker {
+  background-color: var(--surface-3);
+}
+.commentary p[data-speaker="HORRIE"] .commentary-speaker {
+  border-style: dashed;
+}
+.commentary .commentary-said {
+  overflow-wrap: anywhere;
+}
+/* On a phone the words run on from the name and wrap under it, so large text still has the width. */
+@media (max-width: 640px) {
+  .commentary .commentary-talk { padding-left: var(--space-2); }
+  .commentary .commentary-talk p { display: block; padding: var(--space-1) 0; }
+  .commentary .commentary-speaker { display: inline-block; margin-right: var(--space-2); }
+}

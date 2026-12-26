@@ -1,5 +1,6 @@
 import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
 import { formatGameDate } from "./format.js";
+import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "../match/commentary-style.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
 import { EngineNote, SupportNotes } from "../about/support.js";
 import { ClubKit } from "../world/ClubArt.js";
@@ -324,6 +325,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     if (saved === "standard") return "full";
     return saved && ["full", "detailed", "brief", "off"].includes(saved) ? saved : "full";
   });
+  const [commentaryStyle, setCommentaryStyle] = useState(readCommentaryStyle);
+  useEffect(() => writeCommentaryStyle(commentaryStyle), [commentaryStyle]);
   const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => loadStoredAudioPreferences());
   const state = service.getState();
   const persistentWorld = service.getPersistentState();
@@ -1123,6 +1126,13 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           <option value="detailed">Detailed</option>
           <option value="brief">Brief</option>
           <option value="off">Off</option>
+        </select>
+      </label>
+      <label>
+        Commentary style
+        <select aria-label="Commentary style" value={commentaryStyle} onChange={(event) => setCommentaryStyle(event.currentTarget.value as CommentaryStyle)}>
+          <option value="lively">Lively</option>
+          <option value="classic">Classic</option>
         </select>
       </label>
       <label>

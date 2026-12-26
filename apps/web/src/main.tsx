@@ -7,7 +7,7 @@ import { ResetGameData } from "./ResetGameData.js";
 import { runPendingReset } from "./reset-game-data.js";
 import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
-import { CommentaryPanel } from "./match/CommentaryPanel.js";
+import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "./match/commentary-style.js";
 import { DeliveryInspector } from "./match/DeliveryInspector.js";
 import { takeLaunchPort } from "./match/launch-port.js";
 import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
@@ -142,6 +142,8 @@ const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ defa
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 /** Stage 9A (A3): the live pitch wear panel, its own chunk. */
+// The commentary panel loads with the first match, so the title screen does not carry it.
+const CommentaryPanel = lazy(() => import("./match/CommentaryPanel.js").then((m) => ({ default: m.CommentaryPanel })));
 const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ default: m.LivePitch })));
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
@@ -447,6 +449,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         ? saved
         : "full";
     }),
+    [commentaryStyle, setCommentaryStyle] = useState(readCommentaryStyle),
     [density, setDensity] = useState(() => {
       const saved = localStorage.getItem("lcxxvi-match-density");
       return saved && ["comfortable", "compact"].includes(saved) ? saved : "comfortable";
@@ -489,6 +492,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     localStorage.setItem("lcxxvi-highlight-motion", highlightMotion);
   }, [scale, commentary, density, briefingsPref, highlightPacing, highlightMotion]);
   useEffect(() => writeMomentsPreference(momentsPref), [momentsPref]);
+  useEffect(() => writeCommentaryStyle(commentaryStyle), [commentaryStyle]);
   useEffect(() => {
     const manager = audioManagerRef.current;
     if (!manager) return;
@@ -1500,6 +1504,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </select>
         </label>
         <label>
+          Commentary style{" "}
+          <select aria-label="Commentary style" value={commentaryStyle} onChange={(e) => setCommentaryStyle(e.target.value as CommentaryStyle)}>
+            <option value="lively">Lively</option>
+            <option value="classic">Classic</option>
+          </select>
+        </label>
+        <label>
           Layout{" "}
           <select
             aria-label="Layout"
@@ -2288,9 +2299,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             </section>
             </MatchTabPanel>
             <MatchTabPanel id="commentary" tab={tab}>
+            <Suspense fallback={<p>Commentary is loading.</p>}>
             <CommentaryPanel
               entries={view.commentary}
               mode={commentary}
+              style={commentaryStyle}
+              format={view.format}
+              matchKey={view.matchId ?? ""}
+              names={view.names}
               windowSize={COMMENTARY_WINDOW}
               showAll={showAllCommentary}
               onToggleShowAll={() => setShowAllCommentary((v) => !v)}
@@ -2302,6 +2318,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 setInspector({ sequence, inspection: null });
               }}
             />
+            </Suspense>
             <DeliveryInspector
               open={inspector !== null}
               inspection={inspector?.inspection ?? null}
