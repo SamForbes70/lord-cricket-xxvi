@@ -1,0 +1,73 @@
+# Ten requests from the owner, 26 December 2026
+
+The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
+
+## 1. Bowling speed and stamina
+
+> I do want to introduce bowling speed. Now, spinners doesn't really matter. They can spin something between 80 and 100, whatever they bowl. And the medium and the fast bowlers, they're like 135 to, say, 145. But then we want the occasional fast bowler to be an express bowler. The express meaning 145 up to 162 k's an hour. Any of them which bowl faster than 160 meant to be terrifying for the batsman, but they can only bowl a couple of overs like that before they're knackered. We want to put in there a knackered meter so that you can't just keep bowling and bowling. So the faster you bowl, the quicker your knackered meter shrinks. Now that I'm using the word knackered, what the word I want you to use on there is stamina. So bowlers run out of stamina after a period of time. Faster you bowl, the faster the stamina goes. Add that as it makes sense inside of your development.
+
+## 2. Hall of Fame
+
+> One thing we're very much missing is a Hall of Fame page, which we go to. And the Hall of Fame should have the greatest players of all time listed up there, and then the greatest current players. Now, this should cover the best batsmen, the best fielders, the best wicket keepers, the best bowlers, and in the different formats. What I would like to see is a wisdom style scoring so that you'll also get a score, like, say, Donald Bradman rated 936 out of 1,000. And on the side here, we would like to be able to have the highest ever scores through time, paused there, kept forever, so the players can see who were the greatest players of a particular time, as well as who are the good players now.
+
+## 3. Player information when picking teams and when bowling
+
+> When selecting teams and batting orders, really want to be able to see the characteristics, skills, skill numbers, appropriate averages and speeds, so that when you're doing it, you can select the team in the right order with the right methodologies of who does who. This also accounts for when we're seeing someone batting. We want to be able to run the cursor over the batsman when you're on the bowling side, and it should show the characteristics of that batsman, their skills and all those things, but also what they prefer, like whether it's they like it on the outside or on the offside, or whether they like it on the onside, or whether they like it short or such like, so that then the bowler can try and bowl in ways that batsman doesn't prefer.
+
+## 4. The champions' party
+
+> At the end of each season, if you're the winning team, I would like to see that there is a wild presentation party where the team goes up, collects their trophy, collects their medals, the crowd cheers, champagne is popped, spaghetti goes everywhere, fireworks flies up, the captain holds the trophy up high, they all drink out of it, and there's general cheers, and the screen's calling out, they are the champions, the champions, champions. This is from any grade which you've been gone up to, where you've raised up to the next tier, or if you actually win the overall first team tier. If you win the overall first team tier, it's a bigger celebration again. There are TV cameras, there's thousands of crowd, there's a helicopter flying over the top, there is all the media. You can see pretty media girls wanting to interview. You can see fans cheering and getting excited.
+
+## 5. The all-time greats
+
+> I want to add into the mix of players some of the all-time greats, ones which are past the time that we would have, been caught up with copyright and things like that. Dig back into players from the 50s, the 40s, the 30s, the 20s, the 10s of the last century. Some of the greats. Look up their skills, make something appropriate with in this game, and bring them back in so they can be selected, and so that it can also be our team versus the greats. So we want to be able to have some bespoke games with a modern team versus one of the great teams. Ensure that the great players, there's a mixture of opening batsmen, middle order batsmen, keepers, fast bowlers, spinners, and great fielders.
+
+## 6. The streaker
+
+> Ensure that once every 27 games or so, a streaker runs on the field. The streaker will run across the field, the commentator will get lost, the players will stop, the police will chase, the security will chase. They'll do something like leap over the wickets, they'll run across the field, they'll eventually get tackled and taken away and someone will put a coat over them. But it'll be an interesting interlude and we'll stop the game, create the crowd cheering, and just be a random little fun piece.
+
+## 7. One player's career
+
+> I do want to build a mode where you select one player in a team and then you just manage that player, when they bowl, when they bat, how they field, how much money they make, who they play for, all the various things, and you progress their career all the way through to being an international from the tier 1 teams. There would be, you could modify anything you like for the player. You support him, help him for his morale, those sort of things. So it's an individual mode you can switch on to create that player, with the aim being that they become an international player and one of the greats. But this is going to be entirely up to how well you manage them, encourage them, train them, select them in the right teams, collect the right cash, etc. So it's very much up to your skill set whether your player can become an international legend.
+
+## 8. Filmed-style scenes
+
+> definitely want the press conferences and the celebrations and the auction times to have some video style coded video style scenes where in the auction you're seeing people bidding on players. In the media interviews you're seeing an attractive commentator interviewing the player, and at the end of the season when they have collect their trophy, etc., these should be coded video, attractive, good material which someone looks at and goes, that's excellent.
+
+## 9. Replay cutaways
+
+> occasionally after a 6 or something like that, the game should pause and bring up a screen showing the replay, showing the ball going into the crowd, and showing the crowd going up for the ball, cheering, some smiling faces around it, etc. So it's got to be an action scene. People get excited, see it, it feels like a bit of a video, and then, runs for a few seconds, then goes back to the game. This should also be the case in any spectacular outs or any unusual moments which might happen in the game.
+
+## 10. Unusual moments that really happened
+
+> I want you to scan through some of the unusual moments which have happened in cricket over time, over the last couple of 100 years in any cricket anywhere. Then I want you to make a list of those and then work out what the consequences of those would be and what it would look like. And then maybe once every 23 games, you'll throw one of these random events into one of those games and let those consequences play. Make it interesting, make it a surprise, but make it driven from something which has really happened. Build the appropriate graphics, plays, storyline around it to make sure that it's in there and it's understood.
+
+## The owner's answers, 26 December
+
+Asked as twelve numbered questions. The answer in full:
+
+> 1. yes 2 yes 3 sure 4 yes 5. yes 6. yes 7. Real 8. yes 9. real consequences 10. yes 11 yes 12 yes
+
+These are owner items 290 to 301 in the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md).
+
+290. **Bowling speed and stamina count in play.** A new T20 match version with new save versions: single matches first, then careers. Old matches stay as they are.
+291. **Medium pacers bowl 122 to 135 km/h.** Fast bowlers bowl 135 to 145.
+292. **About 1 fast bowler in 8 is express and about 1 in 32 can pass 160.** Lachlan Stuart is one of those.
+293. **Above 160, misses and edges are about 1.5 times as likely,** and the bowler is spent after two overs.
+294. **The Hall of Fame starts with T20,** scored out of 1,000, with no new save version.
+295. **It then gets a new save version,** to cover one-day and five-day cricket and to outlive deleted saves.
+296. **The all-time greats use their real names.** The recommendation was altered names. The question also proposed players who have died only; the answer did not change that, so it stands unless the owner says otherwise.
+297. **The greats may be rated up to 95.**
+298. **Unusual moments have real consequences.** The recommendation was for show only at first. The question said T20 and one-day matches need a new match version for this.
+299. **One unusual moment every 23 matches and, separately, one streaker every 27.**
+300. **One-player careers and matches against the greats wait** until after the January playtest and the release.
+301. **One-player careers may have their own new save version.**
+
+## Two answers on the bowling speed trial, 26 December
+
+Asked as two numbered questions after the first trial. The answer in full:
+
+> 1. Yes 2. Yes
+
+302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
+303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
