@@ -38,11 +38,11 @@ export const T20_05_BOWLING_PACK: T20BowlingPack = Object.freeze({
   }),
   speeds: Object.freeze({ bands: BOWLING_SPEED_BANDS, named: Object.freeze([
     // Halen Orinmere, the eight-club world's one express bowler, may pass 160 in this version (owner approval, 26 December
-    // 2026). The ball trial's speeds for them (usual 149.0, best 161.5 km/h), NOT FINAL like every other number here.
+    // 2026). The ball trial's speeds for them (usual 149.0, best 161.5 km/h), accepted with the speed values.
     // Named here and not in NAMED_BOWLING_SPEEDS, so the speed function and every other model and world stay as they are.
     Object.freeze({ sourcePackId: "fictional-eight-01", playerId: "p143", range: Object.freeze({ speedClass: "EXPRESS", normal: 1490, best: 1615 } as const) }),
   ]) }),
-  // The second speed trial's values: every mark passed (PACE_TRIAL_2.md). NOT FINAL until the owner accepts them.
+  // The second speed trial's values: every mark passed (PACE_TRIAL_2.md). Accepted by the owner, 26 December 2026.
   pace: PACE_C2,
   // NOT FINAL: the ball choice trial's starting values, not yet tuned.
   balls: BALL_PACK_START,

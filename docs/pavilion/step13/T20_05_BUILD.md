@@ -1,6 +1,6 @@
 # calibrated-t20-05: build note
 
-**Status:** being built on `feature/t20-05-release`. **Not released and not switched on.** No screen can start a `-05` match, and a normal set-up refuses one. The speed values are the second trial's, which [passed every mark](PACE_TRIAL_2.md). The ball values are untuned starting values. All of them are marked not final.
+**Status:** being built on `feature/t20-05-release`. **Not released and not switched on.** No screen can start a `-05` match, and a normal set-up refuses one. The speed and stamina values are the second trial's, which [passed every mark](PACE_TRIAL_2.md) and which the owner accepted on 26 December 2026. The ball values are untuned starting values, so the pack stays marked not final.
 
 It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BALL_CHOICE_DESIGN.md).
 
@@ -77,7 +77,16 @@ The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId`
 | `tests/unit/t20-05-duel.test.ts`, `t20-05-duel-engine.test.ts` | The duel's view, words and orders |
 | `tests/ui/t20-05-duel.spec.ts` | The duel on the page, from a written over |
 | `tests/ui/t20-05-unreleased.spec.ts` | A `-05` match through the real worker: orders, a called ball, three overs, saved, reopened and played on |
+| `tests/unit/t20-05-eleven.test.ts` | The suggested eleven is the ball trial's swap, for this version and world only |
 | `tests/unit/t20-05-saves.test.ts` | Nothing can start one; reopening; export V15 and the one rule |
+
+### The suggested eleven
+
+For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in place of its specialist bowler with the lowest bowling score. The world file and its hash are unchanged, and every other match keeps its present suggestion.
+
+- `suggestedElevenT2005` makes the swap. The catalogue sends it as `suggestedT2005`, and only in the test build for now.
+- The set-up page uses it for T20 and goes back to the usual eleven for one-day and five-day matches. An eleven the person has changed is left alone.
+- An imported roster keeps the usual suggestion, because it does not play `-05`.
 
 ### The test build
 
@@ -95,7 +104,7 @@ The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId`
    - otherwise say the order, with `standingOrderWords` or `orderChangeWords` from `packages/projections/src/ball-orders.ts`, limits included;
    - stay quiet when a standing order only repeats itself at a new over.
 6. **Calling a ball when one person runs both sides.** The buttons beside Next delivery then follow the batter, so a ball cannot be called, although the Tactics tab says to use them.
-7. **Turn it on:** remove the `unreleased` marker and the test build, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
+7. **Turn it on:** remove the `unreleased` marker and the test build, send `suggestedT2005` always, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
 
 ## Checks
 

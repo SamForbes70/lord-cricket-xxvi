@@ -63,6 +63,7 @@ import {
   type LiveFieldPresentation,
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
+import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
 import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
@@ -117,6 +118,7 @@ export function createMatchController(
         (id) => world.players.find((p) => p.playerId === id)!,
       );
       const eleven = suggestedEleven(players, "T20");
+      const newer = options.unreleased && options.playInstead ? suggestedElevenT2005(players, world.packId) : eleven;
       return {
         id: t.teamId,
         name: t.name,
@@ -129,6 +131,7 @@ export function createMatchController(
           batHand: p.batHand,
         })),
         suggested: { teamId: t.teamId, ...eleven },
+        ...(newer.playerIds.join() !== eleven.playerIds.join() ? { suggestedT2005: { teamId: t.teamId, ...newer } } : {}),
       };
     }),
     grounds: world.grounds.map((g) => ({ id: g.groundId, name: g.name, seamBp: g.pitchPrior.seamBp, turnBp: g.pitchPrior.turnBp })),
@@ -195,7 +198,7 @@ export function createMatchController(
         const players = squad.map((id) => displayWorld.players.find((p) => p.playerId === id));
         // Compare only when the whole squad and the whole eleven are known; otherwise say there is nothing to compare.
         if (players.length > 0 && players.every((p) => p !== undefined) && t.playerIds.every((id) => squad.includes(id))) {
-          try { suggestedXi[t.teamId] = suggestedEleven(players as NonNullable<(typeof players)[number]>[], "T20").playerIds; } catch { /* no keeper: nothing to compare */ }
+          try { const known = players as NonNullable<(typeof players)[number]>[]; suggestedXi[t.teamId] = (isBallChoiceMatch(s) ? suggestedElevenT2005(known, displayWorld.packId) : suggestedEleven(known, "T20")).playerIds; } catch { /* no keeper: nothing to compare */ }
         }
       }
       value = projectPostMatchAnalysisV2({

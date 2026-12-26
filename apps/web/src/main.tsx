@@ -2894,12 +2894,19 @@ function Setup({
   /** Called once, just before a quick or guided match starts, with the side the computer should captain. */
   onQuickStart?: (opponentTeamId: string) => void;
 }) {
-  const [teams, setTeams] = useState<[Selection, Selection]>([
-    structuredClone(catalog.teams[0]!.suggested),
-    structuredClone(catalog.teams[1]!.suggested),
-  ]);
-  const [ground, setGround] = useState(catalog.grounds[0]!.id);
   const [format, setFormat] = useState<"T20" | "ODI" | "RED_BALL">(() => world.rulesIds.includes("LC_T20_01") ? "T20" : world.rulesIds.includes("LC_ODI_01") ? "ODI" : "RED_BALL");
+  // A calibrated-t20-05 match has its own suggestion for some sides; one-day and five-day matches keep the usual one.
+  const offered = (teamId: string, forFormat: typeof format): Selection => {
+    const t = catalog.teams.find((team) => team.id === teamId)!;
+    return structuredClone(forFormat === "T20" ? t.suggestedT2005 ?? t.suggested : t.suggested);
+  };
+  const [teams, setTeams] = useState<[Selection, Selection]>(() => [offered(catalog.teams[0]!.id, format), offered(catalog.teams[1]!.id, format)]);
+  const [ground, setGround] = useState(catalog.grounds[0]!.id);
+  /** An eleven still as it was suggested follows the format; one the person has changed is left alone. */
+  function chooseFormat(next: typeof format) {
+    setTeams((prev) => prev.map((s) => (JSON.stringify(s) === JSON.stringify(offered(s.teamId, format)) ? offered(s.teamId, next) : s)) as [Selection, Selection]);
+    setFormat(next);
+  }
   const reasons = teams
     .map((s, index) => {
       const t = catalog.teams.find((t) => t.id === s.teamId)!;
@@ -2990,7 +2997,7 @@ function Setup({
             aria-label="Format"
             value={format}
             onChange={(e) =>
-              setFormat(e.target.value as "T20" | "ODI" | "RED_BALL")
+              chooseFormat(e.target.value as "T20" | "ODI" | "RED_BALL")
             }
           >
             <option value="T20" disabled={!world.rulesIds.includes("LC_T20_01")}>T20 · 20 overs</option>
@@ -3035,10 +3042,7 @@ function Setup({
                     onChange={(e) =>
                       update(
                         index,
-                        structuredClone(
-                          catalog.teams.find((t) => t.id === e.target.value)!
-                            .suggested,
-                        ),
+                        offered(e.target.value, format),
                       )
                     }
                   >

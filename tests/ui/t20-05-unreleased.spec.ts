@@ -81,6 +81,19 @@ test("a calibrated-t20-05 match is played, saved, reopened and played on through
   try {
     expect(wayInFiles(served.dist).length).toBeGreaterThan(0);
     await watchWorker(page);
+    // The set-up offers Moonstone Bay with Halen Orinmere for this match only, and leaves an eleven the person changed alone.
+    await page.goto(`${served.url}/#exhibition`);
+    const side = page.locator(".team-grid .panel").first(), halen = side.locator("label", { hasText: "Halen Orinmere" }).getByRole("checkbox");
+    const format = page.getByRole("combobox", { name: "Format", exact: true });
+    await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
+    await side.getByRole("combobox").first().selectOption({ label: "Moonstone Bay" });
+    await expect(halen).toBeChecked();
+    await format.selectOption("ODI"); await expect(halen).not.toBeChecked();
+    await format.selectOption("T20"); await expect(halen).toBeChecked();
+    await halen.uncheck();
+    await format.selectOption("ODI"); await format.selectOption("T20");
+    await expect(halen).not.toBeChecked();
+
     await startBowling(page, served.url);
     expect(await reply(page)).toMatchObject({ modelId: "calibrated-t20-05", duel: true });
 

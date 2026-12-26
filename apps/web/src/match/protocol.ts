@@ -398,6 +398,8 @@ export type Catalog = {
     name: string;
     players: PublicPlayer[];
     suggested: Selection;
+    /** The eleven offered for a calibrated-t20-05 match, where it differs. Sent only where one can be started. */
+    suggestedT2005?: Selection;
   }[];
   grounds: { id: string; name: string; seamBp?: number; turnBp?: number }[];
 };
