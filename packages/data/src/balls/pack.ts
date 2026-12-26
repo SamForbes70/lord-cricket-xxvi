@@ -59,14 +59,14 @@ const PACE_AIMS = ["YORKER", "FULL", "GOOD", "SHORT"] as const, SPIN_AIMS = ["FU
 
 const SWING = {
   AWAY: { contact: { EDGE: 1800, MISS: 1200 } },
-  IN: { contact: { PAD: 2200, MISS: 1600 }, dismissal: { BOWLED: 1200, LBW: 1000 } },
+  IN: { contact: { PAD: 2600, MISS: 2200 }, dismissal: { BOWLED: 1200, LBW: 1000 } },
 } as const;
 const SEAM = {
-  AWAY: { contact: { EDGE: 3000, MISS: 3000 } },
-  IN: { contact: { PAD: 3000, MISS: 2800 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
+  AWAY: { contact: { EDGE: 3700, MISS: 3700 } },
+  IN: { contact: { PAD: 3200, MISS: 3100 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
 } as const;
 const CUT = {
-  AWAY: { contact: { EDGE: 1500, MISS: 1200 }, runs: { "4": -700, "6": -700 } },
+  AWAY: { contact: { EDGE: 1700, MISS: 1500 }, runs: { "4": -900, "6": -700 } },
   IN: { contact: { PAD: 1400, MISS: 1200 }, runs: { "4": -700, "6": -700 }, dismissal: { BOWLED: 800, LBW: 600 } },
 } as const;
 const TURN = {
@@ -98,7 +98,7 @@ export const BALL_PACK_START = {
       lengths: allLengths(100, 100, 100, 50), aims: SPIN_AIMS, hides: 3, difficultyBp: 200, always: { runs: { "4": 900 } }, speedTenths: 30 },
     QUICKER: { moves: null, shape: "SKID", condition: "ATTACK", grip: { movement: 0, control: 10, variation: 0, less: 0 }, own: { contact: { MISS: 1000, PAD: 500 }, runs: { "4": -1500, "6": -3000 } },
       lengths: allLengths(100, 100, 100, 70), aims: SPIN_AIMS, hides: 1, difficultyBp: 200, speedTenths: 60 },
-    CARROM: { moves: null, shape: "MOVES", condition: "NONE", grip: { movement: 3, control: 0, variation: 7, less: 6 }, own: TURN, lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 7, difficultyBp: 1200, rare: UNSEEN, always: { runs: { "4": -400 } }, speedTenths: 20 },
+    CARROM: { moves: null, shape: "MOVES", condition: "NONE", grip: { movement: 3, control: 0, variation: 7, less: 6 }, own: TURN, lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 7, difficultyBp: 1200, rare: { contact: { MISS: 3200 }, runs: { "4": -1500 } }, always: { runs: { "4": -400 } }, speedTenths: 20 },
     WRONG_UN: { moves: null, shape: "MOVES", condition: "NONE", grip: { movement: 3, control: 0, variation: 7, less: 0 }, own: TURN, lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 7, difficultyBp: 1200, rare: UNSEEN, speedTenths: 0 },
     FLIPPER: { moves: null, shape: "SKID", condition: "NONE", grip: { movement: 0, control: 5, variation: 5, less: 6 }, own: { contact: { PAD: 1500, MISS: 1000 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
       lengths: allLengths(60, 100, 100, 40), aims: SPIN_AIMS, hides: 6, difficultyBp: 1200, rare: UNSEEN, speedTenths: 40 },
@@ -108,7 +108,7 @@ export const BALL_PACK_START = {
     NEW_BALL: { from: 150, to: -250, at: 12, until: 54 } as Line,
     OLD_BALL: { from: -170, to: 230, at: 12, until: 54 } as Line,
     SEAM: { from: -200, to: 240, at: 3900, until: 7300 } as Line,
-    TURN: { from: -160, to: 260, at: 3600, until: 6700 } as Line,
+    TURN: { from: -220, to: 290, at: 3600, until: 6700 } as Line,
     ATTACK: [-70, -70, -60, 80, 120] as readonly number[],
   },
   /** What a length or a straight ball gains or loses by the moment. */
@@ -131,12 +131,12 @@ export const BALL_PACK_START = {
     /** The first short ball after this many of the bowler's that were not. */
     shortSurprise: { contact: { MISS: 3000, EDGE: 2000, GROUND: -3500, AERIAL: -2000 }, runs: { "0": 4300, "4": -3500, "6": -3500 } } as BallTerms,
     shortSurpriseAfter: 6,
-    /** Any short ball: harder to score from than calibrated-t20-04 has it, which gives a bowler no reason to bowl one. */
     /** Percent of both short-ball terms a pace bowler and a spinner get: a spinner has no bounce to surprise with. */
     shortPercent: { PACE: 125, SPIN: 85 },
+    /** Any short ball: harder to score from than calibrated-t20-04 has it, which gives a bowler no reason to bowl one. */
     short: { contact: { MISS: 1000, EDGE: 1000, GROUND: -500 }, runs: { "0": 2000, "4": -1000 } } as BallTerms,
     /** A straight ball to a batter from number eight down. */
-    straightLowerOrder: { contact: { MISS: 5500 }, runs: { "4": -1000 }, dismissal: { BOWLED: 5000, LBW: 2000 } } as BallTerms,
+    straightLowerOrder: { contact: { MISS: 5500 }, runs: { "0": 1000, "4": -1500 }, dismissal: { BOWLED: 5000, LBW: 2000 } } as BallTerms,
   },
   /** Did it do what it was meant to? Percent, for a grip of 60 and a condition of 100%. */
   comesOut: { atSixty: 72, perTenGrip: 8, perTenCondition: 1, least: 30, most: 95 },
@@ -181,7 +181,7 @@ export const BALL_PACK_START = {
   /** Percent of `rare` taken away once two of the last six were that ball. */
   rareShownPercent: 140,
   /** Added to every ball, so that an average ball to an average batter plays as it does without this model. */
-  centre: { PACE: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 900, "6": 500 } } as BallTerms, SPIN: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 900, "6": 500 } } as BallTerms },
+  centre: { PACE: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 1000, "6": 500 }, dismissal: { BOWLED: -1000, LBW: -1000 } } as BallTerms, SPIN: { contact: { MISS: -1000, EDGE: -1000 }, runs: { "0": -1800, "4": 1000, "6": 500 }, dismissal: { BOWLED: -1000, LBW: -1000 } } as BallTerms },
   /** The limit on every outcome's total: speed, effort, tiredness, repetition, ball and read together. */
   boundBp: 7000,
   choice: {

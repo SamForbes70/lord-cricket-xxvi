@@ -12,7 +12,7 @@ import type { MatchSummary } from "./pace-measure.js";
 const arms = new Map<string, MatchSummary[]>();
 for (const path of process.argv.slice(2)) {
   const file = JSON.parse(readFileSync(path, "utf8")) as { arms: Record<string, MatchSummary[]> };
-  for (const [arm, rows] of Object.entries(file.arms)) arms.set(arm, [...(arms.get(arm) ?? []), ...rows]);
+  for (const [arm, rows] of Object.entries(file.arms)) { const name = arm.replace(/^balls:/, ""); arms.set(name, [...(arms.get(name) ?? []), ...rows]); }
 }
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const interval = (xs: readonly number[]) => { const m = mean(xs), sd = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length - 1)); return [m, 1.96 * sd / Math.sqrt(xs.length)] as const; };

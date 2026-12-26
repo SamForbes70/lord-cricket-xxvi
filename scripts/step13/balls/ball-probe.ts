@@ -1,10 +1,11 @@
 /**
  * Ball choice trial: the same ball bowled several ways on the same random numbers (marks B3 to B6). RESEARCH ONLY.
  *
- *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N]
+ *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N] [--only=KIND,KIND]
  *
  * Modes: `worths` (thousandths of a run for 1,000 basis points), `moments` (situations for ball-tune.ts), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
  * `repeat` (B4), `ability` (B5), `conditions` (B6). Matches are played by the full model with every bowler choosing.
+ * `--only` (places): just these kinds, on just the balls of bowlers who have one, for places that come up rarely.
  * Value to the bowling side = 6 runs a wicket less the runs. The output holds sums, so blocks can be added together.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -29,12 +30,13 @@ export const startOf = (setup: FrozenT20Setup): Readonly<{ turnBp: number; seamB
 const WORTH_TESTS: readonly (readonly [string, BallTerms])[] = [...(["MISS", "EDGE", "PAD", "GROUND", "AERIAL"] as const).map((k) => [k, { contact: { [k]: 3000 } }] as const),
   ...(["0", "4", "6"] as const).map((k) => [k, { runs: { [k]: 3000 } }] as const), ...(["BOWLED", "LBW"] as const).map((k) => [k, { dismissal: { [k]: 3000 } }] as const)];
 type Bowled = { runs: number; wicket: number; value: number; executed: string; contact: string; masses: Record<string, number> };
-export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>): ProbeOut {
+export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>, only: readonly string[] = []): ProbeOut {
   const cells: Record<string, Cell> = {}, moments: Moment[] = [];
   const note = (key: string, x: number) => { const c = (cells[key] ??= [0, 0, 0]); c[0] += 1; c[1] += x; c[2] += x * x; };
   const setups = Array.from({ length: matches }, (_, i) => setupWithHalen(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
   let count = 0, start = { turnBp: 0, seamBp: 0 };
   const probe: BallProbe = (x) => {
+    if (only.length && !x.set.some((b) => only.includes(b.kind))) return;
     count += 1;
     if (count % every !== 0) return;
     const { moment: m, tools, set, view, bowler } = x;
@@ -121,7 +123,8 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
           default: return inLast6(kind) === 0 ? ["good"] : inLast6(kind) >= 2 ? ["poor"] : [];
         }
       };
-      for (const kind of kinds.keys()) if (kinds.size > 1) for (const place of [...placesOf(kind), "anywhere"]) note(`${kind}|${place}`, against(kinds, kind));
+      for (const kind of kinds.keys()) if (kinds.size > 1 && (only.length === 0 || only.includes(kind))) for (const place of [...placesOf(kind), "anywhere"]) note(`${kind}|${place}`, against(kinds, kind));
+      if (only.length) continue;
       const lengthPlaces: Record<string, string[]> = {
         YORKER: over >= 16 ? ["good"] : [], FULL: over <= 3 ? ["good"] : over >= 16 ? ["poor"] : [], GOOD: over <= 15 ? ["good"] : attacking ? ["poor"] : [],
         SHORT: last6.every((r) => r.executed !== "SHORT") ? ["good"] : [],
@@ -149,7 +152,7 @@ if (process.argv[1]?.endsWith("ball-probe.ts")) {
   if (!mode || !first || !matches || !out) throw new Error("usage: ball-probe.ts <mode> <first repeat> <matches> <out.json>");
   const json = (path: string | undefined): object => (path ? (JSON.parse(readFileSync(path, "utf8")) as object) : {});
   const started = Date.now();
-  const result = runProbe(mode, Number(first), Number(matches), Number(flag("offset") ?? 0), Number(flag("every") ?? 1), Number(flag("salts") ?? 1), packFrom(json(flag("pack"))), paceModelFrom(json(flag("model"))));
+  const result = runProbe(mode, Number(first), Number(matches), Number(flag("offset") ?? 0), Number(flag("every") ?? 1), Number(flag("salts") ?? 1), packFrom(json(flag("pack"))), paceModelFrom(json(flag("model"))), flag("only")?.split(","));
   writeFileSync(out, JSON.stringify(result));
   console.error(`${mode}: ${matches} matches, ${Math.round((Date.now() - started) / 1000)} s`);
 }

@@ -4,8 +4,7 @@
  *   node --import tsx scripts/step13/balls/ball-summary.ts <file.json> [...]
  *
  * Blocks of one arm or mode are joined. Intervals are 95%: by seed where a seed is played both ways round, paired where
- * two arms play the same seeds. B12's arms, and Halen Orinmere's
- * overs and overs at 160 (B14), are read by pace-summary.ts, which takes the same files.
+ * two arms play the same seeds. B12's arms, and Halen Orinmere's overs and overs at 160 (B14), are read by pace-summary.ts, which takes the same files.
  */
 import { readFileSync } from "node:fs";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
@@ -56,6 +55,10 @@ const compare = (label: string, a: string, b: string) => {
   console.log(`${label} ${b} minus ${a}: first innings ${show(d(first))}; wickets ${show(d(wickets))}; chases won ${show(d(chase), 100, 1)}`);
 };
 compare("B1", "old", "new"); compare("B1", "speed", "new"); compare("(speed model)", "old", "speed"); compare("B7b", "new", "unwatched");
+if (arms.has("untouched") && arms.has("new")) {
+  const ours = new Map(arms.get("new")!.map((r) => [r.seed, r.fingerprint])), rows = arms.get("untouched")!;
+  console.log(`B7a: ${rows.filter((r) => r.fingerprint !== undefined && ours.get(r.seed) === r.fingerprint).length} of ${rows.length} matches identical ball for ball`);
+}
 for (const other of ["halen-ordinary", "halen-present", "halen-without"]) if (arms.has("halen-160") && arms.has(other)) {
   const left = new Map(arms.get(other)!.map((r) => [r.seed, sideWon(r)])), d = arms.get("halen-160")!.flatMap((r) => (left.has(r.seed) ? [sideWon(r) - left.get(r.seed)!] : []));
   console.log(`B14 halen-160 minus ${other}: his side's wins in 100 ${show(d, 100, 1)}, ${d.length} matches`);

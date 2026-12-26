@@ -6,6 +6,7 @@
  * One repeat is the 100 frozen set-ups on one seed suffix. Arms:
  *   old, speed        calibrated-t20-04 with captain V6; the speed model with its captain. No ball choice (B1)
  *   new, unwatched    ball choice on both sides, watched and with one captain's plan an over (B1, B7b)
+ *   untouched         as new, with both sides user sides that call nothing: the fingerprints must match new's (B7a)
  *   v-<caller>        one side bowls another way against bowler's choice, each seed played both ways round:
  *                     v-STOCK_GOOD, v-SIGNATURE, v-ALL_YORKERS, v-ALL_SHORT (B2a); v-plan-SWING, v-plan-YORKERS,
  *                     v-plan-SHORT, v-plan-CHANGE, v-STOCK_PLANNED (B2b); v-BEST (B8); v-RANDOM (B9)
@@ -14,6 +15,7 @@
  *                     side without him; only his side's matches are played (B14)
  * The output is a working file and is not committed; ball-summary.ts reads it. Deterministic: no clock in the output.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { FrozenT20Setup } from "@lcxxvi/simulation";
 import type { BallPack, SpellPlan } from "@lcxxvi/data/balls";
@@ -35,6 +37,8 @@ export type BallSummary = {
   /** Fooled share by batter's ability, for a kind seen at most once in the last six and for one seen three times or more: [balls, fooled]. */
   surprise: Record<string, [number, number]>;
   largest: { bp: number; where: string };
+  /** Of every ball as played, with its call. */
+  fingerprint?: string;
 };
 const bowlerWicket = (w: string): boolean => w !== "" && w !== "RUN_OUT";
 function ballFigures(log: BallLog): Pick<BallSummary, "balls" | "setUps" | "surprise" | "largest"> {
@@ -73,14 +77,16 @@ export function playBallArm(arm: string, pack: BallPack, model: PaceModel, setup
   const ids = setup.teams.map((t) => t.teamId), both = <T,>(x: T): Record<string, T> => Object.fromEntries(ids.map((id) => [id, x]));
   const play = (captain: Captain, callers: Record<string, Caller> | null, on: PaceModel | null = model, tested: string | null = null): BallSummary => {
     const trial = callers ? ballHook({ pack, callers }) : null;
-    const { session } = playPaceMatch({ setup, model: on, captains: both(captain), ranges: HALEN_RANGES, ...(trial ? { balls: trial.hook } : {}) });
+    const { session, rows } = playPaceMatch({ setup, model: on, captains: both(captain), ranges: HALEN_RANGES, ...(trial ? { balls: trial.hook } : {}) });
     return { seed, tested, winner: session.core.result?.winnerTeamId ?? null,
-      innings: session.core.innings.map((l) => ({ team: l.innings.battingTeamId, runs: l.innings.runs, wickets: l.innings.wickets, balls: l.innings.legalBalls })), ...ballFigures(trial?.log ?? { rows: [], largest: { bp: 0, where: "" } }) };
+      innings: session.core.innings.map((l) => ({ team: l.innings.battingTeamId, runs: l.innings.runs, wickets: l.innings.wickets, balls: l.innings.legalBalls })), ...ballFigures(trial?.log ?? { rows: [], largest: { bp: 0, where: "" } }),
+      fingerprint: createHash("sha256").update(JSON.stringify([rows, trial?.log.rows ?? []])).digest("hex") };
   };
   const own: Caller = { kind: "BOWLER" };
   if (arm === "old") return [play({ kind: "V6" }, null, null)];
   if (arm === "speed") return [play({ kind: "PACE" }, null)];
   if (arm === "new") return [play({ kind: "PACE" }, both(own))];
+  if (arm === "untouched") return [play({ kind: "PACE" }, both({ kind: "USER" }))];
   if (arm === "unwatched") return [play({ kind: "PACE_UNWATCHED" }, both(own))];
   if (!arm.startsWith("v-")) throw new Error(`unknown arm ${arm}`);
   const caller = callerOf(arm.slice(2));
