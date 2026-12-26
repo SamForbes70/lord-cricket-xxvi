@@ -79,7 +79,7 @@ test("with reduced motion a replay is one still picture", async ({ page }) => {
 
 test("the league winners get a party once, can watch it again, and the season is unchanged", async ({ page }) => {
   test.setTimeout(900_000);
-  await playOnWithoutRenewing(page);
+  await playOnWithoutRenewing(page, true);
   await page.goto("/#career");
   await expect(page.getByRole("button", { name: new RegExp(LEAGUE.club, "i") })).toBeEnabled({ timeout: 60_000 });
   await nextId(page, LEAGUE.id);

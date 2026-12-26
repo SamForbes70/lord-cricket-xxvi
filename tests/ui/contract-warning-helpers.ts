@@ -2,13 +2,14 @@ import type { Page } from "@playwright/test";
 
 /**
  * For specs that are not about contracts: answers "Play on without renewing" whenever the contract warning stands
- * between the test and its next step as a player would, and skips the winners' party. contract-warnings.spec.ts tests the warnings themselves.
+ * between the test and its next step, as a player would, and skips the winners' party unless the test is there to watch
+ * it. contract-warnings.spec.ts tests the warnings themselves.
  */
-export async function playOnWithoutRenewing(page: Page): Promise<void> {
+export async function playOnWithoutRenewing(page: Page, watchTheParty = false): Promise<void> {
   await page.addLocatorHandler(page.getByTestId("contract-warning"), async (warning) => {
     await warning.getByRole("button", { name: "Play on without renewing" }).click();
   });
-  await skipTheParty(page);
+  if (!watchTheParty) await skipTheParty(page);
 }
 
 /** For specs that are not about the winners' party: skips it whenever the club happens to win. filmed-scenes.spec.ts tests the party itself. */
