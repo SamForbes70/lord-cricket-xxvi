@@ -1,6 +1,11 @@
 .scene-screen { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #04080f; }
 .scene-screen::backdrop { background: #04080f; }
 .scene-stage { position: absolute; inset: 0; z-index: 40; background: #04080f; }
+.scene-inline { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-md); background: #04080f; }
+.scene-inline .scene-stage { z-index: 0; }
+.scene-beside { display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 1000px) { .scene-beside { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 700px) { .scene-inline { aspect-ratio: 4 / 3; } }
 .scene-pane { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
 .scene-pane canvas { display: block; }
 .scene-skip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-width: 88px; min-height: 44px; background: rgb(9 20 33 / 88%); color: #f5f3ee; border: 1px solid #f5f3ee; }

@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
+import { useScenes } from "../scenes/scene-setting.js";
+import "../scenes/scenes.css";
 import { formatGameDate as day } from "../career/format.js";
 import type { TieredWorkerDone } from "./tiered-career.worker.js";
+import type { TieredView } from "./tiered-runtime.js";
 import type { PressConferenceView, PressQuestionView, PressView } from "./tiered-press-view.js";
 
 /**
@@ -58,8 +61,12 @@ function OpponentLines({ c }: { c: PressConferenceView }) {
   );
 }
 
+/** The interview as pictures (scenes/). The questions and answers are all on the page without it. */
+const Interview = lazy(() => import("../scenes/PressInterview.js").catch(() => ({ default: () => null })));
+
 /** Home, after a match day with the club's fixture: the open conference, or the lines the last one produced. */
-export function PressPanel({ press, run, busy }: { press: PressView; run: Send; busy: boolean }) {
+export function PressPanel({ v, run, busy }: { v: TieredView; run: Send; busy: boolean }) {
+  const press = v.press!, filmed = useScenes() === "all";
   const title = useRef<HTMLHeadingElement>(null);
   const open = press.open;
   const last = press.season.at(-1) ?? null;
@@ -75,6 +82,8 @@ export function PressPanel({ press, run, busy }: { press: PressView; run: Send; 
     <section className="career-panel" aria-labelledby="tiered-press-heading" data-testid="tiered-press">
       <h3 id="tiered-press-heading" ref={title} tabIndex={-1}>Press conference</h3>
       <p data-testid="tiered-press-match">{heading(c)}</p>
+      <div className={filmed ? "scene-beside" : undefined}>
+      <div>
       {open ? (
         <form onSubmit={(e) => { e.preventDefault(); if (ready) void send(open.questions.map((_, i) => picked[`${open.fixtureId}:${i}`]!)); }}>
           {open.questions.map((q, i) => (
@@ -103,6 +112,10 @@ export function PressPanel({ press, run, busy }: { press: PressView; run: Send; 
         </>
       )}
       <OpponentLines c={c} />
+      </div>
+      {filmed && <Suspense fallback={<div className="scene-inline" />}><Interview id={c.fixtureId} club={{ teamId: v.clubId, name: v.clubName }} squad={v.players} captainId={v.morale?.captainId ?? null} subject={c.questions.find((q) => q.subject)?.subject ?? null} occasion={heading(c)}
+        questions={c.questions.map((q) => question(q, c.opponent))} answers={open ? null : c.questions.map((q) => answer(q, q.answer ?? 0, c.opponent))} /></Suspense>}
+      </div>
     </section>
   );
 }

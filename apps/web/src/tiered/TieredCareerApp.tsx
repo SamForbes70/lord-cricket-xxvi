@@ -125,11 +125,7 @@ function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: s
 
 /** The view names clubs but does not carry their colours, so the art falls back to the first world's colours by id. */
 const NO_COLOURS: readonly string[] = [];
-/** The party for a club that won its tier or goes up, loaded only at the end of a season. */
-const TieredParty = lazy(() => import("../scenes/SeasonParty.js").then((m) => ({ default: ({ v }: { v: TieredView }) => {
-  const own = v.tiers.flatMap((t) => t.rows).find((row) => row.isUser), kind = own?.isChampion ? (v.tierNumber === 1 ? "TOP" as const : "WON" as const) : own?.place === "PROMOTION" ? "PROMOTED" as const : null;
-  return kind && <m.SeasonParty seenKey={m.partySeenKey(v.saveId, v.seasonNumber)} party={{ kind, club: clubOf(v, v.clubName), competition: `Tier ${v.tierNumber}`, season: `Season ${v.seasonNumber}`, squad: v.players, captainId: v.morale?.captainId ?? null }} />;
-} })).catch(() => ({ default: () => null })));
+const TieredParty = lazy(() => import("../scenes/TieredParty.js").catch(() => ({ default: () => null })));
 const clubOf = (v: TieredView, name: string) => ({ teamId: v.tiers.flatMap((t) => t.rows).find((row) => row.name === name)?.teamId ?? "", name, colours: NO_COLOURS });
 
 function StatTable({ caption, lines, testId }: { caption: string; lines: StatLineView[]; testId: string }) {
@@ -588,7 +584,7 @@ export function TieredCareerApp() {
           {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} art={v.dayReport.innings.length === 2 && <MatchUp height={150} clubs={v.dayReport.innings.map((i) => clubOf(v, i.team))} />} /></Suspense>}
-        {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
+        {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} run={run} busy={busy} v={v} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
             <h3 id="tiered-next-heading">Next fixture</h3>
