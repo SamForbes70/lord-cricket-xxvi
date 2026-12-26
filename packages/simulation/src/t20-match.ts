@@ -290,7 +290,7 @@ export function nextT20Ball(s:T20Session):BowledT20Ball|null{
   const model=registeredModel(s.setup.versions.model,s.setup.versions.modelHash)!,l=ledger(s),context=contextFromLedger(l),plan=s.core.bowlingPlan!;
   return bowlT20Ball(pack,{matchId:s.setup.matchId,attemptOrdinal:s.core.globalAttemptOrdinal,inningsIndex:l.innings.index as 0|1,legalBalls:l.innings.legalBalls,
     bowler:player(s,context.bowlerId),striker:player(s,context.strikerId),ballsFaced:l.batting[context.strikerId]!.ballsFaced,
-    aggression:s.core.battingPlans[context.strikerId]?.aggression??2,aggressionSeen:aggressionLastSeen(s.events,context.strikerId),
+    aggression:s.core.battingPlans[context.strikerId]?.aggression??2,aggressionSeen:aggressionLastSeen(s.events,context.strikerId),battingOrder:l.innings.battingOrder,
     staminaBp:10000-s.core.fatigueBp[context.bowlerId]!,plan,seamBp:s.core.pitch.seamBp,turnBp:s.core.pitch.turnBp,balls:recordedBalls(s.events),
     repeated:length=>t20SpellRepeatedLengthBalls(model,s.events,l.innings.index,context.bowlerId,length,l.innings.legalBalls)!});
 }

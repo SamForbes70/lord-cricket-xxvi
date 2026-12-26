@@ -24,6 +24,8 @@ export type BallFactsBefore = Readonly<{
   bowler: Readonly<Player>; striker: Readonly<Player>;
   /** Balls the striker has faced, the aggression set for this ball, and the aggression everyone saw at the striker's last ball. */
   ballsFaced: number; aggression: number; aggressionSeen: number;
+  /** The striker bats at number eight or lower in this innings' order, which both sides know. */
+  lowerOrder: boolean;
   staminaBp: number; plannedEffort: BowlingEffortLevel;
   seamBp: number; turnBp: number;
   /** This bowler's earlier balls in this innings, oldest first, as both sides saw them. */
@@ -63,7 +65,7 @@ export function t20Ball(pack: T20BowlingPack, f: BallFactsBefore): ChosenT20Ball
   const skills = f.striker.skills.T20, predict = CALIBRATED_T20_04_TERMS_PACK.predictability;
   const situation = {
     bowler, batHand: f.striker.batHand as "R" | "L", batter: { timing: skills.timing, defence: skills.defence, against: pace ? skills.vsPace : skills.vsSpin },
-    ballsFaced: f.ballsFaced, aggression: f.aggression, at: { legalBalls: f.legalBalls, seamBp: f.seamBp, turnBp: f.turnBp }, seen: f.seen,
+    ballsFaced: f.ballsFaced, aggression: f.aggression, lowerOrder: f.lowerOrder, at: { legalBalls: f.legalBalls, seamBp: f.seamBp, turnBp: f.turnBp }, seen: f.seen,
   };
   const facts = { matchId: f.matchId, attemptOrdinal: f.attemptOrdinal, bowlerId: bowler.playerId };
   const repeatBp = (length: IntendedLength) => predict.perBallBp * Math.min(predict.cap, f.repeated(length));

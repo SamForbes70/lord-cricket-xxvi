@@ -4,8 +4,7 @@
  *   node --import tsx scripts/step13/balls/ball-summary.ts <file.json> [...]
  *
  * Blocks of one arm or mode are joined. Intervals are 95%: by seed where a seed is played both ways round, paired where
- * two arms play the same seeds. B12's arms, and Halen Orinmere's
- * overs and overs at 160 (B14), are read by pace-summary.ts, which takes the same files.
+ * two arms play the same seeds. B12's arms, and Halen Orinmere's overs and overs at 160 (B14), are read by pace-summary.ts, which takes the same files.
  */
 import { readFileSync } from "node:fs";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
@@ -13,10 +12,11 @@ import { seededCase } from "../../tactical-directives/td-game.js";
 import type { BallSummary } from "./ball-measure.js";
 import { startOf, type Cell, type ProbeOut } from "./ball-probe.js";
 
-const arms = new Map<string, BallSummary[]>(), probes = new Map<string, Map<string, Cell>>();
+const arms = new Map<string, BallSummary[]>(), probes = new Map<string, Map<string, Cell>>(), limits = new Map<string, number>();
 for (const path of process.argv.slice(2)) {
-  const file = JSON.parse(readFileSync(path, "utf8")) as { balls?: Record<string, BallSummary[]> } & Partial<ProbeOut>;
+  const file = JSON.parse(readFileSync(path, "utf8")) as { balls?: Record<string, BallSummary[]>; limits?: Record<string, number> } & Partial<ProbeOut>;
   for (const [arm, rows] of Object.entries(file.balls ?? {})) arms.set(arm, [...(arms.get(arm) ?? []), ...rows]);
+  for (const [arm, bp] of Object.entries(file.limits ?? {})) limits.set(arm, Math.max(limits.get(arm) ?? 0, bp));
   if (file.mode) { const cells = probes.get(file.mode) ?? new Map<string, Cell>(); probes.set(file.mode, cells); for (const [k, c] of Object.entries(file.cells!)) { const t = cells.get(k) ?? [0, 0, 0]; cells.set(k, [t[0] + c[0], t[1] + c[1], t[2] + c[2]]); } }
 }
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -49,6 +49,7 @@ for (const [arm, rows] of arms) {
     for (const [k, v] of [...surprise].sort()) console.log(`    ${k}: fooled ${((100 * v[1]!) / v[0]!).toFixed(1)}% of ${v[0]}`);
   }
 }
+for (const [arm, bp] of limits) console.log(`${arm}: B10 largest total ${bp}`);
 const compare = (label: string, a: string, b: string) => {
   if (!arms.has(a) || !arms.has(b)) return;
   const left = new Map(arms.get(a)!.map((r) => [r.seed, r])), pairs = arms.get(b)!.flatMap((r) => { const o = left.get(r.seed); return o ? [[o, r] as const] : []; });
@@ -56,6 +57,10 @@ const compare = (label: string, a: string, b: string) => {
   console.log(`${label} ${b} minus ${a}: first innings ${show(d(first))}; wickets ${show(d(wickets))}; chases won ${show(d(chase), 100, 1)}`);
 };
 compare("B1", "old", "new"); compare("B1", "speed", "new"); compare("(speed model)", "old", "speed"); compare("B7b", "new", "unwatched");
+if (arms.has("untouched") && arms.has("new")) {
+  const ours = new Map(arms.get("new")!.map((r) => [r.seed, r.fingerprint])), rows = arms.get("untouched")!;
+  console.log(`B7a: ${rows.filter((r) => r.fingerprint !== undefined && ours.get(r.seed) === r.fingerprint).length} of ${rows.length} matches identical ball for ball`);
+}
 for (const other of ["halen-ordinary", "halen-present", "halen-without"]) if (arms.has("halen-160") && arms.has(other)) {
   const left = new Map(arms.get(other)!.map((r) => [r.seed, sideWon(r)])), d = arms.get("halen-160")!.flatMap((r) => (left.has(r.seed) ? [sideWon(r) - left.get(r.seed)!] : []));
   console.log(`B14 halen-160 minus ${other}: his side's wins in 100 ${show(d, 100, 1)}, ${d.length} matches`);

@@ -13,7 +13,7 @@ import { computerSideOf, explanationHeldBack, LABEL_FATIGUE_BP, shownDirectiveEn
 import { UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { ballsBowled, newT2005, playOn, T2005, worldBytes, worldManifest } from "../helpers/t20-05.js";
 
-/** ADR 051, step 5. Nothing here pins a result: the model's values are not final. */
+/** ADR 051, step 5. Nothing here pins a result: the model is not switched on yet. */
 const DELEGATION = { version: "LC_DELEGATION_JOURNAL_V1" as const, changes: [] };
 const FLAGS = { matchAware: true, clubStyle: false };
 const V9 = (s: T20Session, teamId: string) => proposeOpponentT20Command(s, teamId, undefined, true, false, { version: "V9" }) as Record<string, unknown> | null;

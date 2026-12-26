@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DELIVERY_DRAW_REGISTRY, MODEL_REGISTRY } from "@lcxxvi/simulation";
 import {
-  ballOutcome, ballRolls, ballSet, ballWorth, BALL_PACK_START, bowlerChoice, callsOf, comesOutPercent, expectationBp, heldTo, lengthChances, moveFor, naturalWay, possibleBalls, readChances, readiness, signatureBall,
+  ballOutcome, ballRolls, ballSet, ballWorth, BALL_PACK, bowlerChoice, callsOf, comesOutPercent, expectationBp, heldTo, lengthChances, moveFor, naturalWay, possibleBalls, readChances, readiness, signatureBall, termsFor,
   type BallKind, type BowlerRatings, type BowlingStyle, type ChoiceView, type SeenBall,
 } from "@lcxxvi/data/balls";
 import { seededCase } from "../../scripts/tactical-directives/td-game.js";
@@ -15,7 +15,7 @@ import { packFrom, SPEED_MODEL } from "../../scripts/step13/balls/ball-values.js
 const p = packFrom(), STYLES: readonly BowlingStyle[] = ["FAST", "MEDIUM", "OFF_SPIN", "LEG_SPIN", "SLOW_LEFT_ARM", "LEFT_ARM_WRIST"];
 const bowler = (style: BowlingStyle, r = 66, playerId = "b1"): BowlerRatings => ({ playerId, style, control: r, movement: r, variation: r });
 const view = (style: BowlingStyle, seen: readonly SeenBall[] = [], legalBalls = 12, r = 66, playerId = "b1"): ChoiceView => ({
-  situation: { bowler: bowler(style, r, playerId), batHand: "R", batter: null, ballsFaced: 10, aggression: 2, at: { legalBalls, seamBp: 5000, turnBp: 5000 }, seen }, repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } });
+  situation: { bowler: bowler(style, r, playerId), batHand: "R", batter: null, ballsFaced: 10, aggression: 2, lowerOrder: false, at: { legalBalls, seamBp: 5000, turnBp: 5000 }, seen }, repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } });
 const setup = () => releaseSetupFor(seededCase(3, 250));
 const play = (caller: Caller | null, more: Partial<Parameters<typeof playPaceMatch>[0]> = {}, probe?: BallProbe, second: Caller | null = caller) => {
   const s = setup(), [a, b] = s.teams.map((t) => t.teamId) as [string, string];
@@ -85,6 +85,30 @@ describe("reading the ball", () => {
   });
 });
 
+describe("what tuning added", () => {
+  const at = (style: BowlingStyle, seen: readonly SeenBall[], more: Partial<ChoiceView["situation"]> = {}) => ({ ...view(style, seen).situation, ...more });
+  const of = (kind: BallKind, length: SeenBall["length"], n: number): SeenBall[] => Array.from({ length: n }, () => ({ kind, length }));
+  const terms = (style: BowlingStyle, kind: BallKind, length: SeenBall["length"], seen: readonly SeenBall[], more = {}) => termsFor(p, at(style, seen, more), kind, length, true, "AS_IT_CAME");
+  it("gives a rare ball its surprise only until it has been shown", () => {
+    for (const [style, kind] of [["LEG_SPIN", "WRONG_UN"], ["LEG_SPIN", "FLIPPER"], ["OFF_SPIN", "CARROM"]] as const) {
+      const fresh = terms(style, kind, "GOOD", of("BREAK", "GOOD", 6)), once = terms(style, kind, "GOOD", [...of("BREAK", "GOOD", 5), ...of(kind, "GOOD", 1)]), shown = terms(style, kind, "GOOD", [...of("BREAK", "GOOD", 4), ...of(kind, "GOOD", 2)]);
+      expect(fresh.contact.MISS).toBeGreaterThan(once.contact.MISS); expect(once.contact.MISS).toBeGreaterThan(shown.contact.MISS);
+    }
+  });
+  it("makes a second bouncer, a second yorker and a fourth straight ball easier to hit away", () => {
+    expect(terms("FAST", "BOUNCER", "SHORT", of("BOUNCER", "SHORT", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "BOUNCER", "SHORT", of("STRAIGHT", "SHORT", 1)).runs["4"]);
+    expect(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "YORKER", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "GOOD", 1)).runs["4"]);
+    expect(terms("OFF_SPIN", "BREAK", "SHORT", of("BREAK", "SHORT", 1)).runs["4"]).toBeGreaterThan(terms("OFF_SPIN", "BREAK", "SHORT", of("BREAK", "GOOD", 1)).runs["4"]);
+    expect(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 3)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 2)).runs["4"]);
+  });
+  it("rewards the first short ball for a while, a straight one to the tail, and swing only while the ball is new", () => {
+    expect(terms("FAST", "STRAIGHT", "SHORT", of("STRAIGHT", "GOOD", 6)).runs["0"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "SHORT", of("STRAIGHT", "GOOD", 5)).runs["0"]);
+    expect(terms("FAST", "STRAIGHT", "GOOD", [], { lowerOrder: true }).dismissal.BOWLED).toBeGreaterThan(terms("FAST", "STRAIGHT", "GOOD", []).dismissal.BOWLED);
+    const when = (legalBalls: number) => terms("FAST", "OUTSWINGER", "GOOD", [], { at: { legalBalls, seamBp: 5000, turnBp: 5000 } }).contact.EDGE;
+    expect(when(0)).toBeGreaterThan(when(30)); expect(when(30)).toBeGreaterThan(when(80));
+  });
+});
+
 describe("choosing", () => {
   it("is the same every time, always from the bowler's set, and varies over a spell", () => {
     for (const style of STYLES) {
@@ -121,7 +145,7 @@ describe("in a match", () => {
     // ADR 051: calibrated-t20-05 itself is registered now, unreleased. The trial's own candidate still is not.
     expect(Object.keys(MODEL_REGISTRY).filter((id) => id.includes("t20-05"))).toEqual(["calibrated-t20-05"]);
     expect(MODEL_REGISTRY["calibrated-t20-05"].unreleased).toBe(true);
-    expect(BALL_PACK_START.boundBp).toBe(7000);
+    expect(BALL_PACK.boundBp).toBe(7000);
   });
   it("changes nothing when it is off, and the hook with nothing to add plays the speed model ball for ball", () => {
     const off = play(null), s = setup(), ids = s.teams.map((t) => t.teamId);
@@ -159,6 +183,32 @@ describe("in a match", () => {
     });
     expect(balls).toBeGreaterThan(150);
   }, 60000);
+  it("gives the captains, the batter's plan and the chooser no sight of how a ball will come out or be read (B13)", () => {
+    const s = setup(), ids = s.teams.map((t) => t.teamId);
+    let differed = 0;
+    /** Every decision in order, with the movement and read answers of ball `changed` drawn afresh. */
+    const decisions = (changed: number) => {
+      let last: Parameters<BallProbe>[0] | null = null;
+      const { hook } = ballHook({ pack: p, callers: Object.fromEntries(ids.map((id) => [id, { kind: "BOWLER" }])), probe: (x) => { last = x; } }), made: string[] = [];
+      playPaceMatch({ setup: s, model: SPEED_MODEL, captains: Object.fromEntries(ids.map((id) => [id, { kind: "PACE" }])), balls: (m, tools) => {
+        const r = hook(m, tools), x = last!, call = x.choiceOf(), n = made.length;
+        made.push(JSON.stringify([m.inn, m.over, m.legalBalls, m.bowler.playerId, m.striker.playerId, m.aggression, m.plannedLength, tools.ball.line, tools.ball.effort, call]));
+        return n === changed ? { ...r, components: (model, ball) => {
+          const other = x.componentsOf(call, ball, { salt: "another" });
+          if (JSON.stringify(other) !== JSON.stringify(r.components(model, ball))) differed += 1;
+          return other;
+        } } : r;
+      } });
+      return made;
+    };
+    const plain = decisions(-1);
+    for (const changed of [5, 20, 41, 60, 77, 98]) {
+      const other = decisions(changed);
+      expect(other.slice(0, changed + 1)).toEqual(plain.slice(0, changed + 1));
+    }
+    // The change was a real one: those balls were bowled with other terms.
+    expect(differed).toBeGreaterThan(2);
+  }, 120000);
   it("picks Halen Orinmere at 160 for his own side only, with a full eleven", () => {
     const raw = Array.from({ length: 100 }, (_, i) => seededCase(i, 250)).find((r) => JSON.stringify(r).includes(HALEN.teamId))!;
     const usual = releaseSetupFor(raw), picked = setupWithHalen(raw);

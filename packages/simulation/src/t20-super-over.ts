@@ -322,7 +322,7 @@ function superOverBall(session: SuperOverSession, state: T20SuperOverState, ledg
     matchId: session.setup.matchId, attemptOrdinal: state.attemptOrdinal, inningsIndex: ledger.innings.index as 0 | 1, legalBalls: ledger.innings.legalBalls,
     bowler: playerOf(session, context.bowlerId), striker: playerOf(session, context.strikerId), ballsFaced: ledger.batting[context.strikerId]!.ballsFaced,
     // The bowler goes by the usual super-over intent; the state does not keep how each earlier ball was played.
-    aggression, aggressionSeen: 3, staminaBp: 10000 - (session.core.fatigueBp[context.bowlerId] ?? 0),
+    aggression, aggressionSeen: 3, battingOrder: ledger.innings.battingOrder, staminaBp: 10000 - (session.core.fatigueBp[context.bowlerId] ?? 0),
     plan: { variationId: BOWLERS_CHOICE, length: "GOOD", effort: "NORMAL" }, seamBp: session.core.pitch.seamBp, turnBp: session.core.pitch.turnBp,
     balls: before.map((b) => b.ball), repeated: (length) => repeatedInOver(state, ledger, length),
   });

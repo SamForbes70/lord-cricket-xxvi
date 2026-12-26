@@ -1,36 +1,42 @@
 /**
  * Ball choice trial: the same ball bowled several ways on the same random numbers (marks B3 to B6). RESEARCH ONLY.
  *
- *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N]
+ *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N] [--only=KIND,KIND]
  *
- * Modes: `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
+ * Modes: `worths` (thousandths of a run for 1,000 basis points), `moments` (situations for ball-tune.ts), `careless` (where a random caller loses), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
  * `repeat` (B4), `ability` (B5), `conditions` (B6). Matches are played by the full model with every bowler choosing.
+ * `--only` (places): just these kinds, on just the balls of bowlers who have one, for places that come up rarely.
  * Value to the bowling side = 6 runs a wicket less the runs. The output holds sums, so blocks can be added together.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { TAIL_BELOW, battingSkill } from "@lcxxvi/ai";
 import { createT20Session, type FrozenT20Setup } from "@lcxxvi/simulation";
-import { ratedCalls, stockBall, type BallCall, type BallPack } from "@lcxxvi/data/balls";
+import { callsOf, ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type BallTerms, type ChoiceView } from "@lcxxvi/data/balls";
 import { seededCase } from "../../tactical-directives/td-game.js";
-import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
 import { playPaceMatch } from "../pace/pace-game.js";
+import { HALEN_RANGES, setupWithHalen } from "./ball-measure.js";
 import { ballHook, type BallProbe } from "./ball-game.js";
 import { packFrom, paceModelFrom } from "./ball-values.js";
 
 /** Sums of one measure: number, total, total of squares. */
 export type Cell = [n: number, sum: number, squares: number];
-export type ProbeOut = { mode: string; matches: number; cells: Record<string, Cell> };
+export type ProbeOut = { mode: string; matches: number; cells: Record<string, Cell>; moments?: Moment[] };
+/** One ball about to be bowled, kept for ball-tune.ts. */
+export type Moment = { situation: BallSituation; view: ChoiceView; set: BallSet; turnBp: number; seamBp: number; attemptOrdinal: number; matchId: string; planned: BallCall["length"]; tail: boolean; repeats: { YORKER: number; SHORT: number } };
 /** The pitch as the match starts. */
 export const startOf = (setup: FrozenT20Setup): Readonly<{ turnBp: number; seamBp: number }> => createT20Session(setup).core.pitch;
 
+const WORTH_TESTS: readonly (readonly [string, BallTerms])[] = [...(["MISS", "EDGE", "PAD", "GROUND", "AERIAL"] as const).map((k) => [k, { contact: { [k]: 3000 } }] as const),
+  ...(["0", "4", "6"] as const).map((k) => [k, { runs: { [k]: 3000 } }] as const), ...(["BOWLED", "LBW"] as const).map((k) => [k, { dismissal: { [k]: 3000 } }] as const)];
 type Bowled = { runs: number; wicket: number; value: number; executed: string; contact: string; masses: Record<string, number> };
-export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>): ProbeOut {
-  const cells: Record<string, Cell> = {};
+export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>, only: readonly string[] = []): ProbeOut {
+  const cells: Record<string, Cell> = {}, moments: Moment[] = [];
   const note = (key: string, x: number) => { const c = (cells[key] ??= [0, 0, 0]); c[0] += 1; c[1] += x; c[2] += x * x; };
-  const setups = Array.from({ length: matches }, (_, i) => releaseSetupFor(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
+  const setups = Array.from({ length: matches }, (_, i) => setupWithHalen(seededCase(((offset + i) * 7) % 100, first + Math.floor((offset + i) / 100))));
   let count = 0, start = { turnBp: 0, seamBp: 0 };
   const probe: BallProbe = (x) => {
+    if (only.length && !x.set.some((b) => only.includes(b.kind))) return;
     count += 1;
     if (count % every !== 0) return;
     const { moment: m, tools, set, view, bowler } = x;
@@ -49,12 +55,32 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
       };
       const attack = m.aggression >= 3 ? "attack" : "calm", stage = m.legalBalls < 36 ? "POWERPLAY" : m.legalBalls < 90 ? "MIDDLE" : "DEATH";
       const stock = stockBall(bowler.style), pace = stock === "STRAIGHT";
+      if (mode === "moments") {
+        if (k === 0) moments.push({ situation: x.situation, view: x.view, set: [...set], turnBp: start.turnBp, seamBp: start.seamBp, attemptOrdinal: m.attemptOrdinal, matchId: m.setup.matchId, planned: m.plannedLength,
+          tail: battingSkill(m.striker.skills.T20) < TAIL_BELOW, repeats: { YORKER: m.repeated("YORKER"), SHORT: m.repeated("SHORT") } });
+        continue;
+      }
       if (mode === "tables") {
         for (const length of pack.kinds[stock].aims) {
           const r = bowl({ kind: stock, length }, { pack: bare }, -m.repeated(length));
           note(`length|${pace ? "pace" : "spin"}|${stage}|${attack}|${r.executed}`, r.value);
           if (r.contact !== "WIDE" && r.executed === length) { note(`contact|${length}|${r.contact}`, r.value); for (const [c, p] of Object.entries(r.masses)) note(`mass|${length}|${c}`, p); }
         }
+        continue;
+      }
+      if (mode === "worths") {
+        for (const length of ["GOOD", "SHORT"] as const) {
+          const call: BallCall = { kind: stock, length }, plain = bowl(call, { pack: bare }, -m.repeated(length));
+          for (const [name, t] of WORTH_TESTS) { const r = bowl(call, { pack: { ...bare, centre: { PACE: t, SPIN: t } } }, -m.repeated(length)); if (r.executed === length) note(`${length}|${name}`, (1000 * (r.value - plain.value)) / 3); }
+        }
+        continue;
+      }
+      if (mode === "careless") {
+        // Each cell's sum over the whole count of "all" is that call's part of a random caller's loss, in runs an over.
+        const own = bowl(x.choiceOf()).value, calls = callsOf(pack, set), side = pace ? "pace" : "spin", state = attack === "attack" ? "attacking" : m.aggression <= 1 ? "defending" : "steady";
+        let total = 0;
+        for (const call of calls) { const d = (6 * (bowl(call).value - own)) / calls.length; total += d; for (const key of [`${side} length ${call.length}`, `${side} ${call.kind}`, `${side} ${stage}`, `${side} ${state}`]) note(key, d); }
+        note("all", total); note(`all ${side}`, total);
         continue;
       }
       if (mode === "ability") {
@@ -105,7 +131,8 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
           default: return inLast6(kind) === 0 ? ["good"] : inLast6(kind) >= 2 ? ["poor"] : [];
         }
       };
-      for (const kind of kinds.keys()) if (kinds.size > 1) for (const place of [...placesOf(kind), "anywhere"]) note(`${kind}|${place}`, against(kinds, kind));
+      for (const kind of kinds.keys()) if (kinds.size > 1 && (only.length === 0 || only.includes(kind))) for (const place of [...placesOf(kind), "anywhere"]) note(`${kind}|${place}`, against(kinds, kind));
+      if (only.length) continue;
       const lengthPlaces: Record<string, string[]> = {
         YORKER: over >= 16 ? ["good"] : [], FULL: over <= 3 ? ["good"] : over >= 16 ? ["poor"] : [], GOOD: over <= 15 ? ["good"] : attacking ? ["poor"] : [],
         SHORT: last6.every((r) => r.executed !== "SHORT") ? ["good"] : [],
@@ -122,9 +149,9 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
   for (const setup of setups) {
     start = startOf(setup);
     const { hook } = ballHook({ pack, callers: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "BOWLER" }])), probe });
-    playPaceMatch({ setup, model, captains: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "PACE" }])), balls: hook });
+    playPaceMatch({ setup, model, captains: Object.fromEntries(setup.teams.map((t) => [t.teamId, { kind: "PACE" }])), ranges: HALEN_RANGES, balls: hook });
   }
-  return { mode, matches, cells };
+  return { mode, matches, cells, ...(mode === "moments" ? { moments } : {}) };
 }
 
 if (process.argv[1]?.endsWith("ball-probe.ts")) {
@@ -133,7 +160,7 @@ if (process.argv[1]?.endsWith("ball-probe.ts")) {
   if (!mode || !first || !matches || !out) throw new Error("usage: ball-probe.ts <mode> <first repeat> <matches> <out.json>");
   const json = (path: string | undefined): object => (path ? (JSON.parse(readFileSync(path, "utf8")) as object) : {});
   const started = Date.now();
-  const result = runProbe(mode, Number(first), Number(matches), Number(flag("offset") ?? 0), Number(flag("every") ?? 1), Number(flag("salts") ?? 1), packFrom(json(flag("pack"))), paceModelFrom(json(flag("model"))));
+  const result = runProbe(mode, Number(first), Number(matches), Number(flag("offset") ?? 0), Number(flag("every") ?? 1), Number(flag("salts") ?? 1), packFrom(json(flag("pack"))), paceModelFrom(json(flag("model"))), flag("only")?.split(","));
   writeFileSync(out, JSON.stringify(result));
   console.error(`${mode}: ${matches} matches, ${Math.round((Date.now() - started) / 1000)} s`);
 }

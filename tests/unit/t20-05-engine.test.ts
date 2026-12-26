@@ -20,8 +20,8 @@ import { packFrom, SPEED_MODEL } from "../../scripts/step13/balls/ball-values.js
 import { playPaceMatch, type Captain } from "../../scripts/step13/pace/pace-game.js";
 
 /**
- * ADR 051: LC_T20_MATCH_V4 and calibrated-t20-05. The values are not final (packages/data/src/t20-05/pack.ts), so nothing here
- * pins a result: it holds the game to the trial, and the engine to its own rules, whatever the values are.
+ * ADR 051: LC_T20_MATCH_V4 and calibrated-t20-05. The values are final, but nothing here
+ * pins a result: it holds the game to the trial, and the engine to its own rules.
  */
 const MODEL = MODEL_REGISTRY["calibrated-t20-05"], PACK = T20_05_BOWLING_PACK;
 const bytes = readFileSync("packages/data/worlds/fictional-eight-01.json");
@@ -62,11 +62,11 @@ const planOf = (s: T20Session, change: Record<string, unknown>) => {
 };
 
 describe("calibrated-t20-05 is registered but not released", () => {
-  it("is calibrated-t20-04's four components and the bowling pack, marked unreleased and not final", () => {
+  it("is calibrated-t20-04's four components and the bowling pack, marked unreleased", () => {
     const four = MODEL_REGISTRY["calibrated-t20-04"];
     expect([MODEL.skillPack, MODEL.deliveryPack, MODEL.tacticsPack, MODEL.termsPack]).toEqual([four.skillPack, four.deliveryPack, four.tacticsPack, four.termsPack]);
     expect(MODEL).toMatchObject({ unreleased: true, gameplay: false, t20ExhibitionGameplay: false, oneDayGameplay: false });
-    expect(PACK.manifest.status).toBe("NOT_FINAL");
+    expect(PACK.manifest.status).toBe("FINAL");
     expect(isT20ExhibitionModel(MODEL)).toBe(false);
     expect(Object.values(MODEL_REGISTRY).filter((m) => m.bowlingPack !== null || m.unreleased).map((m) => m.modelId)).toEqual(["calibrated-t20-05"]);
   });

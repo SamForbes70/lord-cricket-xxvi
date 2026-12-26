@@ -1,6 +1,6 @@
 # calibrated-t20-05: build note
 
-**Status:** being built on `feature/t20-05-release`. **Not released and not switched on.** No screen can start a `-05` match, and a normal set-up refuses one. The speed and stamina values are the second trial's, which [passed every mark](PACE_TRIAL_2.md) and which the owner accepted on 26 December 2026. The ball values are untuned starting values, so the pack stays marked not final.
+**Status:** being built on `feature/t20-05-release`. **Not released and not switched on.** No screen can start a `-05` match, and a normal set-up refuses one. The speed and stamina values are the second trial's, which [passed every mark](PACE_TRIAL_2.md) and which the owner accepted on 26 December 2026. The ball values are the [ball choice trial's](BALL_CHOICE_TRIAL.md), which passed every mark it measured. The pack is marked final; the model's hash is not pinned yet.
 
 It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BALL_CHOICE_DESIGN.md).
 
@@ -94,8 +94,7 @@ For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in
 
 ## What is left
 
-1. **Final values.** Change `packages/data/src/t20-05/pack.ts`, whose `balls` come from `packages/data/src/balls/pack.ts`. Set `status` to `FINAL`.
-   - **The ball trial's later commits add an input as well as values:** at `273c1a1` the ball rules also ask whether the batter is number eight or lower (`lowerOrder`). When that branch is merged, `t20Ball` in `packages/data/src/t20-05/bowl.ts` and `nextT20Ball` in the engine must pass it. `npx tsc -b` fails until they do, and the ball for ball test then checks it.
+1. **Final values: done.** The ball trial's branch is merged, `status` is `FINAL`, and the engine tells the ball rules whether the batter is number eight or lower. The ball for ball test passes on these values.
 2. **Check V9 and the two halves together** on fresh seeds from repeat 340, with marks written first.
 3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
 4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.

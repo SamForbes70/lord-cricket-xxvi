@@ -110,6 +110,8 @@ export function aggressionLastSeen(events: readonly RecordedEvent[], strikerId: 
 export type BallBefore = Readonly<{
   matchId: string; attemptOrdinal: number; inningsIndex: 0 | 1; legalBalls: number;
   bowler: Readonly<Player>; striker: Readonly<Player>; ballsFaced: number; aggression: number; aggressionSeen: number;
+  /** The innings' batting order, for whether the striker is number eight or lower. */
+  battingOrder: readonly string[];
   staminaBp: number; plan: Pick<BowlingPlan, "variationId" | "length" | "effort">; seamBp: number; turnBp: number;
   /** The balls recorded so far; only this bowler's in this innings are read. */
   balls: readonly T20BallRecord[];
@@ -123,7 +125,7 @@ export function bowlT20Ball(pack: T20BowlingPack, f: BallBefore): BowledT20Ball 
   const seen = f.balls.filter((b) => b.inningsIndex === f.inningsIndex && b.bowlerId === f.bowler.playerId)
     .map((b) => ({ kind: seenKind(kindFromRecord(b.meant.kind, style), b.bowled.moved), length: b.bowled.length }));
   const chosen = t20Ball(pack, { matchId: f.matchId, attemptOrdinal: f.attemptOrdinal, legalBalls: f.legalBalls, bowler: f.bowler, striker: f.striker, ballsFaced: f.ballsFaced,
-    aggression: f.aggression, aggressionSeen: f.aggressionSeen, staminaBp: f.staminaBp, plannedEffort: f.plan.effort, seamBp: f.seamBp, turnBp: f.turnBp, seen, repeated: f.repeated, order });
+    aggression: f.aggression, aggressionSeen: f.aggressionSeen, lowerOrder: f.battingOrder.indexOf(f.striker.playerId) >= 7, staminaBp: f.staminaBp, plannedEffort: f.plan.effort, seamBp: f.seamBp, turnBp: f.turnBp, seen, repeated: f.repeated, order });
   return {
     chosen,
     record: (event) => {

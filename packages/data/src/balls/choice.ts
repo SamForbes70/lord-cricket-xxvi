@@ -44,8 +44,8 @@ function valueOf(p: BallPack, t: TermSums, repeatedBp: number): number {
   const w = p.choice.worthPerThousand, c = t.contact;
   // The limit holds here too, so a ball that is already at it is not thought to gain more.
   const held = (bp: number) => clamp(bp, -p.boundBp, p.boundBp);
-  return w.MISS * held(c.MISS - repeatedBp) + w.EDGE * held(c.EDGE - repeatedBp) + w.PAD * c.PAD + w.GROUND * held(c.GROUND + repeatedBp) + w.AERIAL * held(c.AERIAL + repeatedBp)
-    + w["0"] * t.runs["0"] + w["4"] * t.runs["4"] + w["6"] * t.runs["6"] + w.BOWLED * t.dismissal.BOWLED + w.LBW * t.dismissal.LBW;
+  return w.MISS * held(c.MISS - repeatedBp) + w.EDGE * held(c.EDGE - repeatedBp) + w.PAD * held(c.PAD) + w.GROUND * held(c.GROUND + repeatedBp) + w.AERIAL * held(c.AERIAL + repeatedBp)
+    + w["0"] * held(t.runs["0"]) + w["4"] * held(t.runs["4"]) + w["6"] * held(t.runs["6"]) + w.BOWLED * t.dismissal.BOWLED + w.LBW * t.dismissal.LBW;
 }
 
 /** What a ball is worth to the bowling side now, on public facts, in thousandths of a run. Higher is better. */

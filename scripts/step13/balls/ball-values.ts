@@ -1,5 +1,5 @@
 /** Ball choice trial: the values in use. A values file names only what it changes, as nested objects. RESEARCH ONLY. */
-import { BALL_PACK_START, type BallPack } from "@lcxxvi/data/balls";
+import { BALL_PACK, type BallPack } from "@lcxxvi/data/balls";
 import { PACE_C2, type PaceModel } from "../pace/pace-model.js";
 
 /** The speed model under the balls: the second speed trial's values. */
@@ -13,4 +13,4 @@ function merged(base: unknown, change: unknown): unknown {
   for (const [key, value] of Object.entries(change)) out[key] = merged(base[key], value);
   return out;
 }
-export const packFrom = (changes: object = {}): BallPack => merged(BALL_PACK_START, changes) as BallPack;
+export const packFrom = (changes: object = {}): BallPack => merged(BALL_PACK, changes) as BallPack;
