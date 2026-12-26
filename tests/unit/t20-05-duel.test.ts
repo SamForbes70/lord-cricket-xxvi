@@ -112,7 +112,7 @@ describe("what the page is sent keeps the other side's secrets", () => {
     expect(v.bowler).toMatchObject({ own: true, stamina: 63, usual: 1391, top: 1487, signature: "outswinger" });
     expect(v.bowler!.balls).toHaveLength(5); expect(v.choice!.order.by).toBe("CALLED"); expect(v.balls[0]!.chosenBy).toBe("BOWLER");
   });
-  it("stamina words", () => expect([100, 70, 69, 40, 39, 0].map(staminaWord)).toEqual(["FRESH", "FRESH", "TIRING", "TIRING", "SPENT", "SPENT"]));
+  it("stamina words", () => expect([100, 65, 64, 35, 34, 0].map(staminaWord)).toEqual(["FRESH", "FRESH", "TIRING", "TIRING", "SPENT", "SPENT"]));
 });
 
 const view = (own = true): DuelView => buildDuelView(facts(over.records, own));

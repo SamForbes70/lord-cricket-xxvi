@@ -58,7 +58,7 @@ export type DuelFacts = Readonly<{
   order: BallOrder; calls: readonly CalledBall[];
 }>;
 
-export const staminaWord = (percent: number): StaminaWord => (percent >= 70 ? "FRESH" : percent >= 40 ? "TIRING" : "SPENT");
+export const staminaWord = (percent: number): StaminaWord => (percent >= 65 ? "FRESH" : percent >= 35 ? "TIRING" : "SPENT");
 
 export function buildDuelView(f: DuelFacts): DuelView {
   const seen: DuelBall[] = [];
