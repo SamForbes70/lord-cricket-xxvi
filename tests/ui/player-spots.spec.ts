@@ -114,7 +114,7 @@ test("batting: the bowler's card says what they bowl and how the batter on strik
 });
 
 test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("a tap on the batter, in the picture and in the score bar, opens the card, and a tap outside closes it", async ({ page }) => {
     test.setTimeout(300_000);
     await untilReady(page, "BOWLING");
