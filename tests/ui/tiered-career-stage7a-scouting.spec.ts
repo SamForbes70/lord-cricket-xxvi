@@ -27,10 +27,10 @@ async function recordWorkerMessages(page: Page) {
         this.addEventListener("message", (event: MessageEvent) => {
           const d = event.data as Record<string, unknown> | null;
           if (!d || typeof d !== "object") return;
-          const view = d.view as { candidates?: unknown; playingStyles?: unknown; matchup?: unknown } | undefined;
+          const view = d.view as { candidates?: unknown; playingStyles?: unknown; matchup?: unknown; studies?: unknown } | undefined;
           const result = d.careerResult as Record<string, unknown> | undefined;
           const part = {
-            candidates: view?.candidates, playingStyles: view?.playingStyles, matchup: view?.matchup, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
+            candidates: view?.candidates, playingStyles: view?.playingStyles, matchup: view?.matchup, studies: view?.studies, deliveryInspection: d.deliveryInspection, inspection: d.inspection,
             careerResultKeys: result ? Object.keys(result) : undefined,
           };
           if (Object.values(part).some((v) => v !== undefined)) kept.push(JSON.stringify(part));
@@ -40,7 +40,7 @@ async function recordWorkerMessages(page: Page) {
   });
 }
 
-type Kept = { matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
+type Kept = { studies?: Record<string, { skills?: unknown; sectors?: unknown; style?: unknown }>; matchup?: { playerId: string; ratings?: unknown } | null; candidates?: { id: string; batting?: unknown; why?: unknown; card?: { ratings?: unknown; style?: unknown } }[]; playingStyles?: Record<string, unknown>; deliveryInspection?: Inspection; inspection?: Inspection; careerResultKeys?: string[] };
 type Inspection = { status: string; factors?: Record<string, Record<string, unknown>> };
 const RATING_KEYS = ["defence", "timing", "power", "rotation", "vsPace", "vsSpin", "control", "movement", "variation", "effectiveMovementBp", "keeping"];
 
@@ -52,6 +52,8 @@ function leaksIn(messages: readonly string[], hidden: ReadonlySet<string>): stri
     // The cards of the owner's playability brief, task 3: no ratings, batting style or reason of the other club's.
     for (const c of m.candidates ?? []) if (hidden.has(c.id) && (c.why !== undefined || c.card?.ratings !== undefined || c.card?.style !== undefined)) leaks.push(`card ${c.id}`);
     if (m.matchup && hidden.has(m.matchup.playerId) && m.matchup.ratings !== undefined) leaks.push(`matchup ${m.matchup.playerId}`);
+    // The cards of the players in the middle: no ratings, favourite scoring areas or batting style of the other club's.
+    for (const [id, one] of Object.entries(m.studies ?? {})) if (hidden.has(id) && (one.skills !== undefined || one.sectors !== undefined || one.style !== undefined)) leaks.push(`study ${id}`);
     for (const id of Object.keys(m.playingStyles ?? {})) if (hidden.has(id)) leaks.push(`style ${id}`);
     if (m.careerResultKeys?.includes("completedSession")) leaks.push("completedSession");
     for (const inspection of [m.deliveryInspection, m.inspection]) {
