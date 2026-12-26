@@ -15,6 +15,10 @@
     "./bowling-speed": {
       "types": "./dist/bowling-speed.d.ts",
       "default": "./dist/bowling-speed.js"
+    },
+    "./balls": {
+      "types": "./dist/balls/index.d.ts",
+      "default": "./dist/balls/index.js"
     }
   },
   "dependencies": {

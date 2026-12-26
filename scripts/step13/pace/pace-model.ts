@@ -156,9 +156,11 @@ export type PaceBall = Readonly<{
   range: BowlingSpeedRange; staminaBp: number; matchId: string; attemptOrdinal: number; bowlerId: string;
   effort: BowlingEffortLevel; vsPaceRating: number;
   line: "OFF" | "STUMPS" | "LEG"; intendedLength: "YORKER" | "FULL" | "GOOD" | "SHORT"; repeatedLengthBalls: number;
+  /** Ball choice trial only: a slower or quicker ball, in tenths of a km/h. Absent: no change. */
+  speedShift?: number;
 }>;
 export const speedAt = (b: PaceBall, executedLength: ExecutedLength | null): number =>
-  ballSpeed({ range: b.range, effort: b.effort, executedLength, matchId: b.matchId, attemptOrdinal: b.attemptOrdinal, bowlerId: b.bowlerId, staminaBp: b.staminaBp });
+  ballSpeed({ range: b.range, effort: b.effort, executedLength, matchId: b.matchId, attemptOrdinal: b.attemptOrdinal, bowlerId: b.bowlerId, staminaBp: b.staminaBp }) + (b.speedShift ?? 0);
 
 type Mutable = { length: { contact: Record<string, Record<string, number>>; runs: Record<string, Record<string, number>> }; effort: { contact: Record<string, number>; runs: Record<string, number> } };
 const cache = new Map<string, ResearchComponents>();
