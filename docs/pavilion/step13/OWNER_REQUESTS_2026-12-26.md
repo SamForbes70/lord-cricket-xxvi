@@ -1,4 +1,4 @@
-# Eight requests from the owner, 26 December 2026
+# Nine requests from the owner, 26 December 2026
 
 The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
 
@@ -33,3 +33,7 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 ## 8. Filmed-style scenes
 
 > definitely want the press conferences and the celebrations and the auction times to have some video style coded video style scenes where in the auction you're seeing people bidding on players. In the media interviews you're seeing an attractive commentator interviewing the player, and at the end of the season when they have collect their trophy, etc., these should be coded video, attractive, good material which someone looks at and goes, that's excellent.
+
+## 9. Replay cutaways
+
+> occasionally after a 6 or something like that, the game should pause and bring up a screen showing the replay, showing the ball going into the crowd, and showing the crowd going up for the ball, cheering, some smiling faces around it, etc. So it's got to be an action scene. People get excited, see it, it feels like a bit of a video, and then, runs for a few seconds, then goes back to the game. This should also be the case in any spectacular outs or any unusual moments which might happen in the game.
