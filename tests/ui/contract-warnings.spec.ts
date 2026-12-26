@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { skipTheParty } from "./contract-warning-helpers.js";
 
 /** Opens a new eight-team career at the first match of season 1, where the contract warning stands. */
 async function newCareer(page: Page) {
+  await skipTheParty(page);
   await page.goto("/#career");
   await page.getByRole("button", { name: /Aster Harbour/i }).click();
   await expect(page.getByTestId("contract-warning")).toBeVisible({ timeout: 30_000 });

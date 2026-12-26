@@ -1,0 +1,163 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { dryStart } from "./tiered-career-helpers.js";
+
+/**
+ * The filmed scenes (apps/web/src/scenes/): the winners' party at a season's end and the replay after some sixes and
+ * wickets. They play, are skipped at once, can be watched again, show a still picture under reduced motion, give the
+ * keyboard back and change nothing in the game.
+ */
+const scene = (page: Page) => page.getByTestId("scene");
+const canvas = (page: Page) => page.getByTestId("scene-canvas");
+const picture = (el: Locator) => el.evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png").length + c.toDataURL("image/jpeg", 0.2).slice(-400));
+
+/** The next id made on the page is this one, so the season's results are always the same. Later ids are random as usual. */
+const nextId = (page: Page, id: string) => page.evaluate((value) => {
+  const real = crypto.randomUUID.bind(crypto);
+  let first = true;
+  crypto.randomUUID = () => { if (first) { first = false; return value as ReturnType<typeof real>; } return real(); };
+}, id);
+/** The league champion of that season, found by trying ids in order. */
+const LEAGUE = { id: "5ce0e000-0000-0000-0000-000000000000", club: "Northlight Ridge" };
+
+async function ready(page: Page) {
+  await page.goto("/#exhibition");
+  await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Confirm XIs and start" }).click();
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await page.getByRole("button", { name: "Bat first" }).click();
+}
+/** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. */
+async function untilReplay(page: Page): Promise<void> {
+  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
+  for (let step = 0; step < 260; step += 1) {
+    await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    if (!(await next.isEnabled().catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
+    const before = await said.textContent();
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(said).not.toHaveText(before ?? "", { timeout: 30_000 });
+    if (/\bsix\b|\bout\b|wicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "") && await scene(page).waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)) return;
+  }
+  throw new Error("No replay in 260 steps");
+}
+
+test("a replay plays over the match, is skipped by the keyboard and gives focus back", async ({ page }) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await ready(page);
+  await untilReplay(page);
+  const revision = await page.locator("#decision").getAttribute("data-revision");
+  await expect(scene(page)).toHaveAttribute("aria-label", /^Replay\. .+, over \d+\.\d/);
+  await expect(page.getByTestId("scene-skip")).toBeFocused();
+  await expect(canvas(page)).toHaveAttribute("data-shot", /.+/, { timeout: 15_000 });
+  expect(await page.getByTestId("scene-words").locator("li").count()).toBeGreaterThan(0);
+  const one = await picture(canvas(page));
+  await expect.poll(() => picture(canvas(page))).not.toBe(one);
+  await page.keyboard.press("Enter");
+  await expect(scene(page)).toHaveCount(0);
+  // Enter skipped the replay and bowled nothing.
+  expect(await page.locator("#decision").getAttribute("data-revision")).toBe(revision);
+  // The keyboard is back in the decision panel: on the button that was used, or on the heading of the next choice.
+  await expect(page.locator("#decision :focus")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("with reduced motion a replay is one still picture", async ({ page }) => {
+  test.setTimeout(420_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ready(page);
+  await untilReplay(page);
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
+  const one = await picture(canvas(page));
+  await page.waitForTimeout(600);
+  expect(await picture(canvas(page))).toBe(one);
+  await page.keyboard.press("Escape");
+  await expect(scene(page)).toHaveCount(0);
+});
+
+test("the league winners get a party once, can watch it again, and the season is unchanged", async ({ page }) => {
+  test.setTimeout(900_000);
+  await playOnWithoutRenewing(page);
+  await page.goto("/#career");
+  await expect(page.getByRole("button", { name: new RegExp(LEAGUE.club, "i") })).toBeEnabled({ timeout: 60_000 });
+  await nextId(page, LEAGUE.id);
+  await page.getByRole("button", { name: new RegExp(LEAGUE.club, "i") }).click();
+  for (let round = 1; round <= 14; round += 1) {
+    const advance = page.getByRole("button", { name: "Advance to match day" });
+    if (await advance.isVisible().catch(() => false)) { await advance.click(); await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 }); }
+    await page.getByRole("button", { name: "Simulate match" }).click();
+    await expect(page.getByText(`Your club has played ${round} of 14 matches.`, { exact: true })).toBeAttached({ timeout: 60_000 });
+    await expect(page.locator(".save-badge strong")).toHaveText("Saved", { timeout: 30_000 });
+  }
+  await expect(scene(page)).toBeVisible({ timeout: 30_000 });
+  await expect(scene(page)).toHaveAttribute("aria-label", new RegExp(`^${LEAGUE.club} celebrate as League champions, Season 1$`));
+  await expect(canvas(page)).toHaveAttribute("data-shot", "arrive", { timeout: 15_000 });
+  await expect(page.getByTestId("scene-words").locator("li")).toHaveCount(9);
+  // It moves on by itself from shot to shot.
+  await expect(canvas(page)).toHaveAttribute("data-shot", "walk", { timeout: 30_000 });
+  await page.getByTestId("scene-skip").click();
+  await expect(scene(page)).toHaveCount(0);
+
+  // Once only: a reload does not play it, and the button does.
+  await page.reload();
+  const again = page.getByTestId("party-again");
+  await expect(again).toBeVisible({ timeout: 60_000 });
+  await expect(scene(page)).toHaveCount(0);
+  await again.click();
+  await expect(canvas(page)).toHaveAttribute("data-shot", "arrive", { timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(scene(page)).toHaveCount(0);
+  await expect(again).toBeFocused();
+
+  // Under reduced motion: one picture that waits until it is closed.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await again.click();
+  await expect(canvas(page)).toHaveAttribute("data-shot", "lift", { timeout: 15_000 });
+  const one = await picture(canvas(page));
+  await page.waitForTimeout(600);
+  expect(await picture(canvas(page))).toBe(one);
+  await expect(page.getByTestId("scene-skip")).toHaveText("Close");
+  await page.keyboard.press("Enter");
+  await expect(scene(page)).toHaveCount(0);
+
+  // Turned off, a party nobody has seen does not play by itself; the button still shows it.
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.includes("lcxxvi-party-seen")) localStorage.removeItem(key); localStorage.setItem("lcxxvi-scenes", "off"); });
+  await page.reload();
+  await expect(again).toBeVisible({ timeout: 60_000 });
+  await expect(scene(page)).toHaveCount(0);
+  await again.click();
+  await expect(scene(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(scene(page)).toHaveCount(0);
+
+  const finale = page.getByTestId("season-finale-skip");
+  if (await finale.isVisible()) await finale.click();
+  await closeSeason(page);
+  await expect(page.getByTestId("career-masthead-subtitle")).toContainText("Season 2", { timeout: 60_000 });
+  await expect(again).toHaveCount(0);
+});
+
+test.describe("three tiers", () => {
+  test.use({ serviceWorkers: "block" });
+  test("a club that wins tier 3 gets the smaller party", async ({ page }) => {
+    test.setTimeout(900_000);
+    await dryStart(page);
+    await page.goto("/#tiered-career");
+    await page.getByTestId("tiered-club-team-21").click({ timeout: 60_000 });
+    const status = page.getByTestId("tiered-status");
+    await expect(status).toBeVisible({ timeout: 60_000 });
+    for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {
+      const before = await status.textContent();
+      await page.getByTestId("tiered-advance").click({ timeout: 60_000 });
+      await expect(status).not.toHaveText(before ?? "", { timeout: 60_000 });
+    }
+    await expect(scene(page)).toHaveAttribute("aria-label", /celebrate as Tier 3 champions, Season 1$/, { timeout: 30_000 });
+    // No press pack and no helicopter: eight shots, not nine.
+    await expect(page.getByTestId("scene-words").locator("li")).toHaveCount(8, { timeout: 15_000 });
+    await page.keyboard.press("Escape");
+    await expect(scene(page)).toHaveCount(0);
+    await expect(page.getByTestId("party-again")).toBeVisible();
+  });
+});

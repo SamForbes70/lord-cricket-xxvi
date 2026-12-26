@@ -143,8 +143,8 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
   const hands = (ms: number, held: boolean, words: string, caption: Caption): Shot => ({
     id: "hands", ms, enter: "cut", cam: [[0, -46, 1.02], [0, 0, 1.12]], shake: 0.8, words, captions: [tag, caption],
     draw(v) {
-      const { g, t, u } = v, at = 0.52, k = clamp(u / at), after = clamp((u - at) / 0.3), high = o.aerial, e = o.direction.x < 0 ? -1 : 1, s = 1.5;
-      const hx = high ? 0 : e * 96, hy = high ? -150 : 150, drop = held ? after : 0, cup: P = [lerp(hx, 0, drop), lerp(hy, 66, drop)], y = 520 + (high ? 60 : 0), part = catcher, spread = held ? lerp(26, 15, clamp(after * 4)) : lerp(26, 46, after);
+      const { g, t, u } = v, at = 0.52, after = clamp((u - at) / 0.3), high = o.aerial, e = o.direction.x < 0 ? -1 : 1, s = 1.5;
+      const hx = high ? 0 : e * 96, hy = high ? -150 : 150, drop = held ? after : 0, cup: P = [lerp(hx, 0, drop) + (high ? Math.sin(drop * Math.PI) * 120 : 0), lerp(hy, 66, drop)], y = 520 + (high ? 60 : 0), part = catcher, spread = held ? lerp(26, 15, clamp(after * 4)) : lerp(26, 46, after);
       v.layer(0.35, () => lens(v, e * 220, high ? 250 : 470, 1.45));
       v.layer(1.06, () => {
         const px = high ? 0 : -e * 60, m: P = [px + cup[0] * s, y + cup[1] * s];

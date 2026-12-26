@@ -155,7 +155,7 @@ export async function makeParty(o: PartyInput, crest: Crest, tick: () => Promise
           g.fillStyle = "rgba(5,10,28,0.3)"; g.fillRect(-w, 0, w * 2, 900);
         });
         v.layer(1.08, () => {
-          const mic = ramp(t, 1200, 1700), said = (on: boolean) => ({ ...FACES.talk, open: on ? 0.1 + talk * 0.5 : 0, smile: on ? 0.62 : 0.8 });
+          const mic = ramp(t, 1200, 1700), said = (on: boolean) => ({ ...FACES.talk, open: on ? 0.1 + talk * 0.5 : 0.12, smile: on ? 0.62 : 0.8 });
           drawPerson(g, 214, 470, 1.6, star.look, wearing(star, true), { face: said(!hosts), turn: -0.46 + Math.sin(t / 700) * 0.08, tilt: Math.sin(t / 520) * 0.04, l: { to: [-84, 250], hand: "fist" }, r: { to: [112 + Math.sin(t / 330) * 12, 96 + Math.sin(t / 260) * 14], hand: "open", turn: -0.5 } }, L);
           const hand: P = [lerp(70, 196, mic), lerp(56, 26, mic) + Math.sin(t / 400) * 3];
           drawPerson(g, -226, 506, 1.5, host.look, host.wear, { face: said(hosts), turn: 0.42 + Math.sin(t / 800) * 0.08, tilt: -0.04 + Math.sin(t / 640) * 0.035, l: { to: [-40, 176], hand: "flat" }, r: { to: hand, hand: "grip" } }, L, (gg) => drawMic(gg, hand[0] + 4, hand[1] - 18, 0.86, lerp(-0.3, 0.42, mic), club));
@@ -174,7 +174,7 @@ export async function makeParty(o: PartyInput, crest: Crest, tick: () => Promise
         const { g, t, w } = v, wait = Math.sin(t / 90) * 0.012 * ramp(t, 0, lift), k = clamp(settle((t - lift) / 900) * (t > lift ? 1 : 0)) + wait, joy = ramp(t, lift, lift + 380);
         v.layer(0.55, () => { drawArena(g, arena, t, lerp(0.4, 1, joy)); for (const b of bursts) firework(g, b, t, arena.tall); lamps(v, 0.35 + joy * 0.35, 20); });
         v.layer(1, () => {
-          drawArch(g, 0, 780, Math.min(w * 1.02, 1160), 600, p.main, p.trim, crest, t);
+          drawArch(g, 0, 780, Math.min(w * 1.02, 1160), 600, p.main, p.trim, null, t);
           drawStage(g, { y: 822, wide: Math.min(w * 1.1, 1420), high: 90, main: p.main, accent: p.trim, ink: kit.ink, text: o.club.name.toUpperCase() });
           const jump = (i: number) => joy * Math.abs(Math.sin(t / 190 + i * 1.3)) * 26;
           const mate = (i: number): Pose => { const b = Math.sin(t / 140 + i), e = i % 2 ? 1 : -1; return { face: blendFace(FACES[i % 2 ? "smile" : "calm"], FACES[(["roar", "beam", "laugh"] as const)[i % 3]!], joy), turn: lerp(e * 0.55, e * 0.2, joy), tilt: b * 0.04 * joy, l: { to: [lerp(-52, -122 + b * 10, joy), lerp(150, i % 4 === 1 ? 60 : -178 - b * 12, joy)], hand: i % 3 ? "fist" : "open" }, r: { to: [lerp(52, 122 + b * 10, joy), lerp(150, i % 4 === 2 ? 60 : -178 + b * 12, joy)], hand: i % 3 === 1 ? "open" : "fist" }, feet: [[-38, 566], [38, 566]] }; };
