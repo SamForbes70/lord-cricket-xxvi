@@ -737,6 +737,11 @@ The answer in full:
 311. **Andrew Yoland, Richard Atkins and Mark Bryn are built** (request 12): Yoland bats at six or seven and is very hard to get out, Atkins has the best catching rating in the game and little else, Bryn keeps wicket and bats in the middle order. They appear at different clubs in each new career, and in quick matches.
 312. **The playtest is on 2 January 2027.**
 
+**The owner's answers on the playtest version (26 December 2026).** His words: "1. no. 2. Yes".
+
+313. **The lead engineer's proposal to stop additions on 30 December, and to leave namesake abilities, the three new players and bowling speeds out of the playtest version, is declined.** The three are to be built for the playtest. Every check still has to pass, and the owner still sees the namesake plan and the second pace trial's results before those are built (items 302 and 309).
+314. **Size limits may be raised, the title screen's first download included, for the commentary, the filmed-style scenes and the computer captain,** and each merges once every check passes. The owner sees the scenes and the 40 cheekiest commentary lines before those two merge.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
