@@ -31,13 +31,12 @@ function TeamCrestSvg(props: CrestProps) {
   );
 }
 
-/** What shows until the art arrives: the club's colours and initials on a plain shield. */
+/** What shows until the art arrives: the club's colours on a plain shield. No letters: the club's name is always beside it, and text that comes and goes would change what a table says. */
 function PlainCrest(props: CrestProps) {
   const spec = crestSpec(props.teamId, props.name, props.colours);
   return (
     <g transform="translate(-55 -66) scale(2.75)">
       <path d={CREST_OUTLINES[spec.shape]} fill={spec.primary} stroke={spec.secondary} strokeWidth="2.5" />
-      <text x="20" y="25" textAnchor="middle" dominantBaseline="middle" fontSize="14" fontWeight="700" fontFamily="system-ui, sans-serif" fill={spec.ink}>{spec.initials}</text>
     </g>
   );
 }

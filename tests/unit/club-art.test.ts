@@ -63,6 +63,16 @@ describe("club art", () => {
     }
   });
 
+  it("puts altered-real clubs in their true colours until the player chooses others", () => {
+    const heet = altered.find((c) => c.name === "Brisbane Heet")!;
+    const own = clubColours(heet.teamId, undefined, heet.name);
+    expect(own).not.toEqual(clubColours(heet.teamId, undefined));
+    expect(clubColours(heet.teamId, heet.colours, heet.name)).toEqual(own);
+    expect(clubColours(heet.teamId, undefined, "Brisbane Heet W")).toEqual(own);
+    expect(clubColours(heet.teamId, ["#123456", "#abcdef"], heet.name)).toEqual(["#123456", "#abcdef"]);
+    for (const c of invented) expect(clubColours(c.teamId, c.colours, c.name), c.name).toEqual(c.colours);
+  });
+
   it("draws the same picture every time, for every club and view", () => {
     for (const club of every) {
       const draw = () => renderToStaticMarkup(createElement("div", null,
