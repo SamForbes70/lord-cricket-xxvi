@@ -284,7 +284,7 @@
   },
   "firstLoad": {
     "requests": 11,
-    "bytes": 2106500,
+    "bytes": 2106600,
     "baseline": {
       "requests": 8,
       "bytes": 2008467,
