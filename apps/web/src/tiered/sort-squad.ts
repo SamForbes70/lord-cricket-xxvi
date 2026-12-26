@@ -23,11 +23,11 @@ export function sortSquad(players: readonly ClubPlayerView[], sort: Sort, order:
     // Someone who does not bowl has no place among the bowlers, whatever the numbers.
     if (["bowl", "control", "movement", "variation", "stamina"].includes(sort) && !f.bowlingStyle) return 999;
     if (AVERAGES.includes(sort)) {
-      const n = f.figures ? averagesOf(f.figures.totals)[sort as keyof Averages] : null;
+      const n = f.figures ? averagesOf(f.figures.sums)[sort as keyof Averages] : null;
       // Fewer is better for a bowler; no average, no place among those who have one.
       return n === null ? 99_999 : sort === "bowlingAverage" || sort === "economy" ? n : -n;
     }
-    if (sort === "runs" || sort === "wickets") return f.figures ? -f.figures.totals[sort] : 1;
+    if (sort === "runs" || sort === "wickets") return f.figures ? -f.figures.sums[sort] : 1;
     return -f[sort as "power"];
   };
   return players.map((p, i) => ({ p, k: key(p), i })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.p);

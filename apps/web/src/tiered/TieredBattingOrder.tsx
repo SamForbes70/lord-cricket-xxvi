@@ -58,7 +58,7 @@ export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, rem
   const about = (id: string) => {
     const f = facts.get(id);
     if (!f) return null;
-    const line = [f.figures && battingFigures(f.figures.totals), f.bowlingStyle && f.figures && bowlingFigures(f.figures.totals)].filter(Boolean).join("; ");
+    const line = [f.figures && battingFigures(f.figures.sums), f.bowlingStyle && f.figures && bowlingFigures(f.figures.sums)].filter(Boolean).join("; ");
     return <small className="order-facts"><b>{jobsText(jobs.get(id))}.</b> {f.batHand === "L" ? "Left" : "Right"}-hand, batting {f.bat}, v pace {f.vsPace}, v spin {f.vsSpin}, power {f.power}.{line && ` ${f.figures!.label}: ${line}.`}</small>;
   };
   const keepers = players.filter((p) => p.role === "Wicketkeeper" && xi.includes(p.playerId));
