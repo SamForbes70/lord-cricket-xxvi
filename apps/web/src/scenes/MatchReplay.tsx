@@ -38,8 +38,8 @@ export default function MatchReplay({ view, quiet, reduced }: { view: View; quie
       return () => clearTimeout(timer);
     };
     if (due.current === match && match && now.phase !== "COMPLETE") { void loadStreaker(); return show({ sequence, view: now, ball: null }); }
-    // Only the very next ball is shown again, not several at once.
-    if (!before || before.match !== match || sequence !== before.sequence + 1) return;
+    // Only the very next ball is shown again, not several at once. Counted in balls: other events come between two of them.
+    if (before?.match !== match || recent.filter((c) => c.sequence > before.sequence).length !== 1) return;
     const hatTrick = ball.dismissalKind !== null && ball.dismissalKind !== "RUN_OUT" && isHatTrick(recent, ball), kind = replayFor(ball, recent, hatTrick);
     if (!kind) return;
     void loadReplay();
