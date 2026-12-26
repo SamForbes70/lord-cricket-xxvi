@@ -43,6 +43,8 @@ export interface ColourContext {
   readonly matchKey: string;
   /** The names of everyone in the match, so a surname two players share is never used alone. */
   readonly playerNames: readonly string[];
+  /** The recorded result, once the match is over, when it is a five-day draw on time: the feed has no entry for one. */
+  readonly drawn?: boolean;
 }
 
 type Facts = Record<string, string | number | null>;
@@ -205,6 +207,7 @@ export class LivelyCommentary {
   #gap = 2;
   #entry: CommentaryEntry | null = null;
   #consumed = 0;
+  #signedOff = false;
 
   constructor(context: ColourContext) {
     this.context = context;
@@ -288,6 +291,16 @@ export class LivelyCommentary {
         this.#say(["newball"], "CHAT", {});
         return;
     }
+  }
+
+  /** Signs off a five-day match drawn on time, on its last entry. The draw takes the place of anything said there. */
+  drawn(): void {
+    if (!this.#entry || this.#signedOff) return;
+    this.#signedOff = true;
+    this.#say(["end.draw"], "SUMMARY", {});
+  }
+  get signedOff(): boolean {
+    return this.#signedOff;
   }
 
   // ---- choosing ----
@@ -757,6 +770,7 @@ export class LivelyCommentary {
 export function projectLivelyCommentary(entries: readonly CommentaryEntry[], context: ColourContext): ReadonlyMap<number, ColourExchange> {
   const lively = new LivelyCommentary(context);
   for (const entry of entries) lively.push(entry);
+  if (context.drawn) lively.drawn();
   return lively.exchanges;
 }
 
@@ -764,11 +778,12 @@ export function projectLivelyCommentary(entries: readonly CommentaryEntry[], con
 export function continueLivelyCommentary(previous: LivelyCommentary | null, entries: readonly CommentaryEntry[], context: ColourContext): LivelyCommentary {
   const last = previous?.last ?? null;
   const at = previous ? entries[previous.consumed - 1] : undefined;
-  const same = previous !== null && previous.context.format === context.format && previous.context.matchKey === context.matchKey
+  const same = previous !== null && !previous.signedOff && previous.context.format === context.format && previous.context.matchKey === context.matchKey
     && previous.context.playerNames.join("|") === context.playerNames.join("|");
   const grows = previous !== null && same && last !== null && at !== undefined
     && at.sequence === last.sequence && at.presentationDigest === last.presentationDigest && at.text === last.text;
   const lively = grows ? previous : new LivelyCommentary(context);
   for (let i = lively.consumed; i < entries.length; i += 1) lively.push(entries[i]!);
+  if (context.drawn) lively.drawn();
   return lively;
 }

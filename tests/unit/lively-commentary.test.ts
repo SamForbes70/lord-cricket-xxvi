@@ -259,8 +259,10 @@ describe("lively commentary: the truth", () => {
     for (const { match, feed, talk } of told) {
       const kinds = [...talk.values()].map((x) => x.kind);
       expect(kinds.filter((k) => k === "welcome")).toHaveLength(1);
-      const drawn = match.format === "RED_BALL" && match.result.kind === "DRAW"; // nothing in the feed says so
-      if (!drawn) expect(talk.get(feed.at(-1)!.sequence)?.kind, match.matchId).toMatch(/^end\./);
+      // A five-day draw on time has no entry of its own, so its sign-off sits on the last ball (or the over that ended).
+      const drawn = match.format === "RED_BALL" && match.result.kind === "DRAW";
+      if (drawn) expect(talk.get(feed.at(-1)!.sequence)?.kind, match.matchId).toBe("end.draw");
+      else expect(talk.get(feed.at(-1)!.sequence)?.kind, match.matchId).toMatch(/^end\./);
       if (match.format === "T20") {
         const innings = match.events.filter((e) => e.type === "INNINGS_STARTED").length;
         const overs = match.events.filter((e) => e.type === "OVER_COMPLETED").length;
@@ -436,6 +438,28 @@ describe("lively commentary: five-day innings and results", () => {
 });
 
 // ---- the same every time ----
+
+describe("lively commentary: a five-day match drawn on time", () => {
+  it("signs off on the last entry once the recorded result says so, and changes nothing before it", () => {
+    const { match, feed } = told.find((x) => x.match.format === "RED_BALL")!;
+    const cut = feed.slice(0, feed.findLastIndex((e) => e.eventType === "DELIVERY_RECORDED") - 20);
+    const playing = contextFor(match), over = { ...playing, drawn: true };
+    const before = projectLivelyCommentary(cut, playing), after = projectLivelyCommentary(cut, over);
+    const last = cut.at(-1)!.sequence;
+    expect(before.get(last)?.kind).not.toBe("end.draw");
+    expect(after.get(last)?.kind).toBe("end.draw");
+    const others = (talk: ReadonlyMap<number, ColourExchange>) => [...talk].filter(([sequence]) => sequence !== last);
+    expect(others(after)).toEqual(others(before));
+    // The way the match screen gets there: the ball first, the result with it or after it, then the same again.
+    let live = continueLivelyCommentary(null, cut, playing);
+    for (let n = 0; n < 2; n += 1) {
+      live = continueLivelyCommentary(live, cut, over);
+      expect([...live.exchanges]).toEqual([...after]);
+    }
+    // Loading another match afterwards starts clean.
+    expect([...continueLivelyCommentary(live, cut.slice(0, 50), playing).exchanges]).toEqual([...projectLivelyCommentary(cut.slice(0, 50), playing)]);
+  });
+});
 
 describe("lively commentary: determinism", () => {
   it("reads the same whenever it is read, in one go or a ball at a time", () => {

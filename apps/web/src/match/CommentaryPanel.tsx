@@ -9,13 +9,17 @@
  * between the commentators under the feed's own line, which stays as it is. Classic is the feed's lines alone. The
  * exchanges and their lines are fetched the first time they are wanted; until then, or if that fails, the feed stands.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { selectCommentaryTextForMode } from "@lcxxvi/projections";
 import { milestoneLabel, splitBallLine, splitCommentary } from "./commentary-view.js";
+import { NOTHING_HIDDEN, withoutComingPlans, type HiddenPlans } from "./other-side-plans.js";
 import type { CommentaryStyle } from "./commentary-style.js";
-import type { ColourExchange, LivelyCommentary } from "./lively-talk.js";
+import type { ColourExchange } from "./lively-talk.js";
+import { useLively, type Talk as LivelyTalk } from "./use-lively.js";
 import "./commentary.css";
+
+/** In this file so the Ground screen's line comes with the panel: one download, not two. */
+export { GroundTalk } from "./GroundTalk.js";
 
 type Mode = "full" | "detailed" | "brief" | "off";
 
@@ -38,30 +42,7 @@ function ballName(text: string): string {
   return ball ? `ball ${ball.ball} of ${ball.innings.replace(/, $/, "").toLowerCase()}` : "this ball";
 }
 
-type Lively = typeof import("./lively-talk.js");
-let livelyLoaded: Lively | null = null;
-
-/** The lively commentary's code and lines, or null while Classic is chosen, while it loads, or if it cannot be loaded. */
-function useLively(wanted: boolean): Lively | null {
-  const [lively, setLively] = useState<Lively | null>(livelyLoaded);
-  useEffect(() => {
-    if (!wanted || lively) return undefined;
-    let live = true;
-    import("./lively-talk.js").then(
-      (module) => {
-        livelyLoaded = module;
-        if (live) setLively(module);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [wanted, lively]);
-  return wanted ? lively : null;
-}
-
-function Talk({ exchange, speakers }: { exchange: ColourExchange; speakers: Lively["SPEAKERS"] }) {
+function Talk({ exchange, speakers }: { exchange: ColourExchange; speakers: LivelyTalk["speakers"] }) {
   return (
     <div className="commentary-talk" data-testid="commentary-talk" data-kind={exchange.kind} data-weight={exchange.weight}>
       {exchange.speeches.map((speech, index) => (
@@ -81,6 +62,8 @@ export function CommentaryPanel({
   format,
   matchKey,
   names,
+  drawn = false,
+  hidden = NOTHING_HIDDEN,
   windowSize,
   showAll,
   onToggleShowAll,
@@ -94,6 +77,10 @@ export function CommentaryPanel({
   /** The match's id: the same match always gets the same exchanges. */
   matchKey: string;
   names: Readonly<Record<string, string>>;
+  /** A five-day match drawn on time, whose feed has no entry for the result. */
+  drawn?: boolean;
+  /** The other captain's plans, kept back until they are bowled (other-side-plans.ts). */
+  hidden?: HiddenPlans;
   windowSize: number;
   showAll: boolean;
   onToggleShowAll: () => void;
@@ -101,24 +88,11 @@ export function CommentaryPanel({
   onInspect?: (sequence: number) => void;
   inspectDisabled?: boolean;
 }) {
-  const { play, notes } = splitCommentary(entries);
-  const lively = useLively(style === "lively" && mode !== "off");
-  const talk = useRef<LivelyCommentary | null>(null);
-  const exchanges = useMemo(() => {
-    if (!lively) return null;
-    // The talk is decoration: if it ever fails, the feed carries on without it.
-    try {
-      talk.current = lively.continueLivelyCommentary(talk.current, entries, { format, matchKey, playerNames: Object.values(names) });
-      return new Map(talk.current.exchanges);
-    } catch (error) {
-      console.error("Lively commentary stopped", error);
-      talk.current = null;
-      return null;
-    }
-  }, [lively, entries, format, matchKey, names]);
+  const { play, notes } = splitCommentary(withoutComingPlans(entries, hidden));
+  const talk = useLively(style === "lively" && mode !== "off", { entries, format, matchKey, names, drawn });
   /** Brief keeps the big moments and the summaries; the chatter goes. */
   const exchangeFor = (sequence: number) => {
-    const exchange = exchanges?.get(sequence);
+    const exchange = talk?.exchanges.get(sequence);
     return exchange && (mode !== "brief" || exchange.weight !== "CHAT") ? exchange : null;
   };
   const latest = play.at(-1)?.sequence;
@@ -126,7 +100,7 @@ export function CommentaryPanel({
   return (
     <section className="panel commentary" data-testid="match-commentary-panel" data-mode={mode}>
       <h2>Commentary</h2>
-      <p className="commentary-intro">{lively ? "Every ball as it happened, latest first, with Dot Hathersedge and Barney Trundlewick." : "Every ball as it happened, latest first."}</p>
+      <p className="commentary-intro">{talk ? "Every ball as it happened, latest first, with Dot Hathersedge and Barney Trundlewick." : "Every ball as it happened, latest first."}</p>
       {mode === "off" ? (
         <p>Commentary hidden. Match decisions stay on screen.</p>
       ) : (
@@ -163,7 +137,7 @@ export function CommentaryPanel({
                     ))}
                   </span>
                 )}
-                {lively && exchange && <Talk exchange={exchange} speakers={lively.SPEAKERS} />}
+                {talk && exchange && <Talk exchange={exchange} speakers={talk.speakers} />}
               </li>
               );
             })}

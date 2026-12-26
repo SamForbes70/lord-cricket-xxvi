@@ -14,10 +14,12 @@ import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
 import { StandingOrdersPanel } from "./match/StandingOrdersPanel.js";
 import type { BallDirectives } from "./match/directive-runtime.js";
 import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/simulation/inspector";
+import { HIDDEN_PLAN, hiddenPlans, type HiddenPlans } from "./match/other-side-plans.js";
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, pitchVerdict, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
 import type { GroundSpots as GroundSpotsView, PlayerSpot as PlayerSpotView } from "./match/PlayerSpots.js";
+import type { CommentaryPanel as CommentaryPanelView, GroundTalk as GroundTalkView } from "./match/CommentaryPanel.js";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
 import { SetupSquad } from "./match/SetupSquad.js";
@@ -150,7 +152,11 @@ const PlayerSpot = lazy((): Promise<{ default: (props: SpotButton) => ReactNode 
 const GroundSpots = lazy((): Promise<{ default: (props: Parameters<typeof GroundSpotsView>[0]) => ReactNode }> => import("./match/PlayerSpots.js").then((m) => ({ default: m.GroundSpots })).catch(() => ({ default: () => null })));
 /** Stage 9A (A3): the live pitch wear panel, its own chunk. */
 // The commentary panel loads with the first match, so the title screen does not carry it.
-const CommentaryPanel = lazy(() => import("./match/CommentaryPanel.js").then((m) => ({ default: m.CommentaryPanel })));
+const CommentaryPanel = lazy((): Promise<{ default: (props: Parameters<typeof CommentaryPanelView>[0]) => ReactNode }> =>
+  import("./match/CommentaryPanel.js").then((m) => ({ default: m.CommentaryPanel })).catch(() => ({ default: () => <p>Commentary could not be loaded. The match carries on without it.</p> })));
+const GroundTalk = lazy((): Promise<{ default: (props: Parameters<typeof GroundTalkView>[0]) => ReactNode }> => import("./match/CommentaryPanel.js").then((m) => ({ default: m.GroundTalk })).catch(() => ({ default: () => null })));
+/** A five-day match drawn on time: its record ends without an event for the result, so the commentators are told. */
+const drawnOnTime = (view: View) => view.format === "RED_BALL" && view.phase === "COMPLETE" && view.resultText === "Match drawn";
 const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ default: m.LivePitch })));
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
@@ -2156,6 +2162,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               view={view}
               disabled={busy || fatal}
               aiTeamId={aiTeamId}
+              hidden={hiddenPlans(view, aiTeamId, (teamId) => delegationForTeam(delegation, teamId))}
               act={act}
             />
           )}
@@ -2178,6 +2185,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               activeBowlerId={i?.bowlerId ?? null}
               bowlingTeamId={i?.bowlingTeamId ?? null}
               ownSide={ownSideControls(i, aiTeamId)}
+              hidden={hiddenPlans(view, aiTeamId, (teamId) => delegationForTeam(delegation, teamId))}
               onApplyAction={act}
             />
           )}
@@ -2319,6 +2327,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               format={view.format}
               matchKey={view.matchId ?? ""}
               names={view.names}
+              drawn={drawnOnTime(view)}
+              hidden={hiddenPlans(view, aiTeamId, (teamId) => delegationForTeam(delegation, teamId))}
               windowSize={COMMENTARY_WINDOW}
               showAll={showAllCommentary}
               onToggleShowAll={() => setShowAllCommentary((v) => !v)}
@@ -2416,7 +2426,14 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <MatchTabPanel id="saves" tab={tab}>
               {fileTools}
             </MatchTabPanel>
-            {audioPrefs.captionsEnabled && <AudioCaption key={audioSnapshot.lastCaption} caption={audioSnapshot.lastCaption} />}
+            <div className="stage-voices">
+              {audioPrefs.captionsEnabled && <AudioCaption key={audioSnapshot.lastCaption} caption={audioSnapshot.lastCaption} />}
+              {tab === "ground" && commentaryStyle === "lively" && (commentary === "full" || commentary === "detailed") && (
+                <Suspense fallback={<div className="ground-talk" />}>
+                  <GroundTalk entries={view.commentary} format={view.format} matchKey={view.matchId ?? ""} names={view.names} drawn={drawnOnTime(view)} />
+                </Suspense>
+              )}
+            </div>
           </div>
           <div className="match-score">
           <section
@@ -3129,12 +3146,15 @@ function Tactics({
   view,
   disabled,
   aiTeamId,
+  hidden,
   act,
 }: {
   view: View;
   disabled: boolean;
   /** The side the computer captain runs, or null when the person runs both sides. */
   aiTeamId: string | null;
+  /** The other captain's plans for the ball to come: never shown in the closed controls. */
+  hidden: HiddenPlans;
   act: (a: Action) => void;
 }) {
   const i = view.innings[view.activeIndex]!.innings;
@@ -3168,7 +3188,7 @@ function Tactics({
                     aria-label={`Aggression for ${view.names[id]}`}
                     aria-describedby={battingNote}
                     disabled={!own.batting}
-                    value={view.battingPlans[id]?.aggression ?? 2}
+                    value={hidden.batting ? "" : view.battingPlans[id]?.aggression ?? 2}
                     onChange={(e) =>
                       act({
                         kind: "SET_BATTING_PLAN",
@@ -3180,7 +3200,8 @@ function Tactics({
                       })
                     }
                   >
-                    {[
+                    {hidden.batting && <option value="">{HIDDEN_PLAN}</option>}
+                    {!hidden.batting && [
                       "0 · Defend",
                       "1 · Cautious",
                       "2 · Balanced",
@@ -3221,7 +3242,7 @@ function Tactics({
                 aria-label="Effort"
                 aria-describedby={bowlingNote}
                 disabled={!own.bowling}
-                value={bowling.effort}
+                value={hidden.bowling ? "" : bowling.effort}
                 onChange={(e) =>
                   setBowling({
                     ...bowling,
@@ -3229,7 +3250,7 @@ function Tactics({
                   })
                 }
               >
-                {["CONSERVE", "NORMAL", "MAXIMUM"].map((v) => (
+                {hidden.bowling ? <option value="">{HIDDEN_PLAN}</option> : ["CONSERVE", "NORMAL", "MAXIMUM"].map((v) => (
                   <option key={v} value={v}>{enumLabel(v)}{view.recommendation?.bowling?.effort === v ? " (recommended)" : ""}</option>
                 ))}
               </select>
@@ -3240,7 +3261,7 @@ function Tactics({
                 aria-label="Line"
                 aria-describedby={bowlingNote}
                 disabled={!own.bowling}
-                value={bowling.line}
+                value={hidden.bowling ? "" : bowling.line}
                 onChange={(e) =>
                   setBowling({
                     ...bowling,
@@ -3248,7 +3269,7 @@ function Tactics({
                   })
                 }
               >
-                {["OFF", "STUMPS", "LEG"].map((v) => (
+                {hidden.bowling ? <option value="">{HIDDEN_PLAN}</option> : ["OFF", "STUMPS", "LEG"].map((v) => (
                   <option key={v} value={v}>{enumLabel(v)}</option>
                 ))}
               </select>
@@ -3259,7 +3280,7 @@ function Tactics({
                 aria-label="Length"
                 aria-describedby={bowlingNote}
                 disabled={!own.bowling}
-                value={bowling.length}
+                value={hidden.bowling ? "" : bowling.length}
                 onChange={(e) =>
                   setBowling({
                     ...bowling,
@@ -3267,7 +3288,7 @@ function Tactics({
                   })
                 }
               >
-                {["YORKER", "FULL", "GOOD", "SHORT"].map((v) => (
+                {hidden.bowling ? <option value="">{HIDDEN_PLAN}</option> : ["YORKER", "FULL", "GOOD", "SHORT"].map((v) => (
                   <option key={v} value={v}>{enumLabel(v)}{view.recommendation?.bowling?.length === v ? " (recommended)" : ""}</option>
                 ))}
               </select>

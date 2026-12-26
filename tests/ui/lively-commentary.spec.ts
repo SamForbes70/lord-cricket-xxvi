@@ -129,6 +129,89 @@ test("the talk fits a phone, and a phone with 150% text", async ({ page }) => {
   await shot(page, "desktop-1366x768-text-150");
 });
 
+const ground = (page: Page) => page.getByTestId("ground-talk");
+const said = (page: Page) => ground(page).locator("p[data-sequence]");
+/** Bowls single balls on the Ground screen until the commentators have something to say about one. */
+async function playUntilSaid(page: Page): Promise<void> {
+  for (let n = 0; n < 40; n += 1) {
+    await settled(page);
+    const phase = await decision(page).getAttribute("data-phase");
+    if (phase === "READY" && n > 4 && (await said(page).count()) > 0) return;
+    if (phase === "READY") await page.getByRole("button", { name: "Next delivery", exact: true }).click();
+    else await decision(page).locator("button[data-candidate]:not([disabled])").first().click();
+    await settled(page);
+  }
+  throw new Error("nobody said anything");
+}
+
+for (const [name, width, height, scale] of [["desktop", 1366, 768, "100"], ["desktop, large text", 1366, 768, "150"], ["phone", 390, 844, "100"], ["phone, large text", 390, 844, "150"]] as const) {
+  test(`the newest exchange is on the Ground screen: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/#title");
+    await page.evaluate((s) => localStorage.setItem("lcxxvi-match-scale", s), scale);
+    await startMatch(page);
+    await playUntilSaid(page);
+    const line = said(page);
+    await expect(line).toHaveCount(1);
+    await expect(line).toHaveText(/^(?:Dot|Barney|Horrie): \S/);
+    await line.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    await expect(line).toBeVisible();
+    const box = await ground(page).evaluate((e) => {
+      const at = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+      const strip = e.getBoundingClientRect(), slot = at(".stage-slot"), picture = at(".match-panel-ground")!;
+      const lines = Array.from(e.querySelectorAll("p > span")).flatMap((s) => Array.from(s.getClientRects()));
+      return {
+        cutOff: lines.filter((r) => r.bottom > strip.bottom + 3 || r.right > strip.right + 1).length,
+        overPicture: strip.top < picture.bottom - 1,
+        overCall: Boolean(slot && strip.top < slot.bottom && slot.top < strip.bottom),
+        picture: picture.height,
+        page: [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth],
+        live: Boolean(e.closest("[aria-live], [role=status], [role=log], [role=alert]") ?? e.querySelector("[aria-live], [role]")),
+      };
+    });
+    expect(box.cutOff).toBe(0);
+    expect(box.overPicture).toBe(false);
+    expect(box.overCall).toBe(false);
+    expect(box.picture).toBeGreaterThan(scale === "150" && width < 900 ? 30 : 120);
+    expect(box.page.every((over) => over <= 1), String(box.page)).toBe(true);
+    expect(box.live).toBe(false);
+    await shot(page, `ground-${width}x${height}-text-${scale}`);
+
+    // It is the start of what the Commentary tab has for the same ball.
+    const sequence = await line.getAttribute("data-sequence");
+    const words = (await line.locator("span[data-speaker]").first().textContent())!.trim();
+    await openMatchTab(page, "Commentary");
+    await expect(ground(page)).toHaveCount(0);
+    expect(sequence).toMatch(/^\d+$/);
+    const whole = (await panelOf(page).getByTestId("commentary-talk").locator("p").allTextContents()).map((t) => t.replace(/\s+/g, " "));
+    expect(whole.some((t) => t.startsWith(words.replace(/\s+/g, " ")))).toBe(true);
+  });
+}
+
+test("the Ground screen keeps quiet with Classic, Brief and Off, and does not move with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await startMatch(page);
+  await playUntilSaid(page);
+  expect(await said(page).evaluate((e) => e.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().endTime) > 50).length)).toBe(0);
+  const choose = async (label: string, value: string, shown: number) => {
+    await openMatchTab(page, "Settings");
+    await page.getByLabel(label, { exact: true }).selectOption(value);
+    await openMatchTab(page, "Ground");
+    await expect(ground(page)).toHaveCount(shown);
+  };
+  await choose("Commentary", "brief", 0);
+  await choose("Commentary", "off", 0);
+  await choose("Commentary", "detailed", 1);
+  await choose("Commentators", "classic", 0);
+});
+
+test("the Ground screen's words wait for the ball in the picture", async ({ page }) => {
+  await startMatch(page);
+  await playUntilSaid(page);
+  const timing = await said(page).evaluate((e) => ({ calls: e.closest(".match-stage")!.getAttribute("data-calls"), stadium: e.closest(".match-stage")!.getAttribute("data-stadium"), delay: getComputedStyle(e).animationDelay }));
+  if (timing.calls === "timed" && timing.stadium === "true") expect(timing.delay).toBe("1.25s");
+});
+
 test("the career settings hold the same choice", async ({ page }) => {
   await page.goto("/#career");
   const team = page.locator("button.team-card").first();

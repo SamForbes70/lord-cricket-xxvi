@@ -63,4 +63,4 @@ export function feedFor(match: PlayedMatch) {
   }).entries;
 }
 
-export const contextFor = (match: PlayedMatch) => ({ format: match.format, matchKey: match.matchId, playerNames: Object.values(match.names) });
+export const contextFor = (match: PlayedMatch) => ({ format: match.format, matchKey: match.matchId, playerNames: Object.values(match.names), drawn: match.format === "RED_BALL" && match.result?.kind === "DRAW" });
