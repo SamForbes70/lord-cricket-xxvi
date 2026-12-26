@@ -6,6 +6,7 @@ import { wedgePath } from "./chart-layout.js";
 import { battingWords, handText } from "./player-facts.js";
 import { battingSuggestion, bowlingSuggestion, likesText, paceSpinText, readBatter, typeWithSpeed, type Reading } from "./player-study.js";
 import type { View } from "./protocol.js";
+import { BowlerBalls } from "./duel-parts.js";
 import "./player-spots.css";
 
 /**
@@ -60,6 +61,7 @@ function Card({ view, id, scouted, own }: SpotProps) {
         <p>{typeWithSpeed(study)}</p>
         {line && <p><b>Today:</b> {line.wickets}/{line.runsConceded} from {overs(line.legalBalls)}</p>}
         {s ? <Numbers rows={[["Control", s.control], ["Movement", s.movement], ["Variation", s.variation], ["Stamina", s.stamina]]} /> : known}
+        {view.duel?.bowler?.playerId === id && <BowlerBalls duel={view.duel} />}
         {tip && <p className="spot-tip"><b>Suggestion:</b> {tip}</p>}
       </>
     );

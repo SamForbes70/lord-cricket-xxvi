@@ -87,6 +87,8 @@ import { PlayerPortrait } from "./world/PlayerPortrait.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
+import { useDuelParts } from "./match/duel-loader.js";
+import type { CallStep } from "./match/ball-choice.js";
 import { MatchStadium } from "./stadium/MatchStadium.js";
 import { stadiumCamera } from "./stadium/camera.js";
 import { StillGround } from "./stadium/StillGround.js";
@@ -1055,6 +1057,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // the score), with a milestone, maiden, hat-trick or the result added; a run of balls is announced once when it ends,
   // as its most significant moment and the score (ball-announcement.ts). Nothing here moves focus.
   const [spokenLine, setSpokenLine] = useState("");
+  // A match that records its balls (view.duel): the ball on show, and calling one. Null, and nothing changes, in every other.
+  const duelParts = useDuelParts(Boolean(view?.duel)), stage = useMemo(() => (duelParts && view ? duelParts.stageBall(view) : null), [duelParts, view]);
+  const [callStep, setCallStep] = useState<CallStep>(null);
+  useEffect(() => setCallStep(null), [view?.revision]);
   const announceBase = useRef<View | null>(null);
   useEffect(() => {
     if (!view) { momentBase.current = null; announceBase.current = null; setShownMoment(null); return; }
@@ -1065,7 +1071,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     const spoken = matchAnnouncement(announceBase.current, view, settled.moment, momentsPref !== "off");
     momentBase.current = momentBaseline(view);
     announceBase.current = view;
-    if (spoken) setSpokenLine(spoken);
+    if (spoken) setSpokenLine(spoken + (duelParts?.spokenAfter(view, base.lastSequence) ?? ""));
     if (settled.moment && momentsPref !== "off") {
       setShownMoment({ moment: settled.moment, summary: settled.summary, token: ++momentToken.current });
       // CP09: the moment's sting, after the ball's own cue. Brief, or Full under reduced motion, is one soft note.
@@ -1082,6 +1088,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const bedInnings = view?.innings[view.activeIndex]?.innings;
   const bedLive = !!view && view.phase !== "COMPLETE" && !!view.matchId;
   const bedCalm = highlightMotion === "REDUCED" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const callAt = stage ? { ["--call-at" as string]: `${STADIUM_CALL_MS + stage.extraMs}ms` } : undefined;
   const timedCalls = inGround && !bedCalm && !momentBatching && !readReducedMotionSetting();
   const bedProfile = ambienceProfile({
     format: view?.format ?? "T20",
@@ -1585,14 +1592,29 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   }
   const controlsLocked = busy || aiStepPending || fatal || Boolean(persistence?.readOnly) || batchState !== "idle";
   const plan = view ? planChoices(view, ownSideControls(i, aiTeamId)) : null;
+  const ballPanel = view && plan?.side === "BOWLING" ? duelParts?.panelFor(view, callStep) ?? null : null;
+  function pressBall(index: number) {
+    const done = ballPanel && duelParts!.pressBall(ballPanel, index);
+    if (!done) return;
+    setCallStep(done.step);
+    const action = done.order && duelParts!.orderAction(done.order, view!);
+    if (action) act(action);
+  }
+  // Calls a ball, steps back out of calling, or takes a called ball back.
+  function callBall() {
+    if (ballPanel?.called) pressBall(ballPanel.buttons.findIndex((b) => b.pressed));
+    else if (ballPanel) setCallStep(ballPanel.step === null ? "BALL" : ballPanel.step === "BALL" ? null : "BALL");
+  }
   function choosePlan(choice: PlanChoice | undefined) {
     if (choice?.action && !choice.pressed) act(choice.action);
   }
   useMatchKeys(shell, matchKeys && Boolean(view), (action) => {
     if (action.kind === "TAB") openTab(tab === action.tab ? resting : action.tab, tab !== action.tab);
+    else if (action.kind === "CLOSE" && callStep !== null) callBall();
     else if (action.kind === "CLOSE") { if (tab !== resting) openTab(resting); }
     else if (controlsLocked || !view || view.phase !== "READY") return;
-    else if (action.kind === "PLAN") choosePlan(plan?.choices[action.index]);
+    else if (action.kind === "CALL") callBall();
+    else if (action.kind === "PLAN") { if (ballPanel) pressBall(action.index); else choosePlan(plan?.choices[action.index]); }
     else if (view.advanceReason) return;
     else if (action.kind === "NEXT") act({ kind: "ADVANCE", payload: { scope: "DELIVERY" } });
     else finishOver();
@@ -2018,7 +2040,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         <>
           {/* The one-screen match (match/one-screen.css): one region for the ground, which every other tab takes over, one score
               bar and one control bar. Only the panels scroll, never the page. */}
-          <div className="match-stage" data-tab={tab} data-stadium={inGround ? "true" : undefined} data-calls={timedCalls ? "timed" : undefined} style={groundArtBackground(view.ground, ART_WASH.banner)}>
+          <div className="match-stage" data-tab={tab} data-stadium={inGround ? "true" : undefined} data-calls={timedCalls ? "timed" : undefined} style={{ ...groundArtBackground(view.ground, ART_WASH.banner), ...callAt }}>
           <div className="stage-slot" data-stage={stageShows(view) ? "true" : "false"}>
             <BroadcastStage view={view} quiet={momentBatching} />
             <p className="sr-only" role="status" aria-atomic="true" data-testid="match-announcer">{spokenLine}</p>
@@ -2030,15 +2052,16 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={56} />}
                 crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
                 onDone={() => setShownMoment(null)}
-                lateMs={timedCalls && tab === "ground" && shownMoment.moment.kind !== "RESULT" ? STADIUM_CALL_MS : 0}
+                lateMs={timedCalls && tab === "ground" && shownMoment.moment.kind !== "RESULT" ? STADIUM_CALL_MS + (stage?.extraMs ?? 0) : 0}
               />
             )}
           </div>
             <MatchTabPanel id="ground" tab={tab}>
               {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
-              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
+              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
+              {stage && tab === "ground" && duelParts && <duelParts.BallReadout stage={stage} timed={timedCalls} quiet={momentBatching} />}
               {inGround && tab === "ground" && !view.resultText && <Suspense fallback={null}><GroundSpots view={view} camera={stadiumCamera} scouted={(id) => tieredScouted.current[id] ?? null} own={ownSideControls(i, aiTeamId)} /></Suspense>}
-              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
+              {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} bowled={stage?.map} />}
             </MatchTabPanel>
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
           {view.phase === "COMPLETE" && superOver && (
@@ -2401,7 +2424,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             </MatchTabPanel>
             {audioPrefs.captionsEnabled && <AudioCaption key={audioSnapshot.lastCaption} caption={audioSnapshot.lastCaption} />}
           </div>
-          <div className="match-score">
+          <div className="match-score" style={callAt}>
           <section
             className="scorestrip" data-match-engine={view.modelId} data-quay={view.ground === "Aster Quay"} data-stage={view.resultText ? "result" : i?.targetToWin ? "chase" : i ? "innings" : "toss"}
             aria-label="Match scoreboard"
@@ -2772,7 +2795,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <div className="advance" data-testid="advance-controls">
                 {/* CP03: one primary pair (ball by ball, or to the end of the over), then the longer skips as a labelled
                     secondary group. Same buttons, handlers and names as before; only their grouping and weight changed. */}
-                {plan && <PlanButtons plan={plan} keys={matchKeys} onChoose={choosePlan} />}
+                {ballPanel ? duelParts && <duelParts.BallButtons panel={ballPanel} keys={matchKeys} onPress={pressBall} onCall={callBall} /> : plan && !(view.duel?.choice && plan.side === "BOWLING") && <PlanButtons plan={plan} keys={matchKeys} onChoose={choosePlan} />}
                 <div className="advance-primary">
                   <Keyed hint={matchKeys ? "Space" : undefined}>
                   <button
@@ -3194,10 +3217,10 @@ function Tactics({
             <label>
               Variation
               <select aria-label="Variation" value="stock" disabled>
-                <option value="stock">Stock ball</option>
+                <option value="stock">{view.duel ? "Set beside Next delivery" : "Stock ball"}</option>
               </select>
             </label>
-            <small>Only the stock ball is available for now.</small>
+            <small>{view.duel ? "The bowler chooses each ball. To call one, use the buttons beside Next delivery." : "Only the stock ball is available for now."}</small>
             <label>
               Effort
               <select
@@ -3236,7 +3259,7 @@ function Tactics({
                 ))}
               </select>
             </label>
-            <label>
+            {!view.duel && <label>
               Length
               <select
                 aria-label="Length"
@@ -3254,10 +3277,10 @@ function Tactics({
                   <option key={v} value={v}>{enumLabel(v)}{view.recommendation?.bowling?.length === v ? " (recommended)" : ""}</option>
                 ))}
               </select>
-            </label>
+            </label>}
             {own.bowling && view.recommendation?.bowling && (
               <small className="recommended-tag" data-testid="recommended-bowling" title="The computer captain's choice. You decide.">
-                Recommended: {view.recommendation.bowling.length.toLowerCase()} length, {view.recommendation.bowling.effort.toLowerCase()} effort
+                Recommended: {!view.duel && `${view.recommendation.bowling.length.toLowerCase()} length, `}{view.recommendation.bowling.effort.toLowerCase()} effort
               </small>
             )}
             <button

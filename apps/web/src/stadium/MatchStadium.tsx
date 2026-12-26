@@ -11,7 +11,7 @@ import type { StadiumProps } from "./StadiumView.js";
 const StadiumView = lazy((): Promise<{ default: (props: StadiumProps) => ReactNode }> => import("./StadiumView.js").catch((): { default: (props: StadiumProps) => ReactNode } => ({ default: () => null })));
 
 /** Hands the drawing what the match screen already shows: the field, the ball, the sides, the pitch and the forecast. */
-export function MatchStadium({ view, motionMode, quiet }: { view: View; motionMode: HighlightMotionMode; quiet: boolean }) {
+export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {
   const quality = useGraphicsQuality(), system = useSystemReducedMotion(), arms = useRef(new Map<string, "L" | "R">());
   // A bowler's arm is shown on their card when they are picked, and in the world's own record.
   for (const c of view.candidates) if (c.card?.bowlingStyle) arms.current.set(c.id, c.card.bowlHand);
@@ -24,7 +24,7 @@ export function MatchStadium({ view, motionMode, quiet }: { view: View; motionMo
   return (
     <Suspense fallback={null}>
       <StadiumView
-        presentation={presentation} activeIndex={view.activeIndex} quality={quality} quiet={quiet}
+        presentation={presentation} activeIndex={view.activeIndex} quality={quality} quiet={quiet} bowled={bowled ?? null}
         reduced={motionMode === "REDUCED" || system || readReducedMotionSetting()}
         ground={view.ground} format={view.format} batting={side(innings.battingTeamId)} bowling={side(innings.bowlingTeamId)}
         home={side(view.teams[0]!.id)} away={side(view.teams[1]!.id)}

@@ -31,11 +31,30 @@ It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BA
 | The side the computer captains | `hiddenSide(session)` in `match.worker.ts` |
 | Whether a match has any of this | `isBallChoiceMatch(session)` in `side-view.ts` |
 
-- **`View.duel` is not wired up.** `buildDuelView` is on the screen branch, so the merge should call it in the worker with `t20BowlerOnNow`. Its `controls` is every team except `hiddenSide`.
-- **The stamina words must match.** The engine and captain V9 use Fresh from 65% and Tiring from 35%. The screen draft uses 70% and 40%. Use `t20StaminaLabel` from `@lcxxvi/simulation`.
+- **`View.duel` is not wired up.** The controller's view needs one line: `duel: duelViewOf(s, hidden)`, from `apps/web/src/match/duel-from-session.ts`, where `hidden` is what `computerTeamId` gives. It returns nothing for any other match, so leave the field out then. See [what the screen is given](#what-the-screen-is-given).
+- **The stamina words match.** The screen uses Fresh from 65% and Tiring from 35%, and `tests/unit/t20-05-duel-engine.test.ts` holds it to `t20StaminaLabel`.
 - **`View.fatigueBp` for the computer side is a stand-in** (15%, 50% or 80%), one for each word. Never print it as a percentage.
 - **The plan's `length` means nothing unless a ball is called.** The commentary's plan lines, the tactical assistant and the post-match notes still describe it. They need new words before release.
 - Both branches change `protocol.ts`.
+
+### What the screen is given
+
+`duelViewOf(session, hidden)` reads the session and calls `buildDuelView(facts)` in `apps/web/src/match/duel-view.ts`, which is the only way facts reach the page. Its inputs:
+
+| Input | From |
+| --- | --- |
+| `events` | The session's events. Each `BALL_RECORDED` takes the sequence before its own, which is its delivery's |
+| `players` | Both elevens: team, bowling style, batting hand |
+| `controls` | Every team except `hidden` |
+| `inningsIndex`, `strikerId` | The innings in play |
+| `bowler` | `t20BowlerOnNow`: ball set, signature, stamina as a percentage, usual and best speed. Null between overs |
+| `order`, `calls` | `t20BowlerOnNow`'s `order`, `then` and `calls`, with the plan's `length` for a called ball |
+
+For the other side's bowler the result holds only the balls seen, the fastest seen, a stamina word and, after three, the signature ball. The order and the calls are left out. The tests change each hidden input and require the same result.
+
+The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId` is `bowlers-choice`, a spell plan or a ball kind; line and effort are kept.
+
+`duelFacts` in `apps/web/src/match/duel-facts.ts` gives the commentary plain facts about a ball, from the same balls the page has.
 
 ## What was built
 

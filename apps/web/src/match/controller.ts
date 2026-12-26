@@ -1,6 +1,7 @@
 import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentT20Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
+import { duelViewOf } from "./duel-from-session.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
 import { onFieldStudies, pickMatchup, withCards } from "./pick-cards.js";
 import { strandingReasons } from "./bowler-plan.js";
@@ -225,6 +226,7 @@ export function createMatchController(
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
     const hidden = options.computerTeamId?.(s) ?? null, shown = shownPlans(s, hidden);
+    const duel = duelViewOf(s, hidden);
     // The captain whose advice the page shows: V6 as always, and V9 where only it knows the match.
     const adviser = isBallChoiceMatch(s) ? { version: "V9" } as const : undefined;
     analyticsCache.update(s.events);
@@ -446,6 +448,7 @@ export function createMatchController(
       scorecard,
       analytics: scorecard ? analyticsCache.snapshot(scorecard) : null,
       tacticalAssistant: cachedAssistant,
+      ...(duel ? { duel } : {}),
       fieldPresentation: cachedFieldPresentation,
       matchAward:
         c.phase === "COMPLETE" && scorecard
