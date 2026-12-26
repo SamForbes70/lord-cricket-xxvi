@@ -32,7 +32,21 @@ B: Nobody's told {team} it's a scoring game! | D: The bowler told them. In some 
 D: {overR#run} from the over. The runs were rationed and they had to sign for them.
 B: Squeeze, squeeze, squeeze! | D: He's talking about the bowling. {score}.
 D: A miserly one, that. {score}. I felt quite at home.
-B: {score}. They're stuck, Dot. | D: They're not stuck. They're being held.`,
+B: {score}. They're stuck, Dot. | D: They're not stuck. They're being held.
+D: {overR#run} in that one. I've had bigger tips, and I once drove a mobile library.
+B: That one flew by! | D: It did. {overR#run}, and nobody hurt. {score}.
+D: {score}. That over was like my aunt's trifle. You had to dig to find anything in it.
+B: Is that a good over, then? | D: {overR#run}? I'd have had it framed.
+D: {team} {score}. They're spending runs the way I spend money on hats.
+B: Anything to report? | D: {overR#run}, and a pigeon at deep cover. I was following the pigeon.
+D: {overR#run} from six balls. {bowl} hands over the cap like someone who's paid the bill and checked it.
+B: {bowl} is giving nothing away! | D: {overR#run}, Barney. Nearly nothing. That's how the rich stay rich.
+D: Another small one for the scorers. {score}. They'll get through on half a pencil at this rate.
+B: Come on, somebody hit something! | D: Careful. That's how people get caught at mid-on.
+D: {overR#run}. A good over is like a good neighbour. Quiet, tidy, and you only notice when it's gone.
+B: Where's the excitement? | D: It's in there, Barney. {overR#run}. You have to hold it up to the light.
+D: {score}, and that over went for about the price of a stamp.
+B: I could watch this all day! | D: You've been asked to, Barney. It's the job.`,
   "over.mid": `
 D: {overR} off the over. Nobody's happy, nobody's sad. A very cricket sort of over.
 B: {team} {score}! | D: He's reading that off the board, but he does it with such feeling.
@@ -187,7 +201,11 @@ B: And how do we sum that up? | D: {score}. {crr} an over. I've had slower baths
 D: A look at the board. {team} {score}, {overs} overs. {bestBowl} the pick of them with {bestW} for {bestR}, and Barney the pick of the buffet.
 D: {overs} overs, {runs#run}, {wkts#wicket}. Long-form cricket. You could knit a jumper to it, and Horrie has.
 B: What's the shape of this innings, Dot? | D: {score}, at {crr}. Sort of pear.
-D: Checking in on {team}: {score} from {overs}. {topBat} is top with {topRuns}. Checking in on Barney: asleep with his eyes open.`,
+D: Checking in on {team}: {score} from {overs}. {topBat} is top with {topRuns}. Checking in on Barney: asleep with his eyes open.
+B: Give us the headlines, Dot! | D: {team} {score} after {overs} overs. {topBat} {topRuns}. The weather's next, and Barney's got the map upside down.
+D: {overs} overs in the book, {score}. {bestBowl} has {bestW} for {bestR}. If this were a novel we'd have just found out who owns the house.
+B: {score}! Where does the time go? | D: Into the {overs} overs, Barney. That's exactly where it goes.
+D: {team}, {score}, {overs} overs. {topBat} has {topRuns} of those and looks in no rush. I've had lodgers like that.`,
   "chase.red": `
 D: {need} more to win for {team}, {left#wicket} left. In a five-day match that can take an hour or a lifetime.
 B: {need} needed in the last innings! | D: Fourth-innings runs weigh double. Ask anyone who's tried to carry some.

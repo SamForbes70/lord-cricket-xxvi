@@ -10,7 +10,7 @@ Two invented commentators now talk over the ball-by-ball feed in a match's Comme
 
 - The feed (`packages/projections/src/commentary.ts`) is unchanged: same schema, same text.
 - `packages/projections/src/colour/projector.ts` reads the feed's entries and gives some of them one exchange. It keeps its own count of the match from the facts each entry carries. It never sees ratings, hidden values or later balls.
-- The lines are in `pool-wickets.ts`, `pool-runs.ts`, `pool-story.ts` and `pool-offtrack.ts` beside it: about 1,000 exchanges in 121 sections. A section is used only when it is true of the ball. Figures and names come only from `{slots}`, and a line whose facts are missing is skipped.
+- The lines are in `pool-wickets.ts`, `pool-runs.ts`, `pool-story.ts` and `pool-offtrack.ts` beside it: more than 1,000 exchanges in 121 sections. A section is used only when it is true of the ball. Figures and names come only from `{slots}`, and a line whose facts are missing is skipped.
 - A line is chosen by hashing the format, the match id and the entry. The same match always gets the same words. There is no random number and no clock.
 - The panel and the lines load with the first match, not with the title screen. If the lines cannot be loaded, the feed stands alone.
 

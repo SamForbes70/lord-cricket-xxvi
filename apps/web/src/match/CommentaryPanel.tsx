@@ -106,8 +106,15 @@ export function CommentaryPanel({
   const talk = useRef<LivelyCommentary | null>(null);
   const exchanges = useMemo(() => {
     if (!lively) return null;
-    talk.current = lively.continueLivelyCommentary(talk.current, entries, { format, matchKey, playerNames: Object.values(names) });
-    return new Map(talk.current.exchanges);
+    // The talk is decoration: if it ever fails, the feed carries on without it.
+    try {
+      talk.current = lively.continueLivelyCommentary(talk.current, entries, { format, matchKey, playerNames: Object.values(names) });
+      return new Map(talk.current.exchanges);
+    } catch (error) {
+      console.error("Lively commentary stopped", error);
+      talk.current = null;
+      return null;
+    }
   }, [lively, entries, format, matchKey, names]);
   /** Brief keeps the big moments and the summaries; the chatter goes. */
   const exchangeFor = (sequence: number) => {

@@ -21,10 +21,14 @@ const panelModule = "../../apps/web/src/match/CommentaryPanel.js";
 const { CommentaryPanel } = await import(/* @vite-ignore */ panelModule) as { CommentaryPanel: ComponentType<Record<string, unknown>> };
 
 const PLAN: [Format, number][] = [["T20", more?.[0] ?? 24], ["ODI", more?.[1] ?? 6], ["RED_BALL", more?.[2] ?? 3]];
+// Matches that once stopped the talk altogether: a bye just after two quick wickets left it nothing to choose from.
+const ONCE_BROKEN: [Format, number][] = [["T20", 46], ["ODI", 9]];
 interface Told { match: PlayedMatch; feed: CommentaryEntry[]; talk: ReadonlyMap<number, ColourExchange> }
 const told: Told[] = [];
-beforeAll(() => {
-  for (const [format, count] of PLAN) for (let i = 0; i < count; i += 1) {
+beforeAll(async () => {
+  const indexes = (format: Format, count: number) => [...Array(count).keys(), ...ONCE_BROKEN.filter(([f, i]) => f === format && i >= count).map(([, i]) => i)];
+  for (const [format, count] of PLAN) for (const i of indexes(format, count)) {
+    await new Promise((next) => setImmediate(next)); // Lets the test worker report in: a long unbroken stretch fails the run.
     const match = playMatch(format, i);
     const feed = feedFor(match);
     told.push({ match, feed, talk: projectLivelyCommentary(feed, contextFor(match)) });

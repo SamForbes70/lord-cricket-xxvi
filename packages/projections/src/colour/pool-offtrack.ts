@@ -164,7 +164,7 @@ B: The bowler's at one end, the batter's at the other, and never the two shall e
 B: I'm absolutely flabbergastered. | D: Is that worse than flabbergasted? | B: It's when it happens twice.
 B: If my mother were alive she'd be watching this on the television. | D: Your mother's in the tea room, Barney. | B: Yes, there's a television in there.
 B: You can feel the electricity in the hair. | D: Air. And stop rubbing that balloon.
-B: That was out before he was in, if you follow me. | D: No one has ever followed you, Barney. It's how you keep getting lost.
+B: That was over before it was under, if you follow me. | D: No one has ever followed you, Barney. It's how you keep getting lost.
 B: Let's have a look at the pitch map. It's upside down. | D: It's a menu.
 B: I'll never forget my first match. It was at, um. It was against, um. | D: Take your time. | B: It was definitely outdoors.
 B: That's a very, very unique situation, and we see it every week. | D: I'll let that one through to the keeper.

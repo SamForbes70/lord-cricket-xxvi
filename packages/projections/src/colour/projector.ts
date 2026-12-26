@@ -661,6 +661,8 @@ export class LivelyCommentary {
       if (this.#sinceSaga >= SAGA_GAP[this.#format]) options.push(["saga", 9]);
       options.push(["tale", 3], ["joke", 2.4], ["wise", 2.4], ["slip", 2.8], ["banter", 3.2], ["horrie", 2]);
     }
+    // A bye just after two wickets, say: nothing here is true of it, so nothing is said.
+    if (options.length === 0) return;
     const total = options.reduce((n, [, w]) => n + w, 0);
     let mark = ((this.#hash("quiet") >>> 6) % 10_000) / 10_000 * total;
     let start = 0;
