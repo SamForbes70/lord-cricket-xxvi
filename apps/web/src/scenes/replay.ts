@@ -219,7 +219,7 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
   } else if (o.kind === "BOWLED") shots.push(timber(2700, "ball", `The ball beats ${o.batter.name} and the stumps go flying.`, name(o.bowler.name, `Bowled ${o.batter.name}, ${overs.toLowerCase()}`)), joy(bowler, CALL.BOWLED, `${o.batter.name} b ${o.bowler.name}`, 2300), rueful(1700));
   else if (o.kind === "HIT_WICKET") shots.push(timber(2700, "bat", `${o.batter.name} knocks the stumps over with the bat.`, name(o.batter.name, `Hit wicket, ${overs.toLowerCase()}`)), joy(bowler, CALL.HIT_WICKET, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
   else if (o.kind === "STUMPED") shots.push(timber(2700, "keeper", "The keeper whips off the bails.", name(o.fielder?.name ?? o.bowler.name, `Stumping, ${overs.toLowerCase()}`)), joy(catcher, CALL.STUMPED, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
-  else if (o.kind === "RUN_OUT") shots.push(runOut(3200, `The throw hits with ${o.batter.name} short of the line.`, `REPLAY  ${o.fielder ? `${o.fielder.name}, run out` : "Run out"}, ${overs.toLowerCase()}`), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 2300), rueful(1700));
+  else if (o.kind === "RUN_OUT") shots.push(runOut(3200, `The throw hits with ${o.batter.name} short of the line.`, `REPLAY  ${o.batter.name}, run out, ${overs.toLowerCase()}`), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 2300), rueful(1700));
   else if (o.kind === "LBW") {
     const ump = crew("umpire", o.seed, colours);
     shots.push(stroke("shot", 2200, "pad", `The ball strikes ${o.batter.name} on the pad.`, name(o.bowler.name, `To ${o.batter.name}, ${overs.toLowerCase()}`)), {

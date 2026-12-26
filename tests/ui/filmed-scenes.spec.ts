@@ -160,4 +160,30 @@ test.describe("three tiers", () => {
     await expect(scene(page)).toHaveCount(0);
     await expect(page.getByTestId("party-again")).toBeVisible();
   });
+
+  test("a club that finishes second in tier 3 gets the party for going up", async ({ page }) => {
+    test.setTimeout(900_000);
+    await dryStart(page);
+    await page.goto("/#tiered-career");
+    await page.getByTestId("tiered-club-team-19").click({ timeout: 60_000 });
+    const status = page.getByTestId("tiered-status");
+    await expect(status).toBeVisible({ timeout: 60_000 });
+    for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {
+      const before = await status.textContent();
+      await page.getByTestId("tiered-advance").click({ timeout: 60_000 });
+      await expect(status).not.toHaveText(before ?? "", { timeout: 60_000 });
+    }
+    await expect(scene(page)).toHaveAttribute("aria-label", /celebrate promotion from Tier 3, Season 1$/, { timeout: 30_000 });
+    await expect(scene(page)).not.toHaveAttribute("aria-label", /champions/i);
+    // Left alone it plays every shot in order and closes by itself.
+    const seen: string[] = [];
+    await expect.poll(async () => {
+      const shot = await canvas(page).getAttribute("data-shot", { timeout: 500 }).catch(() => null);
+      if (shot && seen.at(-1) !== shot) seen.push(shot);
+      return await scene(page).count();
+    }, { timeout: 120_000, intervals: [250] }).toBe(0);
+    expect(seen.length).toBeGreaterThan(5);
+    expect(new Set(seen).size).toBe(seen.length);
+    await expect(page.getByTestId("party-again")).toBeVisible();
+  });
 });

@@ -8,7 +8,7 @@ import { camAt, drawScene, sceneMs, shotAt, startOf, stillTime, type Scene, type
 import { FLASH_GAP_MS, flashAt, flashTimes } from "../../apps/web/src/scenes/effects.js";
 import { directionOf, hashOf, ONE_IN, REPLAY_GAP, replayFor, replayKind, STREAKER_ONE_IN, streakerBall, type ReplayKind } from "../../apps/web/src/scenes/moments.js";
 import { leaderOf, partyWords } from "../../apps/web/src/scenes/party.js";
-import { replayWords } from "../../apps/web/src/scenes/replay.js";
+import { makeReplay, replayWords } from "../../apps/web/src/scenes/replay.js";
 import { reach } from "../../apps/web/src/scenes/people.js";
 import { SCENE_CHOICES } from "../../apps/web/src/scenes/scene-setting.js";
 
@@ -185,6 +185,12 @@ describe("the new scenes, frame by frame", () => {
     plain(s);
     // The sign is painted on the barrel, so a frame that shows it has drawn the barrel.
     frames(s, (_, said) => expect(said.some((x) => ["OOPS", "HI MUM", "HOWZAT?", "SORRY"].includes(x))).toBe(true));
+  });
+  it("says the batter was run out, not the fielder who threw", async () => {
+    const s = await makeReplay({ kind: "RUN_OUT", over: "14.3", hatTrick: false, batter: team[0]!, batting: { club: A, kit: a }, bowler: team[2]!, bowling: { club: B, kit: b, team }, fielder: team[1]!, leftHanded: false, aerial: false, direction: { x: 0.4, front: false }, hour: "day", whites: false, seed: "r1" }, { batting: null, bowling: null }, tick);
+    plain(s); frames(s, () => undefined);
+    const tag = s.shots.find((x) => x.id === "stumps")!.captions![0]!.text;
+    expect(tag).toBe("REPLAY  Ed Moss, run out, over 14.3");
   });
   it("draws the interview with the page's own words", async () => {
     const o = { club: A, player: team[1]!, occasion: "After round 4: won against Copper Vale.", questions: ["What made the difference against Copper Vale?", "How far can Theo Lark go in this form?"] };
