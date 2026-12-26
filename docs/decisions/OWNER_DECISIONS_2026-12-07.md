@@ -771,6 +771,11 @@ The answer in full:
 330. **The filmed scenes are accepted as they look,** after he saw the pictures and film. Pull request 395 merges once every check passes.
 331. **Size limits may be raised for the namesakes and the three new players,** the title screen's first download included, and they merge once every check passes. He sees the balance results first.
 
+**The owner's answers on the slow season test and pull request 398 (26 December 2026).** The words were: "Yes yes".
+
+332. **The season lifecycle test may take 300 seconds instead of 210** (`tests/ui/player-lifecycle-stage3.spec.ts:15`). Everything it checks is unchanged.
+333. **Pull request 398 merges once every check passes.** It holds the phone bowler list, the keyboard after a skipped scene and the missing filmed replays.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
