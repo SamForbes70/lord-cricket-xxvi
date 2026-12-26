@@ -97,6 +97,7 @@ import {
   careerMatchEventArchiveByteLength,
   createT20SeasonArchive,
   SEASON_PRESENTATION_SAVE_SCHEMA_VERSION,
+  readableSummaries,
   SEASON_RECORD_TYPE,
   SEASON_SAVE_SCHEMA_VERSION,
   SEASON_WRITER_LEASE_MS,
@@ -1829,10 +1830,10 @@ export class IndexedDbPersistentWorldRepository {
     const tx = db.transaction("games", "readonly");
     const rows = (await req(tx.objectStore("games").getAll())) as Array<Record<string, unknown>>;
     await txDone(tx);
-    return rows
+    return readableSummaries(rows
       .filter((row) => row.recordType === PERSISTENT_WORLD_RECORD_TYPE)
       .map((row) =>
-        PersistentWorldSaveSummarySchema.parse({
+        PersistentWorldSaveSummarySchema.safeParse({
           saveId: row.saveId,
           kind: row.kind,
           title: row.title,
@@ -1850,8 +1851,7 @@ export class IndexedDbPersistentWorldRepository {
           stateSha256: row.stateSha256,
           updatedAt: row.updatedAt,
         }),
-      )
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      ));
   }
 
   async commit(
@@ -2109,7 +2109,8 @@ export class IndexedDbPersistentWorldRepository {
     }
 
     const durableRevision = existing?.revision ?? 0;
-    if (input.expectedRevision !== null && durableRevision !== input.expectedRevision) {
+    // A career that is gone (abandoned in another tab) has no revision, not revision 0: a late write never brings it back.
+    if (input.expectedRevision !== null && (!existing || durableRevision !== input.expectedRevision)) {
       return abortWith(`SEASON_SAVE_STALE_REVISION:${input.expectedRevision}:${durableRevision}`);
     }
 
@@ -2490,14 +2491,17 @@ export class IndexedDbPersistentWorldRepository {
     const payload = canonicalJson(ledger);
     const sha256 = await seasonSha256Text(payload);
     const db = await this.open();
-    const tx = db.transaction("projections", "readwrite");
-    tx.objectStore("projections").put({
-      saveId,
-      scope: CAREER_AWARDS_LEDGER_SCOPE,
-      key: "ledger",
-      payload,
-      sha256,
-    } satisfies ProjectionRecord);
+    const tx = db.transaction(["games", "projections"], "readwrite");
+    // Nothing is written for a career that is gone.
+    if ((await req(tx.objectStore("games").getKey(saveId))) !== undefined) {
+      tx.objectStore("projections").put({
+        saveId,
+        scope: CAREER_AWARDS_LEDGER_SCOPE,
+        key: "ledger",
+        payload,
+        sha256,
+      } satisfies ProjectionRecord);
+    }
     await txDone(tx);
     return ledger;
   }
@@ -2565,8 +2569,11 @@ export class IndexedDbPersistentWorldRepository {
       rows.push({ saveId, scope: CAREER_MATCH_DIGEST_SCOPE, key: digest.fixtureId, payload, sha256: await seasonSha256Text(payload) });
     }
     const db = await this.open();
-    const tx = db.transaction("projections", "readwrite");
-    for (const row of rows) tx.objectStore("projections").put(row);
+    const tx = db.transaction(["games", "projections"], "readwrite");
+    // Nothing is written for a career that is gone.
+    if ((await req(tx.objectStore("games").getKey(saveId))) !== undefined) {
+      for (const row of rows) tx.objectStore("projections").put(row);
+    }
     await txDone(tx);
   }
 

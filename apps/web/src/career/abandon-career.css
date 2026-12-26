@@ -1,0 +1,31 @@
+/* "Abandon career" (AbandonCareer.tsx): the button, its warning and the note afterwards. Sizes are in em, so the career's own text scale applies. */
+.abandon-panel { margin-top: 1em; }
+.abandon-panel h3 { margin-top: 0; }
+.save-slot-row .abandon-row { grid-column: 1 / -1; justify-self: end; }
+.abandon-reason, .abandon-dialog p.abandon-reason { margin: 0.5em 0 0; }
+.career-shell .abandon-danger { border: 2px solid var(--colour-negative); background: transparent; color: var(--text-default); }
+.abandon-dialog [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.abandon-dialog {
+  box-sizing: border-box;
+  width: min(34em, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 2px solid var(--colour-negative);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface-raised, var(--surface-1));
+  color: var(--text-default);
+  font-size: 1em;
+}
+.abandon-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.abandon-dialog-body { background: inherit; padding: 1em 1em 0; overflow-wrap: anywhere; }
+.abandon-dialog h2 { margin: 0 0 0.5em; font-size: 1.35em; }
+.abandon-dialog p { margin: 0 0 0.75em; }
+.abandon-dialog button { min-height: 44px; font-size: 1em; }
+.abandon-dialog .action-row { margin-top: 1em; }
+/* The two choices stay in view while a long warning scrolls (large text on a phone). */
+.abandon-dialog .abandon-choices { position: sticky; bottom: 0; border-top: 1px solid var(--border-strong); padding: 0.75em 0; background: inherit; }
+.abandoned-note { margin: 1em 0; }
