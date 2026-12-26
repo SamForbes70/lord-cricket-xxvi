@@ -50,6 +50,10 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 
 > Other random superstar cricketers who should just appear in various teams for the games is 1. Andrew Yoland, late middle order batsman, gritty, hard to get out. 2. Richard Atkins, not much good at anything but fielding, the greatest hands in the game. 3. Mark Bryn, wicketkeeper, middle order batsman, jokester. 4. I will stop there.
 
+## 15. The bowler chooses the ball
+
+> With bowling, the bowler should decide whether he's going to bowl good length, short length, or over pitch. Should be deciding whether he's going to bowl a Yorker, or it's going to be a in-swing or an outswinger, a in-seamer, an out-seamer. An off-spin, a leg spin, an overspin, a flipper, etc. So based on the particular type of bowler, the bowler should choose the over, and those kind of balls. And how what they've selected should impact their success based on the timing and the place where the game. So the result between bat and ball will be how well the batsman was ready for that ball with it, his particular statistics and abilities, versus the kind of ball you bowled, versus the time of the game, the type of the game, etc. So go forth and make this happen, please.
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:

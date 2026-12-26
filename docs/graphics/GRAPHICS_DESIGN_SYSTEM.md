@@ -63,6 +63,29 @@ Everything is off under reduced motion, from the system or from the game's own s
 
 Stills show an empty ground, because no match is being played there.
 
+## Filmed scenes
+
+`scenes/` draws short films in code: the winners' party at a season's end, the replay after some sixes and wickets, the auction room, the press interview, and the uninvited runner. The code loads only when a scene is due.
+
+| Part | File |
+|---|---|
+| Shots, cuts, camera, captions | `director.ts` |
+| People, faces, hands, clothes | `people.ts`, `casting.ts` |
+| Crowd, ground and props | `crowd.ts`, `set.ts` |
+| Confetti, fireworks, spray, camera flashes | `effects.ts` |
+| The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts` |
+| Which balls get a replay, and which matches get the runner | `moments.ts` |
+| Watching a match for them | `MatchReplay.tsx` |
+| Playing, skipping, still picture | `ScenePlayer.tsx`, and `InlineScene.tsx` for a picture inside a page |
+
+A new scene is a list of shots. Each shot has a name, a length, a camera move, captions, a sentence for screen readers and a drawing that depends only on the time. `ScenePlayer` does the rest: Skip, Escape, Enter, focus, reduced motion and slow computers. Camera flashes stay at least half a second apart.
+
+A scene beside controls (`AuctionFloor.tsx`, `PressInterview.tsx`) has a place kept for it, so nothing moves. It takes no focus and no key but Escape, sends nothing to the game, and a new bid replaces it at once. The auction clock never waits for it.
+
+The runner appears in about one match in 27, chosen from the match's public name. He changes nothing in the match, is an adult, and wears a barrel from chest to knee in every frame.
+
+Players choose which scenes play beside Graphics quality. The choice is kept in the browser, not in a save. Show only what the record says: a replay names a fielder only when one is recorded.
+
 ## Rules for new work
 
 1. Read what the page already shows. Do not ask the game for more, and do not show what a scout would not know.

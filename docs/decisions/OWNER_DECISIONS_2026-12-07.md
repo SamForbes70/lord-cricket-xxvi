@@ -730,6 +730,33 @@ The answer in full:
 307. **Don Bradman appears as "Don Bradsmen".** The other greats keep their real names (item 296).
 308. **The five cricket fans for the early January playtest are found.** The date is still to come.
 
+**The owner's answers on namesakes, three more players and the playtest date (26 December 2026).** His words: "1 ok, 2 just modify them slightly 3. Yes 4. JAN 2".
+
+309. **Players who are clearly namesakes play like them** (request 13): role, hands, bowling type, batting position and standing. One new world version, for new careers only, shared with item 311. Building starts once the owner has seen the plan.
+310. **The 93 names that appear twice,** once for a Big Bash club and once for a state side, are changed slightly. Both are read as the same kind of player at the strength of their competition, with small differences between them.
+311. **Andrew Yoland, Richard Atkins and Mark Bryn are built** (request 12): Yoland bats at six or seven and is very hard to get out, Atkins has the best catching rating in the game and little else, Bryn keeps wicket and bats in the middle order. They appear at different clubs in each new career, and in quick matches.
+312. **The playtest is on 2 January 2027.**
+
+**The owner's answers on the playtest version (26 December 2026).** His words: "1. no. 2. Yes".
+
+313. **The lead engineer's proposal to stop additions on 30 December, and to leave namesake abilities, the three new players and bowling speeds out of the playtest version, is declined.** The three are to be built for the playtest. Every check still has to pass, and the owner still sees the namesake plan and the second pace trial's results before those are built (items 302 and 309).
+314. **Size limits may be raised, the title screen's first download included, for the commentary, the filmed-style scenes and the computer captain,** and each merges once every check passes. The owner sees the scenes and the 40 cheekiest commentary lines before those two merge.
+
+**The owner's answers on the namesake plan (26 December 2026).** His words: "1. 2 no 3. Yes 4. No".
+
+315. **The build goes ahead under item 309.** The first question, whether to build the plan as described, was left blank. Item 309 had already approved the build once the owner had seen the plan, and he has now seen it.
+316. **The two players under 18 keep their names** (item 286 stands). Replacing both was recommended. They keep today's invented abilities and get no likeness to a real child.
+317. **Andrew Yoland, Richard Atkins and Mark Bryn are 24 and right-handed** when a career starts.
+318. **The owner did not accept leaving this work out of the playtest version if it fails its balance checks close to 2 January.** The question also offered moving the date, so his answer does not settle which he wants. It is put to him again only if it comes to that. No check is lowered.
+
+**The owner's answers on ball choice, commentary and abandoning a career (26 December 2026).** His words: "1. yes 2 yes a modest edge 3 do them together swam to catch up 4 they are fine 5 yes".
+
+319. **The balls for each type of bowler are approved,** with the three answers "picked it", "played it as it came" and "fooled" (request 15).
+320. **Calling every ball well gives a modest edge:** up to 5 more wins in 100 matches.
+321. **Bowling speed and ball choice are released together,** in one new T20 match version, and work on them is sped up. The parts that do not depend on the trial values may be built now. The values, and the release, wait for both trials.
+322. **All 40 of the cheekiest commentary lines are approved.**
+323. **Size limits may be raised for the abandon career button,** the title screen's first download included, and it merges once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

@@ -1,4 +1,5 @@
-import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
+import { ScenesSelect } from "../scenes/scene-setting.js";
+import { GraphicsQualitySelect } from "../stadium/quality.js";
 import { formatGameDate } from "./format.js";
 import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "../match/commentary-style.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
@@ -1083,10 +1084,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           <option value="FAST">Fast</option>
         </select>
       </label>
-      <label>
-        Graphics quality
-        <GraphicsQualitySelect />
-      </label>
+      <GraphicsQualitySelect />
+      <ScenesSelect />
       <label>
         Highlight motion
         <select

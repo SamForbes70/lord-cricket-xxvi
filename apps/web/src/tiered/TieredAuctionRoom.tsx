@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useScenes } from "../scenes/scene-setting.js";
+import "../scenes/scenes.css";
 import type { TieredWorkerDone } from "./tiered-career.worker.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
 import { DROPOUT_TEXT, DROPOUT_THRESHOLDS, autoDropReason, type DropoutReason } from "./auction-dropout.js";
@@ -19,6 +21,9 @@ import { DROPOUT_TEXT, DROPOUT_THRESHOLDS, autoDropReason, type DropoutReason } 
  * are this component's state only: a reload resets them, and the decisions already sent stay recorded.
  */
 type Decide = (command: { type: "AUCTION"; decision: "B" | "D" | null }) => Promise<TieredWorkerDone | null>;
+
+/** The room as pictures (scenes/), beside the lot. It is told what the page shows and sends nothing back. */
+const Floor = lazy(() => import("../scenes/AuctionFloor.js").catch(() => ({ default: () => null })));
 
 const CLOCK_KEY = "lcxxvi-auction-clock";
 const CLOCKS: [string, string][] = [["20", "20 seconds (Recommended)"], ["60", "60 seconds"], ["200", "200 seconds"], ["off", "Off"]];
@@ -97,6 +102,7 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
     try { localStorage.setItem(CLOCK_KEY, value); } catch { /* the choice then lasts only this visit */ }
   }
 
+  const filmed = useScenes() === "all";
   const lot = room?.lot ?? null;
   const decide = (d: "B" | "D") => () => { if (!busyRef.current) void send(d); };
   return (
@@ -119,6 +125,8 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
       </label>
       <p>At 20 players the room drops out for you, except on a keeper or bowler your squad needs. These settings last for this auction only.</p>
       {!room && <p>Opening the auction room...</p>}
+      <div className={filmed ? "scene-beside" : undefined}>
+      <div>
       {lot && room && (
         <section className="career-panel emphasis" aria-labelledby="tiered-auction-lot" data-testid="tiered-auction-lot">
           <h3 id="tiered-auction-lot">Lot {room.lotNumber} of {room.lotCount}: {lot.name}</h3>
@@ -145,6 +153,9 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
           <button type="button" className="primary" data-testid="tiered-auction-done" onClick={done}>Start the new season</button>
         </section>
       )}
+      </div>
+      {filmed && room && <Suspense fallback={<div className="scene-inline" />}><Floor room={room} /></Suspense>}
+      </div>
       {room && (
         <>
           <div className="table-wrap">

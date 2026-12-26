@@ -3,9 +3,12 @@ import type { LiveFieldPresentation } from "@lcxxvi/contracts";
 import { matchKits, shirtNumber, type ClubRef, type Kit } from "../club-art/kit.js";
 import { portraitSpec } from "../world/player-visuals.js";
 import { stadiumCamera, type ShotName } from "./camera.js";
+import type { View } from "../match/protocol.js";
+import MatchReplay from "../scenes/MatchReplay.js";
 import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
-import { LEVELS, STADIUM_LEAD_MS as LEAD_MS, sharpness, simpler, type DrawLevel, type GraphicsQuality } from "./quality.js";
+import { LEVELS, sharpness, simpler } from "./levels.js";
+import { STADIUM_LEAD_MS as LEAD_MS, type DrawLevel, type GraphicsQuality } from "./quality.js";
 import { drawStadium, planBall, type Cast } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
@@ -17,6 +20,8 @@ import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 export type StadiumProps = {
   presentation: LiveFieldPresentation; activeIndex: number; reduced: boolean; quiet: boolean; quality: Exclude<GraphicsQuality, "map">;
   ground: string; format: "T20" | "ODI" | "RED_BALL"; batting: ClubRef; bowling: ClubRef; home: ClubRef; away: ClubRef;
+  /** The match on show, for the replay after a ball (scenes/). */
+  view: View;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
 };
 export const COLOURS = { FOUR: "#6cc5f0", SIX: "#ffcf5c", WICKET: "#ff8f6b", EXTRA: "#e6d27a", RUNS: "#ffffff", DOT: "#e8eef2" } as const;
@@ -125,5 +130,5 @@ export default function StadiumView(props: StadiumProps) {
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
   }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score]);
 
-  return <canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" />;
+  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><MatchReplay view={props.view} reduced={reduced} quiet={quiet} /></>;
 }

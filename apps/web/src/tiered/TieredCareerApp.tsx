@@ -125,6 +125,7 @@ function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: s
 
 /** The view names clubs but does not carry their colours, so the art falls back to the first world's colours by id. */
 const NO_COLOURS: readonly string[] = [];
+const TieredParty = lazy(() => import("../scenes/TieredParty.js").catch(() => ({ default: () => null })));
 const clubOf = (v: TieredView, name: string) => ({ teamId: v.tiers.flatMap((t) => t.rows).find((row) => row.name === name)?.teamId ?? "", name, colours: NO_COLOURS });
 
 function StatTable({ caption, lines, testId }: { caption: string; lines: StatLineView[]; testId: string }) {
@@ -563,6 +564,7 @@ export function TieredCareerApp() {
           </p>
           <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.finishedSeasons}.</p>
           {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+          {finished && <Suspense fallback={null}><TieredParty v={v} /></Suspense>}
           <div className="action-row">
             <button type="button" className={um ? undefined : "primary"} disabled={busy} data-testid="tiered-advance" onClick={() => (v.renewals ? setInRenewals(true) : v.auction ? setInRoom(true) : void advance())}>
               {v.renewals ? "Review renewals" : v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : um ? "Let the computer play your match" : "Play to the next match day"}
@@ -582,7 +584,7 @@ export function TieredCareerApp() {
           {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
         {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} art={v.dayReport.innings.length === 2 && <MatchUp height={150} clubs={v.dayReport.innings.map((i) => clubOf(v, i.team))} />} /></Suspense>}
-        {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
+        {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} run={run} busy={busy} v={v} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
             <h3 id="tiered-next-heading">Next fixture</h3>
@@ -665,6 +667,7 @@ export function TieredCareerApp() {
         {h2("Tables")}
         <p>{v.words[0]}</p>
         {finished && <p data-testid="tiered-champions-tables">This season's champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+          {finished && <Suspense fallback={null}><TieredParty v={v} /></Suspense>}
         {v.lastChampions && v.stage === "OPENING" && (
           <p data-testid="tiered-last-champions">Season {v.lastChampions.seasonNumber} champions: tier 1 {v.lastChampions.champions[0]}, tier 2 {v.lastChampions.champions[1]}, tier 3 {v.lastChampions.champions[2]}.</p>
         )}
