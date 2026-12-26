@@ -699,6 +699,25 @@ The owner answered yes to 1, 2, 4 to 14, 16 and 17; "Close as they do in real li
 288. **Faster browser checks (390):** the test fix is pushed and it merges.
 289. **Four more star players are added:** an opening batter, a middle-order batter, an off-spinner and an express fast bowler.
 
+## Twelve answers on the ten requests, and two on the speed trial, 26 December 2026
+
+The questions follow the owner's ten requests, kept in full with these answers in [the requests record](../pavilion/step13/OWNER_REQUESTS_2026-12-26.md).
+
+290. **Bowling speed and stamina count in play.** A new T20 match version with new save versions: single matches first, then careers. Old matches stay as they are.
+291. **Medium pacers bowl 122 to 135 km/h.** Fast bowlers bowl 135 to 145.
+292. **About 1 fast bowler in 8 is express and about 1 in 32 can pass 160.** Lachlan Stuart is one of those.
+293. **Above 160, misses and edges are about 1.5 times as likely,** and the bowler is spent after two overs.
+294. **The Hall of Fame starts with T20,** scored out of 1,000, with no new save version.
+295. **It then gets a new save version,** to cover one-day and five-day cricket and to outlive deleted saves.
+296. **The all-time greats use their real names.** The recommendation was altered names. The question also proposed players who have died only; the answer did not change that, so it stands unless the owner says otherwise.
+297. **The greats may be rated up to 95.**
+298. **Unusual moments have real consequences.** The recommendation was for show only at first. The question said T20 and one-day matches need a new match version for this.
+299. **One unusual moment every 23 matches and, separately, one streaker every 27.**
+300. **One-player careers and matches against the greats wait** until after the January playtest and the release.
+301. **One-player careers may have their own new save version.**
+302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
+303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
