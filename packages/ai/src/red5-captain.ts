@@ -1,9 +1,14 @@
-import type { FieldSlot, RedBallTacticalProfile } from "@lcxxvi/contracts";
+import type { BowlingStyle, FieldSlot, RedBallTacticalProfile } from "@lcxxvi/contracts";
 
 /** LC_RED5_TACTICAL_CAPTAIN_V1. Pure deterministic, public-observation-only choices for five-day red-ball matches.
  * Bounded by explicit tactical profile (CONSERVATIVE | BALANCED | AGGRESSIVE).
  * Uses lead, wickets, bowler workload (fatigue/stamina), ball age, pitch wear/turn, and remaining match time.
  */
+/** Every style that is not pace. The two left-arm spin styles do not have SPIN in their names, so the name is not a test. */
+export function isSpinBowling(style: BowlingStyle | null): boolean {
+  return style !== null && style !== "FAST" && style !== "MEDIUM";
+}
+
 export interface Red5BowlerCandidate {
   readonly playerId: string;
   readonly isSpin: boolean;

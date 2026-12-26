@@ -3,4 +3,4 @@
  * main entry would bring the commentary, field and audio tables into a bundle that uses none of them.
  */
 export { computeMatchAwardFromCompletion } from "./awards.js";
-export { buildMatchReport, inningsPartnerships, overOfLegalBall, type MatchReport, type MatchReportPartnership } from "./match-report.js";
+export { buildMatchReport, matchTurningPoint, type MatchReport } from "./match-report.js";

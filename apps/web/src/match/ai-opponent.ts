@@ -10,6 +10,7 @@ import {
   evaluateRed5DeclarationRollouts,
   evaluateRed5FollowOnRollouts,
   type BatterSkills,
+  isSpinBowling,
 } from "@lcxxvi/ai";
 import {
   fixtureAutopilotStep,
@@ -390,7 +391,7 @@ export function proposeOpponentRed5Command(
       .filter(p => p.bowlingStyle && p.playerId !== bowlingTeam.keeperId)
       .map(p => ({
         playerId: p.playerId,
-        isSpin: p.bowlingStyle?.includes("SPIN") ?? false,
+        isSpin: isSpinBowling(p.bowlingStyle),
         control: p.skills.RED_BALL.control,
         movement: p.skills.RED_BALL.movement,
         variation: p.skills.RED_BALL.variation,
@@ -467,7 +468,7 @@ export function proposeOpponentRed5Command(
     .filter(p => p.bowlingStyle && p.playerId !== bowlingTeam.keeperId && p.playerId !== i.previousOverBowlerId)
     .map(p => ({
       playerId: p.playerId,
-      isSpin: p.bowlingStyle?.includes("SPIN") ?? false,
+      isSpin: isSpinBowling(p.bowlingStyle),
       control: p.skills.RED_BALL.control,
       movement: p.skills.RED_BALL.movement,
       variation: p.skills.RED_BALL.variation,
