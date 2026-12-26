@@ -125,6 +125,11 @@ function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: s
 
 /** The view names clubs but does not carry their colours, so the art falls back to the first world's colours by id. */
 const NO_COLOURS: readonly string[] = [];
+/** The party for a club that won its tier or goes up, loaded only at the end of a season. */
+const TieredParty = lazy(() => import("../scenes/SeasonParty.js").then((m) => ({ default: ({ v }: { v: TieredView }) => {
+  const own = v.tiers.flatMap((t) => t.rows).find((row) => row.isUser), kind = own?.isChampion ? (v.tierNumber === 1 ? "TOP" as const : "WON" as const) : own?.place === "PROMOTION" ? "PROMOTED" as const : null;
+  return kind && <m.SeasonParty seenKey={m.partySeenKey(v.saveId, v.seasonNumber)} party={{ kind, club: clubOf(v, v.clubName), competition: `Tier ${v.tierNumber}`, season: `Season ${v.seasonNumber}`, squad: v.players, captainId: v.morale?.captainId ?? null }} />;
+} })).catch(() => ({ default: () => null })));
 const clubOf = (v: TieredView, name: string) => ({ teamId: v.tiers.flatMap((t) => t.rows).find((row) => row.name === name)?.teamId ?? "", name, colours: NO_COLOURS });
 
 function StatTable({ caption, lines, testId }: { caption: string; lines: StatLineView[]; testId: string }) {
@@ -555,6 +560,7 @@ export function TieredCareerApp() {
           </p>
           <p>{v.clubMatchesPlayed} club matches and {v.internationalsPlayed} internationals played this season. Finished seasons: {v.finishedSeasons}.</p>
           {finished && <p data-testid="tiered-champions">Champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+          {finished && <Suspense fallback={null}><TieredParty v={v} /></Suspense>}
           <div className="action-row">
             <button type="button" className={um ? undefined : "primary"} disabled={busy} data-testid="tiered-advance" onClick={() => (v.renewals ? setInRenewals(true) : v.auction ? setInRoom(true) : void advance())}>
               {v.renewals ? "Review renewals" : v.auction ? "Open the auction room" : finished ? "Close the season and start the next" : um ? "Let the computer play your match" : "Play to the next match day"}
@@ -657,6 +663,7 @@ export function TieredCareerApp() {
         {h2("Tables")}
         <p>{v.words[0]}</p>
         {finished && <p data-testid="tiered-champions-tables">This season's champions: tier 1 {v.tiers[0]!.champion}, tier 2 {v.tiers[1]!.champion}, tier 3 {v.tiers[2]!.champion}.</p>}
+          {finished && <Suspense fallback={null}><TieredParty v={v} /></Suspense>}
         {v.lastChampions && v.stage === "OPENING" && (
           <p data-testid="tiered-last-champions">Season {v.lastChampions.seasonNumber} champions: tier 1 {v.lastChampions.champions[0]}, tier 2 {v.lastChampions.champions[1]}, tier 3 {v.lastChampions.champions[2]}.</p>
         )}

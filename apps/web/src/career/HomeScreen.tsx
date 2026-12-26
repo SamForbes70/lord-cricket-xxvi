@@ -1,3 +1,4 @@
+import { partySeenKey, SeasonParty } from "../scenes/SeasonParty.js";
 import { StillGround } from "../stadium/StillGround.js";
 import { MatchUp } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
@@ -325,6 +326,17 @@ export function HomeScreen(props: HomeScreenProps) {
                 <button type="button" data-testid="season-finale-replay" onClick={() => setFinaleReplay(finaleKey)}>
                   See the season finale again
                 </button>
+              )}
+              {controlledTeam && state.projection.table[0]?.teamId === controlledTeam && (
+                <SeasonParty
+                  seenKey={partySeenKey(service.getSaveId() ?? "", state.seasonId)}
+                  party={{
+                    kind: "TOP", club: { teamId: controlledTeam, name: service.teamName(controlledTeam), colours: teamColours(controlledTeam) }, competition: "League", season: `Season ${persistentWorld?.currentSeasonNumber ?? 1}`,
+                    // Those who played most come first; the review counts their matches.
+                    squad: [...(seasonReview?.squad ?? [])].sort((a, b) => b.matches - a.matches).map((line) => ({ playerId: line.playerId, name: service.playerName(line.playerId), role: playersById.get(line.playerId)?.role ?? "" }))
+                      .concat(seasonReview?.squad.length ? [] : (squadCondition?.players ?? []).map((q) => ({ playerId: q.playerId, name: service.playerName(q.playerId), role: playersById.get(q.playerId)?.role ?? "" }))),
+                  }}
+                />
               )}
               <p>
                 Champion:{" "}

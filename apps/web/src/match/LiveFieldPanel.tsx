@@ -1,3 +1,4 @@
+import { ScenesSelect } from "../scenes/ScenesSelect.js";
 import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -863,6 +864,10 @@ export function LiveFieldPanel({
             <label>
               Graphics quality{" "}
               <GraphicsQualitySelect />
+            </label>
+            <label>
+              Filmed scenes{" "}
+              <ScenesSelect />
             </label>
             <label>
               Highlight motion{" "}

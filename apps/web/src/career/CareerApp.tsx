@@ -1,3 +1,4 @@
+import { ScenesSelect } from "../scenes/ScenesSelect.js";
 import { GraphicsQualitySelect } from "../stadium/GraphicsQualitySelect.js";
 import { formatGameDate } from "./format.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
@@ -1083,6 +1084,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       <label>
         Graphics quality
         <GraphicsQualitySelect />
+      </label>
+      <label>
+        Filmed scenes
+        <ScenesSelect />
       </label>
       <label>
         Highlight motion

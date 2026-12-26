@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+import { LEVELS, sharpness, useGraphicsQuality } from "../stadium/quality.js";
+import { ASPECT, drawScene, drawWipe, HEIGHT, sceneMs, shotAt, stillTime, type Scene } from "./director.js";
+import { clamp } from "./paint.js";
+import "./scenes.css";
+
+/** Lets the page breathe between two pieces of the set, so nothing freezes while a scene is built. */
+const breathe = () => new Promise<void>((done) => { setTimeout(done, 0); });
+
+export type ScenePlayerProps = {
+  /** Builds the scene. Called once; it must read only what it was given. */
+  make: (tick: () => Promise<void>) => Promise<Scene>;
+  label: string; reduced: boolean;
+  /** A whole-screen scene holds the page behind it still. Without it the scene covers only the part of the page it is in. */
+  modal: boolean;
+  /** Milliseconds a still picture stays when nobody closes it, or null to wait. */
+  stillMs?: number | null;
+  onStart?: () => void; onDone: () => void;
+};
+
+/** Plays a scene once, or shows its still picture. The Skip button, Escape and Enter all end it at once, and the keyboard goes back to where it was. */
+export default function ScenePlayer({ make, label, reduced, modal, stillMs = null, onStart, onDone }: ScenePlayerProps) {
+  const dialog = useRef<HTMLDialogElement>(null), pane = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), skip = useRef<HTMLButtonElement>(null);
+  const [told, setTold] = useState<readonly string[]>([]), quality = useGraphicsQuality(), level = quality === "auto" || quality === "map" ? "high" : quality;
+  const calls = useRef({ make, onStart, onDone }); calls.current = { ...calls.current, onStart, onDone };
+
+  useEffect(() => {
+    const before = document.activeElement, box = dialog.current;
+    if (modal && box && !box.open) box.showModal();
+    skip.current?.focus({ preventScroll: true });
+    return () => {
+      const held = document.activeElement, own = !held || held === document.body || pane.current?.contains(held) || held === skip.current;
+      if (box?.open) box.close();
+      if (own && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [modal]);
+
+  useEffect(() => {
+    const el = canvas.current!, g = el.getContext("2d", { alpha: false });
+    let gone = false, frame = 0, timer = 0, scene: Scene | null = null, time = 0, last = 0, scale = 1, slow = 0, frames = 0, since = 0;
+    const finish = () => { if (!gone) { gone = true; calls.current.onDone(); } };
+    if (!g) { finish(); return; }
+    const size = () => {
+      const box = pane.current!.getBoundingClientRect(), aspect = clamp(box.width / Math.max(1, box.height), ASPECT.min, ASPECT.max), w = Math.min(box.width, box.height * aspect), h = w / aspect;
+      const k = sharpness(level, w, h, window.devicePixelRatio) * scale;
+      const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+      if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
+      el.style.width = `${Math.round(w)}px`; el.style.height = `${Math.round(h)}px`;
+    };
+    const paint = (s: Scene, at: number, still: boolean) => {
+      const k = el.height / HEIGHT, w = el.width / k;
+      g.setTransform(k, 0, 0, k, el.width / 2, 0);
+      drawScene(g, s, w, at, still);
+      if (!still) drawWipe(g, s.look, w, 0.5 + at / 760);
+    };
+    const redraw = () => { size(); if (scene && reduced) paint(scene, stillTime(scene), true); };
+    const watch = new ResizeObserver(redraw); watch.observe(pane.current!);
+    const step = (now: number) => {
+      if (gone || !scene) return;
+      const past = last ? now - last : 16; last = now;
+      // A hidden page draws nothing, so the scene waits there instead of jumping ahead.
+      time += Math.min(past, 120); frames += 1; since += past;
+      const total = sceneMs(scene.shots), s = shotAt(scene.shots, time);
+      if (time >= total) { finish(); return; }
+      paint(scene, time, false);
+      el.dataset.shot = scene.shots[s.index]!.id;
+      if (since >= 1000) { el.dataset.fps = (frames * 1000 / since).toFixed(0); since = 0; frames = 0; }
+      // Too slow for a second or so: fewer pixels, down to a floor that still reads well.
+      slow = past > 30 && past < 400 ? slow + 1 : Math.max(0, slow - 0.5);
+      if (slow > 16 && scale > 0.5) { scale = Math.max(0.5, scale * 0.8); slow = 0; size(); }
+      frame = requestAnimationFrame(step);
+    };
+    size(); g.fillStyle = "#070d1c"; g.fillRect(0, 0, el.width, el.height);
+    void Promise.all([calls.current.make(async () => { await breathe(); if (gone) throw new Error("closed"); }), document.fonts?.load('700 40px "Barlow Condensed"').catch(() => null)]).then(([made]) => {
+      if (gone) return;
+      scene = made; setTold(made.shots.map((s) => s.words)); calls.current.onStart?.(); el.dataset.ready = "true";
+      if (reduced) { redraw(); el.dataset.shot = made.still.shot; if (stillMs !== null) timer = window.setTimeout(finish, stillMs); } else frame = requestAnimationFrame(step);
+    }, finish);
+    return () => { gone = true; cancelAnimationFrame(frame); clearTimeout(timer); watch.disconnect(); };
+  }, [level, reduced, stillMs]);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.key === "Escape" || e.key === "Enter") && !e.repeat) { e.preventDefault(); e.stopPropagation(); onDone(); } };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [onDone]);
+
+  const inside = (
+    <div ref={pane} className="scene-pane">
+      <canvas ref={canvas} aria-hidden="true" data-testid="scene-canvas" data-detail={LEVELS[level].detail} />
+      <button ref={skip} type="button" className="scene-skip" data-testid="scene-skip" onClick={onDone}>{reduced ? "Close" : "Skip"}</button>
+      <ol className="sr-only" data-testid="scene-words">{told.map((line, i) => <li key={i}>{line}</li>)}</ol>
+    </div>
+  );
+  return modal
+    ? <dialog ref={dialog} className="scene-screen" aria-label={label} data-testid="scene" onCancel={(e) => { e.preventDefault(); onDone(); }}>{inside}</dialog>
+    : <section className="scene-stage" aria-label={label} data-testid="scene">{inside}</section>;
+}
