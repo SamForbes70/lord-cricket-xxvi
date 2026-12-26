@@ -48,7 +48,7 @@ Asked as twelve numbered questions. The answer in full:
 
 > 1. yes 2 yes 3 sure 4 yes 5. yes 6. yes 7. Real 8. yes 9. real consequences 10. yes 11 yes 12 yes
 
-These take owner items 290 to 301 in the decision log. They are copied there once pull request 386, which holds items 277 to 289, has merged.
+These are owner items 290 to 301 in the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md).
 
 290. **Bowling speed and stamina count in play.** A new T20 match version with new save versions: single matches first, then careers. Old matches stay as they are.
 291. **Medium pacers bowl 122 to 135 km/h.** Fast bowlers bowl 135 to 145.
@@ -62,3 +62,12 @@ These take owner items 290 to 301 in the decision log. They are copied there onc
 299. **One unusual moment every 23 matches and, separately, one streaker every 27.**
 300. **One-player careers and matches against the greats wait** until after the January playtest and the release.
 301. **One-player careers may have their own new save version.**
+
+## Two answers on the bowling speed trial, 26 December
+
+Asked as two numbered questions after the first trial. The answer in full:
+
+> 1. Yes 2. Yes
+
+302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
+303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
