@@ -38,3 +38,13 @@ If it fails in a place, today's captain stays there. If it fails in both, V8 is 
 **Also reported, with no mark:** chases won by target, all-out share and mean runs.
 
 **Not covered.** Imported squads, player-edited exhibitions, scenarios and older careers on other models are not measured, so V8 will not be used there whatever the result.
+
+## 2. The choice (tuning seeds)
+
+| Captain | Exhibition, 600 chases | Career, 560 chases | Chases won, both sets |
+| --- | --- | --- | --- |
+| Today's | 45.3% | 47.0% | 534.5 |
+| A | 51.0%, gain 5.75 (3.33 to 8.17) | 56.1%, gain 9.11 (6.26 to 11.95) | **620** |
+| B | 48.4%, gain 3.17 (0.58 to 5.75) | 56.1%, gain 9.11 (6.55 to 11.67) | 604.5 |
+
+A goes forward. The gain is points in 100 chases, with its paired 95% interval. The better of two candidates tends to look better than it is, so section 3 is the result to quote.
