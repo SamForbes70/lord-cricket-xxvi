@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import type { CareerStoryCard } from "@lcxxvi/contracts";
 import { CareerStoriesPanel } from "./CareerStoriesPanel.js";
+import { PlayerShirt } from "../world/ClubArt.js";
 import { PlayerPortrait, RatingBadge, RoleChip } from "../world/PlayerPortrait.js";
 import { overallRating, playerStrengths } from "../world/player-visuals.js";
 import { careerWorld } from "./world-state.js";
@@ -695,12 +696,13 @@ function PlayerIdentityPanel({ identity }: { identity: PlayerIdentity }) {
  * strengths as bars, for the chosen format. Decorative: every figure on it is also written in the panels below.
  */
 function PlayerHero({ player, format }: { player: WorldPack["players"][number]; format: Format }) {
-  const kit = careerWorld.teams.find((team) => team.squadIds.includes(player.playerId))?.colours ?? [];
+  const club = careerWorld.teams.find((team) => team.squadIds.includes(player.playerId));
   const s = playerStrengths(player, format);
   const bars: [string, number][] = [["Batting", s.batting], ["Bowling", s.bowling], ["Fielding", s.fielding], ...(player.role === "KEEPER" ? [["Keeping", s.keeping] as [string, number]] : [])];
   return (
     <div className="player-hero" aria-hidden="true">
-      <PlayerPortrait playerId={player.playerId} role={player.role} kit={kit} size={112} />
+      <PlayerPortrait playerId={player.playerId} role={player.role} kit={club?.colours ?? []} club={club} size={148} />
+      {club && <PlayerShirt teamId={club.teamId} name={club.name} colours={club.colours} playerId={player.playerId} height={148} />}
       <div className="player-hero-main">
         <RoleChip role={player.role} decorative />
       </div>

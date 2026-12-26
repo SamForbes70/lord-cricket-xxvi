@@ -1,5 +1,7 @@
 # Hosted Windows CI split by browser, 26 November 2026
 
+Since 25 December 2026 each browser leg below is two legs ([record](../pavilion/ci/CI_SPLIT_BROWSER_LEGS.md)).
+
 ## Problem
 
 The `windows-browser-acceptance` job ran `scripts/owner-acceptance.mjs --skip-install` as one serial run and took 87 to 130 minutes per pull request. Measured from the job logs of four green runs on 26 November 2026 (jobs 139819793864, 139796913178, 139778663446 and 139760336068; the step times come from the `<step>: running` and `<step>: PASS` lines):

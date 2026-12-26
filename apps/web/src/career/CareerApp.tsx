@@ -1,6 +1,7 @@
 import { formatGameDate } from "./format.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
 import { EngineNote, SupportNotes } from "../about/support.js";
+import { ClubKit } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -1459,7 +1460,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                 disabled={busy || inspectionOnly || editingWorld}
                 onClick={() => createCareer(candidate.teamId)}
               >
-                <TeamCrest teamId={candidate.teamId} name={candidate.name} colours={candidate.colours} size={50} decorative />
+                <TeamCrest teamId={candidate.teamId} name={candidate.name} colours={candidate.colours} size={112} decorative ribbon={false} />
+                <ClubKit teamId={candidate.teamId} name={candidate.name} colours={candidate.colours} view="shirt" height={112} />
                 <strong>{candidate.name}</strong>
                 <span>
                   {
@@ -1523,7 +1525,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       <header className="career-masthead">
         <div>
           <p className="eyebrow">LORD CRICKET XXVI · MANAGEMENT</p>
-          <h1 tabIndex={-1}>{team && <TeamCrest teamId={team.teamId} name={team.name} colours={team.colours} size={38} decorative />}{team?.name ?? "Career"}</h1>
+          <h1 tabIndex={-1}>{team && <TeamCrest teamId={team.teamId} name={team.name} colours={team.colours} size={48} decorative />}{team?.name ?? "Career"}</h1>
           {team && (
             <div className="team-colours" aria-hidden="true">
               {team.colours.map((colour, index) => (

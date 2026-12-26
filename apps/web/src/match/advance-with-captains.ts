@@ -16,7 +16,7 @@
 import { delegationForTeam, directiveSheetForTeam, isEmptyDirectiveSheet, redBallProfileForTeam, type DelegationJournal, type DirectiveJournal, type RedBallTacticalProfile } from "@lcxxvi/contracts";
 import type { ODISession, Red5Session, T20Session } from "@lcxxvi/simulation";
 import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command, T20_OPPONENT_CAPTAIN_V6 } from "./ai-opponent.js";
-import { proposeT20DirectiveCommand } from "./directive-runtime.js";
+import { proposeODIDirectiveCommand, proposeT20DirectiveCommand } from "./directive-runtime.js";
 import { ADVANCE_WITH_CAPTAINS_VERSION, type Request } from "./protocol.js";
 
 export { ADVANCE_WITH_CAPTAINS_VERSION };
@@ -82,7 +82,7 @@ export function captainSeats(session: Readonly<AnySession>, aiTeamId: string | n
   return [
     ...(aiTeamId && teams.includes(aiTeamId) ? [{ teamId: aiTeamId, delegated: false }] : []),
     ...teams.filter(teamId => teamId !== aiTeamId && delegationForTeam(delegation, teamId).length > 0).map(teamId => ({ teamId, delegated: true })),
-    ...(directives && session.setup.format === "T20"
+    ...(directives && session.setup.format === (directives.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20")
       ? teams.filter(teamId => teamId !== aiTeamId && !isEmptyDirectiveSheet(directiveSheetForTeam(directives, teamId))).map(teamId => ({ teamId, delegated: false, directive: true as const }))
       : []),
   ];
@@ -108,9 +108,10 @@ export function seatKey(seat: CaptainSeat): string {
 export function proposeCaptainCommand(session: Readonly<AnySession>, seat: CaptainSeat, flags: CaptainFlags, delegation: DelegationJournal, directives: DirectiveJournal | null = null): EngineCommand | null {
   const delegatedCategories = seat.delegated ? delegationForTeam(delegation, seat.teamId) : undefined;
   if (seat.directive) {
-    if (session.setup.format !== "T20" || !directives) return null;
+    if (!directives || session.setup.format !== (directives.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20")) return null;
     // A plan delegated to the computer captain is the captain's: the orders leave it alone, so the two never alternate.
     const delegatedHere = delegationForTeam(delegation, seat.teamId);
+    if (session.setup.format === "ODI") return proposeODIDirectiveCommand(session as ODISession, seat.teamId, directiveSheetForTeam(directives, seat.teamId), directives, delegatedHere.includes("BATTING_PLAN"));
     return proposeT20DirectiveCommand(session as T20Session, seat.teamId, directiveSheetForTeam(directives, seat.teamId), directives,
       { batting: delegatedHere.includes("BATTING_PLAN"), bowling: delegatedHere.includes("BOWLING_PLAN") });
   }

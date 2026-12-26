@@ -1,6 +1,6 @@
 # One-day (50-over) standing orders: options and design
 
-**Status: design only.** Nothing is built and no game file changes. The owner asked for these orders on 2 December (C6, [record](../decisions/OWNER_DECISIONS_2026-12-02.md)) and confirmed them on 22 December (item 218, [record](../decisions/OWNER_DECISIONS_2026-12-07.md)). The T20 design is [TACTICAL_DIRECTIVES.md](TACTICAL_DIRECTIVES.md), with [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md) and [ADR 049](../decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md). Code read at `main` `a062371`; every file and line below is that revision.
+**Status: stage 1 built (stages 1 to 3 of section 7), see the [build note](ONE_DAY_STANDING_ORDERS_BUILD.md).** The text below is the design as the owner accepted it (item 227). The owner asked for these orders on 2 December (C6, [record](../decisions/OWNER_DECISIONS_2026-12-02.md)) and confirmed them on 22 December (item 218, [record](../decisions/OWNER_DECISIONS_2026-12-07.md)). The T20 design is [TACTICAL_DIRECTIVES.md](TACTICAL_DIRECTIVES.md), with [ADR 043](../decisions/ADR-043-TACTICAL-DIRECTIVES-STAGE1.md) and [ADR 049](../decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md). Code read at `main` `a062371`; every file and line below is that revision.
 
 ## Headline
 

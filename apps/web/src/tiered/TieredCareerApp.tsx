@@ -9,6 +9,9 @@ import { describeTieredProblem, errorText, type TieredProblem } from "./tiered-p
 import { ProblemBanner, SavedCareers } from "./TieredSaves.js";
 import { Forecast } from "./TieredForecast.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
+import { ClubBanner, ClubKit, MatchUp, PlayerShirt } from "../world/ClubArt.js";
+import { PlayerPortrait } from "../world/PlayerPortrait.js";
+import { TeamCrest } from "../world/TeamCrest.js";
 import { SupportNotes } from "../about/support.js";
 import { takeFinishedMatch } from "./tiered-link.js";
 import { formatGameDate as day } from "../career/format.js";
@@ -107,7 +110,7 @@ function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: s
             return (
               <tr key={row.teamId} className={row.isUser ? "managed-fixture" : undefined} data-place={row.place ?? undefined} data-user={row.isUser || undefined}>
                 <Num>{row.rank}</Num>
-                <th scope="row">{row.name}{row.isUser && <YourClub />}</th>
+                <th scope="row"><TeamCrest teamId={row.teamId} name={row.name} colours={NO_COLOURS} size={26} decorative />{row.name}{row.isUser && <YourClub />}</th>
                 <Num>{row.played}</Num><Num>{row.wins}</Num><Num>{row.losses}</Num><Num>{row.ties}</Num><Num>{row.noResults}</Num><Num>{row.points}</Num><Num>{row.nrr}</Num>
                 <td style={place ? { borderLeft: `4px solid ${place[1]}` } : undefined}>{label}</td>
               </tr>
@@ -118,6 +121,10 @@ function TierTable({ tier, testId, finished }: { tier: TierTableView; testId?: s
     </div>
   );
 }
+
+/** The view names clubs but does not carry their colours, so the art falls back to the first world's colours by id. */
+const NO_COLOURS: readonly string[] = [];
+const clubOf = (v: TieredView, name: string) => ({ teamId: v.tiers.flatMap((t) => t.rows).find((row) => row.name === name)?.teamId ?? "", name, colours: NO_COLOURS });
 
 function StatTable({ caption, lines, testId }: { caption: string; lines: StatLineView[]; testId: string }) {
   return (
@@ -573,11 +580,12 @@ export function TieredCareerApp() {
           {v.canAddWeather && <Suspense fallback={null}><WeatherOffer run={addWeather} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
           {v.canAddOrder && <Suspense fallback={null}><OrderOffer run={run} busy={busy} done={() => heading.current?.focus()} /></Suspense>}
         </section>
-        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} /></Suspense>}
+        {v.dayReport && <Suspense fallback={<p role="status">Loading the match report...</p>}><DayReport report={v.dayReport} art={v.dayReport.innings.length === 2 && <MatchUp height={150} clubs={v.dayReport.innings.map((i) => clubOf(v, i.team))} />} /></Suspense>}
         {v.press && <Suspense fallback={<p role="status">Loading the press...</p>}><PressPanel key={v.press.season.at(-1)?.fixtureId ?? ""} press={v.press} run={run} busy={busy} /></Suspense>}
         <div className="dashboard-grid">
           <section className="career-panel" aria-labelledby="tiered-next-heading">
             <h3 id="tiered-next-heading">Next fixture</h3>
+            {v.nextFixture && <MatchUp height={130} clubs={(v.nextFixture.home ? [v.clubName, v.nextFixture.opponent] : [v.nextFixture.opponent, v.clubName]).map((name) => clubOf(v, name))} />}
             <p data-testid="tiered-next-fixture">
               {v.nextFixture
                 ? `Round ${v.nextFixture.roundNumber} on ${day(v.nextFixture.date)}: ${v.nextFixture.home ? "home to" : "away to"} ${v.nextFixture.opponent}.`
@@ -794,6 +802,7 @@ export function TieredCareerApp() {
     return (
       <>
         {h2("Squad")}
+        <ClubBanner {...clubOf(v, v.clubName)} />
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
@@ -1020,6 +1029,7 @@ export function TieredCareerApp() {
       <section aria-labelledby="tiered-player-heading" data-testid="tiered-player">
         <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
         <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>Player: {p.name}</h2>
+        {view && <div style={{ display: "flex", gap: 16, margin: "8px 0" }}><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /></div>}
         <p>{p.role}. {p.batting}. {p.bowling}. Age {p.age}.</p>
         <section className="career-panel" aria-labelledby="tiered-player-details">
           <h3 id="tiered-player-details">Details</h3>
@@ -1083,7 +1093,7 @@ export function TieredCareerApp() {
       <header className="career-masthead">
         <div>
           <p className="eyebrow">LORD CRICKET XXVI · THREE-TIER CAREER</p>
-          <h1>{view && !showPicker ? view.clubName : "Three-tier career"}</h1>
+          <h1>{view && !showPicker && <TeamCrest {...clubOf(view, view.clubName)} size={48} decorative />}{view && !showPicker ? view.clubName : "Three-tier career"}</h1>
           {view && !showPicker && <p data-testid="tiered-masthead">Season {view.seasonNumber} ({view.calendarYear}) · Tier {view.tierNumber}</p>}
           {view && !showPicker && view.worldEdit && <p data-testid="tiered-world-edit"><strong>{view.worldEdit.marking}</strong>: {view.worldEdit.label}.{view.worldEdit.development ? ` ${view.worldEdit.development}` : ""}</p>}
         </div>
@@ -1121,7 +1131,9 @@ export function TieredCareerApp() {
               <h3 id={`tiered-pick-${tierNumber}`}>Tier {tierNumber}</h3>
               <div className="team-picker">
                 {(worldId !== "" ? worldClubs : realNames ? layerClubs : clubs).filter((c) => c.tierNumber === tierNumber).map((c) => (
-                  <button key={c.teamId} type="button" className="team-card" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
+                  <button key={c.teamId} type="button" className="team-card" disabled={busy} data-testid={`tiered-club-${c.teamId}`} onClick={() => void create(c.teamId)}>
+                    <TeamCrest teamId={c.teamId} name={c.name} colours={c.colours} size={112} decorative ribbon={false} />
+                    <ClubKit teamId={c.teamId} name={c.name} colours={c.colours} view="shirt" height={112} />
                     <strong>{c.name}</strong>
                     <span>{c.listed ? c.listed.competition : c.nation}</span>
                   </button>
