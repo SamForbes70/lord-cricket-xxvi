@@ -173,8 +173,8 @@ describe("five seasons on", () => {
   });
 });
 
-it("is read by the Player Editor only: no career, match or worker file imports it (items 59, 65 and 85)", () => {
+it("is read by the player and world editors only: no career, match or worker file imports it (items 59, 65 and 85)", () => {
   const root = new URL("../../apps/web/src/", import.meta.url);
   const importers = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file) && /simulation\/balance|BalanceReport/.test(readFileSync(new URL(file.replace(/\\/g, "/"), root), "utf8")));
-  expect(importers.map((file) => file.replace(/\\/g, "/")).sort()).toEqual(["editor/BalanceReport.tsx", "editor/PlayerEditorApp.tsx"]);
+  expect(importers.map((file) => file.replace(/\\/g, "/")).sort()).toEqual(["editor/BalanceReport.tsx", "editor/PlayerEditorApp.tsx", "editor/WorldEditorApp.tsx"]);
 });
