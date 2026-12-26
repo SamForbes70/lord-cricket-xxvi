@@ -21,6 +21,7 @@ import {
   type ManagedBinding,
 } from "@lcxxvi/persistence";
 import { createMatchController } from "./controller.js";
+import { UNRELEASED_BUILD } from "./unreleased-build.js";
 import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
 import { computerSideOf, EXPLANATION_HELD_BACK, explanationHeldBack, isBallChoiceMatch, shownDirectiveEntries } from "./side-view.js";
@@ -179,7 +180,8 @@ const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, jo
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)),
+    ...(UNRELEASED_BUILD ? { unreleased: true, playInstead: "calibrated-t20-05" } : {}) });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };

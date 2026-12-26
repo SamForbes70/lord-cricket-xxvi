@@ -125,6 +125,8 @@ self.addEventListener("fetch", event => {
 export default defineConfig({
   root: "apps/web",
   plugins: [offlineAssetsPlugin()],
+  // ADR 051: the game never plays a model that is not released (apps/web/src/match/unreleased-build.ts).
+  define: { __LCXXVI_UNRELEASED_BUILD__: "false" },
   // Stage 7A.0 (owner decision 62 of 7 December 2026): the three-tier career's worker loads its export and import code
   // on demand, which needs ES module workers (an IIFE worker cannot be split). Every worker is already created with
   // `type: "module"`.

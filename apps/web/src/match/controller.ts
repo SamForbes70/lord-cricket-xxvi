@@ -26,6 +26,7 @@ import {
   replayRosterT20Session,
   verifyFrozenWorldBytes,
   validateT20MatchSetup,
+  validateUnreleasedT20MatchSetup,
   createT20Session,
   executeT20Command,
   replayT20Events,
@@ -101,6 +102,8 @@ export function createMatchController(
     computerTeamId?: (session: T20Session) => string | null;
     /** Tests and development only: reopen a match on a model that is not released. No game path passes it. */
     unreleased?: boolean;
+    /** With `unreleased`: a new exhibition that names calibrated-t20-04 is played on this model. The test build only (unreleased-build.ts). */
+    playInstead?: "calibrated-t20-05";
   } = {},
 ) {
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
@@ -684,14 +687,15 @@ export function createMatchController(
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
           // V1 names synthetic-alpha-01, as before. V2 names the registered gameplay model the request asked for.
-          const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
+          const instead = options.unreleased && options.playInstead && request.model === EXHIBITION_T20_MODEL_ID ? MODEL_REGISTRY[options.playInstead] : null;
+          const gameplay = instead ?? (request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay);
           // ADR 048: calibrated-t20-04 (not a `gameplay` model) only when the request named it for a new exhibition.
           const exhibition = !!gameplay && !!request.model && isT20ExhibitionModel(gameplay);
-          if (gameplay && (!(gameplay.gameplay || exhibition) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
+          if (gameplay && (!(gameplay.gameplay || exhibition || instead) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
-          const setup = validateT20MatchSetup(
+          const setup = (instead ? validateUnreleasedT20MatchSetup : validateT20MatchSetup)(
             {
-              setupVersion: exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
+              setupVersion: instead ? "LC_T20_SETUP_V4" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,
@@ -722,7 +726,7 @@ export function createMatchController(
           );
           const draft = createT20Session(setup);
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...PINS, modelHash: gameplay.modelHash } : PINS;
+          const expected = gameplay ? { ...PINS, ...(instead ? { engine: "LC_T20_MATCH_V4" } : {}), modelHash: gameplay.modelHash } : PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
