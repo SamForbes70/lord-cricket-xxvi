@@ -861,14 +861,8 @@ export function LiveFieldPanel({
                 <option value="FAST">Fast</option>
               </select>
             </label>
-            <label>
-              Graphics quality{" "}
-              <GraphicsQualitySelect />
-            </label>
-            <label>
-              Filmed scenes{" "}
-              <ScenesSelect />
-            </label>
+            <GraphicsQualitySelect />
+            <ScenesSelect />
             <label>
               Highlight motion{" "}
               <select

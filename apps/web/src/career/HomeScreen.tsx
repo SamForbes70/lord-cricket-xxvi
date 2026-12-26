@@ -1,4 +1,3 @@
-import { partySeenKey, SeasonParty } from "../scenes/SeasonParty.js";
 import { StillGround } from "../stadium/StillGround.js";
 import { MatchUp } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
@@ -6,7 +5,7 @@ import { groundArtBackground } from "../world/ground-art.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
 import { PitchInspection } from "../match/PitchInspection.js";
 import { PreMatchBriefingPanel } from "../match/TacticalBriefingPanels.js";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { buildFixturePreview, buildMatchReport, computeMatchAwardFromCompletion, playerForm, playerMilestones, playingStyle, projectSeasonReview, rankClubStrength, selectionAdvice, SELECTION_ADVICE_NOTE, seasonObjective, seasonObjectivePhrase, seasonObjectiveStatus, type SeasonReview } from "@lcxxvi/projections";
 import { overallRating, playerStrengths } from "../world/player-visuals.js";
 import { formatGameDate } from "./format.js";
@@ -23,6 +22,9 @@ export const selectionNoteKey = (
   season: string,
   fixture: string,
 ) => JSON.stringify(["lcxxvi-selection-focus", save, season, fixture]);
+
+/** The winners' party, loaded only at the end of a season that was won. */
+const SeasonParty = lazy(() => import("../scenes/SeasonParty.js").catch(() => ({ default: () => null })));
 
 /**
  * The ground painting sits in its own region beside (or, on a phone, above) the lead story, so no text is set over it.
@@ -328,8 +330,9 @@ export function HomeScreen(props: HomeScreenProps) {
                 </button>
               )}
               {controlledTeam && state.projection.table[0]?.teamId === controlledTeam && (
+                <Suspense fallback={null}>
                 <SeasonParty
-                  seenKey={partySeenKey(service.getSaveId() ?? "", state.seasonId)}
+                  save={service.getSaveId() ?? ""} season={state.seasonId}
                   party={{
                     kind: "TOP", club: { teamId: controlledTeam, name: service.teamName(controlledTeam), colours: teamColours(controlledTeam) }, competition: "League", season: `Season ${persistentWorld?.currentSeasonNumber ?? 1}`,
                     // Those who played most come first; the review counts their matches.
@@ -337,6 +340,7 @@ export function HomeScreen(props: HomeScreenProps) {
                       .concat(seasonReview?.squad.length ? [] : (squadCondition?.players ?? []).map((q) => ({ playerId: q.playerId, name: service.playerName(q.playerId), role: playersById.get(q.playerId)?.role ?? "" }))),
                   }}
                 />
+                </Suspense>
               )}
               <p>
                 Champion:{" "}

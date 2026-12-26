@@ -47,3 +47,14 @@ export function directionOf(cue: Pick<Cue, "targetPoint" | "sectorStatus">): { x
   const w = toWorld({ x: cue.targetPoint.x10 / 10, y: cue.targetPoint.y10 / 10 }), r = Math.hypot(w.x, w.z) || 1;
   return { x: w.x / r, front: w.z >= 0 };
 }
+
+/** One match in about this many has an uninvited runner. */
+export const STREAKER_ONE_IN = 27;
+/**
+ * The ball after which someone in a barrel runs on, or null, as in most matches. It comes from the match's own public
+ * name, so the same match always gives the same answer; it is a picture only and the match never hears of it.
+ */
+export function streakerBall(matchId: string | undefined): number | null {
+  if (!matchId || hashOf(`streaker|${matchId}`) % STREAKER_ONE_IN !== 0) return null;
+  return 14 + (hashOf(`streaker-ball|${matchId}`) % 70);
+}

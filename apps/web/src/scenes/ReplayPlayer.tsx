@@ -33,12 +33,14 @@ export default function ReplayPlayer({ ball, reduced, onDone }: { ball: ReplayBa
   return input && <Replay input={input} reduced={reduced} onDone={onDone} />;
 }
 
+/** On a phone the match picture is a thin strip, so there a scene takes the whole screen. */
+export const smallScreen = (): boolean => window.matchMedia("(max-width: 800px), (max-height: 480px)").matches;
+
 function Replay({ input, reduced, onDone }: { input: ReplayInput; reduced: boolean; onDone: () => void }) {
   const make = useCallback(async (tick: () => Promise<void>) => {
     const [batting, bowling] = await Promise.all([crestPicture(input.batting.club, 200), crestPicture(input.bowling.club, 200)]);
     return makeReplay(input, { batting, bowling }, tick);
   }, [input]);
-  // On a phone the match picture is a thin strip, so there the replay takes the whole screen.
-  const [phone] = useState(() => window.matchMedia("(max-width: 800px), (max-height: 480px)").matches);
+  const [phone] = useState(smallScreen);
   return <ScenePlayer make={make} label={`Replay. ${replayWords(input)}`} reduced={reduced} modal={phone} stillMs={5000} onDone={onDone} />;
 }

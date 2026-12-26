@@ -146,8 +146,6 @@ const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ def
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
 // screen and the other modes never load the 24-club world, its simulation or its worker.
 const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m) => ({ default: m.PlayerEditorApp })));
-/** The replay after a six or a wicket (scenes/), its own chunk. If it cannot be loaded the match goes on without it. */
-const MatchReplay = lazy((): Promise<{ default: typeof import("./scenes/MatchReplay.js").default }> => import("./scenes/MatchReplay.js").catch(() => ({ default: () => null })));
 /** Plan step 10, stage 10C: the world editor, its own chunk. */
 const WorldEditorApp = lazy(() => import("./editor/WorldEditorApp.js").then((m) => ({ default: m.WorldEditorApp })));
 const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
@@ -2030,7 +2028,6 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
-            {inGround && tab === "ground" && <Suspense fallback={null}><MatchReplay view={view} motionMode={highlightMotion} quiet={momentBatching} /></Suspense>}
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
           {view.phase === "COMPLETE" && superOver && (
             <SuperOverPanel

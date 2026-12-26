@@ -8,14 +8,14 @@ export function browserChoice<T extends string>(key: string, label: string, choi
   };
   const subscribe = (tell: () => void) => { window.addEventListener(key, tell); return () => window.removeEventListener(key, tell); };
   const use = (): T => useSyncExternalStore(subscribe, read, read);
-  /** The choice as a list, the same wherever settings are shown. */
-  const Select = () => createElement("select", {
+  /** The choice as a named list, the same wherever settings are shown. */
+  const Select = () => createElement("label", null, label, " ", createElement("select", {
     "aria-label": label, value: use(),
     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
       chosen = event.currentTarget.value as T;
       try { localStorage.setItem(key, chosen); } catch { /* Storage refused: the choice lasts for this page only. */ }
       window.dispatchEvent(new Event(key));
     },
-  }, choices.map(([id, text]) => createElement("option", { key: id, value: id }, text)));
+  }, choices.map(([id, text]) => createElement("option", { key: id, value: id }, text))));
   return { use, Select };
 }
