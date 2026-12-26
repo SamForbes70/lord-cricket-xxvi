@@ -98,6 +98,7 @@ describe("what tuning added", () => {
   it("makes a second bouncer, a second yorker and a fourth straight ball easier to hit away", () => {
     expect(terms("FAST", "BOUNCER", "SHORT", of("BOUNCER", "SHORT", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "BOUNCER", "SHORT", of("STRAIGHT", "SHORT", 1)).runs["4"]);
     expect(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "YORKER", 1)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "YORKER", of("OUTSWINGER", "GOOD", 1)).runs["4"]);
+    expect(terms("OFF_SPIN", "BREAK", "SHORT", of("BREAK", "SHORT", 1)).runs["4"]).toBeGreaterThan(terms("OFF_SPIN", "BREAK", "SHORT", of("BREAK", "GOOD", 1)).runs["4"]);
     expect(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 3)).runs["4"]).toBeGreaterThan(terms("FAST", "STRAIGHT", "GOOD", of("STRAIGHT", "GOOD", 2)).runs["4"]);
   });
   it("rewards the first short ball for a while, a straight one to the tail, and swing only while the ball is new", () => {

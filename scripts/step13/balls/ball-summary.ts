@@ -12,10 +12,11 @@ import { seededCase } from "../../tactical-directives/td-game.js";
 import type { BallSummary } from "./ball-measure.js";
 import { startOf, type Cell, type ProbeOut } from "./ball-probe.js";
 
-const arms = new Map<string, BallSummary[]>(), probes = new Map<string, Map<string, Cell>>();
+const arms = new Map<string, BallSummary[]>(), probes = new Map<string, Map<string, Cell>>(), limits = new Map<string, number>();
 for (const path of process.argv.slice(2)) {
-  const file = JSON.parse(readFileSync(path, "utf8")) as { balls?: Record<string, BallSummary[]> } & Partial<ProbeOut>;
+  const file = JSON.parse(readFileSync(path, "utf8")) as { balls?: Record<string, BallSummary[]>; limits?: Record<string, number> } & Partial<ProbeOut>;
   for (const [arm, rows] of Object.entries(file.balls ?? {})) arms.set(arm, [...(arms.get(arm) ?? []), ...rows]);
+  for (const [arm, bp] of Object.entries(file.limits ?? {})) limits.set(arm, Math.max(limits.get(arm) ?? 0, bp));
   if (file.mode) { const cells = probes.get(file.mode) ?? new Map<string, Cell>(); probes.set(file.mode, cells); for (const [k, c] of Object.entries(file.cells!)) { const t = cells.get(k) ?? [0, 0, 0]; cells.set(k, [t[0] + c[0], t[1] + c[1], t[2] + c[2]]); } }
 }
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -48,6 +49,7 @@ for (const [arm, rows] of arms) {
     for (const [k, v] of [...surprise].sort()) console.log(`    ${k}: fooled ${((100 * v[1]!) / v[0]!).toFixed(1)}% of ${v[0]}`);
   }
 }
+for (const [arm, bp] of limits) console.log(`${arm}: B10 largest total ${bp}`);
 const compare = (label: string, a: string, b: string) => {
   if (!arms.has(a) || !arms.has(b)) return;
   const left = new Map(arms.get(a)!.map((r) => [r.seed, r])), pairs = arms.get(b)!.flatMap((r) => { const o = left.get(r.seed); return o ? [[o, r] as const] : []; });

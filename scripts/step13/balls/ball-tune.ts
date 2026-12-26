@@ -20,7 +20,7 @@ const mean = (key: string) => { const s = sums.get(key); return s ? s[1] / s[0] 
 const grounds = (what: "turnBp" | "seamBp") => { const all = [...new Map(moments.map((m) => [`${m.turnBp}|${m.seamBp}`, m[what]])).values()].sort((a, b) => b - a); return { most: new Set(all.slice(0, 3)), least: new Set(all.slice(-3)) }; };
 const turn = grounds("turnBp"), seam = grounds("seamBp");
 for (const m of moments) {
-  const s = m.situation, control = s.bowler.control, pace = s.bowler.style === "FAST" || s.bowler.style === "MEDIUM", stock = stockBall(s.bowler.style);
+  const s = m.situation, pace = s.bowler.style === "FAST" || s.bowler.style === "MEDIUM", stock = stockBall(s.bowler.style);
   const grip = new Map(m.set.map((b) => [b.kind, b.grip]));
   // The same worth, but with the batter and plan the match knows.
   const real = (call: BallCall, seen = s.seen, repeatedBp = m.view.repeatedBp, bowler = s.bowler) => ballWorth(p, { situation: { ...s, seen, bowler } as unknown as ChoiceView["situation"], repeatedBp }, call, bowler === s.bowler ? grip.get(call.kind)! : grip.get(call.kind)! + (bowler.control - s.bowler.control));

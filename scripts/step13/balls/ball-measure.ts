@@ -113,18 +113,25 @@ if (process.argv[1]?.endsWith("ball-measure.ts")) {
   if (!names || !first || !repeats || !out) throw new Error("usage: ball-measure.ts <arm,arm,...> <first repeat> <repeats> <out.json>");
   const json = (path: string | undefined): object => (path ? (JSON.parse(readFileSync(path, "utf8")) as object) : {});
   const pack = packFrom(json(flag("pack"))), model = paceModelFrom(json(flag("model"))), from = Number(flag("from") ?? 0), cases = Number(flag("cases") ?? 100), started = Date.now();
-  const arms: Record<string, BallSummary[]> = {}, speedArms: Record<string, MatchSummary[]> = {};
+  const arms: Record<string, BallSummary[]> = {}, speedArms: Record<string, MatchSummary[]> = {}, limits: Record<string, number> = {};
   for (let r = Number(first); r < Number(first) + Number(repeats); r += 1) for (let i = from; i < Math.min(100, from + cases); i += 1) {
     const raw = seededCase(i, r), own = names.split(",").filter((a) => !a.startsWith("balls:") && !a.startsWith("halen-")), setup = own.length ? setupWithHalen(raw) : null;
     for (const arm of names.split(",")) {
-      if (arm.startsWith("balls:")) (speedArms[arm] ??= []).push(...playArm(arm.slice(6), model, i, r, {
-        setup: setupWithHalen, add: (s) => ({ ranges: HALEN_RANGES, balls: ballHook({ pack, callers: Object.fromEntries(s.teams.map((t) => [t.teamId, { kind: "BOWLER" }])) }).hook }) }));
+      if (arm.startsWith("balls:")) {
+        const logs: BallLog[] = [];
+        (speedArms[arm] ??= []).push(...playArm(arm.slice(6), model, i, r, { setup: setupWithHalen, add: (s) => {
+          const trial = ballHook({ pack, callers: Object.fromEntries(s.teams.map((t) => [t.teamId, { kind: "BOWLER" }])) });
+          logs.push(trial.log);
+          return { ranges: HALEN_RANGES, balls: trial.hook };
+        } }));
+        limits[arm] = Math.max(limits[arm] ?? 0, ...logs.map((l) => Math.abs(l.largest.bp)));
+      }
       else if (arm.startsWith("halen-")) {
         const played = playHalenArm(arm, pack, model, raw);
         if (played) { (speedArms[arm] ??= []).push(played.match); (arms[arm] ??= []).push(played.balls); }
       } else (arms[arm] ??= []).push(...playBallArm(arm, pack, model, setup!, raw.seed));
     }
   }
-  writeFileSync(out, JSON.stringify({ first: Number(first), repeats: Number(repeats), balls: arms, arms: speedArms }));
+  writeFileSync(out, JSON.stringify({ first: Number(first), repeats: Number(repeats), balls: arms, arms: speedArms, limits }));
   console.error(`${names}: ${[...Object.values(arms), ...Object.values(speedArms)].map((x) => x.length).join(", ")} matches, ${Math.round((Date.now() - started) / 1000)} s`);
 }
