@@ -68,7 +68,7 @@ D: The best sound in cricket is the ball hitting the stumps. The second best is 
 B: Four to {bat}, and I've dropped my pencil in my soup! | D: Why have you got soup? | B: I'm not a detective, Dot!
 D: Hands on hips is what a bowler does after that. It stops you using them for anything else.
 B: That's the shot of the day! | D: You've had nine of those today. I've been keeping them in a jar.
-D: Off the bat, over the rope, into my list of grievances.
+D: Off the bat, into the rope, onto my list of grievances.
 B: What do you do when they hit you like that, Dot? | D: You smile. Then you write their name in a little book.
 D: There are fours that are struck and fours that are apologised for. I'll let {bat} say which that was.
 B: Ding dong! | D: Someone at the door? | B: Four at the door!
