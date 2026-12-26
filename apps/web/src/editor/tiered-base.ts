@@ -6,6 +6,9 @@ import type { NationPack } from "@lcxxvi/contracts/tiered";
 import { TIERED_WORLD_INITIAL_TIER_TEAM_IDS, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { checkWorldEditSet, ratingEditedPlayerIds, verifyTieredWorldBytes, verifyWorldEditSet, worldEditDevelopmentNote, worldEditSeasonCloseCeiling, wrapPlayerEditSet, type WorldEditIssue } from "@lcxxvi/simulation/tiered";
 
+/** Stage 10C: the world editor and the exhibition picker share this chunk, so the saved worlds' store sits in it too. */
+export { WorldEditSetStore } from "@lcxxvi/persistence/world-edit";
+
 /**
  * Player Editor stage E2b (docs/pavilion/editor/STAGE_E2B_BUILD.md): the three-tier world as an edit set's base, loaded
  * the first time a three-tier set is opened or made, so the editor's first download does not grow. A player set on

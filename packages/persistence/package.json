@@ -19,6 +19,10 @@
     "./save-bundle": {
       "types": "./dist/save-bundle.d.ts",
       "default": "./dist/save-bundle.js"
+    },
+    "./world-edit": {
+      "types": "./dist/world-edit-sets.d.ts",
+      "default": "./dist/world-edit-sets.js"
     }
   },
   "dependencies": {

@@ -34,7 +34,7 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 - **Continue** appears once you have something to go back to: it resumes the match or career you played most recently (an unfinished match, or the eight-team or three-tier career you last had open). If you left your careers with Choose career, it opens the list of saved careers instead.
 - **Quick match** starts a T20 straight away with the suggested XIs. Quick match, Guided first match and Custom match always start a new match: an unfinished one is kept in **Saved games** in the match's Saves tab (Load it there), and Continue resumes it until you start another.
 - **Guided first match** is the same match with a coach above the decisions explaining each one (toss, bat or bowl, batters, bowlers, playing on). Press **End the guide** when you no longer need it.
-- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews**, **Player editor** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Computer captain in the match's Settings tab hands a side to the computer).
+- The cards below lead to **Career**, **Tournaments**, **Scenarios**, **Rain and reviews**, **Player editor**, **World editor** and **Custom match** (pick the format, ground and both XIs; a custom match starts with you deciding for both teams, and Computer captain in the match's Settings tab hands a side to the computer).
 - **Settings**, beside the Sound switch, opens the display, match and sound settings: the career's own Settings screen when a career is open, otherwise the same settings on their own page.
 
 **Career** opens **Start a Career**, the club selection screen (`#career`). Pick a club to start a career; the buttons at the top lead to exhibitions, scenarios, tournaments, rain matches and back to the title screen. Inside a career, the club row is Clubhouse, Squad, Office, Season (Fixtures, Statistics, Stories) and Settings; the row below, "Away from the club", leads to Exhibition, Scenarios, Tournaments, Rain matches, the Title screen and Choose career.
@@ -43,7 +43,8 @@ The game opens on the **title screen**, at **http://127.0.0.1:4180/#title** or a
 | --- | --- | --- |
 | Manage a club over many seasons | Pick a club, then **Home** | 14 rounds a season, then the off-season: ageing, youth intake, contracts and retirements |
 | Manage one of 24 clubs, with promotion and relegation | **Career**, New career, **Three-tier world** | See [The three-tier career](#the-three-tier-career) below |
-| Change players' names, ratings or styles | **Player editor**, then **Use player edits** on the exhibition set-up screen | Exhibitions only for now. A set that changes ratings plays as an imported roster, on that roster's match engine. The original players are never changed |
+| Change players' names, ratings or styles | **Player editor**, then **Use player edits** on the exhibition set-up screen | A set on the three-tier world can also start a new three-tier career. In an exhibition, a set that changes ratings plays as an imported roster, on that roster's match engine. The original players are never changed |
+| Change clubs, grounds or pitches | **World editor**, then **Use world edits** on the exhibition set-up screen | See [The world editor](#the-world-editor) below. Exhibitions only for now |
 | Choose your XI for a match day | **Home**, before a managed fixture | The selection room offers the regular or an available reserve for one place, with last time out's figures |
 | Play your club's match | **Home**, then play the fixture | Play ball by ball, or press **Play captain's highlights** to play in short passages with plans |
 | See your squad, youth and contracts | **Squad**, **Contracts** | Promote youth players in Squad; renew contracts and sign free agents in Contracts. Before the first match of a season, the Clubhouse names everyone whose contract ends that season and offers to renew your best XI. The contract window closes when you move on to that match. Closing a season lists who will leave and asks first |
@@ -74,6 +75,17 @@ Choose **Career**, then **Three-tier world** under New career, then any of the 2
 - **A damaged save.** If only the newest save of a career is damaged, it opens at an earlier one and says so. Press **Continue from the earlier save in a new copy** to play on: the copy has "(Recovered)" in its name, and the damaged career is kept.
 
 Practice, promoting youth players by hand, season awards and story cards belong to the eight-team career only.
+
+## The world editor
+
+Open **World editor** from the title screen. Start from the 8-club world or the 24-club, three-tier world; the original is never changed.
+
+- **Clubs and grounds.** Choose a club, then change its name, its two colours, its home ground's name and that ground's pitch. Seam and spin help run from 0 to 100, and 50 is neutral. Bounce variability and moisture are saved, but matches do not use them yet.
+- **Modes.** Name Correction allows names and colours only. Realism keeps pitches inside the range of the original grounds. Unrestricted allows any pitch from 0 to 100.
+- **Starting tiers (24-club world).** Two clubs of one nation can trade starting tiers. **This does nothing yet:** it is saved for three-tier careers, which cannot start from an edited world yet, and exhibitions ignore it.
+- **Players.** Add an edit set made in the Player editor. The world keeps its own copy.
+- **Strength and age report.** Shows how the edited world is balanced. It warns only.
+- **To play it:** press **Save**, open **Custom match**, choose the world under **World edits** and press **Use world edits**. A world with only new names and colours on the 8-club world plays on the usual match engine. Any other plays as an imported roster, on that roster's match engine.
 
 ## Playing a match
 
@@ -125,6 +137,6 @@ For each step, note anything confusing, slow or broken (with the screen it was o
 - Tested by automated runs on Linux and Windows (Chromium and Firefox) only. No playtest by a person is recorded yet, and nothing has been run on Safari or macOS.
 - Rain-shortened matches and player reviews are exhibition-only. Tour and auction squads have no super over: a tied knockout goes to the higher-placed side.
 - An older build cannot read saves made by this one.
-- Player edits cannot be used in careers yet, or moved between computers as files.
+- Edited worlds cannot be used in careers yet. Player edits and edited worlds cannot be moved between computers as single files; a full backup from Save safety includes them.
 
 More detail: [verification-captains-pavilion/PLAY.md](verification-captains-pavilion/PLAY.md) for captaincy, [HANDOVER.md](HANDOVER.md) for where the project stands.

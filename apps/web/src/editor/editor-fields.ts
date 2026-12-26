@@ -89,7 +89,6 @@ export const IDENTITY_NUMBER_FIELDS = [
   { field: "shirtNumber", label: "Shirt number", min: 0, max: 999 },
 ] as const;
 
-export const MODE_LABELS = { NAME_CORRECTION: "Name Correction", REALISM: "Realism", UNRESTRICTED: "Unrestricted" } as const;
 export const MODE_HELP = {
   NAME_CORRECTION: "Names and identity text only. Ratings, roles and styles stay as they are.",
   REALISM: "Every rating 10 to 95, a rating's three formats within 37 of each other, a T20 total of at most 810, keepers' keeping at least 55, shot directions 200 to 1000.",
