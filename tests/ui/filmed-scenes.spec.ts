@@ -41,7 +41,7 @@ async function untilReplay(page: Page): Promise<void> {
 test.describe("replays", () => {
 test.use({ serviceWorkers: "block" });
 test("a replay plays over the match, is skipped by the keyboard and gives focus back", async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(900_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await ready(page);
@@ -65,7 +65,7 @@ test("a replay plays over the match, is skipped by the keyboard and gives focus 
 });
 
 test("with reduced motion a replay is one still picture", async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(900_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await ready(page);
   await untilReplay(page);

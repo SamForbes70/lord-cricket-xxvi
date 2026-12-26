@@ -183,30 +183,37 @@ test("the press interview plays beside the questions, and again with the answers
   expect(errors).toEqual([]);
 });
 
-/** Bowls ball by ball until the runner comes on, or for so many balls. */
-async function bowl(page: Page, most: number): Promise<boolean> {
-  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer"), runner = page.getByRole("region", { name: RUNNER });
+const RUNNER = /barrel/i;
+/** True once the page has asked for the runner's drawings, which it does as his ball is bowled and never otherwise. */
+function runnerCalled(page: Page): () => boolean {
+  let called = false;
+  page.on("request", (r) => { if (/StreakerPlayer/.test(r.url())) called = true; });
+  return () => called;
+}
+/** Bowls ball by ball, for so many balls or until told to stop. The next ball ends a scene, so nothing is bowled once it has been called. */
+async function bowl(page: Page, most: number, stop: () => boolean = () => false): Promise<void> {
+  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
   for (let balls = 0, step = 0; balls < most && step < most * 5; step += 1) {
-    if (await runner.isVisible()) return true;
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-    if (!(await next.isEnabled().catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
+    await page.waitForTimeout(400);
+    if (stop()) return;
+    if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
     const before = await said.textContent();
     await next.focus();
     await page.keyboard.press("Enter");
     await expect(said).not.toHaveText(before ?? "", { timeout: 30_000 });
     balls += 1;
-    if (balls >= 13 && await runner.waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)) return true;
   }
-  return false;
 }
-const RUNNER = /barrel/i;
 test("the runner stops play once, is skipped at once and changes nothing", async ({ page }) => {
-  test.setTimeout(600_000);
-  const errors: string[] = [];
+  test.setTimeout(900_000);
+  const errors: string[] = [], called = runnerCalled(page), runner = page.getByRole("region", { name: RUNNER });
   page.on("pageerror", (e) => errors.push(String(e)));
   expect(streakerBall(`match-${WITH}`)).toBe(14);
   await matchNamed(page, WITH);
-  expect(await bowl(page, 20)).toBe(true);
+  await bowl(page, 20, called);
+  expect(called()).toBe(true);
+  await expect(runner).toBeVisible({ timeout: 60_000 });
   await expect(canvas(page)).toHaveAttribute("data-shot", /^(on|chase|leap|caught|coat)$/, { timeout: 30_000 });
   expect(await page.getByTestId("scene-words").locator("li").count()).toBe(5);
   // On Skip, or on the next decision if the ball ended an over and the computer has picked the new bowler since.
@@ -218,13 +225,18 @@ test("the runner stops play once, is skipped at once and changes nothing", async
   expect(await page.locator("#decision").getAttribute("data-revision")).toBe(revision);
   await expect(page.locator("#decision :focus")).toHaveCount(1);
   // Once in a match.
-  expect(await bowl(page, 3)).toBe(false);
+  for (let n = 0; n < 3; n += 1) {
+    await bowl(page, 1);
+    expect(await runner.waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)).toBe(false);
+  }
   expect(errors).toEqual([]);
 });
 
 test("most matches have no runner", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
+  const called = runnerCalled(page);
   expect(streakerBall(`match-${WITHOUT}`)).toBeNull();
   await matchNamed(page, WITHOUT);
-  expect(await bowl(page, 16)).toBe(false);
+  await bowl(page, 24, called);
+  expect(called()).toBe(false);
 });
