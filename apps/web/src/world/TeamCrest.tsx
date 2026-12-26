@@ -1,44 +1,42 @@
-import { useId } from "react";
+import { memo } from "react";
+import { useClubArt } from "./ClubArt.js";
 import { CREST_OUTLINES, crestSpec } from "./crest.js";
+
+type CrestProps = { teamId: string; name: string; colours: readonly string[]; size?: number; decorative?: boolean; ribbon?: boolean };
 
 /**
  * A team's built-in crest (owner decisions C1a and C3a). Drawn as inline SVG from the team's id, name and kit colours,
  * through React elements only (no markup strings), so nothing outside the game can reach the page through it.
- */
-/**
+ * From about 100 pixels high it carries the club's name on a ribbon, unless `ribbon` says otherwise.
+ *
  * Next to the team's written name, pass `decorative` so screen readers do not hear the name twice.
  */
-export function TeamCrest(props: { teamId: string; name: string; colours: readonly string[]; size?: number; decorative?: boolean }) {
-  const spec = crestSpec(props.teamId, props.name, props.colours);
+export const TeamCrest = memo(TeamCrestSvg, (a, b) =>
+  a.teamId === b.teamId && a.name === b.name && a.size === b.size && a.decorative === b.decorative && a.ribbon === b.ribbon && a.colours.join() === b.colours.join());
+
+function TeamCrestSvg(props: CrestProps) {
+  const art = useClubArt();
   const size = props.size ?? 24;
-  const clip = `crest-clip-${useId()}`;
-  const outline = CREST_OUTLINES[spec.shape];
   return (
     <svg
       className="team-crest"
       {...(props.decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `${props.name} crest` })}
-      data-crest-shape={spec.shape}
-      data-crest-pattern={spec.pattern}
-      width={Math.round((size * 40) / 48)}
+      width={Math.round((size * 136) / 140)}
       height={size}
-      viewBox="0 0 40 48"
+      viewBox="-68 -70 136 140"
       style={{ verticalAlign: "middle", marginRight: "0.35em" }}
     >
-      <defs>
-        <clipPath id={clip}>
-          <path d={outline} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clip})`}>
-        <rect x="0" y="0" width="40" height="48" fill={spec.primary} />
-        {spec.pattern === "BAND" && <rect x="0" y="30" width="40" height="7" fill={spec.secondary} />}
-        {spec.pattern === "CHEVRON" && <path d="M0 30 L20 40 L40 30 V38 L20 48 L0 38 Z" fill={spec.secondary} />}
-        {spec.pattern === "HALVES" && <rect x="20" y="0" width="20" height="48" fill={spec.secondary} opacity="0.55" />}
-      </g>
-      <path d={outline} fill="none" stroke={spec.secondary} strokeWidth="2.5" />
-      <text x="20" y="25" textAnchor="middle" dominantBaseline="middle" fontSize="14" fontWeight="700" fontFamily="system-ui, sans-serif" fill={spec.ink}>
-        {spec.initials}
-      </text>
+      {art ? <art.CrestArt teamId={props.teamId} name={props.name} colours={props.colours} size={size} {...(props.ribbon === undefined ? {} : { ribbon: props.ribbon })} /> : <PlainCrest {...props} />}
     </svg>
+  );
+}
+
+/** What shows until the art arrives: the club's colours on a plain shield. No letters: the club's name is always beside it, and text that comes and goes would change what a table says. */
+function PlainCrest(props: CrestProps) {
+  const spec = crestSpec(props.teamId, props.name, props.colours);
+  return (
+    <g transform="translate(-55 -66) scale(2.75)">
+      <path d={CREST_OUTLINES[spec.shape]} fill={spec.primary} stroke={spec.secondary} strokeWidth="2.5" />
+    </g>
   );
 }

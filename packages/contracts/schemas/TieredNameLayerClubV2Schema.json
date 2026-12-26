@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "listedClubId": {
+      "type": "string",
+      "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "competition": {
+      "type": "string",
+      "enum": [
+        "Sheffield Shield",
+        "Big Bash League",
+        "Australia Domestic Select",
+        "Indian Premier League",
+        "Men's Second XI"
+      ]
+    },
+    "gender": {
+      "type": "string",
+      "const": "Men"
+    },
+    "groundId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "groundName": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "groundNameModified": {
+      "type": "boolean"
+    },
+    "listedCaptain": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "listedCaptainPlayerId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "teamId",
+    "listedClubId",
+    "name",
+    "competition",
+    "gender",
+    "groundId",
+    "groundName",
+    "groundNameModified",
+    "listedCaptain",
+    "listedCaptainPlayerId"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerClubV2:1",
+  "title": "TieredNameLayerClubV2"
+}

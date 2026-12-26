@@ -616,6 +616,8 @@ export type Response = {
 };
 /** Page view of the directive journal: the captain it names, each side's orders in force and the latest applications. */
 export type DirectivesView = {
+  /** The format the orders' phases and controls are for: a one-day match has batting orders only. */
+  format: "T20" | "ODI";
   captain: string;
   sheets: Record<string, DirectiveSheet>;
   /** The most recent APPLIED entries, newest last (at most eight). */

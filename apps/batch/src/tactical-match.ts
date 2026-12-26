@@ -29,6 +29,7 @@ import {
   type TacticalBowlerCandidate,
   type T20TacticalAdvice,
   type T20TacticalPublicView,
+  isSpinBowling,
 } from "@lcxxvi/ai";
 
 function slotsSignature(slots: readonly { slotId: string; playerId: string }[]): string {
@@ -271,7 +272,7 @@ export function publicRed5CaptainView(
       .filter(p => p.bowlingStyle !== null && p.playerId !== bowling.keeperId)
       .map(p => ({
         playerId: p.playerId,
-        isSpin: p.bowlingStyle?.includes("SPIN") ?? false,
+        isSpin: isSpinBowling(p.bowlingStyle),
         control: p.skills.RED_BALL.control,
         movement: p.skills.RED_BALL.movement,
         variation: p.skills.RED_BALL.variation,
@@ -327,7 +328,7 @@ export function publicRed5CaptainView(
     .filter(p => p.bowlingStyle !== null && p.playerId !== bowling.keeperId && p.playerId !== i.previousOverBowlerId)
     .map(p => ({
       playerId: p.playerId,
-      isSpin: p.bowlingStyle?.includes("SPIN") ?? false,
+      isSpin: isSpinBowling(p.bowlingStyle),
       control: p.skills.RED_BALL.control,
       movement: p.skills.RED_BALL.movement,
       variation: p.skills.RED_BALL.variation,

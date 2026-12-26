@@ -14,6 +14,11 @@ const DRY_UUID = "9bdry000-0000-0072-0000-000000000000";
 /** An id whose season 1 starts with a wash-out of team-17's round 1 fixture (found the same way). */
 export const WET_UUID = "9bwet000-0000-0023-0000-000000000000";
 
+/** Unticks the default names on the new-career page, for a spec that reads the invented names of clubs, grounds or players. */
+export async function inventedNames(page: Page): Promise<void> {
+  await page.getByTestId("tiered-names-default").uncheck({ timeout: 60_000 });
+}
+
 export async function dryStart(page: Page, uuid = DRY_UUID): Promise<void> {
   await page.route(/\/assets\/tiered-career\.worker[^/]*\.js$/, async (route) => {
     const response = await route.fetch();

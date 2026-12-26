@@ -67,6 +67,7 @@ import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
 import { readPlayerTeam, TournamentsApp, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/TournamentsApp.js";
 import { tournamentComputerTeam } from "./tournament/tournament-binding.js";
+import { MatchUp } from "./world/ClubArt.js";
 import { TeamCrest } from "./world/TeamCrest.js";
 import "./styles.css";
 import "./pavilion.css";
@@ -125,7 +126,7 @@ import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLa
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
 import { takeNewMatchRequest } from "./new-match-request.js";
-import { displayNameSwapper, readMatchDisplayNames } from "./tiered/display-names.js";
+import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from "./tiered/display-names.js";
 // CP13 (CD-051): the career and rain screens load when first opened instead of with the title screen. They are the
 // largest screens the title, exhibition, scenario and tournament routes never draw, and splitting them takes about a
 // quarter off the main script (measured in docs/pavilion/creative/CP13_ACCESSIBILITY_PERFORMANCE.md). Their own
@@ -197,21 +198,24 @@ function ResultMoment({ view, superOverPending, hasOwnExit, onNewMatch, focusTea
   return (
     <div className="result-moment result-card" data-testid="result-moment" data-outcome={facts.outcome ?? facts.kind}>
       {outcomeLabel && <p className="result-outcome" data-testid="result-outcome">{outcomeLabel} for {teamName(focusTeamId ?? "")}</p>}
-      <ul className="result-scores" aria-label="Final scores">
-        {view.innings.map((ledger, n) => (
-          <li key={n} data-winner={facts.winnerTeamId === ledger.innings.battingTeamId ? "true" : undefined}>
-            <TeamCrest teamId={ledger.innings.battingTeamId} name={teamName(ledger.innings.battingTeamId)} colours={colours(ledger.innings.battingTeamId)} size={28} decorative />
-            <strong>{teamName(ledger.innings.battingTeamId)}</strong>{" "}
-            <span className="result-score-runs">{ledger.innings.runs}
-            {ledger.innings.wickets < 10 ? `/${ledger.innings.wickets}` : " all out"}</span>{" "}
-            <span>({overs(ledger.innings.legalBalls)} overs)</span>
-          </li>
-        ))}
-      </ul>
+      {!facts.winnerTeamId && <MatchUp height={84} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+      <div className="result-top">
+        <ul className="result-scores" aria-label="Final scores">
+          {view.innings.map((ledger, n) => (
+            <li key={n} data-winner={facts.winnerTeamId === ledger.innings.battingTeamId ? "true" : undefined}>
+              <strong>{teamName(ledger.innings.battingTeamId)}</strong>{" "}
+              <span className="result-score-runs">{ledger.innings.runs}
+              {ledger.innings.wickets < 10 ? `/${ledger.innings.wickets}` : " all out"}</span>{" "}
+              <span>({overs(ledger.innings.legalBalls)} overs)</span>
+            </li>
+          ))}
+        </ul>
+        {facts.winnerTeamId && <TeamCrest teamId={facts.winnerTeamId} name={teamName(facts.winnerTeamId)} colours={colours(facts.winnerTeamId)} size={84} decorative />}
+      </div>
       {facts.marginNote && <p className="result-margin" data-testid="result-margin">{facts.marginNote}</p>}
       {potm && (
         <div className="result-award" data-testid="result-player-of-match">
-          <PlayerPortrait playerId={potm.playerId} role={activeRole(view, potm.playerId)} kit={activeKit(view, potm.playerId)} size={56} />
+          <PlayerPortrait playerId={potm.playerId} role={activeRole(view, potm.playerId)} kit={activeKit(view, potm.playerId)} club={activeClub(view, potm.playerId)} size={60} />
           <p>
             <span className="result-label">Player of the match</span>{" "}
             <strong>{view.names[potm.playerId] ?? potm.playerId}</strong>
@@ -575,6 +579,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       name: owner,
     });
     worker.current = w;
+    // The worker writes a three-tier match's text with these names itself, by id: in text alone two players may share a generated name.
+    const left = readLeftDisplayNames();
+    if (left) w.postMessage({ type: "SHOWN_NAMES", matchGameId: left.matchGameId, shownNames: left.ids });
     const onReply = (e: MessageEvent<Response | AnalyticsProgress>) => {
       const r = e.data;
       if (
@@ -2000,7 +2007,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 key={shownMoment.token}
                 shown={shownMoment}
                 mode={momentsPref}
-                portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} size={56} />}
+                portrait={(id) => <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={56} />}
                 crest={(id) => <TeamCrest teamId={id} name={tn(id)} colours={view.teams.find((t) => t.id === id)?.colours ?? []} size={56} decorative />}
                 onDone={() => setShownMoment(null)}
               />
@@ -2022,6 +2029,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           {view.resultText && (
             <section className="result">
               <h2>{view.resultText}</h2>
+              <MatchUp height={160} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
@@ -2113,8 +2121,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               act={act}
             />
           )}
-          {/* P1 item 3, stage 1: standing orders, for a T20 exhibition whose save has a directive journal. */}
-          {view.format === "T20" && directives && captainedTeam && view.phase !== "COMPLETE" && (
+          {/* P1 item 3, stage 1: standing orders, for a T20 or one-day exhibition whose save has a directive journal. */}
+          {directives?.format === view.format && captainedTeam && view.phase !== "COMPLETE" && (
             <StandingOrdersPanel
               view={view}
               directives={directives}
@@ -2197,7 +2205,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               {view.innings.map((l, index) => (
                 <article key={index}>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <TeamCrest teamId={l.innings.battingTeamId} name={tn(l.innings.battingTeamId)} colours={view.teams.find((t) => t.id === l.innings.battingTeamId)?.colours ?? []} size={22} decorative />
+                    <TeamCrest teamId={l.innings.battingTeamId} name={tn(l.innings.battingTeamId)} colours={view.teams.find((t) => t.id === l.innings.battingTeamId)?.colours ?? []} size={48} decorative />
                     <h3>
                       {tn(l.innings.battingTeamId)} · {l.innings.runs}/
                       {l.innings.wickets} ({overs(l.innings.legalBalls)})
@@ -2385,10 +2393,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   ? tn(i.battingTeamId)
                   : view.teams.map((t) => t.name).join(" v ")}
               </h2>
-              <div className="broadcast-line">{view.teams.filter(team => !i || team.id === i.battingTeamId).map(team => <TeamCrest key={team.id} teamId={team.id} name={team.name} colours={team.colours ?? []} size={32} decorative />)}
+              <div className="broadcast-line">{view.teams.filter(team => !i || team.id === i.battingTeamId).map(team => <TeamCrest key={team.id} teamId={team.id} name={team.name} colours={team.colours ?? []} size={i ? 46 : 40} decorative />)}
               <strong className="score" key={i ? `${i.runs}/${i.wickets}` : "toss"}>
                 {i ? `${i.runs}/${i.wickets}` : "Ready for the toss"}
               </strong>
+              {i && !view.resultText && view.teams.filter((team) => team.id !== i.battingTeamId).map((team) => <span key={team.id} className="score-against" aria-hidden="true">v <TeamCrest teamId={team.id} name={team.name} colours={team.colours ?? []} size={30} decorative /></span>)}
               </div>
               {i && (
                 <span className="over">
@@ -2457,7 +2466,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   <p key={n} className={id ? "active-player" : undefined}>
                     {id ? (
                       <>
-                        <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} size={44} />
+                        <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={44} />
                         <strong>
                           {view.names[id]}
                           {id === striker ? " *" : ""}
@@ -2480,7 +2489,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <div>
               <span data-testid="bowler-card-label">{bowlerCardLabel(view, i?.bowlerId ?? null)}</span>
               <p className={i?.bowlerId ? "active-player" : undefined}>
-                {i?.bowlerId && <PlayerPortrait playerId={i.bowlerId} role="BOWLER" kit={activeKit(view, i.bowlerId)} size={44} />}
+                {i?.bowlerId && <PlayerPortrait playerId={i.bowlerId} role="BOWLER" kit={activeKit(view, i.bowlerId)} club={activeClub(view, i.bowlerId)} size={44} />}
                 <strong>
                   {i?.bowlerId ? view.names[i.bowlerId] : view.resultText ? "Innings closed" : "Awaiting selection"}
                 </strong>
@@ -2919,15 +2928,10 @@ function Setup({
     <section className="setup">
       {/* The match-up banner: both crests over the chosen ground's art. Decorative: the selects below carry the names. */}
       <div className="setup-hero" aria-hidden="true" data-art="true" style={groundArtBackground(selectedGround.name, ART_WASH.banner)}>
-        {teams.map((sel, index) => {
+        <MatchUp height={160} clubs={teams.map((sel) => {
           const team = world.teams.find((candidate) => candidate.teamId === sel.teamId);
-          return (
-            <React.Fragment key={index}>
-              {index === 1 && <span className="setup-hero-v">v</span>}
-              <TeamCrest teamId={sel.teamId} name={team?.name ?? sel.teamId} colours={team?.colours ?? []} size={88} decorative />
-            </React.Fragment>
-          );
-        })}
+          return { teamId: sel.teamId, name: team?.name ?? sel.teamId, colours: team?.colours };
+        })} />
       </div>
       <fieldset disabled={busy}>
         <legend>Choose teams and XIs</legend>
@@ -3013,7 +3017,7 @@ function Setup({
                           })
                         }
                       />
-                      <PlayerPortrait playerId={p.id} role={p.role} kit={world.teams.find((team) => team.teamId === s.teamId)?.colours ?? []} size={30} />
+                      <PlayerPortrait playerId={p.id} role={p.role} kit={world.teams.find((team) => team.teamId === s.teamId)?.colours ?? []} club={world.teams.find((team) => team.teamId === s.teamId)} size={36} />
                       <span>
                         {p.name}
                         <small>
@@ -3457,6 +3461,10 @@ void runPendingReset().catch(() => "Game data could not be reset. Close every wi
 /** Kit colours of the side a player is in, for their portrait on the match screen. */
 function activeKit(view: View, playerId: string): readonly string[] {
   return view.teams.find((team) => team.playerIds.includes(playerId))?.colours ?? [];
+}
+function activeClub(view: View, playerId: string): { teamId: string; name: string } | undefined {
+  const team = view.teams.find((side) => side.playerIds.includes(playerId));
+  return team && { teamId: team.id, name: team.name };
 }
 /** A player's role for their portrait: the keeper from the team sheet, otherwise the approved world's record. */
 function activeRole(view: View, playerId: string): string {

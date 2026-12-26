@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nameLayerVersion": {
+      "type": "string",
+      "const": "LC_TIERED_NAME_LAYER_V2"
+    },
+    "nameLayerId": {
+      "type": "string",
+      "const": "australian-indian-names-24-02"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fictional": {
+      "type": "boolean",
+      "const": false
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "clubs": {
+      "minItems": 24,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "listedClubId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "competition": {
+            "type": "string",
+            "enum": [
+              "Sheffield Shield",
+              "Big Bash League",
+              "Australia Domestic Select",
+              "Indian Premier League",
+              "Men's Second XI"
+            ]
+          },
+          "gender": {
+            "type": "string",
+            "const": "Men"
+          },
+          "groundId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "groundName": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "groundNameModified": {
+            "type": "boolean"
+          },
+          "listedCaptain": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "listedCaptainPlayerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "teamId",
+          "listedClubId",
+          "name",
+          "competition",
+          "gender",
+          "groundId",
+          "groundName",
+          "groundNameModified",
+          "listedCaptain",
+          "listedCaptainPlayerId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "players": {
+      "minItems": 480,
+      "maxItems": 480,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "listedPlayerId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "listedClubId": {
+            "type": "string",
+            "pattern": "^(CLB-\\d{2}|PLR-\\d{3})$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "nameModified": {
+            "type": "boolean"
+          },
+          "competition": {
+            "type": "string",
+            "enum": [
+              "Sheffield Shield",
+              "Big Bash League",
+              "Australia Domestic Select",
+              "Indian Premier League",
+              "Men's Second XI"
+            ]
+          },
+          "gender": {
+            "type": "string",
+            "const": "Men"
+          },
+          "contractStatus": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,40}$"
+          }
+        },
+        "required": [
+          "playerId",
+          "listedPlayerId",
+          "listedClubId",
+          "name",
+          "nameModified",
+          "competition",
+          "gender",
+          "contractStatus"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdNames": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "competitions": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Sheffield Shield",
+                "Big Bash League",
+                "Australia Domestic Select",
+                "Indian Premier League",
+                "Men's Second XI"
+              ]
+            }
+          },
+          "given": {
+            "minItems": 1,
+            "maxItems": 400,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\p{L}{2,20}$"
+            }
+          },
+          "family": {
+            "minItems": 1,
+            "maxItems": 400,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\p{L}{2,20}$"
+            }
+          }
+        },
+        "required": [
+          "competitions",
+          "given",
+          "family"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "nameLayerVersion",
+    "nameLayerId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "fictional",
+    "description",
+    "clubs",
+    "players",
+    "createdNames"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredNameLayerV2:1",
+  "title": "TieredNameLayerV2"
+}

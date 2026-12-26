@@ -9,7 +9,7 @@
  */
 import type { T20Scorecard, T20SeasonMatchCompletion, SeasonTeamTableRow } from "@lcxxvi/contracts";
 import { tierFixturePlayed, type T20TierMatchCompletion, type TieredSeasonCompletion } from "@lcxxvi/contracts/tiered";
-import { buildMatchReport, computeMatchAwardFromCompletion, inningsPartnerships, overOfLegalBall, type MatchReport, type MatchReportPartnership } from "@lcxxvi/projections/report";
+import { buildMatchReport, computeMatchAwardFromCompletion, type MatchReport } from "@lcxxvi/projections/report";
 import { appliedTierMatch, tierTable } from "@lcxxvi/simulation/tiered";
 import { contextHelpers, resultText, type ViewContext } from "./tiered-views.js";
 
@@ -36,18 +36,6 @@ export type TieredDayReportView = {
   yourPlayers: string[];
 };
 
-/** Design choices for the page, not calibration: when a passage is worth calling the place a match turned. */
-export const TURNING_POINT_RULES = {
-  /** A collapse: two or more wickets within this many legal balls, for no more than this many runs a wicket. */
-  windowBalls: 12, minWickets: 2, runsPerWicket: 5,
-  /** It must start with the innings still to be shaped: fewer wickets down than this, and in a first innings before this ball. */
-  tailWickets: 7, firstInningsBalls: 96,
-  /** In a chase, the match must still be alive: no more than this many runs an over needed when it starts. */
-  aliveRate: 12,
-  /** The winners' best stand counts from this many runs, and outranks a two-wicket collapse from the second figure. */
-  stand: 50, bigStand: 100,
-} as const;
-
 const SEASON_MATCHES = 14;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -59,47 +47,6 @@ function oversWords(overs: string): string {
 function ordinal(n: number): string {
   const tail = n % 100;
   return `${n}${tail >= 11 && tail <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
-}
-
-type Innings = T20Scorecard["innings"][number];
-
-/**
- * Where the match turned, or null when nothing in the scorecard says so. Only the fall of wickets is read: the losers'
- * worst collapse while the match was still open, or the winners' big stand. A late slog, the tail folding or wickets
- * in a chase already gone are not turning points, so they are never offered as one.
- */
-export function whereItTurned(scorecard: T20Scorecard, teamName: (id: string) => string): string | null {
-  const rules = TURNING_POINT_RULES;
-  const result = scorecard.result;
-  if (result.kind !== "WIN") return null;
-  const index = scorecard.innings.findIndex((i) => i.battingTeamId !== result.winnerTeamId);
-  const lost: Innings = scorecard.innings[index]!;
-  const falls = [...lost.fallOfWickets].sort((a, b) => a.legalBalls - b.legalBalls || a.sequence - b.sequence);
-  let worst: { wickets: number; runs: number; from: number; to: number; needed: number | null } | null = null;
-  for (let start = 0; start < Math.min(falls.length, rules.tailWickets); start += 1) {
-    const first = falls[start]!;
-    const needed = index === 1 ? scorecard.innings[0]!.runs + 1 - first.runs : null;
-    const ballsLeft = 120 - first.legalBalls;
-    if (needed === null ? first.legalBalls > rules.firstInningsBalls : ballsLeft <= 0 || needed * 6 > rules.aliveRate * ballsLeft) continue;
-    for (let end = start + rules.minWickets - 1; end < falls.length && falls[end]!.legalBalls - first.legalBalls <= rules.windowBalls; end += 1) {
-      const wickets = end - start + 1;
-      const runs = falls[end]!.runs - first.runs;
-      if (runs > wickets * rules.runsPerWicket) continue;
-      if (!worst || wickets > worst.wickets || (wickets === worst.wickets && runs < worst.runs)) {
-        worst = { wickets, runs, from: first.legalBalls, to: falls[end]!.legalBalls, needed };
-      }
-    }
-  }
-  const winners = index === 0 ? 1 : 0;
-  const best = inningsPartnerships(scorecard.innings[winners]!, winners, teamName).reduce<MatchReportPartnership | null>((a, s) => (!a || s.runs > a.runs ? s : a), null);
-  if (best && best.runs >= rules.stand && (!worst || (worst.wickets === rules.minWickets && best.runs >= rules.bigStand))) {
-    return `${teamName(best.battingTeamId)} put on ${best.runs} for the ${ordinal(best.wicketNumber)} wicket${best.unbroken ? ", unbroken" : ""}.`;
-  }
-  if (!worst) return null;
-  const [from, to] = [overOfLegalBall(worst.from), overOfLegalBall(worst.to)];
-  const span = from === to ? `at ${from} overs` : `between ${from} and ${to} overs`;
-  const chase = worst.needed === null ? "" : `, with ${worst.needed} needed from ${plural(120 - worst.from, "ball")} when it began`;
-  return `${teamName(lost.battingTeamId)} lost ${worst.wickets} wickets for ${worst.runs === 0 ? "no runs" : plural(worst.runs, "run")} ${span}${chase}.`;
 }
 
 type MeaningRow = Pick<SeasonTeamTableRow, "rank" | "teamId" | "played" | "points" | "wins" | "nrrX1000">;
@@ -225,7 +172,7 @@ function playedMatch(mine: T20TierMatchCompletion, clubId: string, h: ReturnType
     award: computeMatchAwardFromCompletion(completion),
   });
   const star = report.playerOfTheMatch;
-  const turned = whereItTurned(mine.scorecard, h.teamName);
+  const turned = report.turningPoint?.text ?? null;
   const stand = report.bestPartnership;
   // A stand already told as the place the match turned is not told twice.
   const told = stand !== null && turned?.startsWith(`${h.teamName(stand.battingTeamId)} put on ${stand.runs} `);

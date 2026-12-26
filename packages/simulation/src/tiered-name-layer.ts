@@ -1,6 +1,6 @@
 import type { WorldPack } from "@lcxxvi/contracts";
-import type { TieredNameLayerRef, TieredNameLayerV1 } from "@lcxxvi/contracts/tiered";
-import { TIERED_NAME_LAYER_PINS, validateTieredNameLayer } from "@lcxxvi/data/tiered";
+import type { TieredNameLayerRef, TieredNameLayerRefV2, TieredNameLayerV1, TieredNameLayerV2 } from "@lcxxvi/contracts/tiered";
+import { TIERED_NAME_LAYER_PINS, TIERED_NAME_LAYER_V2_PINS, validateTieredNameLayer, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 function assert(ok: boolean, message: string): asserts ok {
@@ -13,20 +13,34 @@ function assert(ok: boolean, message: string): asserts ok {
  * a seed or a result.
  */
 export function verifyTieredNameLayerBytes(bytes: Readonly<Uint8Array>, world: WorldPack): TieredNameLayerV1 {
+  const layer = validateTieredNameLayer(pinnedJson(bytes, TIERED_NAME_LAYER_PINS), world);
+  assert(sha256Hex(canonicalStateBytes(layer)) === TIERED_NAME_LAYER_PINS.canonicalSha256, "canonical layer pin mismatch");
+  return layer;
+}
+
+/** The same checks for the second layer, against `TIERED_NAME_LAYER_V2_PINS`. */
+export function verifyTieredNameLayerV2Bytes(bytes: Readonly<Uint8Array>, world: WorldPack): TieredNameLayerV2 {
+  const layer = validateTieredNameLayerV2(pinnedJson(bytes, TIERED_NAME_LAYER_V2_PINS), world);
+  assert(sha256Hex(canonicalStateBytes(layer)) === TIERED_NAME_LAYER_V2_PINS.canonicalSha256, "canonical layer pin mismatch");
+  return layer;
+}
+
+function pinnedJson(bytes: Readonly<Uint8Array>, pins: Readonly<{ fileSha256: string; byteLength: number }>): unknown {
   assert(bytes instanceof Uint8Array && bytes.byteLength > 0, "layer bytes missing");
-  assert(sha256Hex(bytes) === TIERED_NAME_LAYER_PINS.fileSha256 && bytes.byteLength === TIERED_NAME_LAYER_PINS.byteLength, "layer bytes are not the pinned layer");
-  let raw: unknown;
+  assert(sha256Hex(bytes) === pins.fileSha256 && bytes.byteLength === pins.byteLength, "layer bytes are not the pinned layer");
   try {
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
     throw new Error("INVALID_TIERED_NAME_LAYER: layer bytes are not strict UTF-8 JSON");
   }
-  const layer = validateTieredNameLayer(raw, world);
-  assert(sha256Hex(canonicalStateBytes(layer)) === TIERED_NAME_LAYER_PINS.canonicalSha256, "canonical layer pin mismatch");
-  return layer;
 }
 
 /** The reference a world state V16 career keeps to the pinned layer. */
 export function tieredNameLayerRef(): TieredNameLayerRef {
   return { nameLayerId: TIERED_NAME_LAYER_PINS.nameLayerId, nameLayerCanonicalSha256: TIERED_NAME_LAYER_PINS.canonicalSha256 };
+}
+
+/** The reference a world state V22 career keeps to the pinned second layer. */
+export function tieredNameLayerV2Ref(): TieredNameLayerRefV2 {
+  return { nameLayerId: TIERED_NAME_LAYER_V2_PINS.nameLayerId, nameLayerCanonicalSha256: TIERED_NAME_LAYER_V2_PINS.canonicalSha256 };
 }

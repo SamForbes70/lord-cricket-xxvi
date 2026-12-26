@@ -84,8 +84,10 @@ test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", 
     advanceAt.push((await decision.getByRole("button", { name: "Next delivery", exact: true }).boundingBox())!.y);
     // A plan for each new spell or batter, one over ball by ball in each innings, then an over at a time.
     const side = await page.getByTestId("plan-buttons").getAttribute("data-side");
-    const plan = page.getByTestId("plan-buttons").getByRole("button").nth(n % 5);
-    if (n % 7 === 0 && (await plan.getAttribute("aria-pressed")) !== "true") {
+    // The first time each side is ready a plan is always changed: a short innings can pass between two sevenths.
+    const firstForSide = !plansUsed.has(side!);
+    const plan = page.getByTestId("plan-buttons").getByRole("button", firstForSide ? { pressed: false } : {}).nth(firstForSide ? 0 : n % 5);
+    if (firstForSide || (n % 7 === 0 && (await plan.getAttribute("aria-pressed")) !== "true")) {
       plansUsed.add(side!);
       await press(plan, `plan ${n}`);
       if ((await phaseOf(page)) !== "READY") continue;

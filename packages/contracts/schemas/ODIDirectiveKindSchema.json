@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "TEMPO",
+    "STRIKE",
+    "FARM",
+    "TARGET",
+    "SEE_OFF"
+  ],
+  "$id": "urn:lcxxvi:ODIDirectiveKind:1",
+  "title": "ODIDirectiveKind"
+}

@@ -340,7 +340,7 @@ describe("stage E2b: the page's runtime starts, marks, reopens, exports and impo
     nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")),
     store, ownerId: "owner-e2b", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => id,
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
-    nameLayerBytes: async () => new Uint8Array(read("packages/data/worlds/australian-domestic-names-24-01.json")),
+    nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
     editSets: async () => [editedPlayers, newPlayerEditSet({ editSetId: "es-00000000000e2b02", label: "Exhibition set", base: eight, baseWorldCanonicalSha256: hasher.hash(eight), mode: "REALISM", now: AT })],
   });
 
@@ -353,7 +353,7 @@ describe("stage E2b: the page's runtime starts, marks, reopens, exports and impo
     // The wrap of a saved player set has no swaps; the club choice has the set's names.
     const clubs = await rt.worldClubs(editedPlayers.editSetId);
     expect(clubs.find((c) => c.teamId === "team-01")!.name).toBe(world.teams.find((t) => t.teamId === "team-01")!.name);
-    const layered = await rt.worldClubs(editedPlayers.editSetId, "AUSTRALIAN_DOMESTIC");
+    const layered = await rt.worldClubs(editedPlayers.editSetId, "DEFAULT");
     expect(layered.map((c) => c.name)).toEqual((await rt.layerClubs()).map((c) => c.name));
 
     const view = await rt.create("team-12", undefined, editedPlayers.editSetId);

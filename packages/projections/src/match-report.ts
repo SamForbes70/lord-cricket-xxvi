@@ -17,9 +17,6 @@ export const MATCH_REPORT_RULES = {
   statementWickets: 8,
   bigScore: 75,
   bigHaul: 4,
-  /** A collapse is two or more wickets inside this many legal balls. */
-  collapseWindowBalls: 12,
-  collapseMinWickets: 2,
   inningsBalls: 120,
 } as const;
 
@@ -117,27 +114,6 @@ function inningsSummary(innings: Innings): MatchReportInnings {
   return { battingTeamId: innings.battingTeamId, runs: innings.runs, wickets: innings.wickets, overs: innings.overs, topBatters, topBowlers };
 }
 
-function worstCollapse(innings: Innings, inningsIndex: 0 | 1, teamName: (id: string) => string): MatchReportTurningPoint | null {
-  const falls = [...innings.fallOfWickets].sort((a, b) => a.legalBalls - b.legalBalls || a.sequence - b.sequence);
-  let best: { wickets: number; runs: number; from: number; to: number } | null = null;
-  for (let start = 0; start < falls.length; start += 1) {
-    let end = start;
-    while (end + 1 < falls.length && falls[end + 1]!.legalBalls - falls[start]!.legalBalls <= MATCH_REPORT_RULES.collapseWindowBalls) end += 1;
-    const wickets = end - start + 1;
-    if (wickets < MATCH_REPORT_RULES.collapseMinWickets) continue;
-    const runs = falls[end]!.runs - falls[start]!.runs;
-    if (!best || wickets > best.wickets || (wickets === best.wickets && runs < best.runs)) {
-      best = { wickets, runs, from: falls[start]!.legalBalls, to: falls[end]!.legalBalls };
-    }
-  }
-  if (!best) return null;
-  const fromOver = overOfLegalBall(best.from), toOver = overOfLegalBall(best.to);
-  return {
-    kind: "COLLAPSE", inningsIndex, battingTeamId: innings.battingTeamId, wickets: best.wickets, runs: best.runs, fromOver, toOver,
-    text: `${teamName(innings.battingTeamId)} lost ${best.wickets} wickets for ${best.runs} ${best.runs === 1 ? "run" : "runs"} between overs ${fromOver} and ${toOver}.`,
-  };
-}
-
 /** Every stand of an innings, from its fall of wickets, in order. */
 export function inningsPartnerships(innings: Innings, inningsIndex: 0 | 1, teamName: (id: string) => string): MatchReportPartnership[] {
   const falls = [...innings.fallOfWickets].sort((a, b) => a.legalBalls - b.legalBalls || a.sequence - b.sequence);
@@ -156,6 +132,65 @@ export function inningsPartnerships(innings: Innings, inningsIndex: 0 | 1, teamN
     ...stand,
     text: `${teamName(stand.battingTeamId)}: ${stand.runs} for the ${ordinal(stand.wicketNumber)} wicket${stand.unbroken ? ", unbroken" : ""}.`,
   }));
+}
+
+/** Design choices, not calibration: when a passage is worth calling the place a match turned. */
+export const TURNING_POINT_RULES = {
+  /** A collapse: two or more wickets within this many legal balls, for no more than this many runs a wicket. */
+  windowBalls: 12, minWickets: 2, runsPerWicket: 5,
+  /** It must start with the innings still to be shaped: fewer wickets down than this, and in a first innings before this ball. */
+  tailWickets: 7, firstInningsBalls: 96,
+  /** In a chase, the match must still be alive: no more than this many runs an over needed when it starts. */
+  aliveRate: 12,
+  /** The winners' best stand counts from this many runs, and outranks a two-wicket collapse from the second figure. */
+  stand: 50, bigStand: 100,
+} as const;
+
+/**
+ * Where the match turned, or null when nothing in the scorecard says so. Only the fall of wickets is read: the losers'
+ * worst collapse while the match was still open, or the winners' big stand. A late slog, the tail folding or wickets
+ * in a chase already gone are not turning points, so they are never offered as one. One rule for the eight-team
+ * career's report and the three-tier report of the day (owner decision 264).
+ */
+export function matchTurningPoint(scorecard: T20SeasonMatchCompletion["scorecard"], teamName: (id: string) => string): MatchReportTurningPoint | null {
+  const rules = TURNING_POINT_RULES;
+  const result = scorecard.result;
+  if (result.kind !== "WIN") return null;
+  const index = scorecard.innings[0]!.battingTeamId !== result.winnerTeamId ? 0 : 1;
+  const lost = scorecard.innings[index]!;
+  const falls = [...lost.fallOfWickets].sort((a, b) => a.legalBalls - b.legalBalls || a.sequence - b.sequence);
+  let worst: { wickets: number; runs: number; from: number; to: number; needed: number | null } | null = null;
+  for (let start = 0; start < Math.min(falls.length, rules.tailWickets); start += 1) {
+    const first = falls[start]!;
+    const needed = index === 1 ? scorecard.innings[0]!.runs + 1 - first.runs : null;
+    const ballsLeft = MATCH_REPORT_RULES.inningsBalls - first.legalBalls;
+    if (needed === null ? first.legalBalls > rules.firstInningsBalls : ballsLeft <= 0 || needed * 6 > rules.aliveRate * ballsLeft) continue;
+    for (let end = start + rules.minWickets - 1; end < falls.length && falls[end]!.legalBalls - first.legalBalls <= rules.windowBalls; end += 1) {
+      const wickets = end - start + 1;
+      const runs = falls[end]!.runs - first.runs;
+      if (runs > wickets * rules.runsPerWicket) continue;
+      if (!worst || wickets > worst.wickets || (wickets === worst.wickets && runs < worst.runs)) {
+        worst = { wickets, runs, from: first.legalBalls, to: falls[end]!.legalBalls, needed };
+      }
+    }
+  }
+  const winners = index === 0 ? 1 : 0;
+  const best = inningsPartnerships(scorecard.innings[winners]!, winners, teamName).reduce<MatchReportPartnership | null>((a, s) => (!a || s.runs > a.runs ? s : a), null);
+  if (best && best.runs >= rules.stand && (!worst || (worst.wickets === rules.minWickets && best.runs >= rules.bigStand))) {
+    return {
+      kind: "STAND", inningsIndex: winners, battingTeamId: best.battingTeamId, wickets: 0, runs: best.runs, fromOver: "", toOver: "",
+      text: `${teamName(best.battingTeamId)} put on ${best.runs} for the ${ordinal(best.wicketNumber)} wicket${best.unbroken ? ", unbroken" : ""}.`,
+    };
+  }
+  if (!worst) return null;
+  const fromOver = overOfLegalBall(worst.from), toOver = overOfLegalBall(worst.to);
+  const span = fromOver === toOver ? `at ${fromOver} overs` : `between ${fromOver} and ${toOver} overs`;
+  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const chase = worst.needed === null ? "" : `, with ${worst.needed} needed from ${count(MATCH_REPORT_RULES.inningsBalls - worst.from, "ball")} when it began`;
+  return {
+    kind: "COLLAPSE", inningsIndex: index, battingTeamId: lost.battingTeamId, wickets: worst.wickets, runs: worst.runs, fromOver, toOver,
+    text: `${teamName(lost.battingTeamId)} lost ${worst.wickets} wickets for ${worst.runs === 0 ? "no runs" : count(worst.runs, "run")} ${span}${chase}.`,
+  };
 }
 
 const HEADLINES: Record<Exclude<MatchReportHeadlineKind, "INDIVIDUAL">, Record<MatchReportOutcome, readonly string[]>> = {
@@ -231,26 +266,11 @@ export function buildMatchReport(input: MatchReportInput): MatchReport {
     headline = options[hashPick(completion.fixtureId, options.length)]!.replaceAll("{focus}", teamName(focusTeamId));
   }
 
-  // Turning point: the losing side's worst collapse while batting. Without one, the winner's best stand.
-  const loserId = result.kind === "WIN" ? (result.winnerTeamId === first.battingTeamId ? second.battingTeamId : first.battingTeamId) : null;
   const stands = [...inningsPartnerships(first, 0, teamName), ...inningsPartnerships(second, 1, teamName)];
   const bestOf = (items: MatchReportPartnership[]) => items.reduce<MatchReportPartnership | null>(
     (best, stand) => (!best || stand.runs > best.runs ? stand : best), null);
   const bestPartnership = bestOf(stands);
-  let turningPoint: MatchReportTurningPoint | null = null;
-  if (loserId) {
-    const loserIndex: 0 | 1 = first.battingTeamId === loserId ? 0 : 1;
-    turningPoint = worstCollapse(scorecard.innings[loserIndex]!, loserIndex, teamName);
-    if (!turningPoint) {
-      const winnerStand = bestOf(stands.filter((stand) => stand.battingTeamId !== loserId));
-      if (winnerStand && winnerStand.runs > 0) {
-        turningPoint = {
-          kind: "STAND", inningsIndex: winnerStand.inningsIndex, battingTeamId: winnerStand.battingTeamId, wickets: 0, runs: winnerStand.runs, fromOver: "", toOver: "",
-          text: `${teamName(winnerStand.battingTeamId)} put on ${winnerStand.runs} for the ${ordinal(winnerStand.wicketNumber)} wicket${winnerStand.unbroken ? ", unbroken" : ""}.`,
-        };
-      }
-    }
-  }
+  const turningPoint = matchTurningPoint(scorecard, teamName);
 
   let playerOfTheMatch: MatchReport["playerOfTheMatch"] = null;
   const award = input.award ?? null;
