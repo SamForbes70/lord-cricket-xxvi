@@ -1592,7 +1592,15 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   }
   const controlsLocked = busy || aiStepPending || fatal || Boolean(persistence?.readOnly) || batchState !== "idle";
   const plan = view ? planChoices(view, ownSideControls(i, aiTeamId)) : null;
-  const ballPanel = view && plan?.side === "BOWLING" ? duelParts?.panelFor(view, callStep) ?? null : null;
+  // One person running both sides of a match that records its balls: the buttons follow the batter, and one of them goes
+  // across to the bowler and back. The game has no other way to call a ball, so the bowler's buttons must be reachable.
+  const bothSides = Boolean(plan?.side === "BATTING" && view?.duel?.choice && ownSideControls(i, aiTeamId).bowling), [atBowler, setAtBowler] = useState(false);
+  function goAcross() {
+    const held = Boolean(document.activeElement?.closest(".ball-across"));
+    setCallStep(null); setAtBowler(!atBowler);
+    if (held) requestAnimationFrame(() => shell.current?.querySelector<HTMLElement>(".ball-across")?.focus({ preventScroll: true }));
+  }
+  const ballPanel = view && (plan?.side === "BOWLING" || (bothSides && atBowler)) ? duelParts?.panelFor(view, callStep) ?? null : null;
   function pressBall(index: number) {
     const done = ballPanel && duelParts!.pressBall(ballPanel, index);
     if (!done) return;
@@ -1603,6 +1611,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   // Calls a ball, steps back out of calling, or takes a called ball back.
   function callBall() {
     if (ballPanel?.called) pressBall(ballPanel.buttons.findIndex((b) => b.pressed));
+    else if (bothSides && !atBowler) goAcross();
     else if (ballPanel) setCallStep(ballPanel.step === null ? "BALL" : ballPanel.step === "BALL" ? null : "BALL");
   }
   function choosePlan(choice: PlanChoice | undefined) {
@@ -1611,6 +1620,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   useMatchKeys(shell, matchKeys && Boolean(view), (action) => {
     if (action.kind === "TAB") openTab(tab === action.tab ? resting : action.tab, tab !== action.tab);
     else if (action.kind === "CLOSE" && callStep !== null) callBall();
+    else if (action.kind === "CLOSE" && ballPanel && bothSides && tab === resting) goAcross();
     else if (action.kind === "CLOSE") { if (tab !== resting) openTab(resting); }
     else if (controlsLocked || !view || view.phase !== "READY") return;
     else if (action.kind === "CALL") callBall();
@@ -2795,7 +2805,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <div className="advance" data-testid="advance-controls">
                 {/* CP03: one primary pair (ball by ball, or to the end of the over), then the longer skips as a labelled
                     secondary group. Same buttons, handlers and names as before; only their grouping and weight changed. */}
-                {ballPanel ? duelParts && <duelParts.BallButtons panel={ballPanel} keys={matchKeys} onPress={pressBall} onCall={callBall} /> : plan && !(view.duel?.choice && plan.side === "BOWLING") && <PlanButtons plan={plan} keys={matchKeys} onChoose={choosePlan} />}
+                {ballPanel ? duelParts && <duelParts.BallButtons panel={ballPanel} keys={matchKeys} onPress={pressBall} onCall={callBall} onAcross={bothSides ? goAcross : undefined} /> : plan && !(view.duel?.choice && plan.side === "BOWLING") && <PlanButtons plan={plan} keys={matchKeys} onChoose={choosePlan} onAcross={bothSides && duelParts ? goAcross : undefined} />}
                 <div className="advance-primary">
                   <Keyed hint={matchKeys ? "Space" : undefined}>
                   <button
@@ -3221,10 +3231,10 @@ function Tactics({
             <label>
               Variation
               <select aria-label="Variation" value="stock" disabled>
-                <option value="stock">{view.duel ? "Set beside Next delivery" : "Stock ball"}</option>
+                <option value="stock">{view.duel ? own.bowling ? "Set beside Next delivery" : "The bowler chooses" : "Stock ball"}</option>
               </select>
             </label>
-            <small>{view.duel ? "The bowler chooses each ball. To call one, use the buttons beside Next delivery." : "Only the stock ball is available for now."}</small>
+            <small data-testid={view.duel ? "ball-choice-note" : undefined}>{view.duel ? `The bowler chooses each ball.${!own.bowling ? "" : own.batting ? " To call one, press Bowling beside Next delivery, then Call a ball." : " To call one, press Call a ball beside Next delivery."}` : "Only the stock ball is available for now."}</small>
             <label>
               Effort
               <select

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FIXTURE_OVER, ownFixture, written } from "../helpers/duel-balls.js";
+import { openMatchTab } from "../helpers/match-tabs.js";
 import { advance, installFeed, openMatch, settled, startFeed } from "../helpers/duel-feed.js";
 
 /**
@@ -105,6 +106,45 @@ test("a ball is called by keyboard and by touch, taken back, and leaving it alon
   await noScroll(page, "with a ball called");
 });
 
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) test(`one person running both sides reaches the batter's choices and the bowler's, ${size.width} by ${size.height}`, async ({ browser }) => {
+  const context = await browser.newContext({ viewport: size, hasTouch: size.width < 500, serviceWorkers: "block" }), page = await context.newPage();
+  await installFeed(page);
+  await openMatch(page, true);
+  await startFeed(page, ownFixture);
+  await openMatchTab(page, "Settings");
+  await page.getByLabel("Computer captain", { exact: true }).selectOption("");
+  await openMatchTab(page, "Ground");
+  // The buttons follow the batter, as in every match, with a way across to the bowler.
+  await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
+  await expect(panel(page)).toContainText("Aggression");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/both-sides-batting-${size.width}.png` });
+  const place = async () => page.getByRole("button", { name: "Next delivery", exact: true }).boundingBox(), at = await place();
+  await page.getByRole("button", { name: "Set the bowling" }).click();
+  await expect(panel(page)).toHaveAttribute("data-side", "BOWLING");
+  await expect(choice(page, 1)).toHaveText("Leave it to the bowler");
+  expect(await plans(page)).toEqual([]);
+  expect(await place()).toEqual(at);
+  await page.getByRole("button", { name: "Call a ball" }).click(); await choice(page, 2).click(); await choice(page, 1).click(); await settled(page);
+  await expect(panel(page)).toContainText("Next ball: Outswinger, yorker");
+  expect((await plans(page)).at(-1)).toMatchObject({ variationId: "outswinger", length: "YORKER" });
+  await noScroll(page, "both sides, a ball called");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/both-sides-bowling-${size.width}.png` });
+  await page.getByRole("button", { name: "Set the batting" }).click();
+  await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
+  // By keyboard: C goes across, C again calls, Escape steps back and then across again. Focus stays on the way across.
+  await page.getByRole("button", { name: "Set the bowling" }).focus();
+  await page.keyboard.press("Enter"); await expect(page.getByRole("button", { name: "Set the batting" })).toBeFocused();
+  await page.keyboard.press("Escape"); await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
+  await page.keyboard.press("c"); await expect(panel(page)).toHaveAttribute("data-side", "BOWLING");
+  await page.keyboard.press("c"); await settled(page); // A ball is called, so this takes it back.
+  await page.keyboard.press("c"); await expect(panel(page)).toHaveAttribute("data-step", "BALL");
+  await page.keyboard.press("Escape"); await expect(panel(page)).toHaveAttribute("data-step", "PLAN");
+  // The Tactics tab names buttons that are there.
+  await openMatchTab(page, "Tactics");
+  await expect(page.getByTestId("ball-choice-note")).toContainText("press Bowling beside Next delivery, then Call a ball");
+  await context.close();
+});
+
 test("the other side's bowler gives nothing away before the ball", async ({ page }) => {
   await installFeed(page);
   await openMatch(page, false);
@@ -113,6 +153,10 @@ test("the other side's bowler gives nothing away before the ball", async ({ page
   await advance(page); await advance(page);
   await expect(panel(page)).toHaveAttribute("data-side", "BATTING");
   await expect(page.getByRole("button", { name: "Call a ball" })).toHaveCount(0);
+  // The Tactics tab does not send the player to buttons that are not there.
+  await openMatchTab(page, "Tactics");
+  await expect(page.getByTestId("ball-choice-note")).toHaveText("The bowler chooses each ball.");
+  await openMatchTab(page, "Ground");
   const body = async () => (await page.content()).toLowerCase();
   expect(await body()).not.toMatch(/slower.ball|in-seamer|bouncer/);
   const open = async () => { await page.locator('[data-testid^="player-spot-bar-"]').last().click(); return page.getByTestId("bowler-balls"); };

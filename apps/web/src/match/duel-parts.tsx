@@ -80,13 +80,14 @@ export { pressBall } from "./ball-choice.js";
 export const panelFor = (view: View, step: CallStep): BallPanel | null => ballPanel(view.duel, step, view.names[view.duel?.bowler?.playerId ?? ""] ?? "The bowler", view.phase === "READY");
 
 /** The five buttons beside "Next delivery" while the player's side bowls, and the one that calls a ball. */
-export function BallButtons({ panel, keys, onPress, onCall }: { panel: BallPanel; keys: boolean; onPress: (index: number) => void; onCall: () => void }) {
+export function BallButtons({ panel, keys, onPress, onCall, onAcross }: { panel: BallPanel; keys: boolean; onPress: (index: number) => void; onCall: () => void; /** Back to the batter's buttons, for one person running both sides. */ onAcross?: (() => void) | undefined }) {
   const [looked, setLooked] = useState<string | null>(null);
   const shown = panel.buttons.find((b) => b.id === looked && !b.disabled)?.help ?? panel.note;
   return (
     <div className="plan-buttons ball-buttons" role="group" aria-labelledby="plan-buttons-heading" aria-describedby="plan-buttons-note" data-testid="plan-buttons" data-side="BOWLING" data-step={panel.step === null ? "PLAN" : panel.step === "BALL" ? "BALL" : "LENGTH"}>
-      <div className="ball-heading" data-called={panel.called ? "true" : undefined}>
+      <div className="ball-heading" data-called={panel.called ? "true" : undefined} data-across={onAcross ? "true" : undefined}>
         <p className="plan-heading"><strong id="plan-buttons-heading">{panel.heading}</strong> <span id="plan-buttons-note">{shown}</span></p>
+        {onAcross && <button type="button" className="ball-call ball-across" aria-label="Set the batting" onClick={onAcross}>Batting</button>}
         <Keyed hint={keys ? "C" : undefined}><button type="button" className="ball-call" aria-keyshortcuts={keys ? "C" : undefined} onClick={onCall}>{panel.step !== null ? "Back" : panel.called ? "Take it back" : "Call a ball"}</button></Keyed>
       </div>
       <div className="plan-row">

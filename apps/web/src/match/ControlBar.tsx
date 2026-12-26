@@ -8,10 +8,16 @@ import type { RecentSource } from "./recent-scores.js";
 import { eligibleFirst, type PlanChoice, type PlanChoices } from "./plan-choices.js";
 
 /** The five plan buttons beside "Next delivery" (plan-choices.ts), with their number keys. */
-export function PlanButtons({ plan, keys, onChoose }: { plan: PlanChoices; keys: boolean; onChoose: (choice: PlanChoice) => void }) {
+export function PlanButtons({ plan, keys, onChoose, onAcross }: { plan: PlanChoices; keys: boolean; onChoose: (choice: PlanChoice) => void; /** To the bowler's buttons, for one person running both sides (duel-parts.tsx). */ onAcross?: (() => void) | undefined }) {
+  const heading = <p className="plan-heading"><strong id="plan-buttons-heading">{plan.heading}</strong> <span id="plan-buttons-note">{plan.note}</span></p>;
   return (
     <div className="plan-buttons" role="group" aria-labelledby="plan-buttons-heading" aria-describedby={plan.note ? "plan-buttons-note" : undefined} data-testid="plan-buttons" data-side={plan.side}>
-      <p className="plan-heading"><strong id="plan-buttons-heading">{plan.heading}</strong> <span id="plan-buttons-note">{plan.note}</span></p>
+      {onAcross ? (
+        <div className="ball-heading">
+          {heading}
+          <Keyed hint={keys ? "C" : undefined}><button type="button" className="ball-call ball-across" aria-label="Set the bowling" aria-keyshortcuts={keys ? "C" : undefined} onClick={onAcross}>Bowling</button></Keyed>
+        </div>
+      ) : heading}
       <div className="plan-row">
         {plan.choices.map((choice, n) => (
           <Keyed key={choice.label} hint={keys ? String(n + 1) : undefined}>

@@ -49,6 +49,7 @@
 .match-shell .match-dock .ball-call { min-height: 40px; padding: 4px 12px; font-size: var(--type-sm); white-space: nowrap; background-image: none; background-color: transparent; color: var(--text-default); border: 1px solid var(--border-strong); }
 .match-shell .match-dock .ball-heading .keyed[data-key] .ball-call { padding-right: 30px; }
 .ball-heading .keyed[data-key]::after { top: 50%; transform: translateY(-50%); right: 6px; }
+.ball-heading[data-across] { grid-template-columns: minmax(0, 1fr) auto auto; }
 .ball-heading[data-called] strong { color: #ff9db6; }
 .ball-heading[data-called] strong::before { content: "\25CF\00a0"; }
 .ball-buttons[data-step="PLAN"] .plan-row { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }

@@ -103,7 +103,7 @@ For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in
    - give a length only for a called ball (`isCalledBall`);
    - otherwise say the order, with `standingOrderWords` or `orderChangeWords` from `packages/projections/src/ball-orders.ts`, limits included;
    - stay quiet when a standing order only repeats itself at a new over.
-6. **Calling a ball when one person runs both sides.** The buttons beside Next delivery then follow the batter, so a ball cannot be called, although the Tactics tab says to use them.
+6. **Calling a ball when one person runs both sides: done.** The buttons still open on the batter. "Bowling" (or C) goes across to the bowler's, "Batting" (or Escape) comes back, and the Tactics tab names only buttons that are there. Tested in `t20-05-duel.spec.ts`.
 7. **Turn it on:** remove the `unreleased` marker and the test build, send `suggestedT2005` always, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
 
 ## Checks
