@@ -35,6 +35,7 @@ const MODES: { href: string; title: string; text: string; icon: string }[] = [
   { href: "#rain", title: "Rain and reviews", text: "Weather stoppages and player reviews.", icon: "M6 14 A4 4 0 0 1 7 6 A6 6 0 0 1 18 8 A3.5 3.5 0 0 1 18 15 Z M8 18 L7 21 M12 18 L11 21 M16 18 L15 21" },
   { href: "#exhibition", title: "Custom match", text: "Pick the format, ground and both XIs.", icon: "M5 19 L15 9 M15 9 L17 7 L19 9 L17 11 Z M6 6 A2 2 0 1 0 6.01 6" },
   { href: "#player-editor", title: "Player editor", text: "Change the world's players: names, ratings and styles.", icon: "M4 20 L5 15 L15 5 L19 9 L9 19 Z M13 7 L17 11 M4 20 H20" },
+  { href: "#world-editor", title: "World editor", text: "Change the clubs, their colours, grounds and pitches.", icon: "M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 A14 14 0 0 1 12 21 A14 14 0 0 1 12 3" },
 ];
 
 /**
