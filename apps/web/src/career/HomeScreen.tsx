@@ -16,6 +16,7 @@ import { SeasonFinale, readFinaleSeen, seasonFinaleSeenKey, writeFinaleSeen } fr
 import { CareerApplicationService } from "./service.js";
 import { ContractWarning, contractWarningKey, readContractWarningAnswered, SeasonCloseWarning, writeContractWarningAnswered } from "./ContractWarning.js";
 import { factsLine } from "../match/player-facts.js";
+import { SelectionNumbers } from "./SquadNumbers.js";
 
 export const selectionNoteKey = (
   save: string,
@@ -483,6 +484,8 @@ export function HomeScreen(props: HomeScreenProps) {
                             {factsLine({ ...player, skills: player.skills.T20! }, "BAT")}.
                             {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
+                          <SelectionNumbers player={player} others={call.xi.filter((p) => p.playerId !== call.incumbent.playerId && p.playerId !== call.reserve.playerId)}
+                            season={state.projection.players} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} />
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}

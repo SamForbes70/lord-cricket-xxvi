@@ -718,6 +718,18 @@ The questions follow the owner's ten requests, kept in full with these answers i
 302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
 303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
 
+## Five answers, 26 December 2026
+
+The answer in full:
+
+> 1. yes 2 yes. 3 no. any great from the beginning of cricket up to 1990. 4. His name is now Don Bradsmen 5.Yes.
+
+304. **The documents pull request (391) merges.**
+305. **Player information (393):** its size limits are raised, the title screen's first download to 2,111,700 bytes included, and it merges once every check passes.
+306. **The all-time greats are any great player from the beginning of cricket up to 1990,** living players included. The recommendation was players who have died only.
+307. **Don Bradman appears as "Don Bradsmen".** The other greats keep their real names (item 296).
+308. **The five cricket fans for the early January playtest are found.** The date is still to come.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
