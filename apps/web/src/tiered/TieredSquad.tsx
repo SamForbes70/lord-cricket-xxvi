@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { T20TeamSelection } from "@lcxxvi/contracts";
 import { battingStyle } from "@lcxxvi/projections";
 import { battingWords, bowlingKind, bowlingTypeText } from "../match/player-facts.js";
+import { JOBS_NOTE, battingFigures, bowlingFigures, jobTags, suggestJobs } from "../match/squad-numbers.js";
 import { SORTS, sortSquad, type Sort } from "./sort-squad.js";
 import type { ClubPlayerView, DutyView, PlayerFactsView } from "./tiered-views.js";
 import "./tiered-squad.css";
@@ -32,6 +33,11 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
   }, [picking, order, key]);
   const bats = order && xi.length === 11 ? order.playerIds : asked?.key === key ? asked.playerIds : null;
   const rows = useMemo(() => sortSquad(players, sort, bats ?? xi), [players, sort, bats, xi]);
+  // Jobs among the eleven once it is picked, and among the whole squad until then.
+  const jobs = useMemo(() => {
+    const pool = players.filter((p) => p.facts && (xi.length !== 11 || xi.includes(p.playerId))).map((p) => ({ playerId: p.playerId, role: p.facts!.role, bowlingStyle: p.facts!.bowlingStyle, skills: p.facts! }));
+    return suggestJobs(pool, "T20");
+  }, [players, xi]);
   const kinds = players.filter((p) => xi.includes(p.playerId) && p.facts?.bowlingStyle && p.role !== "Wicketkeeper").map((p) => bowlingKind(p.facts!.bowlingStyle!));
   const count = (kind: "pace" | "spin") => kinds.filter((k) => k === kind).length;
   return (
@@ -44,6 +50,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
         </label>{" "}
         {picking && <span data-testid="tiered-attack">Bowlers in this eleven: {count("pace")} pace, {count("spin")} spin.{xi.length !== 11 && " Batting places show once 11 are picked."}</span>}
       </p>
+      <p className="muted">{JOBS_NOTE}</p>
       <ul data-testid="tiered-squad" className="squad-cards">
         {rows.map((p) => {
           const f = p.facts;
@@ -54,6 +61,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
                 disabled={disabled || unavailable.includes(p.playerId)} onChange={() => toggle(p.playerId)} />}
               <div className="squad-who">
                 <div>{name(p)}, {p.role}: {duty(p.duty)}.{place > 0 && <> <strong data-testid="tiered-bats">Bats {place}</strong></>}</div>
+                {jobs.has(p.playerId) && <div data-testid="tiered-jobs">{jobTags(jobs.get(p.playerId)).map((t) => <span key={t} className="squad-job">{t}</span>)}</div>}
                 <div className="muted">{p.ratings}</div>
               </div>
               {f && (
@@ -61,13 +69,15 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
                   <div className="squad-bat">
                     <div>{f.batHand === "L" ? "Left-hand" : "Right-hand"} bat, {battingWords({ role: f.role, style: styleOf(f) })}</div>
                     <div><span>Power {f.power}, defence {f.defence}.</span> <span>Against pace {f.vsPace}, against spin {f.vsSpin}.</span></div>
+                    {f.figures && <div>{f.figures.label}: {battingFigures(f.figures.totals) ?? "has not batted"}</div>}
                     <div className="muted">Scores: {last(f.batting, "none this season")}</div>
                   </div>
                   <div className="squad-bowl">
                     {f.bowlingStyle ? (
                       <>
                         <div><strong>{bowlingTypeText(f.bowlingStyle, f.bowlHand)}</strong></div>
-                        <div>Control {f.control}, movement {f.movement}</div>
+                        <div>Control {f.control}, movement {f.movement}, variation {f.variation}, stamina {f.stamina}</div>
+                        {f.figures && <div>{f.figures.label}: {bowlingFigures(f.figures.totals) ?? "has not bowled"}</div>}
                         <div className="muted">Figures: {last(f.bowling, "none this season")}</div>
                       </>
                     ) : <div className="muted">Does not bowl</div>}
