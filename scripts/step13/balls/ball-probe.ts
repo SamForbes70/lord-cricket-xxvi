@@ -3,14 +3,14 @@
  *
  *   node --import tsx scripts/step13/balls/ball-probe.ts <mode> <first repeat> <matches> <out.json> [--pack=<values.json>] [--model=<values.json>] [--offset=N] [--every=N] [--salts=N]
  *
- * Modes: `moments` (situations for ball-tune.ts), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
+ * Modes: `worths` (thousandths of a run for 1,000 basis points), `moments` (situations for ball-tune.ts), `tables` (what a length, and each outcome, is worth; for the chooser's numbers in the pack), `places` (B3),
  * `repeat` (B4), `ability` (B5), `conditions` (B6). Matches are played by the full model with every bowler choosing.
  * Value to the bowling side = 6 runs a wicket less the runs. The output holds sums, so blocks can be added together.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { TAIL_BELOW, battingSkill } from "@lcxxvi/ai";
 import { createT20Session, type FrozenT20Setup } from "@lcxxvi/simulation";
-import { ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type ChoiceView } from "@lcxxvi/data/balls";
+import { ratedCalls, stockBall, type BallCall, type BallPack, type BallSet, type BallSituation, type BallTerms, type ChoiceView } from "@lcxxvi/data/balls";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { generateResearchDelivery } from "../../stage-d/odi-research-generator.js";
@@ -26,6 +26,8 @@ export type Moment = { situation: BallSituation; view: ChoiceView; set: BallSet;
 /** The pitch as the match starts. */
 export const startOf = (setup: FrozenT20Setup): Readonly<{ turnBp: number; seamBp: number }> => createT20Session(setup).core.pitch;
 
+const WORTH_TESTS: readonly (readonly [string, BallTerms])[] = [...(["MISS", "EDGE", "PAD", "GROUND", "AERIAL"] as const).map((k) => [k, { contact: { [k]: 3000 } }] as const),
+  ...(["0", "4", "6"] as const).map((k) => [k, { runs: { [k]: 3000 } }] as const), ...(["BOWLED", "LBW"] as const).map((k) => [k, { dismissal: { [k]: 3000 } }] as const)];
 type Bowled = { runs: number; wicket: number; value: number; executed: string; contact: string; masses: Record<string, number> };
 export function runProbe(mode: string, first: number, matches: number, offset: number, every: number, salts: number, pack: BallPack, model: ReturnType<typeof paceModelFrom>): ProbeOut {
   const cells: Record<string, Cell> = {}, moments: Moment[] = [];
@@ -61,6 +63,13 @@ export function runProbe(mode: string, first: number, matches: number, offset: n
           const r = bowl({ kind: stock, length }, { pack: bare }, -m.repeated(length));
           note(`length|${pace ? "pace" : "spin"}|${stage}|${attack}|${r.executed}`, r.value);
           if (r.contact !== "WIDE" && r.executed === length) { note(`contact|${length}|${r.contact}`, r.value); for (const [c, p] of Object.entries(r.masses)) note(`mass|${length}|${c}`, p); }
+        }
+        continue;
+      }
+      if (mode === "worths") {
+        for (const length of ["GOOD", "SHORT"] as const) {
+          const call: BallCall = { kind: stock, length }, plain = bowl(call, { pack: bare }, -m.repeated(length));
+          for (const [name, t] of WORTH_TESTS) { const r = bowl(call, { pack: { ...bare, centre: { PACE: t, SPIN: t } } }, -m.repeated(length)); if (r.executed === length) note(`${length}|${name}`, (1000 * (r.value - plain.value)) / 3); }
         }
         continue;
       }

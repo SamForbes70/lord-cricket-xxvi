@@ -33,14 +33,16 @@ export function termsFor(p: BallPack, s: BallSituation, kind: BallKind, length: 
     const own = way === null ? (k.own as BallTerms) : (k.own as Readonly<{ AWAY: BallTerms; IN: BallTerms }>)[way];
     addTerms(out, own, div(k.lengths[length] * conditionPercent(p, facing, s.at, s.aggression), 100));
     if (k.always) addTerms(out, k.always);
+    if (k.again && s.seen[s.seen.length - 1]?.kind === facing) addTerms(out, k.again);
     if (k.rare) { const shown = s.seen.slice(-6).filter((b) => b.kind === facing).length; addTerms(out, k.rare, shown === 0 ? 100 : shown === 1 ? 0 : -100); }
   } else addTerms(out, cameOut ? (k.own as BallTerms) : p.failed);
-  const newness = onLine(p.conditions.NEW_BALL, s.at.legalBalls) - p.conditions.NEW_BALL.to;
+  const newness = Math.max(0, onLine(p.conditions.NEW_BALL, s.at.legalBalls));
   if (length === "FULL" && newness > 0) addTerms(out, pace ? p.stage.fullNewBall : p.stage.fullNewBallSpin, newness);
   if (length === "GOOD" && s.at.legalBalls >= p.stage.lateFromBall && s.aggression >= 3) addTerms(out, p.stage.goodLateAttack);
   if (length === "FULL" && s.at.legalBalls >= p.stage.lateFromBall) addTerms(out, p.stage.fullLate);
   if (length === "YORKER" && s.seen[s.seen.length - 1]?.length === "YORKER") addTerms(out, p.stage.yorkerAgain);
-  if (length === "SHORT" && s.seen.length >= p.stage.shortSurpriseAfter && s.seen.slice(-p.stage.shortSurpriseAfter).every((b) => b.length !== "SHORT")) addTerms(out, p.stage.shortSurprise);
+  if (length === "SHORT") addTerms(out, p.stage.short, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);
+  if (length === "SHORT" && s.seen.length >= p.stage.shortSurpriseAfter && s.seen.slice(-p.stage.shortSurpriseAfter).every((b) => b.length !== "SHORT")) addTerms(out, p.stage.shortSurprise, p.stage.shortPercent[pace ? "PACE" : "SPIN"]);
   if (facing === "STRAIGHT" && cameOut && kind === "STRAIGHT" && s.lowerOrder) addTerms(out, p.stage.straightLowerOrder);
   if (read !== "AS_IT_CAME") addTerms(out, p.fooled[shapeFor(p, style, facing, s.batHand)], read === "FOOLED" ? 100 : -p.pickedPercent);
   return out;

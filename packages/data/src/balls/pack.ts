@@ -44,6 +44,8 @@ export type KindPack = Readonly<{
   always?: BallTerms;
   /** Added while none of the bowler's last six was this ball, and taken away when two or more were. */
   rare?: BallTerms;
+  /** Added when the bowler's last ball was this one too. */
+  again?: BallTerms;
   /** Tenths of a km/h faster or slower than the bowler's ball. */
   speedTenths: number;
 }>;
@@ -85,13 +87,13 @@ export const BALL_PACK_START = {
     OUTSWINGER: swing("AWAY"), INSWINGER: swing("IN"), OUT_SEAMER: seam("AWAY"), IN_SEAMER: seam("IN"), OUT_CUTTER: cutter("AWAY"), IN_CUTTER: cutter("IN"),
     SLOWER: { moves: null, shape: "SLOW", condition: "ATTACK", grip: { movement: 0, control: 4, variation: 6, less: 0 }, own: { contact: { MISS: 1500, EDGE: 800 }, runs: { "4": -1700, "6": -2000 } },
       lengths: allLengths(100, 100, 100, 60), aims: ["FULL", "GOOD", "SHORT"], hides: 6, difficultyBp: 800, always: { runs: { "4": 400, "6": 1000 } }, speedTenths: -180 },
-    BOUNCER: { moves: null, shape: "BOUNCE", condition: "NONE", grip: { movement: 5, control: 5, variation: 0, less: 0 }, own: { contact: { MISS: 3000, EDGE: 1500 }, runs: { "0": 2000, "4": -1500 } },
-      lengths: allLengths(0, 0, 0, 100), aims: ["SHORT"], hides: 0, difficultyBp: 500, speedTenths: 0 },
+    BOUNCER: { moves: null, shape: "BOUNCE", condition: "NONE", grip: { movement: 5, control: 5, variation: 0, less: 0 }, again: { contact: { MISS: -2000 }, runs: { "4": 2500, "6": 2000 } }, own: { contact: { MISS: 3000, EDGE: 2000 }, runs: { "0": 1500, "4": -1500 } },
+      lengths: allLengths(0, 0, 0, 100), aims: ["SHORT"], hides: 4, difficultyBp: 300, speedTenths: 0 },
     BREAK: { moves: null, shape: "MOVES", condition: "TURN", grip: { movement: 7, control: 3, variation: 0, less: 0 }, own: TURN, lengths: allLengths(50, 100, 100, 60), aims: SPIN_AIMS, hides: 0, difficultyBp: 0, always: { runs: { "4": 300 } }, speedTenths: 0 },
     OVERSPINNER: { moves: null, shape: "SLOW", condition: "ATTACK", grip: { movement: 5, control: 5, variation: 0, less: 0 }, own: { contact: { MISS: 1200, EDGE: 1000 }, runs: { "4": -1000, "6": -2000 } },
       lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 2, difficultyBp: 300, speedTenths: -20 },
     ARM_BALL: { moves: null, shape: "SKID", condition: "TURN", grip: { movement: 0, control: 6, variation: 4, less: 0 }, own: { contact: { PAD: 2200, MISS: 1800 }, dismissal: { BOWLED: 1500, LBW: 1000 } },
-      lengths: allLengths(100, 100, 100, 50), aims: SPIN_AIMS, hides: 3, difficultyBp: 200, always: { runs: { "4": 700 } }, speedTenths: 30 },
+      lengths: allLengths(100, 100, 100, 50), aims: SPIN_AIMS, hides: 3, difficultyBp: 200, always: { runs: { "4": 900 } }, speedTenths: 30 },
     QUICKER: { moves: null, shape: "SKID", condition: "ATTACK", grip: { movement: 0, control: 10, variation: 0, less: 0 }, own: { contact: { MISS: 1000, PAD: 500 }, runs: { "4": -1500, "6": -3000 } },
       lengths: allLengths(100, 100, 100, 70), aims: SPIN_AIMS, hides: 1, difficultyBp: 200, speedTenths: 60 },
     CARROM: { moves: null, shape: "MOVES", condition: "NONE", grip: { movement: 3, control: 0, variation: 7, less: 6 }, own: TURN, lengths: allLengths(50, 100, 100, 50), aims: SPIN_AIMS, hides: 7, difficultyBp: 1200, rare: UNSEEN, always: { runs: { "4": -400 } }, speedTenths: 20 },
@@ -101,16 +103,16 @@ export const BALL_PACK_START = {
   } satisfies Record<BallKind, KindPack> as Readonly<Record<BallKind, KindPack>>,
   /** Percent of `own`, by legal balls bowled in the innings, by the pitch, or by the batter's aggression (0 to 4). */
   conditions: {
-    NEW_BALL: { from: 130, to: -30, at: 12, until: 54 } as Line,
-    OLD_BALL: { from: -60, to: 160, at: 12, until: 54 } as Line,
-    SEAM: { from: -70, to: 150, at: 3900, until: 7300 } as Line,
+    NEW_BALL: { from: 130, to: -90, at: 12, until: 54 } as Line,
+    OLD_BALL: { from: -120, to: 190, at: 12, until: 54 } as Line,
+    SEAM: { from: -90, to: 190, at: 3900, until: 7300 } as Line,
     TURN: { from: -80, to: 240, at: 3600, until: 6700 } as Line,
     ATTACK: [-60, -60, -50, 80, 120] as readonly number[],
   },
   /** What a length or a straight ball gains or loses by the moment. */
   stage: {
     /** A full ball from a pace bowler with the new ball, in percent of how new it is. */
-    fullNewBall: { contact: { EDGE: 3000, MISS: 3000, PAD: 2000 }, runs: { "4": -2000 } } as BallTerms,
+    fullNewBall: { contact: { EDGE: 2500, MISS: 2500, PAD: 1500 }, runs: { "4": -2000 } } as BallTerms,
     /** The same for a spinner, who gets a little drift. */
     fullNewBallSpin: { contact: { EDGE: 2000, MISS: 2000 }, runs: { "4": -1500 } } as BallTerms,
     /** A good length is in the slot for a batter swinging late on. */
@@ -119,10 +121,14 @@ export const BALL_PACK_START = {
     fullLate: { runs: { "4": 1200, "6": 2000 } } as BallTerms,
     lateFromBall: 90,
     /** A yorker straight after a yorker, with the batter waiting deep. */
-    yorkerAgain: { runs: { "0": -500, "4": 1500, "6": 1000 } } as BallTerms,
+    yorkerAgain: { runs: { "0": -800, "4": 2200, "6": 2000 } } as BallTerms,
     /** The first short ball after this many of the bowler's that were not. */
     shortSurprise: { contact: { MISS: 3000, EDGE: 2000 }, runs: { "0": 4300, "4": -3500, "6": -2500 } } as BallTerms,
     shortSurpriseAfter: 6,
+    /** Any short ball: harder to score from than calibrated-t20-04 has it, which gives a bowler no reason to bowl one. */
+    /** Percent of both short-ball terms a pace bowler and a spinner get: a spinner has no bounce to surprise with. */
+    shortPercent: { PACE: 125, SPIN: 65 },
+    short: { contact: { MISS: 1000, EDGE: 1000 }, runs: { "0": 2000, "4": -1000 } } as BallTerms,
     /** A straight ball to a batter from number eight down. */
     straightLowerOrder: { contact: { MISS: 4500 }, dismissal: { BOWLED: 3000, LBW: 2000 } } as BallTerms,
   },
@@ -167,17 +173,17 @@ export const BALL_PACK_START = {
   } satisfies Record<Shape, BallTerms> as Readonly<Record<Shape, BallTerms>>,
   pickedPercent: 100,
   /** Added to every ball, so that an average ball to an average batter plays as it does without this model. */
-  centre: { PACE: { runs: { "0": -700, "4": 700 } } as BallTerms, SPIN: { runs: { "0": -700, "4": 700 } } as BallTerms },
+  centre: { PACE: { contact: { MISS: -500, EDGE: -500 }, runs: { "0": -2000, "4": 1200, "6": 500 } } as BallTerms, SPIN: { contact: { MISS: -500, EDGE: -500 }, runs: { "0": -2000, "4": 1200, "6": 500 } } as BallTerms },
   /** The limit on every outcome's total: speed, effort, tiredness, repetition, ball and read together. */
   boundBp: 7000,
   choice: {
     /** What 1,000 basis points on an outcome is worth to the bowling side, in thousandths of a run, by length bowled. */
-    worthPerThousand: { MISS: 11, EDGE: 7, PAD: 5, GROUND: -15, AERIAL: -8, "0": 36, "4": -25, "6": -14, BOWLED: 5, LBW: 2 } as Readonly<Record<ContactKey | RunKey | DismissalKey, number>>,
+    worthPerThousand: { MISS: 11, EDGE: 10, PAD: 4, GROUND: -13, AERIAL: -9, "0": 25, "4": -24, "6": -15, BOWLED: 5, LBW: 2 } as Readonly<Record<ContactKey | RunKey | DismissalKey, number>>,
     /** What a length is worth to the bowling side against a good length, in thousandths of a run a ball: batter not attacking, then attacking. */
     lengths: {
-      POWERPLAY: { calm: { YORKER: 0, FULL: -100, GOOD: 0, SHORT: -150, FULL_TOSS: -350 }, attack: { YORKER: 60, FULL: -110, GOOD: 0, SHORT: -200, FULL_TOSS: -450 } },
-      MIDDLE: { calm: { YORKER: 0, FULL: -80, GOOD: 0, SHORT: -120, FULL_TOSS: -250 }, attack: { YORKER: 60, FULL: -80, GOOD: 0, SHORT: -200, FULL_TOSS: -420 } },
-      DEATH: { calm: { YORKER: 0, FULL: -60, GOOD: 0, SHORT: -90, FULL_TOSS: -150 }, attack: { YORKER: 60, FULL: -80, GOOD: 0, SHORT: -120, FULL_TOSS: -200 } },
+      POWERPLAY: { calm: { YORKER: 0, FULL: -100, GOOD: 0, SHORT: -180, FULL_TOSS: -350 }, attack: { YORKER: 60, FULL: -110, GOOD: 0, SHORT: -230, FULL_TOSS: -450 } },
+      MIDDLE: { calm: { YORKER: 0, FULL: -80, GOOD: 0, SHORT: -150, FULL_TOSS: -250 }, attack: { YORKER: 60, FULL: -80, GOOD: 0, SHORT: -230, FULL_TOSS: -420 } },
+      DEATH: { calm: { YORKER: 0, FULL: -60, GOOD: 0, SHORT: -120, FULL_TOSS: -150 }, attack: { YORKER: 60, FULL: -80, GOOD: 0, SHORT: -150, FULL_TOSS: -200 } },
     } as Readonly<Record<"POWERPLAY" | "MIDDLE" | "DEATH", Readonly<Record<"calm" | "attack", Readonly<Record<ExecutedLength, number>>>>>>,
     /** Percent of balls that hit the length, for a control of 50, and what 1,000 basis points on that weight moves it. */
     hits: { even: 70, perThousandHundredths: 210, least: 35, most: 90 },
