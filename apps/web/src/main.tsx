@@ -17,9 +17,11 @@ import { DELIVERY_INSPECTOR_VERSION, type DeliveryInspection } from "@lcxxvi/sim
 import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from "./match/side-control.js";
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, pitchVerdict, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
+import type { GroundSpots as GroundSpotsView, PlayerSpot as PlayerSpotView } from "./match/PlayerSpots.js";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
-import { factsLine } from "./match/player-facts.js";
+import { SetupSquad } from "./match/SetupSquad.js";
+import { JOBS_NOTE } from "./match/squad-numbers.js";
 import { careerIntroFor, requestInspectPlayer } from "./match/career-intro-handoff.js";
 import {
   InMatchTacticalAssistantPanel,
@@ -86,6 +88,7 @@ import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
 import { MatchStadium } from "./stadium/MatchStadium.js";
+import { stadiumCamera } from "./stadium/camera.js";
 import { StillGround } from "./stadium/StillGround.js";
 import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
 import { readReducedMotionSetting } from "./motion-setting.js";
@@ -101,7 +104,7 @@ import { GUIDED_MATCH_KEY, QUICK_MATCH_KEY, TitleScreen } from "./TitleScreen.js
 import { careerWorld, type CareerUserMatchLaunch } from "./career/service.js";
 import { PitchInspection } from "./match/PitchInspection.js";
 import { WorldEditor } from "./world/WorldEditor.js";
-import { openPlayerInEditor, PLAYER_EDITOR_ROUTE, WORLD_EDITOR_ROUTE } from "./editor/editor-route.js";
+import { PLAYER_EDITOR_ROUTE, WORLD_EDITOR_ROUTE } from "./editor/editor-route.js";
 import { offlineUpdateCoordinator } from "./offline-update.js";
 import { focusScreenHeading, restoreDecisionFocus, screenTitle } from "./route-focus.js";
 import {
@@ -127,7 +130,7 @@ import { matchEngineLabel } from "./match/model-label.js";
 import { ABOUT_ROUTE, EngineNote, SupportLink, SupportNotes } from "./about/support.js";
 import { AboutPage } from "./about/AboutPage.js";
 import { isBowlingCapable, RULE_MANIFESTS, suggestedEleven, SYNTHETIC_ALPHA_PACK } from "@lcxxvi/data";
-import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText, roleLabel } from "./display-labels.js";
+import { AWARD_NOTICE_TEXT, enumLabel, matchPhaseLabel, plainDisplayText } from "./display-labels.js";
 import { LeaveControlElsewhere, ModeMasthead } from "./ModeMasthead.js";
 import "./match/one-screen.css";
 import "./broadcast.css";
@@ -141,6 +144,10 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
+type SpotButton = Parameters<typeof PlayerSpotView>[0];
+/** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
+const PlayerSpot = lazy((): Promise<{ default: (props: SpotButton) => ReactNode }> => import("./match/PlayerSpots.js").then((m) => ({ default: m.PlayerSpot })).catch(() => ({ default: (props: SpotButton) => (props.place === "bar" ? props.children : null) })));
+const GroundSpots = lazy((): Promise<{ default: (props: Parameters<typeof GroundSpotsView>[0]) => ReactNode }> => import("./match/PlayerSpots.js").then((m) => ({ default: m.GroundSpots })).catch(() => ({ default: () => null })));
 /** Stage 9A (A3): the live pitch wear panel, its own chunk. */
 const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ default: m.LivePitch })));
 // Plan step 5, stage 4A: the three-tier career loads only when its route is opened, so the eight-team career, the title
@@ -1012,6 +1019,10 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       onInspectCareer(false);
     };
   };
+  /** A name in the score bar, which opens the player's card while the match is on. */
+  const spotName = (id: string, text: string) => (!view || view.resultText ? text : (
+    <Suspense fallback={text}><PlayerSpot place="bar" className="spot-name" view={view} id={id} scouted={tieredScouted.current[id] ?? null} own={ownSideControls(view.innings[view.activeIndex]?.innings ?? null, aiTeamId)}>{text}</PlayerSpot></Suspense>
+  ));
   // Only the two innings of the match carry the league record forward (no super-over innings in a career match).
   const liveRecord = (id: string) => (view && view.activeIndex <= 1 ? careerIntro?.players[id] ?? null : null);
   const captainedTeam = scenario?.playerTeamId ?? careerLaunch.current?.managedTeamId ?? view?.teams.find(t => t.id !== aiTeamId)?.id;
@@ -2026,6 +2037,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <MatchTabPanel id="ground" tab={tab}>
               {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
               {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} />}
+              {inGround && tab === "ground" && !view.resultText && <Suspense fallback={null}><GroundSpots view={view} camera={stadiumCamera} scouted={(id) => tieredScouted.current[id] ?? null} own={ownSideControls(i, aiTeamId)} /></Suspense>}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} />}
             </MatchTabPanel>
             {view.resultText && <MatchTabPanel id="report" tab={tab}>
@@ -2482,10 +2494,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                     {id ? (
                       <>
                         <PlayerPortrait playerId={id} role={activeRole(view, id)} kit={activeKit(view, id)} club={activeClub(view, id)} size={44} />
-                        <strong>
-                          {view.names[id]}
-                          {id === striker ? " *" : ""}
-                        </strong>{" "}
+                        <strong>{spotName(id, `${view.names[id]}${id === striker ? " *" : ""}`)}</strong>{" "}
                         {ledger!.batting[id]!.runs} (
                         {ledger!.batting[id]!.ballsFaced})
                         {!view.resultText && view.playingStyles?.[id] && (
@@ -2506,7 +2515,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <p className={i?.bowlerId ? "active-player" : undefined}>
                 {i?.bowlerId && <PlayerPortrait playerId={i.bowlerId} role="BOWLER" kit={activeKit(view, i.bowlerId)} club={activeClub(view, i.bowlerId)} size={44} />}
                 <strong>
-                  {i?.bowlerId ? view.names[i.bowlerId] : view.resultText ? "Innings closed" : "Awaiting selection"}
+                  {i?.bowlerId ? spotName(i.bowlerId, view.names[i.bowlerId] ?? i.bowlerId) : view.resultText ? "Innings closed" : "Awaiting selection"}
                 </strong>
                 {(() => {
                   const bowlerId = i?.bowlerId;
@@ -2836,13 +2845,6 @@ function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boole
   return null;
 }
 
-/** What each player in the exhibition elevens does best, in the format being set up. */
-function PlayerFacts({ player, format }: { player: WorldPack["players"][number] | undefined; format: "T20" | "ODI" | "RED_BALL" }) {
-  const skills = player?.skills[format];
-  if (!player || !skills) return null;
-  const line = (as: "BAT" | "BOWL") => <small>{factsLine({ ...player, skills }, as)}</small>;
-  return <>{player.role !== "BOWLER" && line("BAT")}{player.bowlingStyle && player.role !== "KEEPER" && player.role !== "BATTER" && line("BOWL")}</>;
-}
 function Setup({
   catalog,
   world,
@@ -2996,6 +2998,7 @@ function Setup({
             focusTeamId={teams[0].teamId}
           />
         )}
+        <p>{JOBS_NOTE} A one-off match keeps no averages, so there are none to show here.</p>
         <div className="team-grid">
           {teams.map((s, index) => {
             const t = catalog.teams.find((t) => t.id === s.teamId)!;
@@ -3026,37 +3029,7 @@ function Setup({
                 <h3>
                   Playing XI <span>{s.playerIds.length}/11</span>
                 </h3>
-                <div className="squad">
-                  {t.players.map((p) => (
-                    <label className="player-choice" key={p.id}>
-                      <input
-                        type="checkbox"
-                        checked={s.playerIds.includes(p.id)}
-                        onChange={(e) =>
-                          update(index, {
-                            ...s,
-                            playerIds: e.target.checked
-                              ? [...s.playerIds, p.id]
-                              : s.playerIds.filter((id) => id !== p.id),
-                          })
-                        }
-                      />
-                      <PlayerPortrait playerId={p.id} role={p.role} kit={world.teams.find((team) => team.teamId === s.teamId)?.colours ?? []} club={world.teams.find((team) => team.teamId === s.teamId)} size={36} />
-                      <span>
-                        {p.name}
-                        <small>
-                          {roleLabel(p.role)} · {p.style ? enumLabel(p.style) : "Does not bowl"}
-                        </small>
-                        <PlayerFacts player={world.players.find((x) => x.playerId === p.id)} format={format} />
-                      </span>
-                      {editable && (
-                        <a className="pe-pencil" href={PLAYER_EDITOR_ROUTE} aria-label={`Edit ${p.name} in the player editor`} title="Edit in the player editor" onClick={() => openPlayerInEditor(p.id)}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20 L5 15 L15 5 L19 9 L9 19 Z M13 7 L17 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-                        </a>
-                      )}
-                    </label>
-                  ))}
-                </div>
+                <SetupSquad squad={t} selection={s} world={world} format={format} editable={editable} label={index === 0 ? "your team" : "opponent"} onChange={(playerIds) => update(index, { ...s, playerIds })} />
                 <div className="roles">
                   <label>
                     Captain, side {index + 1}
