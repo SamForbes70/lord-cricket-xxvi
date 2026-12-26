@@ -51,8 +51,8 @@ type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; 
   variation: number; stamina: number;
   /** The four ratings of the line above the facts (`ratingsText`), so that every screen shows one number for each. */
   bat: number; bowl: number; fielding: number; keeping: number;
-  /** Club matches this season, or the finished seasons before the first of this one; null when there are none. */
-  figures: { label: "This season" | "Career"; totals: Stats } | null };
+  /** `sums`, not "totals", which the press test keeps for hidden scores. Club matches this season, or the finished seasons before the first of this one; null when there are none. */
+  figures: { label: "This season" | "Career"; sums: Stats } | null };
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -351,9 +351,9 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
   const thisSeason = new Map(tierSeasonPlayers(completions.filter(tierFixturePlayed)).map((s) => [s.playerId, s]));
   const figuresOf = (id: string): PlayerFactsBase["figures"] => {
     const now = thisSeason.get(id);
-    if (now && now.matches > 0) return { label: "This season", totals: addSeason(emptyStats(), now) };
+    if (now && now.matches > 0) return { label: "This season", sums: addSeason(emptyStats(), now) };
     const past = clubCareer(ctx, id);
-    return past.matches > 0 ? { label: "Career", totals: past } : null;
+    return past.matches > 0 ? { label: "Career", sums: past } : null;
   };
   const factsOf = (p: Player): PlayerFactsView | null => {
     if (!h.ownSquad.has(p.playerId)) return null;

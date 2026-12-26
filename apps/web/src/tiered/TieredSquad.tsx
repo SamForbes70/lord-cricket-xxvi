@@ -69,7 +69,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
                   <div className="squad-bat">
                     <div>{f.batHand === "L" ? "Left-hand" : "Right-hand"} bat, {battingWords({ role: f.role, style: styleOf(f) })}</div>
                     <div><span>Power {f.power}, defence {f.defence}.</span> <span>Against pace {f.vsPace}, against spin {f.vsSpin}.</span></div>
-                    {f.figures && <div>{f.figures.label}: {battingFigures(f.figures.totals) ?? "has not batted"}</div>}
+                    {f.figures && <div>{f.figures.label}: {battingFigures(f.figures.sums) ?? "has not batted"}</div>}
                     <div className="muted">Scores: {last(f.batting, "none this season")}</div>
                   </div>
                   <div className="squad-bowl">
@@ -77,7 +77,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
                       <>
                         <div><strong>{bowlingTypeText(f.bowlingStyle, f.bowlHand)}</strong></div>
                         <div>Control {f.control}, movement {f.movement}, variation {f.variation}, stamina {f.stamina}</div>
-                        {f.figures && <div>{f.figures.label}: {bowlingFigures(f.figures.totals) ?? "has not bowled"}</div>}
+                        {f.figures && <div>{f.figures.label}: {bowlingFigures(f.figures.sums) ?? "has not bowled"}</div>}
                         <div className="muted">Figures: {last(f.bowling, "none this season")}</div>
                       </>
                     ) : <div className="muted">Does not bowl</div>}
