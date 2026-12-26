@@ -134,7 +134,7 @@ describe("the game plays the trial's matches ball for ball", () => {
 describe("lengths a bowler is told to leave out", () => {
   const p = PACK.balls, ratings = { playerId: "x", control: 70, movement: 60, variation: 60 };
   const views = (["FAST", "MEDIUM", "OFF_SPIN", "LEG_SPIN", "SLOW_LEFT_ARM"] as const).flatMap((style) => [10, 50, 95, 112].map((legalBalls): ChoiceView => ({
-    situation: { bowler: { ...ratings, style }, batHand: "R", batter: null, ballsFaced: 5, aggression: legalBalls > 90 ? 3 : 2, at: { legalBalls, seamBp: 0, turnBp: 0 }, seen: [] },
+    situation: { bowler: { ...ratings, style }, batHand: "R", batter: null, ballsFaced: 5, aggression: legalBalls > 90 ? 3 : 2, lowerOrder: false, at: { legalBalls, seamBp: 0, turnBp: 0 }, seen: [] },
     repeatedBp: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 } })));
   const facts = (n: number) => ({ matchId: "m", attemptOrdinal: n, bowlerId: "x" }), plans = [null, "SWING", "YORKERS", "SHORT", "CHANGE"] as const;
   /** The chooser as the trials ran it, before it could be told to leave a length out. */

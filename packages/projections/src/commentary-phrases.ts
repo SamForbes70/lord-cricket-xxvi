@@ -248,8 +248,8 @@ export function battingPlanText(batter: string, aggression: number, intent: stri
 
 /** Captain's notes: a bowling plan in words. */
 const PLAN_LENGTHS: Readonly<Record<string, string>> = { YORKER: "yorkers", FULL: "full", GOOD: "a good length", SHORT: "short", FULL_TOSS: "full" };
-const PLAN_LINES: Readonly<Record<string, string>> = { OFF: "outside off stump", STUMPS: "at the stumps", LEG: "on a leg-stump line" };
-const PLAN_EFFORTS: Readonly<Record<string, string>> = { CONSERVE: ", within themselves", MAXIMUM: ", at full effort" };
+export const PLAN_LINES: Readonly<Record<string, string>> = { OFF: "outside off stump", STUMPS: "at the stumps", LEG: "on a leg-stump line" };
+export const PLAN_EFFORTS: Readonly<Record<string, string>> = { CONSERVE: ", within themselves", MAXIMUM: ", at full effort" };
 export function bowlingPlanText(bowler: string, line: string, length: string, effort: string): string {
   const len = PLAN_LENGTHS[length] ?? length.toLowerCase().replaceAll("_", " ");
   const ln = PLAN_LINES[line] ?? `on a ${line.toLowerCase()} line`;

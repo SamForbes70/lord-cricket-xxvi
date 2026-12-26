@@ -69,3 +69,11 @@ When this lock was added for careers and scenarios, tournament fixtures were lef
 - **Not locked when the player's team is unknown.** If neither the browser's choice nor the auction names one of the fixture's teams (for example, site data was partly cleared, so the localStorage choice is gone, in a run without an auction), the page does not know which side is the player's, so it does not lock. The Tournaments screen also cannot launch such a match until a team is chosen again.
 - **Unchanged:** stored records and saved games (no persisted format changes), the engines, the computer captain's per-ball steps in the worker (`ADVANCE_WITH_CAPTAINS`, which still takes the page's computer side), and the tournament banner and "TOURNAMENT MATCHDAY" heading, which still key on the match id as before.
 - **Tests:** `tests/unit/tournament-binding.test.ts` (binding found only for an exact stored fixture; auction team; computer side) and `tests/ui/tournament-opponent-lock.spec.ts` (lock on launch, after a few steps, and after a reload without the remembered opponent). No existing spec changed the tournament opponent select, so none needed changing.
+
+## Addition, 26 December 2026: the other captain's plan is not shown before it is bowled
+
+The disabled controls still showed the values the computer captain had set. It sets its next plan straight after each ball, so the plan for the ball to come could be read in five places: the Captain's notes on the Commentary tab, the closed controls in Tactics (with a "(recommended)" mark), the "In use" mark on the ready-made plans, the "Now" column of "What each control does", and, in captain's highlights, the count of yorker plans in the note on the opposing captain.
+
+`apps/web/src/match/other-side-plans.ts` now decides what is held back. The notes leave out the other side's plan until the next ball is recorded. The closed controls and the briefing say "Not shown". The yorker count stops at the last ball bowled. The person's own plans and all field changes still show at once. Nothing is held back when the person runs both sides, when they have delegated both plans of their own side as well, or after the match.
+
+The engine, the computer captain, the feed and the saves are unchanged. Checks: `tests/unit/other-side-plans.test.ts` and `tests/ui/other-side-plans.spec.ts`.

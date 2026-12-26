@@ -4,6 +4,7 @@
  * Display only.
  */
 import { BOWLERS_CHOICE, isCalledBall, standingOrderId, standingOrderOf, T20_BALL_EVENT_TYPE, type LeftOutLength, type SpellPlanId, type T20BallRecord } from "@lcxxvi/contracts";
+import { PLAN_EFFORTS, PLAN_LINES } from "./commentary-phrases.js";
 
 type EventLike = Readonly<{ type: string; payload: unknown }>;
 /** Did the bowlers choose the balls of this match? Known from its first ball; every older match says no. */
@@ -57,4 +58,11 @@ export function orderChangeWords(before: string, after: string, length: string, 
   if (isCalledBall(after)) return `called one ball, ${CALLED[length as PlanLength]}`;
   // A called ball that was never bowled, taken back: what the bowler goes back to is not a change worth a line.
   return before === after || isCalledBall(before) ? null : `the ball is ${standingOrderWords(after, style)}`;
+}
+/** A bowling plan as a captain's note. Only a called ball has a length; any other plan leaves the ball to the bowler. */
+export function ballPlanText(bowler: string, plan: Readonly<{ line: string; length: string; effort: string; variationId: string }>, style: string | null | undefined): Readonly<{ called: boolean; text: string }> | null {
+  const where = `${PLAN_LINES[plan.line] ?? `on a ${plan.line.toLowerCase()} line`}${PLAN_EFFORTS[plan.effort] ?? ""}`;
+  if (isCalledBall(plan.variationId)) return { called: true, text: `${bowler} is asked for ${CALLED[plan.length as PlanLength]} next, ${where}.` };
+  const words = standingOrderWords(plan.variationId, style);
+  return words === null ? null : { called: false, text: `${bowler} will bowl ${words}, ${where}.` };
 }

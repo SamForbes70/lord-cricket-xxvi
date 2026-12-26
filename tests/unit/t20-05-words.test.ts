@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { standingOrderOf } from "@lcxxvi/contracts";
 import { ballOrderFollower, isBallChoiceRecord, orderChangeWords, standingOrderWords } from "../../packages/projections/src/ball-orders.js";
-import { projectInMatchTacticalAssistant, projectPostMatchAnalysisV2, projectSpellAndStintReviews } from "@lcxxvi/projections";
+import { projectInMatchTacticalAssistant, projectMatchCommentary, projectPostMatchAnalysisV2, projectSpellAndStintReviews } from "@lcxxvi/projections";
 import { projectT20Scorecard, recordedBalls, t20CalledBallFor, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "../../apps/web/src/match/bowling-plan.js";
 import { newT2005, playOn } from "../helpers/t20-05.js";
@@ -71,6 +71,22 @@ describe("the words for what a bowler was told", () => {
     expect([setting(own, "BOWLING_LENGTH"), setting(own, "BOWLING_VARIATION")]).toEqual(["The bowler chooses", "Their own choice"]);
     const theirs = assistant([c.bowlingPlan!.bowlerId]);
     for (const id of ["BOWLING_LINE", "BOWLING_LENGTH", "BOWLING_EFFORT", "BOWLING_VARIATION"]) expect(setting(theirs, id)).toBe("Their captain keeps this quiet");
+  });
+  it("tell the commentary the order and never a length, once, with no line for a ball's record", () => {
+    const feed = projectMatchCommentary({ format: "T20", events: match.events, playerNames: names, teamNames: {}, teamIds: [match.setup.teams[0].teamId, match.setup.teams[1].teamId], ballChoiceStyles: bowlingStyles }).entries;
+    const notes = feed.filter((e) => e.eventType === "BOWLING_PLAN_CHANGED"), changes = match.events.filter((e) => e.type === "BOWLING_PLAN_CHANGED");
+    expect(feed.some((e) => e.eventType === "BALL_RECORDED")).toBe(false);
+    expect(notes.length).toBeGreaterThan(20);
+    expect(notes.length).toBeLessThan(changes.length);
+    const last = new Map<string, string>();
+    for (const n of notes) {
+      const called = / is asked for (a yorker|a full ball|a good-length ball|a short ball) next, /.test(n.text), who = n.factSlots.find((x) => x.slot === "bowlerName")!.value;
+      expect(called || / will bowl their own choice(, leaning towards [a-z ,]+?)?(, with no [a-z ]+)?, (outside|at the|on a) /.test(n.text), n.text).toBe(true);
+      expect(n.factSlots.some((x) => x.slot === "length")).toBe(called);
+      if (!called) { expect(last.get(who)).not.toBe(n.text); last.set(who, n.text); }
+    }
+    // Every delivery still has its own entry.
+    expect(feed.filter((e) => e.eventType === "DELIVERY_RECORDED")).toHaveLength(deliveries.length);
   });
 });
 const deliveries = match.events.filter((e) => e.type === "DELIVERY_RECORDED").map((e) => (e.payload as unknown as { event: { executedLength: string | null } }).event);

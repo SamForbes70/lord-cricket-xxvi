@@ -34,7 +34,7 @@ It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BA
 - **`View.duel` is wired up.** The controller sends `duelViewOf(s, hidden)`, and leaves the field out for any other match. See [what the screen is given](#what-the-screen-is-given).
 - **The stamina words match.** The screen uses Fresh from 65% and Tiring from 35%, and `tests/unit/t20-05-duel-engine.test.ts` holds it to `t20StaminaLabel`.
 - **`View.fatigueBp` for the computer side is a stand-in** (15%, 50% or 80%), one for each word. Never print it as a percentage.
-- **The plan's `length` means nothing unless a ball is called.** The tactical assistant, the post-match notes and the Tactics tab no longer describe it. The commentary still does: see [What is left](#what-is-left).
+- **The plan's `length` means nothing unless a ball is called.** The tactical assistant, the post-match notes, the commentary and the Tactics tab do not describe it.
 
 ### Orders that forbid a length
 
@@ -98,10 +98,7 @@ For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in
 2. **Check V9 and the two halves together** on fresh seeds from repeat 340, with marks written first.
 3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
 4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.
-5. **Commentary.** In `packages/projections/src/commentary.ts`, the `BOWLING_PLAN_CHANGED` lines (`bowlingPlanText`) give the plan's length. In a `-05` match they must:
-   - give a length only for a called ball (`isCalledBall`);
-   - otherwise say the order, with `standingOrderWords` or `orderChangeWords` from `packages/projections/src/ball-orders.ts`, limits included;
-   - stay quiet when a standing order only repeats itself at a new over.
+5. **Commentary: done.** A captain's note gives a length only for a called ball, otherwise the order, and an order that only repeats itself is not noted again. The ball's record adds no line of its own. Tested in `t20-05-words.test.ts`.
 6. **Calling a ball when one person runs both sides: done.** The buttons still open on the batter. "Bowling" (or C) goes across to the bowler's, "Batting" (or Escape) comes back, and the Tactics tab names only buttons that are there. Tested in `t20-05-duel.spec.ts`.
 7. **Turn it on:** remove the `unreleased` marker and the test build, send `suggestedT2005` always, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
 

@@ -64,6 +64,7 @@ import {
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
 import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
+import { standingOrderOf } from "@lcxxvi/contracts/ball-record";
 import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
@@ -347,6 +348,7 @@ export function createMatchController(
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
         groundName: groundDisplayName,
         presentationKey: `lcxxvi-commentary:T20:${s.setup.matchId}`,
+        ...(isBallChoiceMatch(s) ? { ballChoiceStyles: bowlingStylesOf(s) } : {}),
       }).entries;
       cachedAudioCues = projectMatchAudioCues({
         format: "T20",
@@ -785,14 +787,16 @@ export function createMatchController(
 
 const bowlingStylesOf = (s: Pick<T20Session, "setup">) => Object.fromEntries(s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, p.bowlingStyle])));
 
-function observedCaptainChoices(
+export function observedCaptainChoices(
   commands: readonly T20Command[],
   teamId: string,
   names: Record<string, string>,
 ) {
   const calls = commands.filter((c) => c.actorId === `AI:${teamId}`);
-  const plans = calls.filter((c) => c.kind === "SET_BOWLING_PLAN").slice(-5);
-  const yorkers = plans.filter((c) => c.payload.length === "YORKER").length;
+  // A plan set since the last ball is not something anyone has seen yet.
+  const bowled = commands.slice(0, commands.map((c) => c.kind).lastIndexOf("ADVANCE") + 1);
+  const plans = bowled.filter((c) => c.actorId === `AI:${teamId}` && c.kind === "SET_BOWLING_PLAN").slice(-5);
+  const yorkers = plans.filter((c) => "length" in c.payload && c.payload.length === "YORKER" && (c.payload.variationId === undefined || standingOrderOf(c.payload.variationId) === null)).length;
   if (yorkers >= 2)
     return `Called for yorkers in ${yorkers} of the last ${plans.length} bowling plan changes.`;
   const spells = calls.filter((c) => c.kind === "SET_BOWLER").slice(-6);
