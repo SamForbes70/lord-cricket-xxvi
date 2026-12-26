@@ -1,9 +1,9 @@
 /**
  * Bowling speed and stamina trial: the measuring runs of docs/pavilion/step13/PACE_TRIAL_PASS_MARKS.md. RESEARCH ONLY.
  *
- *   node --import tsx scripts/step13/pace/pace-measure.ts <arm> <first repeat> <repeats> <out.json> [--model=<values.json>] [--cases=N]
+ *   node --import tsx scripts/step13/pace/pace-measure.ts <arm,arm,...> <first repeat> <repeats> <out.json> [--model=<values.json>] [--cases=N]
  *
- * One repeat is the 100 frozen set-ups on one seed suffix. Arms:
+ * Several arms may be named, separated by commas. One repeat is the 100 frozen set-ups on one seed suffix. Arms:
  *   old          calibrated-t20-04, captain V6 on both sides
  *   new          the candidate and its captain on both sides
  *   plain        `new` with every express bowler given an ordinary fast bowler's speed (M1)
@@ -19,7 +19,7 @@ import type { FrozenT20Setup } from "@lcxxvi/simulation";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { releaseSetupFor } from "../../stage-c/t2004/t2004-release.js";
 import { playPaceMatch, rangesFor, type Captain, type PaceMatch, type PaceMatchResult } from "./pace-game.js";
-import { PACE_START, type PaceModel } from "./pace-model.js";
+import { PACE_C1, type PaceModel } from "./pace-model.js";
 
 export const ORDINARY_FAST: BowlingSpeedRange = { speedClass: "FAST", normal: 1380, best: 1420 };
 export const ORDINARY_EXPRESS: BowlingSpeedRange = { speedClass: "EXPRESS", normal: 1470, best: 1530 };
@@ -48,21 +48,29 @@ function summarise(seed: string, tested: string | null, bowler: string | null, r
   });
   const mine = r.rows.filter((b) => b.bowler === bowler);
   const overs = [...new Set(mine.filter((b) => b.speed >= 1600).map((b) => b.over))];
-  const next = (over: number) => mine.find((b) => b.over > over)?.staminaBefore ?? r.stamina[bowler!]!;
+  const next = (over: number) => mine.find((b) => b.over > over)?.staminaBefore ?? r.stamina.bp[bowler!]!;
   return {
     seed, tested, bowler, winner: r.session.core.result?.winnerTeamId ?? null,
     innings: r.session.core.innings.map((l) => ({ team: l.innings.battingTeamId, runs: l.innings.runs, wickets: l.innings.wickets, balls: l.innings.legalBalls })),
     spell: bowler === null ? null : { balls: mine.filter((b) => b.legal).length, runs: mine.reduce((a, b) => a + b.batRuns + b.wides + b.noBalls, 0),
-      wickets: mine.filter((b) => b.wicket && b.wicket !== "RUN_OUT").length, fastOvers: overs.length, staminaAfterFast: overs.map(next), end: r.stamina[bowler]! },
+      wickets: mine.filter((b) => b.wicket && b.wicket !== "RUN_OUT").length, fastOvers: overs.length, staminaAfterFast: overs.map(next), end: r.stamina.bp[bowler]! },
     mostFastOvers: Math.max(0, ...[...fast.values()].map((o) => o.size)), effort, lowestStamina: Math.min(...r.rows.map((b) => b.staminaBefore)), contact,
   };
+}
+
+/** Setting a match up checks the whole world again, so arms measured together share it. */
+const setups = new Map<string, FrozenT20Setup>();
+function setupOf(raw: { seed: string }): FrozenT20Setup {
+  const hit = setups.get(raw.seed) ?? releaseSetupFor(raw);
+  setups.set(raw.seed, hit);
+  return hit;
 }
 
 const firstFast = (setup: FrozenT20Setup, side: number) => [...setup.teams[side]!.xi].filter((p) => p.bowlingStyle === "FAST" && p.playerId !== setup.teams[side]!.keeperId)
   .sort((a, b) => (a.playerId < b.playerId ? -1 : 1))[0]?.playerId ?? null;
 
 export function playArm(arm: string, model: PaceModel, index: number, repeat: number): MatchSummary[] {
-  const raw = seededCase(index, repeat), setup = releaseSetupFor(raw), ids = setup.teams.map((t) => t.teamId);
+  const raw = seededCase(index, repeat), setup = setupOf(raw), ids = setup.teams.map((t) => t.teamId);
   const captains = (c: Captain): Record<string, Captain> => Object.fromEntries(ids.map((id) => [id, c]));
   const play = (rest: Omit<PaceMatch, "setup">, tested: string | null = null, bowler: string | null = null) => summarise(raw.seed, tested, bowler, playPaceMatch({ setup, ...rest }));
   if (arm === "old") return [play({ model: null, captains: captains({ kind: "V6" }) })];
@@ -85,10 +93,13 @@ export function playArm(arm: string, model: PaceModel, index: number, repeat: nu
 if (process.argv[1]?.endsWith("pace-measure.ts")) {
   const [arm, first, repeats, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-  if (!arm || !first || !repeats || !out) throw new Error("usage: pace-measure.ts <arm> <first repeat> <repeats> <out.json> [--model=] [--cases=]");
-  const model: PaceModel = flag("model") ? { ...PACE_START, ...(JSON.parse(readFileSync(flag("model")!, "utf8")) as Partial<PaceModel>) } : PACE_START;
-  const rows: MatchSummary[] = [], started = Date.now();
-  for (let r = Number(first); r < Number(first) + Number(repeats); r += 1) for (let i = 0; i < Number(flag("cases") ?? 100); i += 1) rows.push(...playArm(arm, model, i, r));
-  writeFileSync(out, JSON.stringify({ arm, first: Number(first), repeats: Number(repeats), model, rows }));
-  console.error(`${arm}: ${rows.length} matches, ${Math.round((Date.now() - started) / 1000)} s`);
+  if (!arm || !first || !repeats || !out) throw new Error("usage: pace-measure.ts <arm,arm,...> <first repeat> <repeats> <out.json> [--model=] [--cases=]");
+  const model: PaceModel = flag("model") ? { ...PACE_C1, ...(JSON.parse(readFileSync(flag("model")!, "utf8")) as Partial<PaceModel>) } : PACE_C1;
+  const arms = arm.split(","), started = Date.now(), rows: Record<string, MatchSummary[]> = Object.fromEntries(arms.map((a) => [a, []]));
+  for (let r = Number(first); r < Number(first) + Number(repeats); r += 1) {
+    for (let i = 0; i < Number(flag("cases") ?? 100); i += 1) for (const a of arms) rows[a]!.push(...playArm(a, model, i, r));
+    setups.clear();
+  }
+  writeFileSync(out, JSON.stringify({ first: Number(first), repeats: Number(repeats), model, arms: rows }));
+  console.error(`${arm}: ${Object.values(rows).map((x) => x.length).join(", ")} matches, ${Math.round((Date.now() - started) / 1000)} s`);
 }

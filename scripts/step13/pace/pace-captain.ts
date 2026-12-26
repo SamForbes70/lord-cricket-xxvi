@@ -15,7 +15,7 @@
  */
 import { feasibleBowlerChoice, type T20BowlingEffort } from "@lcxxvi/ai";
 import { FEARSOME_SPEED, type BowlingSpeedRange } from "@lcxxvi/data/bowling-speed";
-import { staminaCost, type PaceModel, type StaminaLabel } from "./pace-model.js";
+import { lastingCost, staminaCost, type PaceModel, type StaminaLabel } from "./pace-model.js";
 
 export const PACE_CAPTAIN_ID = "LC_T20_TACTICAL_CAPTAIN_V8_TRIAL" as const;
 export const PACE_FIXTURE_CAPTAIN_ID = "LC_FIXTURE_CAPTAIN_V4_TRIAL" as const;
@@ -58,7 +58,8 @@ export function paceEffort(m: PaceModel, v: EffortView): T20BowlingEffort {
   if (!isPace(bowler)) return v.planned;
   const express = bowler.range.best >= EXPRESS_BEST;
   const ballsLeft = 6 - (v.legalBalls % 6);
-  const flatOutLeaves = bowler.staminaBp - ballsLeft * staminaCost(m, bowler.range.best - 15, bowler.staminaRating);
+  const spent = ballsLeft * staminaCost(m, { speed: bowler.range.best - 15, effort: "MAXIMUM", range: bowler.range }, bowler.staminaRating);
+  const flatOutLeaves = bowler.staminaBp - (bowler.range.best >= FEARSOME_SPEED ? Math.max(spent, lastingCost(m, bowler.staminaRating)) : spent);
   if (bowler.staminaBp < m.flatOutFloorBp) return v.planned === "MAXIMUM" ? "NORMAL" : v.planned;
   if (v.legalBalls >= DEATH_FROM_BALL) return express && flatOutLeaves >= m.flatOutFloorBp ? "MAXIMUM" : v.planned;
   const newBall = v.legalBalls < 6;

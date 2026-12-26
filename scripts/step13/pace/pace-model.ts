@@ -35,9 +35,13 @@ export const PACE_TERM_BOUND_BP = 7000;
 export type PaceModel = Readonly<{
   /** Stamina cost of one ball in basis points for a stamina rating of 50, by speed (tenths of a km/h); straight lines between. */
   costBySpeed: readonly (readonly [number, number])[];
+  /** Flat out costs at least this many times (in hundredths) what the bowler's usual ball costs, but no more than a ball at 160 for that. */
+  flatOutTimesHundredths: number;
   /** Given back for each completed over in the field not bowled, and at the innings change. */
   restPerOverBp: number;
   restAtInningsBp: number;
+  /** At a stamina rating of 50, what one over with a ball at 160 takes off the bowler for the rest of the match, however long they rest. */
+  lastingPerFearsomeOverBp: number;
   /** Below this Flat out is not offered. */
   flatOutFloorBp: number;
   /** From 145.0 to 159.9 km/h: the terms at 160, reached in a straight line from nothing at 145. */
@@ -46,40 +50,63 @@ export type PaceModel = Readonly<{
   fearsome: Readonly<{ missEdgeBp: number; fourBp: number }>;
   /** Added to calibrated-t20-04's effort terms on a miss or an edge, and on a four or six (feature +1 flat out, -1 Conserve). */
   effort: Readonly<{ missEdgeBp: number; boundaryBp: number }>;
+  /** Taken off a miss and an edge for a bowler with no stamina left, in a straight line from nothing at 100%. */
+  tiredMissEdgeBp: number;
 }>;
 
 /** The design's starting values (BOWLING_SPEED_AND_STAMINA_DESIGN.md sections 4 and 6). */
 export const PACE_START: PaceModel = Object.freeze({
   costBySpeed: Object.freeze([[900, 35], [1250, 60], [1380, 90], [1450, 120], [1500, 180], [1550, 260], [1600, 450], [1620, 600]] as const),
-  restPerOverBp: 300, restAtInningsBp: 2500, flatOutFloorBp: 2000,
+  flatOutTimesHundredths: 100, restPerOverBp: 300, restAtInningsBp: 2500, lastingPerFearsomeOverBp: 0, flatOutFloorBp: 2000,
   quick: Object.freeze({ missEdgeBp: 1000, fourBp: 500 }),
   fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 1500 }),
   effort: Object.freeze({ missEdgeBp: 0, boundaryBp: 0 }),
+  tiredMissEdgeBp: 0,
+});
+
+/** The candidate's values, tuned on repeats 100 to 199 (docs/pavilion/step13/PACE_TRIAL.md gives each round's reason). */
+export const PACE_C1: PaceModel = Object.freeze({
+  ...PACE_START, flatOutTimesHundredths: 400, lastingPerFearsomeOverBp: 3600,
+  quick: Object.freeze({ missEdgeBp: 3000, fourBp: 500 }), fearsome: Object.freeze({ missEdgeBp: 4055, fourBp: 1000 }),
+  effort: Object.freeze({ missEdgeBp: 1500, boundaryBp: -500 }), tiredMissEdgeBp: 4000,
 });
 
 const divRound = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d));
 
-/** What one ball at this speed takes from a bowler with this stamina rating, in basis points. */
-export function staminaCost(m: PaceModel, speed: number, staminaRating: number): number {
+function costAt(m: PaceModel, speed: number): number {
   const table = m.costBySpeed, last = table[table.length - 1]!;
   let base = speed <= table[0]![0] ? table[0]![1] : last[1];
   for (let i = 1; i < table.length; i += 1) {
     const [x0, y0] = table[i - 1]!, [x1, y1] = table[i]!;
     if (speed > x0 && speed <= x1) base = y0 + divRound((y1 - y0) * (speed - x0), x1 - x0);
   }
-  return divRound(base * (150 - staminaRating), 100);
+  return base;
+}
+/** What one ball takes from a bowler with this stamina rating, in basis points. */
+export function staminaCost(m: PaceModel, b: Readonly<{ speed: number; effort: BowlingEffortLevel; range: BowlingSpeedRange }>, staminaRating: number): number {
+  const flatOut = b.effort === "MAXIMUM" ? Math.min(divRound(costAt(m, b.range.normal) * m.flatOutTimesHundredths, 100), costAt(m, FEARSOME_SPEED)) : 0;
+  return divRound(Math.max(costAt(m, b.speed), flatOut) * (150 - staminaRating), 100);
 }
 
-export type StaminaState = Readonly<Record<string, number>>;
-export const freshStamina = (playerIds: readonly string[]): StaminaState => Object.fromEntries(playerIds.map((id) => [id, 10000]));
+/** Stamina now, and the most that rest can bring each player back to in this match. */
+export type StaminaState = Readonly<{ bp: Readonly<Record<string, number>>; ceiling: Readonly<Record<string, number>> }>;
+export const freshStamina = (playerIds: readonly string[]): StaminaState => {
+  const full = Object.fromEntries(playerIds.map((id) => [id, 10000]));
+  return { bp: full, ceiling: full };
+};
 const rest = (s: StaminaState, ids: readonly string[], bp: number): StaminaState =>
-  ({ ...s, ...Object.fromEntries(ids.map((id) => [id, Math.min(10000, s[id]! + bp)])) });
-export const afterBall = (m: PaceModel, s: StaminaState, bowlerId: string, speed: number, staminaRating: number): StaminaState =>
-  ({ ...s, [bowlerId]: Math.max(0, s[bowlerId]! - staminaCost(m, speed, staminaRating)) });
-/** A completed over: every fielder but its bowler rests. */
-export const afterOver = (m: PaceModel, s: StaminaState, fieldingIds: readonly string[], bowlerId: string): StaminaState =>
-  rest(s, fieldingIds.filter((id) => id !== bowlerId), m.restPerOverBp);
-export const afterInnings = (m: PaceModel, s: StaminaState): StaminaState => rest(s, Object.keys(s), m.restAtInningsBp);
+  ({ ...s, bp: { ...s.bp, ...Object.fromEntries(ids.map((id) => [id, Math.max(s.bp[id]!, Math.min(s.ceiling[id]!, s.bp[id]! + bp))])) } });
+export const afterBall = (m: PaceModel, s: StaminaState, bowlerId: string, ball: Parameters<typeof staminaCost>[1], staminaRating: number): StaminaState =>
+  ({ ...s, bp: { ...s.bp, [bowlerId]: Math.max(0, s.bp[bowlerId]! - staminaCost(m, ball, staminaRating)) } });
+/** What an over with a ball at 160 takes off the bowler for the rest of the match. */
+export const lastingCost = (m: PaceModel, staminaRating: number): number => divRound(m.lastingPerFearsomeOverBp * (150 - staminaRating), 100);
+/** A completed over: its bowler, if they reached 160, cannot get all of it back in this match, and every other fielder rests. */
+export function afterOver(m: PaceModel, s: StaminaState, fieldingIds: readonly string[], bowlerId: string, reached160: boolean, staminaRating: number): StaminaState {
+  const ceiling = reached160 ? Math.max(0, s.ceiling[bowlerId]! - lastingCost(m, staminaRating)) : s.ceiling[bowlerId]!;
+  const spent = { bp: { ...s.bp, [bowlerId]: Math.min(ceiling, s.bp[bowlerId]!) }, ceiling: { ...s.ceiling, [bowlerId]: ceiling } };
+  return rest(spent, fieldingIds.filter((id) => id !== bowlerId), m.restPerOverBp);
+}
+export const afterInnings = (m: PaceModel, s: StaminaState): StaminaState => rest(s, Object.keys(s.bp), m.restAtInningsBp);
 
 /** What the other side sees: never the figure, which would give the hidden stamina rating away. */
 export type StaminaLabel = "FRESH" | "TIRING" | "NEARLY_SPENT";
@@ -108,6 +135,9 @@ export function speedTerms(m: PaceModel, speed: number, vsPaceRating: number, ef
   };
 }
 
+/** What tiredness takes off a miss and an edge. */
+export const tiredTerm = (m: PaceModel, staminaBp: number): number => -divRound(m.tiredMissEdgeBp * (10000 - staminaBp), 10000);
+
 const EXECUTED: readonly ExecutedLength[] = ["YORKER", "FULL", "GOOD", "SHORT", "FULL_TOSS"];
 export type PaceBall = Readonly<{
   range: BowlingSpeedRange; staminaBp: number; matchId: string; attemptOrdinal: number; bowlerId: string;
@@ -124,16 +154,17 @@ export function paceComponents(m: PaceModel, b: PaceBall): ResearchComponents {
   const base = componentsFor(BASE_T20_04, b.line, b.intendedLength, b.repeatedLengthBalls);
   const pace = b.range.speedClass !== "SPIN";
   const terms = EXECUTED.map((length) => (pace ? speedTerms(m, speedAt(b, length), b.vsPaceRating, b.effort) : { missEdgeBp: 0, fourBp: 0 }));
+  const tired = tiredTerm(m, b.staminaBp);
   const effort = pace && b.effort !== "NORMAL" && (m.effort.missEdgeBp !== 0 || m.effort.boundaryBp !== 0);
-  if (!effort && terms.every((t) => t.missEdgeBp === 0 && t.fourBp === 0)) return base;
+  if (!effort && tired === 0 && terms.every((t) => t.missEdgeBp === 0 && t.fourBp === 0)) return base;
   const n = Math.min(b.repeatedLengthBalls, 5);
-  const key = JSON.stringify([b.line, b.intendedLength, n, effort, m.effort, terms.map((t) => [t.missEdgeBp, t.fourBp])]);
+  const key = JSON.stringify([b.line, b.intendedLength, n, effort, m.effort, tired, terms.map((t) => [t.missEdgeBp, t.fourBp])]);
   const hit = cache.get(key);
   if (hit) return hit;
   const tactics = JSON.parse(JSON.stringify(base.tactics)) as Mutable;
   EXECUTED.forEach((length, i) => {
     const contact = tactics.length.contact[length]!, runs = tactics.length.runs[length]!, t = terms[i]!;
-    contact.MISS! += t.missEdgeBp; contact.EDGE! += t.missEdgeBp; runs["4"]! += t.fourBp;
+    contact.MISS! += t.missEdgeBp + tired; contact.EDGE! += t.missEdgeBp + tired; runs["4"]! += t.fourBp;
   });
   if (effort) {
     tactics.effort.contact.MISS! += m.effort.missEdgeBp; tactics.effort.contact.EDGE! += m.effort.missEdgeBp;

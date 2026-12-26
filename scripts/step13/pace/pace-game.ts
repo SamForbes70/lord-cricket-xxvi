@@ -14,7 +14,7 @@
 import { adviseT20Captain, battingSkill, TAIL_BELOW, type T20BowlingEffort } from "@lcxxvi/ai";
 import type { BowlingPlan, DeliveryRecorded, Player, T20Command } from "@lcxxvi/contracts";
 import { T20_CONDITION_POLICY, T20_LATER_SLOTS, T20_POWERPLAY_SLOTS } from "@lcxxvi/data";
-import { bowlingSpeedRange, type BowlingSpeedRange, type ExecutedLength } from "@lcxxvi/data/bowling-speed";
+import { bowlingSpeedRange, FEARSOME_SPEED, type BowlingSpeedRange, type ExecutedLength } from "@lcxxvi/data/bowling-speed";
 import { contextFromLedger, reduceInningsLedger, scoreDelivery, selectInningsBatter, selectInningsBowler } from "@lcxxvi/domain";
 import {
   applyT20FixtureResolution, createT20Session, executeT20Command, fixtureAutopilotStep, fixtureAutopilotStepV3, type FrozenT20Setup, type T20Session,
@@ -39,7 +39,10 @@ export type PaceMatch = Readonly<{
   ranges?: Readonly<Record<string, BowlingSpeedRange>>;
   staminaRatings?: Readonly<Record<string, number>>;
   commit?: "fast" | "engine";
+  /** Called with each ball's request before it is bowled, for pace-probe.ts. It must not change anything. */
+  probe?: (ball: ProbeBall) => void;
 }>;
+export type ProbeBall = Readonly<{ request: Readonly<Record<string, unknown>>; variationRating: number; ball: PaceBall; legalBalls: number; strikerBallsFaced: number; strikerSkill: number; wicketsLost: number }>;
 
 export type PaceBallRow = Readonly<{
   inn: number; over: number; bowler: string; striker: string; vsPace: number; effort: BowlingPlan["effort"]; speed: number; staminaBefore: number;
@@ -61,13 +64,14 @@ export function rangesFor(setup: FrozenT20Setup, overrides: Readonly<Record<stri
 }
 
 /** Stamina rebuilt from the public record: each ball's bowler and speed, the overs and the innings. */
-export function staminaFromBalls(m: PaceModel, setup: FrozenT20Setup, rows: readonly PaceBallRow[], ratings: ReadonlyMap<string, number>): StaminaState {
+export function staminaFromBalls(m: PaceModel, setup: FrozenT20Setup, rows: readonly PaceBallRow[], ratings: ReadonlyMap<string, number>, ranges = rangesFor(setup)): StaminaState {
   const side = (id: string) => setup.teams.find((t) => t.playerIds.includes(id))!.playerIds;
-  let state = freshStamina(setup.teams.flatMap((t) => t.playerIds)), legal = 0, innings = 0;
+  let state = freshStamina(setup.teams.flatMap((t) => t.playerIds)), legal = 0, innings = 0, reached160 = false;
   for (const row of rows) {
-    if (row.inn !== innings) { state = afterInnings(m, state); innings = row.inn; legal = 0; }
-    state = afterBall(m, state, row.bowler, row.speed, ratings.get(row.bowler)!);
-    if (row.legal && ++legal % 6 === 0) state = afterOver(m, state, side(row.bowler), row.bowler);
+    if (row.inn !== innings) { state = afterInnings(m, state); innings = row.inn; legal = 0; reached160 = false; }
+    state = afterBall(m, state, row.bowler, { speed: row.speed, effort: row.effort, range: ranges.get(row.bowler)! }, ratings.get(row.bowler)!);
+    reached160 ||= row.speed >= FEARSOME_SPEED;
+    if (row.legal && ++legal % 6 === 0) { state = afterOver(m, state, side(row.bowler), row.bowler, reached160, ratings.get(row.bowler)!); reached160 = false; }
   }
   return state;
 }
@@ -133,7 +137,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
   };
   const ownView = (id: string): OwnBowlerView => {
     const bowled = st.s.core.innings[st.s.core.activeInningsIndex]!.bowling[id]!.legalBalls;
-    return { playerId: id, range: ranges.get(id)!, staminaBp: st.stamina[id]!, staminaRating: staminaRating(id), oversLeft: Math.floor((24 - bowled) / 6) };
+    return { playerId: id, range: ranges.get(id)!, staminaBp: st.stamina.bp[id]!, staminaRating: staminaRating(id), oversLeft: Math.floor((24 - bowled) / 6) };
   };
 
   /** One command, or null when the next ball is to be bowled. */
@@ -142,7 +146,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     if (!i || !["AWAITING_BATTER", "AWAITING_BOWLER", "READY"].includes(s.core.phase)) return fixtureAutopilotStep(s);
     const bowlCaptain = input.captains[i.bowlingTeamId]!, batCaptain = input.captains[i.battingTeamId]!;
     // The captains read stamina where today's read fatigue. A pace bowler who needs rest is shown as spent, so goes last.
-    const seen = model ? { ...s, core: { ...s.core, fatigueBp: Object.fromEntries(Object.entries(st.stamina).map(([id, bp]) =>
+    const seen = model ? { ...s, core: { ...s.core, fatigueBp: Object.fromEntries(Object.entries(st.stamina.bp).map(([id, bp]) =>
       [id, bowlCaptain.kind !== "V6" && s.core.phase === "AWAITING_BOWLER" && ranges.has(id) && sideOf(s, i.bowlingTeamId).playerIds.includes(id) && needsRest(ownView(id)) ? 10000 : 10000 - bp])) } } as T20Session : s;
     const unwatched = bowlCaptain.kind === "PACE_UNWATCHED";
     const view = publicT20CaptainView(seen)!, advice = adviseT20Captain(view);
@@ -176,14 +180,14 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     const current = bowlingPlanFields(s.core.bowlingPlan!);
     const pace = ranges.get(bowlerId)!.speedClass !== "SPIN";
     const base3: { length: BowlingPlan["length"]; effort: BowlingPlan["effort"] } = unwatched
-      ? i.legalBalls >= 90 ? { length: pace ? "YORKER" : "GOOD", effort: st.stamina[bowlerId]! > 6000 ? "MAXIMUM" : st.stamina[bowlerId]! <= 3000 ? "CONSERVE" : "NORMAL" } : { length: "GOOD", effort: "NORMAL" }
+      ? i.legalBalls >= 90 ? { length: pace ? "YORKER" : "GOOD", effort: st.stamina.bp[bowlerId]! > 6000 ? "MAXIMUM" : st.stamina.bp[bowlerId]! <= 3000 ? "CONSERVE" : "NORMAL" } : { length: "GOOD", effort: "NORMAL" }
       : { length: advice.bowlingLength, effort: advice.bowlingEffort };
     let effort = base3.effort;
     if (model && bowlCaptain.kind !== "V6") {
       const k = byId.get(striker)!.skills.T20;
       effort = bowlCaptain.effort ?? paceEffort(model, { bowler: ownView(bowlerId), legalBalls: i.legalBalls, wicketsLost: i.wickets,
         strikerBallsFaced: s.core.innings[s.core.activeInningsIndex]!.batting[striker]!.ballsFaced, strikerIsTail: battingSkill(k) < TAIL_BELOW, planned: base3.effort });
-      effort = effortInForce(model, effort, st.stamina[bowlerId]!);
+      effort = effortInForce(model, effort, st.stamina.bp[bowlerId]!);
     }
     if (current.length !== base3.length || current.effort !== effort)
       return { ...base, actorId: `AI:${i.bowlingTeamId}`, kind: "SET_BOWLING_PLAN", payload: { ...current, length: base3.length, effort } };
@@ -191,7 +195,7 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
   };
   const aggressionFor = (planned: number, bowlerId: string, over: number, i: { legalBalls: number; runs: number; targetToWin: number | null }): number => {
     const fast = (st.recent.get(bowlerId) ?? []).filter((r) => r.over >= over - 2).map((r) => r.speed);
-    const seenBowler: OpposingBowlerView = { label: staminaLabel(st.stamina[bowlerId]!), fastestRecent: fast.length ? Math.max(...fast) : null };
+    const seenBowler: OpposingBowlerView = { label: staminaLabel(st.stamina.bp[bowlerId]!), fastestRecent: fast.length ? Math.max(...fast) : null };
     return paceAggression(planned, seenBowler, { legalBalls: i.legalBalls, requiredRate: i.targetToWin === null ? null : (Math.max(0, i.targetToWin - i.runs) * 6) / (120 - i.legalBalls) });
   };
 
@@ -202,15 +206,16 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     const repeated = repeatedSpellBalls(plan.length, over, history);
     const striker = byId.get(context.strikerId)!;
     const { request, variationRating } = t20Request(s, BASE_T20_04);
-    const effort = model ? effortInForce(model, plan.effort, st.stamina[bowlerId]!) : plan.effort;
-    const ball: PaceBall = { range: ranges.get(bowlerId)!, staminaBp: model ? st.stamina[bowlerId]! : 10000, matchId: setup.matchId, attemptOrdinal: s.core.globalAttemptOrdinal, bowlerId,
+    const effort = model ? effortInForce(model, plan.effort, st.stamina.bp[bowlerId]!) : plan.effort;
+    const ball: PaceBall = { range: ranges.get(bowlerId)!, staminaBp: model ? st.stamina.bp[bowlerId]! : 10000, matchId: setup.matchId, attemptOrdinal: s.core.globalAttemptOrdinal, bowlerId,
       effort, vsPaceRating: striker.skills.T20.vsPace, line: plan.line, intendedLength: plan.length, repeatedLengthBalls: repeated };
-    if (model) request.bowling = { ...(request.bowling as object), fatigueBp: 10000 - st.stamina[bowlerId]!, effort };
+    if (model) request.bowling = { ...(request.bowling as object), fatigueBp: 10000 - st.stamina.bp[bowlerId]!, effort };
+    input.probe?.({ request, variationRating, ball, legalBalls: l.innings.legalBalls, strikerBallsFaced: l.batting[context.strikerId]!.ballsFaced, strikerSkill: battingSkill(striker.skills.T20), wicketsLost: l.innings.wickets });
     const generated = generateResearchDelivery({ request, variationRating }, model ? paceComponents(model, ball) : componentsFor(BASE_T20_04, plan.line, plan.length, repeated));
     const event = scoreDelivery(context, generated.resolution);
     const speed = speedAt(ball, (event.executedLength ?? null) as ExecutedLength | null);
     st.rows.push({
-      inn: l.innings.index, over, bowler: bowlerId, striker: context.strikerId, vsPace: striker.skills.T20.vsPace, effort, speed, staminaBefore: st.stamina[bowlerId]!,
+      inn: l.innings.index, over, bowler: bowlerId, striker: context.strikerId, vsPace: striker.skills.T20.vsPace, effort, speed, staminaBefore: st.stamina.bp[bowlerId]!,
       executed: event.executedLength ?? "", legal: event.legalBall, contact: generated.trace.find((d) => d.stageName === "contact")?.selectedCategoryId ?? "",
       runs: event.batRuns + Object.values(event.extras).reduce((a, b) => a + b, 0), batRuns: event.batRuns, wides: event.extras.wides, noBalls: event.extras.noBalls,
       wicket: event.dismissal?.kind ?? "", aggression: s.core.battingPlans[context.strikerId]?.aggression ?? 2,
@@ -219,8 +224,9 @@ export function playPaceMatch(input: PaceMatch): PaceMatchResult {
     if (event.legalBall) st.history.set(bowlerKey, [...history, { over, intended: plan.length }]);
     st.s = engine ? applyT20FixtureResolution(s, generated.resolution) : fastBall(s, event);
     if (model) {
-      st.stamina = afterBall(model, st.stamina, bowlerId, speed, staminaRating(bowlerId));
-      if (event.legalBall && (l.innings.legalBalls + 1) % 6 === 0) st.stamina = afterOver(model, st.stamina, sideOf(s, l.innings.bowlingTeamId).playerIds, bowlerId);
+      st.stamina = afterBall(model, st.stamina, bowlerId, { speed, effort, range: ranges.get(bowlerId)! }, staminaRating(bowlerId));
+      if (event.legalBall && (l.innings.legalBalls + 1) % 6 === 0) st.stamina = afterOver(model, st.stamina, sideOf(s, l.innings.bowlingTeamId).playerIds, bowlerId,
+        st.rows.some((r) => r.inn === l.innings.index && r.over === over && r.speed >= FEARSOME_SPEED), staminaRating(bowlerId));
     }
     if (!engine && st.s.core.phase === "INTERVAL") st.s = secondInnings(st.s);
     if (st.s.core.activeInningsIndex !== s.core.activeInningsIndex) { st.recent.clear(); if (model) st.stamina = afterInnings(model, st.stamina); }
