@@ -23,8 +23,8 @@ const LEAGUE = { id: "5ce0e000-0000-0000-0000-000000000000", club: "Northlight R
 
 /** A match the uninvited runner never joins, so the first scene is a replay. */
 const ready = (page: Page) => matchNamed(page, WITHOUT);
-/** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. */
-async function untilReplay(page: Page): Promise<void> {
+/** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. `lost`: nothing on the page has the keyboard when it opens. */
+async function untilReplay(page: Page, lost = false): Promise<void> {
   const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
   for (let step = 0; step < 260; step += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
@@ -33,7 +33,15 @@ async function untilReplay(page: Page): Promise<void> {
     await next.focus();
     await page.keyboard.press("Enter");
     await expect(said).not.toHaveText(before ?? "", { timeout: 30_000 });
-    if (/\bsix\b|\bout\b|wicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "") && await scene(page).waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)) return;
+    if (!/\bsix\b|\bout\b|wicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "")) continue;
+    if (lost) await page.evaluate(() => {
+      const until = performance.now() + 5_500, drop = () => {
+        if (document.querySelector("[data-testid=scene]") || performance.now() > until) return;
+        (document.activeElement as HTMLElement | null)?.blur(); setTimeout(drop, 10);
+      };
+      drop();
+    });
+    if (await scene(page).waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)) return;
   }
   throw new Error("No replay in 260 steps");
 }
@@ -62,6 +70,16 @@ test("a replay plays over the match, is skipped by the keyboard and gives focus 
   // The keyboard is back in the decision panel: on the button that was used, or on the heading of the next choice.
   await expect(page.locator("#decision :focus")).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test("a replay that opens while nothing has the keyboard still gives it to the next decision", async ({ page }) => {
+  test.setTimeout(900_000);
+  await ready(page);
+  await untilReplay(page, true);
+  await expect(page.getByTestId("scene-skip")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(scene(page)).toHaveCount(0);
+  await expect(page.locator("#decision :focus")).toHaveCount(1);
 });
 
 test("with reduced motion a replay is one still picture", async ({ page }) => {
