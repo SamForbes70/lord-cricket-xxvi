@@ -11,6 +11,10 @@
     "./report": {
       "types": "./dist/report.d.ts",
       "default": "./dist/report.js"
+    },
+    "./colour": {
+      "types": "./dist/colour/projector.d.ts",
+      "default": "./dist/colour/projector.js"
     }
   },
   "dependencies": {
