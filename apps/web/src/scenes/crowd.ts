@@ -1,10 +1,8 @@
 import { seeded } from "../stadium/venue.js";
 import { spectator, type Part } from "./casting.js";
-import { clamp, lerp, mix, rgba, sheet, type Ctx } from "./paint.js";
+import { clamp, lerp, rgba, sheet, type Ctx } from "./paint.js";
 import { drawPerson, FACES, type Face, type Light, type Pose } from "./people.js";
 
-/** The people in the stand. Each is a separate person; a row is painted once in two halves so neighbours move apart. */
-export type Mood = "calm" | "cheer";
 const face = (f: keyof typeof FACES): Face => FACES[f];
 /** Ways to enjoy a six, by number. `t` moves the arms, and each person has their own beat. */
 export function fanPose(kind: number, t: number, energy = 1): Pose {
@@ -96,4 +94,3 @@ export function drawFan(g: Ctx, p: Part, x: number, y: number, s: number, kind: 
   const from = before ?? calmPose(kind), at = (a: readonly [number, number], b: readonly [number, number]) => [lerp(a[0], b[0], up), lerp(a[1], b[1], up)] as const;
   drawPerson(g, x, y - Math.abs(Math.sin(beat / 210)) * 26 * s * energy, s, p.look, p.wear, { ...pose, face: up < 0.5 ? from.face : pose.face, l: { ...pose.l, to: at(from.l.to, pose.l.to) }, r: { ...pose.r, to: at(from.r.to, pose.r.to) } }, L);
 }
-export const crowdTint = (hex: string): string => mix(hex, "#0b1030", 0.3);

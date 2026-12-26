@@ -206,7 +206,9 @@ function drawHead(g: Ctx, o: Look, face: Face, turnIn: number, L: Light, s: numb
   }
   if (o.beard > 0) {
     const m = X(0), lip = 21 - face.open * 1, jaw = face.open * 5;
-    g.fillStyle = rgba(hair, o.beard === 1 ? 0.24 : o.beard === 2 ? 0.8 : 0.95);
+    // Fair hair over dark skin is dyed: the beard keeps its own dark colour, or it reads as a mask.
+    const light = (hex: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0), fair = light(o.hair) > light(o.skin) && o.age < 0.6;
+    g.fillStyle = rgba(fair ? mix("#23160f", o.skin, 0.12) : hair, o.beard === 1 ? 0.24 : o.beard === 2 ? 0.8 : 0.95);
     g.fill(path(`M-40 -4C-34 2 -30 16 ${f1(m - 19)} ${f1(lip - 3)}C${f1(m - 13)} ${f1(lip - 7)} ${f1(m - 5)} ${f1(lip - 4)} ${f1(m)} ${f1(lip - 3)}C${f1(m + 5)} ${f1(lip - 4)} ${f1(m + 13)} ${f1(lip - 7)} ${f1(m + 19)} ${f1(lip - 3)}C30 16 34 2 40 -4V${f1(62 + jaw)}H-40Z`));
   } else if (o.moustache) { const m = X(0); g.fillStyle = rgba(hair, 0.9); g.fill(path(`M${f1(m)} 18C${f1(m + 6)} 15 ${f1(m + 13)} 18 ${f1(m + 17)} 26C${f1(m + 9)} 24 ${f1(m + 4)} 23 ${f1(m)} 23C${f1(m - 4)} 23 ${f1(m - 9)} 24 ${f1(m - 17)} 26C${f1(m - 13)} 18 ${f1(m - 6)} 15 ${f1(m)} 18Z`)); }
   if (o.paint && fine) for (const e of [-1, 1]) { const x = X(e * 21), w = 8 * W(e * 21); o.paint.forEach((c, i) => { g.strokeStyle = rgba(c, 0.92); g.lineCap = "round"; g.lineWidth = 4.2; g.beginPath(); g.moveTo(x - w, 9 + i * 5.4); g.lineTo(x + w, 8 + i * 5.4 - 1.4); g.stroke(); }); }

@@ -57,5 +57,7 @@ function Replay({ input, reduced, onDone }: { input: ReplayInput; reduced: boole
     const [batting, bowling] = await Promise.all([crestPicture(input.batting.club, 200), crestPicture(input.bowling.club, 200)]);
     return makeReplay(input, { batting, bowling }, tick);
   }, [input]);
-  return <ScenePlayer make={make} label={`Replay. ${replayWords(input)}`} reduced={reduced} modal={false} stillMs={5000} onDone={onDone} />;
+  // On a phone the match picture is a thin strip, so there the replay takes the whole screen.
+  const [phone] = useState(() => window.matchMedia("(max-width: 800px), (max-height: 480px)").matches);
+  return <ScenePlayer make={make} label={`Replay. ${replayWords(input)}`} reduced={reduced} modal={phone} stillMs={5000} onDone={onDone} />;
 }

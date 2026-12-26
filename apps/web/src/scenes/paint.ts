@@ -41,25 +41,6 @@ export function sheet(w: number, h: number): [HTMLCanvasElement, Ctx] {
   return [c, c.getContext("2d")!];
 }
 
-/** A soft copy of a picture, made by shrinking it: the out-of-focus background behind a close-up. */
-export function blurred(from: HTMLCanvasElement, strength: number, crop?: readonly [number, number, number, number]): HTMLCanvasElement {
-  const [sx, sy, sw, sh] = crop ?? [0, 0, from.width, from.height];
-  const [small, s] = sheet(sw / strength, sh / strength);
-  s.imageSmoothingQuality = "high";
-  let last: HTMLCanvasElement = from, box: readonly [number, number, number, number] = [sx, sy, sw, sh];
-  for (let k = 2; k < strength; k *= 2) {
-    const [half, h] = sheet(sw / k, sh / k);
-    h.imageSmoothingQuality = "high";
-    h.drawImage(last, box[0], box[1], box[2], box[3], 0, 0, half.width, half.height);
-    last = half; box = [0, 0, half.width, half.height];
-  }
-  s.drawImage(last, box[0], box[1], box[2], box[3], 0, 0, small.width, small.height);
-  // Two light passes round the corners off the pixels before it is drawn large again.
-  s.globalAlpha = 0.5;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) s.drawImage(small, dx, dy);
-  return small;
-}
-
 /** Text that never runs past `max`: it gets smaller instead. */
 export function words(g: Ctx, text: string, x: number, y: number, size: number, max: number, font: string, weight = 700): void {
   g.font = `${weight} ${size}px ${font}`;
