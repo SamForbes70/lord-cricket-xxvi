@@ -134,7 +134,14 @@ Run in a shared Linux container on `d5239ed` plus this note and the round 2 summ
 | `npm run typecheck`, `npm run lint`, `npm run schemas:check`, `npm run build` | PASS |
 | `npm run budgets:check` | PASS, no limit changed: scripts 2,446,557 bytes (662,884 compressed), workers 3,409,052 (806,984). The captain is not in the build, as nothing uses it yet |
 | `npx vitest run` on `fixture-policy-v3`, `fixture-policy-v2`, `roster-offscreen-fixture` and `rollout-careers-compat` | PASS, 28 tests |
-| A new career season under V3, saved, loaded and exported | NOT RUN: it needs the formats in section 4 |
+| A new career season under V3, saved, loaded and exported | PASS once section 4 was built: `tests/unit/career-captain-v3.test.ts` |
 | Full unit and browser suites | NOT RUN here; see `verify.yml` on the pull request |
 
 Measured with `scripts/step12/t20-tempo-measure.ts` and `scripts/step12/t20-tempo-summary.ts`; the working files are not committed.
+
+The checks of sections 4 and 5 were run together with the live captain's and are in [OPPONENT_CHASE_V8](OPPONENT_CHASE_V8.md), section 5.
+
+**Two effects of V3 on an eight-team career.**
+
+- A fixture has about 12% more commands, because the captain changes plans, and costs about 9% more processor time (627 against 573 ms, 24 fixtures each). A whole season averaged 100 s against 93 s over three runs each, and the runs of one build differed by more than that.
+- The post-match analysis of a simulated fixture now lists plan changes for both sides. Under V2 it said there were none.
