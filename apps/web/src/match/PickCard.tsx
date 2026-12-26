@@ -1,3 +1,4 @@
+import { staminaNote } from "./stamina-note.js";
 import type { Candidate, View } from "./protocol.js";
 import {
   batterSuits, battingWords, bowlerDay, bowlerSuits, bowlingKind, bowlingTypeText, facedText, handText, kindWord, recentText,
@@ -31,12 +32,6 @@ export function cornerWord(view: View, c: Candidate): string {
 
 /** Tiredness is worth a line of its own from here. */
 const TIRED_PERCENT = 25;
-
-/**
- * A tired bowler in words, for a match that records its balls: there the page is sent a stand-in for the computer side's
- * tiredness, which must never be printed as a figure (side-view.ts). The limits are the engine's `t20StaminaLabel`.
- */
-export const staminaNote = (fatigueBp: number): string | null => (fatigueBp > 6500 ? "Nearly spent" : fatigueBp > 3500 ? "Tiring" : null);
 
 /** A choice's facts, one short line each. `compact` keeps the ratings, the match-up and any recent scores. */
 export function PickFacts({ view, candidate: c, recent, compact }: { view: View; candidate: Candidate; recent: RecentSource | null; compact: boolean }) {

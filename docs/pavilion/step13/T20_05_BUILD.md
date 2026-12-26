@@ -31,11 +31,19 @@ It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BA
 | The side the computer captains | `hiddenSide(session)` in `match.worker.ts` |
 | Whether a match has any of this | `isBallChoiceMatch(session)` in `side-view.ts` |
 
-- **`View.duel` is not wired up.** The controller's view needs one line: `duel: duelViewOf(s, hidden)`, from `apps/web/src/match/duel-from-session.ts`, where `hidden` is what `computerTeamId` gives. It returns nothing for any other match, so leave the field out then. See [what the screen is given](#what-the-screen-is-given).
+- **`View.duel` is wired up.** The controller sends `duelViewOf(s, hidden)`, and leaves the field out for any other match. See [what the screen is given](#what-the-screen-is-given).
 - **The stamina words match.** The screen uses Fresh from 65% and Tiring from 35%, and `tests/unit/t20-05-duel-engine.test.ts` holds it to `t20StaminaLabel`.
 - **`View.fatigueBp` for the computer side is a stand-in** (15%, 50% or 80%), one for each word. Never print it as a percentage.
-- **The plan's `length` means nothing unless a ball is called.** The commentary's plan lines, the tactical assistant and the post-match notes still describe it. They need new words before release.
-- Both branches change `protocol.ts`.
+- **The plan's `length` means nothing unless a ball is called.** The tactical assistant, the post-match notes and the Tactics tab no longer describe it. The commentary still does: see [What is left](#what-is-left).
+
+### Orders that forbid a length
+
+"No yorkers at the death" and "no short balls" work in `-05`, as limits on the bowler's own choice.
+
+- The order is written after the spell in `variationId`: `bowlers-choice.no-short`, `plan-swing.no-yorkers.no-short`. `standingOrderOf` in `ball-record.ts` reads it. The ball record is unchanged.
+- The chooser (`packages/data/src/balls/choice.ts`) takes an optional `leftOut`. The trials never give it, and without it the choice is exactly the trials'.
+- A ball called by hand still wins, for that one ball.
+- The page's order has no limit in it. The standing orders put the limit back before the next ball.
 
 ### What the screen is given
 
@@ -65,7 +73,15 @@ The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId`
 | `tests/unit/t20-ball-record.test.ts` | The record, the fixture and who may see what |
 | `tests/unit/t20-05-engine.test.ts` | The game plays the trial's matches ball for ball; replay, tampering, orders, super over |
 | `tests/unit/t20-05-captain.test.ts` | V9 is the trial's captain; journal V5; what the page is not told |
+| `tests/unit/t20-05-words.test.ts` | The assistant and the post-match notes say what the bowler chose, and give no planned length |
+| `tests/unit/t20-05-duel.test.ts`, `t20-05-duel-engine.test.ts` | The duel's view, words and orders |
+| `tests/ui/t20-05-duel.spec.ts` | The duel on the page, from a written over |
+| `tests/ui/t20-05-unreleased.spec.ts` | A `-05` match through the real worker: orders, a called ball, three overs, saved, reopened and played on |
 | `tests/unit/t20-05-saves.test.ts` | Nothing can start one; reopening; export V15 and the one rule |
+
+### The test build
+
+`tests/helpers/unreleased-build.ts` builds the page into a temporary folder with `__LCXXVI_UNRELEASED_BUILD__` set to `true`. In that build only, a new T20 exhibition is played on `-05`. `apps/web/vite.config.ts` sets it to `false`, so the build removes the code. The second test in the browser file checks that the game's own build does not contain it and still plays `-04`.
 
 ## What is left
 
@@ -74,20 +90,13 @@ The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId`
 2. **Check V9 and the two halves together** on fresh seeds from repeat 340, with marks written first.
 3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
 4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.
-5. **Screens,** and the words named above.
-6. **Turn it on:** remove the `unreleased` marker, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
+5. **Commentary.** In `packages/projections/src/commentary.ts`, the `BOWLING_PLAN_CHANGED` lines (`bowlingPlanText`) give the plan's length. In a `-05` match they must:
+   - give a length only for a called ball (`isCalledBall`);
+   - otherwise say the order, with `standingOrderWords` or `orderChangeWords` from `packages/projections/src/ball-orders.ts`, limits included;
+   - stay quiet when a standing order only repeats itself at a new over.
+6. **Calling a ball when one person runs both sides.** The buttons beside Next delivery then follow the batter, so a ball cannot be called, although the Tactics tab says to use them.
+7. **Turn it on:** remove the `unreleased` marker and the test build, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
 
 ## Checks
 
-Run at `52de1b4`, one worker at a time. Only this document changed afterwards.
-
-| Command | Result |
-| --- | --- |
-| `npx tsc -b`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run schemas:check` | PASS |
-| `npm run corpus:node`, compared with `tests/fixtures/t20/node-corpus-oracle.json` without elapsed time | PASS, none of the 100 matches differs |
-| `npm run vectors:check`, `npm run probability:check`, `npm run generator:check` | PASS |
-| `npx vitest run` on the four `-05` test files, both step 13 trials, and the engine, model, captain, journal, archive and persistence files | PASS |
-| `npm run budgets:check` | FAIL, 16 limits passed. The limits have not been changed |
-| Full unit suite, browser tests, Windows, one-day and five-day corpora | NOT RUN |
-
-The worker's own handling (`match.worker.ts`) is covered only through the functions it calls. No browser test plays a `-05` match yet.
+CHECKS_HERE

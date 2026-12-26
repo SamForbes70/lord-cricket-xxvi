@@ -5,11 +5,11 @@ import { flightMs, planFlight } from "../stadium/flight.js";
 import type { RecordedBall } from "../stadium/scene.js";
 import { ballPanel, type BallPanel, type CallStep } from "./ball-choice.js";
 import { setUpFor } from "./duel-set-up.js";
-import { ballOf, type BallOrder, type DuelBall, type DuelView, type StaminaWord } from "./duel-view.js";
+import { ballOf, type DuelBall, type DuelView, type StaminaWord } from "./duel-view.js";
 import { ballHelp, ballTitle, duelTag, isExpress, kmh, pathText, spokenBall, type DuelTag } from "./duel-words.js";
 import { CANVAS_TIMING } from "./match-canvas-geometry.js";
 import { Keyed } from "./MatchTabs.js";
-import type { Action, View } from "./protocol.js";
+import type { View } from "./protocol.js";
 import "./duel.css";
 
 /**
@@ -75,24 +75,7 @@ export function BallReadout({ stage, timed, quiet }: { stage: StageBall; timed: 
   );
 }
 
-const PLAN_ID = { SWING: "plan-swing", YORKERS: "plan-yorkers", SHORT: "plan-short", CHANGE: "plan-change" } as const;
-/**
- * The plan command that gives a bowler an order. The command is the one the game already has; an LC_T20_MATCH_V4 match reads
- * the order from `variationId`: the bowler's own choice, a leaning for the spell, or one ball at the plan's length.
- */
-export function orderAction(order: BallOrder, view: View): Action | null {
-  const plan = view.bowlingPlan;
-  if (!plan) return null;
-  return {
-    kind: "SET_BOWLING_PLAN",
-    payload: {
-      bowlerId: plan.bowlerId, line: plan.line, effort: plan.effort,
-      length: order.by === "CALLED" ? order.ball.length : plan.length,
-      variationId: order.by === "BOWLER" ? "bowlers-choice" : order.by === "SPELL_PLAN" ? PLAN_ID[order.plan] : order.ball.kind,
-    },
-  };
-}
-
+export { orderAction } from "./ball-order.js";
 export { pressBall } from "./ball-choice.js";
 export const panelFor = (view: View, step: CallStep): BallPanel | null => ballPanel(view.duel, step, view.names[view.duel?.bowler?.playerId ?? ""] ?? "The bowler", view.phase === "READY");
 
