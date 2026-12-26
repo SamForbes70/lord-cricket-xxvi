@@ -108,4 +108,15 @@ For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in
 
 ## Checks
 
-CHECKS_HERE
+Run at `165718d`, one worker at a time, unless a row says otherwise. Only this document changed afterwards.
+
+| Command | Result |
+| --- | --- |
+| `npx tsc -b`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run schemas:check` | PASS |
+| `npm run corpus:node`, compared with `tests/fixtures/t20/node-corpus-oracle.json` without elapsed time | PASS, none of the 100 matches differs |
+| `npm run vectors:check`, `npm run probability:check`, `npm run generator:check` | PASS |
+| `npx vitest run` on the `-05` files, and the T20 set-up, controller, scenario, directive, post-match and persistence files | PASS |
+| `npx vitest run` on the T20 engine, captain, journal and career archive files | PASS at `5ecce76`, before the suggested eleven |
+| `t20-05-unreleased.spec.ts` and `t20-05-duel.spec.ts` in Chromium | PASS |
+| `npm run budgets:check` | FAIL, 38 limits passed. The limits have not been changed |
+| Full unit suite, full browser suite, Firefox, Windows, one-day and five-day corpora | NOT RUN |
