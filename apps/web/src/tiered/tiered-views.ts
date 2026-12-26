@@ -47,7 +47,12 @@ export type ClubPlayerView = {
   facts: PlayerFactsView | null;
 };
 export type PlayerFactsView = FactSkills & PlayerFactsBase;
-type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[] };
+type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[];
+  variation: number; stamina: number;
+  /** The four ratings of the line above the facts (`ratingsText`), so that every screen shows one number for each. */
+  bat: number; bowl: number; fielding: number; keeping: number;
+  /** `sums`, not "totals", which the press test keeps for hidden scores. Club matches this season, or the finished seasons before the first of this one; null when there are none. */
+  figures: { label: "This season" | "Career"; sums: Stats } | null };
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -201,6 +206,11 @@ function addSeason(total: Stats, s: SeasonPlayerStats | undefined): Stats {
     wickets: total.wickets + s.bowlingWickets, legalBalls: total.legalBalls + s.bowlingLegalBalls, runsConceded: total.runsConceded + s.bowlingRunsConceded,
   };
 }
+/** A player's club statistics over the career's finished seasons. */
+function clubCareer(ctx: ViewContext, playerId: string): Stats {
+  const c = ctx.opening.careerProjection.players.find((s) => s.playerId === playerId);
+  return c ? { matches: c.matches, runs: c.runs, dismissals: c.dismissals, ballsFaced: c.ballsFaced, wickets: c.bowlingWickets, legalBalls: c.bowlingLegalBalls, runsConceded: c.bowlingRunsConceded } : emptyStats();
+}
 const ratio = (n: number, d: number, scale = 1) => (d === 0 ? "none" : ((n * scale) / d).toFixed(2));
 const money = (k: number) => `$${k.toLocaleString("en-AU")}k`;
 export function statLine(label: string, s: Stats): StatLineView {
@@ -338,11 +348,19 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
   const h = contextHelpers(ctx);
   const date = h.season.careerState.startDate;
   const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
+  const thisSeason = new Map(tierSeasonPlayers(completions.filter(tierFixturePlayed)).map((s) => [s.playerId, s]));
+  const figuresOf = (id: string): PlayerFactsBase["figures"] => {
+    const now = thisSeason.get(id);
+    if (now && now.matches > 0) return { label: "This season", sums: addSeason(emptyStats(), now) };
+    const past = clubCareer(ctx, id);
+    return past.matches > 0 ? { label: "Career", sums: past } : null;
+  };
   const factsOf = (p: Player): PlayerFactsView | null => {
     if (!h.ownSquad.has(p.playerId)) return null;
-    const skills = p.skills.T20!;
+    const skills = p.skills.T20!, known = exactScoutedPlayer(p).ratings;
     return {
-      ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing, ...recentClubScores(completions, p.playerId),
+      ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing,
+      variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId), ...recentClubScores(completions, p.playerId),
     };
   };
   return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
@@ -405,10 +423,7 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
   const p = h.players.get(playerId);
   if (!p) throw new Error("This player is not with a club in this career.");
   const clubThis = tierSeasonPlayers(((ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[]).filter(tierFixturePlayed)).find((s) => s.playerId === playerId);
-  const career = ctx.opening.careerProjection.players.find((s) => s.playerId === playerId);
-  const clubCareerFinished: Stats = career
-    ? { matches: career.matches, runs: career.runs, dismissals: career.dismissals, ballsFaced: career.ballsFaced, wickets: career.bowlingWickets, legalBalls: career.bowlingLegalBalls, runsConceded: career.bowlingRunsConceded }
-    : emptyStats();
+  const clubCareerFinished = clubCareer(ctx, playerId);
   const intlThis = tierSeasonPlayers(ctx.progress?.internationalCompletions ?? []).find((s) => s.playerId === playerId);
   const intlFinished = finishedInternationals.reduce((total, season) => addSeason(total, season.find((s) => s.playerId === playerId)), emptyStats());
   const intlCareer = addSeason(intlFinished, intlThis);

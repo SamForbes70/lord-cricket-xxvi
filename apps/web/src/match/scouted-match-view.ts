@@ -11,6 +11,8 @@ import { isTieredLaunch } from "./tiered-launch.js";
  * - the batting ratings a batter choice carries (power, rotation, defence);
  * - the ratings and batting style on a choice's card, the reason a choice is recommended (it ranks their ratings), and
  *   the ratings of their batter on strike when the user picks a bowler;
+ * - the ratings, batting style and favourite scoring areas on the cards of the players in the middle (`studies`): what
+ *   stays is their hand, their bowling type and what this match's recorded balls have shown;
  * - the playing style worked out from the ratings (the style chip by the player's name);
  * - the delivery inspector's ratings (`hideInspectionRatings`);
  * - and, from a finished match's career result, the completed session (which holds every player's ratings). The
@@ -49,6 +51,13 @@ export function scoutMatchReply<R>(reply: R, fixture: CareerFixtureLaunch | null
       const { ratings: _ratings, ...known } = view.matchup;
       void _ratings;
       view.matchup = known;
+    }
+    if (view.studies) {
+      view.studies = Object.fromEntries(Object.entries(view.studies).map(([id, study]) => {
+        if (!hidden.has(id)) return [id, study];
+        const { role, batHand, bowlHand, bowlingStyle, seen } = study;
+        return [id, { role, batHand, bowlHand, bowlingStyle, seen }];
+      }));
     }
     if (view.playingStyles) view.playingStyles = Object.fromEntries(Object.entries(view.playingStyles).filter(([id]) => !hidden.has(id)));
     r.view = view;
