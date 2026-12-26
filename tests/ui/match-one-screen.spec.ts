@@ -86,7 +86,7 @@ test("a full T20 is played by mouse at 1366 by 768 and the page never scrolls", 
     const side = await page.getByTestId("plan-buttons").getAttribute("data-side");
     // The first time each side is ready a plan is always changed: a short innings can pass between two sevenths.
     const firstForSide = !plansUsed.has(side!);
-    const plan = page.getByTestId("plan-buttons").getByRole("button", { pressed: firstForSide ? false : undefined }).nth(firstForSide ? 0 : n % 5);
+    const plan = page.getByTestId("plan-buttons").getByRole("button", firstForSide ? { pressed: false } : {}).nth(firstForSide ? 0 : n % 5);
     if (firstForSide || (n % 7 === 0 && (await plan.getAttribute("aria-pressed")) !== "true")) {
       plansUsed.add(side!);
       await press(plan, `plan ${n}`);
