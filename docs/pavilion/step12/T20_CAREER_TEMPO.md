@@ -2,7 +2,7 @@
 
 Owner items 261 (batting tempo, one new save version) and 267 (the computer's chases get the measured fix). Branch `step12/t20-career-tempo`.
 
-**Status:** the captain is built, tested and measured. No career uses it yet: the save formats in section 4 wait for the owner. Round 2 (section 3) holds the figures to quote.
+**Status:** the captain is built, tested and measured, and the owner approved it on 26 December (item 283). New eight-team seasons use it (section 4). Round 2 (section 3) holds the figures to quote.
 
 ## 1. Registered before any measurement
 
@@ -79,21 +79,26 @@ On the same fixtures and seeds V3's first innings are 22.9 runs higher than V2's
 
 A V3 match takes 145 commands on average (181 at most; the limit is 1,400), against 100. Its event log is about 10% bigger when compressed (46.6 KB against 42.3 KB).
 
-## 4. Eight-team career: needs more than one new format, so it is not wired
+## 4. Eight-team career: built (item 283)
 
-A strict save format cannot carry a new captain without a version of its own, and each stored form names the one inside it. By the pattern of [CAREER_FIXTURE_POLICY_V2](../CAREER_FIXTURE_POLICY_V2.md) and [ADR 037](../../decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md), one new save version in the owner's sense is these new ids together:
+**Who gets it.** A new career starts on V3. A career on the present T20 model (save V7) moves to V3 by itself when its next season starts. A season under way finishes on the captain it started with, because the season state names the captain and is never rewritten.
 
-| New id | Holds | Where |
-| --- | --- | --- |
-| Season state | The pin: a season in this version is played by V3 to its end | `packages/contracts/src/player-lifecycle.ts` |
-| World state, and its stored form | That season | `packages/contracts/src/squad-economy.ts` |
-| Save schema, plain and with presentation | That world | `packages/persistence/src/persistent-world.ts` |
-| Portable export | That world, exported | `packages/contracts/src/portable-v4.ts`, `packages/persistence/src/archive.ts` |
-| Off-screen outcome (hashed into the completion, never stored) | `captainPolicyId: "LC_FIXTURE_CAPTAIN_V3"` | `packages/contracts/src/roster-import.ts`, `packages/simulation/src/roster-offscreen-fixture.ts` |
+**Who does not.** Careers on the older T20 models (save V6 and earlier) keep their captain for good, as they keep their model. V3 was measured on `calibrated-t20-03` only, and nothing here shows what it does on another model.
 
-The smallest version, with the pin in the world state and season state V3 kept, still needs three: world state, save schema and export. Three-tier careers already use world states V8 to V21, so these ids need numbers or names of their own.
+One new version in the owner's sense is these linked ids:
 
-**The rest of the wiring:** `applyOffscreenCompletion` in `apps/web/src/career/service.ts` picks the simulation by season state; the default for new careers (same file) and `worldVersionAfterRollover` in `apps/web/src/career/world-state.ts` decide who gets it. Match archives need nothing new: they hold events, not the captain, and a replay never asks a captain.
+| New id | Holds |
+| --- | --- |
+| `LC_T20_LIFECYCLE_SEASON_STATE_V4` | The pin: every fixture the computer plays in this season is played by V3 |
+| `LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN` | The career that holds that season (V8 to V22 are three-tier worlds) |
+| `LC_PERSISTENT_WORLD_SAVE_V9`, and with presentation | That career, saved |
+| `LC_PERSISTENT_WORLD_PORTABLE_V24_WORLD_V23` | That career, exported |
+| `LC_T20_ROSTER_OFFSCREEN_FIXTURE_V5` | The outcome of a computer-run fixture, naming its captain. It is hashed into the completion and not stored |
+
+- Every older id, schema file and reader is unchanged. An export of an older career is still written in its own version.
+- An older build cannot open a career on the new version, and there is no way back to the earlier captain.
+- Match archives need nothing new: they hold events, and a replay never asks a captain.
+- `tests/fixtures/captain-careers` holds a career saved by the build before this change. The tests load it, finish its season on V2 with the same results, and check that the next season runs on V3.
 
 ## 5. Three-tier career: exactly what the wiring needs
 
