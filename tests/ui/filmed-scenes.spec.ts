@@ -23,22 +23,37 @@ const LEAGUE = { id: "5ce0e000-0000-0000-0000-000000000000", club: "Northlight R
 
 /** A match the uninvited runner never joins, so the first scene is a replay. */
 const ready = (page: Page) => matchNamed(page, WITHOUT);
+/** Throws the finished match away, which would otherwise open again. Done from a plain file, where the game is not running and holds nothing open. */
+async function forgetMatch(page: Page): Promise<void> {
+  await page.goto("/offline-manifest.json");
+  await page.unrouteAll();
+  await page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) await new Promise<void>((done, fail) => {
+      const gone = indexedDB.deleteDatabase(name!);
+      gone.onsuccess = () => done(); gone.onerror = gone.onblocked = () => fail(new Error(`${name} was not deleted`));
+    });
+  });
+}
+/** The longest a replay can take to open: a wicket is first shown with the balls that set it up, in slow motion. */
+const OPENS_MS = 12_000;
 /** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. `lost`: nothing on the page has the keyboard when it opens. */
 async function untilReplay(page: Page, lost = false): Promise<void> {
   const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
   for (let step = 0; step < 260; step += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-    if (!(await next.isEnabled().catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
+    // Which balls are shown again differs from match to match, and now and then a whole match has none: play another.
+    if ((await decision.getAttribute("data-phase")) === "COMPLETE") { await forgetMatch(page); await ready(page); continue; }
+    if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
     await pressNextDelivery(page);
-    if (!/\bsix\b|\bout\b|wicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "")) continue;
-    if (lost) await page.evaluate(() => {
-      const until = performance.now() + 5_500, drop = () => {
+    if (!/\bsix\b|\bout\b|\bwicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "")) continue;
+    if (lost) await page.evaluate((ms) => {
+      const until = performance.now() + ms, drop = () => {
         if (document.querySelector("[data-testid=scene]") || performance.now() > until) return;
         (document.activeElement as HTMLElement | null)?.blur(); setTimeout(drop, 10);
       };
       drop();
-    });
-    if (await scene(page).waitFor({ state: "visible", timeout: 6_000 }).then(() => true, () => false)) return;
+    }, OPENS_MS - 500);
+    if (await scene(page).waitFor({ state: "visible", timeout: OPENS_MS }).then(() => true, () => false)) return;
   }
   throw new Error("No replay in 260 steps");
 }
