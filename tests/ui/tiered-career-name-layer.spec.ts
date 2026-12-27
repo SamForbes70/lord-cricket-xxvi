@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { dryStart } from "./tiered-career-helpers.js";
+import { TIERED_ABILITIES, TIERED_FEATURED_PACK_V2 } from "@lcxxvi/data/tiered";
+import { tieredGuestPlaces } from "@lcxxvi/simulation/tiered";
+import { DRY_UUID, dryStart } from "./tiered-career-helpers.js";
 import { inEveryMatchTab } from "../helpers/match-tabs.js";
 
 /**
@@ -18,9 +20,11 @@ const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-0
 const world = JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.json").toString("utf8")) as {
   teams: { teamId: string; name: string; squadIds: string[] }[]; players: { playerId: string; name: string }[]; grounds: { groundId: string; name: string }[];
 };
-/** The star players, who take the places (and the ids) of six listed players. */
-const STARS = new Map([["p020", "Paul Bracewell"], ["p029", "Sam Forbes"], ["p041", "Julian Penwright"], ["p093", "Alex Forbes"], ["p103", "Lachlan Stuart"], ["p125", "Wade Taylor"]]);
-for (const p of layer.players) p.name = STARS.get(p.playerId) ?? p.name;
+/** The six star players and, by the fixed career id both tests start with, the three guests, who take listed players' places and ids. */
+const guests = tieredGuestPlaces(`lcxxvi-tiered-${DRY_UUID.replaceAll("-", "").slice(0, 16)}`, () => true)
+  .map((g) => [g.playerId, TIERED_FEATURED_PACK_V2.guests.find((x) => x.featuredId === g.featuredId)!.name] as const);
+const PLACED = new Map([...TIERED_FEATURED_PACK_V2.stars.map((s) => [s.playerId, s.name] as const), ...guests]);
+for (const p of layer.players) p.name = PLACED.get(p.playerId) ?? TIERED_ABILITIES.names[p.playerId] ?? p.name;
 const layerNames = new Set([...layer.players.map((p) => p.name), ...layer.clubs.map((c) => c.name)]);
 /** Every fictional club, ground and starting-player name the layer replaces (none of them may show in a career with the default names). */
 const fictionalNames = [...world.players.map((p) => p.name), ...world.teams.map((t) => t.name), ...world.grounds.map((g) => g.name)].filter((n) => !layerNames.has(n));
@@ -52,11 +56,13 @@ test("a new career has the default names unless the box is unticked, and the lis
   test.setTimeout(600_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await dryStart(page);
   await page.goto("/#tiered-career");
   const button = page.getByTestId(`tiered-club-${CLUB}`);
   await expect(button).toBeEnabled({ timeout: 60_000 });
   const fictional = world.teams.find((t) => t.teamId === CLUB)!.name;
   const club = layer.clubs.find((c) => c.teamId === CLUB)!;
+  const squad = world.teams.find((t) => t.teamId === CLUB)!.squadIds;
   const box = page.getByRole("checkbox", { name: "Use altered names of real clubs and players" });
   await expect(box).toBeChecked();
   await expect(page.getByTestId("tiered-names-note")).toContainText("not fictional");
@@ -82,8 +88,15 @@ test("a new career has the default names unless the box is unticked, and the lis
   await expect(panel).toContainText(club.listedClubId);
   await expect(page.getByTestId("tiered-listed-captain")).toContainText(club.listedCaptain);
   await expect(page.getByTestId("tiered-listed-captain")).toContainText("not the game's captain");
-  await expect(page.getByTestId("tiered-listed-players").getByRole("row")).toHaveCount(21);
-  const first = world.teams.find((t) => t.teamId === CLUB)!.squadIds[0]!;
+  await expect(page.getByTestId("tiered-listed-players").getByRole("row")).toHaveCount(1 + squad.filter((id) => !PLACED.has(id)).length);
+  const first = squad[0]!;
+  // Every player's usual place and bowling type, as the abilities list has them.
+  const table = page.getByTestId("tiered-squad-table");
+  await expect(table.getByRole("columnheader", { name: "Usually bats" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Bowling", exact: true })).toBeVisible();
+  const usual = squad.find((id) => !PLACED.has(id) && TIERED_ABILITIES.positions.some((ids) => ids.includes(id)))!;
+  const place = TIERED_ABILITIES.positions.findIndex((ids) => ids.includes(usual)) + 1;
+  await expect(table.getByRole("row").filter({ hasText: layer.players.find((p) => p.playerId === usual)!.name }).locator("td").nth(-2)).toHaveText(`At ${place}`);
   const entry = layer.players.find((p) => p.playerId === first)!;
   await expect(page.getByTestId("tiered-squad-table")).toContainText(entry.name);
   await page.locator(`#tiered-player-link-squad-${first}`).click();

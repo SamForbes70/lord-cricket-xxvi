@@ -96,8 +96,11 @@ test("the three-tier screens show tables, results, internationals, duty, profile
   await expect(page.getByTestId("tiered-next-fixture")).toContainText("Round 6 on Tue 16 March 2027");
 
   // Tables: three tiers, the user's first, movement places named in words, the user's club marked.
-  const tableSemantic = await openScreen(page, "Tables", "Tables");
-  expect(tableSemantic.tables).toBe(3);
+  await openScreen(page, "Tables", "Tables");
+  await expect(page.locator("main [data-testid^='tier-table-']")).toHaveCount(3);
+  // The guide to the home grounds loads on its own and brings a fourth table: wait for it, then check all four.
+  await expect(page.locator("main table")).toHaveCount(4);
+  expect(await tableSemantics(page)).toEqual({ tables: 4, uncaptioned: 0, unscoped: 0 });
   const t1 = page.getByTestId("tier-table-1");
   await expect(t1.locator("caption")).toHaveText("Tier 1 table. Places 7 and 8 go down to tier 2.");
   await expect(page.getByTestId("tier-table-2").locator("caption")).toHaveText("Tier 2 table. Places 1 and 2 go up to tier 1. Places 7 and 8 go down to tier 3.");

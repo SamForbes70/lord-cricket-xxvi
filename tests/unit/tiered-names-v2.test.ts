@@ -2,7 +2,7 @@
  * The default names of a new three-tier career and its six star players (docs/pavilion/step5/TIER_NAMES_V2_BUILD.md; owner
  * items 242 to 248 and 269 to 273): the second name layer's file, world state V22, the star players' places and limits,
  * the names of players made during a career, and saving and exporting. A whole season with these names is played in
- * tiered-name-layer-season.test.ts, and one with invented names in stage9b-washouts.test.ts.
+ * tiered-name-layer-season.test.ts, the abilities of a career made now in tiered-abilities.test.ts, and one with invented names in stage9b-washouts.test.ts.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -12,11 +12,11 @@ import {
   type NationalityLedgerEntry, type PersistentWorldStateV22,
 } from "@lcxxvi/contracts/tiered";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
-import { TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256, TIERED_NAME_LAYER_V2_PINS, TIERED_WORLD_PINS, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
+import { TIERED_ABILITIES, TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256, TIERED_FEATURED_PACK_V2, TIERED_NAME_LAYER_V2_PINS, TIERED_WORLD_PINS, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "@lcxxvi/simulation";
 import {
   assertTieredRecordWashouts, assertTieredSaveWashouts, createNewTieredWorldState, playTieredWorldToNextMatchDaySteps, sealTieredOpeningState, tieredCreatedPlayerNames, tieredFeaturedCeilings, tieredNameLayerV2Ref,
-  tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
+  tieredGuestPlaces, tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
 } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, validateTieredWorldState } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
@@ -212,22 +212,28 @@ describe("the career page's runtime", () => {
   const runtime = createTieredRuntime({
     worldBytes, manifest, nationBytes, store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `names${++id}`,
     turn, nameLayerBytes: async () => layerBytes,
+    abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
   });
 
-  const starName = new Map(TIERED_FEATURED_PACK.players.map((p) => [p.playerId, p.name]));
   it("shows the default names and the club's star player, and gives the match screen every player's name by id", async () => {
     expect((await runtime.layerClubs()).map((c) => c.name)).toEqual((await runtime.layerClubs()).map((c) => layer.clubs.find((x) => x.teamId === c.teamId)!.name));
     const view = await runtime.create("team-03", "DEFAULT");
-    const listed = new Map(layer.players.map((p) => [p.playerId, p.name]));
-    expect(view.players.map((p) => p.name)).toEqual(view.players.map((p) => (p.playerId === "p041" ? "Julian Penwright" : listed.get(p.playerId))));
+    // The first career's id is names1, and its seed alone places the three guests.
+    const guests = tieredGuestPlaces("lcxxvi-tiered-names1", () => true).map((g) => [g.playerId, TIERED_FEATURED_PACK_V2.guests.find((x) => x.featuredId === g.featuredId)!.name] as const);
+    const shownName = new Map([
+      ...layer.players.map((p) => [p.playerId, p.name] as const), ...Object.entries(TIERED_ABILITIES.names),
+      ...TIERED_FEATURED_PACK_V2.stars.map((p) => [p.playerId, p.name] as const), ...guests,
+    ]);
+    expect(shownName.get("p059")).toBe("Julian Penwright");
+    expect(view.players.map((p) => p.name)).toEqual(view.players.map((p) => shownName.get(p.playerId)));
     // The star is not the listed player whose place they took.
-    expect(view.nameLayer!.players.map((p) => p.playerId)).not.toContain("p041");
-    expect((await runtime.player("p041", () => {})).listed).toBeFalsy();
+    expect(view.nameLayer!.players.map((p) => p.playerId)).not.toContain("p059");
+    expect((await runtime.player("p059", () => {})).listed).toBeFalsy();
     const prepared = await runtime.prepareMatch(view.userMatch!.suggested);
     if ("abandoned" in prepared) throw new Error("the fixture was washed out");
     const inMatch = (prepared.launch as unknown as { selections: { playerIds: string[] }[] }).selections.flatMap((s) => s.playerIds);
     expect(inMatch).toHaveLength(22);
-    for (const playerId of inMatch) expect(prepared.displayNames!.ids[playerId]).toBe(starName.get(playerId) ?? listed.get(playerId));
+    for (const playerId of inMatch) expect(prepared.displayNames!.ids[playerId]).toBe(shownName.get(playerId));
   }, 300_000);
 
   it("without them, starts with the invented names and no star player", async () => {

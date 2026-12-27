@@ -262,7 +262,10 @@ it("accounts for all exported schema definitions", () => {
   // stored opening V13 and the export V23 manifest.
   // Fixture captain V3 in three-tier internationals (owner item 283): 7 more (world state V24, its match-day save, stored
   // opening V14 and export V25).
-  expect(tieredNames).toHaveLength(294);
+  // Players' abilities to match their names add 10: the abilities file and its reference, the wider star reference, world
+  // state V25 (core, sealed), the V25 match-day save (core, stored, in memory), the stored opening V15 and the export V26
+  // manifest.
+  expect(tieredNames).toHaveLength(304);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)

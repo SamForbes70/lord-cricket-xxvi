@@ -65,10 +65,14 @@
  * With the better chasing captain in internationals (docs/pavilion/step12/T20_CAREER_TEMPO.md section 5; owner item 283)
  * a new career is a world state V24 career that exports as V25: V22's fields, with its internationals played by
  * `LC_FIXTURE_CAPTAIN_V3`. No earlier career is upgraded to it: each keeps the captain it was started with.
+ *
+ * With players whose abilities match their names (docs/pavilion/step13/PLAYER_LIKENESS_DESIGN.md) a new career is a world
+ * state V25 career that exports as V26: V24's fields and, with the default names, the abilities list, the star players in
+ * their new places and three guests. No earlier career is upgraded to it: each keeps the players it was started with.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V22_VERSION, PERSISTENT_WORLD_STATE_V24_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V25_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
@@ -84,7 +88,7 @@ import {
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup, type TieredUserOrder,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
-  tieredCreatedPlayerNames, tieredFeaturedNames, tieredNameLayerV2Ref, verifyTieredNameLayerV2Bytes,
+  tieredCreatedPlayerNames, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerV2Ref, verifyTieredNameLayerV2Bytes,
   tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
   assertTieredRecordWashouts, assertTieredSaveWashouts, migrateTieredWorldStateV18ToV19, migrateTieredWorldStateV19ToV20, tieredUserMatchWashedOut,
@@ -336,6 +340,8 @@ export function createTieredRuntime(input: {
   now: () => number; isoNow: () => string; newId: () => string; turn: () => Promise<void>;
   /** The name layer's bytes, read the first time a career with it is started or opened; absent, such a career is refused. */
   nameLayerBytes?: (id: TieredNameLayerId) => Promise<Uint8Array>;
+  /** The abilities list's bytes, read only when a career with the default names is started; absent, that is refused. */
+  abilitiesBytes?: () => Promise<Uint8Array>;
   /** Stage E2b: the saved player edit sets (any base; only three-tier ones are offered). Absent, only the shipped world. */
   editSets?: () => Promise<PlayerEditSetV1[]>;
 }) {
@@ -343,7 +349,7 @@ export function createTieredRuntime(input: {
   const repo = new TieredWorldRepository(input.store);
 
   /**
-   * The name layer a career names (world states V16 to V21: the first; V22 and V24: either), verified against its pins and the
+   * The name layer a career names (world states V16 to V21: the first; V22 and later: either), verified against its pins and the
    * world the first time it is needed. Names are swapped only in copies made for the screens (`shown`); the saved state,
    * the simulation and every hash keep the generated names. The first layer names only the starting players. With the
    * second, a player made during the career has an ordinary name too (`tieredCreatedPlayerNames`).
@@ -414,10 +420,10 @@ export function createTieredRuntime(input: {
     const from = careerLayer!;
     const key = `${opening.careerId}:${opening.nationalityLedger.length}`;
     if (layer !== null && layerKey === key) return true;
-    const stars = tieredFeaturedNames(opening.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION || opening.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION ? opening.featuredPlayers : null);
+    const own = tieredSaveOwnNames(saved);
     const created = from.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
-      ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...stars.values()]) : [];
-    layer = { ...from, players: new Map([...from.players, ...stars, ...created]), stars: new Set(stars.keys()) };
+      ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...own.values()]) : [];
+    layer = { ...from, players: new Map([...from.players, ...own, ...created]), stars: new Set(tieredFeaturedIds("featuredPlayers" in opening ? opening.featuredPlayers : null)) };
     layerKey = key;
     return true;
   }
@@ -546,7 +552,7 @@ export function createTieredRuntime(input: {
     const byId = new Map(layer.data.players.filter((p) => !stars.has(p.playerId)).map((p) => [p.playerId, p]));
     return {
       note: layer.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
-        ? "Altered names of real Australian and Indian Premier League clubs and players, not fictional. Ratings, roles and results are the game's own."
+        ? `Altered names of real Australian and Indian Premier League clubs and players, not fictional. ${tieredSavePositions(saved) ? "Roles, bowling types and ratings are chosen to suit each name. They and the results" : "Ratings, roles and results"} are the game's own.`
         : "Australian domestic names: altered names of real clubs and players, not fictional. Ratings, roles and results are the game's own.",
       club: {
         listedClubId: club.listedClubId, competition: club.competition, gender: club.gender, groundName: club.groundName, listedCaptain: club.listedCaptain,
@@ -1050,9 +1056,9 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V24 career (the better chasing captain in internationals; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
+     * Starts a new career with the club: a world state V25 career (the better chasing captain in internationals; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
-     * has the six star players (owner items 242 to 248 and 272); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
+     * has the abilities list, the six star players and the three guests (owner items 242 to 248, 272, 310 and 311); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
      */
     async create(teamId: string, names?: "DEFAULT", editSetId?: string): Promise<TieredView> {
@@ -1061,9 +1067,11 @@ export function createTieredRuntime(input: {
       const withLayer = names === "DEFAULT";
       const worldEditSet = editSetId ? await chosenSet(editSetId) : null;
       if (withLayer) openLayer(await loadLayer(), worldEditSet);
+      if (withLayer && !input.abilitiesBytes) throw new Error("The players' abilities could not be loaded.");
+      const abilities = withLayer ? verifyTieredAbilitiesBytes(await input.abilitiesBytes!(), world) : null;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V24_VERSION, ...(withLayer ? { nameLayer: "V2", featuredPlayers: true } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V25_VERSION, ...(abilities ? { nameLayer: "V2", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;

@@ -83,12 +83,12 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(page.getByTestId("tiered-match-settings")).toBeVisible();
   await page.getByTestId("tiered-pick-p336").uncheck();
   await expect(count).toContainText("10 of 11 picked.");
-  await page.getByTestId("tiered-pick-p337").check();
+  await page.getByTestId("tiered-pick-p333").check();
   await page.getByTestId("tiered-pick-p326").uncheck();
-  await page.getByTestId("tiered-pick-p325").check();
+  await page.getByTestId("tiered-pick-p330").check();
   await expect(count).toContainText("11 of 11 picked.");
   const xi = await picked(page);
-  expect(xi).toContain("p337");
+  expect(xi).toContain("p333");
   expect(xi).not.toContain("p336");
 
   // The batting order: the suggestion first, then the last player to the top and the first one down a place.

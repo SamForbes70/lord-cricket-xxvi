@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "featuredPackId": {
+      "type": "string",
+      "const": "featured-tiers-24-02"
+    },
+    "featuredPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "players": {
+      "minItems": 1,
+      "maxItems": 9,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "featuredId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          }
+        },
+        "required": [
+          "featuredId",
+          "playerId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "featuredPackId",
+    "featuredPackCanonicalSha256",
+    "players"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredFeaturedPlayersRefV2:1",
+  "title": "TieredFeaturedPlayersRefV2"
+}

@@ -788,6 +788,10 @@ The answer in full:
 338. **The playtesters get a short test script:** [JANUARY_2027_PLAYER_SCRIPT.md](../pavilion/playtests/JANUARY_2027_PLAYER_SCRIPT.md).
 339. **Umpire reviews (request 16, for later):** the player decides for their own side and the computer decides for the opposition.
 
+**The owner's answer on the 39 namesakes without a birth date (27 December 2026).** The words were: "yes, let their ratings move with the club".
+
+340. **The T20 ratings of the 39 namesakes in item 334 may move when their club is levelled,** like everyone else's. Their names, roles, batting and bowling hands and bowling types stay as they are. The two under-18 players do not change, and all 14 balance marks stay the same.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
