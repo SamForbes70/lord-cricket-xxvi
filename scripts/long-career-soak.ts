@@ -14,7 +14,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   canonicalJson,
-  PERSISTENT_WORLD_STATE_V7_VERSION,
+  PERSISTENT_WORLD_STATE_V23_VERSION,
   seasonGameplayModel,
   type Player,
 } from "@lcxxvi/contracts";
@@ -554,7 +554,7 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
     seasonsCompleted: 0,
     controlledTeamId,
     worldStateVersion: initial.worldStateVersion,
-    gameplayModel: initial.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ? seasonGameplayModel(initial.currentSeason) : null,
+    gameplayModel: initial.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION ? seasonGameplayModel(initial.currentSeason) : null,
     rows,
     invariantBreakCount: 0,
     aborted: null,
@@ -565,7 +565,7 @@ export async function runLongCareerSoak(options: LongCareerSoakOptions): Promise
       const softTargetMisses: string[] = [];
       const before = persistent(session.svc);
       if (before.currentSeasonNumber !== seasonNumber) breaks.push(`SEASON_NUMBER_MISMATCH:${before.currentSeasonNumber}`);
-      const model = before.worldStateVersion === PERSISTENT_WORLD_STATE_V7_VERSION ? seasonGameplayModel(before.currentSeason) : null;
+      const model = before.worldStateVersion === PERSISTENT_WORLD_STATE_V23_VERSION ? seasonGameplayModel(before.currentSeason) : null;
       if (canonicalJson(model) !== canonicalJson(result.gameplayModel)) breaks.push("GAMEPLAY_MODEL_CHANGED");
 
       let t = performance.now();

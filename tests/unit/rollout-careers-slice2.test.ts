@@ -1,5 +1,5 @@
 /**
- * Rollout step 3, slice 2 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a new career starts on world state V7 with
+ * Rollout step 3, slice 2 (docs/decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md): a new career starts on world state V23 (V7 until owner item 283) with
  * calibrated-t20-03, and the player's own fixture is played on the match screen on that model (launch V5, roster set-up
  * V3), stored as a lifecycle archive V3 and replayed on it. A match on another model is refused, in both directions.
  */
@@ -8,9 +8,9 @@ import { describe, expect, it } from "vitest";
 import {
   CALIBRATED_T20_03_MODEL_ID,
   LIFECYCLE_MODEL_MATCH_EVENT_ARCHIVE_VERSION,
-  LIFECYCLE_SEASON_STATE_V3_VERSION,
+  LIFECYCLE_SEASON_STATE_V4_VERSION,
   PERSISTENT_WORLD_STATE_V6_VERSION,
-  PERSISTENT_WORLD_STATE_V7_VERSION,
+  PERSISTENT_WORLD_STATE_V23_VERSION,
   seasonGameplayModel,
 } from "@lcxxvi/contracts";
 import { GAMEPLAY_T20_MODEL_HASH } from "@lcxxvi/simulation";
@@ -62,12 +62,12 @@ function playLive(launch: Launch) {
 }
 
 describe("a new career plays on the gameplay model", () => {
-  it("starts on world state V7 and plays its own fixture on calibrated-t20-03 through launch V5", async () => {
+  it("starts on world state V23 and plays its own fixture on calibrated-t20-03 through launch V5", async () => {
     const { svc, repo } = service("rollout3-slice2");
     await svc.boot();
     await svc.createCareer(careerWorld.teams[2]!.teamId, null, { seed: "rollout3-slice2", worldId: "world-rollout3-slice2", careerId: "career-rollout3-slice2" });
-    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
-    expect(svc.getState()!.seasonStateVersion).toBe(LIFECYCLE_SEASON_STATE_V3_VERSION);
+    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V23_VERSION);
+    expect(svc.getState()!.seasonStateVersion).toBe(LIFECYCLE_SEASON_STATE_V4_VERSION);
     expect(seasonGameplayModel(svc.getState()!)).toEqual({ modelId: CALIBRATED_T20_03_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH });
 
     const launch = await svc.prepareUserMatch();

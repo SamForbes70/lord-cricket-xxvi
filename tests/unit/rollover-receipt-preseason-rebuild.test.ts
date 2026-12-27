@@ -7,7 +7,7 @@
  * Season 1 never showed it: a first season has no receipt. Kept in its own file because it plays a whole season.
  */
 import { describe, expect, it } from "vitest";
-import { PERSISTENT_WORLD_STATE_V7_VERSION } from "@lcxxvi/contracts";
+import { PERSISTENT_WORLD_STATE_V7_VERSION, PERSISTENT_WORLD_STATE_V23_VERSION } from "@lcxxvi/contracts";
 import { CareerApplicationService, careerWorld } from "../../apps/web/src/career/service.js";
 import { InMemoryPersistentWorldRepo, InMemorySeasonRepo } from "../helpers/career-memory-repos.js";
 
@@ -36,7 +36,7 @@ describe("pre-season squad changes after a season rollover", () => {
     await svc.closeSeasonAndAdvance();
 
     const opened = svc.getPersistentState()!;
-    expect(opened.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
+    expect(opened.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V23_VERSION);
     expect(opened.currentSeasonNumber).toBe(2);
     expect(opened.currentSeason.completedMatches).toHaveLength(0);
     const rolloverReceipt = opened.lastRolloverReceipt!;

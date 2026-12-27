@@ -2,7 +2,7 @@
 
 Owner items 261 (batting tempo, one new save version) and 267 (the computer's chases get the measured fix). Branch `step12/t20-career-tempo`.
 
-**Status:** the captain is built, tested and measured. No career uses it yet: the save formats in section 4 wait for the owner. Round 2 (section 3) holds the figures to quote.
+**Status:** the captain is built, tested and measured, and the owner approved it on 26 December (item 283). New eight-team seasons use it (section 4). Round 2 (section 3) holds the figures to quote.
 
 ## 1. Registered before any measurement
 
@@ -79,38 +79,51 @@ On the same fixtures and seeds V3's first innings are 22.9 runs higher than V2's
 
 A V3 match takes 145 commands on average (181 at most; the limit is 1,400), against 100. Its event log is about 10% bigger when compressed (46.6 KB against 42.3 KB).
 
-## 4. Eight-team career: needs more than one new format, so it is not wired
+## 4. Eight-team career: built (item 283)
 
-A strict save format cannot carry a new captain without a version of its own, and each stored form names the one inside it. By the pattern of [CAREER_FIXTURE_POLICY_V2](../CAREER_FIXTURE_POLICY_V2.md) and [ADR 037](../../decisions/ADR-037-GAMEPLAY-MODEL-CAREERS.md), one new save version in the owner's sense is these new ids together:
+**Who gets it.** A new career starts on V3. A career on the present T20 model (save V7) moves to V3 by itself when its next season starts. A season under way finishes on the captain it started with, because the season state names the captain and is never rewritten.
 
-| New id | Holds | Where |
-| --- | --- | --- |
-| Season state | The pin: a season in this version is played by V3 to its end | `packages/contracts/src/player-lifecycle.ts` |
-| World state, and its stored form | That season | `packages/contracts/src/squad-economy.ts` |
-| Save schema, plain and with presentation | That world | `packages/persistence/src/persistent-world.ts` |
-| Portable export | That world, exported | `packages/contracts/src/portable-v4.ts`, `packages/persistence/src/archive.ts` |
-| Off-screen outcome (hashed into the completion, never stored) | `captainPolicyId: "LC_FIXTURE_CAPTAIN_V3"` | `packages/contracts/src/roster-import.ts`, `packages/simulation/src/roster-offscreen-fixture.ts` |
+**Who does not.** Careers on the older T20 models (save V6 and earlier) keep their captain for good, as they keep their model. V3 was measured on `calibrated-t20-03` only, and nothing here shows what it does on another model.
 
-The smallest version, with the pin in the world state and season state V3 kept, still needs three: world state, save schema and export. Three-tier careers already use world states V8 to V21, so these ids need numbers or names of their own.
+One new version in the owner's sense is these linked ids:
 
-**The rest of the wiring:** `applyOffscreenCompletion` in `apps/web/src/career/service.ts` picks the simulation by season state; the default for new careers (same file) and `worldVersionAfterRollover` in `apps/web/src/career/world-state.ts` decide who gets it. Match archives need nothing new: they hold events, not the captain, and a replay never asks a captain.
+| New id | Holds |
+| --- | --- |
+| `LC_T20_LIFECYCLE_SEASON_STATE_V4` | The pin: every fixture the computer plays in this season is played by V3 |
+| `LC_PERSISTENT_WORLD_STATE_V23_FIXTURE_CAPTAIN` | The career that holds that season (V8 to V22 are three-tier worlds) |
+| `LC_PERSISTENT_WORLD_SAVE_V9`, and with presentation | That career, saved |
+| `LC_PERSISTENT_WORLD_PORTABLE_V24_WORLD_V23` | That career, exported |
+| `LC_T20_ROSTER_OFFSCREEN_FIXTURE_V5` | The outcome of a computer-run fixture, naming its captain. It is hashed into the completion and not stored |
 
-## 5. Three-tier career: exactly what the wiring needs
+- Every older id, schema file and reader is unchanged. An export of an older career is still written in its own version.
+- An older build cannot open a career on the new version, and there is no way back to the earlier captain.
+- Match archives need nothing new: they hold events, and a replay never asks a captain.
+- `tests/fixtures/captain-careers` holds a career saved by the build before this change. The tests load it, finish its season on V2 with the same results, and check that the next season runs on V3.
 
-No version number is taken here. V22, opening V13 and export V23 are reserved for the new names.
+## 5. Three-tier career: internationals only (item 283)
 
-1. **Pin.** A new world state version, opening and match day, with its stored opening and export. It needs no new field: the version is the pin, as V15 is for morale. Add `hasTempoCaptain(opening)` beside `hasUserOrder` in `packages/simulation/src/tiered-world-state.ts`.
-2. **Season input.** An optional `captain?: "LC_FIXTURE_CAPTAIN_V3"` on `TieredSeasonInput` (`packages/simulation/src/tiered-season.ts`), set where `tiered-world-state.ts` builds `seasonInput` from the opening. Absent means V2, so older seasons take the path they take today.
-3. **Matches.** `playTieredSeasonDay` passes it to `simulateTierFixture` and `simulateInternational` (`packages/simulation/src/tiered-match.ts`); `playToEnd` takes the step function; both `captainPolicyId` literals in the hashed outcome name the captain used. Everything that replays a season day (loading a match-day save, importing, closing a season) goes through the same input, so it must come from the opening's version and never from a default.
-4. **Competition definition.** `internationals.captainPolicyId` is the literal V2 in `packages/contracts/src/tiered-world.ts` and `packages/data/src/tiered-competition.ts`. Either internationals keep V2, or the definition gets a new version. [Inference] No save stores the definition's hash, only its id; the wiring stage should confirm that before choosing.
-5. **Who gets it.** New careers, and existing careers from their next season through the usual copy-forward. A season under way keeps V2.
-6. **Tests.** A stored season in every older version replays to the same `resultSha256`; a new season gives the same result twice, and the same when played in one go or day by day; a career crossing the version keeps V2 before and V3 after.
+The computer plays every international. In a **new** three-tier career V3 captains them. Everything else is as it was.
+
+| New id | Holds |
+| --- | --- |
+| `LC_PERSISTENT_WORLD_STATE_V24_INTERNATIONAL_CAPTAIN`, and `_MATCH_DAY` | The pin. The fields are V22's; the version names the captain |
+| `LC_TIERED_STORED_OPENING_V14` | A V24 opening as stored |
+| `LC_PERSISTENT_WORLD_PORTABLE_V25_WORLD_V24` | That career, exported |
+
+**Choices made while building it.**
+
+- **New careers only.** A three-tier career changes version only when its owner chooses an upgrade, and V22 has none. An earlier career keeps V2 for good unless an upgrade is added later.
+- **Club fixtures stay on V2.** Item 283 names the internationals. The 168 club fixtures the computer plays each season still bat at one tempo.
+- **The competition definition is unchanged.** Its `internationals.captainPolicyId` still reads V2. No save stores the definition's hash, only its id, and the hashed outcome of each international names the captain used.
+- Everything that plays a season day again (loading a match-day save, importing, closing a season) takes the captain from the opening's version, so there is no default to get wrong.
+
+`tests/unit/tiered-captain-v3.test.ts` plays the same career on V22 and V24. The two are identical, club results included, until the first international.
 
 The match the user plays is not affected: it is recorded as played, and the live captain is separate code.
 
 ## 6. The chase fix (item 267)
 
-No report on computer chasing was found under that name in any branch. The nearest record is C7 section 8, so this work took the item to mean: measure a better chase rule against the tactical captain's own. K4 is that rule, and it is in V3 only. The live captain (V6 and V7) still chases by K0; giving it K4 needs a new captain version and is an owner question.
+No report on computer chasing was found under that name in any branch. The nearest record is C7 section 8, so this work took the item to mean: measure a better chase rule against the tactical captain's own. K4 is that rule. The owner then approved it for the captain people play against (item 283). It passed its own registered test, and new exhibitions and eight-team career matches now use it as `LC_T20_TACTICAL_CAPTAIN_V8`: see [OPPONENT_CHASE_V8](OPPONENT_CHASE_V8.md). V6 and V7 still chase by K0 in the matches that keep them.
 
 ## 7. Checks
 
@@ -121,7 +134,14 @@ Run in a shared Linux container on `d5239ed` plus this note and the round 2 summ
 | `npm run typecheck`, `npm run lint`, `npm run schemas:check`, `npm run build` | PASS |
 | `npm run budgets:check` | PASS, no limit changed: scripts 2,446,557 bytes (662,884 compressed), workers 3,409,052 (806,984). The captain is not in the build, as nothing uses it yet |
 | `npx vitest run` on `fixture-policy-v3`, `fixture-policy-v2`, `roster-offscreen-fixture` and `rollout-careers-compat` | PASS, 28 tests |
-| A new career season under V3, saved, loaded and exported | NOT RUN: it needs the formats in section 4 |
+| A new career season under V3, saved, loaded and exported | PASS once section 4 was built: `tests/unit/career-captain-v3.test.ts` |
 | Full unit and browser suites | NOT RUN here; see `verify.yml` on the pull request |
 
 Measured with `scripts/step12/t20-tempo-measure.ts` and `scripts/step12/t20-tempo-summary.ts`; the working files are not committed.
+
+The checks of sections 4 and 5 were run together with the live captain's and are in [OPPONENT_CHASE_V8](OPPONENT_CHASE_V8.md), section 5.
+
+**Two effects of V3 on an eight-team career.**
+
+- A fixture has about 12% more commands, because the captain changes plans, and costs about 9% more processor time (627 against 573 ms, 24 fixtures each). A whole season averaged 100 s against 93 s over three runs each, and the runs of one build differed by more than that.
+- The post-match analysis of a simulated fixture now lists plan changes for both sides. Under V2 it said there were none.

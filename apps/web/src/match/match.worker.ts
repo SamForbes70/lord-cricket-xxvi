@@ -1,6 +1,6 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveSheetForTeam, emptyDirectiveJournal, emptyODIDirectiveJournal, PROBABILITY_MODEL_ID, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveJournalTakesOrders, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import { inspectDelivery, DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import {
@@ -24,7 +24,7 @@ import { createMatchController } from "./controller.js";
 import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
-import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet } from "./directive-runtime.js";
+import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, newMatchJournal, newMatchPlace, type NewMatchPlace } from "./directive-runtime.js";
 import { directiveFifthBowler, rankDirectiveBowlers } from "@lcxxvi/ai";
 import { createODIMatchController } from "./controller-odi.js";
 import { createRed5MatchController } from "./controller-red5.js";
@@ -88,11 +88,15 @@ const emptyDelegation = (): DelegationJournal => ({ version: "LC_DELEGATION_JOUR
 let delegation = emptyDelegation();
 /**
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): the open match's directive journal, or null. A standalone T20
- * exhibition started by this build has one (and so plays the computer captain V7 and takes standing orders), and so has a
- * standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md; same one-day captain); every
- * other match, including every match saved by an older build, has none and plays exactly as before.
+ * exhibition started by this build has one (and so plays the computer captain V8, or V7 off calibrated-t20-04 or with edited players, and takes
+ * standing orders), and so has a standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md;
+ * same one-day captain). An eight-team career match started by this build on calibrated-t20-03 has one that only names captain V8
+ * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. Every other match, including every
+ * match saved by an older build, has none and plays exactly as before.
  */
 let directiveJournal: DirectiveJournal | null = null;
+/** The open match's journal where the player may give orders, or null: what the screens show. */
+const ordersJournal = () => (directiveJournal && directiveJournalTakesOrders(directiveJournal) ? directiveJournal : null);
 /** The journal with an APPLIED entry for a committed command the directive compiler produced, or the journal unchanged. */
 function journalAfter(proposed: object | undefined, commandId: string, committedRevision: number): DirectiveJournal | null {
   const provenance = proposed ? directiveProvenance.get(proposed) : undefined;
@@ -104,8 +108,8 @@ function journalAfter(proposed: object | undefined, commandId: string, committed
 }
 function directivesView() {
   const session = controller.peek();
-  if (!directiveJournal || !session) return null;
-  const journal = directiveJournal;
+  const journal = ordersJournal();
+  if (!journal || !session) return null;
   const format = journal.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20";
   const recent = journal.entries.filter((entry) => entry.kind === "APPLIED").slice(-8);
   return {
@@ -614,7 +618,7 @@ async function rollback(error: unknown, requestId: string): Promise<Response> {
 async function commitCandidate(
   request: Extract<Request, { type: "START" | "COMMAND" }>,
   response: Response,
-  options: { startDirectives?: boolean; proposed?: EngineCommand } = {},
+  options: { place?: NewMatchPlace; proposed?: EngineCommand } = {},
 ): Promise<Response> {
   const session = controller.snapshot();
   if (!session || response.error) return decorate(response);
@@ -664,12 +668,12 @@ async function commitCandidate(
     }
   }
   const saveId = activeSaveId!;
-  // A new standalone T20 exhibition starts a directive journal (captain V7); a command the directive compiler produced
+  // A new standalone T20 exhibition starts a directive journal (captain V8), and a new career match one that only names
+  // the captain; a command the directive compiler produced
   // adds its APPLIED entry in the same durable write. So does a new standalone one-day exhibition on the one-day
   // gameplay model (the only one its export, LC_ARCHIVE_V13_ODI_DIRECTIVES, holds); its computer captain is unchanged.
   const journal = request.type === "START"
-    ? (!options.startDirectives ? null : session.setup.format === "T20" ? emptyDirectiveJournal()
-      : session.setup.format === "ODI" && session.setup.versions.model !== PROBABILITY_MODEL_ID ? emptyODIDirectiveJournal() : null)
+    ? newMatchJournal(session.setup.format, session.setup.versions.model, options.place ?? "OTHER")
     : journalAfter(options.proposed, request.command.commandId, session.revision);
   try {
     const summary = await repository.commit({
@@ -1339,7 +1343,7 @@ async function handleInner(raw: unknown): Promise<Response> {
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : inspectDelivery(session as T20Session | ODISession, request.sequence);
     // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
-    const deliveryDirectives = directivesForDelivery(session, directiveJournal, request.sequence);
+    const deliveryDirectives = directivesForDelivery(session, ordersJournal(), request.sequence);
     return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
@@ -1444,7 +1448,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   if (request.type === "SET_DIRECTIVES") {
     const session = controller.snapshot();
     if (!session) return decorate(controller.currentResponse(request.requestId, "Standing orders require an active match."));
-    if (!directiveJournal)
+    if (!directiveJournal || !ordersJournal())
       return decorate(controller.currentResponse(request.requestId, "Standing orders are available in T20 and one-day exhibitions started from this version."));
     if (!session.setup.teams.some(team => team.teamId === request.teamId)) return decorate(controller.currentResponse(request.requestId, "Unknown team for standing orders."));
     if (request.expectedRevision !== session.revision) return decorate(controller.currentResponse(request.requestId, "Stale match revision."));
@@ -1569,10 +1573,11 @@ async function handleInner(raw: unknown): Promise<Response> {
     );
   const response = controller.handle(request);
   // P1 item 3: a standalone T20 exhibition started from the page (quick, guided or custom; not a career fixture, an
-  // imported roster, a scenario or a tournament, which start elsewhere) gets a directive journal and captain V7. A
-  // one-day exhibition started the same way gets a one-day journal.
+  // imported roster, a scenario or a tournament, which start elsewhere) gets a directive journal and captain V8 (V7 off
+  // calibrated-t20-04 or with edited players). A one-day exhibition started the same way gets a one-day journal, and an
+  // eight-team career match on calibrated-t20-03 captain V8 without orders.
   if (request.type === "START")
-    return commitCandidate(request, response, { startDirectives: !request.careerFixture && !request.rosterPack });
+    return commitCandidate(request, response, { place: newMatchPlace(request) });
   if (request.type === "COMMAND")
     return commitCandidate(request, response);
   return decorate(response);

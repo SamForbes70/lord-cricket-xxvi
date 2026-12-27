@@ -14,7 +14,7 @@ import { emptyInternationalCallUps, nameWindowSquads, unavailablePlayerIds, vali
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import {
-  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult,
+  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult, type TieredInternationalCaptain,
 } from "./tiered-match.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { TieredPressSeason, type TieredPressBook, type TieredPressSeasonSetup } from "./tiered-press.js";
@@ -96,6 +96,11 @@ export type TieredSeasonInput = Readonly<{
    * fixture is a no result with no cricket. Absent, the season is played exactly as before.
    */
   weather?: TieredWeatherConfig;
+  /**
+   * World state V24 (owner item 283): the captain of the season's internationals. Absent, `LC_FIXTURE_CAPTAIN_V2`, as in
+   * every earlier version. Set only from the opening's version, never by a default. Club fixtures keep V2 either way.
+   */
+  internationalCaptain?: TieredInternationalCaptain;
 }>;
 
 /** The inputs a tier fixture is played with on its day. */
@@ -284,7 +289,7 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   if (ctx.press && tracker) ctx.press.day(pressBook(tracker), date, tierCompletions, callUps.entries);
   for (const fixture of calendar.fixtures.filter((f) => f.matchDate === date)) {
     const internationalPack = internationalPackFor(ctx, squads, fixture.windowIndex);
-    const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId });
+    const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId, captain: input.internationalCaptain });
     tracker?.international(played.completion);
     careerState = played.careerState;
     internationalCompletions.push(played.completion);

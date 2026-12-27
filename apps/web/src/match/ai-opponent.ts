@@ -5,11 +5,14 @@ import {
   adviseODICaptain,
   adviseRed5Captain,
   adviseT20Captain,
+  adviseT20CaptainV8Base,
   compileT20CaptainV7,
+  compileT20CaptainV8,
   t20BowlerStyleOf,
   evaluateRed5DeclarationRollouts,
   evaluateRed5FollowOnRollouts,
   type BatterSkills,
+  type T20CaptainV8Candidate,
   isSpinBowling,
 } from "@lcxxvi/ai";
 import {
@@ -39,9 +42,11 @@ import { directiveProvenance, t20DirectiveContext } from "./directive-runtime.js
  * Which tactical captain a T20 computer side uses. V6 is every match's captain unless the match records V7: a match
  * started by this build as a standalone T20 exhibition carries a directive journal naming LC_T20_TACTICAL_CAPTAIN_V7
  * (docs/design/TACTICAL_DIRECTIVES.md, stage 1). `extraSheet` (measurement only) puts a directive arm's orders in place
- * of V7's own.
+ * of V7's own. V8 chases by rule K4 (docs/pavilion/step12/OPPONENT_CHASE_V8.md), so the match-aware option's chase
+ * override leaves it alone. A match started by this build as a T20 exhibition on calibrated-t20-04, or as a career match on
+ * calibrated-t20-03, carries a journal naming it. `candidate` (measurement only) is the registered version not chosen.
  */
-export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null }>;
+export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null } | { version: "V8"; candidate?: T20CaptainV8Candidate }>;
 export const T20_OPPONENT_CAPTAIN_V6: T20OpponentCaptain = Object.freeze({ version: "V6" });
 
 export type DelegationCategory = DelegationCategoryValue;
@@ -145,7 +150,7 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
     // Captain V5: pace or spin for the bowler of the current over (its death-overs plan).
     bowlerStyle: t20BowlerStyleOf(bowlingTeam.xi.find(p => p.playerId === i.bowlerId)?.bowlingStyle),
   };
-  const advice = { ...adviseT20Captain(view) };
+  const advice = { ...(captain.version === "V8" ? adviseT20CaptainV8Base(view) : adviseT20Captain(view)) };
   // Stable captain temperament uses identity; decisions use only public match observations.
   const bankLateOvers =
     [...teamId].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4 < 2;
@@ -202,18 +207,19 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       advice.bowlingLength = "YORKER";
       advice.bowlingEffort = "MAXIMUM";
     }
-    if (matchAware && batting && i.targetToWin && 120 - i.legalBalls > 0) {
+    if (matchAware && captain.version !== "V8" && batting && i.targetToWin && 120 - i.legalBalls > 0) {
       const rate = ((i.targetToWin - i.runs) * 6) / (120 - i.legalBalls);
       if (rate >= 9) advice.aggression = 4;
       else if (rate < 5 && i.wickets >= 6) advice.aggression = 1;
     }
   }
-  // Captain V7: V6's plans (after the temperament rules above), then V7's standing orders through the directive compiler.
+  // Captains V7 and V8: V6's plans, or V8's (after the temperament rules above), then V7's standing orders through the
+  // directive compiler.
   let v7: { batting: ReturnType<typeof compileT20CaptainV7>["batting"]; bowling: ReturnType<typeof compileT20CaptainV7>["bowling"] } | null = null;
-  if (captain.version === "V7" && phase === "READY") {
+  if (captain.version !== "V6" && phase === "READY") {
     const ctx = t20DirectiveContext(session);
     if (ctx) {
-      const compiled = compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
+      const compiled = captain.version === "V8" ? compileT20CaptainV8(view, ctx, advice, captain.candidate ?? "A") : compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
       Object.assign(advice, compiled.advice);
       v7 = { batting: compiled.batting, bowling: compiled.bowling };
     }

@@ -306,3 +306,27 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 [data-stadium] .match-moment .moment-word { font-size: var(--type-xl); line-height: 1.1; }
 .match-shell [data-stadium] .moment-art .player-portrait { width: 30px; height: 30px; }
 [data-stadium] .match-moment .moment-dismiss { min-width: 28px; min-height: 28px; }
+
+/* The commentators on the Ground screen share the caption's strip. Two lines are always kept for them, so the picture
+   above does not change size from ball to ball; what does not fit is on the Commentary tab. */
+.stage-voices { flex: none; }
+.stage-voices:has(.ground-talk) { display: grid; grid-template-columns: minmax(0, 1fr); background-color: var(--surface-2); }
+.stage-voices:has(.ground-talk):has(.audio-caption-banner) { grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); }
+.ground-talk { box-sizing: content-box; height: calc(2 * 1.45 * var(--type-sm)); overflow: hidden; margin: var(--space-1) var(--space-3); font-size: var(--type-sm); line-height: 1.45; color: var(--text-strong); }
+.ground-talk p { margin: 0; overflow-wrap: anywhere; }
+.ground-talk b { padding: 0 var(--space-1); border: 1px solid var(--border-strong, currentColor); border-radius: var(--radius-sm); font-size: 0.86em; line-height: 1.2; }
+.ground-talk [data-speaker="DOT"] b { background-color: var(--surface-3); }
+.ground-talk [data-speaker="HORRIE"] b { border-style: dashed; }
+.ground-talk :is(.ground-talk-idle, .ground-talk-more) { color: var(--text-muted); font-size: var(--type-xs); }
+/* It waits for the ball in the picture, as the caption does. */
+.match-stage[data-stadium="true"][data-tab="ground"][data-calls="timed"] .ground-talk [data-sequence] { animation: call-in 220ms 1250ms both ease-out; }
+@media (max-width: 899px) {
+  /* One strip for both: the exchange takes the caption's place while there is one (the call below repeats the ball). */
+  .stage-voices:has(.ground-talk):has(.audio-caption-banner) { grid-template-columns: minmax(0, 1fr); }
+  .stage-voices > :is(.ground-talk, .audio-caption-banner) { grid-area: 1 / 1; }
+  .ground-talk { height: calc(2 * 1.4 * var(--type-xs)); font-size: var(--type-xs); line-height: 1.4; }
+  .stage-voices:has(.ground-talk [data-sequence]) .audio-caption-banner,
+  .stage-voices:has(.audio-caption-banner) .ground-talk-idle { display: none; }
+  /* The ground is a strip while a player is picked or highlights run: the words wait until play is ready again. */
+  .match-shell:has(.match-dock:is([data-picking], [data-highlights])) .ground-talk { display: none; }
+}

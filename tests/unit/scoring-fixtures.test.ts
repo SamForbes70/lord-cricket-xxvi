@@ -201,7 +201,10 @@ it("accounts for all exported schema definitions", () => {
   // Player Editor stage E2a: PlayerEditModeSchema and LC_PLAYER_EDIT_SET_V1 (PlayerEditSetV1CoreSchema, PlayerEditSetV1Schema).
   // One-day standing orders, stage 1: the LC_DIRECTIVE_JOURNAL_V3 schemas (journal, entry, sheet entry, applied entry,
   // sheet, source, kind, captain) and EveryDirectiveJournalSchema.
-  expect(names).toHaveLength(480);
+  // Fixture captain V3 in the eight-team career (owner item 283): 10 more (season state V4, the V1 to V4 season unions,
+  // world state V23, export V24 and the roster off-screen outcome V5).
+  // Tactical captain V8 (owner item 283): 2 more (directive journal V4 and the V1 to V4 journal union).
+  expect(names).toHaveLength(492);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.
@@ -255,7 +258,9 @@ it("accounts for all exported schema definitions", () => {
   // The default names add 13: the name layer club, player and layer V2, its reference and the reference to either layer,
   // the star players' reference, world state V22 (core, sealed), the V22 match-day save (core, stored, in memory), the
   // stored opening V13 and the export V23 manifest.
-  expect(tieredNames).toHaveLength(287);
+  // Fixture captain V3 in three-tier internationals (owner item 283): 7 more (world state V24, its match-day save, stored
+  // opening V14 and export V25).
+  expect(tieredNames).toHaveLength(294);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)

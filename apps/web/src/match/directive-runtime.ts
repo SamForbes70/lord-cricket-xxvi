@@ -29,7 +29,11 @@ import {
   appendDirectiveEntry,
   appliedDirectivesByCommand,
   directiveSheetNeedsV2,
+  emptyDirectiveJournal,
+  emptyDirectiveJournalV4,
+  emptyODIDirectiveJournal,
   isEmptyDirectiveSheet,
+  PROBABILITY_MODEL_ID,
   upgradeDirectiveJournalToV2,
   type DirectiveJournal,
   type DirectiveSheet,
@@ -38,11 +42,32 @@ import {
   type ODIDirectiveSheet,
   type T20Command,
 } from "@lcxxvi/contracts";
-import { EXHIBITION_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
+import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, type Request } from "./protocol.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
+
+/**
+ * The journal a new match starts with, or null. It names the computer captain for the whole match. V8
+ * (docs/pavilion/step12/OPPONENT_CHASE_V8.md) captains only the matches it was measured for: a T20 exhibition on
+ * calibrated-t20-04 with the world's players as they are, and an eight-team career match on calibrated-t20-03, whose
+ * journal takes no orders. Any other T20 exhibition (edited players, another model) keeps V7, a one-day exhibition its
+ * one-day journal, and every other match (three-tier careers, edited or imported squads) no journal and so V6.
+ */
+export type NewMatchPlace = "EXHIBITION" | "EDITED_EXHIBITION" | "CAREER" | "OTHER";
+export function newMatchPlace(start: Pick<Extract<Request, { type: "START" }>, "careerFixture" | "rosterPack" | "worldCopy">): NewMatchPlace {
+  const launch = start.careerFixture;
+  if (launch) return launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL && !launch.worldCopy ? "CAREER" : "OTHER";
+  return start.rosterPack ? "OTHER" : start.worldCopy ? "EDITED_EXHIBITION" : "EXHIBITION";
+}
+export function newMatchJournal(format: string, model: string, place: NewMatchPlace): DirectiveJournal | null {
+  if (place === "CAREER") return format === "T20" && model === GAMEPLAY_T20_MODEL_ID ? emptyDirectiveJournalV4(false) : null;
+  if (place === "OTHER") return null;
+  if (format === "T20") return model === EXHIBITION_T20_MODEL_ID && place === "EXHIBITION" ? emptyDirectiveJournalV4(true) : emptyDirectiveJournal();
+  return format === "ODI" && model !== PROBABILITY_MODEL_ID ? emptyODIDirectiveJournal() : null;
+}
 
 /** The refusal for a bowling order in a one-day match: its journal (LC_DIRECTIVE_JOURNAL_V3) holds batting orders only. */
 export const ODI_BOWLING_ORDERS_REFUSAL = "One-day standing orders are for batting only.";
@@ -61,8 +86,10 @@ export function journalWithDirectiveSheet(
     return { journal: appendDirectiveEntry(journal, { kind: "SHEET", matchRevision, teamId, sheet: { batters, target, seeOff } }) };
   }
   const needsV2 = directiveSheetNeedsV2(sheet);
+  // A V4 journal (captain V8) holds every T20 order, so it is never upgraded; the model rule is the same.
+  const upgrade = needsV2 && journal.version !== "LC_DIRECTIVE_JOURNAL_V4";
   if (needsV2 && model !== EXHIBITION_T20_MODEL_ID) return { error: BOWLING_ORDERS_MODEL_REFUSAL };
-  return { journal: appendDirectiveEntry(needsV2 ? upgradeDirectiveJournalToV2(journal) : journal, { kind: "SHEET", matchRevision, teamId, sheet }) };
+  return { journal: appendDirectiveEntry(upgrade ? upgradeDirectiveJournalToV2(journal) : journal, { kind: "SHEET", matchRevision, teamId, sheet }) };
 }
 
 /** Why a proposed command was sent: the directives that set its plan values. Kept beside the command, never sent to the engine. */

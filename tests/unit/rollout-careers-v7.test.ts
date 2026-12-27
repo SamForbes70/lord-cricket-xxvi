@@ -16,6 +16,7 @@ import {
   PERSISTENT_WORLD_PORTABLE_V8_ARCHIVE_VERSION,
   PERSISTENT_WORLD_STATE_V6_VERSION,
   PERSISTENT_WORLD_STATE_V7_VERSION,
+  PERSISTENT_WORLD_STATE_V23_VERSION,
   PersistentWorldStateV6Schema,
   PersistentWorldStateV7Schema,
   seasonGameplayModel,
@@ -184,8 +185,8 @@ describe("a gameplay-model career (world state V7)", () => {
     await expect(validatePersistentWorldMatchEventArchiveSet(asV2.slice(0, 1), v7)).rejects.toThrow();
   });
 
-  it("a gameplay-model career rolls over into V7 with the same model; V6 stays V6", () => {
-    expect(worldVersionAfterRollover(PERSISTENT_WORLD_STATE_V7_VERSION)).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
+  it("a gameplay-model career rolls over into V23 (owner item 283); V6 stays V6", () => {
+    expect(worldVersionAfterRollover(PERSISTENT_WORLD_STATE_V7_VERSION)).toBe(PERSISTENT_WORLD_STATE_V23_VERSION);
     expect(lifecycleSeasonVersionFor(PERSISTENT_WORLD_STATE_V7_VERSION)).toBe(LIFECYCLE_SEASON_STATE_V3_VERSION);
     expect(worldVersionAfterRollover(PERSISTENT_WORLD_STATE_V6_VERSION)).toBe(PERSISTENT_WORLD_STATE_V6_VERSION);
     expect(lifecycleSeasonVersionFor(PERSISTENT_WORLD_STATE_V6_VERSION)).toBe(LIFECYCLE_SEASON_STATE_V2_VERSION);
@@ -220,11 +221,11 @@ describe("roster match set-up V3", () => {
     expect(() => createRosterT20Session(pack, request, { modelId: MODEL.modelId, modelHash: "0".repeat(64) })).toThrow(/MODEL_NOT_GAMEPLAY/);
   }, 60_000);
 
-  it("new careers start on world state V7 on the gameplay model", async () => {
+  it("new careers start on world state V23 on the gameplay model", async () => {
     const { svc } = service("rollout3-default");
     await svc.boot();
     await svc.createCareer(careerWorld.teams[1]!.teamId, null, { seed: "rollout3-default", worldId: "world-rollout3-default", careerId: "career-rollout3-default" });
-    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
+    expect(svc.getPersistentState()!.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V23_VERSION);
     expect(seasonGameplayModel(svc.getState()!)).toEqual(MODEL);
   }, 60_000);
 });

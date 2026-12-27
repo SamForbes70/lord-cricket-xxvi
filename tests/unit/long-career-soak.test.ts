@@ -5,7 +5,7 @@
  * Plays 112 fixtures, so it is slow (several minutes locally) and kept in its own file.
  */
 import { describe, expect, it } from "vitest";
-import { PERSISTENT_WORLD_STATE_V7_VERSION } from "@lcxxvi/contracts";
+import { PERSISTENT_WORLD_STATE_V23_VERSION } from "@lcxxvi/contracts";
 import { GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { runLongCareerSoak } from "../../scripts/long-career-soak.js";
 
@@ -14,7 +14,7 @@ describe("long-career soak, short run", () => {
     const result = await runLongCareerSoak({ seed: "soak-unit", seasons: 2, store: "memory" });
     expect(result.aborted).toBeNull();
     expect(result.seasonsCompleted).toBe(2);
-    expect(result.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V7_VERSION);
+    expect(result.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V23_VERSION);
     expect(result.gameplayModel?.modelId).toBe(GAMEPLAY_T20_MODEL_ID);
     expect(result.rows.flatMap((row) => row.invariantBreaks)).toEqual([]);
     for (const row of result.rows) {

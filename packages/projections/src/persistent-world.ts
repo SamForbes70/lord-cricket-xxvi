@@ -1,5 +1,5 @@
 import {
-  EveryActivePersistentSeasonStateSchema,
+  ActivePersistentSeasonStateV1ToV4Schema,
   CompletedSeasonRecordSchema,
   PERSISTENT_CAREER_PROJECTION_VERSION,
   PersistentCareerProjectionCoreSchema,
@@ -360,7 +360,7 @@ export function rebuildPersistentCareerProjectionCore(input: {
   const completedSeasons: CompletedSeasonRecord[] = input.completedSeasons.map((item) =>
     CompletedSeasonRecordSchema.parse(item),
   );
-  const activeSeason: ActivePersistentSeasonState = EveryActivePersistentSeasonStateSchema.parse(
+  const activeSeason: ActivePersistentSeasonState = ActivePersistentSeasonStateV1ToV4Schema.parse(
     input.activeSeason,
   );
 

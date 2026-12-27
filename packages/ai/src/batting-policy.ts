@@ -170,3 +170,49 @@ export function adviseT20BattingV3(view: Readonly<T20BattingView>): T20BattingAd
   if (v2.aggression <= 3) return advice;
   return { ...advice, aggression: 3, reason: `${v2.reason}; death overs: two tail-enders, attack at 3 until the last over` };
 }
+
+/** LC_T20_BATTING_POLICY_V4 (captain V8, docs/pavilion/step12/OPPONENT_CHASE_V8.md; owner item 283). */
+export const T20_BATTING_POLICY_V4_ID = "LC_T20_BATTING_POLICY_V4" as const;
+export type T20BattingAdviceV4 = Readonly<{
+  policyId: typeof T20_BATTING_POLICY_V4_ID;
+  aggression: 0 | 1 | 2 | 3 | 4;
+  intent: BattingIntent;
+  reason: string;
+}>;
+
+/**
+ * Runs an over a side scores when it holds aggression 1, 2 or 3 through a phase: the forced aggression table of
+ * docs/pavilion/stage-c/C7_AGGRESSION_BALANCE.md section 3. The same table as LC_FIXTURE_CAPTAIN_V3's (packages/simulation,
+ * which this package may not import; tests/unit/opponent-captain-v8.test.ts checks the two rules agree).
+ */
+const CHASE_LEVEL_RATES = { POWERPLAY: [5.09, 6.4, 8.44], MIDDLE: [6.52, 7.64, 8.97], DEATH: [5.58, 6.69, 8.37] } as const;
+
+/**
+ * V3 when setting a total. In a chase, rule K4 (docs/pavilion/step12/T20_CAREER_TEMPO.md): the lowest level whose
+ * measured scoring rate in the phase meets the required rate; at 6 an over or more never slower than a side setting a
+ * total would bat; never above 3 in the powerplay; with the wickets-in-hand, last-over and tail-end rules of V1.
+ * Pure and deterministic.
+ */
+export function adviseT20BattingV4(view: Readonly<T20BattingView>): T20BattingAdviceV4 {
+  if (view.targetToWin === null) return { ...adviseT20BattingV3(view), policyId: T20_BATTING_POLICY_V4_ID };
+  const v1 = adviseT20Batting(view);
+  const balls = view.inningsLegalBalls;
+  const ballsLeft = Math.max(1, 120 - balls), inHand = 10 - view.wicketsLost;
+  const needed = Math.max(0, view.targetToWin - view.inningsRuns), rate = (needed * 6) / ballsLeft;
+  const phase = balls < 36 ? "POWERPLAY" : balls < 90 ? "MIDDLE" : "DEATH";
+  let aggression = 1 + CHASE_LEVEL_RATES[phase].filter((levelRate) => rate > levelRate).length;
+  if (inHand <= 3 && rate < 10) aggression -= 1;
+  if (inHand >= 6 && ballsLeft <= 30 && rate >= 8) aggression += 1;
+  if (rate >= 6) {
+    // The batters at the crease are left out: the tail-end rule below is applied once, to the chase's own level.
+    aggression = Math.max(aggression, adviseT20BattingV2({ ...view, targetToWin: null, striker: null, partner: null }).aggression);
+  }
+  if (phase === "POWERPLAY") aggression = Math.min(aggression, 3);
+  if (ballsLeft <= 6 && needed > ballsLeft) aggression = 4;
+  const tailStriker = view.striker !== null && battingSkill(view.striker) < TAIL_BELOW;
+  const tailPartner = view.partner !== null && battingSkill(view.partner) < TAIL_BELOW;
+  if (tailStriker && !tailPartner && ballsLeft > 12) aggression = Math.min(aggression, 2);
+  const level = clamp(Math.max(aggression, 1));
+  const rotate = (tailStriker && !tailPartner && ballsLeft > 6) || (level <= 2 && phase === "MIDDLE");
+  return { policyId: T20_BATTING_POLICY_V4_ID, aggression: level, intent: rotate ? "ROTATE" : "NORMAL", reason: v1.reason };
+}

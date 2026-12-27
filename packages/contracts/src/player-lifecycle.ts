@@ -51,6 +51,12 @@ export const LIFECYCLE_SEASON_STATE_V2_VERSION = "LC_T20_LIFECYCLE_SEASON_STATE_
  * screen and off it. Only world state V7 accepts it. V1 and V2 seasons mean synthetic-alpha-01, for ever.
  */
 export const LIFECYCLE_SEASON_STATE_V3_VERSION = "LC_T20_LIFECYCLE_SEASON_STATE_V3" as const;
+/**
+ * Lifecycle season state V4 (owner item 283, docs/pavilion/step12/T20_CAREER_TEMPO.md section 4): V3's fields, elevens
+ * and gameplay model; the version means its computer-run fixtures are captained by `LC_FIXTURE_CAPTAIN_V3`. Only world
+ * state V23 accepts it. A V3 season keeps `LC_FIXTURE_CAPTAIN_V2` to its end.
+ */
+export const LIFECYCLE_SEASON_STATE_V4_VERSION = "LC_T20_LIFECYCLE_SEASON_STATE_V4" as const;
 export const LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION =
   "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V2_LIFECYCLE" as const;
 /**
@@ -285,8 +291,8 @@ export const LifecycleSeasonStateV3Schema = z.strictObject({
   stateSha256: HashSchema,
 });
 /**
- * Every lifecycle season state version, V1 to V3. The `AnyLifecycleSeason...` unions above stay V1 and V2 only, so
- * their generated schemas are unchanged; code that handles every version reads these.
+ * Lifecycle season states V1 to V3. The `AnyLifecycleSeason...` unions above stay V1 and V2 only, and these stay V1 to
+ * V3, so their generated schemas are unchanged; code that handles every version reads the `...V1ToV4` unions below.
  */
 export const EveryLifecycleSeasonStateCoreSchema = z.discriminatedUnion("seasonStateVersion", [
   LifecycleSeasonStateCoreSchema,
@@ -298,7 +304,7 @@ export const EveryLifecycleSeasonStateSchema = z.discriminatedUnion("seasonState
   LifecycleSeasonStateV2Schema,
   LifecycleSeasonStateV3Schema,
 ]);
-/** Every season state of every world version (`AnyActivePersistentSeasonStateSchema` plus lifecycle V3). */
+/** The season states of world states V2 to V7 (`AnyActivePersistentSeasonStateSchema` plus lifecycle V3). */
 export const EveryActivePersistentSeasonStateSchema = z.discriminatedUnion("seasonStateVersion", [
   T20SeasonStateSchema,
   LifecycleSeasonStateSchema,
@@ -307,29 +313,64 @@ export const EveryActivePersistentSeasonStateSchema = z.discriminatedUnion("seas
   LifecycleSeasonStateV3Schema,
 ]);
 
+export const LifecycleSeasonStateV4CoreSchema = LifecycleSeasonStateV3CoreSchema.extend({
+  seasonStateVersion: z.literal(LIFECYCLE_SEASON_STATE_V4_VERSION),
+});
+export const LifecycleSeasonStateV4Schema = z.strictObject({
+  ...LifecycleSeasonStateV4CoreSchema.shape,
+  stateSha256: HashSchema,
+});
+/** Every lifecycle season state version, and every season state of every world version. */
+export const LifecycleSeasonStateV1ToV4CoreSchema = z.discriminatedUnion("seasonStateVersion", [
+  LifecycleSeasonStateCoreSchema,
+  LifecycleSeasonStateV2CoreSchema,
+  LifecycleSeasonStateV3CoreSchema,
+  LifecycleSeasonStateV4CoreSchema,
+]);
+export const LifecycleSeasonStateV1ToV4Schema = z.discriminatedUnion("seasonStateVersion", [
+  LifecycleSeasonStateSchema,
+  LifecycleSeasonStateV2Schema,
+  LifecycleSeasonStateV3Schema,
+  LifecycleSeasonStateV4Schema,
+]);
+export const ActivePersistentSeasonStateV1ToV4Schema = z.discriminatedUnion("seasonStateVersion", [
+  T20SeasonStateSchema,
+  LifecycleSeasonStateSchema,
+  T20SeasonStateV2Schema,
+  LifecycleSeasonStateV2Schema,
+  LifecycleSeasonStateV3Schema,
+  LifecycleSeasonStateV4Schema,
+]);
+
 /** Whether a season is a lifecycle (roster pack) season, of any version. */
 export function isLifecycleSeasonState<S extends { seasonStateVersion: string }>(
   state: S,
-): state is Extract<S, { seasonStateVersion: typeof LIFECYCLE_SEASON_STATE_VERSION | typeof LIFECYCLE_SEASON_STATE_V2_VERSION | typeof LIFECYCLE_SEASON_STATE_V3_VERSION }> {
+): state is Extract<S, { seasonStateVersion: typeof LIFECYCLE_SEASON_STATE_VERSION | typeof LIFECYCLE_SEASON_STATE_V2_VERSION | typeof LIFECYCLE_SEASON_STATE_V3_VERSION | typeof LIFECYCLE_SEASON_STATE_V4_VERSION }> {
   return state.seasonStateVersion === LIFECYCLE_SEASON_STATE_VERSION || state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V2_VERSION ||
-    state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V3_VERSION;
+    state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V3_VERSION || state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V4_VERSION;
 }
 
 /**
  * Whether a season's computer-run fixtures use career fixture policy V2: its version says so, nothing else. Lifecycle
- * season state V3 keeps policy V2 (it adds only the model).
+ * season state V3 keeps policy V2 (it adds only the model); V4 keeps policy V2's elevens and changes the captain
+ * (`usesFixtureCaptainV3`).
  */
 export function usesFixturePolicyV2(state: { seasonStateVersion: string }): boolean {
   return state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V2_VERSION || state.seasonStateVersion === T20_SEASON_STATE_V2_VERSION ||
-    state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V3_VERSION;
+    state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V3_VERSION || state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V4_VERSION;
+}
+
+/** Whether a season's computer-run fixtures are captained by `LC_FIXTURE_CAPTAIN_V3`: lifecycle season state V4 only. */
+export function usesFixtureCaptainV3(state: { seasonStateVersion: string }): boolean {
+  return state.seasonStateVersion === LIFECYCLE_SEASON_STATE_V4_VERSION;
 }
 
 /**
- * The gameplay model a season's T20 fixtures are played on: the one a lifecycle season state V3 names, otherwise null,
+ * The gameplay model a season's T20 fixtures are played on: the one a lifecycle season state V3 or V4 names, otherwise null,
  * which means synthetic-alpha-01 (every earlier season version, for ever). A season never changes model.
  */
 export function seasonGameplayModel(state: { seasonStateVersion: string }): { modelId: z.infer<typeof CareerGameplayModelIdSchema>; modelHash: string } | null {
-  if (state.seasonStateVersion !== LIFECYCLE_SEASON_STATE_V3_VERSION) return null;
+  if (state.seasonStateVersion !== LIFECYCLE_SEASON_STATE_V3_VERSION && state.seasonStateVersion !== LIFECYCLE_SEASON_STATE_V4_VERSION) return null;
   const { modelId, modelHash } = state as unknown as { modelId: z.infer<typeof CareerGameplayModelIdSchema>; modelHash: string };
   return { modelId, modelHash };
 }
@@ -477,17 +518,18 @@ export type PlayerLifecycleStateV1 = z.infer<typeof PlayerLifecycleStateSchema>;
 export type PlayerLifecycleStateV2 = z.infer<typeof PlayerLifecycleStateV2Schema>;
 /** Either lifecycle version; the simulation handles both with the same rules apart from pack retention. */
 export type PlayerLifecycleState = PlayerLifecycleStateV1 | PlayerLifecycleStateV2;
-/** Any lifecycle season state version (V2 selects the fixture policy; V3 adds the gameplay model). */
-export type LifecycleSeasonStateCore = z.infer<typeof EveryLifecycleSeasonStateCoreSchema>;
-export type LifecycleSeasonState = z.infer<typeof EveryLifecycleSeasonStateSchema>;
+/** Any lifecycle season state version (V2 selects the fixture policy; V3 adds the gameplay model; V4 changes the captain). */
+export type LifecycleSeasonStateCore = z.infer<typeof LifecycleSeasonStateV1ToV4CoreSchema>;
+export type LifecycleSeasonState = z.infer<typeof LifecycleSeasonStateV1ToV4Schema>;
 export type LifecycleSeasonStateV1 = z.infer<typeof LifecycleSeasonStateSchema>;
 export type LifecycleSeasonStateV2 = z.infer<typeof LifecycleSeasonStateV2Schema>;
 export type LifecycleSeasonStateV3 = z.infer<typeof LifecycleSeasonStateV3Schema>;
+export type LifecycleSeasonStateV4 = z.infer<typeof LifecycleSeasonStateV4Schema>;
 /**
  * Any season state of any version. World states V2 to V5 hold only `ActivePersistentSeasonStateV1`, V6 only V2, V7
- * only a lifecycle season state V3.
+ * only a lifecycle season state V3, V23 only a lifecycle season state V4.
  */
-export type ActivePersistentSeasonState = z.infer<typeof EveryActivePersistentSeasonStateSchema>;
+export type ActivePersistentSeasonState = z.infer<typeof ActivePersistentSeasonStateV1ToV4Schema>;
 export type ActivePersistentSeasonStateV1 = z.infer<typeof ActivePersistentSeasonStateSchema>;
 export type ActivePersistentSeasonStateV2 = z.infer<typeof ActivePersistentSeasonStateV2Schema>;
 export type CompletedLifecycleMatchEventArchiveCore = z.infer<

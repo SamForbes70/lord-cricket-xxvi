@@ -5,11 +5,21 @@
  * verbosity setting. Not a live region: the panel never announces itself while play goes on.
  * P1 item 2: each ball carries a "Why?" button that opens the delivery inspector (DeliveryInspector.tsx) when the page
  * passes `onInspect`.
+ * Lively commentary (docs/pavilion/step13/LIVELY_COMMENTARY.md): in the Lively style some entries carry an exchange
+ * between the commentators under the feed's own line, which stays as it is. Classic is the feed's lines alone. The
+ * exchanges and their lines are fetched the first time they are wanted; until then, or if that fails, the feed stands.
  */
-import type { CommentaryEntry } from "@lcxxvi/contracts";
+import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { selectCommentaryTextForMode } from "@lcxxvi/projections";
 import { milestoneLabel, splitBallLine, splitCommentary } from "./commentary-view.js";
+import { NOTHING_HIDDEN, withoutComingPlans, type HiddenPlans } from "./other-side-plans.js";
+import type { CommentaryStyle } from "./commentary-style.js";
+import type { ColourExchange } from "./lively-talk.js";
+import { useLively, type Talk as LivelyTalk } from "./use-lively.js";
 import "./commentary.css";
+
+/** In this file so the Ground screen's line comes with the panel: one download, not two. */
+export { GroundTalk } from "./GroundTalk.js";
 
 type Mode = "full" | "detailed" | "brief" | "off";
 
@@ -32,9 +42,28 @@ function ballName(text: string): string {
   return ball ? `ball ${ball.ball} of ${ball.innings.replace(/, $/, "").toLowerCase()}` : "this ball";
 }
 
+function Talk({ exchange, speakers }: { exchange: ColourExchange; speakers: LivelyTalk["speakers"] }) {
+  return (
+    <div className="commentary-talk" data-testid="commentary-talk" data-kind={exchange.kind} data-weight={exchange.weight}>
+      {exchange.speeches.map((speech, index) => (
+        <p key={index} data-speaker={speech.speaker}>
+          <b className="commentary-speaker" title={speakers[speech.speaker].about}>{speakers[speech.speaker].name}<span className="sr-only">: </span></b>
+          <span className="commentary-said">{speech.text}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export function CommentaryPanel({
   entries,
   mode,
+  style,
+  format,
+  matchKey,
+  names,
+  drawn = false,
+  hidden = NOTHING_HIDDEN,
   windowSize,
   showAll,
   onToggleShowAll,
@@ -43,6 +72,15 @@ export function CommentaryPanel({
 }: {
   entries: readonly CommentaryEntry[];
   mode: Mode;
+  style: CommentaryStyle;
+  format: Format;
+  /** The match's id: the same match always gets the same exchanges. */
+  matchKey: string;
+  names: Readonly<Record<string, string>>;
+  /** A five-day match drawn on time, whose feed has no entry for the result. */
+  drawn?: boolean;
+  /** The other captain's plans, kept back until they are bowled (other-side-plans.ts). */
+  hidden?: HiddenPlans;
   windowSize: number;
   showAll: boolean;
   onToggleShowAll: () => void;
@@ -50,19 +88,27 @@ export function CommentaryPanel({
   onInspect?: (sequence: number) => void;
   inspectDisabled?: boolean;
 }) {
-  const { play, notes } = splitCommentary(entries);
+  const { play, notes } = splitCommentary(withoutComingPlans(entries, hidden));
+  const talk = useLively(style === "lively" && mode !== "off", { entries, format, matchKey, names, drawn });
+  /** Brief keeps the big moments and the summaries; the chatter goes. */
+  const exchangeFor = (sequence: number) => {
+    const exchange = talk?.exchanges.get(sequence);
+    return exchange && (mode !== "brief" || exchange.weight !== "CHAT") ? exchange : null;
+  };
   const latest = play.at(-1)?.sequence;
   const shown = (showAll ? play : play.slice(-windowSize)).slice().reverse();
   return (
     <section className="panel commentary" data-testid="match-commentary-panel" data-mode={mode}>
       <h2>Commentary</h2>
-      <p className="commentary-intro">Every ball as it happened, latest first.</p>
+      <p className="commentary-intro">{talk ? "Every ball as it happened, latest first, with Dot Hathersedge and Barney Trundlewick." : "Every ball as it happened, latest first."}</p>
       {mode === "off" ? (
         <p>Commentary hidden. Match decisions stay on screen.</p>
       ) : (
         <>
           <ol reversed className="commentary-feed" aria-label="Ball-by-ball commentary, latest first">
-            {shown.map((e) => (
+            {shown.map((e) => {
+              const exchange = exchangeFor(e.sequence);
+              return (
               <li
                 key={e.sequence}
                 data-category={e.category}
@@ -91,8 +137,10 @@ export function CommentaryPanel({
                     ))}
                   </span>
                 )}
+                {talk && exchange && <Talk exchange={exchange} speakers={talk.speakers} />}
               </li>
-            ))}
+              );
+            })}
           </ol>
           {play.length > windowSize && (
             <button type="button" className="secondary" onClick={onToggleShowAll}>

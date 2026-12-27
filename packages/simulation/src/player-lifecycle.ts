@@ -13,8 +13,8 @@ import {
   FormatSkillsSchema,
   LIFECYCLE_MATCH_EVENT_ARCHIVE_VERSION,
   LifecycleDiagnosticSeasonSnapshotSchema,
-  EveryLifecycleSeasonStateCoreSchema,
-  EveryLifecycleSeasonStateSchema,
+  LifecycleSeasonStateV1ToV4CoreSchema,
+  LifecycleSeasonStateV1ToV4Schema,
   isLifecycleSeasonState,
   MAX_ACTIVE_TEAM_SQUAD_SIZE,
   MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES,
@@ -315,19 +315,19 @@ function assertSeasonGameplayModel(state: { seasonStateVersion: string }): void 
 }
 
 export function sealLifecycleSeasonState(coreInput: LifecycleSeasonStateCore): LifecycleSeasonState {
-  const core = EveryLifecycleSeasonStateCoreSchema.parse(coreInput);
+  const core = LifecycleSeasonStateV1ToV4CoreSchema.parse(coreInput);
   assertSeasonGameplayModel(core);
   const stateSha256 = sha256Hex(canonicalStateBytes(core));
-  return EveryLifecycleSeasonStateSchema.parse({ ...core, stateSha256 });
+  return LifecycleSeasonStateV1ToV4Schema.parse({ ...core, stateSha256 });
 }
 
 export function validateLifecycleSeasonState(
   raw: unknown,
   pack: StagedRosterPack,
 ): LifecycleSeasonState {
-  const state = EveryLifecycleSeasonStateSchema.parse(raw);
+  const state = LifecycleSeasonStateV1ToV4Schema.parse(raw);
   const { stateSha256, ...coreRaw } = state;
-  const core = EveryLifecycleSeasonStateCoreSchema.parse(coreRaw);
+  const core = LifecycleSeasonStateV1ToV4CoreSchema.parse(coreRaw);
   assertLifecycle(sha256Hex(canonicalStateBytes(core)) === stateSha256, "SEASON_HASH_MISMATCH");
   assertSeasonGameplayModel(state);
   const validatedPack = validateStagedRosterPack(pack, ALLOWED_RULES, ALLOWED_VARIATIONS);

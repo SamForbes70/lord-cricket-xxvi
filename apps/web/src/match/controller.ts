@@ -753,14 +753,16 @@ export function createMatchController(
   };
 }
 
-function observedCaptainChoices(
+export function observedCaptainChoices(
   commands: readonly T20Command[],
   teamId: string,
   names: Record<string, string>,
 ) {
   const calls = commands.filter((c) => c.actorId === `AI:${teamId}`);
-  const plans = calls.filter((c) => c.kind === "SET_BOWLING_PLAN").slice(-5);
-  const yorkers = plans.filter((c) => c.payload.length === "YORKER").length;
+  // A plan set since the last ball is not something anyone has seen yet.
+  const bowled = commands.slice(0, commands.map((c) => c.kind).lastIndexOf("ADVANCE") + 1);
+  const plans = bowled.filter((c) => c.actorId === `AI:${teamId}` && c.kind === "SET_BOWLING_PLAN").slice(-5);
+  const yorkers = plans.filter((c) => "length" in c.payload && c.payload.length === "YORKER").length;
   if (yorkers >= 2)
     return `Called for yorkers in ${yorkers} of the last ${plans.length} bowling plan changes.`;
   const spells = calls.filter((c) => c.kind === "SET_BOWLER").slice(-6);

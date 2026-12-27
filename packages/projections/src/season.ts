@@ -3,6 +3,7 @@ import {
   OffscreenFixtureOutcomeV2Schema,
   RosterOffscreenFixtureOutcomeV3Schema,
   RosterOffscreenFixtureOutcomeV4Schema,
+  RosterOffscreenFixtureOutcomeV5Schema,
   RosterOffscreenFixtureOutcomeSchema, RosterSeasonScheduleSchema, RosterSeasonMatchCompletionSchema, RosterSeasonProjectionSchema,
   type RosterSeasonProjection, type RosterSeasonMatchCompletion,
   SeasonScheduleSchema,
@@ -418,7 +419,10 @@ export function rosterCompletionFromOffscreen(scheduleRaw: unknown, outcomeRaw: 
   // A lifecycle season state V2 records policy V2 (V3) outcomes; the completion they produce has the same form.
   // A lifecycle season state V3 records gameplay-model (V4) outcomes; the completion has the same form again.
   const executionVersion = (outcomeRaw as { executionVersion?: unknown } | null)?.executionVersion;
-  const outcome = executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V4"
+  // A lifecycle season state V4 records fixture captain V3 (V5) outcomes; the same form once more.
+  const outcome = executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V5"
+    ? RosterOffscreenFixtureOutcomeV5Schema.parse(outcomeRaw)
+    : executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V4"
     ? RosterOffscreenFixtureOutcomeV4Schema.parse(outcomeRaw)
     : executionVersion === "LC_T20_ROSTER_OFFSCREEN_FIXTURE_V3"
     ? RosterOffscreenFixtureOutcomeV3Schema.parse(outcomeRaw)

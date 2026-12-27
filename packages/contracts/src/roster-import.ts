@@ -126,6 +126,14 @@ export const RosterOffscreenFixtureOutcomeV4Schema = OffscreenFixtureOutcomeSche
 });
 export type RosterOffscreenFixtureOutcomeV4 = z.infer<typeof RosterOffscreenFixtureOutcomeV4Schema>;
 
+/** A roster off-screen fixture in a lifecycle season state V4: the V4 record under `LC_FIXTURE_CAPTAIN_V3` (owner item 283). */
+export const RosterOffscreenFixtureOutcomeV5Schema = RosterOffscreenFixtureOutcomeV4Schema.extend({
+  executionVersion: z.literal("LC_T20_ROSTER_OFFSCREEN_FIXTURE_V5"),
+  policyVersion: z.literal("LC_T20_ROSTER_OFFSCREEN_POLICY_V5"),
+  captainPolicyId: z.literal("LC_FIXTURE_CAPTAIN_V3"),
+});
+export type RosterOffscreenFixtureOutcomeV5 = z.infer<typeof RosterOffscreenFixtureOutcomeV5Schema>;
+
 export const RosterSeasonMatchCompletionSchema = T20SeasonMatchCompletionSchema.extend({
   completionVersion: z.literal("LC_T20_ROSTER_SEASON_COMPLETION_V2"),
 });

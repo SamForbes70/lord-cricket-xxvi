@@ -336,5 +336,28 @@ export function adviseT20CaptainV7(view: Readonly<T20TacticalPublicView>, ctx: T
   return compileT20CaptainV7(view, ctx, adviseT20Captain(view), extra);
 }
 
+export const T20_TACTICAL_CAPTAIN_V8_ID = "LC_T20_TACTICAL_CAPTAIN_V8" as const;
+/** V8's two registered candidates (docs/pavilion/step12/OPPONENT_CHASE_V8.md): in a chase, B leaves V7's batting orders out. */
+export type T20CaptainV8Candidate = "A" | "B";
+
+/** V8's plans from a base advice (adviseT20CaptainV8Base's, or that after a caller's temperament rules): V7's standing orders. */
+export function compileT20CaptainV8(
+  view: Readonly<T20TacticalPublicView>,
+  ctx: T20DirectiveContext,
+  base: T20TacticalAdvice,
+  candidate: T20CaptainV8Candidate,
+): T20CaptainV7Result {
+  const own = chooseT20CaptainV7Sheet(view, ctx);
+  const sheet = candidate === "B" && view.targetToWin !== null ? { ...own, batters: {}, target: null } : own;
+  const batting = compileT20BattingDirectives(ctx, sheet, { aggression: base.aggression, intent: base.battingIntent });
+  const bowling = compileT20BowlingDirectives(ctx, sheet, { length: base.bowlingLength, effort: base.bowlingEffort });
+  return {
+    advice: { ...base, policyId: T20_TACTICAL_CAPTAIN_V8_ID, aggression: batting.aggression, battingIntent: batting.intent, bowlingLength: bowling.length, bowlingEffort: bowling.effort },
+    sheet,
+    batting: batting.sources,
+    bowling: bowling.sources,
+  };
+}
+
 /** The named role presets, for display. */
 export const DIRECTIVE_ROLE_LEVELS = DIRECTIVE_TEMPO_ROLES;

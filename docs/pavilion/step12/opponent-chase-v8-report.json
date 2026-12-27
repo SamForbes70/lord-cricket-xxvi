@@ -1,0 +1,597 @@
+{
+ "version": "LC_OPPONENT_CHASE_V8_SUMMARY_V1",
+ "report": {
+  "exhibition:report8": {
+   "model": "calibrated-t20-04",
+   "chases": 1200,
+   "arms": {
+    "now": {
+     "wonPercent": {
+      "n": 1200,
+      "mean": 49.04,
+      "low": 46.28,
+      "high": 51.81
+     },
+     "gainPoints": null,
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1200,
+      "mean": 25.17,
+      "low": 22.71,
+      "high": 27.62
+     },
+     "runs": {
+      "n": 1200,
+      "mean": 135.16,
+      "low": 133.17,
+      "high": 137.14
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 281,
+       "mean": 79.18,
+       "low": 74.62,
+       "high": 83.74
+      },
+      "130 to 149": {
+       "n": 226,
+       "mean": 61.5,
+       "low": 55.3,
+       "high": 67.71
+      },
+      "150 to 169": {
+       "n": 240,
+       "mean": 46.67,
+       "low": 40.53,
+       "high": 52.8
+      },
+      "170 to 189": {
+       "n": 211,
+       "mean": 40.28,
+       "low": 33.78,
+       "high": 46.79
+      },
+      "190 or more": {
+       "n": 242,
+       "mean": 12.4,
+       "low": 8.36,
+       "high": 16.44
+      }
+     }
+    },
+    "A": {
+     "wonPercent": {
+      "n": 1200,
+      "mean": 54.54,
+      "low": 51.76,
+      "high": 57.33
+     },
+     "gainPoints": {
+      "n": 1200,
+      "mean": 5.5,
+      "low": 3.77,
+      "high": 7.23
+     },
+     "gainOverMatchAwarePoints": {
+      "n": 1200,
+      "mean": 5.79,
+      "low": 3.92,
+      "high": 7.67
+     },
+     "allOutPercent": {
+      "n": 1200,
+      "mean": 25.58,
+      "low": 23.11,
+      "high": 28.05
+     },
+     "runs": {
+      "n": 1200,
+      "mean": 137.29,
+      "low": 135.31,
+      "high": 139.26
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 281,
+       "mean": 85.94,
+       "low": 81.98,
+       "high": 89.91
+      },
+      "130 to 149": {
+       "n": 226,
+       "mean": 67.7,
+       "low": 61.68,
+       "high": 73.72
+      },
+      "150 to 169": {
+       "n": 240,
+       "mean": 54.79,
+       "low": 48.55,
+       "high": 61.03
+      },
+      "170 to 189": {
+       "n": 211,
+       "mean": 44.31,
+       "low": 37.68,
+       "high": 50.95
+      },
+      "190 or more": {
+       "n": 242,
+       "mean": 14.46,
+       "low": 10.1,
+       "high": 18.83
+      }
+     }
+    },
+    "now-aware": {
+     "wonPercent": {
+      "n": 1200,
+      "mean": 48.75,
+      "low": 45.99,
+      "high": 51.51
+     },
+     "gainPoints": {
+      "n": 1200,
+      "mean": -0.29,
+      "low": -1.33,
+      "high": 0.74
+     },
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1200,
+      "mean": 30.83,
+      "low": 28.22,
+      "high": 33.45
+     },
+     "runs": {
+      "n": 1200,
+      "mean": 133.6,
+      "low": 131.58,
+      "high": 135.61
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 281,
+       "mean": 79.36,
+       "low": 74.8,
+       "high": 83.92
+      },
+      "130 to 149": {
+       "n": 226,
+       "mean": 62.61,
+       "low": 56.45,
+       "high": 68.77
+      },
+      "150 to 169": {
+       "n": 240,
+       "mean": 49.17,
+       "low": 42.99,
+       "high": 55.34
+      },
+      "170 to 189": {
+       "n": 211,
+       "mean": 35.55,
+       "low": 29.31,
+       "high": 41.78
+      },
+      "190 or more": {
+       "n": 242,
+       "mean": 11.36,
+       "low": 7.46,
+       "high": 15.27
+      }
+     }
+    },
+    "now-d": {
+     "wonPercent": {
+      "n": 1200,
+      "mean": 51.25,
+      "low": 48.46,
+      "high": 54.04
+     },
+     "gainPoints": null,
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1200,
+      "mean": 25.5,
+      "low": 23.03,
+      "high": 27.97
+     },
+     "runs": {
+      "n": 1200,
+      "mean": 133.26,
+      "low": 131.23,
+      "high": 135.28
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 281,
+       "mean": 82.03,
+       "low": 77.66,
+       "high": 86.4
+      },
+      "130 to 149": {
+       "n": 226,
+       "mean": 66.81,
+       "low": 60.82,
+       "high": 72.81
+      },
+      "150 to 169": {
+       "n": 240,
+       "mean": 48.96,
+       "low": 42.74,
+       "high": 55.18
+      },
+      "170 to 189": {
+       "n": 211,
+       "mean": 41.47,
+       "low": 34.92,
+       "high": 48.02
+      },
+      "190 or more": {
+       "n": 242,
+       "mean": 11.78,
+       "low": 7.73,
+       "high": 15.83
+      }
+     }
+    },
+    "A-d": {
+     "wonPercent": {
+      "n": 1200,
+      "mean": 55,
+      "low": 52.21,
+      "high": 57.79
+     },
+     "gainPoints": {
+      "n": 1200,
+      "mean": 3.75,
+      "low": 2.06,
+      "high": 5.44
+     },
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1200,
+      "mean": 25.33,
+      "low": 22.87,
+      "high": 27.8
+     },
+     "runs": {
+      "n": 1200,
+      "mean": 135.48,
+      "low": 133.45,
+      "high": 137.51
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 281,
+       "mean": 87.19,
+       "low": 83.4,
+       "high": 90.98
+      },
+      "130 to 149": {
+       "n": 226,
+       "mean": 71.46,
+       "low": 65.61,
+       "high": 77.31
+      },
+      "150 to 169": {
+       "n": 240,
+       "mean": 51.04,
+       "low": 44.82,
+       "high": 57.26
+      },
+      "170 to 189": {
+       "n": 211,
+       "mean": 45.5,
+       "low": 38.86,
+       "high": 52.14
+      },
+      "190 or more": {
+       "n": 242,
+       "mean": 14.46,
+       "low": 10.02,
+       "high": 18.9
+      }
+     }
+    }
+   }
+  },
+  "career:report-v8": {
+   "model": "calibrated-t20-03",
+   "chases": 1120,
+   "arms": {
+    "now": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 48.66,
+      "low": 45.81,
+      "high": 51.51
+     },
+     "gainPoints": null,
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 25.8,
+      "low": 23.24,
+      "high": 28.37
+     },
+     "runs": {
+      "n": 1120,
+      "mean": 140.05,
+      "low": 138,
+      "high": 142.09
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 217,
+       "mean": 83.64,
+       "low": 78.86,
+       "high": 88.43
+      },
+      "130 to 149": {
+       "n": 204,
+       "mean": 63.73,
+       "low": 57.4,
+       "high": 70.05
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 54.05,
+       "low": 47.54,
+       "high": 60.56
+      },
+      "170 to 189": {
+       "n": 210,
+       "mean": 38.57,
+       "low": 32.24,
+       "high": 44.9
+      },
+      "190 or more": {
+       "n": 279,
+       "mean": 13.98,
+       "low": 9.96,
+       "high": 17.99
+      }
+     }
+    },
+    "A": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 56.52,
+      "low": 53.63,
+      "high": 59.4
+     },
+     "gainPoints": {
+      "n": 1120,
+      "mean": 7.86,
+      "low": 5.88,
+      "high": 9.84
+     },
+     "gainOverMatchAwarePoints": {
+      "n": 1120,
+      "mean": 7.72,
+      "low": 5.6,
+      "high": 9.85
+     },
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 24.82,
+      "low": 22.29,
+      "high": 27.35
+     },
+     "runs": {
+      "n": 1120,
+      "mean": 143.2,
+      "low": 141.23,
+      "high": 145.17
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 217,
+       "mean": 88.71,
+       "low": 84.51,
+       "high": 92.91
+      },
+      "130 to 149": {
+       "n": 204,
+       "mean": 78.19,
+       "low": 72.57,
+       "high": 83.81
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 61.19,
+       "low": 54.67,
+       "high": 67.71
+      },
+      "170 to 189": {
+       "n": 210,
+       "mean": 50.48,
+       "low": 43.8,
+       "high": 57.16
+      },
+      "190 or more": {
+       "n": 279,
+       "mean": 16.67,
+       "low": 12.3,
+       "high": 21.03
+      }
+     }
+    },
+    "now-aware": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 48.79,
+      "low": 45.94,
+      "high": 51.65
+     },
+     "gainPoints": {
+      "n": 1120,
+      "mean": 0.13,
+      "low": -1.26,
+      "high": 1.53
+     },
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 33.21,
+      "low": 30.45,
+      "high": 35.97
+     },
+     "runs": {
+      "n": 1120,
+      "mean": 137.03,
+      "low": 134.94,
+      "high": 139.13
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 217,
+       "mean": 84.56,
+       "low": 79.89,
+       "high": 89.23
+      },
+      "130 to 149": {
+       "n": 204,
+       "mean": 65.69,
+       "low": 59.37,
+       "high": 72
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 55.71,
+       "low": 49.25,
+       "high": 62.18
+      },
+      "170 to 189": {
+       "n": 210,
+       "mean": 37.38,
+       "low": 31.08,
+       "high": 43.69
+      },
+      "190 or more": {
+       "n": 279,
+       "mean": 12.01,
+       "low": 8.3,
+       "high": 15.71
+      }
+     }
+    },
+    "now-d": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 52.32,
+      "low": 49.43,
+      "high": 55.21
+     },
+     "gainPoints": null,
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 27.86,
+      "low": 25.23,
+      "high": 30.48
+     },
+     "runs": {
+      "n": 1120,
+      "mean": 138.76,
+      "low": 136.68,
+      "high": 140.84
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 217,
+       "mean": 88.02,
+       "low": 83.88,
+       "high": 92.16
+      },
+      "130 to 149": {
+       "n": 204,
+       "mean": 70.1,
+       "low": 63.95,
+       "high": 76.25
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 57.86,
+       "low": 51.24,
+       "high": 64.47
+      },
+      "170 to 189": {
+       "n": 210,
+       "mean": 42.62,
+       "low": 35.96,
+       "high": 49.27
+      },
+      "190 or more": {
+       "n": 279,
+       "mean": 14.7,
+       "low": 10.56,
+       "high": 18.83
+      }
+     }
+    },
+    "A-d": {
+     "wonPercent": {
+      "n": 1120,
+      "mean": 54.69,
+      "low": 51.79,
+      "high": 57.59
+     },
+     "gainPoints": {
+      "n": 1120,
+      "mean": 2.37,
+      "low": 0.45,
+      "high": 4.28
+     },
+     "gainOverMatchAwarePoints": null,
+     "allOutPercent": {
+      "n": 1120,
+      "mean": 25.62,
+      "low": 23.07,
+      "high": 28.18
+     },
+     "runs": {
+      "n": 1120,
+      "mean": 141.23,
+      "low": 139.18,
+      "high": 143.28
+     },
+     "wonPercentByTarget": {
+      "under 130": {
+       "n": 217,
+       "mean": 87.79,
+       "low": 83.44,
+       "high": 92.13
+      },
+      "130 to 149": {
+       "n": 204,
+       "mean": 74.02,
+       "low": 68.03,
+       "high": 80.01
+      },
+      "150 to 169": {
+       "n": 210,
+       "mean": 59.76,
+       "low": 53.16,
+       "high": 66.36
+      },
+      "170 to 189": {
+       "n": 210,
+       "mean": 47.38,
+       "low": 40.69,
+       "high": 54.07
+      },
+      "190 or more": {
+       "n": 279,
+       "mean": 16.49,
+       "low": 12.15,
+       "high": 20.82
+      }
+     }
+    }
+   }
+  }
+ }
+}

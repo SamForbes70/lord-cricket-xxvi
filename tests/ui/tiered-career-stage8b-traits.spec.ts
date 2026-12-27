@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { skipTheParty } from "./contract-warning-helpers.js";
 import { PERSISTENT_WORLD_STATE_V15_VERSION } from "@lcxxvi/contracts/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed } from "@lcxxvi/persistence/tiered-portable";
@@ -145,6 +146,7 @@ test("the renewal screen shows loyalty's part of the chance, and the auction roo
   expect(room.lot?.character).toBeTruthy();
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await skipTheParty(page);
   await importCareer(page, finished, "stage8b-finished.lcxxvi-world");
   const advance = page.getByTestId("tiered-advance");
   await expect(advance).toHaveText("Review renewals", { timeout: 240_000 });

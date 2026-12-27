@@ -22,6 +22,7 @@ import {
   type PersistentWorldStateV5,
   type PersistentWorldStateV6,
   type PersistentWorldStateV7,
+  type PersistentWorldStateV23,
   type CompletedLifecycleModelMatchEventArchive,
   type RetiredPlayerRecord,
   type T20SeasonMatchCompletion,
@@ -124,7 +125,8 @@ export type AnyPersistentWorldState =
   | PersistentWorldStateV4
   | PersistentWorldStateV5
   | PersistentWorldStateV6
-  | PersistentWorldStateV7;
+  | PersistentWorldStateV7
+  | PersistentWorldStateV23;
 
 export type HistoricalSeasonInput = {
   readonly seasonNumber: number;
