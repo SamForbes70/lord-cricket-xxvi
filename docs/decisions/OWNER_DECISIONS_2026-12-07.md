@@ -776,6 +776,11 @@ The answer in full:
 332. **The season lifecycle test may take 300 seconds instead of 210** (`tests/ui/player-lifecycle-stage3.spec.ts:15`). Everything it checks is unchanged.
 333. **Pull request 398 merges once every check passes.** It holds the phone bowler list, the keyboard after a skipped scene and the missing filmed replays.
 
+**The owner's answers on the namesakes without a birth date and this record (27 December 2026).** The words were: "yes to both, rerun the balance test and merge the docs".
+
+334. **The 39 namesakes with no birth date in the research keep their names but get no likeness** until a birth date turns up, because it is not confirmed that they are adults. The balance test is run again on the changed list.
+335. **The pull request that adds items 324 to 335 to this record merges** once its checks pass.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
