@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence";
-import { EXHIBITION_T20_MODEL_HASH, EXHIBITION_T20_MODEL_ID, GAMEPLAY_T20_MODEL_ID, executeT20Command, fixtureAutopilotStep } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_HASH, EXHIBITION_T20_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, executeT20Command, fixtureAutopilotStep } from "@lcxxvi/simulation";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, t20ArchivePinsFor } from "../../apps/web/src/match/protocol.js";
 import { scenarioPackEleven } from "../../apps/web/src/match/scenario-runtime.js";
@@ -13,7 +13,7 @@ import { openSupport } from "../helpers/support-page.js";
 // Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout"; docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md):
 // a new quick match is played on the gameplay model and keeps it across a reload and an export and import, while a match
 // exported by the build before this change (tests/fixtures/rollout-step2, main at 47f0a9b) resumes on synthetic-alpha-01.
-// ADR 048: a new quick match is now played on calibrated-t20-04 and exported as LC_ARCHIVE_V11_T20_EXHIBITION_MODEL; a
+// ADR 051: a new quick match is now played on calibrated-t20-05 and exported as LC_ARCHIVE_V15_T20_SPEED_AND_BALLS; a
 // calibrated-t20-03 exhibition (an import from before, as below) keeps calibrated-t20-03, V6 and super-over record V2.
 const root = resolve(import.meta.dirname, "../..");
 
@@ -34,7 +34,7 @@ async function playSomeBalls(page: Page, balls: number) {
   await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
 }
 
-test("a quick match plays on calibrated-t20-04 and keeps it across a reload and an export and import", async ({ page, browser }) => {
+test("a quick match plays on calibrated-t20-05 and keeps it across a reload and an export and import", async ({ page, browser }) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -42,29 +42,29 @@ test("a quick match plays on calibrated-t20-04 and keeps it across a reload and 
   await page.getByRole("button", { name: /Quick match/ }).click();
   const strip = page.getByTestId("scorestrip");
   await expect(strip).toBeVisible({ timeout: 60_000 });
-  await expect(strip).toHaveAttribute("data-match-engine", "calibrated-t20-04");
+  await expect(strip).toHaveAttribute("data-match-engine", "calibrated-t20-05");
   // Take the computer's side back so every decision is the player's, then play a few balls.
   await openMatchTab(page, "Settings");
   await page.locator("#ai-opponent-select").selectOption("");
   await playSomeBalls(page, 3);
 
   await page.reload();
-  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-04", { timeout: 60_000 });
+  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-05", { timeout: 60_000 });
   await playSomeBalls(page, 2);
-  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-04");
+  await expect(page.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-05");
 
   await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), [
-    { engine: "LC_T20_MATCH_V1", eventChain: "LC_T20_EVENT_CHAIN_V1", random: "SHA256_COUNTER_V1", model: "calibrated-t20-04",
-      modelHash: EXHIBITION_T20_MODEL_HASH, rules: "LC_T20_01",
+    { engine: "LC_T20_MATCH_V4", eventChain: "LC_T20_EVENT_CHAIN_V1", random: "SHA256_COUNTER_V1", model: "calibrated-t20-05",
+      modelHash: MODEL_REGISTRY["calibrated-t20-05"].modelHash, rules: "LC_T20_01",
       rulesHash: "7c67aec8e3aef8be7b849775d83bad64847338e03326848ec1f1d0d99c6fa745",
       worldHash: "f4cbe33f4a2ea41385143cc03ab6d64e94a356f8af75e30483a68de87bdca252" },
   ]);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V11_T20_EXHIBITION_MODEL");
-  expect((read.session as { setup: { versions: { model: string } } }).setup.versions.model).toBe("calibrated-t20-04");
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V15_T20_SPEED_AND_BALLS");
+  expect((read.session as { setup: { versions: { model: string } } }).setup.versions.model).toBe("calibrated-t20-05");
 
   const context = await browser.newContext();
   try {
@@ -72,7 +72,7 @@ test("a quick match plays on calibrated-t20-04 and keeps it across a reload and 
     await imported.goto("/#exhibition");
     await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
     await imported.getByLabel("Import saved game").setInputFiles(exported);
-    await expect(imported.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-04", { timeout: 30_000 });
+    await expect(imported.getByTestId("scorestrip")).toHaveAttribute("data-match-engine", "calibrated-t20-05", { timeout: 30_000 });
     await expect(imported.getByRole("alert")).toHaveCount(0);
   } finally {
     await context.close();
@@ -86,7 +86,7 @@ test("a match exported before this change resumes on synthetic-alpha-01 and stay
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/#exhibition");
   // The set-up screen says which engine a new match would use.
-  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-04", { timeout: 30_000 });
+  await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-05", { timeout: 30_000 });
   // ADR 045: a new one-day exhibition uses the calibrated one-day model; red ball stays on synthetic alpha.
   await page.getByLabel("Format", { exact: true }).selectOption("ODI");
   await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-odi-01");

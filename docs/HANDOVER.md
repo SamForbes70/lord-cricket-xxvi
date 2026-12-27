@@ -17,7 +17,7 @@ A browser-based statistical cricket management game: a TypeScript monorepo with 
 - **Three-tier career** (plan steps 5 to 8): 24 clubs in three tiers with promotion and relegation, simulated internationals, club cash, scouted ratings, a live auction, your own renewals, morale, traits and press conferences. New careers start on world state V20, with wash-outs and a forecast (9B, [build note](pavilion/step9/STAGE9B_WASHOUTS.md)).
 - **Exhibitions, scenarios, tournaments, tours, auctions,** rain and player reviews.
 - **Player Editor** for exhibitions (stage E2a) and new careers (E2b), **pitch reports** (9A), **back up and restore of all saves** (11A), and **the game's own Windows window** (11B and 11C).
-- **Match models:** new T20 exhibitions with the world's clubs use `calibrated-t20-04`; other new T20 play uses `calibrated-t20-03`; new one-day play uses `calibrated-odi-01`; five-day matches use `synthetic-alpha-01`. The `-04` and one-day holdout checks failed and are published as failures. A saved match, career or tournament keeps its model.
+- **Match models:** new T20 exhibitions with the world's clubs use `calibrated-t20-05` (ADR 051: bowling speed, stamina and the bowler's choice of ball); other new T20 play uses `calibrated-t20-03`; new one-day play uses `calibrated-odi-01`; five-day matches use `synthetic-alpha-01`. The `-04` and one-day holdout checks failed and are published as failures. A saved match, career or tournament keeps its model.
 
 **Next:** the playability brief, in order, one pull request at a time (item 249): contract warnings, then the match on one screen (built on `step12/match-one-screen`, waiting for review). Only one stage that adds a world state version may be in the merge queue at a time.
 

@@ -20,9 +20,8 @@ test("the over plays with its speeds, names, tags and wicket replay, and nothing
   page.on("pageerror", (e) => errors.push(String(e)));
   await installFeed(page);
   await openMatch(page, true);
-  // An older match shows none of it.
+  // Nothing to read out before a ball is bowled.
   await expect(readout(page)).toHaveCount(0);
-  await expect(panel(page)).toContainText("Bowling plan");
   await startFeed(page, ownFixture);
   const tags = ["Picked it", "Played it as it came", "Picked it", null, "Set up and beaten!", "Played it as it came", "Set up and fooled!"];
   const speeds = ["139.1", "138.4", "139.8", "138.9", "144.2", "137.9", "140.3"];

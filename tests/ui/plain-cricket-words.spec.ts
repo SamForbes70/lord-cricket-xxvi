@@ -23,7 +23,7 @@ async function followSupportLink(page: Page) {
   // The honest statement, for every engine a match can be on.
   const engines = page.getByTestId("about-match-engines");
   await expect(engines).toContainText("The match engines are not fully calibrated.");
-  for (const id of ["calibrated-t20-04", "calibrated-t20-03", "calibrated-odi-01", "synthetic-alpha-01"]) await expect(engines).toContainText(id);
+  for (const id of ["calibrated-t20-05", "calibrated-t20-04", "calibrated-t20-03", "calibrated-odi-01", "synthetic-alpha-01"]) await expect(engines).toContainText(id);
   await expect(engines).toContainText("Not calibrated against real cricket.");
 }
 
@@ -63,7 +63,7 @@ test("the match screen speaks cricket, live and complete, and its technical deta
   const revision = await decision.getAttribute("data-revision");
   await openMatchTab(page, "Saves");
   await followSupportLink(page);
-  await expect(page.getByTestId("support-match-engine")).toContainText("calibrated-t20-04");
+  await expect(page.getByTestId("support-match-engine")).toContainText("calibrated-t20-05");
   await expect(page.getByRole("region", { name: "Match diagnostic export" }).getByRole("button", { name: "Preview diagnostic" })).toBeVisible();
   await page.getByRole("link", { name: "Back to the match" }).click();
   await expect(page.getByTestId("about-page")).toHaveCount(0);

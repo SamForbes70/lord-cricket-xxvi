@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed on branch `feature/t20-05-release`, 26 December 2026. **Built but not released.** The values are not final, the model is marked unreleased, and nothing in the game can start one of these matches.
+Built and switched on for new T20 exhibitions with the world's clubs on branch `feature/t20-05-release`, 27 December 2026. In force once that branch merges. The values are final, and the model's hash is pinned.
 
-The owner approved the ball sets, the three answers (picked it, played it as it came, fooled), an edge of up to 5 wins in 100, releasing speed and ball choice in one version, and Halen Orinmere being able to pass 160 in this version. On 26 December 2026 the owner accepted the speed and stamina values of the [second speed trial](../pavilion/step13/PACE_TRIAL_2.md), and put Halen Orinmere in Moonstone Bay's suggested eleven for this version only. The ball choice trial is still being measured against [its marks](../pavilion/step13/BALL_CHOICE_PASS_MARKS.md).
+The owner approved the ball sets, the three answers (picked it, played it as it came, fooled), an edge of up to 5 wins in 100, releasing speed and ball choice in one version, and Halen Orinmere being able to pass 160 in this version. On 26 December 2026 the owner accepted the speed and stamina values of the [second speed trial](../pavilion/step13/PACE_TRIAL_2.md), and put Halen Orinmere in Moonstone Bay's suggested eleven for this version only. The [ball choice trial](../pavilion/step13/BALL_CHOICE_TRIAL.md) then passed every mark it measured, and so did the [last check with captain V9](../pavilion/step13/T20_05_V9_CHECK.md).
 
 ## Decision
 
@@ -45,14 +45,18 @@ The owner approved the ball sets, the three answers (picked it, played it as it 
 | `calibrated-t20-05` | V5 | V15 |
 | Either, any other pairing | | Refused |
 
-**The unreleased marker.** `unreleased` in the model registry makes `validateT20MatchSetup` refuse the model, and so every normal start, reopening and import. Tests and development use `validateUnreleasedT20MatchSetup`, or the `unreleased` option of `rehydrateT20Session`. No game path passes either.
+**No unreleased marker.** While the values could change, a marker in the model registry made every normal start refuse the model. It was removed when the hash was pinned. A change of value now needs a new model.
+
+**Who starts one.** The page names `calibrated-t20-05` for quick, guided and custom T20 matches with the world's clubs, edited players included. Imported rosters, scenarios, careers, tournaments, tours, auctions, rain and review matches keep the model they had. `calibrated-t20-04` still reopens, imports and plays on, and the page no longer starts one.
+
+**Likely total and win chance.** Both read a table measured on this model with captain V9 on both sides. Earlier models take the win chance from the autopilot's table; here the captain's scored better on chases V9 played, in both halves of the data (Brier 0.130 against 0.149, and 0.094 against 0.111), and V9 is in every match on this model.
 
 ### The suggested eleven
 
-`suggestedElevenT2005` (`packages/data/src/t20-05/eleven.ts`) is the usual suggestion with Halen Orinmere in place of Moonstone Bay's specialist bowler with the lowest bowling score, batting last: the ball trial's swap. The world file, its hash and `suggestedEleven` are unchanged, and no set-up version was needed, because a set-up records the eleven that was picked and not how it was suggested. The catalogue sends it beside the usual one, as `suggestedT2005`, only where a `-05` match can be started.
+`suggestedElevenT2005` (`packages/data/src/t20-05/eleven.ts`) is the usual suggestion with Halen Orinmere in place of Moonstone Bay's specialist bowler with the lowest bowling score, batting last: the ball trial's swap. The world file, its hash and `suggestedEleven` are unchanged, and no set-up version was needed, because a set-up records the eleven that was picked and not how it was suggested. The catalogue sends it beside the usual one, as `suggestedT2005`.
 
 ## Consequences
 
 - Every older model, match, save and export is as it was.
-- A `-05` match cannot be opened by an older build. Its hash changes with every change of value, so no `-05` match played before release will open afterwards.
-- V9 has not been measured. The trials put its steps on captain V6.
+- A `-05` match cannot be opened by an older build. No `-05` match played before release opens, because the hash changed with the values.
+- V9 was measured on 1,200 matches before release. The trials put its steps on captain V6.

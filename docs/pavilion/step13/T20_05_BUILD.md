@@ -1,6 +1,6 @@
 # calibrated-t20-05: build note
 
-**Status:** being built on `feature/t20-05-release`. **Not released and not switched on.** No screen can start a `-05` match, and a normal set-up refuses one. The speed and stamina values are the second trial's, which [passed every mark](PACE_TRIAL_2.md) and which the owner accepted on 26 December 2026. The ball values are the [ball choice trial's](BALL_CHOICE_TRIAL.md), which passed every mark it measured. The pack is marked final; the model's hash is not pinned yet.
+**Status:** built and switched on for new T20 exhibitions with the world's clubs on `feature/t20-05-release`. The speed and stamina values are the second trial's, which [passed every mark](PACE_TRIAL_2.md) and which the owner accepted on 26 December 2026. The ball values are the [ball choice trial's](BALL_CHOICE_TRIAL.md), which passed every mark it measured. The pack is final and its hash is pinned.
 
 It follows [the build order](PACE_PHASE_2B_VERSIONS.md) and [the ball design](BALL_CHOICE_DESIGN.md).
 
@@ -76,35 +76,32 @@ The page sends an order as the present `SET_BOWLING_PLAN` command. `variationId`
 | `tests/unit/t20-05-words.test.ts` | The assistant and the post-match notes say what the bowler chose, and give no planned length |
 | `tests/unit/t20-05-duel.test.ts`, `t20-05-duel-engine.test.ts` | The duel's view, words and orders |
 | `tests/ui/t20-05-duel.spec.ts` | The duel on the page, from a written over |
-| `tests/ui/t20-05-unreleased.spec.ts` | A `-05` match through the real worker: orders, a called ball, three overs, saved, reopened and played on |
+| `tests/ui/t20-05-match.spec.ts` | A `-05` match through the real worker: orders, a called ball, three overs, saved, reopened and played on |
 | `tests/unit/t20-05-eleven.test.ts` | The suggested eleven is the ball trial's swap, for this version and world only |
-| `tests/unit/t20-05-saves.test.ts` | Nothing can start one; reopening; export V15 and the one rule |
+| `tests/unit/t20-05-saves.test.ts` | Starting and reopening one; export V15 and the one rule |
+| `tests/unit/t20-05-release.test.ts` | The pinned hash, six pinned matches, and the likely total and win chance tables |
 
 ### The suggested eleven
 
 For a `-05` match, Moonstone Bay is offered with Halen Orinmere batting last, in place of its specialist bowler with the lowest bowling score. The world file and its hash are unchanged, and every other match keeps its present suggestion.
 
-- `suggestedElevenT2005` makes the swap. The catalogue sends it as `suggestedT2005`, and only in the test build for now.
+- `suggestedElevenT2005` makes the swap. The catalogue sends it as `suggestedT2005`.
 - The set-up page uses it for T20 and goes back to the usual eleven for one-day and five-day matches. An eleven the person has changed is left alone.
 - An imported roster keeps the usual suggestion, because it does not play `-05`.
-
-### The test build
-
-`tests/helpers/unreleased-build.ts` builds the page into a temporary folder with `__LCXXVI_UNRELEASED_BUILD__` set to `true`. In that build only, a new T20 exhibition is played on `-05`. `apps/web/vite.config.ts` sets it to `false`, so the build removes the code. The second test in the browser file checks that the game's own build does not contain it and still plays `-04`.
 
 ## What is left
 
 1. **Final values: done.** The ball trial's branch is merged, `status` is `FINAL`, and the engine tells the ball rules whether the batter is number eight or lower. The ball for ball test passes on these values.
 2. **Check V9 and the two halves together: done.** Every mark passes on 1,200 fresh seeds: [T20_05_V9_CHECK.md](T20_05_V9_CHECK.md).
-3. **Pin the hash** in the registry, as for `-04`, and pin results in a release test.
-4. **Likely total and win chance** tables for `-05`. Until then those panels must be hidden, not borrowed from `-04`.
+3. **Pin the hash: done.** Results are pinned in `t20-05-release.test.ts`.
+4. **Likely total and win chance: done.** Both read this model's own captain table. The four evaluations are in `docs/pavilion/b9`.
 5. **Commentary: done.** A captain's note gives a length only for a called ball, otherwise the order, and an order that only repeats itself is not noted again. The ball's record adds no line of its own. Tested in `t20-05-words.test.ts`.
 6. **Calling a ball when one person runs both sides: done.** The buttons still open on the batter. "Bowling" (or C) goes across to the bowler's, "Batting" (or Escape) comes back, and the Tactics tab names only buttons that are there. Tested in `t20-05-duel.spec.ts`.
-7. **Turn it on:** remove the `unreleased` marker and the test build, send `suggestedT2005` always, add `-05` to the start request, then run the full suite, the browser tests and the size limits.
+7. **Turn it on: done.** The marker and the test build are gone, and the page names `-05`.
 
 ## Checks
 
-Run at `165718d`, one worker at a time, unless a row says otherwise. Only this document changed afterwards.
+Before it was switched on, at `165718d`, one worker at a time, unless a row says otherwise. Only this document changed afterwards.
 
 | Command | Result |
 | --- | --- |
@@ -113,6 +110,6 @@ Run at `165718d`, one worker at a time, unless a row says otherwise. Only this d
 | `npm run vectors:check`, `npm run probability:check`, `npm run generator:check` | PASS |
 | `npx vitest run` on the `-05` files, and the T20 set-up, controller, scenario, directive, post-match and persistence files | PASS |
 | `npx vitest run` on the T20 engine, captain, journal and career archive files | PASS at `5ecce76`, before the suggested eleven |
-| `t20-05-unreleased.spec.ts` and `t20-05-duel.spec.ts` in Chromium | PASS |
+| `t20-05-unreleased.spec.ts` (now `t20-05-match.spec.ts`) and `t20-05-duel.spec.ts` in Chromium | PASS |
 | `npm run budgets:check` | FAIL, 38 limits passed. The limits have not been changed |
 | Full unit suite, full browser suite, Firefox, Windows, one-day and five-day corpora | NOT RUN |

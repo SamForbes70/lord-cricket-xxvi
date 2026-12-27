@@ -5,10 +5,9 @@ import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { buildDuelView, type BallOrder, type CalledBall, type DuelFacts, type DuelView, type Hand, type Style } from "../../apps/web/src/match/duel-view.js";
 
 /**
- * The match screen fed with written balls. calibrated-t20-05 is not switched on, so no match in the game records its balls
- * yet: a real quick match is played to its first decision, and from there this stands between the page and its worker. An
+ * The match screen fed with written balls, so that a test can choose them: a real quick match is played to its first decision, and from there this stands between the page and its worker. An
  * advance is answered with the next written ball, on the real screen; a bowling plan is answered and kept, to be read back.
- * `view.duel` comes from `buildDuelView`, the function the match worker is to use, so what the page is sent is what it will be.
+ * `view.duel` comes from `buildDuelView`, the function the match worker uses, so what the page is sent is what a match sends.
  */
 export type WrittenBall = Readonly<{
   record: Omit<T20BallRecord, "version" | "bowlerId" | "strikerId" | "attemptOrdinal">;
