@@ -38,6 +38,7 @@ import {
   type InningsLedger,
   type BowlingPlan,
   type MatchConditionDelta,
+  CALIBRATED_T20_05_MODEL_ID,
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -95,7 +96,7 @@ export type T20ArchivePinSet = Readonly<{ [K in keyof typeof ARCHIVE_PINS]: stri
 export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   Object.values(MODEL_REGISTRY)
     // ADR 048: calibrated-t20-04's exhibitions (archive V11) are standalone T20 matches too.
-    // ADR 051: and calibrated-t20-05's (archive V15), which another engine plays. While it is unreleased the set-up refuses them.
+    // ADR 051: and calibrated-t20-05's (archive V15), which another engine plays.
     .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
@@ -253,8 +254,9 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * ADR 048: a new standalone T20 exhibition with the world's clubs names calibrated-t20-04 (EXHIBITION_T20_MODEL_ID)
      * and is set up through an LC_T20_SETUP_V3 request; a T20 scenario challenge or an imported-roster exhibition keeps
      * calibrated-t20-03.
+     * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
      */
-    model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
+    model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
   }),
   z.strictObject({
     ...base,
@@ -398,7 +400,7 @@ export type Catalog = {
     name: string;
     players: PublicPlayer[];
     suggested: Selection;
-    /** The eleven offered for a calibrated-t20-05 match, where it differs. Sent only where one can be started. */
+    /** The eleven offered for a calibrated-t20-05 match, where it differs. */
     suggestedT2005?: Selection;
   }[];
   grounds: { id: string; name: string; seamBp?: number; turnBp?: number }[];

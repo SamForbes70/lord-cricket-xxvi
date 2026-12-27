@@ -223,7 +223,7 @@ describe("what the page is sent about the computer's side", () => {
     return found;
   };
   const viewOf = (s: T20Session, hidden: string | null) => {
-    const ctl = createMatchController(worldBytes, worldManifest, () => "unused", () => ({ gameId: "g", matchId: "m" }), { computerTeamId: () => hidden, unreleased: true });
+    const ctl = createMatchController(worldBytes, worldManifest, () => "unused", () => ({ gameId: "g", matchId: "m" }), { computerTeamId: () => hidden });
     ctl.restore(s);
     return ctl.currentResponse("ui-1").view!;
   };

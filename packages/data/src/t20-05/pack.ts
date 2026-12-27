@@ -40,3 +40,11 @@ export const T20_05_BOWLING_PACK: T20BowlingPack = Object.freeze({
   // The ball choice trial's values, as its result run played them.
   balls: BALL_PACK,
 });
+
+/** SHA-256 of LC canonical JSON of T20_05_BOWLING_PACK; verified by the simulation model registry at load. */
+export const T20_05_BOWLING_PACK_SHA256 = "71d009fdda70b412b1b16e4a1da4ab0f4570e5652da4e412c285311b8b4de07b";
+/**
+ * calibrated-t20-05's model hash: SHA-256 of LC canonical JSON of { bowlingPackSha256, deliveryPackSha256, skillPackSha256,
+ * tacticsPackSha256, termsPackSha256 }, the last four being calibrated-t20-04's.
+ */
+export const CALIBRATED_T20_05_MODEL_HASH = "5d391824779bf88e6da62b13914aa57fb5ee89b69b3bf2f7adfdedb01551c94c";

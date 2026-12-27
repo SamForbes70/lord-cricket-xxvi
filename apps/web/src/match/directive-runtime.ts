@@ -52,7 +52,7 @@ import { bowlingPlanFields } from "./bowling-plan.js";
 import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, type Request } from "./protocol.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
-export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available in T20 exhibitions on calibrated-t20-04 only.";
+export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available only in T20 exhibitions on calibrated-t20-04 or calibrated-t20-05.";
 
 /**
  * The journal a new match starts with, or null. It names the computer captain for the whole match. V8

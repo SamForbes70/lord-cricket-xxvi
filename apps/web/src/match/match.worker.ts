@@ -21,7 +21,6 @@ import {
   type ManagedBinding,
 } from "@lcxxvi/persistence";
 import { createMatchController } from "./controller.js";
-import { UNRELEASED_BUILD } from "./unreleased-build.js";
 import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
 import { computerSideOf, EXPLANATION_HELD_BACK, explanationHeldBack, isBallChoiceMatch, shownDirectiveEntries } from "./side-view.js";
@@ -90,7 +89,7 @@ const emptyDelegation = (): DelegationJournal => ({ version: "LC_DELEGATION_JOUR
 let delegation = emptyDelegation();
 /**
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): the open match's directive journal, or null. A standalone T20
- * exhibition started by this build has one (and so plays the computer captain V8, or V7 off calibrated-t20-04 or with edited players, and takes
+ * exhibition started by this build has one (and so plays the computer captain V9, or V7 with an imported roster, and takes
  * standing orders), and so has a standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md;
  * same one-day captain). An eight-team career match started by this build on calibrated-t20-03 has one that only names captain V8
  * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. Every other match, including every
@@ -180,8 +179,7 @@ const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, jo
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)),
-    ...(UNRELEASED_BUILD ? { unreleased: true, playInstead: "calibrated-t20-05" } : {}) });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };

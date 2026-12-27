@@ -27,23 +27,23 @@ const four = (): T20Session => {
 };
 const part = playOn(newT2005(5, 0), () => null, (s) => ballsBowled(s) === 15);
 
-describe("nothing can start one yet", () => {
-  it("the page's start request cannot name it, and its pins follow the registry", () => {
+describe("starting and reopening one", () => {
+  it("the page's start request names it, and its pins follow the registry", () => {
     const catalog = createMatchController(worldBytes, worldManifest, () => "x", () => ({ gameId: "g", matchId: "m" })).handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "BOOT" }).catalog!;
     const start = (model: string) => RequestSchema.safeParse({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format: "T20", selections: [catalog.teams[0]!.suggested, catalog.teams[1]!.suggested], groundId: catalog.grounds[0]!.id, model }).success;
     expect(start("calibrated-t20-04")).toBe(true);
-    expect(start("calibrated-t20-05")).toBe(false);
+    expect(start("calibrated-t20-05")).toBe(true);
+    expect(start("calibrated-t20-02")).toBe(false);
     expect(GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4").map((p) => [p.model, p.modelHash])).toEqual([[T2005.modelId, T2005.modelHash]]);
     expect(GAMEPLAY_ARCHIVE_PINS.filter((p) => p.model !== T2005.modelId).every((p) => p.engine === ARCHIVE_PINS.engine)).toBe(true);
     expect(RETAINED_SUPPORTED_ENGINES).toContain("LC_T20_MATCH_V4");
   });
-  it("a saved one reopens only where a test or developer says so", () => {
-    expect(() => rehydrateT20Session(part, worldBytes, worldManifest)).toThrow("not released");
-    const again = rehydrateT20Session(structuredClone(part), worldBytes, worldManifest, { unreleased: true });
+  it("a saved one reopens as it was, and a changed ball is refused", () => {
+    const again = rehydrateT20Session(structuredClone(part), worldBytes, worldManifest);
     expect(canonicalJson(again)).toBe(canonicalJson(part));
     const ball = part.events.findIndex((e) => e.type === "BALL_RECORDED"), forged = structuredClone(part);
     (forged.events[ball]!.payload as { speedTenths: number }).speedTenths += 1;
-    expect(() => rehydrateT20Session(forged, worldBytes, worldManifest, { unreleased: true })).toThrow();
+    expect(() => rehydrateT20Session(forged, worldBytes, worldManifest)).toThrow();
   });
 });
 
@@ -56,7 +56,7 @@ describe(V15, () => {
       expect(read.manifest.archiveVersion).toBe(V15);
       expect(read.directiveJournal).toEqual(journal);
       expect(canonicalJson(read.session)).toBe(canonicalJson(part));
-      expect(rehydrateT20Session(read.session, worldBytes, worldManifest, { unreleased: true }).lastEventHash).toBe(part.lastEventHash);
+      expect(rehydrateT20Session(read.session, worldBytes, worldManifest).lastEventHash).toBe(part.lastEventHash);
     }
   });
   it("holds a super over", async () => {
@@ -91,5 +91,5 @@ describe(V15, () => {
 });
 
 it("changes nothing about calibrated-t20-04's registration", () => {
-  expect(MODEL_REGISTRY["calibrated-t20-04"]).toMatchObject({ unreleased: false, bowlingPack: null, t20ExhibitionGameplay: true });
+  expect(MODEL_REGISTRY["calibrated-t20-04"]).toMatchObject({ bowlingPack: null, t20ExhibitionGameplay: true });
 });

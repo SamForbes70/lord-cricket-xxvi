@@ -28,27 +28,35 @@
  * table, `--table=c03` against calibrated-t20-03's table (what a -04 match would show if it borrowed -03's, for
  * comparison only), and `--driver=captain` as above. The calibrated-t20-03 and synthetic outputs are unchanged.
  *
+ * calibrated-t20-05 (ADR 051): `--model=calibrated-t20-05` does the same with LC_T20_SETUP_V4 requests, that version's
+ * suggested elevens and its own two tables, and `--driver=captain` puts captain V9 on both sides.
+ *
  * In-model evidence only: it says nothing about real cricket.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { suggestedEleven } from "@lcxxvi/data";
+import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
 import { validateT20MatchSetup, validateT20ResearchMatchSetup, createT20CorpusRequest, runFixtureT20, projectT20Scorecard, MODEL_REGISTRY, EXHIBITION_T20_MODEL_ID, EXHIBITION_T20_MODEL_HASH } from "@lcxxvi/simulation";
 import {
   t20ChaseWinChanceRaw, T20_EXPECTATION_TABLE, T20_EXPECTATION_TABLE_CALIBRATED_T20_03, T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN,
   T20_EXPECTATION_TABLE_CALIBRATED_T20_04, T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN,
+  T20_EXPECTATION_TABLE_CALIBRATED_T20_05, T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN,
 } from "@lcxxvi/projections";
 import { runCaptainT20 } from "./stage-c/c8b-captain-driver.js";
 
 /** C8: the model to evaluate. Default synthetic-alpha-01, exactly as before. */
 const MODEL = process.argv.find((a) => a.startsWith("--model="))?.slice(8) ?? "synthetic-alpha-01";
-if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03" && MODEL !== "calibrated-t20-04") throw new Error(`unknown model ${MODEL}`);
+if (MODEL !== "synthetic-alpha-01" && MODEL !== "calibrated-t20-03" && MODEL !== "calibrated-t20-04" && MODEL !== "calibrated-t20-05") throw new Error(`unknown model ${MODEL}`);
 /** ADR 048: the new-exhibition model, evaluated the same way. */
 const C04 = MODEL === "calibrated-t20-04";
-const CALIBRATED = MODEL === "calibrated-t20-03" || C04;
+/** ADR 051: the model that took its place. */
+const C05 = MODEL === "calibrated-t20-05";
+const CALIBRATED = MODEL === "calibrated-t20-03" || C04 || C05;
 const TABLE_ARG = process.argv.find((a) => a.startsWith("--table="))?.slice(8);
 if (TABLE_ARG !== undefined && (!CALIBRATED || !(TABLE_ARG === "synthetic" || TABLE_ARG === "captain" || (C04 && TABLE_ARG === "c03"))))
   throw new Error("--table=synthetic|captain needs a calibrated --model; --table=c03 needs --model=calibrated-t20-04");
 const TABLE = !CALIBRATED || TABLE_ARG === "synthetic" ? T20_EXPECTATION_TABLE
+  : C05 ? (TABLE_ARG === "captain" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN : T20_EXPECTATION_TABLE_CALIBRATED_T20_05)
   : C04 ? (TABLE_ARG === "captain" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN : TABLE_ARG === "c03" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_03 : T20_EXPECTATION_TABLE_CALIBRATED_T20_04)
   : TABLE_ARG === "captain" ? T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN : T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
 /** C8B: who plays the matches. Default the fixture autopilot, exactly as before. */
@@ -64,7 +72,7 @@ const base = JSON.parse(readFileSync("tests/fixtures/world/t20-valid-setup.json"
 const playersById = new Map((world.players as { playerId: string }[]).map((p) => [p.playerId, p]));
 function withSuggestedElevens<T extends { selectedTeams: { teamId: string }[] }>(request: T): T {
   const squad = (teamId: string) => (world.teams as { teamId: string; squadIds: string[] }[]).find((t) => t.teamId === teamId)!.squadIds.map((id) => playersById.get(id)!);
-  return { ...request, selectedTeams: request.selectedTeams.map((s) => ({ teamId: s.teamId, ...suggestedEleven(squad(s.teamId) as never, "T20") })) };
+  return { ...request, selectedTeams: request.selectedTeams.map((s) => ({ teamId: s.teamId, ...(C05 ? suggestedElevenT2005(squad(s.teamId) as never, world.packId) : suggestedEleven(squad(s.teamId) as never, "T20")) })) };
 }
 const corpus = JSON.parse(readFileSync("tests/fixtures/t20/seed_corpus.json", "utf8")) as { cases: unknown[] };
 
@@ -75,10 +83,10 @@ let chases = 0, chasesWon = 0;
 for (const raw of corpus.cases) {
   const request = withSuggestedElevens(createT20CorpusRequest(raw, base, world) as never);
   // ADR 048: a -04 case is the LC_T20_SETUP_V3 request of a new exhibition with the world's clubs.
-  const setup = C04 ? validateT20MatchSetup({ ...(request as { setup: Record<string, unknown> }), setupVersion: "LC_T20_SETUP_V3", modelHash: EXHIBITION_T20_MODEL_HASH,
-    setup: { ...(request as { setup: Record<string, unknown> }).setup, modelId: EXHIBITION_T20_MODEL_ID } }, bytes, manifest)
+  const setup = C04 || C05 ? validateT20MatchSetup({ ...(request as { setup: Record<string, unknown> }), setupVersion: C05 ? "LC_T20_SETUP_V4" : "LC_T20_SETUP_V3", modelHash: C05 ? MODEL_REGISTRY["calibrated-t20-05"].modelHash : EXHIBITION_T20_MODEL_HASH,
+    setup: { ...(request as { setup: Record<string, unknown> }).setup, modelId: C05 ? "calibrated-t20-05" : EXHIBITION_T20_MODEL_ID } }, bytes, manifest)
     : CALIBRATED ? validateT20ResearchMatchSetup(request, bytes, manifest, "calibrated-t20-03") : validateT20MatchSetup(request, bytes, manifest);
-  const game = DRIVER === "captain" ? runCaptainT20(setup) : runFixtureT20(setup);
+  const game = DRIVER === "captain" ? runCaptainT20(setup, 3000, C05 ? { version: "V9" } : undefined) : runFixtureT20(setup);
   const card = projectT20Scorecard(game);
   const target = card.innings[0]!.runs + 1;
   const won: 0 | 1 = card.innings[1]!.runs >= target ? 1 : 0;
@@ -135,7 +143,7 @@ const bands = (pts: typeof points) => [0, 0.1, 0.3, 0.5, 0.7, 0.9].map((lo, i, a
 const result = {
   version: "LC_PAVILION_WIN_CHANCE_EVALUATION_V1",
   table: TABLE.version,
-  ...(CALIBRATED ? { model: MODEL, modelHash: C04 ? EXHIBITION_T20_MODEL_HASH : MODEL_REGISTRY["calibrated-t20-03"].modelHash } : {}),
+  ...(CALIBRATED ? { model: MODEL, modelHash: C04 ? EXHIBITION_T20_MODEL_HASH : MODEL_REGISTRY[C05 ? "calibrated-t20-05" : "calibrated-t20-03"].modelHash } : {}),
   ...(DRIVER === "captain" ? { driver: "live computer captain, both sides (scripts/stage-c/c8b-captain-driver.ts)" } : {}),
   corpusSha256: TABLE.inputCorpusSha256,
   chases, chasesWon, points: points.length,

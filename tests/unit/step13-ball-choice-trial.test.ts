@@ -142,9 +142,8 @@ describe("the limit", () => {
 describe("in a match", () => {
   it("leaves calibrated-t20-04 and the draws alone", () => {
     expect(Object.keys(DELIVERY_DRAW_REGISTRY)).toHaveLength(11);
-    // ADR 051: calibrated-t20-05 itself is registered now, unreleased. The trial's own candidate still is not.
+    // ADR 051: calibrated-t20-05 itself is registered now. The trial's own candidate still is not.
     expect(Object.keys(MODEL_REGISTRY).filter((id) => id.includes("t20-05"))).toEqual(["calibrated-t20-05"]);
-    expect(MODEL_REGISTRY["calibrated-t20-05"].unreleased).toBe(true);
     expect(BALL_PACK.boundBp).toBe(7000);
   });
   it("changes nothing when it is off, and the hook with nothing to add plays the speed model ball for ball", () => {

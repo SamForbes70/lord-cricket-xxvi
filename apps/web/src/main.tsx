@@ -122,6 +122,7 @@ import {
   type RedBallTacticalProfile,
   type StagedRosterPack,
   type WorldPack,
+  CALIBRATED_T20_05_MODEL_ID,
 } from "@lcxxvi/contracts";
 import { RED_BALL_PROFILE_DESCRIPTIONS } from "@lcxxvi/ai";
 import type { DelegationCategory } from "./match/ai-opponent.js";
@@ -129,7 +130,7 @@ import { hasOwnOrder } from "./match/own-order.js";
 import { readRoutinePicks, routinePickArmed, routinePickMoment, writeRoutinePicks } from "./match/routine-picks.js";
 import { keyMomentBetween, type KeyMomentSnapshot } from "./match/key-moments.js";
 import { PostMatchAnalysisPanel } from "./match/PostMatchAnalysisPanel.js";
-import { createStagedRosterPack, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
+import { createStagedRosterPack, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID } from "@lcxxvi/simulation";
 import { matchEngineLabel } from "./match/model-label.js";
 import { ABOUT_ROUTE, EngineNote, SupportLink, SupportNotes } from "./about/support.js";
 import { AboutPage } from "./about/AboutPage.js";
@@ -2902,12 +2903,12 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   );
 }
 /**
- * The gameplay model a new standalone exhibition names in its START: for T20, calibrated-t20-04 with the world's clubs
- * (ADR 048) and calibrated-t20-03 with an imported roster; calibrated-odi-01 for one-day (ADR 045 with the world's
+ * The gameplay model a new standalone exhibition names in its START: for T20, calibrated-t20-05 with the world's clubs
+ * (ADR 051) and calibrated-t20-03 with an imported roster; calibrated-odi-01 for one-day (ADR 045 with the world's
  * clubs; ADR 047 with an imported roster too); none for red-ball (synthetic-alpha-01).
  */
-function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof EXHIBITION_T20_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
-  if (format === "T20") return rosterStaged ? GAMEPLAY_T20_MODEL_ID : EXHIBITION_T20_MODEL_ID;
+function exhibitionModel(format: "T20" | "ODI" | "RED_BALL", rosterStaged: boolean): typeof GAMEPLAY_T20_MODEL_ID | typeof CALIBRATED_T20_05_MODEL_ID | typeof GAMEPLAY_ODI_MODEL_ID | null {
+  if (format === "T20") return rosterStaged ? GAMEPLAY_T20_MODEL_ID : CALIBRATED_T20_05_MODEL_ID;
   if (format === "ODI") return GAMEPLAY_ODI_MODEL_ID;
   return null;
 }

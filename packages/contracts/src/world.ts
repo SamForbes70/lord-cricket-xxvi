@@ -65,8 +65,7 @@ export const T20MatchSetupRequestV3Schema = T20MatchSetupRequestSchema.extend({
 });
 /**
  * ADR 051: a T20 set-up request that names calibrated-t20-05 (bowling speed, stamina and the bowler's choice of ball). The
- * shape is V1's. V2 and V3 keep naming only the models they always named. While that model is unreleased a normal start
- * refuses this request (packages/simulation/src/world-setup.ts).
+ * shape is V1's. V2 and V3 keep naming only the models they always named.
  */
 export const T20_SETUP_V4_VERSION = "LC_T20_SETUP_V4" as const;
 export const T20MatchSetupRequestV4Schema = T20MatchSetupRequestSchema.extend({

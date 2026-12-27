@@ -43,7 +43,7 @@ export const CALIBRATED_ODI_01_MODEL_ID = "calibrated-odi-01" as const;
 export const CALIBRATED_T20_04_MODEL_ID = "calibrated-t20-04" as const;
 /**
  * ADR 051: calibrated-t20-05, calibrated-t20-04's four components unchanged plus bowling speed and stamina and the bowler's
- * choice of ball. NOT RELEASED: its values are still being measured, and a normal start refuses it. New matches will name
+ * choice of ball. New standalone T20 exhibitions with the world's clubs name
  * it through an `LC_T20_SETUP_V4` request. Every persisted schema keeps its literal or names it in a new version.
  */
 export const CALIBRATED_T20_05_MODEL_ID = "calibrated-t20-05" as const;

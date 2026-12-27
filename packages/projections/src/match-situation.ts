@@ -21,6 +21,8 @@ import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03 } from "./t20-expectation-table
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN } from "./t20-expectation-table-calibrated-t20-03-captain.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_04 } from "./t20-expectation-table-calibrated-t20-04.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN } from "./t20-expectation-table-calibrated-t20-04-captain.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_05 } from "./t20-expectation-table-calibrated-t20-05.js";
+import { T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN } from "./t20-expectation-table-calibrated-t20-05-captain.js";
 
 /** Cells with fewer innings than this fall back to every wicket band at that over. */
 const MIN_CELL_INNINGS = 5;
@@ -42,6 +44,7 @@ export function t20ExpectationTableFor(modelId: string | null | undefined): T20E
   if (modelId === undefined || modelId === null || modelId === "synthetic-alpha-01") return T20_EXPECTATION_TABLE;
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03;
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_04.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_04;
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_05.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05; // ADR 051
   return null;
 }
 
@@ -55,16 +58,23 @@ export function t20LikelyTotalTableFor(modelId: string | null | undefined): T20E
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_03_CAPTAIN;
   // ADR 048: calibrated-t20-04 by the same rule, from its own captain table (LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1).
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN;
+  // ADR 051: and calibrated-t20-05, from first innings under captain V9 (LC_T20_EXPECTATION_TABLE_C05_CAPTAIN_V1).
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
   return t20ExpectationTableFor(modelId);
 }
 
 /**
- * C8B: the table the experimental chase win chance reads. It stays t20ExpectationTableFor's table for every model,
- * calibrated-t20-03 included (LC_T20_EXPECTATION_TABLE_C03_V1): on the B9 evaluation the captain-based table scored
+ * C8B: the table the experimental chase win chance reads. It stays t20ExpectationTableFor's table for every model before
+ * calibrated-t20-05, calibrated-t20-03 included (LC_T20_EXPECTATION_TABLE_C03_V1): on the B9 evaluation the captain-based table scored
  * worse on the calibrated corpus chases (Brier 0.134 against 0.105) and was not consistently better on chases played by
  * the live computer captain (0.158 against 0.162 overall, better in one fold and worse in the other); section 10.
+ *
+ * ADR 051: calibrated-t20-05 is the exception and reads its captain table. Captain V9 is in every match on that model, and on
+ * chases V9 played the captain table scored better in both folds (Brier 0.130 against 0.149, and 0.094 against 0.111;
+ * docs/pavilion/step13/T20_05_BUILD.md). On chases the autopilot played it scored worse (0.150 against 0.086).
  */
 export function t20WinChanceTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
+  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
   return t20ExpectationTableFor(modelId);
 }
 

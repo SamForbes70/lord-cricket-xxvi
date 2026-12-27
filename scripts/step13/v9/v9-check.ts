@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { T20Command, WorldPack } from "@lcxxvi/contracts";
 import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
-import { createT20CorpusRequest, createT20Session, executeT20Command, fixtureAutopilotStep, MODEL_REGISTRY, recordedBalls, validateUnreleasedT20MatchSetup, type FrozenT20Setup, type T20Session } from "@lcxxvi/simulation";
+import { createT20CorpusRequest, createT20Session, executeT20Command, fixtureAutopilotStep, MODEL_REGISTRY, recordedBalls, validateT20MatchSetup, type FrozenT20Setup, type T20Session } from "@lcxxvi/simulation";
 import { proposeOpponentT20Command, type T20OpponentCaptain } from "../../../apps/web/src/match/ai-opponent.js";
 import { seededCase } from "../../tactical-directives/td-game.js";
 import { setupWithHalen } from "../balls/ball-measure.js";
@@ -28,7 +28,7 @@ const byId = new Map(world.players.map((p) => [p.playerId, p]));
 function newSetup(raw: unknown): FrozenT20Setup {
   const request = createT20CorpusRequest(raw, base, world as never) as unknown as { setupVersion: string; modelHash: string; setup: Record<string, unknown>; selectedTeams: { teamId: string }[] };
   request.selectedTeams = request.selectedTeams.map(({ teamId }) => ({ teamId, ...suggestedElevenT2005(world.teams.find((t) => t.teamId === teamId)!.squadIds.map((id) => byId.get(id)!), world.packId) }));
-  return validateUnreleasedT20MatchSetup({ ...request, setupVersion: "LC_T20_SETUP_V4", setup: { ...request.setup, modelId: model.modelId }, modelHash: model.modelHash }, bytes, manifest);
+  return validateT20MatchSetup({ ...request, setupVersion: "LC_T20_SETUP_V4", setup: { ...request.setup, modelId: model.modelId }, modelHash: model.modelHash }, bytes, manifest);
 }
 /** Plays on as the match screen does: each side's captain is asked before every ball. */
 function play(from: T20Session, captain: (teamId: string) => T20OpponentCaptain, until: (s: T20Session) => boolean = () => false): T20Session {

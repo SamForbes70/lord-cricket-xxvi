@@ -13,12 +13,12 @@
  */
 import { executeT20Command, createT20Session, fixtureAutopilotStep, type FrozenT20Setup, type T20Session } from "@lcxxvi/simulation";
 import type { T20Command } from "@lcxxvi/contracts";
-import { proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.js";
+import { proposeOpponentT20Command, type T20OpponentCaptain } from "../../apps/web/src/match/ai-opponent.js";
 
 /** The next command: the first side (in setup order) with a proposal, otherwise one delivery, otherwise the autopilot. */
-export function captainBothSidesStep(session: Readonly<T20Session>): T20Command {
+export function captainBothSidesStep(session: Readonly<T20Session>, captain?: T20OpponentCaptain): T20Command {
   for (const team of session.setup.teams) {
-    const proposed = proposeOpponentT20Command(session, team.teamId);
+    const proposed = captain ? proposeOpponentT20Command(session, team.teamId, undefined, false, false, captain) : proposeOpponentT20Command(session, team.teamId);
     if (proposed) return proposed;
   }
   if (session.core.phase === "READY")
@@ -27,11 +27,11 @@ export function captainBothSidesStep(session: Readonly<T20Session>): T20Command 
 }
 
 /** Plays the match to the end with the live computer captain on both sides. */
-export function runCaptainT20(setup: FrozenT20Setup, maxCommands = 3000): T20Session {
+export function runCaptainT20(setup: FrozenT20Setup, maxCommands = 3000, captain?: T20OpponentCaptain): T20Session {
   let session = createT20Session(setup);
   while (session.core.phase !== "COMPLETE") {
     if (session.revision >= maxCommands) throw new Error("C8B_COMMAND_LIMIT");
-    session = executeT20Command(session, captainBothSidesStep(session)).session;
+    session = executeT20Command(session, captainBothSidesStep(session, captain)).session;
   }
   return session;
 }

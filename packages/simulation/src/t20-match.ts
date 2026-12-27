@@ -13,7 +13,7 @@ import {FIELD_REGISTRY,T20_POWERPLAY_SLOTS,T20_LATER_SLOTS,T20_CONDITION_POLICY,
   DELIVERY_STAGE_PACK_SHA256,EXP_LUT_SHA256,isBowlingCapable,FROZEN_WORLD_PINS} from "@lcxxvi/data";
 import {validateInningsLedger,contextFromLedger,reduceInningsLedger,selectInningsBatter,selectInningsBowler,scoreDelivery} from "@lcxxvi/domain";
 import {afterBall,afterInnings,afterOver,ballSet,bowlerRatings,callsFor,recordedKind,signatureBall,effortInForce,t20SpeedRange,T20_05_BOWLING_PACK,type StaminaState,type T20BowlingPack} from "@lcxxvi/data/t20-05";
-import {type FrozenT20Setup,isVerifiedFrozenT20Setup,validateT20MatchSetup,validateUnreleasedT20MatchSetup} from "./world-setup.js";
+import {type FrozenT20Setup,isVerifiedFrozenT20Setup,validateT20MatchSetup} from "./world-setup.js";
 import {isT20BallChoiceModel,registeredModel,type RegisteredModel} from "./model-registry.js";
 import {aggressionLastSeen,bowlT20Ball,opposingBowlerSummary,orderAfterCall,orderAtOverStart,overReached160,ownBowlerSummary,planIsBowlable,recordedBalls,staminaState,type BowledT20Ball} from "./t20-bowling.js";
 import {createRandomService,createStateHasher,canonicalStateBytes,sha256Hex} from "./determinism.js";
@@ -573,8 +573,6 @@ export function rehydrateT20Session(
   raw: unknown,
   worldBytes: Readonly<Uint8Array>,
   manifestInput: unknown,
-  /** ADR 051, tests and development only: also reopen a match on a model whose values are not final. */
-  options: Readonly<{ unreleased?: boolean }> = {},
 ): T20Session {
   assert(!!raw && typeof raw === "object" && !Array.isArray(raw), "SAVE_SHAPE");
   const stored = raw as Partial<T20Session>;
@@ -582,7 +580,7 @@ export function rehydrateT20Session(
   assert(!!candidateSetup && candidateSetup.setupVersion === "LC_T20_SETUP_V1", "SAVE_SETUP");
   assert(Array.isArray(candidateSetup.teams) && candidateSetup.teams.length === 2, "SAVE_TEAMS");
   const recorded = registeredModel(candidateSetup.versions.model, candidateSetup.versions.modelHash);
-  const setup = (options.unreleased ? validateUnreleasedT20MatchSetup : validateT20MatchSetup)(
+  const setup = validateT20MatchSetup(
     {
       // A save records the model its match used. V1 means synthetic-alpha-01, as before; a registered gameplay model
       // (calibrated-t20-01, owner decision 29 November 2026) is rebuilt from a V2 request.

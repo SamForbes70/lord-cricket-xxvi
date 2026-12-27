@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import type { T20Command, WorldPack } from "@lcxxvi/contracts";
 import { suggestedEleven } from "@lcxxvi/data";
-import { createT20CorpusRequest, createT20Session, executeT20Command, fixtureAutopilotStep, MODEL_REGISTRY, validateUnreleasedT20MatchSetup, type T20Session } from "@lcxxvi/simulation";
+import { createT20CorpusRequest, createT20Session, executeT20Command, fixtureAutopilotStep, MODEL_REGISTRY, validateT20MatchSetup, type T20Session } from "@lcxxvi/simulation";
 import { seededCase } from "../../scripts/tactical-directives/td-game.js";
 
-/** Matches on calibrated-t20-05 for tests, by the one set-up that takes an unreleased model (ADR 051). */
+/** Matches on calibrated-t20-05 for tests (ADR 051). */
 export const T2005 = MODEL_REGISTRY["calibrated-t20-05"];
 export const worldBytes = new Uint8Array(readFileSync("packages/data/worlds/fictional-eight-01.json"));
 export const worldManifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8"));
@@ -18,7 +18,7 @@ export function newT2005(index: number, repeat: number): T20Session {
   request.setupVersion = "LC_T20_SETUP_V4";
   request.setup = { ...request.setup, modelId: T2005.modelId };
   request.modelHash = T2005.modelHash;
-  return createT20Session(validateUnreleasedT20MatchSetup(request, worldBytes, worldManifest));
+  return createT20Session(validateT20MatchSetup(request, worldBytes, worldManifest));
 }
 export type Propose = (s: T20Session, teamId: string) => Record<string, unknown> | null;
 /** Plays on, asking `propose` for each side in turn before every ball, and the autopilot for anything it leaves open. */

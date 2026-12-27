@@ -10,7 +10,7 @@ import { callsFor, recordedKind, T20_05_BOWLING_PACK, t20SpeedRange } from "@lcx
 import {
   applyT20FixtureResolution, createT20CorpusRequest, createT20Session, createT20SuperOver, eventChainManifest, executeSuperOverCommand, executeT20Command, fixtureAutopilotStep, generateDelivery,
   isT20ExhibitionModel, MODEL_REGISTRY, projectT20Scorecard, recordedBalls, replayT20Events, resimulateT20Commands, superOverAutopilotCommand, superOverRecord, t20GeneratorRequest,
-  validateT20MatchSetup, validateUnreleasedT20MatchSetup, verifySuperOverRecord, type FrozenT20Setup, type T20Session, type T20SuperOverState,
+  validateT20MatchSetup, verifySuperOverRecord, type FrozenT20Setup, type T20Session, type T20SuperOverState,
 } from "@lcxxvi/simulation";
 import { inspectT20Delivery } from "@lcxxvi/simulation/inspector";
 import { bowlingPlanFields } from "../../apps/batch/src/tactical-match.js";
@@ -40,7 +40,7 @@ function requestFor(raw: unknown) {
   request.modelHash = MODEL.modelHash;
   return request;
 }
-const setupV4 = (index: number, repeat: number): FrozenT20Setup => validateUnreleasedT20MatchSetup(requestFor(seededCase(index, repeat)), bytes, manifest);
+const setupV4 = (index: number, repeat: number): FrozenT20Setup => validateT20MatchSetup(requestFor(seededCase(index, repeat)), bytes, manifest);
 const deliveries = (s: T20Session) => s.events.filter((e) => e.type === "DELIVERY_RECORDED").map((e) => (e.payload as unknown as { event: DeliveryRecorded }).event);
 const run = (s: T20Session, command: Record<string, unknown>): T20Session =>
   executeT20Command(s, { commandId: `t-${s.revision + 1}`, expectedRevision: s.revision, ...command } as T20Command).session;
@@ -61,21 +61,21 @@ const planOf = (s: T20Session, change: Record<string, unknown>) => {
   return { actorId: `USER:${team}`, kind: "SET_BOWLING_PLAN", payload: { ...bowlingPlanFields(s.core.bowlingPlan!), ...change } };
 };
 
-describe("calibrated-t20-05 is registered but not released", () => {
-  it("is calibrated-t20-04's four components and the bowling pack, marked unreleased", () => {
+describe("calibrated-t20-05 is registered for new exhibitions only", () => {
+  it("is calibrated-t20-04's four components and the bowling pack", () => {
     const four = MODEL_REGISTRY["calibrated-t20-04"];
     expect([MODEL.skillPack, MODEL.deliveryPack, MODEL.tacticsPack, MODEL.termsPack]).toEqual([four.skillPack, four.deliveryPack, four.tacticsPack, four.termsPack]);
-    expect(MODEL).toMatchObject({ unreleased: true, gameplay: false, t20ExhibitionGameplay: false, oneDayGameplay: false });
+    expect(MODEL).toMatchObject({ gameplay: false, t20ExhibitionGameplay: false, oneDayGameplay: false });
     expect(PACK.manifest.status).toBe("FINAL");
     expect(isT20ExhibitionModel(MODEL)).toBe(false);
-    expect(Object.values(MODEL_REGISTRY).filter((m) => m.bowlingPack !== null || m.unreleased).map((m) => m.modelId)).toEqual(["calibrated-t20-05"]);
+    expect(Object.values(MODEL_REGISTRY).filter((m) => m.bowlingPack !== null).map((m) => m.modelId)).toEqual(["calibrated-t20-05"]);
   });
-  it("is refused by a normal start, and by every older set-up version", () => {
+  it("is named by LC_T20_SETUP_V4 alone, and V4 names nothing else", () => {
     const request = requestFor(seededCase(0, 0));
-    expect(() => validateT20MatchSetup(request, bytes, manifest)).toThrow("not released");
-    for (const setupVersion of ["LC_T20_SETUP_V2", "LC_T20_SETUP_V3"]) expect(() => validateUnreleasedT20MatchSetup({ ...request, setupVersion }, bytes, manifest)).toThrow("unsupported gameplay model");
+    expect(validateT20MatchSetup(request, bytes, manifest).versions).toMatchObject({ model: MODEL.modelId, modelHash: MODEL.modelHash });
+    for (const setupVersion of ["LC_T20_SETUP_V2", "LC_T20_SETUP_V3"]) expect(() => validateT20MatchSetup({ ...request, setupVersion }, bytes, manifest)).toThrow("unsupported gameplay model");
     const four = MODEL_REGISTRY["calibrated-t20-04"];
-    expect(() => validateUnreleasedT20MatchSetup({ ...request, setup: { ...request.setup, modelId: four.modelId }, modelHash: four.modelHash }, bytes, manifest)).toThrow("unsupported gameplay model");
+    expect(() => validateT20MatchSetup({ ...request, setup: { ...request.setup, modelId: four.modelId }, modelHash: four.modelHash }, bytes, manifest)).toThrow("unsupported gameplay model");
   });
   it("lets Halen Orinmere pass 160 in this version only", () => {
     const player = byId.get("p143")!;
