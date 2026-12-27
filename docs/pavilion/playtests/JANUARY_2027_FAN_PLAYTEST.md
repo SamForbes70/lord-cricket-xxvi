@@ -6,6 +6,8 @@ For the owner to run on 2 January 2027 (owner item 312), one person at a time. I
 
 **The one question:** after being told they can stop, do they start another match?
 
+The one page to hand each player is [JANUARY_2027_PLAYER_SCRIPT.md](JANUARY_2027_PLAYER_SCRIPT.md).
+
 ## Before the first person
 
 1. Use one build for all five people, and do not change it part way. Write its commit (from `VERSION.txt`) on every sheet.

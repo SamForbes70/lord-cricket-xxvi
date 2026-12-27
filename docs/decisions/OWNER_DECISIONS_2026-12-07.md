@@ -781,6 +781,13 @@ The answer in full:
 334. **The 39 namesakes with no birth date in the research keep their names but get no likeness** until a birth date turns up, because it is not confirmed that they are adults. The balance test is run again on the changed list.
 335. **The pull request that adds items 324 to 335 to this record merges** once its checks pass.
 
+**The owner's answers on the captain, the playtest and the umpires (27 December 2026).** The words were: "1 Yes 2 all windows 3 give a short test script for them 4 4. Decide for own team, computer for the opposition."
+
+336. **The smarter computer captain is tested for three-tier matches too,** both those the player plays and those the computer plays alone, after the playtest version is ready. The owner sees the results before anything changes.
+337. **All five playtesters have Windows PCs.**
+338. **The playtesters get a short test script:** [JANUARY_2027_PLAYER_SCRIPT.md](../pavilion/playtests/JANUARY_2027_PLAYER_SCRIPT.md).
+339. **Umpire reviews (request 16, for later):** the player decides for their own side and the computer decides for the opposition.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
