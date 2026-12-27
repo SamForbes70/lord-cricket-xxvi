@@ -1,4 +1,4 @@
-# Ten requests from the owner, 26 December 2026
+# Requests from the owner, 26 and 27 December 2026
 
 The owner's words are quoted as sent. Nothing here is built yet. Each request gets its own design or pull request.
 
@@ -57,6 +57,18 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 ## 15. The bowler chooses the ball
 
 > With bowling, the bowler should decide whether he's going to bowl good length, short length, or over pitch. Should be deciding whether he's going to bowl a Yorker, or it's going to be a in-swing or an outswinger, a in-seamer, an out-seamer. An off-spin, a leg spin, an overspin, a flipper, etc. So based on the particular type of bowler, the bowler should choose the over, and those kind of balls. And how what they've selected should impact their success based on the timing and the place where the game. So the result between bat and ball will be how well the batsman was ready for that ball with it, his particular statistics and abilities, versus the kind of ball you bowled, versus the time of the game, the type of the game, etc. So go forth and make this happen, please.
+
+## 16. Umpires you can watch, with personality
+
+Sent on 27 December 2026. For later: the owner said it is not for now.
+
+> into the game, I want to have interactive umpiring where the umpire, you can see him giving his decisions, his outs, his not outs, but he can call out DTRS, and we can see like what the third umpire could see and have a look at, and then give it out. So, what you would expect on a TV broadcast. Okay, put this in later, it's not for now, but I just want it to be noted. Thank you. Oh, lastly, the umpires should have personality, a little bit quirky, each one of them.
+
+Notes for whoever designs it. None of this is decided:
+
+- "DTRS" is read as DRS, the decision review system.
+- Player reviews already exist, with two a side in each innings and umpire's call, but only as an option in T20 and one-day exhibitions ([DRS_PROPOSAL.md](../../DRS_PROPOSAL.md)). Showing those decisions and the third umpire's view may need no change to results. Reviews in other matches would need a new match version, and the owner's word first.
+- Umpires would be invented people, women and men, with names of their own.
 
 ## The owner's answers, 26 December
 
