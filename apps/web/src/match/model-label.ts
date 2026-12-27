@@ -8,6 +8,8 @@ const NAMES: Readonly<Record<string, string>> = Object.freeze({
   "calibrated-t20-03": "calibrated 2026",
   // ADR 048: the new-exhibition T20 model (field contract 02, line channel, spell predictability).
   "calibrated-t20-04": "calibrated 2026, fourth version",
+  // ADR 051: bowling speed and stamina, and the bowler's choice of ball.
+  "calibrated-t20-05": "calibrated 2026, fifth version",
   // ADR 045: the calibrated one-day model.
   "calibrated-odi-01": "calibrated one-day 2026",
 });
@@ -27,7 +29,8 @@ const PLAIN: Readonly<Record<string, string>> = Object.freeze({
   "synthetic-alpha-01": "the original match engine",
   "calibrated-t20-01": "the first 2026 T20 match engine",
   "calibrated-t20-03": "the 2026 T20 match engine",
-  "calibrated-t20-04": "the newest T20 match engine",
+  "calibrated-t20-04": "the fourth 2026 T20 match engine",
+  "calibrated-t20-05": "the newest T20 match engine",
   "calibrated-odi-01": "the 2026 one-day match engine",
 });
 

@@ -38,6 +38,7 @@ import {
   type InningsLedger,
   type BowlingPlan,
   type MatchConditionDelta,
+  CALIBRATED_T20_05_MODEL_ID,
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -95,8 +96,9 @@ export type T20ArchivePinSet = Readonly<{ [K in keyof typeof ARCHIVE_PINS]: stri
 export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   Object.values(MODEL_REGISTRY)
     // ADR 048: calibrated-t20-04's exhibitions (archive V11) are standalone T20 matches too.
-    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
-    .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
+    // ADR 051: and calibrated-t20-05's (archive V15), which another engine plays.
+    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
+    .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
 export function t20ArchivePinsFor(versions: { model: string; modelHash: string }): T20ArchivePinSet {
@@ -252,8 +254,9 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * ADR 048: a new standalone T20 exhibition with the world's clubs names calibrated-t20-04 (EXHIBITION_T20_MODEL_ID)
      * and is set up through an LC_T20_SETUP_V3 request; a T20 scenario challenge or an imported-roster exhibition keeps
      * calibrated-t20-03.
+     * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
      */
-    model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
+    model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
   }),
   z.strictObject({
     ...base,
@@ -278,6 +281,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
   }),
   /** Asks a running ADVANCE_WITH_CAPTAINS to stop before its next ball. Handled at once, outside the request queue. */
   z.strictObject({ ...base, type: z.literal("STOP_ADVANCE"), targetRequestId: z.string().regex(/^ui-[0-9]+$/) }),
+  /**
+   * ADR 051: which side the computer captains from now on (null: neither). The worker keeps that side's plans and advice from
+   * the page of a calibrated-t20-05 match, so it is told at the change, not at the next ball. Nothing is saved.
+   */
+  z.strictObject({ ...base, type: z.literal("COMPUTER_SIDE"), aiTeamId: z.string().min(1).max(128).nullable() }),
   z.strictObject({ ...base, type: z.literal("SET_DELEGATION"), teamId: z.string().min(1).max(128), expectedDelegationRevision: z.number().int().nonnegative(), categories: z.array(DelegationCategorySchema).max(10).refine(values => new Set(values).size === values.length), redBallProfile: RedBallTacticalProfileSchema.optional() }),
   /**
    * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): a side's standing orders, the whole sheet. Only for a T20
@@ -397,6 +405,8 @@ export type Catalog = {
     name: string;
     players: PublicPlayer[];
     suggested: Selection;
+    /** The eleven offered for a calibrated-t20-05 match, where it differs. */
+    suggestedT2005?: Selection;
   }[];
   grounds: { id: string; name: string; seamBp?: number; turnBp?: number }[];
 };
@@ -456,6 +466,8 @@ export type View = {
   /** LC_POST_MATCH_ANALYSIS_V2, completed T20 matches only: derived from the event chain, commands, scorecard and the
    * setup's recorded versions. Never saved. */
   postMatchAnalysis?: import("@lcxxvi/projections").PostMatchAnalysisV2 | null;
+  /** The contest between bat and ball (duel-view.ts), only in a match that records its balls: calibrated-t20-05. */
+  duel?: import("./duel-view.js").DuelView;
   resultText: string | null;
   eventCount: number;
   lastEventHash: string;

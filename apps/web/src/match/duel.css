@@ -1,0 +1,94 @@
+/*
+ * What a match with recorded balls adds (duel-parts.tsx). The read-out sits top right over the picture, on its own dark
+ * plate, clear of the call under the picture, the big screen and the field map. Times come from --call-at, set by the
+ * match screen; the reduced motion rules at the foot show the finished state at once.
+ */
+.ball-readout { position: absolute; z-index: 2; top: var(--space-2); right: var(--space-2); display: grid; justify-items: end; gap: 3px; max-width: 62%; pointer-events: none; text-align: right; font-family: var(--font-display); }
+.ball-readout p { margin: 0; }
+.ball-readout > p { padding: 3px 10px; background: rgb(8 18 34 / 0.88); color: #ffffff; border-right: 4px solid #ff3d6e; }
+.ball-speed { font-variant-numeric: tabular-nums; line-height: 1; }
+.ball-speed b { font-size: calc(2.1rem * var(--text-scale)); font-weight: 700; letter-spacing: -0.01em; }
+.ball-speed span { font-size: var(--type-sm); font-weight: 600; color: #cfe0f4; }
+.ball-name { font-size: var(--type-md); font-weight: 600; line-height: 1.2; }
+.ball-readout > .ball-tag { border-right-color: #ffffff; font-size: var(--type-lg); font-weight: 700; line-height: 1.25; }
+.ball-readout > .ball-tag[data-tone="FOOLED"] { background: #ffcf5c; color: #14100a; border-right-color: #ff3d6e; }
+.ball-readout > .ball-tag[data-tone="PICKED"] { background: #17456b; }
+.ball-readout > .ball-tag[data-tone="PLAIN"] { font-size: var(--type-md); font-weight: 600; }
+.ball-readout > .ball-tag[data-big] { font-size: calc(1.6rem * var(--text-scale)); padding: 5px 14px; }
+
+/* 160 km/h and over. */
+.ball-readout[data-express] .ball-speed { background: linear-gradient(100deg, #7a1020, #d8322a 45%, #ff9a2e); border-right-color: #ffcf5c; padding: 5px 14px; }
+.ball-readout[data-express] .ball-speed b { font-size: calc(3.1rem * var(--text-scale)); }
+.ball-readout[data-express] .ball-speed span { color: #ffffff; }
+.ball-readout > .ball-express { background: #ffcf5c; color: #14100a; border-right-color: #d8322a; font-size: var(--type-lg); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2; }
+
+.ball-readout[data-timed] > * { animation: read-in 200ms calc(var(--call-at, 1250ms) - 130ms) both cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.ball-readout[data-timed] > .ball-name { animation-delay: calc(var(--call-at, 1250ms) - 40ms); }
+.ball-readout[data-timed] > .ball-tag { animation: tag-in 260ms calc(var(--call-at, 1250ms) + 260ms) both cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.ball-readout[data-timed][data-express] > .ball-speed { animation: express-in 420ms calc(var(--call-at, 1250ms) - 130ms) both cubic-bezier(0.2, 0.9, 0.3, 1.2); transform-origin: top right; }
+@keyframes read-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes tag-in { from { opacity: 0; transform: scale(1.5); } }
+@keyframes express-in { 0% { opacity: 0; transform: scale(2.1); } 60% { opacity: 1; transform: scale(0.96); } }
+
+/* The set-up's list belongs to the replay: it is on the page with it and gone after it. */
+.ball-replay { display: none; margin-top: 2px; padding: 6px 10px; background: rgb(8 18 34 / 0.88); color: #ffffff; border-right: 4px solid #cfe6ff; font-size: var(--type-md); font-weight: 600; line-height: 1.3; }
+.ball-replay > p:first-child { color: #cfe0f4; font-size: var(--type-sm); }
+.ball-replay ol { margin: 0; padding: 0; list-style: none; counter-reset: set-up; }
+.ball-replay li { counter-increment: set-up; }
+.ball-replay li::after { content: counter(set-up); display: inline-block; min-width: 1.35em; margin-left: 6px; border: 1.5px solid #cfe6ff; border-radius: 1em; text-align: center; font-size: 0.85em; }
+.ball-replay .ball-replay-last { color: #ff9db6; font-size: var(--type-lg); font-weight: 700; }
+.stadium-canvas[data-state^="replay"] ~ .ball-readout .ball-replay { display: block; }
+.stadium-canvas[data-state^="replay"] ~ .ball-readout > :is(.ball-name, .ball-express) { position: absolute; visibility: hidden; }
+.ball-readout[data-timed] > .ball-replay { animation: read-in 200ms both ease-out; }
+/* The field map stands aside for the replay. */
+.stadium-canvas[data-state^="replay"] ~ .match-canvas { visibility: hidden; }
+
+/* Calling a ball. The heading keeps its height through every step, so nothing under it moves. */
+.ball-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: var(--space-1); }
+.match-shell .match-dock .ball-heading .plan-heading { margin: 0; min-height: calc(2.7em); line-height: 1.3; white-space: normal; overflow: visible; }
+.match-shell .match-dock .ball-call { min-height: 40px; padding: 4px 12px; font-size: var(--type-sm); white-space: nowrap; background-image: none; background-color: transparent; color: var(--text-default); border: 1px solid var(--border-strong); }
+.match-shell .match-dock .ball-heading .keyed[data-key] .ball-call { padding-right: 30px; }
+.ball-heading .keyed[data-key]::after { top: 50%; transform: translateY(-50%); right: 6px; }
+.ball-heading[data-across] { grid-template-columns: minmax(0, 1fr) auto auto; }
+.ball-heading[data-called] strong { color: #ff9db6; }
+.ball-heading[data-called] strong::before { content: "\25CF\00a0"; }
+.ball-buttons[data-step="PLAN"] .plan-row { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }
+.match-shell .match-dock .ball-buttons .plan-row button { min-height: 54px; padding-top: 15px; line-height: 1.12; hyphens: manual; text-wrap: balance; }
+.match-shell .match-dock .ball-buttons[data-step="BALL"] .plan-row button, .match-shell .match-dock .ball-buttons[data-step="LENGTH"] .plan-row button { border-color: #ff3d6e; }
+
+/* The bowler's card. */
+.bowler-balls { margin-top: 6px; border-top: 1px solid var(--border-strong); padding-top: 6px; }
+.bowler-balls h4 { margin: 0 0 4px; font-size: var(--type-md); }
+.bowler-balls ul { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 4px; }
+.bowler-balls li { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 0 8px; padding: 4px 8px; background-color: var(--surface-2); border-left: 3px solid transparent; }
+.bowler-balls li[data-signature] { border-left-color: var(--fl-gold-hi); }
+.bowler-balls em { font-style: normal; font-weight: 700; font-size: var(--type-sm); color: var(--fl-gold-hi); }
+.bowler-balls li i { font-style: normal; font-size: var(--type-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bowler-balls li small { grid-column: 1 / -1; font-size: var(--type-xs); color: var(--text-muted); }
+.bowler-stamina span { display: inline-block; vertical-align: middle; width: 120px; height: 8px; margin-left: 8px; background: var(--surface-2); border: 1px solid var(--border-strong); }
+.bowler-stamina span i { display: block; height: 100%; background: var(--fl-gold-hi); }
+
+@media (max-width: 899px) {
+  .ball-readout { top: 4px; right: 4px; gap: 2px; max-width: 70%; }
+  .ball-readout > p { padding: 1px 6px; border-right-width: 3px; }
+  .ball-speed b { font-size: calc(1.35rem * var(--text-scale)); }
+  .ball-readout[data-express] .ball-speed b { font-size: calc(1.8rem * var(--text-scale)); }
+  .ball-speed span, .ball-name { font-size: var(--type-xs); }
+  .ball-readout > .ball-tag, .ball-readout > .ball-express { font-size: var(--type-sm); }
+  .ball-readout > .ball-tag[data-tone="PLAIN"] { font-size: var(--type-xs); }
+  .ball-readout > .ball-tag[data-big] { font-size: var(--type-md); padding: 1px 8px; line-height: 1.15; }
+  .ball-replay { padding: 3px 6px; font-size: var(--type-xs); }
+  .ball-replay > p:first-child { display: none; }
+  .ball-replay .ball-replay-last { font-size: var(--type-sm); }
+  .match-shell .match-dock .ball-call, .match-shell .match-dock .ball-heading .keyed[data-key] .ball-call { min-height: 44px; padding: 4px 12px; }
+  /* No key hints show here, so nothing needs room for them. */
+  .match-shell .match-dock .ball-buttons .plan-row button { padding-top: 6px; }
+}
+/* Large text on a phone leaves the picture a strip: the speed and the read, side by side. */
+@container (max-height: 120px) {
+  .ball-readout { grid-auto-flow: column; align-items: start; max-width: 96%; }
+  /* Not display: none, which would start their entrance again when the picture first takes its size. */
+  .ball-readout > :is(.ball-name, .ball-express) { position: absolute; visibility: hidden; }
+  .stadium-canvas[data-state^="replay"] ~ .ball-readout .ball-replay { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ball-readout > * { animation: none !important; } }

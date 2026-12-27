@@ -1,6 +1,6 @@
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import manifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
-import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveJournalTakesOrders, directiveSheetForTeam, emptyDirectiveJournal, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
+import { appendDirectiveEntry, canonicalJson, directiveJournalNeedsExport, directiveJournalTakesOrders, directiveSheetForTeam, emptyDirectiveJournal, emptyDirectiveJournalV5, type DelegationJournal, type DirectiveJournal, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import { createMatchAnalyticsAccumulator } from "@lcxxvi/projections";
 import { inspectDelivery, DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
 import {
@@ -23,6 +23,7 @@ import {
 import { createMatchController } from "./controller.js";
 import { slimMatchReplyJson } from "./saved-reply.js";
 import { createDiagnostic, type DiagnosticFailure, type DiagnosticPreview } from "./diagnostic-export.js";
+import { computerSideOf, EXPLANATION_HELD_BACK, explanationHeldBack, isBallChoiceMatch, shownDirectiveEntries } from "./side-view.js";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type EngineCommand } from "./advance-with-captains.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, newMatchJournal, newMatchPlace, type NewMatchPlace } from "./directive-runtime.js";
 import { directiveFifthBowler, rankDirectiveBowlers } from "@lcxxvi/ai";
@@ -88,7 +89,7 @@ const emptyDelegation = (): DelegationJournal => ({ version: "LC_DELEGATION_JOUR
 let delegation = emptyDelegation();
 /**
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): the open match's directive journal, or null. A standalone T20
- * exhibition started by this build has one (and so plays the computer captain V8, or V7 off calibrated-t20-04 or with edited players, and takes
+ * exhibition started by this build has one (and so plays the computer captain V9, or V7 with an imported roster, and takes
  * standing orders), and so has a standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md;
  * same one-day captain). An eight-team career match started by this build on calibrated-t20-03 has one that only names captain V8
  * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. Every other match, including every
@@ -111,20 +112,21 @@ function directivesView() {
   const journal = ordersJournal();
   if (!journal || !session) return null;
   const format = journal.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20";
-  const recent = journal.entries.filter((entry) => entry.kind === "APPLIED").slice(-8);
+  const { entries } = shownJournal(session, journal);
+  const recent = entries.filter((entry) => entry.kind === "APPLIED").slice(-8);
   return {
     format,
     captain: journal.captain,
     sheets: Object.fromEntries(session.setup.teams.map((team) => [team.teamId, directiveSheetForTeam(journal, team.teamId)])),
     recent: recent as Extract<DirectiveJournal["entries"][number], { kind: "APPLIED" }>[],
-    entries: journal.entries.length,
+    entries: entries.length,
     bowlers: Object.fromEntries(session.setup.teams.map((team) => {
       const xi = team.xi.map((p) => ({ playerId: p.playerId, bowlingStyle: p.bowlingStyle ?? null, control: p.skills[format].control,
         movement: p.skills[format].movement, variation: p.skills[format].variation, stamina: p.skills[format].stamina }));
       const ranked = rankDirectiveBowlers(xi, team.keeperId);
       return [team.teamId, { ids: team.playerIds.filter((id) => ranked.includes(id)), fifthId: directiveFifthBowler(ranked), strongestId: ranked.at(-1) ?? null }];
     })),
-    bowlingOrders: session.setup.versions.model === EXHIBITION_T20_MODEL_ID,
+    bowlingOrders: session.setup.versions.model === EXHIBITION_T20_MODEL_ID || journal.version === "LC_DIRECTIVE_JOURNAL_V5",
   } as const;
 }
 type AnySession = T20Session | ODISession | Red5Session;
@@ -168,10 +170,16 @@ function makeScenarioController(format: "T20" | "ODI" | "RED_BALL", seed: string
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, fixed, identity);
   return createMatchController(worldBytes, manifest, fixed, identity);
 }
+/** ADR 051: the side the page last said the computer captains (null: neither), for this match, or undefined before it has said. */
+let toldComputerSide: Readonly<{ gameId: string; teamId: string | null }> | undefined;
+const toldFor = (session: AnySession): string | null | undefined => (toldComputerSide?.gameId === String(session.setup.gameId) ? toldComputerSide.teamId : undefined);
+const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSideOf(session as T20Session, delegation, toldFor(session)) : null;
+const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, journal: J): J =>
+  (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };
@@ -987,7 +995,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         superOverRecord,
         // P1 item 3 (ADR 043): only a journal with the player's standing orders makes the export LC_ARCHIVE_V8_DIRECTIVES;
         // any other match exports exactly as before (createPortableArchive applies the same rule).
-        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal! : null,
+        // ADR 051: a calibrated-t20-05 match always travels with one, so a damaged journal is replaced by an empty one.
+        directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal!
+          : fmt === "T20" && !loaded.rosterPack && isBallChoiceMatch(loaded.session as T20Session) ? emptyDirectiveJournalV5() : null,
       );
       return decorate(controller.currentResponse(request.requestId), archive);
     } catch (e) {
@@ -1252,6 +1262,9 @@ async function handleInner(raw: unknown): Promise<Response> {
   let request = parsed.data;
   if (request.type === "TIERED_SETTLE") return settleTiered(request);
   await initialise();
+  const open = controller.peek();
+  if (open && (request.type === "ADVANCE_WITH_CAPTAINS" || request.type === "COMPUTER_SIDE")) toldComputerSide = { gameId: String(open.setup.gameId), teamId: request.aiTeamId };
+  else if (open && request.type === "AI_STEP" && !request.delegated) toldComputerSide = { gameId: String(open.setup.gameId), teamId: request.teamId };
   // Stage 7B: a three-tier fixture arrives as the page's copy; the match worker binds and starts it on the full launch.
   if ((request.type === "BOOT" || request.type === "START") && isTieredPageLaunch(request.careerFixture)) {
     const full = await resolveTieredLaunch(request.careerFixture);
@@ -1341,9 +1354,12 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (!session) return decorate(controller.currentResponse(request.requestId, "There is no active match."));
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
-      : inspectDelivery(session as T20Session | ODISession, request.sequence);
+      : session.setup.format === "T20"
+        && explanationHeldBack(session as T20Session, request.sequence, hiddenSide(session))
+        ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: EXPLANATION_HELD_BACK }
+        : inspectDelivery(session as T20Session | ODISession, request.sequence);
     // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
-    const deliveryDirectives = directivesForDelivery(session, ordersJournal(), request.sequence);
+    const deliveryDirectives = directivesForDelivery(session, shownJournal(session, ordersJournal()), request.sequence);
     return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
@@ -1466,6 +1482,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     directiveJournal = await repository.saveDirectiveJournal(activeSaveId, ownerId, nowMs(), next.journal);
     return decorate(controller.currentResponse(request.requestId));
   }
+  if (request.type === "COMPUTER_SIDE") return decorate(controller.currentResponse(request.requestId));
   if (request.type === "SET_DELEGATION") {
     const session = controller.snapshot();
     if (!session) return decorate(controller.currentResponse(request.requestId, "Delegation requires an active match."));

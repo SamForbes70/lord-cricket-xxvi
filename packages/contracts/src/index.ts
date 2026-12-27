@@ -13,6 +13,8 @@ export * from "./probability.js";
 export * from "./generator.js";
 export * from "./world.js";
 export * from "./t20-match.js";
+export * from "./ball-record.js";
+export * from "./t20-ball-event.js";
 export * from "./odi-match.js";
 
 export * from "./red-ball-match.js";

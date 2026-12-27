@@ -63,13 +63,23 @@ export const T20_SETUP_V3_VERSION = "LC_T20_SETUP_V3" as const;
 export const T20MatchSetupRequestV3Schema = T20MatchSetupRequestSchema.extend({
   setupVersion: z.literal(T20_SETUP_V3_VERSION),
 });
+/**
+ * ADR 051: a T20 set-up request that names calibrated-t20-05 (bowling speed, stamina and the bowler's choice of ball). The
+ * shape is V1's. V2 and V3 keep naming only the models they always named.
+ */
+export const T20_SETUP_V4_VERSION = "LC_T20_SETUP_V4" as const;
+export const T20MatchSetupRequestV4Schema = T20MatchSetupRequestSchema.extend({
+  setupVersion: z.literal(T20_SETUP_V4_VERSION),
+});
 export const AnyT20MatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
   T20MatchSetupRequestSchema,
   T20MatchSetupRequestV2Schema,
   T20MatchSetupRequestV3Schema,
+  T20MatchSetupRequestV4Schema,
 ]);
 export type T20MatchSetupRequestV2 = z.infer<typeof T20MatchSetupRequestV2Schema>;
 export type T20MatchSetupRequestV3 = z.infer<typeof T20MatchSetupRequestV3Schema>;
+export type T20MatchSetupRequestV4 = z.infer<typeof T20MatchSetupRequestV4Schema>;
 export type AnyT20MatchSetupRequest = z.infer<typeof AnyT20MatchSetupRequestSchema>;
 export type DefaultWorldManifest = z.infer<typeof DefaultWorldManifestSchema>;
 export type T20TeamSelection = z.infer<typeof T20TeamSelectionSchema>;

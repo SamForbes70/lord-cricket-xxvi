@@ -80,7 +80,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
   const opposition = view.teams.find((t) => t.id !== teamId);
   const ownBowlers = directives.bowlers[teamId]?.ids ?? [];
   const theirs = opposition ? directives.bowlers[opposition.id] : undefined;
-  const lines = useMemo(() => sheetLines(saved, nameOf), [savedKey, view.names]);
+  const lines = useMemo(() => sheetLines(saved, nameOf, directives.captain === "LC_T20_TACTICAL_CAPTAIN_V9"), [savedKey, view.names, directives.captain]);
   const oneDay = directives.format === "ODI";
   const dirty = JSON.stringify(draft) !== savedKey;
   if (!team || !opposition) return null;
@@ -108,7 +108,7 @@ export function StandingOrdersPanel({ view, directives, teamId, disabled, onSave
       </p> : <p className="standing-orders-intro">
         Orders are applied before every ball until you change them. They set the same batting and bowling plans you can set
         by hand, from what both captains can see. In the last over the batting orders step aside. A bowler bowls at most
-        one short ball an over. {directives.captain === "LC_T20_TACTICAL_CAPTAIN_V7" || directives.captain === "LC_T20_TACTICAL_CAPTAIN_V8"
+        one short ball an over. {directives.captain === "LC_T20_TACTICAL_CAPTAIN_V7" || directives.captain === "LC_T20_TACTICAL_CAPTAIN_V8" || directives.captain === "LC_T20_TACTICAL_CAPTAIN_V9"
           ? "The opposition captain uses the same orders."
           : "The opposition captain gives no standing orders, as in the match this was imported from."}
       </p>}

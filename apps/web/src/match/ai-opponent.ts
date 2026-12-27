@@ -8,6 +8,9 @@ import {
   adviseT20CaptainV8Base,
   compileT20CaptainV7,
   compileT20CaptainV8,
+  compileT20CaptainV9,
+  v9BowlerChoice,
+  v9ShownFatigue,
   t20BowlerStyleOf,
   evaluateRed5DeclarationRollouts,
   evaluateRed5FollowOnRollouts,
@@ -22,6 +25,7 @@ import {
   red5FixtureAutopilotStep,
   simulateRed5DeclarationContinuation,
   simulateRed5FollowOnContinuation,
+  t20BowlerSummaries,
   type ODISession,
   type Red5Session,
   type T20Session,
@@ -45,8 +49,9 @@ import { directiveProvenance, t20DirectiveContext } from "./directive-runtime.js
  * of V7's own. V8 chases by rule K4 (docs/pavilion/step12/OPPONENT_CHASE_V8.md), so the match-aware option's chase
  * override leaves it alone. A match started by this build as a T20 exhibition on calibrated-t20-04, or as a career match on
  * calibrated-t20-03, carries a journal naming it. `candidate` (measurement only) is the registered version not chosen.
+ * V9 (packages/ai/src/pace-captain.ts, ADR 051) captains every calibrated-t20-05 match and no other.
  */
-export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null } | { version: "V8"; candidate?: T20CaptainV8Candidate }>;
+export type T20OpponentCaptain = Readonly<{ version: "V6" } | { version: "V7"; extraSheet?: DirectiveSheet | null } | { version: "V8"; candidate?: T20CaptainV8Candidate } | { version: "V9" }>;
 export const T20_OPPONENT_CAPTAIN_V6: T20OpponentCaptain = Object.freeze({ version: "V6" });
 
 export type DelegationCategory = DelegationCategoryValue;
@@ -112,6 +117,13 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
   const bowling = i.bowlingTeamId === teamId;
   const ledger = session.core.innings[session.core.activeInningsIndex]!;
   const bowlingTeam = session.setup.teams.find(t => t.teamId === i.bowlingTeamId)!;
+  // V9 only: what the engine of a calibrated-t20-05 match knows of a bowler. In any other match it has no use for V9.
+  const facts = (id: string) => {
+    const known = t20BowlerSummaries(session as T20Session, id);
+    if (!known) throw new Error("LC_T20_AI_V9_NEEDS_BALL_CHOICE_MATCH");
+    return known;
+  };
+  const choosingBowler = captain.version === "V9" && phase === "AWAITING_BOWLER";
   const bowlers = bowlingTeam.xi
     .filter(p => p.bowlingStyle && p.playerId !== bowlingTeam.keeperId && p.playerId !== i.previousOverBowlerId)
     .filter(p => ledger.bowling[p.playerId]!.legalBalls < 24)
@@ -121,7 +133,7 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       movement: p.skills.T20.movement,
       variation: p.skills.T20.variation,
       stamina: p.skills.T20.stamina,
-      fatigueBp: session.core.fatigueBp[p.playerId] ?? 0,
+      fatigueBp: choosingBowler ? v9ShownFatigue(facts(p.playerId).own) : session.core.fatigueBp[p.playerId] ?? 0,
       legalBallsBowled: ledger.bowling[p.playerId]!.legalBalls,
       quotaRemaining: 24 - ledger.bowling[p.playerId]!.legalBalls,
       style: t20BowlerStyleOf(p.bowlingStyle),
@@ -150,7 +162,9 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
     // Captain V5: pace or spin for the bowler of the current over (its death-overs plan).
     bowlerStyle: t20BowlerStyleOf(bowlingTeam.xi.find(p => p.playerId === i.bowlerId)?.bowlingStyle),
   };
-  const advice = { ...(captain.version === "V8" ? adviseT20CaptainV8Base(view) : adviseT20Captain(view)) };
+  const chasesByK4 = captain.version === "V8" || captain.version === "V9";
+  const advice = { ...(chasesByK4 ? adviseT20CaptainV8Base(view) : adviseT20Captain(view)) };
+  if (choosingBowler) advice.preferredBowlerId = v9BowlerChoice({ legalBalls: i.legalBalls, candidates: bowlers.map(b => facts(b.playerId).own), baseChoice: advice.preferredBowlerId });
   // Stable captain temperament uses identity; decisions use only public match observations.
   const bankLateOvers =
     [...teamId].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4 < 2;
@@ -207,19 +221,21 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       advice.bowlingLength = "YORKER";
       advice.bowlingEffort = "MAXIMUM";
     }
-    if (matchAware && captain.version !== "V8" && batting && i.targetToWin && 120 - i.legalBalls > 0) {
+    if (matchAware && !chasesByK4 && batting && i.targetToWin && 120 - i.legalBalls > 0) {
       const rate = ((i.targetToWin - i.runs) * 6) / (120 - i.legalBalls);
       if (rate >= 9) advice.aggression = 4;
       else if (rate < 5 && i.wickets >= 6) advice.aggression = 1;
     }
   }
-  // Captains V7 and V8: V6's plans, or V8's (after the temperament rules above), then V7's standing orders through the
+  // Captains V7, V8 and V9: V6's plans, or V8's (after the temperament rules above), then V7's standing orders through the
   // directive compiler.
   let v7: { batting: ReturnType<typeof compileT20CaptainV7>["batting"]; bowling: ReturnType<typeof compileT20CaptainV7>["bowling"] } | null = null;
   if (captain.version !== "V6" && phase === "READY") {
     const ctx = t20DirectiveContext(session);
     if (ctx) {
-      const compiled = captain.version === "V8" ? compileT20CaptainV8(view, ctx, advice, captain.candidate ?? "A") : compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
+      const striker = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
+      const compiled = captain.version === "V9" ? compileT20CaptainV9(view, ctx, advice, { ...facts(i.bowlerId!), strikerBallsFaced: striker ? ledger.batting[striker]?.ballsFaced ?? 0 : 0 })
+        : captain.version === "V8" ? compileT20CaptainV8(view, ctx, advice, captain.candidate ?? "A") : compileT20CaptainV7(view, ctx, advice, captain.extraSheet ?? null);
       Object.assign(advice, compiled.advice);
       v7 = { batting: compiled.batting, bowling: compiled.bowling };
     }
@@ -241,10 +257,12 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
   }
   if (bowling && session.core.bowlingPlan) {
     const current = session.core.bowlingPlan;
-    if (current.effort !== advice.bowlingEffort || current.length !== advice.bowlingLength) {
+    // V9 sets the effort only: the bowler chooses the ball, or bowls to the plan their side has given them.
+    const length = captain.version === "V9" ? current.length : advice.bowlingLength;
+    if (current.effort !== advice.bowlingEffort || current.length !== length) {
       // The plan's own fields only: after a change within the over the engine's copy also carries the event's
       // `type`, which the command schema refuses (a second change in one over used to fail).
-      const payload = { bowlerId: current.bowlerId, line: current.line, length: advice.bowlingLength, variationId: current.variationId, effort: advice.bowlingEffort };
+      const payload = { bowlerId: current.bowlerId, line: current.line, length, variationId: current.variationId, effort: advice.bowlingEffort };
       const command: T20Command = { ...base, actorId: `AI:${teamId}`, kind: "SET_BOWLING_PLAN", payload };
       if (v7?.bowling.length) directiveProvenance.set(command, { teamId, by: "CAPTAIN", plan: "BOWLING", sources: v7.bowling });
       return command;

@@ -10,6 +10,7 @@ const FIELD_LABELS: Record<DirectiveSource["field"], string> = { aggression: "Ag
 const VALUE_LABELS: Record<string, string> = {
   NORMAL: "normal", ROTATE: "rotate", PROTECT: "protect", SHORT: "short", GOOD: "good length", FULL: "full", YORKER: "yorker",
   CONSERVE: "conserve", MAXIMUM: "maximum", OFF: "off stump", STUMPS: "stumps", LEG: "leg stump",
+  NO_YORKERS: "anything but a yorker", NO_SHORT_BALLS: "anything but short", ANY: "any",
 };
 const valueLabel = (v: string | number) => typeof v === "number" ? String(v) : VALUE_LABELS[v] ?? v.toLowerCase();
 
@@ -29,8 +30,8 @@ const ROLE_LABELS = { ANCHOR: "Anchor", FLOATER: "Floater", FINISHER: "Finisher"
 const STRIKE_LABELS = { ROTATE: "rotate the strike", PROTECT: "protect the wicket", FARM: "farm the strike" } as const;
 const levels = (values: readonly (number | string | null)[]) => values.map((v) => (v === null ? "own plan" : valueLabel(v))).join(", ");
 
-/** One line per order in a sheet, for the "active orders" list. */
-export function sheetLines(sheet: DirectiveSheet, nameOf: (id: string) => string): string[] {
+/** One line per order in a sheet, for the "active orders" list. `bowlersChoose`: the match where each bowler chooses the ball (ADR 051). */
+export function sheetLines(sheet: DirectiveSheet, nameOf: (id: string) => string, bowlersChoose = false): string[] {
   const lines: string[] = [];
   for (const [id, order] of Object.entries(sheet.batters)) {
     const parts: string[] = [];
@@ -49,7 +50,7 @@ export function sheetLines(sheet: DirectiveSheet, nameOf: (id: string) => string
   // ADR 049: the side-level bowling orders.
   if (sheet.line === "OFF") lines.push("Every bowler: bowl the off-stump line");
   if (sheet.deathYorkers === "ALL") lines.push("Pace bowlers, overs 16 to 20: every ball a yorker");
-  if (sheet.deathYorkers === "NONE") lines.push("Pace bowlers, overs 16 to 20: no yorkers (bowled at a good length)");
+  if (sheet.deathYorkers === "NONE") lines.push(`Pace bowlers, overs 16 to 20: no yorkers (${bowlersChoose ? "they choose from their other balls" : "bowled at a good length"})`);
   return lines;
 }
 

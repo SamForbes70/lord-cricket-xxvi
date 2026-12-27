@@ -3,7 +3,8 @@ import type {
   PreMatchBriefing,
   TacticalPresetOption,
 } from "@lcxxvi/contracts";
-import { PITCH_HEADLINE } from "@lcxxvi/projections";
+import { isCalledBall, standingOrderOf } from "@lcxxvi/contracts/ball-record";
+import { PITCH_HEADLINE, PLAN_HELD_BACK } from "@lcxxvi/projections";
 import type { Action } from "./protocol.js";
 import { HIDDEN_PLAN, NOTHING_HIDDEN, type HiddenPlans } from "./other-side-plans.js";
 import { OPPOSITION_CAPTAIN_NOTE } from "./side-control.js";
@@ -11,6 +12,18 @@ import { NoValue } from "../NoValue.js";
 import { enumLabel, roleLabel } from "../display-labels.js";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+type SpellPlan = InMatchTacticalAssistantView["spellReviews"][number]["acceptedPlan"];
+/** ADR 051: where the bowler chose the ball, the plan had no length: `primaryLength` is the length most of the spell was meant to be. */
+const bowlerChose = (plan: SpellPlan) => plan.primaryVariationId === PLAN_HELD_BACK || standingOrderOf(plan.primaryVariationId) !== null
+  || (isCalledBall(plan.primaryVariationId) && plan.primaryVariationId !== "stock");
+function spellPlanText(plan: SpellPlan): string {
+  const length = enumLabel(plan.primaryLength), rest = `${enumLabel(plan.primaryLine)} · ${enumLabel(plan.primaryEffort)} effort`;
+  if (plan.primaryVariationId === PLAN_HELD_BACK) return `Mostly ${length.toLowerCase()} length. Their plan is not shown.`;
+  if (!bowlerChose(plan)) return `${length} length · ${rest} (${plan.primaryVariationId})`;
+  const order = standingOrderOf(plan.primaryVariationId);
+  return `${order === null ? "Balls called" : order.order === "bowlers-choice" ? "Bowler's choice" : "Spell plan"}, mostly ${length.toLowerCase()} length · ${rest}`;
+}
 
 const CONDITION_LABEL: Record<string, string> = {
   FRESH: "Fresh",
@@ -362,8 +375,7 @@ export function InMatchTacticalAssistantPanel({
                       </small>
                     </td>
                     <td>
-                      {enumLabel(sp.acceptedPlan.primaryLength)} length · {enumLabel(sp.acceptedPlan.primaryLine)} ·{" "}
-                      {enumLabel(sp.acceptedPlan.primaryEffort)} effort ({sp.acceptedPlan.primaryVariationId})
+                      {spellPlanText(sp.acceptedPlan)}
                       {/* No field was kept for a spell that shows none anywhere, so nothing is said about it. */}
                       {sp.acceptedPlan.latestRingFielders + sp.acceptedPlan.latestBoundaryFielders + sp.acceptedPlan.latestCloseCatchers > 0 && <small>
                         Field: {sp.acceptedPlan.latestRingFielders} in the ring,{" "}
@@ -384,7 +396,7 @@ export function InMatchTacticalAssistantPanel({
                       </small>
                     </td>
                     <td>
-                      {sp.outcomes.intendedLengthMatches} of {sp.outcomes.intendedLengthEvaluatedBalls} on the length you wanted
+                      {sp.outcomes.intendedLengthMatches} of {sp.outcomes.intendedLengthEvaluatedBalls} on the length {bowlerChose(sp.acceptedPlan) ? "meant" : "you wanted"}
                       <small>
                         Along the ground {sp.outcomes.trajectories.GROUND}, in the air{" "}
                         {sp.outcomes.trajectories.AERIAL}, edged {sp.outcomes.trajectories.EDGE}, no contact{" "}

@@ -2,12 +2,14 @@ import { useEffect, useRef, type RefObject } from "react";
 
 /**
  * Keys on the match screen (docs/HOW_TO_PLAY.md): Space bowls the next delivery, O finishes the over, 1 to 5 pick a plan,
+ * C calls a ball where the bowler's own balls can be called,
  * F opens the field, S the scorecard, Escape goes back to the ground. A key does only what its button does.
  */
 export type MatchKeyAction =
   | { kind: "NEXT" }
   | { kind: "OVER" }
   | { kind: "PLAN"; index: number }
+  | { kind: "CALL" }
   | { kind: "TAB"; tab: "field" | "scorecard" }
   | { kind: "CLOSE" };
 
@@ -27,6 +29,7 @@ export function matchKeyAction(facts: MatchKeyFacts): MatchKeyAction | null {
   switch (facts.key.toLowerCase()) {
     case " ": return facts.ownSpace ? null : { kind: "NEXT" };
     case "o": return { kind: "OVER" };
+    case "c": return { kind: "CALL" };
     case "f": return { kind: "TAB", tab: "field" };
     case "s": return { kind: "TAB", tab: "scorecard" };
     case "escape": return { kind: "CLOSE" };

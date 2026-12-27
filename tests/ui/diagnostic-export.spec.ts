@@ -19,9 +19,9 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   const preview = panel.getByRole("region", { name: "Diagnostic preview" });
   await expect(preview).toContainText(`Format: ${format}`);
   // Rollout step 2: a T20 exhibition's diagnostic is V2, which names its model instead of V1's SYNTHETIC_ALPHA status.
-  // ADR 048: a new T20 exhibition with the world's clubs is played on calibrated-t20-04. ADR 045: a new one-day
+  // ADR 051: a new T20 exhibition with the world's clubs is played on calibrated-t20-05. ADR 045: a new one-day
   // exhibition with the world's clubs is played on calibrated-odi-01, so its diagnostic is V2 too. Red-ball is unchanged.
-  const calibrated = { T20: { model: "calibrated-t20-04", label: "calibrated 2026, fourth version", hash: "94f175612ff1e837ad2a92a8cce1acc3c24b6868b10e770efee6e85848202a1b" },
+  const calibrated = { T20: { model: "calibrated-t20-05", label: "calibrated 2026, fifth version", hash: "5d391824779bf88e6da62b13914aa57fb5ee89b69b3bf2f7adfdedb01551c94c" },
     ODI: { model: "calibrated-odi-01", label: "calibrated one-day 2026", hash: "f2f9ac1088af1db786e7c641b3f2965ef83f5c8241a2126da04fa27f5d1157b8" } }[format];
   await expect(preview).toContainText(calibrated ? "LC_MATCH_DIAGNOSTIC_V2" : "LC_MATCH_DIAGNOSTIC_V1");
   await expect(preview).toContainText(calibrated ? `Match engine: ${calibrated.label} (${calibrated.model})` : "SYNTHETIC_ALPHA");

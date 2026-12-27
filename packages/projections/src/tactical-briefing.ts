@@ -20,9 +20,14 @@ import {
   type OpponentObservationSummary,
   type TacticalControlTradeOff,
   type TacticalPresetOption,
+  type T20BallRecord,
   type T20TeamSelection,
   compareCodePoints,
+  isCalledBall,
+  standingOrderOf,
+  T20_BALL_EVENT_TYPE,
 } from "@lcxxvi/contracts";
+import { ballOrderFollower, isBallChoiceRecord, standingOrderWords, type BowlingStyles } from "./ball-orders.js";
 import { planWord } from "./display-words.js";
 
 const INSIDE_CIRCLE_SLOT_IDS = new Set([
@@ -122,6 +127,10 @@ export function tirednessWords(fatigueBp: number): string {
 }
 
 const LENGTH_PLAN = { YORKER: "yorkers", FULL: "a full length", GOOD: "a good length", SHORT: "short balls" } as const;
+const LENGTH_MEANT = { YORKER: "yorkers", FULL: "full", GOOD: "a good length", SHORT: "short" } as const;
+/** ADR 051: "The bowler chose each ball, leaning towards swing", or that most were called. */
+const orderSentence = (order: string, style: string | null | undefined): string =>
+  (standingOrderWords(order, style) ?? "most balls were called for them").replace(/^their own choice/, "The bowler chose each ball").replace(/^most/, "Most");
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "4 overs", "1 over", "3.2 overs". */
 const oversWords = (balls: number) => balls === 6 ? "1 over" : `${balls % 6 === 0 ? balls / 6 : formatOvers(balls)} overs`;
@@ -324,7 +333,16 @@ export type ProjectTacticalAssistantInput = {
   readonly outfieldIds: readonly string[];
   readonly bowlerVariationsByPlayerId: Readonly<Record<string, readonly string[]>>;
   readonly redBallDay?: number;
+  /** ADR 051: set where the bowlers choose the ball. */
+  readonly ballChoice?: BallChoiceFacts;
 };
+export type BallChoiceFacts = Readonly<{
+  bowlingStyles: BowlingStyles;
+  /** Bowlers whose line, effort and orders the page may not be told, so no text may state them. */
+  plansHeldBack: readonly string[];
+}>;
+/** What a spell review gives as the plan of a bowler whose captain keeps it to themselves. */
+export const PLAN_HELD_BACK = "plan-not-shown" as const;
 
 function formatOvers(legalBalls: number): string {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -441,12 +459,32 @@ function sameFieldSlots(
   return sig(a) === sig(b);
 }
 
+/**
+ * ADR 051: the same five bowling plans where the bowler chooses the ball. The line and effort are as before; in place of a
+ * length for every ball, the plan leans the spell one way or leaves the choice to the bowler.
+ */
+const BALL_CHOICE_PRESETS: Readonly<Record<string, Readonly<{ order: string; label?: string; tradeOff: string }>>> = {
+  BOWL_DISCIPLINED_CHANNEL: { order: "bowlers-choice", tradeOff: "Fewer balls at the stumps, so less chance of bowled or LBW (off stump, bowler's choice, normal effort)." },
+  BOWL_ATTACK_STUMPS: { order: "plan-swing", label: "Move it at the stumps", tradeOff: "Seen often, the same movement is easier to read (stumps, more swing or turn, normal effort)." },
+  BOWL_CONSERVE_SPELL: { order: "bowlers-choice", tradeOff: "Gives up the extra effort (off stump, bowler's choice, conserve effort)." },
+  BOWL_YORKER_CLOSE: { order: "plan-yorkers", tradeOff: "A missed yorker becomes a full toss, and maximum effort means more wides, more no-balls and a tired bowler." },
+  BOWL_SHORT_TEST: { order: "plan-short", tradeOff: "Shots in the air can clear the rope, and maximum effort means more extras and a tired bowler." },
+};
+function ballChoicePreset(preset: TacticalPresetOption, now: BowlingPlan): TacticalPresetOption {
+  const { order, ...words } = BALL_CHOICE_PRESETS[preset.presetId]!, patch = { ...preset.bowlingPatch!, length: "GOOD" as const, variationId: order };
+  return { ...preset, ...words, bowlingPatch: patch, activeNow: now.line === patch.line && now.effort === patch.effort && standingOrderOf(now.variationId)?.order === order };
+}
+
 function buildControlGuide(
   strikerPlan: { aggression: number; intent: "NORMAL" | "ROTATE" | "PROTECT" } | null,
   bowlingPlan: BowlingPlan | null,
   fieldSlots: readonly FieldSlot[],
+  ballChoice: BallChoiceFacts | undefined,
 ): TacticalControlTradeOff[] {
   const fieldCounts = countFieldBreakdown(fieldSlots);
+  const heldBack = bowlingPlan !== null && ballChoice?.plansHeldBack.includes(bowlingPlan.bowlerId) === true;
+  const bowling = (word: (plan: BowlingPlan) => string) => (bowlingPlan === null ? "No bowler picked yet" : heldBack ? "Their captain keeps this quiet" : word(bowlingPlan));
+  const called = bowlingPlan !== null && isCalledBall(bowlingPlan.variationId);
   return [
     {
       controlId: "BATTING_AGGRESSION",
@@ -472,13 +510,22 @@ function buildControlGuide(
       controlId: "BOWLING_LINE",
       side: "BOWLING",
       label: "Bowling line",
-      currentSetting: bowlingPlan ? planWord(bowlingPlan.line, true) : "No bowler picked yet",
+      currentSetting: bowling((plan) => planWord(plan.line, true)),
       upside:
         "At the stumps, bowled and LBW come into play. On off stump, the shots go towards the off-side catchers and the ring.",
       tradeOff:
         "On leg stump there are no LBWs, and more wides.",
     },
-    {
+    ballChoice ? {
+      controlId: "BOWLING_LENGTH",
+      side: "BOWLING",
+      label: "Length",
+      currentSetting: bowling((plan) => (called ? `${planWord(plan.length, true)}, next ball only` : "The bowler chooses")),
+      upside:
+        "The bowler picks the length to suit the batter, the pitch and the overs left. Call a ball and you pick it, for that ball.",
+      tradeOff:
+        "It takes control and fresh legs. A yorker or full ball that misses becomes a full toss, and full tosses go for runs.",
+    } : {
       controlId: "BOWLING_LENGTH",
       side: "BOWLING",
       label: "Bowling length",
@@ -492,13 +539,25 @@ function buildControlGuide(
       controlId: "BOWLING_EFFORT",
       side: "BOWLING",
       label: "Bowling effort",
-      currentSetting: bowlingPlan ? planWord(bowlingPlan.effort, true) : "No bowler picked yet",
+      currentSetting: bowling((plan) => planWord(plan.effort, true)),
       upside:
         "Conserve means fewer wides and no-balls and a longer spell. Maximum is for short bursts.",
       tradeOff:
         "Maximum brings more wides and no-balls and tires the bowler faster, which costs movement and accuracy later in the spell.",
     },
-    {
+    ballChoice ? {
+      controlId: "BOWLING_VARIATION",
+      side: "BOWLING",
+      label: "Choice of ball",
+      currentSetting: bowling((plan) => {
+        const words = standingOrderWords(plan.variationId, ballChoice.bowlingStyles[plan.bowlerId]) ?? "called by you, next ball only";
+        return words.charAt(0).toUpperCase() + words.slice(1);
+      }),
+      upside:
+        "Bowlers know their own balls and pick one each time. Lean a spell one way, or call the next ball yourself.",
+      tradeOff:
+        "A leaning makes the bowler easier to guess, and a batter who has seen a ball often reads it better.",
+    } : {
       controlId: "BOWLING_VARIATION",
       side: "BOWLING",
       label: "Variation",
@@ -548,6 +607,7 @@ type InternalSpell = {
   sixes: number;
   wides: number;
   noBalls: number;
+  meantLengths: Record<BowlingPlan["length"], number>;
   intendedLengthMatches: number;
   intendedLengthEvaluatedBalls: number;
   executedLengths: {
@@ -614,6 +674,7 @@ export function projectSpellAndStintReviews(
   events: readonly MatchEventLike[],
   names: Readonly<Record<string, string>>,
   initialFieldSlots: readonly FieldSlot[] = [],
+  ballChoice?: BallChoiceFacts,
 ): {
   spellReviews: BowlingSpellReview[];
   battingStintReviews: BattingStintReview[];
@@ -671,7 +732,17 @@ export function projectSpellAndStintReviews(
     }
   }
 
+  // ADR 051: where the bowler chooses, the ball's own record says what length it was meant to be, and the order in force
+  // follows the engine's rules (a spell's order carries on; a called ball lasts one ball).
+  const meant = new Map(isBallChoiceRecord(events) ? events.filter((e) => e.type === T20_BALL_EVENT_TYPE).map((e) => {
+    const ball = e.payload as T20BallRecord;
+    return [ball.attemptOrdinal, ball.meant.length] as const;
+  }) : []);
+  const follow = ballOrderFollower();
+
   for (const ev of events) {
+    const order = follow(ev);
+    if (ballChoice && ev.type === T20_BALL_EVENT_TYPE) { currentBowlingPlan = { ...currentBowlingPlan, variationId: order }; continue; }
     const p =
       typeof ev.payload === "object" && ev.payload !== null && !Array.isArray(ev.payload)
         ? (ev.payload as Record<string, unknown>)
@@ -714,7 +785,7 @@ export function projectSpellAndStintReviews(
       const bowlerId = String(p.playerId ?? "");
       const overNumber = Math.floor(inningsLegalBalls / 6);
       const parity = (overNumber % 2) as 0 | 1;
-      currentBowlingPlan = { ...DEFAULT_PLAN };
+      currentBowlingPlan = ballChoice ? { ...DEFAULT_PLAN, variationId: order } : { ...DEFAULT_PLAN };
       const prevAtEnd = openSpellByEnd[parity];
       if (prevAtEnd && prevAtEnd.bowlerId === bowlerId) {
         prevAtEnd.status = "IN_PROGRESS";
@@ -755,6 +826,7 @@ export function projectSpellAndStintReviews(
           sixes: 0,
           wides: 0,
           noBalls: 0,
+          meantLengths: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 },
           intendedLengthMatches: 0,
           intendedLengthEvaluatedBalls: 0,
           executedLengths: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0, FULL_TOSS: 0 },
@@ -837,6 +909,7 @@ export function projectSpellAndStintReviews(
           sixes: 0,
           wides: 0,
           noBalls: 0,
+          meantLengths: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0 },
           intendedLengthMatches: 0,
           intendedLengthEvaluatedBalls: 0,
           executedLengths: { YORKER: 0, FULL: 0, GOOD: 0, SHORT: 0, FULL_TOSS: 0 },
@@ -849,7 +922,9 @@ export function projectSpellAndStintReviews(
       activeSpell.latestFieldSlots =
         currentField.length === 9 ? [...currentField] : activeSpell.latestFieldSlots;
       activeSpell.deliveryAttempts += 1;
-      const planKey = `${currentBowlingPlan.line}|${currentBowlingPlan.length}|${currentBowlingPlan.effort}|${currentBowlingPlan.variationId}`;
+      const meantLength = meant.get(d.deliveryIndex) ?? currentBowlingPlan.length;
+      activeSpell.meantLengths[meantLength] += 1;
+      const planKey = `${currentBowlingPlan.line}|${ballChoice ? "" : currentBowlingPlan.length}|${currentBowlingPlan.effort}|${currentBowlingPlan.variationId}`;
       const existingPlan = activeSpell.planCounts.get(planKey);
       if (existingPlan) existingPlan.balls += 1;
       else activeSpell.planCounts.set(planKey, { plan: { ...currentBowlingPlan }, balls: 1 });
@@ -887,7 +962,7 @@ export function projectSpellAndStintReviews(
       if (d.executedLength) {
         activeSpell.executedLengths[d.executedLength] += 1;
         activeSpell.intendedLengthEvaluatedBalls += 1;
-        if (d.executedLength === currentBowlingPlan.length) {
+        if (d.executedLength === meantLength) {
           activeSpell.intendedLengthMatches += 1;
         }
       }
@@ -949,7 +1024,12 @@ export function projectSpellAndStintReviews(
             : "Bowling now";
       // A field is known only once one has been set in the spell, so an unknown one is left out, never shown as "0".
       const fieldWords = sp.latestFieldSlots.length === 9 ? `, with ${fieldCounts.ring} in the ring and ${fieldCounts.boundary} out` : "";
-      const factualSummary = `${statusWord}, ${sp.startOver === sp.endOver ? `over ${sp.startOver}` : `overs ${sp.startOver} to ${sp.endOver}`}. The plan was ${LENGTH_PLAN[bestPlan.length]} on ${bestPlan.line === "STUMPS" ? "the stumps" : planWord(bestPlan.line)}, ${planWord(bestPlan.effort)} effort${fieldWords}. It brought ${sp.wickets}/${sp.runsConceded} from ${oversWords(sp.legalBalls)}${econStr === null ? "" : `, ${econStr} an over`}, with ${count(sp.dots, "dot")} and ${count(sp.boundaries, "boundary", "boundaries")}.${sp.intendedLengthEvaluatedBalls === 0 ? "" : ` The length was right ${count(sp.intendedLengthMatches, "time")} in ${sp.intendedLengthEvaluatedBalls}.`}`;
+      const mostMeant = (["GOOD", "YORKER", "FULL", "SHORT"] as const).reduce((a, b) => (sp.meantLengths[b] > sp.meantLengths[a] ? b : a));
+      const heldBack = ballChoice?.plansHeldBack.includes(sp.bowlerId) === true;
+      const where = `on ${bestPlan.line === "STUMPS" ? "the stumps" : planWord(bestPlan.line)}, ${planWord(bestPlan.effort)} effort${fieldWords}`;
+      const planWords = !ballChoice ? `The plan was ${LENGTH_PLAN[bestPlan.length]} ${where}. It`
+        : `${heldBack ? "" : `${orderSentence(bestPlan.variationId, ballChoice.bowlingStyles[sp.bowlerId])}, ${where}. `}Of ${count(sp.deliveryAttempts, "ball")}, ${sp.meantLengths[mostMeant]} ${sp.meantLengths[mostMeant] === 1 ? "was" : "were"} meant to be ${LENGTH_MEANT[mostMeant]}. The spell`;
+      const factualSummary = `${statusWord}, ${sp.startOver === sp.endOver ? `over ${sp.startOver}` : `overs ${sp.startOver} to ${sp.endOver}`}. ${planWords} brought ${sp.wickets}/${sp.runsConceded} from ${oversWords(sp.legalBalls)}${econStr === null ? "" : `, ${econStr} an over`}, with ${count(sp.dots, "dot")} and ${count(sp.boundaries, "boundary", "boundaries")}.${sp.intendedLengthEvaluatedBalls === 0 ? "" : ` The length was right ${count(sp.intendedLengthMatches, "time")} in ${sp.intendedLengthEvaluatedBalls}.`}`;
 
       return {
         spellId: `inn${sp.inningsIndex}-spell${sp.spellNumberInInnings}-${sp.bowlerId}`,
@@ -962,9 +1042,9 @@ export function projectSpellAndStintReviews(
         endOver: sp.endOver,
         acceptedPlan: {
           primaryLine: bestPlan.line,
-          primaryLength: bestPlan.length,
+          primaryLength: ballChoice ? mostMeant : bestPlan.length,
           primaryEffort: bestPlan.effort,
-          primaryVariationId: bestPlan.variationId,
+          primaryVariationId: heldBack ? PLAN_HELD_BACK : bestPlan.variationId,
           latestRingFielders: fieldCounts.ring,
           latestBoundaryFielders: fieldCounts.boundary,
           latestCloseCatchers: fieldCounts.closeCatchers,
@@ -1143,6 +1223,7 @@ export function projectInMatchTacticalAssistant(
     strikerPlan,
     input.activeBowlingPlan,
     input.activeFieldSlots,
+    input.ballChoice,
   );
 
   const presets: TacticalPresetOption[] = [];
@@ -1224,7 +1305,7 @@ export function projectInMatchTacticalAssistant(
       (input.format === "T20" && legalBalls < 36) ||
       (input.format === "ODI" && legalBalls < 60);
 
-    presets.push(
+    const bowlingPresets: TacticalPresetOption[] = [
       {
         presetId: "BOWL_DISCIPLINED_CHANNEL",
         commandKind: "SET_BOWLING_PLAN",
@@ -1339,7 +1420,8 @@ export function projectInMatchTacticalAssistant(
           variationId: stockVar,
         },
       },
-    );
+    ];
+    presets.push(...(input.ballChoice ? bowlingPresets.map((preset) => ballChoicePreset(preset, bp)) : bowlingPresets));
   }
 
   if (input.outfieldIds.length === 9) {
@@ -1410,6 +1492,7 @@ export function projectInMatchTacticalAssistant(
     input.events,
     input.names,
     input.activeFieldSlots,
+    input.ballChoice,
   );
 
   return InMatchTacticalAssistantViewSchema.parse({

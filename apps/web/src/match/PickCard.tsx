@@ -1,3 +1,4 @@
+import { staminaNote } from "./stamina-note.js";
 import type { Candidate, View } from "./protocol.js";
 import {
   batterSuits, battingWords, bowlerDay, bowlerSuits, bowlingKind, bowlingTypeText, facedText, handText, kindWord, recentText,
@@ -54,8 +55,9 @@ export function PickFacts({ view, candidate: c, recent, compact }: { view: View;
     if (!compact) lines.push({ text: bowlingTypeText(card.bowlingStyle, card.bowlHand) });
     if (r) lines.push({ text: `Control ${r.control} · Movement ${r.movement}` });
     lines.push({ text: bowlerDay(ledger?.bowling[c.id], quotaOf(view)) });
-    const tired = Math.round((view.fatigueBp?.[c.id] ?? 0) / 100);
-    if (tired >= TIRED_PERCENT) lines.push({ text: `Tired: ${tired}%` });
+    const tired = Math.round((view.fatigueBp?.[c.id] ?? 0) / 100), word = view.duel ? staminaNote(view.fatigueBp?.[c.id] ?? 0) : null;
+    if (word) lines.push({ text: word });
+    else if (!view.duel && tired >= TIRED_PERCENT) lines.push({ text: `Tired: ${tired}%` });
     const suits = bowlerSuits(card.bowlingStyle, view.matchup?.ratings);
     if (suits) lines.push({ text: suits, good: suits.includes("weaker") });
     else if (view.matchup?.faced) {

@@ -1,5 +1,6 @@
 import { battingStyle } from "@lcxxvi/projections";
 import type { DeliveryRecorded, Player } from "@lcxxvi/contracts";
+import { t20BowlerSummaries, type T20Session } from "@lcxxvi/simulation";
 import { recommendedPlayerId } from "./recommendation.js";
 import { bowlingKind, pickSkills, type Matchup, type PlayerCard } from "./player-facts.js";
 import type { PlayerStudy } from "./player-study.js";
@@ -20,7 +21,7 @@ type Innings = {
 };
 type Session = {
   setup: { teams: readonly { xi: readonly Player[] }[] };
-  core: { phase: string; activeInningsIndex: number; innings: readonly { innings: Innings; bowling: Record<string, { legalBalls: number }> }[] };
+  core: { phase: string; activeInningsIndex: number; fatigueBp: Readonly<Record<string, number>>; innings: readonly { innings: Innings; bowling: Record<string, { legalBalls: number }> }[] };
   events: readonly { type: string; payload: unknown }[];
 };
 
@@ -104,7 +105,8 @@ export function recommendationWhy<S extends Session>(s: S, format: "T20" | "ODI"
     const innings = core.innings.map((x, n) => (n !== core.activeInningsIndex ? x : { ...x, innings: { ...x.innings, ...change.innings }, bowling: change.bowling ?? x.bowling }));
     return recommendedPlayerId(propose({ ...s, core: { ...core, ...change.core, innings } }));
   };
-  const fresh = { fatigueBp: {} };
+  // Nobody tired. A zero for each player, not an empty table: the captain of a calibrated-t20-05 match does arithmetic on it.
+  const fresh = { fatigueBp: Object.fromEntries(Object.keys(core.fatigueBp).map((id) => [id, 0])) };
   if (format === "RED_BALL") {
     const pitch = (core as unknown as { pitch: object }).pitch;
     // No help from the ball or the pitch: past the new ball's 120 balls, on a pitch without wear.
@@ -123,6 +125,8 @@ export function recommendationWhy<S extends Session>(s: S, format: "T20" | "ODI"
   if (ask({ bowling: unlimited }) !== chosen) return "best of those with overs left";
   if (ask({ bowling: unlimited, core: fresh }) !== chosen) return "better bowlers need a rest";
   const ball = i.legalBalls;
+  // Captain V9 (ADR 051) opens with its fastest bowler, who need not be the one it rates highest: an over later it would not say so.
+  if (format === "T20" && ball === 0 && t20BowlerSummaries(s as unknown as T20Session, chosen) && ask({ bowling: unlimited, core: fresh, innings: { legalBalls: 6 } }) !== chosen) return "your fastest bowler opens";
   return format === "T20"
     ? ball >= 90 ? "best for the last five overs" : "your strongest bowler now"
     : ball < 60 ? "best for the first ten overs" : ball < 240 ? "best for the middle overs" : "best for the last ten overs";

@@ -9,8 +9,10 @@ import {
   type Format,
   type MatchCommentaryFeed,
   type MatchResult,
+  T20_BALL_EVENT_TYPE,
 } from "@lcxxvi/contracts";
 import { inningsSummary, overContext, wicketContext, type OverRecord } from "./commentary-context.js";
+import { ballPlanText, type BowlingStyles } from "./ball-orders.js";
 import { completionReasonWords } from "./display-words.js";
 import {
   SECTOR_NAMES,
@@ -47,6 +49,8 @@ export interface ProjectMatchCommentaryInput {
   readonly teamIds: readonly [string, string];
   readonly groundName?: string;
   readonly presentationKey?: string;
+  /** Every player's bowling style, given only for a match where the bowlers choose the ball (ADR 051): a plan's length means nothing there. */
+  readonly ballChoiceStyles?: BowlingStyles;
   readonly repetitionCooldownWindow?: number;
 }
 
@@ -239,6 +243,8 @@ export function projectMatchCommentary(
     `lcxxvi-commentary:${input.format}:${input.teamIds[0]}:${input.teamIds[1]}:${input.groundName ?? "ground"}`;
   const presentationKeyDigest = hex8(fnv1a32(presentationKey));
   const recentTemplateIds = new Map<string, string[]>();
+  /** ADR 051: the last standing order noted for each bowler, so an order that only repeats itself at a new over is not noted again. */
+  const notedOrders = new Map<string, string>();
 
   const pName = (id: string | null | undefined): string =>
     id ? (input.playerNames[id] ?? id) : "Unknown player";
@@ -1746,9 +1752,15 @@ export function projectMatchCommentary(
         line: string;
         length: string;
         effort: string;
+        variationId: string;
       };
       const bowler = pName(p.bowlerId);
-      const text = bowlingPlanText(bowler, p.line, p.length, p.effort);
+      const order = input.ballChoiceStyles ? ballPlanText(bowler, p, input.ballChoiceStyles[p.bowlerId]) : null;
+      if (order && !order.called) {
+        if (notedOrders.get(p.bowlerId) === order.text) continue;
+        notedOrders.set(p.bowlerId, order.text);
+      }
+      const text = order?.text ?? bowlingPlanText(bowler, p.line, p.length, p.effort);
       entries.push({
         adapterVersion: COMMENTARY_ADAPTER_VERSION,
         sequence: ev.sequence,
@@ -1775,12 +1787,12 @@ export function projectMatchCommentary(
             sourceKind: "EVENT_FIELD",
             sourceRef: "event.line",
           },
-          {
+          ...(order && !order.called ? [] : [{
             slot: "length",
             value: p.length.toLowerCase(),
-            sourceKind: "EVENT_FIELD",
+            sourceKind: "EVENT_FIELD" as const,
             sourceRef: "event.length",
-          },
+          }]),
         ],
       });
       continue;
@@ -1857,6 +1869,9 @@ export function projectMatchCommentary(
       });
       continue;
     }
+
+    // ADR 051: the delivery just before it has its entry; the ball's own story is the duel's to tell.
+    if (ev.type === T20_BALL_EVENT_TYPE) continue;
 
     // Deterministic factual fallback for any other committed event
     const fallbackText = ev.type.replaceAll("_", " ").toLowerCase();

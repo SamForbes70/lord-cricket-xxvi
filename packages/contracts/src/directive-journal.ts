@@ -263,6 +263,24 @@ export const DirectiveJournalV4Schema = z.strictObject({
 /** Every journal version up to V4. EveryDirectiveJournalSchema stays V1 to V3. */
 export const DirectiveJournalV1ToV4Schema = z.discriminatedUnion("version", [DirectiveJournalSchema, DirectiveJournalV2Schema, DirectiveJournalV3Schema, DirectiveJournalV4Schema]);
 
+/**
+ * ADR 051: the journal of a calibrated-t20-05 match, whose computer side is captained by V9. Every such match has one from
+ * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS), with or without standing
+ * orders: a match without a journal is captained by V6, which knows nothing of stamina. It is never an upgrade of another
+ * journal. Its orders are V2's. The bowler chooses the ball in these matches, so an order that forbids a length is a limit
+ * on that choice (`standingOrderId`), and an order that asks for one calls a ball.
+ */
+export const DIRECTIVE_JOURNAL_V5_VERSION = "LC_DIRECTIVE_JOURNAL_V5" as const;
+export const DIRECTIVE_JOURNAL_V5_CAPTAIN = "LC_T20_TACTICAL_CAPTAIN_V9" as const;
+export const DirectiveJournalV5Schema = z.strictObject({
+  version: z.literal(DIRECTIVE_JOURNAL_V5_VERSION),
+  captain: z.literal(DIRECTIVE_JOURNAL_V5_CAPTAIN),
+  playerOrders: z.literal(true),
+  entries: z.array(DirectiveJournalEntryV2Schema).max(20_000),
+});
+/** Every journal version up to V5. DirectiveJournalV1ToV4Schema stays V1 to V4. */
+export const DirectiveJournalV1ToV5Schema = z.union([DirectiveJournalV1ToV4Schema, DirectiveJournalV5Schema]);
+
 export type DirectiveTempoRole = z.infer<typeof DirectiveTempoRoleSchema>;
 export type DirectiveTempo = z.infer<typeof DirectiveTempoSchema>;
 export type DirectiveStrike = z.infer<typeof DirectiveStrikeSchema>;
@@ -282,8 +300,9 @@ export type DirectiveSource = z.infer<typeof DirectiveSourceV2Schema>;
 export type DirectiveSheetEntry = z.infer<typeof DirectiveSheetEntryV2Schema>;
 export type DirectiveAppliedEntry = z.infer<typeof DirectiveAppliedEntryV2Schema>;
 export type DirectiveJournalEntry = z.infer<typeof DirectiveJournalEntryV2Schema>;
-/** A journal of any version: T20 V1, V2 (ADR 049) or V4 (captain V8), or one-day V3. */
-export type DirectiveJournal = z.infer<typeof DirectiveJournalV1ToV4Schema>;
+/** A journal of any version: T20 V1, V2 (ADR 049), V4 (captain V8) or V5 (captain V9, ADR 051), or one-day V3. */
+export type DirectiveJournal = z.infer<typeof DirectiveJournalV1ToV5Schema>;
+export type DirectiveJournalV5 = z.infer<typeof DirectiveJournalV5Schema>;
 export type DirectiveJournalV1 = z.infer<typeof DirectiveJournalSchema>;
 export type DirectiveJournalV2 = z.infer<typeof DirectiveJournalV2Schema>;
 export type DirectiveJournalV3 = z.infer<typeof DirectiveJournalV3Schema>;
@@ -309,14 +328,20 @@ export function emptyDirectiveJournalV4(playerOrders: boolean): DirectiveJournal
   return { version: DIRECTIVE_JOURNAL_V4_VERSION, captain: DIRECTIVE_JOURNAL_V4_CAPTAIN, playerOrders, entries: [] };
 }
 
+/** ADR 051: a new calibrated-t20-05 match's journal on captain V9. */
+export function emptyDirectiveJournalV5(): DirectiveJournalV5 {
+  return { version: DIRECTIVE_JOURNAL_V5_VERSION, captain: DIRECTIVE_JOURNAL_V5_CAPTAIN, playerOrders: true, entries: [] };
+}
+
 /** Whether the player may give standing orders in a match with this journal: always, but for a career match's V4 journal. */
 export function directiveJournalTakesOrders(journal: DirectiveJournal): boolean {
   return journal.version !== DIRECTIVE_JOURNAL_V4_VERSION || journal.playerOrders;
 }
 
-/** ADR 043: whether a journal must travel in an export: only once the player has set standing orders (a SHEET entry). */
+/** ADR 043: whether a journal must travel in an export: only once the player has set standing orders (a SHEET entry), but always for V5. */
 export function directiveJournalNeedsExport(journal: DirectiveJournal | null | undefined): boolean {
-  return Boolean(journal?.entries.some((entry) => entry.kind === "SHEET"));
+  // ADR 051: a V5 journal always travels, because it names the captain of a calibrated-t20-05 match.
+  return journal?.version === DIRECTIVE_JOURNAL_V5_VERSION || Boolean(journal?.entries.some((entry) => entry.kind === "SHEET"));
 }
 
 /** True when a sheet holds no order at all. */
@@ -336,14 +361,14 @@ export function directiveSheetNeedsV2(sheet: DirectiveSheet): boolean {
  */
 export function upgradeDirectiveJournalToV2(raw: unknown): DirectiveJournalV2 {
   const journal = replayDirectiveJournal(raw);
-  if (journal.version === DIRECTIVE_JOURNAL_V3_VERSION || journal.version === DIRECTIVE_JOURNAL_V4_VERSION) throw new Error("DIRECTIVE_JOURNAL_FORMAT_MISMATCH");
+  if (journal.version === DIRECTIVE_JOURNAL_V3_VERSION || journal.version === DIRECTIVE_JOURNAL_V4_VERSION || journal.version === DIRECTIVE_JOURNAL_V5_VERSION) throw new Error("DIRECTIVE_JOURNAL_FORMAT_MISMATCH");
   return journal.version === DIRECTIVE_JOURNAL_V2_VERSION ? journal : DirectiveJournalV2Schema.parse({ ...journal, version: DIRECTIVE_JOURNAL_V2_VERSION });
 }
 
 /** Parses a journal and checks it is append-only: entries numbered from 0, match revisions never going back, command ids unique. */
 export function replayDirectiveJournal(raw: unknown): DirectiveJournal {
   // Each version's own schema: a V1 journal never holds a V2-only order (ADR 049), and a one-day journal no bowling order.
-  const journal: DirectiveJournal = DirectiveJournalV1ToV4Schema.parse(raw);
+  const journal: DirectiveJournal = DirectiveJournalV1ToV5Schema.parse(raw);
   if (!directiveJournalTakesOrders(journal) && journal.entries.some((entry) => entry.kind === "SHEET")) throw new Error("DIRECTIVE_JOURNAL_TAKES_NO_ORDERS");
   const commandIds = new Set<string>();
   let matchRevision = 0;
@@ -365,7 +390,7 @@ export function appendDirectiveEntry(
 ): DirectiveJournal {
   const journal = replayDirectiveJournal(raw);
   const entrySchema = journal.version === DIRECTIVE_JOURNAL_V3_VERSION ? DirectiveJournalEntryV3Schema
-    : journal.version === DIRECTIVE_JOURNAL_V2_VERSION || journal.version === DIRECTIVE_JOURNAL_V4_VERSION ? DirectiveJournalEntryV2Schema : DirectiveJournalEntrySchema;
+    : journal.version === DIRECTIVE_JOURNAL_V2_VERSION || journal.version === DIRECTIVE_JOURNAL_V4_VERSION || journal.version === DIRECTIVE_JOURNAL_V5_VERSION ? DirectiveJournalEntryV2Schema : DirectiveJournalEntrySchema;
   if (input.kind === "SHEET" && !directiveJournalTakesOrders(journal)) throw new Error("DIRECTIVE_JOURNAL_TAKES_NO_ORDERS");
   const entry = entrySchema.parse({ ...input, seq: journal.entries.length });
   if (entry.matchRevision < (journal.entries.at(-1)?.matchRevision ?? 0)) throw new Error("DIRECTIVE_JOURNAL_STALE_MATCH");

@@ -6,7 +6,7 @@ import { openMatchTab } from "../helpers/match-tabs.js";
 
 const decision = (page: Page) => page.locator("#decision");
 const settled = (page: Page) => expect(decision(page)).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-const BOWLING_PLAN = / will bowl (?:yorkers|full|a good length|short) /, BATTING_PLAN = / will bat /;
+const BOWLING_PLAN = / will bowl (?:yorkers|full|a good length|short|their own choice)\b/, BATTING_PLAN = / will bat /;
 
 async function untilReady(page: Page): Promise<void> {
   for (let n = 0; n < 20; n += 1) {
@@ -31,10 +31,10 @@ test("the computer captain's next plan is not on the page before the ball it is 
   const theirRows = weBat ? ["BOWLING_LINE", "BOWLING_LENGTH", "BOWLING_EFFORT"] : ["BATTING_AGGRESSION", "BATTING_INTENT"];
   test.info().annotations.push({ type: "side", description: weBat ? "batting" : "bowling" });
   let released = 0;
-  // Their captain may keep one plan for a while, so this plays on until one of their plans has been bowled and can be read.
-  for (let ball = 0; ball < 25 && (ball < 10 || released === 0); ball += 1) {
+  // Their captain may keep one batting plan for a while, so this plays on until one has been used and can be read.
+  for (let ball = 0; ball < 25 && (ball < 10 || (!weBat && released === 0)); ball += 1) {
     // The closed controls and the briefing do not say it either.
-    const closed = weBat ? ["Effort", "Line", "Length"].map((label) => tactics.getByLabel(label, { exact: true })) : await tactics.locator("select[aria-label^='Aggression for']").all();
+    const closed = weBat ? ["Effort", "Line"].map((label) => tactics.getByLabel(label, { exact: true })) : await tactics.locator("select[aria-label^='Aggression for']").all();
     for (const control of closed) {
       await expect(control).toBeDisabled();
       expect(await control.evaluate((e) => (e as HTMLSelectElement).textContent)).toBe("Not shown");
@@ -50,7 +50,9 @@ test("the computer captain's next plan is not on the page before the ball it is 
     await decision(page).getByRole("button", { name: ball < 10 ? "Next delivery" : "Finish over", exact: true }).click();
     await untilReady(page);
   }
-  // Once bowled, they are there to read.
+  // A batting plan is there to read once a ball has been faced with it. Where the bowler chooses the ball (ADR 051), their
+  // bowling plan stays back until the match is over: it would say which way the bowler is leaning.
+  if (weBat) { expect(released).toBe(0); return; }
   expect(released).toBeGreaterThan(0);
   await openMatchTab(page, "Commentary");
   await expect(panel.locator(".captains-notes summary")).toBeVisible();

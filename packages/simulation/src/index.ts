@@ -18,6 +18,8 @@ export * from "./model-registry.js";
 export * from "./generator.js";
 export * from "./world-setup.js";
 export * from "./t20-match.js";
+export { staminaLabel as t20StaminaLabel } from "@lcxxvi/data/t20-05";
+export { planIsBowlable, recordedBalls, staminaState as t20StaminaState, type BallBefore, type BowledT20Ball, type OpposingBowlerSummary, type OwnBowlerSummary } from "./t20-bowling.js";
 
 export * from "./odi-match.js";
 

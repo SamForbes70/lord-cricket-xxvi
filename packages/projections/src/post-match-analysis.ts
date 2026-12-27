@@ -1,4 +1,5 @@
 import type { DeliveryRecorded, T20Command, T20MatchEvent, T20Scorecard } from "@lcxxvi/contracts";
+import { ballOrderFollower, isBallChoiceRecord, orderChangeWords, type BowlingStyles } from "./ball-orders.js";
 
 /**
  * LC_POST_MATCH_ANALYSIS_V1 (Directive 02 item B4, first slice).
@@ -138,10 +139,33 @@ export interface PostMatchAnalysisInput {
   suggestedXi?: Readonly<Record<string, readonly string[]>>;
   names: Readonly<Record<string, string>>;
   teamNames: Readonly<Record<string, string>>;
+  /** ADR 051: bowling styles by player, for the words about a bowler who chooses the ball. */
+  bowlingStyles?: BowlingStyles;
 }
 
 type Ball = { legalBefore: number; over: number; runs: number; wicket: boolean; legal: boolean; bowlerId: string };
 type Position = { inningsIndex: number | null; legalBalls: number; runs: number; wickets: number };
+
+type BowlingSettings = Readonly<{ line: string; length: string; variationId: string; effort: string }>;
+/** ADR 051: the order each bowling plan command replaced, by command, where the bowler chooses the ball. Null for every older match. */
+function ordersReplaced(events: readonly { type: string; payload: unknown; commandId: string }[]): ReadonlyMap<string, string> | null {
+  if (!isBallChoiceRecord(events)) return null;
+  const follow = ballOrderFollower(), replaced = new Map<string, string>();
+  let before = "";
+  for (const e of events) {
+    if (e.type === "BOWLING_PLAN_CHANGED") replaced.set(e.commandId, before);
+    before = follow(e);
+  }
+  return replaced;
+}
+/** The settings a plan changed, in words. Where the bowler chooses the ball, the plan's length is no setting: the order is. */
+function bowlingPlanChanges(before: BowlingSettings, after: BowlingSettings, bowlerChooses: boolean, style: string | null | undefined): string[] {
+  const settings = (keys: readonly (keyof BowlingSettings)[]) => keys.filter((key) => before[key] !== after[key])
+    .map((key) => `${key === "variationId" ? "variation" : key} ${words(before[key])} to ${words(after[key])}`);
+  if (!bowlerChooses) return settings(["line", "length", "variationId", "effort"]);
+  const order = orderChangeWords(before.variationId, after.variationId, after.length, style);
+  return [...(order ? [order] : []), ...settings(["line", "effort"])];
+}
 
 const DEFAULT_BATTING = { aggression: 2, intent: "NORMAL" } as const;
 const DEFAULT_BOWLING = { line: "STUMPS", length: "GOOD", variationId: "stock", effort: "NORMAL" } as const;
@@ -338,6 +362,7 @@ export function projectPostMatchAnalysis(input: PostMatchAnalysisInput): PostMat
   const { scorecard, names, teamNames } = input;
   const name = (id: string) => names[id] ?? id;
   const team = (id: string) => teamNames[id] ?? id;
+  const replaced = ordersReplaced(input.events);
   const commandById = new Map(input.commands.map((command) => [command.commandId, command]));
   const positions = new Map<string, Position>();
   const { balls, battingOrder, toss } = walkRecord(input.events, scorecard, (event, at) => {
@@ -464,11 +489,10 @@ export function projectPostMatchAnalysis(input: PostMatchAnalysisInput): PostMat
           if (before.intent !== c.payload.intent) changes.push(`intent ${words(before.intent)} to ${words(c.payload.intent)}`);
           parts.push(`${name(c.payload.playerId)}: ${changes.length ? changes.join(", ") : `kept at ${AGGRESSION[c.payload.aggression]}, ${words(c.payload.intent)}`}`);
         } else if (c.kind === "SET_BOWLING_PLAN") {
-          const before = bowlingPlans.get(c.payload.bowlerId) ?? DEFAULT_BOWLING;
+          const set = bowlingPlans.get(c.payload.bowlerId) ?? DEFAULT_BOWLING;
+          const before = replaced ? { ...set, variationId: replaced.get(c.commandId) ?? set.variationId } : set;
           bowlingPlans.set(c.payload.bowlerId, { line: c.payload.line, length: c.payload.length, variationId: c.payload.variationId, effort: c.payload.effort });
-          const changes = (["line", "length", "variationId", "effort"] as const)
-            .filter((field) => before[field] !== c.payload[field])
-            .map((field) => `${field === "variationId" ? "variation" : field} ${words(before[field])} to ${words(c.payload[field])}`);
+          const changes = bowlingPlanChanges(before, c.payload, replaced !== null, input.bowlingStyles?.[c.payload.bowlerId]);
           parts.push(`${name(c.payload.bowlerId)}: ${changes.length ? changes.join(", ") : "plan kept"}`);
         } else if (c.kind === "SET_FIELD") {
           const slots = c.payload.fieldSlots.map((slot) => slot.slotId);
@@ -557,6 +581,8 @@ export interface ArchivedPostMatchAnalysisInput {
    * and the bowler) into those positions in sorted order. A new bowler also resets the bowling plan to the default.
    */
   defaultField: { powerplay: readonly string[]; later: readonly string[]; powerplayLegalBalls: number };
+  /** ADR 051: as in PostMatchAnalysisInput. */
+  bowlingStyles?: BowlingStyles;
 }
 
 /** One recorded setting change: `key` names the setting (a batter's plan, the bowler's plan, the field). */
@@ -577,6 +603,7 @@ export function projectArchivedPostMatchAnalysis(input: ArchivedPostMatchAnalysi
 
   // The settings in force, rebuilt from the events the way the engine applies them.
   const battingPlans = new Map<string, { aggression: number; intent: string }>();
+  const replaced = ordersReplaced(input.events);
   let bowlingPlan: { line: string; length: string; variationId: string; effort: string } | null = null;
   let field: { slotId: string; playerId: string }[] = [];
   const recorded: RecordedChange[] = [];
@@ -615,13 +642,11 @@ export function projectArchivedPostMatchAnalysis(input: ArchivedPostMatchAnalysi
     } else if (event.type === "BOWLING_PLAN_CHANGED") {
       const bowlerId = String(payload.bowlerId);
       const after = { line: String(payload.line), length: String(payload.length), variationId: String(payload.variationId), effort: String(payload.effort) };
-      const before: typeof after = bowlingPlan ?? { ...DEFAULT_BOWLING };
+      const set: typeof after = bowlingPlan ?? { ...DEFAULT_BOWLING };
+      const before = replaced ? { ...set, variationId: replaced.get(event.commandId) ?? set.variationId } : set;
       bowlingPlan = after;
       recorded.push({ kind: "BOWLING_PLAN", teamId: innings.bowlingTeamId, position, key: bowlerId, before, after, describe: (b, a) => {
-        const x = b as typeof after, y = a as typeof after;
-        const changes = (["line", "length", "variationId", "effort"] as const)
-          .filter((key) => x[key] !== y[key])
-          .map((key) => `${key === "variationId" ? "variation" : key} ${words(x[key])} to ${words(y[key])}`);
+        const changes = bowlingPlanChanges(b as typeof after, a as typeof after, replaced !== null, input.bowlingStyles?.[bowlerId]);
         return changes.length ? `${name(bowlerId)}: ${changes.join(", ")}` : null;
       } });
     } else if (event.type === "FIELD_CHANGED") {

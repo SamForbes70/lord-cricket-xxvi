@@ -11,6 +11,19 @@ export const T20MatchExecutionManifestSchema = z.strictObject({
   modelHash: HashSchema, stagePackHash: HashSchema, randomVersion: z.literal("SHA256_COUNTER_V1"),
   scoringVersion: z.literal("LC_SCORING_V1"), probabilityVersion: z.literal("LC_INTEGER_PROBABILITY_V1"),
 });
+/**
+ * ADR 051: the engine of calibrated-t20-05 matches. Beside V1 it charges stamina by each ball's speed and effort (conditions
+ * V2), lets the bowler choose the ball, and writes one BALL_RECORDED event after every delivery (ball-record.ts). V2 and V3 are
+ * skipped because imported-squad matches already use LC_T20_MATCH_ROSTER_V2 and V3. The commands, the event chain, the
+ * receipts and the state's shape are V1's, and every V1 match is read and replayed exactly as before.
+ */
+export const T20_MATCH_V4_VERSION = "LC_T20_MATCH_V4" as const;
+export const T20_CONDITIONS_V2_VERSION = "LC_T20_CONDITIONS_V2" as const;
+export const T20MatchExecutionManifestV4Schema = T20MatchExecutionManifestSchema.extend({
+  engine: z.literal(T20_MATCH_V4_VERSION), conditionPolicy: z.literal(T20_CONDITIONS_V2_VERSION),
+});
+/** Either engine's manifest: what a session holds. */
+export const AnyT20MatchExecutionManifestSchema = z.discriminatedUnion("engine", [T20MatchExecutionManifestSchema, T20MatchExecutionManifestV4Schema]);
 export const T20CommandSchema = z.discriminatedUnion("kind", [
   z.strictObject({commandId:IDSchema,expectedRevision:CounterSchema,actorId:IDSchema,kind:z.literal("CONFIRM_TEAMS"),payload:z.strictObject({})}),
   z.strictObject({commandId:IDSchema,expectedRevision:CounterSchema,actorId:IDSchema,kind:z.literal("CALL_TOSS"),payload:z.strictObject({teamId:IDSchema,call:z.enum(["HEADS","TAILS"])})}),
@@ -40,6 +53,8 @@ export type T20Command=z.infer<typeof T20CommandSchema>;
 export type T20MatchEvent=z.infer<typeof T20MatchEventSchema>;
 export type T20CommandReceipt=z.infer<typeof T20CommandReceiptSchema>;
 export type T20MatchExecutionManifest=z.infer<typeof T20MatchExecutionManifestSchema>;
+export type T20MatchExecutionManifestV4=z.infer<typeof T20MatchExecutionManifestV4Schema>;
+export type AnyT20MatchExecutionManifest=z.infer<typeof AnyT20MatchExecutionManifestSchema>;
 export type T20Scorecard=z.infer<typeof T20ScorecardSchema>;
 export const T20ReplayCaseSchema=z.strictObject({
   caseId:IDSchema,seed:z.string().min(1).max(256),teamIds:z.tuple([IDSchema,IDSchema]),groundId:IDSchema,

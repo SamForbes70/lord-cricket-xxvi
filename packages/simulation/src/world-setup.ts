@@ -24,7 +24,7 @@ import {
   validateDefaultWorld,
 } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
-import { isOneDayGameplayModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
+import { isOneDayGameplayModel, isT20BallChoiceModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
 const VERIFIED_SETUP_INSTANCES = new WeakSet<object>();
 const VERIFIED_ODI_SETUP_INSTANCES = new WeakSet<object>();
@@ -198,6 +198,11 @@ function buildT20MatchSetup(
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20ExhibitionModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
+  } else if (request.setupVersion === "LC_T20_SETUP_V4") {
+    // ADR 051: V4 names calibrated-t20-05 and nothing else; V2 and V3 never name it.
+    assert(research === null, "a research set-up must use a V1 request");
+    gameplay = registeredModel(request.setup.modelId, request.modelHash);
+    assert(isT20BallChoiceModel(gameplay), "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }

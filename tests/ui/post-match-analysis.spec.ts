@@ -43,7 +43,7 @@ async function checkPanel(page: Page, model = "synthetic-alpha-01", measured = t
   await expect(versions.getByTestId("pma-versions-model")).toHaveText(`Model: ${model}, as recorded in this match's setup.`);
   // Rollout step 2: a quick match records calibrated-t20-03. C8: its notes now come from the tactical validation of that
   // model, so neither panel says the notes were measured on another model.
-  // ADR 048: calibrated-t20-04 has no measured notes yet, so its panel keeps the synthetic evidence and says so.
+  // ADR 048 and 051: calibrated-t20-04 and -05 have no measured notes yet, so their panel keeps the synthetic evidence and says so.
   const evidence = model === "synthetic-alpha-01" || !measured ? POST_MATCH_EVIDENCE_V2 : POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03;
   if (measured) {
     expect(evidence.model).toBe(model);
@@ -115,9 +115,9 @@ test("an exhibition shows the same analysis and fits a 390 px screen", async ({ 
   await page.getByRole("button", { name: /Quick match/ }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 60_000 });
   await playToTheEnd(page);
-  // A quick match is a standalone T20 exhibition: calibrated-t20-03 from rollout step 2, calibrated-t20-04 from ADR 048,
+  // A quick match is a standalone T20 exhibition: calibrated-t20-03 from rollout step 2, calibrated-t20-05 from ADR 051,
   // whose post-match notes are not measured yet.
-  const panel = await checkPanel(page, "calibrated-t20-04", false);
+  const panel = await checkPanel(page, "calibrated-t20-05", false);
   const box = await panel.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);

@@ -101,6 +101,9 @@ function validateRequest(raw: unknown): GenerateDeliveryRequest {
         (!(terms.predictability.lengths as readonly string[]).includes(req.bowling.intendedLength) && count !== 0)))
       throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
   }
+  // ADR 051: the ball's own terms are read only by a model with a bowling pack (calibrated-t20-05), which requires them.
+  if ((registeredModel(req.modelId, req.modelHash)?.bowlingPack ?? null) === null !== (req.bowling.ballTerms === undefined))
+    throw new Error("UNSUPPORTED_GENERATOR_PACK_OR_VERSION");
   const format = req.context.rulesId === "LC_T20_01" ? "T20" :
     req.context.rulesId === "LC_ODI_01" ? "ODI" : "RED_BALL";
   // ADR 045: a one-day model generates one-day deliveries only. Every other model is checked exactly as before.
@@ -149,11 +152,16 @@ export function executedLengthCategories(req: GenerateDeliveryRequest): Probabil
   for (const n of neighbours) weighted.set(n, (weighted.get(n) ?? 0) + piece);
   const error = position < 2 ? "FULL_TOSS" : "FULL";
   weighted.set(error, (weighted.get(error) ?? 0) + DELIVERY_STAGE_PACK.length.gross);
+  // ADR 051 (calibrated-t20-05 only): a missed yorker is more often a full toss.
+  const ball = req.bowling.ballTerms;
+  if (ball && intent === "YORKER") { weighted.set("FULL", ball.yorkerMiss.FULL); weighted.set("FULL_TOSS", ball.yorkerMiss.FULL_TOSS); }
   const scaleTerm = [
     { coefficientBp: DELIVERY_STAGE_PACK.length.intendedControlBp, featureBp: rating(req.bowling.controlRating) },
     { coefficientBp: DELIVERY_STAGE_PACK.length.intendedFatigueBp, featureBp: req.bowling.fatigueBp },
     // C5 tactics (calibrated-t20-01 only): bowling flat out costs accuracy, conserving gains a little.
     ...(tacticsPackOf(req) ? [{ coefficientBp: tacticsPackOf(req)!.effort.intendedLengthBp, featureBp: effortBp(req) }] : []),
+    // ADR 051 (calibrated-t20-05 only): a harder ball hits its length less often.
+    ...(ball ? [{ coefficientBp: ball.intendedBp, featureBp: 10000 }] : []),
   ];
   // Freeze category order independently of the selected intent or insertion order.
   return [...LENGTHS, "FULL_TOSS"].filter((id) => (weighted.get(id) ?? 0) > 0)
@@ -178,7 +186,28 @@ function deliveryPackOf(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHas
  */
 type TacticsPack = NonNullable<RegisteredModel["tacticsPack"]>;
 const effectiveTacticsCache = new Map<string, TacticsPack>();
+/** ADR 051: the pack of one calibrated-t20-05 ball, kept by the ball's own request while that request lives. */
+const ballTacticsCache = new WeakMap<object, TacticsPack>();
+/**
+ * ADR 051: the pack a ball is generated with. For calibrated-t20-05 it is calibrated-t20-04's (below) with the ball's own
+ * terms added by the length bowled, and its effort terms; for every other model it is that pack itself, as before.
+ */
 export function generatorTacticsPack(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash" | "bowling">): RegisteredModel["tacticsPack"] {
+  const base = spellTacticsPack(req), ball = req.bowling.ballTerms;
+  if (!base || !ball) return base;
+  const hit = ballTacticsCache.get(req.bowling);
+  if (hit) return hit;
+  type Rows = Record<string, Record<string, number>>;
+  const copy = JSON.parse(JSON.stringify(base)) as { length: Record<"contact" | "runs" | "dismissal", Rows>; effort: Record<"contact" | "runs", Record<string, number>> };
+  const add = (row: Record<string, number>, terms: Readonly<Record<string, number>>) => { for (const [id, bp] of Object.entries(terms)) row[id] = row[id]! + bp; };
+  for (const [length, terms] of Object.entries(ball.length))
+    for (const group of ["contact", "runs", "dismissal"] as const) add(copy.length[group][length]!, terms[group]);
+  add(copy.effort.contact, ball.effort.contact); add(copy.effort.runs, ball.effort.runs);
+  const out = frozenDeep(copy) as unknown as TacticsPack;
+  ballTacticsCache.set(req.bowling, out);
+  return out;
+}
+function spellTacticsPack(req: Pick<GenerateDeliveryRequest, "modelId" | "modelHash" | "bowling">): RegisteredModel["tacticsPack"] {
   const model = registeredModel(req.modelId, req.modelHash);
   if (!model) return null;
   const terms = model.termsPack, base = model.tacticsPack;

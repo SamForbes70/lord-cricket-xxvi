@@ -60,6 +60,7 @@ describe("Stage D D1 research generator and one-day harness", () => {
     // ADR 045 registered calibrated-odi-01 from the research candidate s4b-3; building a research candidate never adds a model.
     expect(Object.keys(MODEL_REGISTRY)).toEqual(["synthetic-alpha-01", "calibrated-t20-01", "calibrated-t20-02", "calibrated-t20-03", "calibrated-odi-01",
       // ADR 048: calibrated-t20-04, registered by its release, not by this research harness.
-      "calibrated-t20-04"]);
+      // ADR 051: calibrated-t20-05, for new T20 exhibitions (t20-05-engine.test.ts).
+      "calibrated-t20-04", "calibrated-t20-05"]);
   });
 });

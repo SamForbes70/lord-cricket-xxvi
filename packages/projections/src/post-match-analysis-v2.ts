@@ -6,6 +6,7 @@ import {
   type PostMatchDecision,
   type PostMatchDecisionKind,
 } from "./post-match-analysis.js";
+import { isBallChoiceRecord } from "./ball-orders.js";
 
 /**
  * LC_POST_MATCH_ANALYSIS_V2 (Directive 03, "post-match explanations naming the correct model and policy versions").
@@ -330,11 +331,12 @@ export interface PostMatchAnalysisV2 extends Omit<PostMatchAnalysis, "version" |
 export function projectPostMatchAnalysisV2(input: PostMatchAnalysisV2Input): PostMatchAnalysisV2 {
   const { recordedVersions, buildCaptain, ...v1Input } = input;
   const v1 = projectPostMatchAnalysis(v1Input);
-  const chosen = evidenceFor(recordedVersions?.model);
+  const chosen = evidenceFor(recordedVersions?.model), bowlersChose = isBallChoiceRecord(input.events);
   const decisions = v1.decisions.map((decision): PostMatchDecisionV2 => ({
     ...decision,
-    measured: chosen.effect(decision.kind),
-    measuredNote: chosen.notes[decision.kind],
+    // ADR 051: the plans measured held a length all innings, which no plan does where the bowler chooses the ball.
+    ...(bowlersChose && decision.kind === "BOWLING_PLAN" ? { measured: "NOT_MEASURED" as const, measuredNote: "Not measured. In this match each bowler chose the ball." }
+      : { measured: chosen.effect(decision.kind), measuredNote: chosen.notes[decision.kind] }),
   }));
   const computerDecisions = Object.values(v1.commandCounts).reduce((sum, counts) => sum + counts.ai, 0);
   return {

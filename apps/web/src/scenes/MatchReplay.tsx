@@ -18,9 +18,9 @@ type Playing = { sequence: number; view: View; ball: ReplayBall | null };
 /**
  * Watches the balls go by and, after some of them, shows the ball again over the ground. In a match that has one, the
  * uninvited runner comes on after the ball picked for it, or at the end of a run of balls bowled at once. The next ball
- * ends either, and so does leaving the Ground tab.
+ * ends either, and so does leaving the Ground tab. `held` is how much longer the picture needs for this ball first.
  */
-export default function MatchReplay({ view, quiet, reduced }: { view: View; quiet: boolean; reduced: boolean }) {
+export default function MatchReplay({ view, quiet, reduced, held }: { view: View; quiet: boolean; reduced: boolean; held?: { readonly current: number } }) {
   const scenes = useScenes(), cue = view.fieldPresentation?.latestHighlight ?? null, last = useRef<{ match: string; sequence: number } | null>(null), due = useRef("");
   const [playing, setPlaying] = useState<Playing | null>(null), latest = useRef({ view, reduced }); latest.current = { view, reduced };
   const match = view.matchId ?? "", sequence = cue?.sequence ?? 0, off = scenes !== "all" || quiet;
@@ -34,7 +34,7 @@ export default function MatchReplay({ view, quiet, reduced }: { view: View; quie
     const now = latest.current.view, recent = now.fieldPresentation?.recentHighlights ?? [], ball = recent.at(-1);
     if (!ball) return;
     const show = (next: Playing) => {
-      const timer = setTimeout(() => { due.current = ""; setPlaying(next); }, latest.current.reduced ? 900 : STADIUM_LEAD_MS + planDelivery(ball, ball.strikerHand, []).totalMs);
+      const timer = setTimeout(() => { due.current = ""; setPlaying(next); }, (held?.current ?? 0) + (latest.current.reduced ? 900 : STADIUM_LEAD_MS + planDelivery(ball, ball.strikerHand, []).totalMs));
       return () => clearTimeout(timer);
     };
     if (due.current === match && match && now.phase !== "COMPLETE") { void loadStreaker(); return show({ sequence, view: now, ball: null }); }

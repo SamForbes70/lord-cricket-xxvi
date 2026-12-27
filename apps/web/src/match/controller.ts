@@ -1,6 +1,7 @@
 import { createRequestDedupe } from "./request-dedupe.js";
 import { proposeOpponentT20Command } from "./ai-opponent.js";
 import { marginText } from "./margin-text.js";
+import { duelViewOf } from "./duel-from-session.js";
 import { recommendDecisions, withRecommendation } from "./recommendation.js";
 import { onFieldStudies, pickMatchup, withCards } from "./pick-cards.js";
 import { strandingReasons } from "./bowler-plan.js";
@@ -41,6 +42,7 @@ import {
   MODEL_REGISTRY,
   GAMEPLAY_T20_MODEL_ID,
   EXHIBITION_T20_MODEL_ID,
+  isT20BallChoiceModel,
   isT20ExhibitionModel,
 } from "@lcxxvi/simulation";
 import {
@@ -60,7 +62,11 @@ import {
   type InMatchTacticalAssistantView,
   type LiveFieldPresentation,
   type MatchAwardRecord,
+  CALIBRATED_T20_05_MODEL_ID,
 } from "@lcxxvi/contracts";
+import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
+import { standingOrderOf } from "@lcxxvi/contracts/ball-record";
+import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -96,6 +102,8 @@ export function createMatchController(
     tournamentModel?: { modelId: string; modelHash: string } | null;
     /** The names the screens show for players of a three-tier career's match, by id (its roster pack keeps the generated ones). */
     shownNames?: (gameId: string) => Readonly<Record<string, string>> | null;
+    /** ADR 051: the side the computer captains now, whose next plans and exact stamina a calibrated-t20-05 view leaves out. */
+    computerTeamId?: (session: T20Session) => string | null;
   } = {},
 ) {
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
@@ -108,6 +116,7 @@ export function createMatchController(
         (id) => world.players.find((p) => p.playerId === id)!,
       );
       const eleven = suggestedEleven(players, "T20");
+      const newer = suggestedElevenT2005(players, world.packId);
       return {
         id: t.teamId,
         name: t.name,
@@ -120,6 +129,7 @@ export function createMatchController(
           batHand: p.batHand,
         })),
         suggested: { teamId: t.teamId, ...eleven },
+        ...(newer.playerIds.join() !== eleven.playerIds.join() ? { suggestedT2005: { teamId: t.teamId, ...newer } } : {}),
       };
     }),
     grounds: world.grounds.map((g) => ({ id: g.groundId, name: g.name, seamBp: g.pitchPrior.seamBp, turnBp: g.pitchPrior.turnBp })),
@@ -168,6 +178,7 @@ export function createMatchController(
   const hash = (v: unknown) => sha256Hex(canonicalStateBytes(v));
   const analyticsCache = createMatchAnalyticsCache(2);
   let cachedAssistantSession: T20Session | null = null;
+  let cachedHidden: string | null = null;
   let cachedAssistantRevision = -1;
   let cachedDisplayWorld: typeof displayWorld | null = null;
   let cachedAssistant: InMatchTacticalAssistantView | null = null;
@@ -185,7 +196,7 @@ export function createMatchController(
         const players = squad.map((id) => displayWorld.players.find((p) => p.playerId === id));
         // Compare only when the whole squad and the whole eleven are known; otherwise say there is nothing to compare.
         if (players.length > 0 && players.every((p) => p !== undefined) && t.playerIds.every((id) => squad.includes(id))) {
-          try { suggestedXi[t.teamId] = suggestedEleven(players as NonNullable<(typeof players)[number]>[], "T20").playerIds; } catch { /* no keeper: nothing to compare */ }
+          try { const known = players as NonNullable<(typeof players)[number]>[]; suggestedXi[t.teamId] = (isBallChoiceMatch(s) ? suggestedElevenT2005(known, displayWorld.packId) : suggestedEleven(known, "T20")).playerIds; } catch { /* no keeper: nothing to compare */ }
         }
       }
       value = projectPostMatchAnalysisV2({
@@ -198,6 +209,7 @@ export function createMatchController(
         teamNames: Object.fromEntries(s.setup.teams.map((t) => [t.teamId, displayWorld.teams.find((team) => team.teamId === t.teamId)?.name ?? t.teamId])),
         // The match's own record: the model and rules pinned in its setup. The captain version is not recorded.
         recordedVersions: { model: s.setup.versions.model, modelHash: s.setup.versions.modelHash, rules: s.setup.versions.rules },
+        ...(isBallChoiceMatch(s) ? { bowlingStyles: bowlingStylesOf(s) } : {}),
         buildCaptain: { captain: T20_TACTICAL_CAPTAIN_ID, battingPolicy: T20_BATTING_POLICY_V3_ID },
       });
     } catch {
@@ -214,6 +226,10 @@ export function createMatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
+    const hidden = options.computerTeamId?.(s) ?? null, shown = shownPlans(s, hidden);
+    const duel = duelViewOf(s, hidden);
+    // The captain whose advice the page shows: V6 as always, and V9 where only it knows the match.
+    const adviser = isBallChoiceMatch(s) ? { version: "V9" } as const : undefined;
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectT20Scorecard(s) : null;
     const shownNames = options.shownNames?.(String(s.setup.gameId));
@@ -315,6 +331,7 @@ export function createMatchController(
     if (
       cachedAssistantSession !== s ||
       cachedAssistantRevision !== s.revision ||
+      cachedHidden !== hidden ||
       cachedDisplayWorld !== displayWorld
     ) {
       const teamNames = Object.fromEntries(
@@ -322,36 +339,41 @@ export function createMatchController(
       );
       cachedCommentary = projectMatchCommentary({
         format: "T20",
-        events: s.events,
+        events: shown.events,
         playerNames: names,
         teamNames,
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
         groundName: groundDisplayName,
         presentationKey: `lcxxvi-commentary:T20:${s.setup.matchId}`,
+        ...(isBallChoiceMatch(s) ? { ballChoiceStyles: bowlingStylesOf(s) } : {}),
       }).entries;
       cachedAudioCues = projectMatchAudioCues({
         format: "T20",
         matchId: s.setup.matchId,
         commentaryEntries: cachedCommentary,
-        events: s.events,
+        events: shown.events,
       }).cues;
       cachedAssistant = projectInMatchTacticalAssistant({
         format: "T20",
         phase: c.phase,
         innings: c.innings,
         activeIndex: c.activeInningsIndex,
-        events: s.events,
+        events: shown.events,
         names,
         hands,
         pitch: c.pitch,
-        fatigueBpByPlayerId: c.fatigueBp,
-        activeBattingPlans: c.battingPlans,
-        activeBowlingPlan: c.bowlingPlan,
+        fatigueBpByPlayerId: shown.fatigueBp,
+        activeBattingPlans: shown.battingPlans,
+        activeBowlingPlan: shown.bowlingPlan,
         activeFieldSlots: c.fieldSlots,
         outfieldIds: l?.outfieldIds ?? [],
         bowlerVariationsByPlayerId: Object.fromEntries(
           s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, p.variations])),
         ),
+        ...(isBallChoiceMatch(s) ? { ballChoice: {
+          bowlingStyles: bowlingStylesOf(s),
+          plansHeldBack: c.phase === "COMPLETE" ? [] : s.setup.teams.find((t) => t.teamId === hidden)?.playerIds ?? [],
+        } } : {}),
       });
       cachedFieldPresentation = projectLiveFieldPresentation({
         format: "T20",
@@ -365,6 +387,7 @@ export function createMatchController(
       });
       cachedAssistantSession = s;
       cachedAssistantRevision = s.revision;
+      cachedHidden = hidden;
       cachedDisplayWorld = displayWorld;
     }
     const commentary = cachedCommentary;
@@ -377,8 +400,8 @@ export function createMatchController(
     return {
       format: "T20",
       modelId: s.setup.versions.model,
-      fatigueBp: { ...c.fatigueBp },
-      captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(s.commands, t.teamId, names)])),
+      fatigueBp: shown.fatigueBp,
+      captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(shown.commands[t.teamId]!, t.teamId, names)])),
       revision: s.revision,
       phase: c.phase,
       nextDecision: decision[c.phase as keyof typeof decision] ?? c.phase,
@@ -400,20 +423,24 @@ export function createMatchController(
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
       candidates: withCards(withRecommendation(c.phase, candidates, () =>
-        decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId) : null,
-      ), s, "T20", (position) => proposeOpponentT20Command(position, decisionTeamId!)),
+        decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId, undefined, false, false, adviser) : null,
+      ), s, "T20", (position) => proposeOpponentT20Command(position, decisionTeamId!, undefined, false, false, adviser)),
       matchup: pickMatchup(s, "T20"),
       studies: onFieldStudies(s, "T20"),
       recommendation: recommendDecisions({
         phase: c.phase,
         decisionTeamId,
         innings: i,
-        battingPlans: c.battingPlans,
-        bowlingPlan: c.bowlingPlan,
-        propose: (teamId, categories) => proposeOpponentT20Command(s, teamId, categories),
+        battingPlans: shown.battingPlans,
+        bowlingPlan: shown.bowlingPlan,
+        // ADR 051: no advice on the computer side's plans, which would tell the player what it will do. A throw is "no advice".
+        propose: (teamId, categories) => {
+          if (teamId === hidden && isBallChoiceMatch(s)) throw new Error("NOT_THE_PLAYERS_SIDE");
+          return proposeOpponentT20Command(s, teamId, categories, false, false, adviser);
+        },
       }),
-      bowlingPlan: structuredClone(c.bowlingPlan),
-      battingPlans: structuredClone(c.battingPlans),
+      bowlingPlan: shown.bowlingPlan,
+      battingPlans: shown.battingPlans,
       fieldSlots: structuredClone(c.fieldSlots),
       positions: FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
@@ -423,6 +450,7 @@ export function createMatchController(
       scorecard,
       analytics: scorecard ? analyticsCache.snapshot(scorecard) : null,
       tacticalAssistant: cachedAssistant,
+      ...(duel ? { duel } : {}),
       fieldPresentation: cachedFieldPresentation,
       matchAward:
         c.phase === "COMPLETE" && scorecard
@@ -622,11 +650,11 @@ export function createMatchController(
           if (request.model && request.careerFixture)
             throw new Error("The calibrated match engine is for standalone T20 exhibitions only.");
           // ADR 045: the one-day model is the one-day controller's; a T20 start never names it.
-          if (request.model && request.model !== GAMEPLAY_T20_MODEL_ID && request.model !== EXHIBITION_T20_MODEL_ID)
+          if (request.model && request.model !== GAMEPLAY_T20_MODEL_ID && request.model !== EXHIBITION_T20_MODEL_ID && request.model !== CALIBRATED_T20_05_MODEL_ID)
             throw new Error("A T20 match cannot use the one-day match engine.");
-          // ADR 048: calibrated-t20-04 is for new standalone T20 exhibitions with the world's clubs only; an imported
+          // ADR 048 and 051: calibrated-t20-04 and calibrated-t20-05 are for new standalone T20 exhibitions with the world's clubs only; an imported
           // roster keeps calibrated-t20-03 (LC_T20_ROSTER_SETUP_V3).
-          if (request.model === EXHIBITION_T20_MODEL_ID && request.rosterPack)
+          if ((request.model === EXHIBITION_T20_MODEL_ID || request.model === CALIBRATED_T20_05_MODEL_ID) && request.rosterPack)
             throw new Error("An imported-roster match keeps the calibrated 2026 version 3 engine.");
           if (tournamentGameplay && (request.careerFixture || request.model || request.worldCopy))
             throw new Error("A tournament fixture names its model through its run only.");
@@ -667,11 +695,13 @@ export function createMatchController(
           const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
           // ADR 048: calibrated-t20-04 (not a `gameplay` model) only when the request named it for a new exhibition.
           const exhibition = !!gameplay && !!request.model && isT20ExhibitionModel(gameplay);
-          if (gameplay && (!(gameplay.gameplay || exhibition) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
+          // ADR 051: and calibrated-t20-05 the same way, through V4.
+          const ballChoice = !!request.model && isT20BallChoiceModel(gameplay);
+          if (gameplay && (!(gameplay.gameplay || exhibition || ballChoice) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
           const setup = validateT20MatchSetup(
             {
-              setupVersion: exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
+              setupVersion: ballChoice ? "LC_T20_SETUP_V4" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,
@@ -702,7 +732,7 @@ export function createMatchController(
           );
           const draft = createT20Session(setup);
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...PINS, modelHash: gameplay.modelHash } : PINS;
+          const expected = gameplay ? { ...PINS, ...(ballChoice ? { engine: "LC_T20_MATCH_V4" } : {}), modelHash: gameplay.modelHash } : PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
@@ -753,6 +783,8 @@ export function createMatchController(
   };
 }
 
+const bowlingStylesOf = (s: Pick<T20Session, "setup">) => Object.fromEntries(s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, p.bowlingStyle])));
+
 export function observedCaptainChoices(
   commands: readonly T20Command[],
   teamId: string,
@@ -762,7 +794,7 @@ export function observedCaptainChoices(
   // A plan set since the last ball is not something anyone has seen yet.
   const bowled = commands.slice(0, commands.map((c) => c.kind).lastIndexOf("ADVANCE") + 1);
   const plans = bowled.filter((c) => c.actorId === `AI:${teamId}` && c.kind === "SET_BOWLING_PLAN").slice(-5);
-  const yorkers = plans.filter((c) => "length" in c.payload && c.payload.length === "YORKER").length;
+  const yorkers = plans.filter((c) => "length" in c.payload && c.payload.length === "YORKER" && (c.payload.variationId === undefined || standingOrderOf(c.payload.variationId) === null)).length;
   if (yorkers >= 2)
     return `Called for yorkers in ${yorkers} of the last ${plans.length} bowling plan changes.`;
   const spells = calls.filter((c) => c.kind === "SET_BOWLER").slice(-6);
