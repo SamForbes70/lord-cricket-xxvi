@@ -757,6 +757,30 @@ The answer in full:
 322. **All 40 of the cheekiest commentary lines are approved.**
 323. **Size limits may be raised for the abandon career button,** the title screen's first download included, and it merges once every check passes.
 
+**The owner's answers on the new bowling version (26 December 2026).** His words: "1. yes 2. yes 3. yes".
+
+324. **Halen Orinmere may pass 160** in the new T20 match version, so that playtesters can see a ball at that speed in a quick match. Every earlier version is unchanged.
+325. **Size limits may be raised for the new bowling version** (`calibrated-t20-05`), the title screen's first download included. It merges once both trials and every check pass and he has seen the results.
+326. **Pull request 394 may merge** once its checks pass.
+
+**The owner's answers on the speed trial, the scenes and the namesakes (26 December 2026).** His words: "1 yes 2 yes 3 as is 4 yes, 5 yes".
+
+327. **Halen Orinmere goes into Moonstone Bay's suggested side** in the new T20 match version, in place of its weakest specialist bowler.
+328. **The speed and stamina values of the second trial are accepted** (every mark passed; a 160 bowler wins their side 2.1 more matches in 100, 1.2 to 3.0).
+329. **The 160 bowler's wickets stay as they are** until playtesters have tried them.
+330. **The filmed scenes are accepted as they look,** after he saw the pictures and film. Pull request 395 merges once every check passes.
+331. **Size limits may be raised for the namesakes and the three new players,** the title screen's first download included, and they merge once every check passes. He sees the balance results first.
+
+**The owner's answers on the slow season test and pull request 398 (26 December 2026).** The words were: "Yes yes".
+
+332. **The season lifecycle test may take 300 seconds instead of 210** (`tests/ui/player-lifecycle-stage3.spec.ts:15`). Everything it checks is unchanged.
+333. **Pull request 398 merges once every check passes.** It holds the phone bowler list, the keyboard after a skipped scene and the missing filmed replays.
+
+**The owner's answers on the namesakes without a birth date and this record (27 December 2026).** The words were: "yes to both, rerun the balance test and merge the docs".
+
+334. **The 39 namesakes with no birth date in the research keep their names but get no likeness** until a birth date turns up, because it is not confirmed that they are adults. The balance test is run again on the changed list.
+335. **The pull request that adds items 324 to 335 to this record merges** once its checks pass.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
