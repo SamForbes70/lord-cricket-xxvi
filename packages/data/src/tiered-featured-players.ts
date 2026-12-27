@@ -12,7 +12,7 @@ import { TIERED_FEATURED_PACK_ID } from "@lcxxvi/contracts/tiered";
  * develop at the end of a season; every other player keeps the usual limits. They age, tire, lose form, ask for wages and
  * retire as anyone does.
  */
-type FeaturedPlayer = Readonly<Pick<Player, "playerId" | "name" | "birthDate" | "batHand" | "bowlHand" | "bowlingStyle" | "role" | "skills" | "shotSectorWeights"> & { teamId: string }>;
+export type FeaturedPlayer = Readonly<Pick<Player, "playerId" | "name" | "birthDate" | "batHand" | "bowlHand" | "bowlingStyle" | "role" | "skills" | "shotSectorWeights"> & { teamId: string }>;
 
 const penwright = {
   defence: 82, timing: 93, power: 90, rotation: 88, vsPace: 92, vsSpin: 90, control: 15, movement: 20, variation: 15, stamina: 72,

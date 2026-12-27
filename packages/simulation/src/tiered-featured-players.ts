@@ -1,5 +1,5 @@
 import { canonicalJson, type WorldPack } from "@lcxxvi/contracts";
-import type { TieredFeaturedPlayersRef, TieredLifecycleState } from "@lcxxvi/contracts/tiered";
+import type { TieredFeaturedPlayersRef, TieredFeaturedPlayersRefV2, TieredLifecycleState } from "@lcxxvi/contracts/tiered";
 import { TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256 } from "@lcxxvi/data/tiered";
 import { tieredLifecycleSeasonCloseCeiling } from "./tiered-lifecycle.js";
 
@@ -41,15 +41,20 @@ export function assertTieredFeaturedPlayers(ref: TieredFeaturedPlayersRef | null
   }
 }
 
+/** Either star pack's reference: both packs have the same limit and contract length. */
+type AnyFeaturedRef = TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2;
+/** The players a reference names, by id. */
+export const tieredFeaturedIds = (ref: AnyFeaturedRef | null): readonly string[] => (ref === null ? [] : "players" in ref ? ref.players.map((p) => p.playerId) : ref.playerIds);
+
 /** The limit each star player's ratings develop up to: the pack's, or an edited career's own limit when that is higher. */
-export function tieredFeaturedCeilings(ref: TieredFeaturedPlayersRef, lifecycle: TieredLifecycleState): ReadonlyMap<string, number> {
+export function tieredFeaturedCeilings(ref: AnyFeaturedRef, lifecycle: TieredLifecycleState): ReadonlyMap<string, number> {
   const ceiling = Math.max(TIERED_FEATURED_PACK.ratingCeiling, tieredLifecycleSeasonCloseCeiling(lifecycle) ?? 0);
-  return new Map(ref.playerIds.map((id) => [id, ceiling]));
+  return new Map(tieredFeaturedIds(ref).map((id) => [id, ceiling]));
 }
 
 /** How many seasons each placed star player's first contract runs. */
-export function tieredFeaturedContractSeasons(ref: TieredFeaturedPlayersRef | null): ReadonlyMap<string, number> {
-  return new Map((ref?.playerIds ?? []).map((id) => [id, TIERED_FEATURED_PACK.contractSeasons]));
+export function tieredFeaturedContractSeasons(ref: AnyFeaturedRef | null): ReadonlyMap<string, number> {
+  return new Map(tieredFeaturedIds(ref).map((id) => [id, TIERED_FEATURED_PACK.contractSeasons]));
 }
 
 /** The star players' names by id, for the screens (a career's name layer names the players whose places they took). */

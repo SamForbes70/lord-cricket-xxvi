@@ -1,0 +1,28 @@
+{
+  "marksVersion": "LC_PLAYER_LIKENESS_MARKS_V1",
+  "source": "docs/pavilion/step13/PLAYER_LIKENESS_DESIGN.md, section 6",
+  "today": "World state V24 with the default names and the first star pack, elevens by LC_SEASON_XI_MORALE_V3",
+  "new": "The abilities list, the second star pack with its three guests, elevens by LC_SEASON_XI_POSITIONS_V4",
+  "marks": {
+    "bestElevenLevel": 1.0,
+    "clubGapAboveToday": 0.5,
+    "ratingSpread": 1.5,
+    "seasonFiguresPercent": 3,
+    "crossTierWinSharePoints": 3,
+    "mostTitlesShare": 0.5
+  },
+  "measures": {
+    "ratings": "The list alone, as the design's table: both arms by rankedEleven in each format, top seven batting and best five bowling. The same with star players is reported beside it.",
+    "legalElevens": "Every club with its star, alone and with each guest in the club's ready place, in each format, fully fit: a keeper who is not a reserve, six bowlers, two pace, one spin.",
+    "season": "Season 1 of each seed played to its end by the computer, with morale and weather, no managed club and no press. Runs an innings, wickets an innings and runs an over by tier; the difference is of the totals and its 95% interval is from the seeds' own differences.",
+    "crossTier": "Every club of one tier against every club of the next, home and away, once for each seed: 128 matches a pair a seed. Share of decided matches the upper tier wins.",
+    "rule": "A mark is judged on the measured difference. An interval that crosses the mark is reported beside it."
+  },
+  "seeds": {
+    "tuning": "lcxxvi-likeness-tune-01 to 24",
+    "result": "lcxxvi-likeness-result-01 to 24",
+    "fresh": "lcxxvi-likeness-fresh-01 to 24, used only if the general rule changes after the result run",
+    "third": "lcxxvi-likeness-third-01 to 24, for the third list, levelled on what wins matches; played once, not looked at before all are in",
+    "fourth": "lcxxvi-likeness-fourth-01 to 24, for the fourth list, in which the 39 entries with no birth date have no likeness and move only with their clubs; played once, not looked at before all are in"
+  }
+}

@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
  * It rewrites the career worker's script on its way to the page, so the spec must keep the offline copy out of the way:
  * `test.use({ serviceWorkers: "block" })`, as every Firefox context already does.
  */
-const DRY_UUID = "9bdry000-0000-0072-0000-000000000000";
+export const DRY_UUID = "9bdry000-0000-0072-0000-000000000000";
 
 /** An id whose season 1 starts with a wash-out of team-17's round 1 fixture (found the same way). */
 export const WET_UUID = "9bwet000-0000-0023-0000-000000000000";

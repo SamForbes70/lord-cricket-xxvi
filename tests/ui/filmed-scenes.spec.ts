@@ -158,13 +158,14 @@ test("the league winners get a party once, can watch it again, and the season is
 test.describe("three tiers", () => {
   test.use({ serviceWorkers: "block" });
   /** The party covers the page. The press interview is a picture in the page behind it, and waits. */
+  // Which club finishes where in `dryStart`'s season 1 follows from the players' abilities. Found by playing each club in turn.
   const party = (page: Page) => page.locator("dialog[data-testid='scene']");
   const interview = (page: Page) => page.getByTestId("tiered-press").getByTestId("scene-canvas");
   test("a club that wins tier 3 gets the smaller party", async ({ page }) => {
     test.setTimeout(900_000);
     await dryStart(page);
     await page.goto("/#tiered-career");
-    await page.getByTestId("tiered-club-team-21").click({ timeout: 60_000 });
+    await page.getByTestId("tiered-club-team-19").click({ timeout: 60_000 });
     const status = page.getByTestId("tiered-status");
     await expect(status).toBeVisible({ timeout: 60_000 });
     for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {
@@ -188,7 +189,7 @@ test.describe("three tiers", () => {
     test.setTimeout(900_000);
     await dryStart(page);
     await page.goto("/#tiered-career");
-    await page.getByTestId("tiered-club-team-19").click({ timeout: 60_000 });
+    await page.getByTestId("tiered-club-team-17").click({ timeout: 60_000 });
     const status = page.getByTestId("tiered-status");
     await expect(status).toBeVisible({ timeout: 60_000 });
     for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {

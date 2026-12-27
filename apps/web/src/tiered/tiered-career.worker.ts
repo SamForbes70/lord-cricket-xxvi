@@ -3,6 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import nameLayerV2Url from "../../../../packages/data/worlds/australian-indian-names-24-02.json?url";
+import abilitiesUrl from "../../../../packages/data/worlds/namesake-abilities-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredUserOrder } from "@lcxxvi/simulation/tiered";
@@ -119,6 +120,11 @@ async function getRuntime(): Promise<TieredRuntime> {
       const layerResponse = await fetch(id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
       if (!layerResponse.ok) throw new Error("The names of real clubs and players could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
+    },
+    abilitiesBytes: async () => {
+      const abilitiesResponse = await fetch(abilitiesUrl);
+      if (!abilitiesResponse.ok) throw new Error("The players' abilities could not be loaded.");
+      return new Uint8Array(await abilitiesResponse.arrayBuffer());
     },
     // Stage E2b: the player editor's saved sets, read from the game's database when a new career is being chosen.
     editSets: async () => {
