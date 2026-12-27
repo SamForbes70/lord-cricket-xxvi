@@ -50,6 +50,12 @@ The owner's words are quoted as sent. Nothing here is built yet. Each request ge
 
 > Other random superstar cricketers who should just appear in various teams for the games is 1. Andrew Yoland, late middle order batsman, gritty, hard to get out. 2. Richard Atkins, not much good at anything but fielding, the greatest hands in the game. 3. Mark Bryn, wicketkeeper, middle order batsman, jokester. 4. I will stop there.
 
+## 13. Players who play like their namesakes
+
+> For the players who are clearly a namesake of a real player playing in the comp, can we try and align that player with the abilities of it? Meaning that if it's someone who's a fast bowler, well, in the game they're a fast bowler. If they're a spinner, they're in the game, they're a spinner. If they're [a real number 3 batter] in the game, they're a number 3 batsman and they bowl a bit of leg. You know what I mean. So we align them up so that there's a correlation between the real player and their abilities in the game. Thank you.
+
+The owner named a real player where the brackets are. The name was left out here, because real names stay out of the repository.
+
 ## 14. Abandon a career
 
 > a note when playing career, if you want to abandon that career, there should be a button with a warning that abandons that career. Simples.

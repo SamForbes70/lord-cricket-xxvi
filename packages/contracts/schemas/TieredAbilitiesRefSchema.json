@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "abilitiesId": {
+      "type": "string",
+      "const": "namesake-abilities-24-01"
+    },
+    "abilitiesCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "leftOutPlayerIds": {
+      "maxItems": 480,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    }
+  },
+  "required": [
+    "abilitiesId",
+    "abilitiesCanonicalSha256",
+    "leftOutPlayerIds"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredAbilitiesRef:1",
+  "title": "TieredAbilitiesRef"
+}

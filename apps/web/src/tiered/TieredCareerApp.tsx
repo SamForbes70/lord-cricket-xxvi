@@ -823,11 +823,11 @@ export function TieredCareerApp() {
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th></tr></thead>
+            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th><th scope="col">Usually bats</th><th scope="col">Bowling</th></tr></thead>
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td>
+                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td><td>{p.position === null ? "Not set" : `At ${p.position}`}</td><td>{p.bowling}</td>
                 </tr>
               ))}
             </tbody>
@@ -1047,7 +1047,7 @@ export function TieredCareerApp() {
         <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
         <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>Player: {p.name}</h2>
         {view && <div className="tier-player-hero"><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /></div>}
-        <p>{p.role}. {p.batting}. {p.bowling}. Age {p.age}.</p>
+        <p>{p.role}. {p.batting}{p.position !== null && `, usually bats at ${p.position}`}. {p.bowling}. Age {p.age}.</p>
         <section className="career-panel" aria-labelledby="tiered-player-details">
           <h3 id="tiered-player-details">Details</h3>
           <dl className="player-details" data-testid="tiered-player-details">

@@ -10,6 +10,7 @@ import {
 import { rankedEleven } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { selectSeasonXIV2, seasonXIV2BattingScore, seasonXIV2BowlingScore, type SeasonXIV2Candidate } from "./fixture-policy-v2.js";
+import { selectSeasonXIV4, type TieredSelectionPositions } from "./tiered-selection-v4.js";
 import { buildPublicMarketPlayerView, estimatePlayerMarketWageK } from "./squad-economy.js";
 import {
   MORALE_TRAIT_RULES_V2, TIERED_MIDDLE_TRAITS, TRAIT_AMBITION, TRAIT_LEADERSHIP, TRAIT_LOYALTY, tieredBondFlipDraw, tieredDriftDivisor, tieredFriendCap,
@@ -173,10 +174,10 @@ export function selectSeasonXIV3(teamId: string, squad: readonly SeasonXIV2Candi
   return { ...v2, captainId: captain !== null && v2.playerIds.includes(captain) ? captain : v2.keeperId };
 }
 
-/** The regulars of a club (item 129): policy V2's eleven from the whole squad, fully fit and ready. */
-export function tieredRegulars(teamId: string, squad: readonly Player[]): string[] {
+/** The regulars of a club (item 129): policy V2's eleven from the whole squad, fully fit and ready; with `positions`, policy V4's. */
+export function tieredRegulars(teamId: string, squad: readonly Player[], positions?: TieredSelectionPositions): string[] {
   const fit = squad.map((player) => ({ player, condition: { fatigueBp: 0, availability: "AVAILABLE" as const, battingReadiness: 0, bowlingReadiness: 0 } }));
-  return selectSeasonXIV2(teamId, fit).playerIds;
+  return (positions ? selectSeasonXIV4(teamId, fit, positions) : selectSeasonXIV2(teamId, fit)).playerIds;
 }
 
 type Team = Readonly<{ teamId: string; squadIds: readonly string[] }>;
@@ -348,7 +349,7 @@ export type TieredMoraleTracker = Readonly<{
   calendarYear: number;
 }>;
 
-export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number }>;
+export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number; positions?: TieredSelectionPositions }>;
 
 /** The tracker of a season from its opening morale state. Stage 8B: a state V2 is played by rules V2 (its traits). */
 export function createTieredMoraleTracker(morale: TieredMoraleState, world: TieredMoraleSeasonWorld, hooks: TieredMoraleHooks = {}): TieredMoraleTracker {
@@ -364,7 +365,7 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
     for (const e of effects ?? []) book.note(id, e[1], e[0], e[2]);
   }
   const regulars = new Set<string>();
-  for (const t of world.teams) for (const id of tieredRegulars(t.teamId, t.squadIds.map((x) => byId.get(x)!))) regulars.add(id);
+  for (const t of world.teams) for (const id of tieredRegulars(t.teamId, t.squadIds.map((x) => byId.get(x)!), world.positions)) regulars.add(id);
   const squadOf = new Map(world.teams.map((t) => [t.teamId, t.squadIds]));
   const captains = new Map(morale.captains.map((c) => [c[0], c[1]]));
   const friendsOf = new Map<string, string[]>();
@@ -625,6 +626,8 @@ export type TieredMoraleOpeningWorld = Readonly<{
   freeAgentIds: readonly string[];
   contracts: readonly Readonly<{ playerId: string; teamId: string; annualWageK: number; expiresAfterSeasonNumber: number }>[];
   nationOf: (playerId: string) => string | null;
+  /** World state V25 with an abilities list: what its elevens, and so its regulars, are picked by. */
+  positions?: TieredSelectionPositions;
 }>;
 
 /**
@@ -688,7 +691,7 @@ export function tieredMoraleOpening(input: Readonly<{
   const regulars = new Set<string>();
   const regularsOf = new Map<string, string[]>();
   for (const t of world.teams) {
-    const r = tieredRegulars(t.teamId, t.squadIds.map((id) => byId.get(id)!));
+    const r = tieredRegulars(t.teamId, t.squadIds.map((id) => byId.get(id)!), world.positions);
     regularsOf.set(t.teamId, r);
     for (const id of r) regulars.add(id);
   }

@@ -38,7 +38,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
     const pool = players.filter((p) => p.facts && (xi.length !== 11 || xi.includes(p.playerId))).map((p) => ({ playerId: p.playerId, role: p.facts!.role, bowlingStyle: p.facts!.bowlingStyle, skills: p.facts! }));
     return suggestJobs(pool, "T20");
   }, [players, xi]);
-  const kinds = players.filter((p) => xi.includes(p.playerId) && p.facts?.bowlingStyle && p.role !== "Wicketkeeper").map((p) => bowlingKind(p.facts!.bowlingStyle!));
+  const kinds = players.filter((p) => xi.includes(p.playerId) && p.facts?.bowlingStyle && (p.facts.role === "BOWLER" || p.facts.role === "ALLROUNDER")).map((p) => bowlingKind(p.facts!.bowlingStyle!));
   const count = (kind: "pace" | "spin") => kinds.filter((k) => k === kind).length;
   return (
     <>
@@ -67,7 +67,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
               {f && (
                 <>
                   <div className="squad-bat">
-                    <div>{f.batHand === "L" ? "Left-hand" : "Right-hand"} bat, {battingWords({ role: f.role, style: styleOf(f) })}</div>
+                    <div>{f.batHand === "L" ? "Left-hand" : "Right-hand"} bat, {battingWords({ role: f.role, style: styleOf(f) })}{p.position !== null && `, usually at ${p.position}`}</div>
                     <div><span>Power {f.power}, defence {f.defence}.</span> <span>Against pace {f.vsPace}, against spin {f.vsSpin}.</span></div>
                     {f.figures && <div>{f.figures.label}: {battingFigures(f.figures.sums) ?? "has not batted"}</div>}
                     <div className="muted">Scores: {last(f.batting, "none this season")}</div>
@@ -75,7 +75,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
                   <div className="squad-bowl">
                     {f.bowlingStyle ? (
                       <>
-                        <div><strong>{bowlingTypeText(f.bowlingStyle, f.bowlHand)}</strong></div>
+                        <div><strong>{bowlingTypeText(f.bowlingStyle, f.bowlHand)}</strong>{f.role === "BATTER" && ", part-time"}</div>
                         <div>Control {f.control}, movement {f.movement}, variation {f.variation}, stamina {f.stamina}</div>
                         {f.figures && <div>{f.figures.label}: {bowlingFigures(f.figures.sums) ?? "has not bowled"}</div>}
                         <div className="muted">Figures: {last(f.bowling, "none this season")}</div>

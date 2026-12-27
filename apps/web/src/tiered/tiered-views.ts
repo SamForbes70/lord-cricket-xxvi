@@ -14,7 +14,7 @@ import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import { formatGameDate } from "../career/format.js";
 import { pickSkills, type FactSkills } from "../match/player-facts.js";
 import {
-  exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, type ScoutedPlayer,
+  exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, tieredSavePositions, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 
@@ -45,6 +45,8 @@ export type ClubPlayerView = {
   ratings: string;
   /** The selection facts, for the user's own squad only: T20 ratings, and the latest scores and figures of this season's club matches. */
   facts: PlayerFactsView | null;
+  /** What the player bowls ("Does not bowl" for none), and the usual place in the order (1 to 11), null where it is not known. */
+  bowling: string; position: number | null;
 };
 export type PlayerFactsView = FactSkills & PlayerFactsBase;
 type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[];
@@ -67,6 +69,8 @@ export type StatLineView = { label: string; matches: number; runs: number; avera
 export type PlayerProfileView = {
   playerId: string; name: string; role: string; batting: string; bowling: string; age: number; club: string; nation: string; caps: number;
   duty: DutyView | null; club_lines: StatLineView[]; international_lines: StatLineView[];
+  /** The usual place in the batting order (1 to 11), null where it is not known. */
+  position: number | null;
   /**
    * Stage 7A: the ratings as the user's club knows them: exact for its own player, a range for anyone else in a career
    * with scouting (item 59), and null for another club's player in a career saved before scouting.
@@ -142,6 +146,9 @@ function bowlingText(style: string, hand: string): string {
   const label = BOWLING_LABEL[style] ?? style;
   return style.startsWith("SLOW_LEFT") || style.startsWith("LEFT_ARM") ? `Bowls ${label}` : `Bowls ${hand === "L" ? "left" : "right"}-arm ${label}`;
 }
+const BOWLS: readonly string[] = ["BOWLER", "ALLROUNDER"];
+/** What a player bowls, in words: a batter who can bowl is a part-timer. */
+const bowlingOf = (p: Player): string => (p.bowlingStyle ? `${bowlingText(p.bowlingStyle, p.bowlHand)}${BOWLS.includes(p.role) ? "" : ", part-time"}` : "Does not bowl");
 
 export function settingLabel(setting: CashTopUpSetting): string {
   return setting.mode === "AS_MUCH_AS_ALLOWED" ? "As much as allowed" : setting.mode === "NONE" ? "None" : `A fixed ${setting.amountK.toLocaleString("en-AU")}k a season`;
@@ -363,6 +370,7 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
       variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId), ...recentClubScores(completions, p.playerId),
     };
   };
+  const positions = tieredSavePositions(ctx.opening);
   return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
     const p = h.players.get(id);
     const nation = h.nationOf(id);
@@ -370,6 +378,7 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
       playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
       ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "", facts: p ? factsOf(p) : null,
+      bowling: p ? bowlingOf(p) : "", position: positions?.positionOf(id) ?? null,
     };
   });
 }
@@ -431,7 +440,7 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
   const club = h.clubOf.get(playerId) ?? "";
   return {
     playerId, name: p.name, role: ROLE_LABEL[p.role] ?? p.role, batting: p.batHand === "L" ? "Left-hand batter" : "Right-hand batter",
-    bowling: p.bowlingStyle ? bowlingText(p.bowlingStyle, p.bowlHand) : "Does not bowl",
+    bowling: bowlingOf(p), position: tieredSavePositions(ctx.opening)?.positionOf(playerId) ?? null,
     age: ageOn(p.birthDate, h.season.careerState.startDate), club: h.teamName(club), nation: nation ? h.nationName(nation) : "none", caps: intlCareer.matches,
     duty: h.dutyOn(playerId, ctx.progress?.lastPlayedDate ?? null, nextDate),
     club_lines: [statLine("This season", addSeason(emptyStats(), clubThis)), statLine("Career", addSeason(clubCareerFinished, clubThis))],

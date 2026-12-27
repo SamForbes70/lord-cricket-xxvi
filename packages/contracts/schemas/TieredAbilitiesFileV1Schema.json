@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "abilitiesVersion": {
+      "type": "string",
+      "const": "LC_TIERED_ABILITIES_V1"
+    },
+    "abilitiesId": {
+      "type": "string",
+      "const": "namesake-abilities-24-01"
+    },
+    "worldPackId": {
+      "type": "string",
+      "const": "fictional-tiers-24-01"
+    },
+    "worldCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "ratingOrder": {
+      "minItems": 14,
+      "maxItems": 14,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
+    },
+    "players": {
+      "minItems": 1,
+      "maxItems": 480,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "BATTER",
+              "BOWLER",
+              "ALLROUNDER",
+              "KEEPER"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "R",
+              "L"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "R",
+              "L"
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "FAST",
+                  "MEDIUM",
+                  "OFF_SPIN",
+                  "LEG_SPIN",
+                  "SLOW_LEFT_ARM",
+                  "LEFT_ARM_WRIST"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "pattern": "^[0-9]{84}$"
+          }
+        ],
+        "minItems": 6,
+        "maxItems": 6,
+        "items": false
+      }
+    }
+  },
+  "required": [
+    "abilitiesVersion",
+    "abilitiesId",
+    "worldPackId",
+    "worldCanonicalSha256",
+    "description",
+    "ratingOrder",
+    "players"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:TieredAbilitiesFileV1:1",
+  "title": "TieredAbilitiesFileV1"
+}
