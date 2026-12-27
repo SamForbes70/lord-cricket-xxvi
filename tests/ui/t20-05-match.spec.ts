@@ -150,3 +150,23 @@ test("a match on an older engine shows none of it and records no balls", async (
   expect(recorded(rows, "DELIVERY_RECORDED").length).toBeGreaterThan(0);
   expect(recorded(rows, "BALL_RECORDED")).toEqual([]);
 });
+
+test("taking the computer's side over gives its advice before the next ball, and handing it back hides it again", async ({ page }) => {
+  test.setTimeout(300_000);
+  await startBowling(page);
+  const tactics = page.locator(".tactics"), opponent = page.locator("#ai-opponent-select"), computer = await opponent.inputValue();
+  expect(computer).not.toBe("");
+  const revision = await decision(page).getAttribute("data-revision");
+  const aggression = tactics.getByTestId("recommended-aggression"), effort = tactics.getByTestId("recommended-bowling");
+  await expect(effort).toHaveCount(1);
+  await expect(aggression).toHaveCount(0);
+  await openMatchTab(page, "Settings");
+  await opponent.selectOption("");
+  await settled(page);
+  await expect(aggression).toHaveCount(1);
+  await expect(effort).toHaveCount(1);
+  await expect(decision(page)).toHaveAttribute("data-revision", revision!);
+  await opponent.selectOption(computer);
+  await settled(page);
+  await expect(aggression).toHaveCount(0);
+});

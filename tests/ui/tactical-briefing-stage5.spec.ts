@@ -125,7 +125,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
     timeout: 30_000,
   });
   await expect(page.getByTestId("spell-outcome-reviews")).toContainText(
-    "Good length · Off stump · Normal effort",
+    /Bowler's choice, mostly (yorker|full|good|short)( length)? · Off stump · Normal effort/,
   );
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

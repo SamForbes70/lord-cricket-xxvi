@@ -281,6 +281,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
   }),
   /** Asks a running ADVANCE_WITH_CAPTAINS to stop before its next ball. Handled at once, outside the request queue. */
   z.strictObject({ ...base, type: z.literal("STOP_ADVANCE"), targetRequestId: z.string().regex(/^ui-[0-9]+$/) }),
+  /**
+   * ADR 051: which side the computer captains from now on (null: neither). The worker keeps that side's plans and advice from
+   * the page of a calibrated-t20-05 match, so it is told at the change, not at the next ball. Nothing is saved.
+   */
+  z.strictObject({ ...base, type: z.literal("COMPUTER_SIDE"), aiTeamId: z.string().min(1).max(128).nullable() }),
   z.strictObject({ ...base, type: z.literal("SET_DELEGATION"), teamId: z.string().min(1).max(128), expectedDelegationRevision: z.number().int().nonnegative(), categories: z.array(DelegationCategorySchema).max(10).refine(values => new Set(values).size === values.length), redBallProfile: RedBallTacticalProfileSchema.optional() }),
   /**
    * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): a side's standing orders, the whole sheet. Only for a T20

@@ -1314,6 +1314,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     if (careerLaunch.current) return;
     if (next) sessionStorage.setItem("lcxxvi-optional-ai-team", next);
     else sessionStorage.removeItem("lcxxvi-optional-ai-team");
+    if (view?.modelId === CALIBRATED_T20_05_MODEL_ID) send({ type: "COMPUTER_SIDE", aiTeamId: next });
   }
   async function importRoster(file: File | null) {
     if (!file) return;

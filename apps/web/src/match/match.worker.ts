@@ -1263,7 +1263,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   if (request.type === "TIERED_SETTLE") return settleTiered(request);
   await initialise();
   const open = controller.peek();
-  if (open && request.type === "ADVANCE_WITH_CAPTAINS") toldComputerSide = { gameId: String(open.setup.gameId), teamId: request.aiTeamId };
+  if (open && (request.type === "ADVANCE_WITH_CAPTAINS" || request.type === "COMPUTER_SIDE")) toldComputerSide = { gameId: String(open.setup.gameId), teamId: request.aiTeamId };
   else if (open && request.type === "AI_STEP" && !request.delegated) toldComputerSide = { gameId: String(open.setup.gameId), teamId: request.teamId };
   // Stage 7B: a three-tier fixture arrives as the page's copy; the match worker binds and starts it on the full launch.
   if ((request.type === "BOOT" || request.type === "START") && isTieredPageLaunch(request.careerFixture)) {
@@ -1482,6 +1482,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     directiveJournal = await repository.saveDirectiveJournal(activeSaveId, ownerId, nowMs(), next.journal);
     return decorate(controller.currentResponse(request.requestId));
   }
+  if (request.type === "COMPUTER_SIDE") return decorate(controller.currentResponse(request.requestId));
   if (request.type === "SET_DELEGATION") {
     const session = controller.snapshot();
     if (!session) return decorate(controller.currentResponse(request.requestId, "Delegation requires an active match."));
