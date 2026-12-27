@@ -16,8 +16,16 @@ async function settle(page: Page) {
 }
 async function keyboardActivate(page: Page, target: Locator) {
   // Use actual sequential keyboard navigation, no DOM focus injection or mouse.
+  // The target is looked up by role once, and again only if the page replaces it: a lookup before every Tab took more than
+  // half the test's time on Windows Firefox.
+  let element = await target.elementHandle();
   for (let n = 0; n < 180; n++) {
-    if (await target.evaluate((el) => document.activeElement === el)) {
+    let state = await element!.evaluate((el) => (!el.isConnected ? "replaced" : document.activeElement === el ? "focused" : "elsewhere"));
+    if (state === "replaced") {
+      element = await target.elementHandle();
+      state = await element!.evaluate((el) => (document.activeElement === el ? "focused" : "elsewhere"));
+    }
+    if (state === "focused") {
       await page.keyboard.press("Enter");
       return;
     }
