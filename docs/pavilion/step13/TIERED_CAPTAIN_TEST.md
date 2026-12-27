@@ -75,3 +75,12 @@ The paired change with undecided matches as half a win is -8.3 (-10.6 to -5.9) a
 - Today a club match the computer plays has about 24 fewer runs in the first innings than the same fixture under the live captain. The averages table mixes the two kinds of match.
 
 The figures are in [tiered-captain-summary.json](tiered-captain-summary.json). The working files are not committed. Nothing in the game has changed: both parts wait for the owner's decision.
+
+## 3. Part A built (owner item 342)
+
+A three-tier career match started by a build with this change is captained by V8, as eight-team ones are. It is the same rule as before: the match's saved journal, `LC_DIRECTIVE_JOURNAL_V4` with no player orders, names the captain. **No new saved version is needed.**
+
+- A match already started or saved keeps the captain it had. An unfinished match has its journal or none.
+- Existing three-tier careers get V8 in their next match, if the season is on `calibrated-t20-03`.
+- A career started from edited players gets V8 too. The launch of a three-tier match does not say that a career was edited, and adding that would widen a saved format. Edited squads were not measured.
+- Matches the computer plays alone are unchanged. They wait for the test over full seasons (item 343).

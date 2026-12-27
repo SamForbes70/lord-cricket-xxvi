@@ -89,7 +89,7 @@ The figures are in [opponent-chase-v8-report.json](opponent-chase-v8-report.json
 | Three-tier career match, a career with edited or imported players, an older-model career, a tournament, a scenario or an imported squad | V6, as before |
 | Any match already saved or exported | The captain it had |
 
-Three-tier career matches are on the same model as eight-team ones, but section 1 did not test them, so they keep V6. Whether to test and add them is an owner question.
+Three-tier career matches are on the same model as eight-team ones, but section 1 did not test them, so they kept V6 here. They were tested and added later: see [TIERED_CAPTAIN_TEST](../step13/TIERED_CAPTAIN_TEST.md).
 
 | New id | Holds |
 | --- | --- |

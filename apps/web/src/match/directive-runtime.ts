@@ -49,7 +49,7 @@ import {
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20CalledBallFor, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
-import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, type Request } from "./protocol.js";
+import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, CAREER_LAUNCH_V6_TIERED, type Request } from "./protocol.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available only in T20 exhibitions on calibrated-t20-04 or calibrated-t20-05.";
@@ -57,13 +57,17 @@ export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker order
 /**
  * The journal a new match starts with, or null. It names the computer captain for the whole match. V8
  * (docs/pavilion/step12/OPPONENT_CHASE_V8.md) captains only the matches it was measured for: a T20 exhibition on
- * calibrated-t20-04 with the world's players as they are, and an eight-team career match on calibrated-t20-03, whose
- * journal takes no orders. Any other T20 exhibition (edited players, another model) keeps V7, a one-day exhibition its
- * one-day journal, and every other match (three-tier careers, edited or imported squads) no journal and so V6.
+ * calibrated-t20-04 with the world's players as they are, and a career match on calibrated-t20-03, eight-team or
+ * three-tier (docs/pavilion/step13/TIERED_CAPTAIN_TEST.md, owner item 342), whose journal takes no orders. Any other T20
+ * exhibition (edited players, another model) keeps V7, a one-day exhibition its one-day journal, and every other match
+ * (an edited eight-team career, an imported squad) no journal and so V6. A three-tier launch does not say whether the
+ * career began from an edit set, so those matches have V8 too.
  */
 export type NewMatchPlace = "EXHIBITION" | "EDITED_EXHIBITION" | "CAREER" | "OTHER";
 export function newMatchPlace(start: Pick<Extract<Request, { type: "START" }>, "careerFixture" | "rosterPack" | "worldCopy">): NewMatchPlace {
   const launch = start.careerFixture;
+  // The worker has already put the full V6 launch in place of the page's V7 copy.
+  if (launch?.launchVersion === CAREER_LAUNCH_V6_TIERED) return "CAREER";
   if (launch) return launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL && !launch.worldCopy ? "CAREER" : "OTHER";
   return start.rosterPack ? "OTHER" : start.worldCopy ? "EDITED_EXHIBITION" : "EXHIBITION";
 }

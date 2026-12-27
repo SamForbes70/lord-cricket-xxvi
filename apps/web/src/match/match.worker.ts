@@ -91,7 +91,7 @@ let delegation = emptyDelegation();
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md): the open match's directive journal, or null. A standalone T20
  * exhibition started by this build has one (and so plays the computer captain V9, or V7 with an imported roster, and takes
  * standing orders), and so has a standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md;
- * same one-day captain). An eight-team career match started by this build on calibrated-t20-03 has one that only names captain V8
+ * same one-day captain). A career match started by this build on calibrated-t20-03 has one that only names captain V8
  * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. Every other match, including every
  * match saved by an older build, has none and plays exactly as before.
  */
@@ -1592,7 +1592,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   // P1 item 3: a standalone T20 exhibition started from the page (quick, guided or custom; not a career fixture, an
   // imported roster, a scenario or a tournament, which start elsewhere) gets a directive journal and captain V8 (V7 off
   // calibrated-t20-04 or with edited players). A one-day exhibition started the same way gets a one-day journal, and an
-  // eight-team career match on calibrated-t20-03 captain V8 without orders.
+  // eight-team or three-tier career match on calibrated-t20-03 captain V8 without orders.
   if (request.type === "START")
     return commitCandidate(request, response, { place: newMatchPlace(request) });
   if (request.type === "COMMAND")
