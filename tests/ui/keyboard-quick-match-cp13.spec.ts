@@ -31,7 +31,10 @@ const focused = (page: Page) => page.evaluate(() => {
 async function tabTo(page: Page, matches: () => boolean, what: string, limit = 200): Promise<number> {
   for (let presses = 0; presses <= limit; presses += 1) {
     if (await page.evaluate(matches)) return presses;
-    await page.keyboard.press("Tab");
+    // A replay can open on the way and takes the keyboard to its Skip button. Enter skips it, and focus must come back to
+    // where it was: from anywhere else the rest of the way is too long for the limit at the end of the match.
+    const skip = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid === "scene-skip");
+    await page.keyboard.press(skip ? "Enter" : "Tab");
   }
   throw new Error(`${what} is not reachable with the Tab key`);
 }
