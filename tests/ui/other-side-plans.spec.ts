@@ -34,7 +34,7 @@ test("the computer captain's next plan is not on the page before the ball it is 
   // Their captain may keep one plan for a while, so this plays on until one of their plans has been bowled and can be read.
   for (let ball = 0; ball < 25 && (ball < 10 || released === 0); ball += 1) {
     // The closed controls and the briefing do not say it either.
-    const closed = weBat ? ["Effort", "Line", "Length"].map((label) => tactics.getByLabel(label, { exact: true })) : await tactics.locator("select[aria-label^='Aggression for']").all();
+    const closed = weBat ? ["Effort", "Line"].map((label) => tactics.getByLabel(label, { exact: true })) : await tactics.locator("select[aria-label^='Aggression for']").all();
     for (const control of closed) {
       await expect(control).toBeDisabled();
       expect(await control.evaluate((e) => (e as HTMLSelectElement).textContent)).toBe("Not shown");

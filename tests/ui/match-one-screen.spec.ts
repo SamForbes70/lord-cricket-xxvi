@@ -156,11 +156,14 @@ test("a full T20 is played by keyboard alone at 1366 by 768 and the page never s
     else if (phase !== "READY") await tabTo((el) => el?.matches("[data-candidate]") === true, `${phase} ${n}`);
     else {
       if (n % 7 === 0) {
-        const plan = page.getByTestId("plan-buttons").getByRole("button").nth(n % 5);
+        // By its key: a bowling side also has "Call a ball" there, and a plan the bowler has no ball for is off.
+        const plan = page.getByTestId("plan-buttons").locator(`button[aria-keyshortcuts="${(n % 5) + 1}"]`);
         await expectWhollyVisible(plan, `plan ${n}`);
-        await page.keyboard.press(String((n % 5) + 1));
-        await settled(page);
-        await expect(plan).toHaveAttribute("aria-pressed", "true");
+        if (await plan.isEnabled()) {
+          await page.keyboard.press(String((n % 5) + 1));
+          await settled(page);
+          await expect(plan).toHaveAttribute("aria-pressed", "true");
+        }
       }
       await expectWhollyVisible(next, `ball ${n}`);
       if (n < 16) {

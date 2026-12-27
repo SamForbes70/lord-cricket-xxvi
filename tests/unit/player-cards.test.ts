@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Player } from "@lcxxvi/contracts";
 import {
-  createODISession, createRed5Session, createT20Session, executeODICommand, executeRed5Command, executeT20Command, fixtureAutopilotStep, odiFixtureAutopilotStep, red5FixtureAutopilotStep, validateODIMatchSetup, validateRed5MatchSetup, validateT20MatchSetup,
+  createODISession, createRed5Session, createT20Session, executeODICommand, executeRed5Command, executeT20Command, fixtureAutopilotStep, odiFixtureAutopilotStep, red5FixtureAutopilotStep, validateODIMatchSetup, validateRed5MatchSetup, validateT20MatchSetup, type T20Session,
 } from "@lcxxvi/simulation";
 import { proposeOpponentODICommand, proposeOpponentRed5Command, proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.js";
 import { pickMatchup, withCards } from "../../apps/web/src/match/pick-cards.js";
+import { newT2005 } from "../helpers/t20-05.js";
 import { recommendedPlayerId } from "../../apps/web/src/match/recommendation.js";
 import { batterSuits, battingWords, bowlerDay, bowlerSuits, bowlingKind, bowlingTypeText, recentText } from "../../apps/web/src/match/player-facts.js";
 import { scoutMatchReply } from "../../apps/web/src/match/scouted-match-view.js";
@@ -54,6 +55,7 @@ type AnySession = { revision: number; core: any; setup: { teams: readonly { team
 type Command = { kind: string; payload: object } | null;
 const FORMATS = [
   { format: "T20", start: () => createT20Session(validateT20MatchSetup(setup("t20-valid-setup.json"), worldBytes, manifest)), propose: proposeOpponentT20Command, execute: executeT20Command, ball: fixtureAutopilotStep, steps: 2000 },
+  { format: "T20", name: "T20, the bowler choosing the ball", start: () => newT2005(1, 0), propose: (s: T20Session, teamId: string) => proposeOpponentT20Command(s, teamId, undefined, false, false, { version: "V9" }), execute: executeT20Command, ball: fixtureAutopilotStep, steps: 2000 },
   { format: "ODI", start: () => createODISession(validateODIMatchSetup(setup("odi-valid-setup.json"), worldBytes, manifest)), propose: proposeOpponentODICommand, execute: executeODICommand, ball: odiFixtureAutopilotStep, steps: 4000 },
   { format: "RED_BALL", start: () => createRed5Session(validateRed5MatchSetup(setup("red5-valid-setup.json"), worldBytes, manifest)), propose: proposeOpponentRed5Command, execute: executeRed5Command, ball: red5FixtureAutopilotStep, steps: 1500 },
 ] as const;
@@ -62,7 +64,7 @@ describe("the reason beside Recommended", () => {
   for (const f of FORMATS) {
     const propose = f.propose as unknown as (s: AnySession, teamId: string) => Command;
     const execute = f.execute as unknown as (s: AnySession, c: unknown) => unknown;
-    it(`${f.format}: true of the captain's own choice at every pick, and changes nothing in the match`, () => {
+    it(`${"name" in f ? f.name : f.format}: true of the captain's own choice at every pick, and changes nothing in the match`, () => {
       const play = (withFacts: boolean) => {
         let s = f.start() as unknown as AnySession;
         const reasons = new Map<string, number>();
@@ -89,6 +91,7 @@ describe("the reason beside Recommended", () => {
               const striker = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
               expect(matchup!.playerId).toBe(striker);
               const type = cards.find((c) => c.id === chosen)!.card!.bowlingStyle!;
+              const rested = { fatigueBp: Object.fromEntries(Object.keys(s.core.fatigueBp as object).map((id) => [id, 0])) };
               const innings = (change: object, core: object = {}) => ({ ...s, core: { ...s.core, ...core, innings: s.core.innings.map((x: object, k: number) => (k === s.core.activeInningsIndex ? { ...x, ...change } : x)) } });
               const full = { bowling: Object.fromEntries(Object.entries(line as Record<string, object>).map(([id, b]) => [id, { ...b, legalBalls: 0 }])) };
               const other = (position: unknown) => recommendedPlayerId(propose(position as AnySession, team.teamId));
@@ -105,10 +108,13 @@ describe("the reason beside Recommended", () => {
               // Nothing is kept for later in the last over.
               if (i.legalBalls >= quota * 5 - 6) expect(why).not.toBe("better bowlers kept for later");
               if (why === "better bowlers need a rest") {
-                expect(other(innings(f.format === "RED_BALL" ? {} : full, { fatigueBp: {} }))).not.toBe(chosen);
+                expect(other(innings(f.format === "RED_BALL" ? {} : full, rested))).not.toBe(chosen);
                 expect(Object.values(s.core.fatigueBp as Record<string, number>).some((v) => v > 0)).toBe(true);
               }
-              if (why === "your strongest bowler now" && f.format === "T20") expect(other(innings(full, { fatigueBp: {} }))).toBe(chosen);
+              if (why === "your strongest bowler now" && f.format === "T20") expect(other(innings(full, rested))).toBe(chosen);
+              if (why === "your fastest bowler opens") { expect(i.legalBalls).toBe(0); expect("name" in f && bowlingKind(type)).toBe("pace"); }
+              // The first version of these cards gave this captain's bowlers no reason, because asking it again failed.
+              if ("name" in f) expect(why).toBeTruthy();
               if (why === "best for the last five overs") expect(i.legalBalls).toBeGreaterThanOrEqual(90);
               if (why === "pace suits the newer ball") { expect(bowlingKind(type)).toBe("pace"); expect(i.ballAgeLegalBalls).toBeLessThan(120); }
               if (why === "spin suits the worn pitch") { expect(bowlingKind(type)).toBe("spin"); expect(s.core.pitch.wearPoints).toBeGreaterThan(0); }

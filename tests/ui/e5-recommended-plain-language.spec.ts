@@ -63,8 +63,9 @@ test("every decision marks the computer captain's choice: bat or bowl, and the b
   await expect(decision.getByRole("button", { name: "Next delivery" })).toBeEnabled();
   const tactics = page.locator(".tactics");
   await expect(tactics.getByTestId("recommended-aggression")).toHaveText(/^Recommended: (Defend|Cautious|Balanced|Positive|Attack)$/);
-  await expect(tactics.getByTestId("recommended-bowling")).toHaveText(/^Recommended: (yorker|full|good|short) length, (conserve|normal|maximum) effort$/);
-  await expect(tactics.getByLabel("Length").locator("option", { hasText: "(recommended)" })).toHaveCount(1);
+  await expect(tactics.getByTestId("recommended-bowling")).toHaveText(/^Recommended: (conserve|normal|maximum) effort$/);
+  // The bowler chooses the length of each ball, so there is no length to recommend.
+  await expect(tactics.getByLabel("Length", { exact: true })).toHaveCount(0);
   await expect(tactics.getByLabel("Effort", { exact: true }).locator("option", { hasText: "(recommended)" })).toHaveCount(1);
 });
 
