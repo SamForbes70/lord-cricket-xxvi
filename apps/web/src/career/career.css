@@ -112,3 +112,5 @@
 .career-shell input:not([type="checkbox"]):not([type="radio"]), .career-shell select { max-width:100%; min-width:0; box-sizing:border-box; }
 /* Version identifiers are long unbroken tokens; let them wrap rather than widen the page. */
 .career-shell code, .career-disclosure { overflow-wrap:anywhere; }
+/* Over the page, not in it: in the page, its coming and going moved every button under the pointer. */
+.career-wait { position: fixed; inset: auto 0 16px; margin: auto; padding: 6px 10px; width: fit-content; background: var(--surface-3); border: 1px solid var(--accent); border-radius: 8px; pointer-events: none; }
