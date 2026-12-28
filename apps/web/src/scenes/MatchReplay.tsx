@@ -8,7 +8,8 @@ import { mayInterrupt, oversDone, type Interruption } from "./interrupt.js";
 import { replayFor, streakerBall } from "./moments.js";
 import type { ReplayBall } from "./ReplayPlayer.js";
 import { useScenes } from "./scene-setting.js";
-import { browserNotes, noteShown, pageLaunch, unusualFor, type MomentId, type Plan } from "./unusual.js";
+import { browserNotes, pageLaunch, unusualFor, type Plan } from "./unusual.js";
+import type { MomentId } from "./unusual-list.js";
 
 type Player<T> = (props: T & { reduced: boolean; onDone: () => void }) => ReactNode;
 /** The drawings are fetched only once a ball has been chosen, while that ball is still being shown live. If they cannot be loaded the match goes on without them. */
@@ -55,7 +56,7 @@ export default function MatchReplay({ view, quiet, reduced, held }: { view: View
       const timer = setTimeout(() => {
         if (!may(what)) return;
         if (what === "runner") due.current = "";
-        if (what === "moment" && planned?.plan) { planned.state = "done"; noteShown({ match, id: planned.plan.id, ...oversDone(latest.current.view) }); }
+        if (what === "moment" && planned) planned.state = "done";
         setPlaying(next);
       }, (held?.current ?? 0) + (latest.current.reduced ? 900 : STADIUM_LEAD_MS + planDelivery(ball, ball.strikerHand, []).totalMs));
       return () => clearTimeout(timer);

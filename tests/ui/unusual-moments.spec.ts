@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { streakerBall } from "../../apps/web/src/scenes/moments.js";
-import { MOMENTS, unusualFor, type MomentId } from "../../apps/web/src/scenes/unusual.js";
+import { unusualFor } from "../../apps/web/src/scenes/unusual.js";
+import { MOMENTS, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { BALLOON, bowl, LIGHTS, matchNamed } from "./match-name-helpers.js";
 import { playToTheEnd } from "./post-match-helpers.js";
@@ -37,6 +38,8 @@ test("a balloon lands after an over, is skipped at once, comes once and is in th
   const words = page.getByTestId("scene-words").locator("li");
   await expect(words).toHaveCount(4);
   await expect(words.last()).toHaveText("This really happened: Lurgashall, 2023. And here, no overs are lost.");
+  await expect(canvas(page)).toHaveAttribute("data-shot", /^(hello|fact)$/, { timeout: 30_000 });
+  await page.waitForTimeout(700);
   await page.screenshot({ path: info.outputPath("balloon.png") });
   await expect(decision(page)).toHaveAttribute("aria-busy", "false");
   const revision = await decision(page).getAttribute("data-revision");

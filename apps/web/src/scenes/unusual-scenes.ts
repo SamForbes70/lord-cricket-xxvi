@@ -4,7 +4,7 @@ import { numbers } from "./effects.js";
 import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, rgba, TAU, type Ctx, type P } from "./paint.js";
 import { drawPerson, FACES, limb, type Light } from "./people.js";
 import { drawArena, drawBall, drawDust, drawStumps } from "./set.js";
-import { MOMENTS, type MomentId } from "./unusual.js";
+import { MOMENTS, type MomentId } from "./unusual-list.js";
 import { card, company, STOPPED, type Company, type UnusualInput } from "./unusual-company.js";
 import { balloon, car, proposal, squirrel, tent } from "./unusual-more.js";
 import { drawBee, drawDog, drawFireEngine, drawHedgehog, drawHive, drawJet, drawSmoke, drawSprinkler, drawSwarm, drawToast } from "./unusual-props.js";

@@ -73,8 +73,11 @@ Stills show an empty ground, because no match is being played there.
 | People, faces, hands, clothes | `people.ts`, `casting.ts` |
 | Crowd, ground and props | `crowd.ts`, `set.ts` |
 | Confetti, fireworks, spray, camera flashes | `effects.ts` |
-| The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts` |
+| The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts`, `unusual-scenes.ts`, `unusual-more.ts` |
+| Animals and machines of the unusual moments, and what those scenes share | `unusual-props.ts`, `unusual-company.ts`, `outfield.ts` |
 | Which balls get a replay, and which matches get the runner | `moments.ts` |
+| Which matches get an unusual moment, which one and when | `unusual.ts`, `unusual-list.ts` |
+| Whether a scene may interrupt the match now | `interrupt.ts` |
 | Watching a match for them | `MatchReplay.tsx` |
 | Playing, skipping, still picture | `ScenePlayer.tsx`, and `InlineScene.tsx` for a picture inside a page |
 
@@ -83,6 +86,8 @@ A new scene is a list of shots. Each shot has a name, a length, a camera move, c
 A scene beside controls (`AuctionFloor.tsx`, `PressInterview.tsx`) has a place kept for it, so nothing moves. It takes no focus and no key but Escape, sends nothing to the game, and a new bid replaces it at once. The auction clock never waits for it.
 
 The runner appears in about one match in 27, chosen from the match's public name. He changes nothing in the match, is an adult, and wears a barrel from chest to knee in every frame.
+
+An unusual moment comes in one match in 23, never in the runner's match, and waits for the end of an over in which nothing else is happening. In a career the matches are counted from the season and round, so the moments are evenly spread and none comes back until all have been seen. It is a picture only. Every one ends on a card with the place and year of the true story, and only facts marked High in [the design](../pavilion/step13/UNUSUAL_MOMENTS_DESIGN.md) are used. The list in `unusual-list.ts` is fixed: a later wave needs a new version of the draw.
 
 Players choose which scenes play beside Graphics quality. The choice is kept in the browser, not in a save. Show only what the record says: a replay names a fielder only when one is recorded.
 

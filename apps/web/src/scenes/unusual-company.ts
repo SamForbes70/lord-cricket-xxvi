@@ -6,7 +6,7 @@ import { outfield } from "./outfield.js";
 import { clamp, lerp, mix, settle, TAU, words, type Ctx } from "./paint.js";
 import { drawPerson, type Face, type Pose } from "./people.js";
 import { makeArena, type Hour } from "./set.js";
-import { MOMENTS, type MomentId } from "./unusual.js";
+import { MOMENTS, type MomentId } from "./unusual-list.js";
 
 /** What every unusual moment shares: the two clubs of this match, their players and ground, and the card at the end. */
 export type UnusualInput = { batting: { club: ClubRef; kit: Kit }; bowling: { club: ClubRef; kit: Kit; team: readonly Member[] }; batter: Member | null; hour: Hour; whites: boolean; seed: string };
