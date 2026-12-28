@@ -42,6 +42,24 @@ async function expectWhollyVisible(control: Locator, step: string) {
   expect(seen, step).toEqual({ inside: true, middle: true, top: true, bottom: true });
 }
 
+/** Runs the check with a four line summary of the last passage in the highlights panel, then puts the panel back as it was. */
+async function withLongReport(page: Page, check: () => Promise<void>) {
+  const words = "Talor Elmholt to bowl: 12 runs, 0 wickets from 6 balls. Boundaries: 2. Singles: 2. 19.3 · Dropped chance off Talor Elmholt. 1 run from the ball. Talor Elmholt has bowled out. Innings closed. Aster Harbour need 121 to win from 120 balls.";
+  const before = await page.locator(".close-finish").evaluate((panel, text) => {
+    const shown = panel.querySelector<HTMLElement>(".passage-report");
+    if (shown) { const was = shown.firstChild!.nodeValue; shown.firstChild!.nodeValue = text; return was; }
+    const added = Object.assign(document.createElement("p"), { className: "passage-report", textContent: text });
+    added.dataset.added = "true";
+    panel.querySelector(".action-row")!.parentElement!.before(added);
+    return null;
+  }, words);
+  await check();
+  await page.locator(".close-finish").evaluate((panel, was) => {
+    const report = panel.querySelector<HTMLElement>(".passage-report")!;
+    if (report.dataset.added) report.remove(); else report.firstChild!.nodeValue = was;
+  }, before);
+}
+
 async function quickMatch(page: Page, routinePicks: "on" | "off") {
   await page.goto("/#title");
   await page.evaluate((value) => localStorage.setItem("lcxxvi-routine-picks", value), routinePicks);
@@ -310,6 +328,12 @@ test("captain's highlights at 1366 by 768: every choice is wholly in view on arr
       expect(offeredNow.length, `highlights ${phase} ${n}`).toBeGreaterThan(0);
       for (const choice of offeredNow) await expectWhollyVisible(choice, `highlights choice, ${phase} ${n}`);
       for (const name of await decision.locator("[data-candidate]").all()) await expectWhollyVisible(name, `pick, ${phase} ${n}`);
+      // The match is drawn afresh each time, so a long summary of the last passage is put there at every pick, not waited for.
+      if (phase !== "READY") {
+        await withLongReport(page, async () => {
+          for (const name of await decision.locator("[data-candidate]").all()) await expectWhollyVisible(name, `pick under a long summary, ${phase} ${n}`);
+        });
+      }
       seen.add(phase);
     }
     if (phase === "READY") {
