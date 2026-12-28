@@ -231,7 +231,8 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
   /* While a player is picked the cards below hold every choice, the highlights three among them. */
   .match-shell .match-dock[data-picking][data-highlights] .close-finish:has(.action-row) { display: none; }
   .match-shell .match-dock[data-picking]:not([data-highlights]) .captain-station { display: none; }
-  .match-shell[data-live="true"]:has(.match-dock[data-picking]) .career-match-banner { display: none; }
+  /* In a chase the target beside the score says what the situation line does: the third row of cards needs the room. */
+  .match-shell:has([data-picking]) :is(.career-match-banner, [data-stage="chase"] ~ .situation-strip) { display: none; }
   .match-shell .match-dock .decision-top h2 { font-size: var(--type-md); padding-right: 6rem; }
   .match-dock .decision-top .working { top: 3px; }
   .match-shell .match-dock .decision[data-phase="READY"] .routine-picks label { display: none; }
