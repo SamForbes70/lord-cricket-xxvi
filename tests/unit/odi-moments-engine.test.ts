@@ -263,7 +263,7 @@ describe("the computer's captains with fewer overs", () => {
     expect([300, 282].map((ballLimit) => adviseODICaptain({ ...view, ballLimit }).aggression)).toEqual([2, 4]);
     // Fewer balls for the same runs is a higher rate: 85 from 72 balls is 7.1 an over, and from 54 it is 9.4.
     expect([300, 282].map((ballLimit) => adviseODICaptain({ ...view, targetToWin: 265, ballLimit }).aggression)).toEqual([2, 3]);
-    const orders = (inningsLegalBalls: number, ballLimit?: number) => compileODIBattingDirectives({ strikerId: "a", partnerId: "b", strikerSkills: null, partnerSkills: null, bowlerId: "c", oppositionBowlers: [], oppositionKeeperId: null, inningsLegalBalls, ...(ballLimit ? { ballLimit } : {}) },
+    const orders = (inningsLegalBalls: number, ballLimit?: number) => compileODIBattingDirectives({ strikerId: "a", partnerId: "b", strikerSkills: null, partnerSkills: null, bowlerId: "c", oppositionBowlers: [], oppositionKeeperId: "d", inningsLegalBalls, ...(ballLimit ? { ballLimit } : {}) },
       { batters: { a: { tempo: { preset: null, levels: [0, 0, 0] }, strike: null } }, target: null, seeOff: null } as unknown as Parameters<typeof compileODIBattingDirectives>[1], { aggression: 3, intent: "NORMAL" }).aggression;
     expect([orders(276), orders(276, 282), orders(294)]).toEqual([0, 3, 3]);
   });
