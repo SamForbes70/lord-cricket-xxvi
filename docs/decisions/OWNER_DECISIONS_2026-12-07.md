@@ -824,6 +824,7 @@ Two numbered questions: may two slow tests have more time in pull request 413 (t
 
 358. **Two test limits rise** (pull request 413): the keyboard match test from 180 to 300 seconds, the eight-team season test (`squad-economy-stage4`) from 240 to 360. What they check is unchanged.
 359. **The career button fix merges** (pull request 413), with six limits raised: the title screen's first load to 2,144,700 bytes; compressed scripts to 895,400; styles to 200,000 and 43,100 compressed; offline storage to 8,745,000 and 2,492,500 compressed.
+360. **The blank page fix merges** (pull request 414), with four limits raised: the title screen's first load to 2,145,200 bytes; `main.js` compressed to 358,800; scripts to 3,053,800; offline storage to 8,745,400.
 
 ## Still with the owner
 

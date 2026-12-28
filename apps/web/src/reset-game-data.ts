@@ -160,12 +160,33 @@ function deleteDatabase(name: string, blockedMs: number): Promise<"DELETED" | "B
   });
 }
 
-/** Runs a reset marked by `scheduleReset`. Returns what happened, in plain words, or null when none was pending. */
-export async function runPendingReset(blockedMs = 4_000): Promise<string | null> {
-  let pending = false;
-  try { pending = sessionStorage.getItem(RESET_PENDING_KEY) === "1"; } catch { return null; }
-  if (!pending) return null;
+/**
+ * Runs a reset marked by `scheduleReset`. Returns what happened, in plain words, or null when none was pending.
+ *
+ * Nothing is drawn until this answers, and a browser may leave a storage request unanswered (seen once, Windows
+ * Firefox: a blank page). So it waits `silentMs`, tries once more on a fresh page, and then lets the game open.
+ */
+export async function runPendingReset(blockedMs = 4_000, silentMs = 12_000): Promise<string | null> {
+  let tries: string | null = null;
+  try { tries = sessionStorage.getItem(RESET_PENDING_KEY); } catch { return null; }
+  if (!tries) return null;
+  const wait = { over: false };
+  const silent = new Promise<"SILENT">((resolve) => setTimeout(() => { wait.over = true; resolve("SILENT"); }, silentMs));
+  const answer = await Promise.race([clearGameData(blockedMs, wait), silent]);
+  if (answer !== "SILENT") return answer;
+  if (tries === "1") {
+    sessionStorage.setItem(RESET_PENDING_KEY, "2");
+    window.location.reload();
+    return new Promise(() => { /* the page is going */ });
+  }
+  sessionStorage.removeItem(RESET_PENDING_KEY);
+  return "The browser did not finish clearing the game data. Close every window of the game, open it again and try Reset game data again.";
+}
+
+/** Clears everything. Once the wait is over it changes nothing more: the game may be open by then. */
+async function clearGameData(blockedMs: number, wait: { over: boolean }): Promise<string> {
   const outcomes = await Promise.all((await databaseNames()).map((name) => deleteDatabase(name, blockedMs)));
+  if (wait.over) return "";
   try { localStorage.clear(); } catch { /* nothing kept */ }
   try { sessionStorage.clear(); } catch { /* nothing kept */ }
   try {

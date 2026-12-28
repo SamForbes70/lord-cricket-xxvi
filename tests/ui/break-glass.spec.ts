@@ -208,6 +208,37 @@ test("Reset game data needs the typed word, downloads a backup first and clears 
   await expect(page.getByText(/^Saved games \(/)).toHaveCount(0);
 });
 
+/** The browser leaves the first `times` requests to delete the saves unanswered, one for each time the page opens. */
+const leaveUnanswered = (page: Page, times: number) => page.addInitScript((limit) => {
+  const original = indexedDB.deleteDatabase.bind(indexedDB);
+  indexedDB.deleteDatabase = (name: string) => {
+    const asked = Number(window.name || 0);
+    if (asked >= limit) return original(name);
+    window.name = String(asked + 1);
+    return new EventTarget() as IDBOpenDBRequest;
+  };
+}, times);
+
+for (const [times, notice] of [[1, "Game data has been reset"], [2, "The browser did not finish clearing the game data"]] as const) {
+  test(`a reset the browser leaves unanswered ${times === 1 ? "once is tried again" : "twice still opens the game"}`, async ({ page }) => {
+    await leaveUnanswered(page, times);
+    await startExhibition(page);
+    await page.evaluate(() => localStorage.setItem("lcxxvi-match-scale", "125"));
+    await page.goto("/#settings");
+    const section = page.getByTestId("reset-game-data");
+    await section.getByRole("checkbox", { name: /Download a backup of all game data first/ }).uncheck();
+    await section.getByLabel("Type RESET to confirm").fill("RESET");
+    await section.getByRole("button", { name: "Reset game data" }).click();
+    await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("leave-notice")).toContainText(notice);
+    expect(await page.evaluate(() => window.name)).toBe(String(times));
+    // Cleared, or left as it was: never half done, and not tried again behind the player's back.
+    expect(await page.evaluate(() => localStorage.getItem("lcxxvi-match-scale"))).toBe(times === 1 ? null : "125");
+    expect(await page.evaluate(() => sessionStorage.getItem("lcxxvi-reset-pending"))).toBeNull();
+    await expect(page.getByRole("link", { name: /Continue/ })).toHaveCount(times === 1 ? 0 : 1);
+  });
+}
+
 test.describe("Reset game data while the rest of Settings loads", () => {
   // The offline copy would answer for the chunks these tests hold back or block.
   test.use({ serviceWorkers: "block" });
