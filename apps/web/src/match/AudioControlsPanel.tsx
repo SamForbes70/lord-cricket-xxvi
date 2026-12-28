@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { AudioPreferences } from "@lcxxvi/contracts";
 import { SupportLink } from "../about/support.js";
+import { setVoicesWanted, voicesWanted, watchVoices } from "./voices-setting.js";
 import type { AmbienceRecord, AudioManagerSnapshot } from "./audio-manager.js";
 
 export type AudioControlsPanelProps = {
@@ -79,6 +80,7 @@ export function AudioControlsPanel({
   showCaption = true,
 }: AudioControlsPanelProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
+  const voices = useSyncExternalStore(watchVoices, voicesWanted, voicesWanted);
 
   function update(patch: Partial<AudioPreferences>, feedbackCaption: string) {
     onUnlockAudio();
@@ -226,6 +228,10 @@ export function AudioControlsPanel({
               Mute all audio (silent mode)
             </label>
             <label className="check-label">
+              <input type="checkbox" aria-label="Commentators' voices" checked={voices} onChange={(e) => setVoicesWanted(e.target.checked)} />{" "}
+              Dot and Barney speak (Lively commentators)
+            </label>
+            <label className="check-label">
               <input
                 type="checkbox"
                 aria-label="Speech narration"
@@ -237,7 +243,7 @@ export function AudioControlsPanel({
                   )
                 }
               />{" "}
-              Spoken commentary narration (browser speech)
+              Read each ball aloud when Dot and Barney are off (your computer's voice)
             </label>
             <label className="check-label">
               <input

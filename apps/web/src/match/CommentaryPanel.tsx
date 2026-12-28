@@ -20,6 +20,7 @@ import "./commentary.css";
 
 /** In this file so the Ground screen's line comes with the panel: one download, not two. */
 export { GroundTalk } from "./GroundTalk.js";
+export { CommentatorVoices } from "./CommentatorVoices.js";
 
 type Mode = "full" | "detailed" | "brief" | "off";
 
