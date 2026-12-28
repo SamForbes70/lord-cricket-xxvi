@@ -47,7 +47,7 @@ import {
   type ODIDirectiveSheet,
   type T20Command,
 } from "@lcxxvi/contracts";
-import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20CalledBallFor, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20CalledBallFor, t20PlanningBalls, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
 import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, CAREER_LAUNCH_V6_TIERED, type Request } from "./protocol.js";
 
@@ -150,7 +150,7 @@ export function t20DirectiveContext(session: Readonly<T20Session>): T20Directive
   const strikerId = i.strikerEnd === "NORTH" ? i.northBatterId : i.southBatterId;
   const partnerId = i.strikerEnd === "NORTH" ? i.southBatterId : i.northBatterId;
   return {
-    inningsLegalBalls: i.legalBalls,
+    inningsLegalBalls: t20PlanningBalls(session),
     inningsRuns: i.runs,
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,

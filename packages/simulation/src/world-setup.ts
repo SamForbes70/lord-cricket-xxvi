@@ -12,6 +12,8 @@ import {
   type DefaultWorldManifest,
   type MatchVersions,
   type T20TeamSelection,
+  type MatchMomentSetup,
+  type PlannedMoment,
 } from "@lcxxvi/contracts";
 import {
   DELIVERY_STAGE_PACK,
@@ -23,6 +25,7 @@ import {
   isBowlingCapable,
   validateDefaultWorld,
 } from "@lcxxvi/data";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { isOneDayGameplayModel, isT20BallChoiceModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
@@ -70,8 +73,7 @@ export type FrozenTeamSelection = Readonly<{
   captainId: string;
   keeperId: string;
 }>;
-export type FrozenT20Setup = Readonly<{
-  setupVersion: "LC_T20_SETUP_V1";
+type FrozenT20SetupFields = Readonly<{
   gameId: string;
   matchId: string;
   seed: string;
@@ -84,6 +86,11 @@ export type FrozenT20Setup = Readonly<{
   worldSeed: string;
   fixtureOnly: true;
 }>;
+/** What a request of V1 to V4 freezes to. */
+export type FrozenT20SetupV1 = FrozenT20SetupFields & Readonly<{ setupVersion: "LC_T20_SETUP_V1" }>;
+/** ADR 052: a V5 request keeps its own version, because it has one more entry. */
+export type FrozenT20SetupV5 = FrozenT20SetupFields & Readonly<{ setupVersion: "LC_T20_SETUP_V5"; moment: Readonly<MatchMomentSetup> }>;
+export type FrozenT20Setup = FrozenT20SetupV1 | FrozenT20SetupV5;
 /**
  * Accepts the exact original UTF-8 world file bytes. It cannot be tricked by
  * JSON reformatting, altered manifests or a forged caller-supplied hash.
@@ -172,6 +179,16 @@ export function validateT20ResearchMatchSetup(
     MODEL_REGISTRY[researchModelId]);
 }
 
+/**
+ * ADR 052, MEASURING ONLY: a V5 set-up with the moment a paired trial wants in place of the one the match's name gives. Used
+ * only by scripts and tests. It cannot be saved and opened again or imported, because both go through validateT20MatchSetup.
+ */
+export function validateT20MomentResearchSetup(
+  input: unknown, worldBytes: Readonly<Uint8Array>, manifestInput: unknown, planned: PlannedMoment | null,
+): FrozenT20Setup {
+  return buildT20MatchSetup(input, worldBytes, manifestInput, T20_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, null, { planned });
+}
+
 function buildT20MatchSetup(
   input: unknown,
   worldBytes: Readonly<Uint8Array>,
@@ -180,6 +197,7 @@ function buildT20MatchSetup(
   modelInput: unknown,
   stageInput: unknown,
   research: RegisteredModel | null,
+  momentTrial: Readonly<{ planned: PlannedMoment | null }> | null = null,
 ): FrozenT20Setup {
   const request = AnyT20MatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
@@ -198,14 +216,22 @@ function buildT20MatchSetup(
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20ExhibitionModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
-  } else if (request.setupVersion === "LC_T20_SETUP_V4") {
-    // ADR 051: V4 names calibrated-t20-05 and nothing else; V2 and V3 never name it.
+  } else if (request.setupVersion === "LC_T20_SETUP_V4" || request.setupVersion === "LC_T20_SETUP_V5") {
+    // ADR 051 and 052: V4 and V5 name calibrated-t20-05 and nothing else; V2 and V3 never name it.
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20BallChoiceModel(gameplay), "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }
+  // ADR 052: the moment is worked out from the match's own name, never taken on trust.
+  let moment: MatchMomentSetup | null = null;
+  if (request.setupVersion === "LC_T20_SETUP_V5") {
+    const { matchId, groundId, teamIds } = request.setup;
+    const expected = singleMatchMoment({ matchId, format: "T20", ground: groundId, teams: teamIds.map((id) => ({ id })) }, request.moment.exempt);
+    assert(momentTrial !== null || canonicalJson(request.moment) === canonicalJson(expected), "the moment is not this match's");
+    moment = structuredClone(momentTrial ? { ...expected, planned: momentTrial.planned } : expected);
+  } else assert(momentTrial === null, "a moment trial must use a V5 request");
   const chosen = research ?? gameplay;
   assert(
     request.setup.rulesId === "LC_T20_01" &&
@@ -325,7 +351,7 @@ function buildT20MatchSetup(
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenT20Setup = deepFreeze({
-    setupVersion: "LC_T20_SETUP_V1",
+    ...(moment ? { setupVersion: "LC_T20_SETUP_V5" as const, moment } : { setupVersion: "LC_T20_SETUP_V1" as const }),
     gameId: request.setup.gameId,
     matchId: request.setup.matchId,
     seed: request.setup.seed,

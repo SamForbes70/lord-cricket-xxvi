@@ -68,7 +68,7 @@ import {
 } from "./generator.js";
 import { createProbabilityService, legalityCategories, roundDivTiesAway } from "./probability.js";
 import { registeredModel, type RegisteredModel } from "./model-registry.js";
-import { nextT20Ball, replayT20EventsFromInitial, t20PlannedBowling, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
+import { nextT20Ball, replayT20EventsFromInitial, t20BallConditions, t20MomentCore, t20PlannedBowling, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
 import { odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
 
 export const DELIVERY_INSPECTOR_VERSION = "LC_DELIVERY_INSPECTOR_V1" as const;
@@ -182,6 +182,7 @@ function initialSession(s: AnySession, format: Format): AnySession {
       innings: [], globalAttemptOrdinal: 0, result: null, fieldSlots: [], bowlingPlan: null, battingPlans: {},
       pitch: structuredClone(s.setup.ground.pitchPrior),
       fatigueBp: Object.fromEntries(s.setup.teams.flatMap((t) => t.playerIds).map((id) => [id, 0])),
+      ...(format === "T20" ? t20MomentCore(s.setup as T20Session["setup"]) : {}),
     },
   } as AnySession;
 }
@@ -240,7 +241,7 @@ function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null):
       aggression: s.core.battingPlans[bat.playerId]?.aggression ?? 2, intent: s.core.battingPlans[bat.playerId]?.intent ?? "NORMAL",
       attemptedStroke: true, shotSectorWeights: [...bat.shotSectorWeights],
     },
-    conditions: { seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp },
+    conditions: format === "T20" ? t20BallConditions(s as T20Session) : { seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp },
     field: {
       keeper: { keepingRating: keeper.skills[format].keeping, catchingRating: keeper.skills[format].catching, throwingRating: keeper.skills[format].throwing },
       slots: s.core.fieldSlots.map((slot) => {

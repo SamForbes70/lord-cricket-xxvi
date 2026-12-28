@@ -2,7 +2,8 @@ import {
   T20CommandSchema, T20MatchExecutionManifestSchema, T20MatchEventSchema,
   T20CommandReceiptSchema, T20EventChainManifestSchema, T20ScorecardSchema, T20ReplayCaseSchema, T20MatchSetupRequestSchema,
   T20_MATCH_VERSION,T20_EVENT_CHAIN_VERSION,T20_CONDITIONS_VERSION,
-  T20_MATCH_V4_VERSION,T20_CONDITIONS_V2_VERSION,T20MatchExecutionManifestV4Schema,T20_BALL_EVENT_TYPE,T20BallRecordSchema,isCalledBall,standingOrderOf,
+  T20_MATCH_V4_VERSION,T20_CONDITIONS_V2_VERSION,T20MatchExecutionManifestV4Schema,T20_MATCH_V5_VERSION,T20MatchExecutionManifestV5Schema,T20_BALL_EVENT_TYPE,T20BallRecordSchema,isCalledBall,standingOrderOf,
+  LimitedOversMomentEventSchema,MATCH_MOMENT_VERSION,MOMENT_EVENT_TYPE,MatchResultSchema,type LimitedOversMomentEvent,
   type AnyT20MatchExecutionManifest,type T20BallRecord,
   SCORING_ENGINE_VERSION,PROBABILITY_VERSION,RANDOM_VERSION,
   type T20Command,type T20MatchEvent,type T20CommandReceipt,type T20Scorecard,
@@ -13,6 +14,8 @@ import {FIELD_REGISTRY,T20_POWERPLAY_SLOTS,T20_LATER_SLOTS,T20_CONDITION_POLICY,
   DELIVERY_STAGE_PACK_SHA256,EXP_LUT_SHA256,isBowlingCapable,FROZEN_WORLD_PINS} from "@lcxxvi/data";
 import {validateInningsLedger,contextFromLedger,reduceInningsLedger,selectInningsBatter,selectInningsBowler,scoreDelivery} from "@lcxxvi/domain";
 import {afterBall,afterInnings,afterOver,ballSet,bowlerRatings,callsFor,recordedKind,signatureBall,effortInForce,t20SpeedRange,T20_05_BOWLING_PACK,type StaminaState,type T20BowlingPack} from "@lcxxvi/data/t20-05";
+import {safeOverForMoment} from "@lcxxvi/data/moments";
+import {inningsResources,revisedTarget} from "./rain-targets.js";
 import {type FrozenT20Setup,isVerifiedFrozenT20Setup,validateT20MatchSetup} from "./world-setup.js";
 import {isT20BallChoiceModel,registeredModel,type RegisteredModel} from "./model-registry.js";
 import {aggressionLastSeen,bowlT20Ball,opposingBowlerSummary,orderAfterCall,orderAtOverStart,overReached160,ownBowlerSummary,planIsBowlable,recordedBalls,staminaState,type BowledT20Ball} from "./t20-bowling.js";
@@ -40,6 +43,8 @@ export type T20Core={
   fieldSlots:FieldSlot[];bowlingPlan:BowlingPlan|null;
   battingPlans:Record<string,{aggression:number;intent:"NORMAL"|"ROTATE"|"PROTECT"}>;
   pitch:Pitch;fatigueBp:Record<string,number>;
+  /** LC_T20_MATCH_V5 only, and absent in every other match: the unusual moment once it has happened. */
+  moment?:LimitedOversMomentEvent|null;
 };
 export type T20Session={setup:FrozenT20Setup;executionManifest:AnyT20MatchExecutionManifest;
   core:T20Core;revision:number;events:T20MatchEvent[];receipts:Record<string,T20CommandReceipt>;
@@ -88,7 +93,7 @@ function beginInnings(s:T20Session,battingId:string,index:0|1):InningsLedger{
     previousOverBowlerId:null,bowlerLegalBalls,freeHitPending:false,ballAgeLegalBalls:0,complete:false}});
 }
 function makeManifest(setup:FrozenT20Setup){
-  assert(isVerifiedFrozenT20Setup(setup)&&Object.isFrozen(setup)&&setup.setupVersion==="LC_T20_SETUP_V1" && setup.teams.length===2 && setup.fixtureOnly,"INVALID_FROZEN_SETUP");
+  assert(isVerifiedFrozenT20Setup(setup)&&Object.isFrozen(setup)&&(setup.setupVersion==="LC_T20_SETUP_V1"||setup.setupVersion==="LC_T20_SETUP_V5")&& setup.teams.length===2 && setup.fixtureOnly,"INVALID_FROZEN_SETUP");
   // synthetic-alpha-01, or a registered research model recorded by validateT20ResearchMatchSetup (Stage C option A).
   assert(setup.versions.worldHash===FROZEN_WORLD_PINS.worldCanonicalSha256&&registeredModel(setup.versions.model,setup.versions.modelHash)!==null&&
     setup.stagePackHash===DELIVERY_STAGE_PACK_SHA256 &&setup.versions.rulesHash===generatorRuleHash("LC_T20_01")&&
@@ -99,30 +104,87 @@ function makeManifest(setup:FrozenT20Setup){
     probabilityVersion:PROBABILITY_VERSION};
   // ADR 051: the model decides the engine. Only calibrated-t20-05 is played by V4; every other model by V1, as before.
   const pack=registeredModel(setup.versions.model,setup.versions.modelHash)!.bowlingPack;
+  // ADR 052: a V5 set-up, on the same model, is played by V5. The conditions are V4's.
+  if(setup.setupVersion==="LC_T20_SETUP_V5"){assert(pack,"UNSUPPORTED_PINNED_SETUP");
+    return T20MatchExecutionManifestV5Schema.parse({engine:T20_MATCH_V5_VERSION,conditionPolicy:T20_CONDITIONS_V2_VERSION,conditionPolicyHash:t20ConditionsV2Hash(pack),...shared});}
   return pack?T20MatchExecutionManifestV4Schema.parse({engine:T20_MATCH_V4_VERSION,conditionPolicy:T20_CONDITIONS_V2_VERSION,conditionPolicyHash:t20ConditionsV2Hash(pack),...shared})
     :T20MatchExecutionManifestSchema.parse({engine:T20_MATCH_VERSION,conditionPolicy:T20_CONDITIONS_VERSION,conditionPolicyHash:policyHash,...shared});
 }
 /** Conditions V2: V1's pitch wear, and the pack's stamina in place of V1's tiredness. */
 export const t20ConditionsV2Hash=(pack:T20BowlingPack=T20_05_BOWLING_PACK):string=>hash([T20_CONDITIONS_V2_VERSION,T20_CONDITION_POLICY,pack.pace]);
-/** The bowling pack of a match played by LC_T20_MATCH_V4, or null for every other match. */
+/** The two engines whose bowlers choose the ball. A roster match (LC_T20_MATCH_V2 and V3) runs through this file under its own engine name. */
+const playsBallChoice=(s:Pick<T20Session,"executionManifest">):boolean=>s.executionManifest.engine===T20_MATCH_V4_VERSION||s.executionManifest.engine===T20_MATCH_V5_VERSION;
+/** The bowling pack of a match played by LC_T20_MATCH_V4 or V5, or null for every other match. */
 export function t20BowlingPackOf(s:Pick<T20Session,"setup"|"executionManifest">):T20BowlingPack|null{
-  if(s.executionManifest.engine!==T20_MATCH_V4_VERSION)return null;
+  if(!playsBallChoice(s))return null;
   const model=registeredModel(s.setup.versions.model,s.setup.versions.modelHash);
   assert(isT20BallChoiceModel(model),"UNSUPPORTED_PINNED_SETUP");return model.bowlingPack;
 }
 const staminaOf=(s:T20Session,pack:T20BowlingPack):StaminaState=>staminaState(pack,s.core.fatigueBp,s.events,id=>player(s,id));
 const setStamina=(s:T20Session,next:StaminaState):void=>{s.core.fatigueBp=Object.fromEntries(Object.entries(next.bp).map(([id,bp])=>[id,10000-bp]));};
+/*
+ * ADR 052, LC_T20_MATCH_V5: one unusual moment that counts. The innings ledger, the scoring kernel and the generator are
+ * frozen and know a T20 innings of 120 balls only, so a ledger keeps saying 120 and this engine ends a shorter innings early,
+ * as the rain engine does. The real limits are in the state, `core.moment.ballLimits`.
+ */
+/** The moment part of a new match's state: nothing at all outside V5, so every older state and its hash are as they were. */
+export const t20MomentCore=(setup:FrozenT20Setup):Pick<T20Core,"moment">=>setup.setupVersion==="LC_T20_SETUP_V5"?{moment:null}:{};
+/** Legal balls this innings has. 120 unless a moment took an over. */
+export const t20BallLimit=(s:Pick<T20Session,"core">,inningsIndex:number):number=>s.core.moment?.ballLimits[inningsIndex as 0|1]??120;
+/**
+ * How far through a full innings of 120 this one is, for captains and standing orders, whose plans are written in overs of
+ * twenty: after the powerplay an innings of 19 overs is one over further on. The same as the balls bowled in every other match.
+ */
+export function t20PlanningBalls(s:Pick<T20Session,"core">):number{
+  const i=ledger(s as T20Session).innings;return i.legalBalls<36?i.legalBalls:i.legalBalls+120-t20BallLimit(s,i.index);
+}
+/** The pitch's help for the next ball. A wet ball gets less of it; the pitch itself does not change. */
+export function t20BallConditions(s:Pick<T20Session,"core">):{seamBp:number;turnBp:number}{
+  const {seamBp,turnBp}=s.core.pitch,m=s.core.moment,i=s.core.innings[s.core.activeInningsIndex]?.innings;
+  if(!m||!i||m.consequence.dampOvers===0||i.index!==m.innings||i.legalBalls>=(m.over+m.consequence.dampOvers)*6)return {seamBp,turnBp};
+  return {seamBp:Math.max(0,seamBp-m.consequence.dampBp),turnBp:Math.max(0,turnBp-m.consequence.dampBp)};
+}
+/** What LC_T20_MATCH_V5 must write straight after this over, or null. The set-up and the public score decide it, and no draw. */
+function momentDue(s:T20Session):LimitedOversMomentEvent|null{
+  const {setup,core}=s;
+  if(setup.setupVersion!=="LC_T20_SETUP_V5"||!setup.moment.planned||core.moment!==null)return null;
+  const planned=setup.moment.planned,i=ledger(s).innings,over=i.legalBalls/6,{consequence}=planned,lost=consequence.oversLost*6;
+  if(i.index!==planned.innings||over<planned.over||i.complete)return null;
+  const end={legalBalls:i.legalBalls,runs:i.runs,waiting:core.phase!=="AWAITING_BOWLER"};
+  if(!safeOverForMoment({...end,ballLimit:120,target:i.targetToWin}))return null;
+  const chase=i.index===1,ballLimits:[number,number]=[chase?120:120-lost,120-lost];
+  let target:LimitedOversMomentEvent["target"]=null;
+  if(lost>0){
+    if(chase){
+      const first=inningsResources("T20",120,[]),second=inningsResources("T20",120,[{ballsBowled:i.legalBalls,wicketsLost:i.wickets,ballsLost:lost}]);
+      target={before:i.targetToWin!,after:revisedTarget("T20",i.targetToWin!-1,first,second)};
+    }
+    // Losing the over must not itself bring the end of a chase, or of an innings.
+    if(!safeOverForMoment({...end,ballLimit:ballLimits[i.index as 0|1],target:target?.after??i.targetToWin}))return null;
+  }
+  return LimitedOversMomentEventSchema.parse({type:MOMENT_EVENT_TYPE,version:MATCH_MOMENT_VERSION,id:planned.id,innings:i.index,over,consequence,ballLimits,target});
+}
+/** Ends an innings that a moment has made shorter, with the kernel's own result rules. */
+function endShortInnings(s:T20Session):void{
+  const c=s.core,l=ledger(s),i=l.innings;
+  if(i.complete||i.legalBalls<t20BallLimit(s,i.index))return;
+  const copy=clone(l);copy.innings.complete=true;c.innings[c.activeInningsIndex]=validateInningsLedger(copy);
+  c.phase="INTERVAL";
+  if(i.index===1){const short=i.targetToWin!-1-i.runs;
+    c.result=MatchResultSchema.parse(short===0?{kind:"TIE",winnerTeamId:null,marginRuns:null,marginWickets:null,marginType:null,completionReason:"CHASE_COMPLETE_LEVEL"}
+      :{kind:"WIN",winnerTeamId:i.bowlingTeamId,marginRuns:short,marginWickets:null,marginType:"RUNS",completionReason:"CHASE_COMPLETE_SHORT"});}
+}
 export function createT20Session(setup:FrozenT20Setup):T20Session{
   const executionManifest=makeManifest(setup),setupHash=hash(setup);
   const core:T20Core={phase:"SETUP",setupHash,tossWinnerId:null,tossCallerId:null,battingFirstId:null,
     activeInningsIndex:0,innings:[],globalAttemptOrdinal:0,result:null,fieldSlots:[],bowlingPlan:null,battingPlans:{},
-    pitch:clone(setup.ground.pitchPrior),fatigueBp:Object.fromEntries(setup.teams.flatMap(t=>t.playerIds).map(id=>[id,0]))};
+    pitch:clone(setup.ground.pitchPrior),fatigueBp:Object.fromEntries(setup.teams.flatMap(t=>t.playerIds).map(id=>[id,0])),...t20MomentCore(setup)};
   const genesisHash=hash([T20_EVENT_CHAIN_VERSION,setupHash,hash(executionManifest)]);
   return {setup,executionManifest,core,revision:0,events:[],receipts:{},commands:[],genesisHash,lastEventHash:genesisHash};
 }
 function conditionsUpdate(s:T20Session,event:DeliveryRecorded,effort:BowlingPlan["effort"]){
   // V4 charges the bowler from the ball's own record, which follows this event (BALL_RECORDED below).
-  if(s.executionManifest.engine!==T20_MATCH_V4_VERSION){
+  if(!playsBallChoice(s)){
     const bowler=player(s,event.bowlerId),spin=!(["FAST","MEDIUM"] as string[]).includes(bowler.bowlingStyle??"");
     const base=spin?12:20,factor=T20_CONDITION_POLICY.effortFactorBp[effort];
     const added=Math.floor((base*factor+5000)/10000);
@@ -142,6 +204,9 @@ function reduceEvent(s:T20Session,kind:string,payload:Payload):void{
   const c=s.core,pack=t20BowlingPackOf(s);
   // V4: every delivery is followed at once by its ball's record, and nothing else is.
   if(pack)assert((s.events[s.events.length-1]?.type==="DELIVERY_RECORDED")===(kind===T20_BALL_EVENT_TYPE),"BALL_RECORD_ORDER");
+  // V5: the moment comes straight after its over, and can be neither left out nor put anywhere else.
+  const due=s.events[s.events.length-1]?.type==="OVER_COMPLETED"?momentDue(s):null;
+  assert((due!==null)===(kind===MOMENT_EVENT_TYPE),"MOMENT_ORDER");
   switch(kind){
     case "TEAMS_CONFIRMED":assert(c.phase==="SETUP","WRONG_PHASE");c.phase="TOSS";break;
     case "TOSS_RESOLVED":assert(c.phase==="TOSS","WRONG_PHASE");assert(team(s,payload.winnerId as string),"INVALID_TOSS");
@@ -196,6 +261,7 @@ function reduceEvent(s:T20Session,kind:string,payload:Payload):void{
       else if(outcome.observation.requiredBatterEnd)c.phase="AWAITING_BATTER";
       else if(outcome.observation.overCompleted)c.phase="AWAITING_BOWLER";
       else c.phase="READY";
+      if(c.moment)endShortInnings(s);
       break;}
     case T20_BALL_EVENT_TYPE:{
       if(!pack)return fail("UNKNOWN_EVENT");
@@ -215,6 +281,12 @@ function reduceEvent(s:T20Session,kind:string,payload:Payload):void{
       else for(const id of fieldTeam(s).playerIds){
         if(id!==lastBowler)c.fatigueBp[id]=Math.max(0,c.fatigueBp[id]!-15);
       }break;}
+    case MOMENT_EVENT_TYPE:{
+      const m=LimitedOversMomentEventSchema.parse(payload),{restBp,scuffBp}=m.consequence;assert(pack&&due&&hash(m)===hash(due),"MOMENT_MISMATCH");
+      if(restBp)setStamina(s,afterInnings({...pack.pace,restAtInningsBp:restBp},staminaOf(s,pack)));
+      if(scuffBp)c.pitch={...c.pitch,turnBp:Math.min(10000,c.pitch.turnBp+scuffBp)};
+      if(m.target){const copy=clone(ledger(s));copy.innings.targetToWin=m.target.after;c.innings[c.activeInningsIndex]=validateInningsLedger(copy);}
+      c.moment=m;break;}
     case "INNINGS_COMPLETED":assert(ledger(s).innings.complete,"INVALID_INNINGS_MARKER");c.phase=c.activeInningsIndex===0?"INTERVAL":c.phase;break;
     case "MATCH_COMPLETED":assert(c.activeInningsIndex===1&&ledger(s).innings.complete&&c.result!==null,"INVALID_RESULT_MARKER");c.phase="COMPLETE";break;
     default:fail("UNKNOWN_EVENT");
@@ -291,7 +363,7 @@ export function nextT20Ball(s:T20Session):BowledT20Ball|null{
   return bowlT20Ball(pack,{matchId:s.setup.matchId,attemptOrdinal:s.core.globalAttemptOrdinal,inningsIndex:l.innings.index as 0|1,legalBalls:l.innings.legalBalls,
     bowler:player(s,context.bowlerId),striker:player(s,context.strikerId),ballsFaced:l.batting[context.strikerId]!.ballsFaced,
     aggression:s.core.battingPlans[context.strikerId]?.aggression??2,aggressionSeen:aggressionLastSeen(s.events,context.strikerId),battingOrder:l.innings.battingOrder,
-    staminaBp:10000-s.core.fatigueBp[context.bowlerId]!,plan,seamBp:s.core.pitch.seamBp,turnBp:s.core.pitch.turnBp,balls:recordedBalls(s.events),
+    staminaBp:10000-s.core.fatigueBp[context.bowlerId]!,plan,...t20BallConditions(s),balls:recordedBalls(s.events),
     repeated:length=>t20SpellRepeatedLengthBalls(model,s.events,l.innings.index,context.bowlerId,length,l.innings.legalBalls)!});
 }
 /** ADR 051: the plan fields that call one ball at this length from a bowler, or null if they have none. The bouncer if they have it, else the stock ball, else the first. */
@@ -353,7 +425,7 @@ export function t20GeneratorRequest(s:T20Session){
       rotationRating:skills.rotation,vsPaceRating:skills.vsPace,vsSpinRating:skills.vsSpin,
       aggression:s.core.battingPlans[bat.playerId]?.aggression??2,intent:s.core.battingPlans[bat.playerId]?.intent??"NORMAL",
       attemptedStroke:true,shotSectorWeights:[...bat.shotSectorWeights]},
-    conditions:{seamBp:s.core.pitch.seamBp,turnBp:s.core.pitch.turnBp},
+    conditions:t20BallConditions(s),
     field:{keeper:{keepingRating:keeper.skills.T20.keeping,catchingRating:keeper.skills.T20.catching,
       throwingRating:keeper.skills.T20.throwing},slots:s.core.fieldSlots.map(slot=>{
       const f=player(s,slot.playerId),position=namedPosition(slot.slotId);
@@ -374,6 +446,7 @@ function commitDelivery(s:T20Session,commandId:string,event:DeliveryRecorded,tra
   if(ball)emit(s,commandId,T20_BALL_EVENT_TYPE,ball.record(event) as unknown as Payload);
   const l=ledger(s),overCompleted=event.legalBall&&l.innings.legalBalls%6===0;
   if(overCompleted)emit(s,commandId,"OVER_COMPLETED",{type:"OVER_COMPLETED",bowlerId:event.bowlerId});
+  if(overCompleted){const moment=momentDue(s);if(moment)emit(s,commandId,MOMENT_EVENT_TYPE,moment);}
   if(l.innings.complete){
     emit(s,commandId,"INNINGS_COMPLETED",{type:"INNINGS_COMPLETED",inningsIndex:s.core.activeInningsIndex});
     if(s.core.activeInningsIndex===1)emit(s,commandId,"MATCH_COMPLETED",{type:"MATCH_COMPLETED",result:s.core.result});
@@ -577,7 +650,7 @@ export function rehydrateT20Session(
   assert(!!raw && typeof raw === "object" && !Array.isArray(raw), "SAVE_SHAPE");
   const stored = raw as Partial<T20Session>;
   const candidateSetup = stored.setup as FrozenT20Setup | undefined;
-  assert(!!candidateSetup && candidateSetup.setupVersion === "LC_T20_SETUP_V1", "SAVE_SETUP");
+  assert(!!candidateSetup && (candidateSetup.setupVersion === "LC_T20_SETUP_V1" || candidateSetup.setupVersion === "LC_T20_SETUP_V5"), "SAVE_SETUP");
   assert(Array.isArray(candidateSetup.teams) && candidateSetup.teams.length === 2, "SAVE_TEAMS");
   const recorded = registeredModel(candidateSetup.versions.model, candidateSetup.versions.modelHash);
   const setup = validateT20MatchSetup(
@@ -585,7 +658,10 @@ export function rehydrateT20Session(
       // A save records the model its match used. V1 means synthetic-alpha-01, as before; a registered gameplay model
       // (calibrated-t20-01, owner decision 29 November 2026) is rebuilt from a V2 request.
       // ADR 048: a save on the T20 exhibition model (calibrated-t20-04) is rebuilt from a V3 request.
-      setupVersion: candidateSetup.versions.model === "synthetic-alpha-01" ? "LC_T20_SETUP_V1"
+      // ADR 052: a V5 set-up brings its moment, which the validator works out again and compares.
+      ...(candidateSetup.setupVersion === "LC_T20_SETUP_V5" ? { moment: candidateSetup.moment } : {}),
+      setupVersion: candidateSetup.setupVersion === "LC_T20_SETUP_V5" ? "LC_T20_SETUP_V5"
+        : candidateSetup.versions.model === "synthetic-alpha-01" ? "LC_T20_SETUP_V1"
         : isT20BallChoiceModel(recorded) ? "LC_T20_SETUP_V4" // ADR 051
         : recorded?.t20ExhibitionGameplay ? "LC_T20_SETUP_V3" : "LC_T20_SETUP_V2",
       setup: {
