@@ -1,5 +1,8 @@
 import type { DeliveryHighlightCue } from "@lcxxvi/contracts";
+import { hashOf } from "@lcxxvi/data/moments";
 import { toWorld } from "../stadium/camera.js";
+
+export { hashOf, STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 
 /**
  * Which balls get a replay. The choice is made from a hash of the ball's own recorded event, so it is the same however
@@ -13,12 +16,6 @@ export const REPLAY_GAP = 6;
 
 type Cue = Pick<DeliveryHighlightCue, "sequence" | "deliveryIndex" | "eventHash" | "inningsIndex" | "boundary" | "dismissalKind" | "fieldOutcome" | "trajectory" | "targetPoint" | "sectorStatus">;
 
-export function hashOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  h ^= h >>> 15; h = Math.imul(h, 2246822507);
-  return (h ^ (h >>> 13)) >>> 0;
-}
 export function replayKind(cue: Pick<Cue, "boundary" | "dismissalKind" | "fieldOutcome">): ReplayKind | null {
   if (cue.dismissalKind) return cue.dismissalKind;
   if (cue.boundary === "SIX") return "SIX";
@@ -48,13 +45,3 @@ export function directionOf(cue: Pick<Cue, "targetPoint" | "sectorStatus">): { x
   return { x: w.x / r, front: w.z >= 0 };
 }
 
-/** One match in about this many has an uninvited runner. */
-export const STREAKER_ONE_IN = 27;
-/**
- * The ball after which someone in a barrel runs on, or null, as in most matches. It comes from the match's own public
- * name, so the same match always gives the same answer; it is a picture only and the match never hears of it.
- */
-export function streakerBall(matchId: string | undefined): number | null {
-  if (!matchId || hashOf(`streaker|${matchId}`) % STREAKER_ONE_IN !== 0) return null;
-  return 14 + (hashOf(`streaker-ball|${matchId}`) % 70);
-}

@@ -361,7 +361,10 @@ it("every generated schema file is there: the count and the names each stage add
   // save (core, stored, in memory), the stored opening V16 and the export V27 manifest. Every earlier schema file is
   // byte-identical. 814 + 7 = 821.
   for (const name of ["PersistentWorldStateV26Schema.json", "PersistentWorldStateV26MatchDayStoredSchema.json", "TieredStoredOpeningV16Schema.json", "PersistentWorldPortableV27ManifestSchema.json"]) expect(files).toContain(name);
-  expect(files.length).toBe(821);
+  // ADR 052 (unusual moments that count) adds 7: the moment's id, consequence, plan, set-up entry and limited-overs event, set-up
+  // V5 and the V5 match manifest. The two unions gain one member each; every other file is byte-identical. 821 + 7 = 828.
+  for (const name of ["MatchMomentIdSchema.json", "MomentConsequenceSchema.json", "PlannedMomentSchema.json", "MatchMomentSetupSchema.json", "LimitedOversMomentEventSchema.json", "T20MatchSetupRequestV5Schema.json", "T20MatchExecutionManifestV5Schema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(828);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);
