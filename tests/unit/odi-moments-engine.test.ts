@@ -72,7 +72,7 @@ describe("every other one-day match", () => {
   });
   it("plays ball for ball the same with a V3 set-up that has no moment", () => {
     const { moment, ...rest } = request("odi-moment-trial"), v2 = play(createODISession(validateODIMatchSetup({ ...rest, setupVersion: "LC_ODI_SETUP_V2" }, bytes, manifest))), v3 = play(trial(null));
-    expect(moment.planned).toBeNull();
+    expect(moment).toMatchObject({ planned: null });
     expect([v3.executionManifest.engine, v3.core.moment]).toEqual(["LC_ODI_MATCH_V2", null]);
     expect(v3.events.map((e) => e.payload)).toEqual(v2.events.map((e) => e.payload));
   });
@@ -120,7 +120,7 @@ describe("LC_ODI_MATCH_V2", () => {
     // The moment can be neither left out nor given twice.
     const at = s.events.findIndex((e) => e.type === "MOMENT_OCCURRED");
     expect(s.events[at - 1]!.type).toBe("OVER_COMPLETED");
-    expect(() => replayODIEvents(s.setup, s.events.toSpliced(at, 1))).toThrow("LC_ODI_REPLAY");
+    expect(() => replayODIEvents(s.setup, s.events.filter((_, k) => k !== at))).toThrow("LC_ODI_REPLAY");
     // The inspector builds the same ball as the engine did, wet or dry.
     const next = s.events.findIndex((e, k) => k > at && e.type === "DELIVERY_RECORDED");
     expect(inspectDelivery(s, s.events[next]!.sequence).status).toBe("VERIFIED");
@@ -263,7 +263,7 @@ describe("the computer's captains with fewer overs", () => {
     expect([300, 282].map((ballLimit) => adviseODICaptain({ ...view, ballLimit }).aggression)).toEqual([2, 4]);
     // Fewer balls for the same runs is a higher rate: 85 from 72 balls is 7.1 an over, and from 54 it is 9.4.
     expect([300, 282].map((ballLimit) => adviseODICaptain({ ...view, targetToWin: 265, ballLimit }).aggression)).toEqual([2, 3]);
-    const orders = (inningsLegalBalls: number, ballLimit?: number) => compileODIBattingDirectives({ strikerId: "a", partnerId: null, strikerSkills: null, partnerSkills: null, bowlerId: null, oppositionBowlers: [], oppositionKeeperId: null, inningsLegalBalls, ...(ballLimit ? { ballLimit } : {}) },
+    const orders = (inningsLegalBalls: number, ballLimit?: number) => compileODIBattingDirectives({ strikerId: "a", partnerId: "b", strikerSkills: null, partnerSkills: null, bowlerId: "c", oppositionBowlers: [], oppositionKeeperId: null, inningsLegalBalls, ...(ballLimit ? { ballLimit } : {}) },
       { batters: { a: { tempo: { preset: null, levels: [0, 0, 0] }, strike: null } }, target: null, seeOff: null } as unknown as Parameters<typeof compileODIBattingDirectives>[1], { aggression: 3, intent: "NORMAL" }).aggression;
     expect([orders(276), orders(276, 282), orders(294)]).toEqual([0, 3, 3]);
   });
