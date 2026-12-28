@@ -148,6 +148,7 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 // at the same place in the cascade, because the scenario and tournament screens import it too.
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
+const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 type SpotButton = Parameters<typeof PlayerSpotView>[0];
 /** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
@@ -2124,6 +2125,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
+              <Suspense fallback={null}><MomentLine match={view.matchId} /></Suspense>
               {view.matchAward && (
                 <div
                   className="match-award-box"

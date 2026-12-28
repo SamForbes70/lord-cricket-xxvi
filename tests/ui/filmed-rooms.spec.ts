@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
-import { matchNamed, pressNextDelivery, WITH, WITHOUT } from "./match-name-helpers.js";
+import { bowl, matchNamed, WITH, WITHOUT } from "./match-name-helpers.js";
 import { streakerBall } from "../../apps/web/src/scenes/moments.js";
 import { skipTheParty } from "./contract-warning-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
@@ -189,18 +189,6 @@ function runnerCalled(page: Page): () => boolean {
   let called = false;
   page.on("request", (r) => { if (/StreakerPlayer/.test(r.url())) called = true; });
   return () => called;
-}
-/** Bowls ball by ball, for so many balls or until told to stop. The next ball ends a scene, so nothing is bowled once it has been called. */
-async function bowl(page: Page, most: number, stop: () => boolean = () => false): Promise<void> {
-  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true });
-  for (let balls = 0, step = 0; balls < most && step < most * 5; step += 1) {
-    await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
-    await page.waitForTimeout(400);
-    if (stop()) return;
-    if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
-    await pressNextDelivery(page);
-    balls += 1;
-  }
 }
 test("the runner stops play once, is skipped at once and changes nothing", async ({ page }) => {
   test.setTimeout(900_000);
