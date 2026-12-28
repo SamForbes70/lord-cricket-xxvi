@@ -21,3 +21,30 @@ Owner item 343. [TIERED_CAPTAIN_TEST](TIERED_CAPTAIN_TEST.md) found that `LC_FIX
 **Seen before registering.** One season of `lcxxvi-tiered-seasons-timing-01` was played under each captain to test and time the script. Its figures were seen and are used for nothing. Playing it took 107 s under V2 and 114 s under V3.
 
 **Not covered.** The player's own matches among them, a club the player runs well or badly, edited careers, and more than 10 seasons. With 8 careers, a small real change in promotion or titles can be missed.
+
+## 2. Result, 28 December 2026
+
+**V3 passes six of the seven marks and fails mark 3.** By the rule in section 1 that is a fail, and the marks are not changed. All 16 careers finished. Figures are V2, then V3, then the change with a 95% interval over 8 careers. Source: [tiered-captain-seasons-summary.json](tiered-captain-seasons-summary.json).
+
+| Mark | Tier | V2 | V3 | Change | Result |
+|---|---|---|---|---|---|
+| 1. Lowest balance; highest ordinary rating | all | 0; 86 | 0; 86 | none | PASS |
+| 2. Batting level, season 10 | 1 / 2 / 3 | 71.2 / 68.9 / 67.6 | 70.7 / 69.4 / 68.5 | -0.5 / +0.5 / +1.0 | PASS |
+| 2. Bowling level, season 10 | 1 / 2 / 3 | 71.3 / 70.6 / 67.0 | 71.0 / 69.9 / 66.9 | -0.3 / -0.8 / -0.1 | PASS |
+| 3. Promoted, then straight back down | into 1 | 47.9% | 34.0% | -13.9 (-27.0 to -0.8) | **FAIL** |
+| 3. Promoted, then straight back down | into 2 | 27.8% | 28.5% | +0.7 (-9.7 to +11.0) | PASS |
+| 4. Most titles by one club in 10 seasons | 1 | 4.25 | 4.25 | 0.0 (-1.4 to +1.4) | PASS |
+| 4. Different champions in 10 seasons | 1 | 5.4 | 5.1 | -0.3 (-1.1 to +0.6) | PASS |
+| 5. Champion's place by strength | 1 / 2 / 3 | 2.8 / 3.2 / 3.3 | 2.9 / 3.2 / 2.7 | +0.2 / 0.0 / -0.6 | PASS |
+| 6. First innings, last three seasons less first three | 1 / 2 / 3 | -6.8 / -5.3 / -2.2 | -9.8 / -5.2 / -0.2 | -3.0 / +0.1 / +2.0 | PASS |
+| 7. Time to play a season | all | 122 s | 131 s | +7% | PASS, see below |
+
+**What mark 3 says.** With V3, clubs promoted to tier 1 survive their first season there more often: about a third go straight back down, not about half. The mark allowed 10 points either way. The interval is wide, so the true change could be close to nothing or twice as large. The direction fits the earlier finding that tier 1 beats tier 2 less often under V3.
+
+**Close to a limit.** Tier 3 batting in season 10 is 0.99 above V2's against a limit of 1.0, with an interval of -0.2 to +2.2.
+
+**What V3 was meant to do.** First innings average 154, 159 and 163 in tiers 1, 2 and 3 (V2: 131, 133 and 137); matches the player plays average 160. Sides batting second are all out in 23% of matches (V2: 3%).
+
+**Time.** Other tests ran on the same machine during part of the run, so the times in the table are unreliable. Two further seasons were timed with only the two captains running side by side (`lcxxvi-tiered-seasons-timing-02`, used for time alone): 98 s and 109 s under V2, 105 s and 116 s under V3, about 7% more.
+
+**Nothing in the game changes on this result.** Whether new careers use V3 is the owner's decision.
