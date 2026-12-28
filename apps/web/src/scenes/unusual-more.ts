@@ -5,7 +5,7 @@ import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, rgba, settle, TAU, words
 import { drawPerson, FACES, limb, type Light } from "./people.js";
 import { drawArena, drawDust, drawStumps } from "./set.js";
 import { card, STOPPED, type Company } from "./unusual-company.js";
-import { line, spot, standing } from "./unusual-props.js";
+import { curve, eye, line, spot, standing } from "./unusual-props.js";
 
 /** Five more unusual moments: the balloon, the kangaroo, the tent, the lost car and the question in the stand. */
 
@@ -57,18 +57,18 @@ function drawKangaroo(g: Ctx, x: number, y: number, s: number, o: { hop?: number
       const toe: P = hop === undefined ? [70 + dx, -8] : [ankle[0] + 88 * Math.cos(air * 0.9), ankle[1] + 8 + 78 * Math.sin(air * 0.9)];
       limb(g, knee, ankle, 18, 12, colour, L, dim); limb(g, ankle, toe, 13, 8, mix(colour, dark, 0.3), L, dim); limb(g, hip, knee, 50, 26, colour, L, dim);
     };
-    const sway = Math.sin(o.t / 420) * 7, tail: readonly [P, P, P] = hop === undefined ? [[-44, -92], [-124, -26], [-236, -12 - Math.max(0, sway)]] : [[-50, -112], [-134, -112 + k * 26], [-236, -104 + k * 62]];
+    const tail: readonly [P, P, P] = hop === undefined ? [[-44, -92], [-124, -26], [-236, -14]] : [[-50, -112], [-134, -112 + k * 26], [-236, -104 + k * 62]];
     limb(g, tail[1], tail[2], 21, 8, fur, L); limb(g, tail[0], tail[1], 36, 21, fur, L);
     leg(16, far, 0.3);
     g.save(); g.translate(-18, -116); g.rotate(hop === undefined ? b * 0.92 : 0.78 + k * 0.1);
     // From here the body stands straight up from the hips.
-    const arm = (dx: number, colour: string, dim: number) => { const el: P = [58 + dx, -70 + b * 12], paw: P = hop === undefined ? [84 + dx, -92 + Math.sin(o.t / 300 + dx) * 4 + b * 44] : [50 + dx, -34]; limb(g, [28 + dx, -104], el, 15, 9.5, colour, L, dim); limb(g, el, paw, 9.5, 7, mix(colour, dark, 0.35), L, dim); };
+    const arm = (dx: number, colour: string, dim: number) => { const el: P = [58 + dx, -70 + b * 12], paw: P = hop === undefined ? [84 + dx, -92 + b * 44] : [50 + dx, -34]; limb(g, [28 + dx, -104], el, 15, 9.5, colour, L, dim); limb(g, el, paw, 9.5, 7, mix(colour, dark, 0.35), L, dim); };
     arm(12, far, 0.3); limb(g, [0, 0], [16, -112], 58, 37, fur, L); spot(g, 34, -40, 23, 55, pale, 0.12);
-    if (hop === undefined) { const jy = -14 + Math.sin(o.t / 340) * 4; for (const e of [40, 54]) { g.fillStyle = mix(fur, "#ffffff", 0.1); g.beginPath(); g.ellipse(e, jy - 30, 5.5, 15, (e - 47) * 0.03, 0, TAU); g.fill(); } spot(g, 48, jy - 12, 17, 14, mix(fur, "#ffffff", 0.18)); spot(g, 62, jy - 7, 9, 7, pale); spot(g, 69, jy - 9, 3.6, 3, "#1d120d"); spot(g, 51, jy - 15, 4, 4.6, "#140d09"); spot(g, 52, jy - 17, 1.5, 1.7, "#ffffff"); g.strokeStyle = mix(fur, dark, 0.35); g.lineWidth = 7; g.beginPath(); g.moveTo(14, 0); g.quadraticCurveTo(46, 14, 70, -12); g.stroke(); }
+    if (hop === undefined) { const jy = -14 + Math.sin(o.t / 340) * 4; for (const e of [40, 54]) spot(g, e, jy - 30, 5.5, 15, fur, (e - 47) * 0.03); spot(g, 48, jy - 12, 17, 14, mix(fur, "#ffffff", 0.18)); spot(g, 62, jy - 7, 9, 7, pale); spot(g, 69, jy - 9, 3.6, 3, "#1d120d"); eye(g, 51, jy - 15, 4); curve(g, far, 7, [14, 0], [46, 14], [70, -12]); }
     arm(0, fur, 0); limb(g, [18, -118], [36, -170], 31, 23, fur, L);
     g.translate(42, -186); g.rotate(hop === undefined ? -b * 0.3 : -0.62);
     for (const e of [-20, -2]) { g.save(); g.translate(e, -20); g.rotate(e * 0.014 + Math.sin(o.t / 380 + e) * 0.05); spot(g, 0, -32, 12, 36, e < -10 ? far : fur); spot(g, 2, -30, 6.5, 26, "#e9b99c"); g.restore(); }
-    limb(g, [2, 0], [54, 12], 29, 17, fur, L); spot(g, 48, 17, 19, 12, pale, 0.2); spot(g, 68, 6, 9, 7.5, "#1d120d"); spot(g, 66, 3, 3, 2, "rgba(255,255,255,0.6)"); spot(g, 15, -7, 8.5, 9.5, "#140d09"); spot(g, 18, -10, 3.2, 3.6, "#ffffff"); g.strokeStyle = dark; g.lineWidth = 3; g.beginPath(); g.moveTo(66, 17); g.quadraticCurveTo(50, 27, 36, 20); g.stroke(); g.restore();
+    limb(g, [2, 0], [54, 12], 29, 17, fur, L); spot(g, 48, 17, 19, 12, pale, 0.2); spot(g, 68, 6, 9, 7.5, "#1d120d"); eye(g, 15, -7, 8.5); curve(g, dark, 3, [66, 17], [50, 27], [36, 20]); g.restore();
     leg(0, fur, 0);
   }, flip);
 }
@@ -79,9 +79,9 @@ export function kangaroo(c: Company): Shot[] {
       draw(v) { const { g, t, u, w } = v, near = clamp(w / 1500, 0.62, 1), x = lerp(-820, 700, u) * near; v.layer(0.35, () => c.soft(v, -200 + t * 0.12)); v.layer(1, () => { c.ground(g, 560, 0); c.pitch(g, 660, 230); drawStumps(g, 560 * near, 760, 1.15, -1, 1); drawStumps(g, -560 * near, 760, 1.15, -1, 1); c.watching(g, c.padded, -330 * near, 742, 0.7, t, 1); c.watching(g, field[1]!, 330 * near, 740, 0.68, t, 2); for (let i = 0; i < 3; i += 1) drawDust(g, x - 150 - i * 130, 856, 0.8, ((t + i * 200) % 600) + 40, -1, "#cbb27c"); c.shadow(g, x, 858, 0.95); drawKangaroo(g, x, 856, 1.12, { hop: t / 92, t }, L); }); } },
     { id: "bow", ms: 2900, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.15]], shake: 0.4, words: "It stops in front of the stumps, stands up tall with a joey in its pouch, looks at the crowd and takes a bow.", captions: [c.say("Knows exactly where the camera is", 400)],
       draw(v) { const { g, t, w } = v, near = clamp(w / 1400, 0.66, 1), bow = Math.sin(ramp(t, 1100, 2300) * Math.PI); v.layer(0.35, () => c.soft(v, 100, 450, 1.7)); v.layer(1, () => { c.ground(g, 590, 0); c.pitch(g, 670, 400); g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(-1900, 724, 3800, 13); drawStumps(g, 390 * near, 800, 2.1, -1, 1); g.fillStyle = "rgba(20,14,6,0.35)"; g.beginPath(); g.ellipse(-130 * near, 856, 250, 22, 0, 0, TAU); g.fill(); drawKangaroo(g, -120 * near, 856, 1.72 * lerp(0.86, 1, near), { bow: easeOut(bow), t }, L); }); } },
-    { id: "exit", ms: 2500, enter: "cut", cam: [[-40, 0, 1], [50, 0, 1.06]], shake: 1.2, words: "Two fielders try to herd it. The kangaroo goes clean over the top of one of them, and then over the rope.", captions: [c.say("Over the top! He never laid a hand on it", 500)],
-      draw(v) { const { g, t, u, w } = v, near = clamp(w / 1500, 0.6, 1), x = lerp(-760, 860, u) * near, mid = 60 * near, look = clamp((x - mid) / 200, -1, 1), q = field[0]!, over = Math.cos(clamp((x - mid) / (430 * near), -1, 1) * Math.PI / 2), leap = Math.sin(clamp((u - 0.8) / 0.18) * Math.PI); v.layer(0.35, () => c.soft(v, 200)); v.layer(0.7, () => c.crowd(g, t, 0.9)); v.layer(1, () => { c.ground(g, 690, 0); c.runs(g, field[1]!, x - 520 * near, 800, 0.8, t / 72, { reach: true });
-          c.stands(g, q, mid, 874, 0.78, { face: over > 0.3 ? FACES.awe : FACES.effort, turn: look * 0.6, nod: -0.6 * over, lean: Math.sin(t / 200) * 0.03, l: { to: [-120, 40 + 150 * (1 - over)], hand: "open" }, r: { to: [120, 40 + 150 * (1 - over)], hand: "open" }, feet: [[-110, 560], [112, 560]], knees: [1, -1] }); c.shadow(g, x, 862, 0.8 - over * 0.35); drawKangaroo(g, x, 862 - over * 440 - leap * 90, 0.86, { hop: over > 0 ? 1.35 : t / 92, t }, L); g.strokeStyle = "#f7f1df"; g.lineWidth = 20; g.beginPath(); g.moveTo(560 * near, 690); g.lineTo(760 * near, 1000); g.stroke(); }); } },
+    { id: "exit", ms: 2500, enter: "cut", cam: [[-40, 0, 1], [50, 0, 1.06]], shake: 1.2, words: "Two fielders try to herd it. The kangaroo goes clean over one of them, and then over the rope.", captions: [c.say("Over the top! Nobody laid a hand on it", 500)],
+      draw(v) { const { g, t, u, w } = v, near = clamp(w / 1500, 0.6, 1), x = lerp(-760, 860, u) * near, mid = 60 * near, look = clamp((x - mid) / 200, -1, 1), q = field[0]!, over = Math.cos(clamp((x - mid) / (430 * near), -1, 1) * Math.PI / 2); v.layer(0.35, () => c.soft(v, 200)); v.layer(0.7, () => c.crowd(g, t, 0.9)); v.layer(1, () => { c.ground(g, 690, 0); c.runs(g, field[1]!, x - 520 * near, 800, 0.8, t / 72, { reach: true });
+          c.stands(g, q, mid, 874, 0.78, { face: over > 0.3 ? FACES.awe : FACES.effort, turn: look * 0.6, nod: -0.6 * over, lean: Math.sin(t / 200) * 0.03, l: { to: [-120, 40 + 150 * (1 - over)], hand: "open" }, r: { to: [120, 40 + 150 * (1 - over)], hand: "open" }, feet: [[-110, 560], [112, 560]], knees: [1, -1] }); c.shadow(g, x, 862, 0.8 - over * 0.35); drawKangaroo(g, x, 862 - over * 440, 0.86, { hop: over > 0 ? 1.35 : t / 92, t }, L); g.strokeStyle = "#f7f1df"; g.lineWidth = 20; g.beginPath(); g.moveTo(560 * near, 690); g.lineTo(760 * near, 1000); g.stroke(); }); } },
     card(c, "kangaroo", (g, t) => { drawStumps(g, 208, 14, 1.2, -1, 1); drawKangaroo(g, -44, 26, 0.92, { t }, L); }),
   ];
 }
