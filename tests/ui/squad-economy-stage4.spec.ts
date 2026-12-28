@@ -7,7 +7,8 @@ test("Stage 4 squad economy manages contracts, free-agent offers across reloads,
   page,
   browser,
 }) => {
-  test.setTimeout(240_000);
+  // 135 to 218 s on Windows Firefox, and 251 s on a slow machine (owner item 358).
+  test.setTimeout(360_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
