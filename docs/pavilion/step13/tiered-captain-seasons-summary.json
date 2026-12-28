@@ -1,0 +1,191 @@
+{
+ "version": "LC_TIERED_CAPTAIN_SEASONS_SUMMARY_V1",
+ "careers": 8,
+ "seasons": 10,
+ "marks": {
+  "1 no negative balance, no ordinary player above 90": true,
+  "2 tier levels within 1 rating point": true,
+  "3 promoted clubs going straight back: within 10 points": false,
+  "4 tier 1 titles: no club wins more than half on average, champions within 1.5": true,
+  "5 the strong still win: champion's strength rank within 1 place": true,
+  "6 scoring drift within 5 runs of today's": true,
+  "7 time to play a season up by 25% or less": true
+ },
+ "figures": {
+  "tier1Champions": {
+   "V2": 5.38,
+   "V3": 5.13,
+   "change": -0.25,
+   "low": -1.11,
+   "high": 0.61
+  },
+  "tier1MostTitles": {
+   "V2": 4.25,
+   "V3": 4.25,
+   "change": 0,
+   "low": -1.41,
+   "high": 1.41
+  },
+  "championStrengthRank": [
+   {
+    "V2": 2.75,
+    "V3": 2.94,
+    "change": 0.19,
+    "low": -0.63,
+    "high": 1
+   },
+   {
+    "V2": 3.15,
+    "V3": 3.18,
+    "change": 0.02,
+    "low": -0.64,
+    "high": 0.69
+   },
+   {
+    "V2": 3.3,
+    "V3": 2.69,
+    "change": -0.61,
+    "low": -1.25,
+    "high": 0.02
+   }
+  ],
+  "straightBackDown": [
+   {
+    "V2": 47.92,
+    "V3": 34.03,
+    "change": -13.89,
+    "low": -27,
+    "high": -0.78
+   },
+   {
+    "V2": 27.78,
+    "V3": 28.47,
+    "change": 0.69,
+    "low": -9.65,
+    "high": 11.04
+   }
+  ],
+  "firstInnings": [
+   {
+    "V2": 130.74,
+    "V3": 153.78,
+    "change": 23.05,
+    "low": 21.48,
+    "high": 24.61
+   },
+   {
+    "V2": 132.55,
+    "V3": 158.79,
+    "change": 26.23,
+    "low": 23.68,
+    "high": 28.79
+   },
+   {
+    "V2": 137.41,
+    "V3": 163.07,
+    "change": 25.66,
+    "low": 21.76,
+    "high": 29.57
+   }
+  ],
+  "firstInningsDrift": [
+   {
+    "V2": -6.8,
+    "V3": -9.77,
+    "change": -2.97,
+    "low": -7.32,
+    "high": 1.37
+   },
+   {
+    "V2": -5.26,
+    "V3": -5.18,
+    "change": 0.08,
+    "low": -3.17,
+    "high": 3.33
+   },
+   {
+    "V2": -2.15,
+    "V3": -0.16,
+    "change": 2,
+    "low": -4.04,
+    "high": 8.03
+   }
+  ],
+  "secondInningsAllOutPercent": [
+   {
+    "V2": 3.09,
+    "V3": 23.6,
+    "change": 20.51,
+    "low": 17.96,
+    "high": 23.06
+   },
+   {
+    "V2": 3.47,
+    "V3": 23.46,
+    "change": 19.99,
+    "low": 18.34,
+    "high": 21.64
+   },
+   {
+    "V2": 2.76,
+    "V3": 23.14,
+    "change": 20.38,
+    "low": 18.22,
+    "high": 22.54
+   }
+  ],
+  "lastSeasonBatting": [
+   {
+    "V2": 71.21,
+    "V3": 70.74,
+    "change": -0.47,
+    "low": -1.55,
+    "high": 0.62
+   },
+   {
+    "V2": 68.89,
+    "V3": 69.36,
+    "change": 0.47,
+    "low": -0.69,
+    "high": 1.64
+   },
+   {
+    "V2": 67.55,
+    "V3": 68.54,
+    "change": 0.99,
+    "low": -0.19,
+    "high": 2.17
+   }
+  ],
+  "lastSeasonBowling": [
+   {
+    "V2": 71.33,
+    "V3": 71.03,
+    "change": -0.3,
+    "low": -0.91,
+    "high": 0.31
+   },
+   {
+    "V2": 70.61,
+    "V3": 69.86,
+    "change": -0.75,
+    "low": -1.49,
+    "high": -0.01
+   },
+   {
+    "V2": 67.01,
+    "V3": 66.9,
+    "change": -0.11,
+    "low": -1.46,
+    "high": 1.25
+   }
+  ],
+  "playSeconds": {
+   "V2": 122.21,
+   "V3": 131.3,
+   "change": 9.09,
+   "low": -23.04,
+   "high": 41.21
+  }
+ }
+}

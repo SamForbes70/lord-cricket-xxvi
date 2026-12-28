@@ -1,0 +1,13 @@
+diff --git a/packages/simulation/src/tiered-match.ts b/packages/simulation/src/tiered-match.ts
+index c5f0869..6f582fd 100644
+--- a/packages/simulation/src/tiered-match.ts
++++ b/packages/simulation/src/tiered-match.ts
+@@ -206,7 +206,7 @@ export function simulateTierFixture(input: Readonly<{
+   const session = playToEnd(createRosterT20Session(pack, {
+     gameId: schedule.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20",
+     selection: { groundId: fixture.groundId, teams: selectedTeams },
+-  }, input.model));
++  }, input.model), process.env.LC_MEASURE_CLUB_CAPTAIN === "V3" ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
+   const baseline = session as unknown as T20Session;
+   const scorecard = projectT20Scorecard(baseline);
+   const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
