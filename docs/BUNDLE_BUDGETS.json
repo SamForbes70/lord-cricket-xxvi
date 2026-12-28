@@ -262,7 +262,7 @@
     "assets/inter-latin-700-normal.woff raw": 35000,
     "assets/inter-latin-700-normal.woff2 raw": 27000,
     "assets/main.js raw": 1440000,
-    "assets/main.js gzip": 358700,
+    "assets/main.js gzip": 358800,
     "assets/main.css raw": 161300,
     "assets/main.css gzip": 31900,
     "assets/managed-match.js raw": 75600,
@@ -408,7 +408,7 @@
   },
   "firstLoad": {
     "requests": 14,
-    "bytes": 2144700,
+    "bytes": 2145200,
     "baseline": {
       "requests": 8,
       "bytes": 2008467,
