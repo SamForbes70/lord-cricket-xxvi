@@ -102,7 +102,7 @@ describe("LC_T20_TACTICAL_CAPTAIN_V8", () => {
     expect(newMatchJournal("T20", GAMEPLAY_T20_MODEL_ID, "EXHIBITION")).toEqual(emptyDirectiveJournal());
     for (const model of ["synthetic-alpha-01", EXHIBITION_T20_MODEL_ID]) expect(newMatchJournal("T20", model, "CAREER")).toBeNull();
     expect(newMatchJournal("ODI", GAMEPLAY_ODI_MODEL_ID, "EXHIBITION")).toMatchObject({ version: "LC_DIRECTIVE_JOURNAL_V3" });
-    // Edited players and three-tier careers were not measured: they keep today's captains.
+    // Edited players were not measured: they keep today's captains.
     expect(newMatchJournal("T20", EXHIBITION_T20_MODEL_ID, "EDITED_EXHIBITION")).toEqual(emptyDirectiveJournal());
     expect(newMatchPlace({})).toBe("EXHIBITION");
     expect(newMatchPlace({ worldCopy: {} as never })).toBe("EDITED_EXHIBITION");
@@ -110,7 +110,8 @@ describe("LC_T20_TACTICAL_CAPTAIN_V8", () => {
     const launch = (launchVersion: string, over = {}) => ({ careerFixture: { launchVersion, ...over } as never, rosterPack: {} as never });
     expect(newMatchPlace(launch("LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL"))).toBe("CAREER");
     expect(newMatchPlace(launch("LC_CAREER_USER_MATCH_LAUNCH_V5_LIFECYCLE_MODEL", { worldCopy: {} }))).toBe("OTHER");
-    for (const other of ["V3_ROSTER", "V4_LIFECYCLE", "V6_TIERED", "V7_TIERED_PAGE"]) expect(newMatchPlace(launch(`LC_CAREER_USER_MATCH_LAUNCH_${other}`))).toBe("OTHER");
+    expect(newMatchPlace(launch("LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED"))).toBe("CAREER");
+    for (const other of ["V3_ROSTER", "V4_LIFECYCLE", "V7_TIERED_PAGE"]) expect(newMatchPlace(launch(`LC_CAREER_USER_MATCH_LAUNCH_${other}`))).toBe("OTHER");
     for (const format of ["T20", "ODI", "RED_BALL"]) expect(newMatchJournal(format, GAMEPLAY_T20_MODEL_ID, "OTHER")).toBeNull();
   });
 });

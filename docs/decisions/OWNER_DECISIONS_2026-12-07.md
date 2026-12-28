@@ -792,6 +792,17 @@ The answer in full:
 
 340. **The T20 ratings of the 39 namesakes in item 334 may move when their club is levelled,** like everyone else's. Their names, roles, batting and bowling hands and bowling types stay as they are. The two under-18 players do not change, and all 14 balance marks stay the same.
 
+**The owner's answers on the captain test, the playtest and what comes next (27 December 2026).** The numbered questions were answered: "1. Yes, 2 yes 3.yes, 4 yes 5 yes 6 no 7 in your order 8 ticked off by my lawyers".
+
+341. **The captain test merges** ([TIERED_CAPTAIN_TEST](../pavilion/step13/TIERED_CAPTAIN_TEST.md), pull request 406).
+342. **The newer captain V8 goes into the three-tier matches the player plays,** new matches only. The owner is asked again before it merges.
+343. **The matches the computer plays alone are tested over several full seasons** before anything is decided about them. They keep fixture captain V2 until then.
+344. **Why tier 2 is barely stronger than tier 3 is looked into after the playtest.** Options come to the owner before any change.
+345. **The owner tries the playtest build on their own Windows PC by 31 December.**
+346. **New work does not wait for the playtest's fixes.** Building goes on while the problems playtesters find are fixed.
+347. **The next features, in order:** all-time greats, the Hall of Fame, unusual moments, then umpires with reviews and personalities.
+348. **Altered player names:** the owner reports that their lawyers have cleared them. The advice itself has not been seen by whoever builds the game, and its scope is not recorded here.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

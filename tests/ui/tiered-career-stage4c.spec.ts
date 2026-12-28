@@ -65,6 +65,15 @@ async function picked(page: Page): Promise<string[]> {
 // Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
 test.use({ serviceWorkers: "block" });
 
+/** Owner item 342: the computer captain each saved match names. */
+const savedCaptains = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open("lord-cricket-xxvi"); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+  const names = Array.from(db.objectStoreNames), tx = db.transaction(names, "readonly");
+  const rows = await Promise.all(names.map((name) => new Promise<unknown[]>((resolve) => { const q = tx.objectStore(name).getAll(); q.onsuccess = () => resolve(q.result); })));
+  db.close();
+  return [...new Set(rows.flat().flatMap((row) => [...JSON.stringify(row).matchAll(/"captain":"(LC_T20_TACTICAL_CAPTAIN_V\d+)"/g)].map((m) => m[1]!)))];
+});
+
 test("the user picks an eleven, plays a tier match on the match screen, exports mid-season and continues in a fresh profile", async ({ page, browser }) => {
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
@@ -131,6 +140,7 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(decision).not.toHaveAttribute("data-phase", "AWAITING_BATTER");
   await expectCareerOpponentLocked(page);
   await expect(page.getByRole("button", { name: "Inspect career" })).toHaveCount(0);
+  expect(await savedCaptains(page)).toEqual(["LC_T20_TACTICAL_CAPTAIN_V8"]);
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
