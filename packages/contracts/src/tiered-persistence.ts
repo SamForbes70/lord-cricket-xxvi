@@ -26,6 +26,7 @@ import type { PersistentWorldStateV19 } from "./tiered-world-edit.js";
 import type { PersistentWorldStateV21 } from "./tiered-user-order.js";
 import type { PersistentWorldStateV24 } from "./tiered-captain-v3.js";
 import type { PersistentWorldStateV25 } from "./tiered-abilities.js";
+import type { PersistentWorldStateV26 } from "./tiered-club-captain-v3.js";
 import type { PersistentWorldStateV22 } from "./tiered-names-v2.js";
 import type { PersistentWorldStateV20 } from "./tiered-washouts.js";
 
@@ -122,4 +123,4 @@ export type PersistentWorldStateV9 = z.infer<typeof PersistentWorldStateV9Schema
  */
 export type TieredOpeningState = PersistentWorldStateV8Lifecycle3 | PersistentWorldStateV9 | PersistentWorldStateV10 | PersistentWorldStateV11 | PersistentWorldStateV12 | PersistentWorldStateV13 |
   PersistentWorldStateV14 | PersistentWorldStateV15 | PersistentWorldStateV16 | PersistentWorldStateV17 | PersistentWorldStateV18 | PersistentWorldStateV19 | PersistentWorldStateV20 |
-  PersistentWorldStateV21 | PersistentWorldStateV22 | PersistentWorldStateV24 | PersistentWorldStateV25;
+  PersistentWorldStateV21 | PersistentWorldStateV22 | PersistentWorldStateV24 | PersistentWorldStateV25 | PersistentWorldStateV26;

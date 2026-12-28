@@ -48,3 +48,5 @@ Owner item 343. [TIERED_CAPTAIN_TEST](TIERED_CAPTAIN_TEST.md) found that `LC_FIX
 **Time.** Other tests ran on the same machine during part of the run, so the times in the table are unreliable. Two further seasons were timed with only the two captains running side by side (`lcxxvi-tiered-seasons-timing-02`, used for time alone): 98 s and 109 s under V2, 105 s and 116 s under V3, about 7% more.
 
 **Nothing in the game changes on this result.** Whether new careers use V3 is the owner's decision.
+
+**Decided 28 December 2026 (owner items 351 and 352):** new careers use V3 in these matches, on their own save version, world state V26. Careers already started keep V2.
