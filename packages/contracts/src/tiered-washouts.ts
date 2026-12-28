@@ -1,14 +1,8 @@
 import { z } from "zod";
 import { HashSchema, IDSchema } from "./core.js";
-import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
-import { EconomyTransactionLedgerEntrySchema } from "./squad-economy.js";
-import { SquadEconomyStateV4Schema } from "./tiered-auction.js";
-import { PlayerLifecycleStateV3Schema } from "./tiered-lifecycle.js";
 import { TieredSeasonProgressV2Schema } from "./tiered-match-day.js";
-import { TieredSeasonHistoryIndexEntrySchema } from "./tiered-season-history.js";
 import {
-  PersistentWorldPortableV20ManifestSchema, PersistentWorldStateV19CoreSchema, PersistentWorldStateV19MatchDayCoreSchema, PlayerLifecycleStateV4Schema,
-} from "./tiered-world-edit.js";
+  PersistentWorldPortableV20ManifestSchema, PersistentWorldStateV19CoreSchema, PersistentWorldStateV19MatchDayCoreSchema, tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
 import { CompletedTierRecordSchema, CompletedTieredSeasonRecordCoreSchema } from "./tiered-world-state.js";
 import {
   FIXTURES_PER_TIER, T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema, TieredSeasonStateV2CoreSchema, TierIdSchema, TierSeasonBlockSchema,
@@ -138,14 +132,8 @@ export const PersistentWorldStateV20MatchDaySchema = z.strictObject({ ...Persist
 /** `LC_TIERED_STORED_OPENING_V11`: a V20 opening as stored, as stored opening V10 holds a V19 opening. */
 export const TieredStoredOpeningV11Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V11_VERSION),
-  state: PersistentWorldStateV20Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV20Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /** `LC_PERSISTENT_WORLD_PORTABLE_V21_WORLD_V20`: export V20's layout and fields for a world state V20 career. */

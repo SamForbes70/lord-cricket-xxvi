@@ -15,7 +15,7 @@ import { emptyInternationalCallUps, nameWindowSquads, unavailablePlayerIds, vali
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import {
-  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult, type TieredInternationalCaptain,
+  buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult, type TieredFixtureCaptain, type TieredInternationalCaptain,
 } from "./tiered-match.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { TieredPressSeason, type TieredPressBook, type TieredPressSeasonSetup } from "./tiered-press.js";
@@ -99,9 +99,11 @@ export type TieredSeasonInput = Readonly<{
   weather?: TieredWeatherConfig;
   /**
    * World state V24 (owner item 283): the captain of the season's internationals. Absent, `LC_FIXTURE_CAPTAIN_V2`, as in
-   * every earlier version. Set only from the opening's version, never by a default. Club fixtures keep V2 either way.
+   * every earlier version. Set only from the opening's version, never by a default. Club fixtures keep V2 without `clubCaptain`.
    */
   internationalCaptain?: TieredInternationalCaptain;
+  /** World state V26 (owner item 351): the captain of the club fixtures the computer plays, on the same terms. */
+  clubCaptain?: TieredFixtureCaptain;
   /** World state V25 with an abilities list: its elevens are `LC_SEASON_XI_POSITIONS_V4`'s. Absent, as in every earlier version. */
   positions?: TieredSelectionPositions;
 }>;
@@ -279,7 +281,7 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
         continue;
       }
       const fixtureInput: TierFixtureContext = { pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries, ...morale };
-      const played = input.userMatch?.fixtureId === fixture.fixtureId ? input.userMatch.play(fixtureInput) : simulateTierFixture(fixtureInput);
+      const played = input.userMatch?.fixtureId === fixture.fixtureId ? input.userMatch.play(fixtureInput) : simulateTierFixture({ ...fixtureInput, captain: input.clubCaptain });
       tracker?.club(played.completion, unavailablePlayerIds(date, manual, callUps.entries));
       careerState = played.careerState;
       tierCompletions[tierIndex]!.push(played.completion);

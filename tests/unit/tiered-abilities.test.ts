@@ -426,6 +426,23 @@ describe("older careers", () => {
   }, 600_000);
 });
 
+describe("a V25 career", () => {
+  it("has the hashes it had before the new captain in club fixtures, at the start and after two match days", async () => {
+    // Computed at 14f0ec2, whose packages are those of af9eb66, the commit world state V26 started from.
+    let state = make({ ...V25, worldId: "world-golden", careerId: "career-golden", baseSeed: "lcxxvi-golden-likeness" }).state as TieredCareerSaveState;
+    const hashes = [state.stateSha256];
+    for (let i = 0; i < 2; i += 1) {
+      state = day(state).state;
+      hashes.push(state.stateSha256);
+      await turn();
+    }
+    expect(hashes).toEqual([
+      "bd7c160cd86dbcd2bcb95226bfd95b2a09c64ac91286ed85355cafde85c62e03", "2b54be527dfbb9cc57f654667ab36f4257d06e32ae5951e74f9b73ffa097964c",
+      "9faf96eea96bef4150f1b52c02ee8c9afbada255f8ceec952adc101a65f6ab11",
+    ]);
+  }, 600_000);
+});
+
 describe("the career page", () => {
   const files = { worldBytes: read("fictional-tiers-24-01.json"), manifest, nationBytes: read("fictional-nations-08-01.json") };
   let id = 0;

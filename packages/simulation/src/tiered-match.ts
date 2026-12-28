@@ -53,6 +53,8 @@ function assertMatch(condition: unknown, code: string): asserts condition {
 
 /** The captain of a world state V24 career's internationals; absent, `LC_FIXTURE_CAPTAIN_V2`. */
 export type TieredInternationalCaptain = "LC_FIXTURE_CAPTAIN_V3";
+/** The captain of a world state V26 career's club fixtures; absent, `LC_FIXTURE_CAPTAIN_V2`. */
+export type TieredFixtureCaptain = TieredInternationalCaptain;
 
 /** Plays a prepared roster session to the end under policy V2's autopilot, or the captain's given. */
 function playToEnd(session: RosterT20Session, step: typeof fixtureAutopilotStepV2 = fixtureAutopilotStepV2): RosterT20Session {
@@ -193,7 +195,7 @@ export type TierFixtureResult = Readonly<{
 export function simulateTierFixture(input: Readonly<{
   pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
-  morale?: TieredSelectionMorale | undefined; positions?: TieredSelectionPositions | undefined;
+  morale?: TieredSelectionMorale | undefined; positions?: TieredSelectionPositions | undefined; captain?: TieredFixtureCaptain | undefined;
 }>): TierFixtureResult {
   const { pack, schedule, fixture } = input;
   const before = input.careerState;
@@ -206,7 +208,7 @@ export function simulateTierFixture(input: Readonly<{
   const session = playToEnd(createRosterT20Session(pack, {
     gameId: schedule.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20",
     selection: { groundId: fixture.groundId, teams: selectedTeams },
-  }, input.model));
+  }, input.model), input.captain ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
   const baseline = session as unknown as T20Session;
   const scorecard = projectT20Scorecard(baseline);
   const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
@@ -218,7 +220,7 @@ export function simulateTierFixture(input: Readonly<{
     homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, groundId: fixture.groundId, scheduleSha256: schedule.scheduleSha256,
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
     unavailablePlayerIds: [...unavailable].filter((id) => allowed.has(id)).sort(),
-    selectionPolicyId: clubXiPolicyId(input), captainPolicyId: "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectionPolicyId: clubXiPolicyId(input), captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
     selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: session.setup.versions.model, modelHash: session.setup.versions.modelHash,
     engineManifestSha256: hash(session.executionManifest),
