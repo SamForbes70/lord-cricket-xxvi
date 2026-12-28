@@ -816,3 +816,11 @@ The answer in full:
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
 - Unchanged from earlier records: the Stage 16 playtest, measurements on the owner's PC and the screen-reader walkthrough; repository settings.
+
+## Answer of 28 December, second: "yes to all three, merge 410, 411 and 412"
+
+Asked as three numbered questions; each merge only once every check passes.
+
+355. **The newer captain merges** (pull request 411), with five compressed limits raised to the measured size rounded up to the next 100 bytes: `tiered-base.js`, `tiered-career.worker.js`, and the totals for scripts, workers and offline storage.
+356. **The phone fix merges** (pull request 410), with its correction to the keyboard match test.
+357. **"Play the greats" merges** (pull request 412), with its limits raised the same way: the title screen's first load, `main.js`, the offline file list, first limits for its three new files, and the totals for scripts, styles, other files and offline storage. The shared totals are measured again on top of pull request 411.
