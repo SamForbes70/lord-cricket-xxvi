@@ -4197,6 +4197,11 @@ export class CareerApplicationService {
     });
   }
 
+  /** Every finished match of the career with its digests (once read), for the Hall of Fame. */
+  careerHistorySource() {
+    return this.buildCurrentHistoricalSource();
+  }
+
   historicalStatistics(
     query: Partial<HistoricalFilterQuery> = {},
     archivesOverride?: readonly AnyCareerMatchEventArchive[],
