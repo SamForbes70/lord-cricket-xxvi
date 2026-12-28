@@ -51,6 +51,11 @@ function offlineAssetsPlugin(): Plugin {
         join(targetDir, "offline-manifest.json"),
         JSON.stringify(manifest, null, 2) + "\n",
       );
+      // In the worker's fetch handler: caches.match() alone searches every retained cache, oldest first, so an older
+      // build's page kept being served after an update and the player never got the new build
+      // (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). ignoreVary: each path is kept once, for every request, so a
+      // server's Vary header (vite preview sends "Vary: Origin") must not hide the copy. These notes are here and not in
+      // the worker because its comments are downloaded with the game.
       const swSource = `// Auto-generated deterministic offline shell for Lord Cricket XXVI (${buildId})
 const CACHE_PREFIX = "lcxxvi-offline-";
 const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(buildId)};
@@ -90,11 +95,9 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   event.respondWith((
     async () => {
-      // This build's own copy first. caches.match() alone searches every retained cache, oldest first, so an older
-      // build's page kept being served after an update: the player never got the new build
-      // (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). Older retained copies are only an offline fallback now.
+      // This build's own copy first; older retained copies are only an offline fallback.
       const own = await caches.open(CACHE_NAME);
-      const options = { ignoreSearch: req.mode === "navigate" };
+      const options = { ignoreSearch: req.mode === "navigate", ignoreVary: true };
       const cached = await own.match(req, options);
       if (cached) return cached;
       try {
@@ -108,7 +111,7 @@ self.addEventListener("fetch", event => {
         if (older) return older;
         if (req.mode === "navigate") {
           const page = url.pathname === "/engineering.html" ? "/engineering.html" : "/index.html";
-          const fallback = (await own.match(page)) ?? (await caches.match(page));
+          const fallback = (await own.match(page, options)) ?? (await caches.match(page, options));
           if (fallback) return fallback;
         }
         throw err;

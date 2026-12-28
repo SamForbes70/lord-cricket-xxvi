@@ -23,7 +23,8 @@ test("after an update the service worker serves this build's own page, not an ol
     if (!current) throw new Error("no offline cache");
     const cache = await caches.open(current);
     const entries = await Promise.all((await cache.keys()).map(async (request) => {
-      const response = (await cache.match(request))!;
+      // `vite preview` sends `Vary: Origin`, and Chromium now and then keeps a file against a request with an Origin.
+      const response = (await cache.match(request, { ignoreVary: true }))!;
       return { url: request.url, body: await response.arrayBuffer(), headers: { "content-type": response.headers.get("content-type") ?? "application/octet-stream" } };
     }));
     // The older build's cache is created first, then this build's is put back after it.
@@ -41,4 +42,23 @@ test("after an update the service worker serves this build's own page, not an ol
   await expect(page.locator("#older-build")).toHaveCount(0);
   await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => document.querySelector("script[type=module]")?.getAttribute("src"))).toBe(ownScript);
+});
+
+// A server may send `Vary` (`vite preview` sends `Vary: Origin`). The worker used to look for a copy whose request
+// headers matched too, so it missed a file it had and, offline, answered nothing. Here the only copy of a file is kept
+// against a request header no page sends.
+test("the service worker answers from its own copy whatever request it was kept against", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/#title");
+  await page.waitForFunction(() => Boolean(window.__lcxxviOfflineCoordinator?.getState().offlineReady), undefined, { timeout: 30_000 });
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), undefined, { timeout: 15_000 });
+  const answer = await page.evaluate(async () => {
+    const [current] = (await caches.keys()).filter((key) => key.startsWith("lcxxvi-offline-"));
+    const cache = await caches.open(current!), path = "/offline-manifest.json";
+    await cache.delete(path, { ignoreVary: true });
+    await cache.put(new Request(path, { headers: { "x-kept-with": "yes" } }), new Response("own copy", { headers: { vary: "x-kept-with" } }));
+    return (await fetch(path)).text();
+  });
+  expect(answer).toBe("own copy");
 });
