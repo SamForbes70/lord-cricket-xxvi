@@ -54,7 +54,7 @@ test("Home tells the story of a match day and of a day without a match", async (
   const scores = await page.getByTestId("tiered-day-innings").getByRole("heading", { level: 4 }).allInnerTexts();
   expect(scores).toHaveLength(2);
   for (const label of ["Leading batters", "Leading bowlers"]) await expect(report.getByRole("list", { name: label })).toHaveCount(2);
-  await expect(page.getByTestId("tiered-day-star")).toContainText(/ from \d+ (balls?|overs?)/);
+  await expect(page.getByTestId("tiered-day-star")).toContainText(/ from \d+(\.[1-5])? (balls?|overs?)/);
   await expect(page.getByTestId("tiered-day-elsewhere").locator("dd")).toHaveText(/^.+; .+; .+\.$/);
   // The place is the table's, and what it means comes with it.
   const row = page.getByTestId("tiered-table").locator("tr[data-user]").locator("td");
