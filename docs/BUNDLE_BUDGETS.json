@@ -5,6 +5,12 @@
   "revision": "6c2265c47a50fc71e0e839bb52df01c443bda964",
   "command": "npm run build && npm run budgets:check",
   "baseline": {
+    "assets/GreatsPicker.css raw": 1574,
+    "assets/GreatsPicker.css gzip": 688,
+    "assets/GreatsPicker.js raw": 6712,
+    "assets/GreatsPicker.js gzip": 2946,
+    "assets/all-time-greats-01.json raw": 14641,
+    "assets/all-time-greats-01.json gzip": 5184,
     "assets/CareerApp.css raw": 11901,
     "assets/CareerApp.css gzip": 2707,
     "assets/CareerApp.js raw": 304711,
