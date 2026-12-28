@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
 import { matchNamed, pressNextDelivery, WITHOUT } from "./match-name-helpers.js";
+import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { dryStart } from "./tiered-career-helpers.js";
 
 /**
@@ -22,7 +23,23 @@ const nextId = (page: Page, id: string) => page.evaluate((value) => {
 const LEAGUE = { id: "5ce0e000-0000-0000-0000-000000000000", club: "Northlight Ridge" };
 
 /** A match the uninvited runner never joins, so the first scene is a replay. */
-const ready = (page: Page) => matchNamed(page, WITHOUT);
+async function ready(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    // Keeps the balls the match last sent the page, so the test can ask the game's own rule which one is shown again.
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener("message", (e: MessageEvent<{ view?: { fieldPresentation?: { recentHighlights: Balls } } } | null>) => {
+          const sent = e.data?.view?.fieldPresentation; if (sent) (window as Sent).__balls = sent.recentHighlights;
+        });
+      }
+    } as typeof Worker;
+  });
+  await matchNamed(page, WITHOUT);
+}
+type Balls = Parameters<typeof replayFor>[1];
+type Sent = Window & typeof globalThis & { __balls?: Balls };
 /** Throws the finished match away, which would otherwise open again. Done from a plain file, where the game is not running and holds nothing open. */
 async function forgetMatch(page: Page): Promise<void> {
   await page.goto("/offline-manifest.json");
@@ -36,16 +53,18 @@ async function forgetMatch(page: Page): Promise<void> {
 }
 /** The longest a replay can take to open: a wicket is first shown with the balls that set it up, in slow motion. */
 const OPENS_MS = 12_000;
-/** Bowls until a replay plays. Only a six, a wicket or a drop is waited on. `lost`: nothing on the page has the keyboard when it opens. */
+/** Bowls until a replay plays. Only a ball the game's own rule picks is waited on, and its replay must open. `lost`: nothing on the page has the keyboard when it opens. */
 async function untilReplay(page: Page, lost = false): Promise<void> {
-  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer");
-  for (let step = 0; step < 260; step += 1) {
+  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), played = () => page.evaluate(() => (window as Sent).__balls ?? []);
+  // About one wicket or six in four is shown again, so a whole match can have none. A match is about 280 steps: there is room for a second and most of a third.
+  for (let step = 0; step < 780; step += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
     // Which balls are shown again differs from match to match, and now and then a whole match has none: play another.
     if ((await decision.getAttribute("data-phase")) === "COMPLETE") { await forgetMatch(page); await ready(page); continue; }
     if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
     await pressNextDelivery(page);
-    if (!/\bsix\b|\bout\b|\bwicket|bowled|caught|stumped|lbw|leg before|drop/i.test((await said.textContent()) ?? "")) continue;
+    const balls = await played(), ball = balls.at(-1);
+    if (!ball || !replayFor(ball, balls)) continue;
     if (lost) await page.evaluate((ms) => {
       const until = performance.now() + ms, drop = () => {
         if (document.querySelector("[data-testid=scene]") || performance.now() > until) return;
@@ -53,9 +72,10 @@ async function untilReplay(page: Page, lost = false): Promise<void> {
       };
       drop();
     }, OPENS_MS - 500);
-    if (await scene(page).waitFor({ state: "visible", timeout: OPENS_MS }).then(() => true, () => false)) return;
+    await expect(scene(page), `the replay of ball ${ball.deliveryIndex}, innings ${ball.inningsIndex}`).toBeVisible({ timeout: OPENS_MS });
+    return;
   }
-  throw new Error("No replay in 260 steps");
+  throw new Error("No replay in 780 steps");
 }
 
 test.describe("replays", () => {
