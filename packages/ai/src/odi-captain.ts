@@ -12,6 +12,8 @@ export interface ODITacticalPublicView {
   readonly inningsRuns: number;
   readonly wicketsLost: number;
   readonly targetToWin: number | null;
+  /** Legal balls the innings has: 300, unless a moment took overs from it (ADR 052). Public, like the score. */
+  readonly ballLimit?: number;
   readonly availableBatters: number;
   readonly strikerHand: "R" | "L";
   readonly outfieldIds: readonly string[];
@@ -84,10 +86,12 @@ export function adviseODICaptain(view: Readonly<ODITacticalPublicView>): ODITact
     throw new Error("LC_ODI_AI_INVALID_INNINGS");
   }
 
-  const remaining = Math.max(1, 300 - view.inningsLegalBalls);
+  const ballLimit = view.ballLimit ?? 300;
+  const remaining = Math.max(1, ballLimit - view.inningsLegalBalls);
   const requiredRate =
     view.targetToWin === null ? null : (Math.max(0, view.targetToWin - view.inningsRuns) * 6) / remaining;
-  const phase = view.inningsLegalBalls < 60 ? "POWERPLAY_1" : view.inningsLegalBalls < 240 ? "MIDDLE" : "LATE";
+  // The last ten overs. The field below still follows overs 10 and 40, when the fielding limits change.
+  const phase = view.inningsLegalBalls < 60 ? "POWERPLAY_1" : view.inningsLegalBalls < ballLimit - 60 ? "MIDDLE" : "LATE";
 
   let aggression: 0 | 1 | 2 | 3 | 4 = phase === "POWERPLAY_1" ? 2 : phase === "MIDDLE" ? 2 : 3;
   let battingIntent: "NORMAL" | "ROTATE" | "PROTECT" = phase === "MIDDLE" ? "ROTATE" : "NORMAL";
