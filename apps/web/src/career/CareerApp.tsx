@@ -52,6 +52,7 @@ import "./career.css";
 import { readReducedMotionSetting, reducedMotionClass, writeReducedMotionSetting } from "../motion-setting.js";
 import "./settings.css";
 import "../data-table.css";
+import { CareerHall } from "./CareerHall.js";
 import { StatisticsScreen } from "./StatisticsScreen.js";
 import { ContractsScreen } from "./ContractsScreen.js";
 import { SquadScreen } from "./SquadScreen.js";
@@ -143,6 +144,7 @@ type Screen =
   | "CONTRACTS"
   | "FIXTURES"
   | "STATISTICS"
+  | "HALL"
   | "SETTINGS"
   | "PLAYER";
 export type StatsScope = "ACTIVE" | "ALL_TIME" | number;
@@ -181,10 +183,10 @@ const CLUB_PLACES: readonly { id: string; label: string; screens: readonly Scree
   { id: "CLUBHOUSE", label: "Clubhouse", screens: ["HOME"] },
   { id: "SQUAD", label: "Squad", screens: ["SQUAD"] },
   { id: "OFFICE", label: "Office", screens: ["CONTRACTS"] },
-  { id: "SEASON", label: "Season", screens: ["FIXTURES", "STATISTICS", "CAREER"] },
+  { id: "SEASON", label: "Season", screens: ["FIXTURES", "STATISTICS", "HALL", "CAREER"] },
   { id: "SETTINGS", label: "Settings", screens: ["SETTINGS"] },
 ];
-const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", STATISTICS: "Statistics", CAREER: "Stories" };
+const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", STATISTICS: "Statistics", HALL: "Hall of Fame", CAREER: "Stories" };
 
 /** The file name of a career's export. */
 function exportName(from: CareerApplicationService): string {
@@ -248,7 +250,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   const [restoreEditorFocus, setRestoreEditorFocus] = useState(false);
   const editWorldButton = useRef<HTMLButtonElement>(null);
   const [playerOrigin, setPlayerOrigin] = useState<
-    "HOME" | "SQUAD" | "STATISTICS" | "CONTRACTS" | "CAREER" | "FIXTURES"
+    "HOME" | "SQUAD" | "STATISTICS" | "CONTRACTS" | "CAREER" | "FIXTURES" | "HALL"
   >("SQUAD");
   const [restorePlayerFocus, setRestorePlayerFocus] = useState<string | null>(null);
   const [playerFormat, setPlayerFormat] = useState<PlayerFormat>(() => {
@@ -274,7 +276,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
 
   function openPlayer(
     id: string,
-    origin: "HOME" | "SQUAD" | "STATISTICS" | "CONTRACTS" | "CAREER" | "FIXTURES",
+    origin: "HOME" | "SQUAD" | "STATISTICS" | "CONTRACTS" | "CAREER" | "FIXTURES" | "HALL",
   ) {
     setPlayerId(id);
     setPlayerOrigin(origin);
@@ -403,6 +405,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       screen !== "CAREER" &&
       screen !== "FIXTURES" &&
       screen !== "STATISTICS" &&
+      screen !== "HALL" &&
       screen !== "PLAYER"
     ) {
       return;
@@ -1908,6 +1911,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         />
       )}
 
+      {screen === "HALL" && (
+        <CareerHall service={service} version={careerArchivesVersion} controlledTeam={controlledTeam} openPlayer={(id) => openPlayer(id, "HALL")} />
+      )}
+
       {screen === "CONTRACTS" && (
         <ContractsScreen
           service={service}
@@ -2063,6 +2070,8 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
                         ? "Back to career"
                         : playerOrigin === "FIXTURES"
                           ? "Back to fixtures"
+                          : playerOrigin === "HALL"
+                          ? "Back to the Hall of Fame"
                           : "Back to statistics"
                 }
               />

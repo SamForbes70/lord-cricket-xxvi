@@ -19,7 +19,7 @@ test("club screens and other game modes are separate navigation regions, in keyb
   // Season holds three screens; every screen reachable before is still reachable.
   await club.getByRole("button", { name: "Season" }).click();
   const sections = page.getByRole("navigation", { name: "Season sections" });
-  expect((await sections.locator("button").allTextContents()).map((text) => text.trim())).toEqual(["Fixtures", "Statistics", "Stories"]);
+  expect((await sections.locator("button").allTextContents()).map((text) => text.trim())).toEqual(["Fixtures", "Statistics", "Hall of Fame", "Stories"]);
   await expect(sections.getByRole("button", { name: "Fixtures" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Fixtures", level: 2 })).toBeVisible();
   await sections.getByRole("button", { name: "Statistics" }).click();
