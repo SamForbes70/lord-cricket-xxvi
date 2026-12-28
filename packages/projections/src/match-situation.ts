@@ -172,6 +172,8 @@ export interface MatchSituationInput {
   /** True when the fall-of-wickets record accounts for every wicket, so a partnership can be stated honestly. */
   partnershipKnown: boolean;
   matchComplete: boolean;
+  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
+  ballLimit?: number;
   /**
    * C8: the model the match's own setup records. Absent or null means synthetic-alpha-01 (every match from before
    * rollout step 2), read exactly as before. A T20 likely total reads that model's table (t20LikelyTotalTableFor, C8B).
@@ -207,7 +209,7 @@ function t20LikelyTotalFor(input: MatchSituationInput): number | null {
 
 export function matchSituation(input: MatchSituationInput): MatchSituation | null {
   if (input.format === "RED_BALL" || input.matchComplete) return null;
-  const inningsBalls = input.format === "ODI" ? 300 : 120;
+  const inningsBalls = input.ballLimit ?? (input.format === "ODI" ? 300 : 120);
   const ballsLeft = Math.max(0, inningsBalls - input.legalBalls);
   const wicketsInHand = Math.max(0, 10 - input.wickets);
   const steady = input.legalBalls >= MATCH_SITUATION_RULES.minBallsForReading;

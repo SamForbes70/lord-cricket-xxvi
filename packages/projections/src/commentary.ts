@@ -9,6 +9,8 @@ import {
   type Format,
   type MatchCommentaryFeed,
   type MatchResult,
+  type LimitedOversMomentEvent,
+  MOMENT_EVENT_TYPE,
   T20_BALL_EVENT_TYPE,
 } from "@lcxxvi/contracts";
 import { inningsSummary, overContext, wicketContext, type OverRecord } from "./commentary-context.js";
@@ -258,6 +260,8 @@ export function projectMatchCommentary(
   let inningsStarted = 0;
 
   let followOnEnforced = false;
+  /** ADR 052: the balls each innings has once a moment has taken overs from it. */
+  let ballLimits: readonly [number, number] | null = null;
 
   /**
    * The side batting in a five-day innings after the first, whose start the record does not carry: the other side
@@ -294,7 +298,7 @@ export function projectMatchCommentary(
         battingTeamId,
         priorCompleted,
       ),
-      allocatedBalls: allocatedBallsForFormat(input.format),
+      allocatedBalls: ballLimits?.[inningsIndex as 0 | 1] ?? allocatedBallsForFormat(input.format),
       overTeamRuns: 0,
       overWickets: 0,
       overLegalBalls: 0,
@@ -1025,7 +1029,8 @@ export function projectMatchCommentary(
       // Pavilion P07: at a wicket, one line on the stand it broke, the new batter's task or the wickets left.
       const wicketLine = d.dismissal
         ? wicketContext({ format: input.format, standRuns: standBeforeWicket.runs, standBalls: standBeforeWicket.balls,
-            runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin })
+            runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin,
+            ...(ballLimits && inn.allocatedBalls !== null ? { ballLimit: inn.allocatedBalls } : {}) })
         : null;
       if (wicketLine) factSlots.push({ slot: wicketLine.slot, value: wicketLine.text, sourceKind: "PARTNERSHIP_PROJECTION", sourceRef: "innings.partnership" });
       // Keep `Innings X, ...` prefix strictly on DELIVERY_RECORDED for match-ui invariant compatibility
@@ -1145,6 +1150,7 @@ export function projectMatchCommentary(
       const context = overContext({
         format: input.format, overs: inn.overHistory, runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin,
         bowlerName: bowler, bowlerFigures: figs, bowlerLegalBalls: bowlerFig.legalBalls, ballsSinceBoundary: inn.ballsSinceBoundary,
+        ...(ballLimits && inn.allocatedBalls !== null ? { ballLimit: inn.allocatedBalls } : {}),
       });
       const standardText = context ? `${picked.selected.render()} ${context.text}` : picked.selected.render();
       entries.push({
@@ -1606,6 +1612,37 @@ export function projectMatchCommentary(
             sourceKind: "EVENT_FIELD",
             sourceRef: "event.seconds",
           },
+        ],
+      });
+      continue;
+    }
+
+    if (ev.type === MOMENT_EVENT_TYPE) {
+      // ADR 052: the moment's own words are the page's (consequenceSentence). Here only lost overs matter: the overs and the target.
+      const m = ev.payload as LimitedOversMomentEvent;
+      if (m.consequence.oversLost === 0) continue;
+      const inn = ensureInnings(m.innings), limit = m.ballLimits[m.innings as 0 | 1], overs = limit / 6;
+      ballLimits = m.ballLimits;
+      inn.allocatedBalls = limit;
+      if (m.target) inn.targetToWin = m.target.after;
+      const lost = plural(m.consequence.oversLost, "over");
+      const text = m.target ? `${lost} lost: ${tName(inn.battingTeamId)} now need ${m.target.after} to win from ${overs} overs.` : `${lost} lost: ${overs} overs a side.`;
+      entries.push({
+        adapterVersion: COMMENTARY_ADAPTER_VERSION,
+        sequence: ev.sequence,
+        eventType: ev.type,
+        category: "CONDITIONS",
+        templateId: m.target ? "MOMENT_OVERS_LOST_CHASE" : "MOMENT_OVERS_LOST",
+        templateFamily: "MOMENT_OCCURRED",
+        cooldownApplied: false,
+        presentationDigest: hex8(fnv1a32(`${presentationKey}|${ev.sequence}|${evHash}|MOMENT`)),
+        milestoneTags: [],
+        short: `${lost} lost`,
+        text,
+        detailed: text,
+        factSlots: [
+          { slot: "ballLimit", value: String(limit), sourceKind: "EVENT_FIELD", sourceRef: "event.ballLimits" },
+          ...(m.target ? [{ slot: "targetToWin", value: String(m.target.after), sourceKind: "EVENT_FIELD" as const, sourceRef: "event.target" }] : []),
         ],
       });
       continue;

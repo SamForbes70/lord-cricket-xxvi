@@ -22,6 +22,8 @@ export interface OverContextInput {
   wickets?: number;
   legalBalls: number;
   targetToWin: number | null;
+  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
+  ballLimit?: number;
   bowlerName: string;
   bowlerFigures: string;
   bowlerLegalBalls: number;
@@ -56,7 +58,9 @@ function askingX100(target: number | null, runs: number, legalBalls: number, bal
 
 export function overContext(input: OverContextInput): OverContext | null {
   if (input.format === "RED_BALL" || input.overs.length === 0) return null;
-  const shape = SHAPE[input.format];
+  const full = SHAPE[input.format], balls = input.ballLimit ?? full.balls;
+  // The death overs are the last ones, so they come sooner when overs are lost.
+  const shape = { ...full, balls, deathFrom: full.deathFrom - (full.balls - balls) };
   const last = input.overs[input.overs.length - 1]!;
   const chaseOpen = input.targetToWin !== null && input.runs < input.targetToWin && input.legalBalls < shape.balls;
 
@@ -124,6 +128,8 @@ export interface WicketContextInput {
   wickets: number;
   legalBalls: number;
   targetToWin: number | null;
+  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
+  ballLimit?: number;
 }
 
 const BIG_STAND_RUNS = 30;
@@ -131,7 +137,7 @@ const TAIL_FROM_WICKETS = 7;
 
 export function wicketContext(input: WicketContextInput): { slot: "standBroken" | "newBatterTask" | "wicketsLeft"; text: string } | null {
   if (input.format === "RED_BALL" || input.wickets >= 10) return null;
-  const balls = SHAPE[input.format].balls;
+  const balls = input.ballLimit ?? SHAPE[input.format].balls;
   if (input.legalBalls >= balls || (input.targetToWin !== null && input.runs >= input.targetToWin)) return null;
   if (input.standRuns >= BIG_STAND_RUNS)
     return { slot: "standBroken", text: `That breaks a stand of ${input.standRuns} from ${input.standBalls} ball${input.standBalls === 1 ? "" : "s"}.` };
