@@ -2,9 +2,10 @@
  * The lively commentary for the match screen, shared by the Commentary tab and the line on the Ground screen: its code and
  * lines are fetched the first time they are wanted, and the exchanges are worked out once for each feed.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import type { ColourExchange, LivelyCommentary } from "./lively-talk.js";
+import { voicesWanted, watchVoices } from "./voices-setting.js";
 
 type Lively = typeof import("./lively-talk.js");
 export interface TalkSource {
@@ -22,19 +23,20 @@ export interface Talk {
 }
 
 let loaded: Lively | null = null;
-let latest: { source: TalkSource; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
+let latest: { source: TalkSource; spoken: boolean; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
 
-function exchangesOf(lively: Lively, source: TalkSource): ReadonlyMap<number, ColourExchange> {
+function exchangesOf(lively: Lively, source: TalkSource, spoken: boolean): ReadonlyMap<number, ColourExchange> {
   const { entries, format, matchKey, names, drawn } = source, before = latest?.source;
-  if (before && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
-  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn });
-  latest = { source, lively: talk, exchanges: new Map(talk.exchanges) };
+  if (before && latest!.spoken === spoken && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
+  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn, spoken });
+  latest = { source, spoken, lively: talk, exchanges: new Map(talk.exchanges) };
   return latest.exchanges;
 }
 
 /** The exchanges so far, or null while they are not wanted, while they load, or if they cannot be had. */
 export function useLively(wanted: boolean, { entries, format, matchKey, names, drawn }: TalkSource): Talk | null {
   const [lively, setLively] = useState<Lively | null>(loaded);
+  const spoken = useSyncExternalStore(watchVoices, voicesWanted, voicesWanted);
   useEffect(() => {
     if (!wanted || lively) return undefined;
     let live = true;
@@ -53,11 +55,11 @@ export function useLively(wanted: boolean, { entries, format, matchKey, names, d
     if (!wanted || !lively) return null;
     // The talk is decoration: if it ever fails, the feed carries on without it.
     try {
-      return { exchanges: exchangesOf(lively, { entries, format, matchKey, names, drawn }), speakers: lively.SPEAKERS };
+      return { exchanges: exchangesOf(lively, { entries, format, matchKey, names, drawn }, spoken), speakers: lively.SPEAKERS };
     } catch (error) {
       console.error("Lively commentary stopped", error);
       latest = null;
       return null;
     }
-  }, [wanted, lively, entries, format, matchKey, names, drawn]);
+  }, [wanted, lively, entries, format, matchKey, names, drawn, spoken]);
 }

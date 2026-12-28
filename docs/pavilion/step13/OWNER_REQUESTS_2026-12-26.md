@@ -76,6 +76,14 @@ Notes for whoever designs it. None of this is decided:
 - Player reviews already exist, with two a side in each innings and umpire's call, but only as an option in T20 and one-day exhibitions ([DRS_PROPOSAL.md](../../DRS_PROPOSAL.md)). Showing those decisions and the third umpire's view may need no change to results. Reviews in other matches would need a new match version, and the owner's word first.
 - Umpires would be invented people, women and men, with names of their own.
 
+## 17. Commentators you can hear
+
+Sent on 28 December 2026.
+
+> The commentary. While some of the wording is fun, I was hoping that it would actually be delivered by a spoken voice. But probably two commentators working together, a male and a female maybe. These commentators should be ex-cricketers, ex-champions, such like. And yeah, entertaining, using the kind of phrases like what we're writing, but we want to be able to speak them as well. Thank you.
+
+Built as [spoken commentary](SPOKEN_COMMENTARY.md).
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:

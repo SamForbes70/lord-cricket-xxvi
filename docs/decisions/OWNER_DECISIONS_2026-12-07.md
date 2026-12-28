@@ -827,6 +827,15 @@ Two numbered questions: may two slow tests have more time in pull request 413 (t
 360. **The blank page fix merges** (pull request 414), with four limits raised: the title screen's first load to 2,145,200 bytes; `main.js` compressed to 358,800; scripts to 3,053,800; offline storage to 8,745,400.
 361. **The Hall of Fame merges after 414** (pull request 415), eight-team career first. Limits raised: scripts to 3,070,000 bytes and 901,400 compressed; styles to 204,800 and 44,600; offline storage to 8,766,400 and 2,500,000; the offline file list to 1,600 compressed; 56 script, 12 style and 94 offline files; and first limits for the new page's own two files.
 
+## Answer, 28 December, evening: the commentators' voices
+
+Four numbered questions: which of three pairs of voices, whether the voices may add about 11 MB, whether to build them next ahead of the unusual moments and the umpires, and which build the playtesters get. The answer in full: "1 c, 2yes, 3 both 4, b".
+
+362. **Dot and Barney speak with voices C:** `bf_alice` for Dot and `bm_lewis` for Barney, from the Kokoro voice model.
+363. **The voices may add about 11 MB,** more than doubling what the game stores for offline play. The exact limits still come to the owner before the merge.
+364. **The voices and the unusual moments are built at the same time.** "Both" is read this way, with the umpires after them; the owner was told of the reading.
+365. **The playtesters get the build made after 414 and 415 merge,** in place of `af9eb66` (item 354), once the owner has tried it on their own Windows PC by 31 December.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

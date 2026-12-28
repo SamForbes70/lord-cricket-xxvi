@@ -77,7 +77,7 @@ export const OFFTRACK_LINES = {
   "tale": `
 D: I opened the bowling once for Gumboot Flat in a fog so thick the batter was given out lost. | B: Is that in the laws? | D: It was by lunchtime.
 D: My first captain, Olive Prunty, set a field by pointing with a sausage roll. By the end of an over you'd no idea if you were at point or being offered lunch.
-B: I scored a fifty once, Dot. | D: For whom? | B: I was the scorer. I wrote it down for somebody else. Lovely feeling.
+B: I scored a hundred in a cup final, Dot! | D: I know, Barney. You had it printed on tea towels. | B: They're lovely tea towels! | D: They don't dry.
 D: We had a leg spinner called Mavis Tunk who could turn it on a tablecloth. She did, too. Took out a gravy boat at the annual dinner.
 D: We played at a ground on such a slope that long-off had to be told the score by post.
 B: I played one game as wicketkeeper. | D: How did it go? | B: The ball and I saw different parts of the ground.
@@ -86,10 +86,10 @@ D: I bowled to a chap once who hit me for six and then said sorry. I've never be
 B: My old school coach told me I had the hands of a surgeon. | D: Did he? | B: He said they should be kept indoors and washed.
 D: We once lost to a team with nine players and a dog. The dog took two for eleven. | B: Bowling? | D: Fielding at slip. It wouldn't give them back.
 D: At Gumboot Flat the sightscreen was a bedsheet. On washing day you batted against a floral pattern, and nobody ever averaged more than six.
-B: I was twelfth man for a whole season, Dot. | D: Did you ever get on? | B: I got on very well. I just never played.
+B: In my first season I was twelfth man eleven times, Dot! | D: What changed? | B: I hid the captain's boots.
 D: My roommate on tour snored so loudly the hotel across the road put in for overtime.
 D: Our tea lady, Mrs Bagshaw-Finn, once sent back a batter for walking past the scones without saying thank you. He got a hundred. He says it was fear.
-B: I once hit a ball so hard, Dot, it was never seen again! | D: Where was it last seen? | B: In the bowler's hand.
+B: I once hit a ball so hard, Dot, it was never seen again! | D: It was seen, Barney. It was in my hand. You were out.
 D: I took a hat-trick in a car park once. | B: Against whom? | D: Three bollards and a very stubborn trolley.
 D: There was an umpire called Clarence Dobbin who had three hats and one answer. The answer was no.
 D: We'd a scorer who only had a red pencil. According to the book we lost every match in anger.

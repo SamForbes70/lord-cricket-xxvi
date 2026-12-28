@@ -1,6 +1,6 @@
 import { CloseFinish, boundaryCount, requiredRate, isCloseFinish, passageReport, type Passage } from "./match/CloseFinish.js";
 import { bowlingPlanFields } from "./match/bowling-plan.js";
-import React, { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LEFT_TO_TITLE_EVENT, registerOpenMatch, setLeaveNotice, type OpenMatch } from "./break-glass.js";
 import { LeaveToTitle } from "./LeaveToTitle.js";
 import { ResetGameData } from "./ResetGameData.js";
@@ -8,6 +8,7 @@ import { runPendingReset } from "./reset-game-data.js";
 import { type MatchAwardCandidate } from "@lcxxvi/contracts";
 import { AnalyticsPanel } from "./match/AnalyticsPanel.js";
 import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "./match/commentary-style.js";
+import { voicesWanted, watchVoices } from "./match/voices-setting.js";
 import { DeliveryInspector } from "./match/DeliveryInspector.js";
 import { takeLaunchPort } from "./match/launch-port.js";
 import { TIERED_SCOUTED_KEY } from "./match/scouted-inspection.js";
@@ -19,7 +20,7 @@ import { OPPOSITION_CAPTAIN_NOTE, mayIssuePlanCommand, ownSideControls } from ".
 import { projectPreMatchBriefing } from "@lcxxvi/projections";
 import { matchSituation, oppositionWatch, pitchVerdict, t20ChaseWinChance, t20WinChanceTableFor } from "@lcxxvi/projections";
 import type { GroundSpots as GroundSpotsView, PlayerSpot as PlayerSpotView } from "./match/PlayerSpots.js";
-import type { CommentaryPanel as CommentaryPanelView, GroundTalk as GroundTalkView } from "./match/CommentaryPanel.js";
+import type { CommentaryPanel as CommentaryPanelView, CommentatorVoices as CommentatorVoicesView, GroundTalk as GroundTalkView } from "./match/CommentaryPanel.js";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
 import { SetupSquad } from "./match/SetupSquad.js";
@@ -158,6 +159,7 @@ const GroundSpots = lazy((): Promise<{ default: (props: Parameters<typeof Ground
 const CommentaryPanel = lazy((): Promise<{ default: (props: Parameters<typeof CommentaryPanelView>[0]) => ReactNode }> =>
   import("./match/CommentaryPanel.js").then((m) => ({ default: m.CommentaryPanel })).catch(() => ({ default: () => <p>Commentary could not be loaded. The match carries on without it.</p> })));
 const GroundTalk = lazy((): Promise<{ default: (props: Parameters<typeof GroundTalkView>[0]) => ReactNode }> => import("./match/CommentaryPanel.js").then((m) => ({ default: m.GroundTalk })).catch(() => ({ default: () => null })));
+const CommentatorVoices = lazy((): Promise<{ default: (props: Parameters<typeof CommentatorVoicesView>[0]) => ReactNode }> => import("./match/CommentaryPanel.js").then((m) => ({ default: m.CommentatorVoices })).catch(() => ({ default: () => null })));
 /** A five-day match drawn on time: its record ends without an event for the result, so the commentators are told. */
 const drawnOnTime = (view: View) => view.format === "RED_BALL" && view.phase === "COMPLETE" && view.resultText === "Match drawn";
 const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ default: m.LivePitch })));
@@ -470,6 +472,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         ? saved
         : "full";
     }),
+    voices = useSyncExternalStore(watchVoices, voicesWanted),
     [commentaryStyle, setCommentaryStyle] = useState(readCommentaryStyle),
     [density, setDensity] = useState(() => {
       const saved = localStorage.getItem("lcxxvi-match-density");
@@ -2478,6 +2481,11 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               {tab === "ground" && commentaryStyle === "lively" && (commentary === "full" || commentary === "detailed") && (
                 <Suspense fallback={<div className="ground-talk" />}>
                   <GroundTalk entries={view.commentary} format={view.format} matchKey={view.matchId ?? ""} names={view.names} drawn={drawnOnTime(view)} />
+                </Suspense>
+              )}
+              {voices && commentaryStyle === "lively" && (commentary === "full" || commentary === "detailed") && (
+                <Suspense fallback={null}>
+                  <CommentatorVoices manager={audioManagerRef.current} quiet={momentBatching} delayMs={timedCalls && stage ? STADIUM_CALL_MS + stage.extraMs : 500} level={audioPrefs.muted ? 0 : audioPrefs.commentaryVolume / 100} entries={view.commentary} format={view.format} matchKey={view.matchId ?? ""} names={view.names} drawn={drawnOnTime(view)} />
                 </Suspense>
               )}
             </div>
