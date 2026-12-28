@@ -91,6 +91,17 @@ test("a finished three-tier match is added once, plays nothing else, and lets ot
   await expect.poll(() => page.evaluate(() => typeof (window as Stub).__release), { timeout: 60_000 }).toBe("function");
   await expect(page.getByTestId("tiered-progress")).toHaveText("Adding your match result...");
   await expect(page.getByTestId("tiered-progress")).toHaveAttribute("role", "status");
+  const results = page.getByTestId("tiered-nav-results");
+  const waitingTop = await results.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+  // The message is over the page, so the section buttons stay where they are when it goes and a press is not lost.
+  expect(await page.evaluate(() => {
+    const line = document.querySelector<HTMLElement>("[data-testid=tiered-progress]")!, button = document.querySelector("[data-testid=tiered-nav-results]")!;
+    line.style.display = "none";
+    const top = Math.round(button.getBoundingClientRect().top + window.scrollY);
+    line.style.display = "";
+    return top;
+  })).toBe(waitingTop);
+  await expect(page.getByTestId("tiered-progress")).toBeInViewport({ ratio: 1 });
   const advance = page.getByTestId("tiered-advance");
   for (const id of ["tiered-advance", "tiered-play-match", "tiered-play-next", "tiered-export", "tiered-open-saves"]) await expect(page.getByTestId(id)).toBeDisabled();
   await advance.dispatchEvent("click");

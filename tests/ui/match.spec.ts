@@ -110,6 +110,8 @@ test("a full keyboard-only human-command match, replay identity and terminal con
   page,
   browserName,
 }) => {
+  // Each run is a new random match (46 to 107 steps so far), at 1 to 2.1 s a step on Windows Firefox (owner item 358).
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await ready(page);

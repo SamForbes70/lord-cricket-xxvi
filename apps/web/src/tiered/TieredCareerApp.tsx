@@ -1117,7 +1117,7 @@ export function TieredCareerApp() {
       </header>
       {!opened && <p role="status">Opening the three-tier world...</p>}
       {problem && <ProblemBanner problem={problem} />}
-      {(settling || progress) && <p role="status" data-testid="tiered-progress">{settling || progress}</p>}
+      {(settling || progress) && <p role="status" className="career-wait" data-testid="tiered-progress">{settling || progress}</p>}
       {showPicker && <SavedCareers clubs={clubs} openId={view?.saveId ?? null} busy={busy} problem={problem} open={(id) => void openCareer(id)} backup={backup} abandoned={() => setProblem(null)} />}
       {showPicker && (
         <section className="career-panel">

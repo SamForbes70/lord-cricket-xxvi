@@ -45,9 +45,11 @@ export function portraitSpec(playerId: string, role: string, kit: readonly strin
   const h = fnv(playerId);
   const pick = <T,>(list: readonly T[], shift: number) => list[(h >>> shift) % list.length]!;
   const headgear: Headgear = role === "KEEPER" ? "HELMET" : role === "BOWLER" ? "CAP" : (["HELMET", "CAP", "NONE"] as const)[(h >>> 20) % 3]!;
+  // The all-time greats are real people, so nothing is guessed about how they looked: each is drawn as a bronze bust.
+  const bronze = playerId.startsWith("great-");
   return {
-    skin: pick(SKIN, 0),
-    hair: pick(HAIR, 5),
+    skin: bronze ? "#b8823c" : pick(SKIN, 0),
+    hair: bronze ? "#6f4a1c" : pick(HAIR, 5),
     hairStyle: ((h >>> 9) % 4) as 0 | 1 | 2 | 3,
     beard: (h >>> 12) % 5 === 0,
     headgear,

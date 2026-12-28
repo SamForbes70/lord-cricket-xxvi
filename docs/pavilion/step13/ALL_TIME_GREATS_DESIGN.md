@@ -2,6 +2,8 @@
 
 > **Owner decision, 26 December:** the greats use their real names (item 296), not the altered names recommended below. Building waits until after the release (item 300). The trade mark findings below still stand and need settling before real names ship.
 
+> **28 December 2026:** the match is built (sections 4 and 6). The owner's later decisions replace parts of this page: any great up to 1990, living or not, under real names, with "Don Bradsmen" the one exception (items 304 to 308), and building before the release (items 346 and 347). There are now 66 players in six elevens. Results: [GREATS_BALANCE.md](GREATS_BALANCE.md).
+
 26 December 2026. Request 5 in [the owner's requests](OWNER_REQUESTS_2026-12-26.md). **Design only. Nothing is built.** Code was read at `0b6f422`. No test or build was run for this page: NOT RUN.
 
 **This page is not legal advice.** It is a summary of web research by an AI. A lawyer should check it before the game is sold or widely promoted.

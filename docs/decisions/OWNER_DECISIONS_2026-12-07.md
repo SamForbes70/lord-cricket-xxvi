@@ -818,6 +818,13 @@ The answer in full:
 356. **The phone fix merges** (pull request 410), with its correction to the keyboard match test.
 357. **"Play the greats" merges** (pull request 412), with its limits raised the same way: the title screen's first load, `main.js`, the offline file list, first limits for its three new files, and the totals for scripts, styles, other files and offline storage. The shared totals are measured again on top of pull request 411.
 
+## Answer, 28 December, later: two test limits, and pull request 413
+
+Two numbered questions: may two slow tests have more time in pull request 413 (the keyboard match test from three minutes to five, the eight-team season test from four minutes to six), and may six size limits rise for pull request 413, the career button fix, which then merges once every check passes. The owner answered: "yes to both, raise the limits and merge 413".
+
+358. **Two test limits rise** (pull request 413): the keyboard match test from 180 to 300 seconds, the eight-team season test (`squad-economy-stage4`) from 240 to 360. What they check is unchanged.
+359. **The career button fix merges** (pull request 413), with six limits raised: the title screen's first load to 2,144,700 bytes; compressed scripts to 895,400; styles to 200,000 and 43,100 compressed; offline storage to 8,745,000 and 2,492,500 compressed.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
