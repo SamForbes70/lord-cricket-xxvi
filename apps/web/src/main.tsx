@@ -166,7 +166,9 @@ const LivePitch = lazy(() => import("./match/PitchPanels.js").then((m) => ({ def
 const PlayerEditorApp = lazy(() => import("./editor/PlayerEditorApp.js").then((m) => ({ default: m.PlayerEditorApp })));
 /** Plan step 10, stage 10C: the world editor, its own chunk. */
 const WorldEditorApp = lazy(() => import("./editor/WorldEditorApp.js").then((m) => ({ default: m.WorldEditorApp })));
+import type { Eleven } from "./greats/greats.js";
 const EditSetPicker = lazy(() => import("./editor/EditSetPicker.js"));
+const GreatsPicker = lazy((): Promise<Pick<typeof import("./greats/GreatsPicker.js"), "default">> => import("./greats/GreatsPicker.js").catch(() => ({ default: () => <p role="alert">The greats could not be loaded.</p> })));
 const TieredCareerApp = lazy(() => import("./tiered/TieredCareerApp.js").then((m) => ({ default: m.TieredCareerApp })));
 // Stage 11A: Settings, "Save safety" (back up all saves, restore, the address and persistent storage), in its own chunk.
 // If the chunk cannot be loaded, the rest of Settings stays.
@@ -411,6 +413,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [editSetNote, setEditSetNote] = useState("");
   /** Owner item 182: the staged roster came from a player edit set (its ability edits), not from an imported file. */
   const [editSetRoster, setEditSetRoster] = useState(false);
+  /** The batting orders a staged roster comes with (the greats have their own); any other side is offered the usual eleven. */
+  const [stagedElevens, setStagedElevens] = useState<Record<string, Eleven>>({});
+  const [greatsOpen, setGreatsOpen] = useState(false);
   const [restoreWorldFocus, setRestoreWorldFocus] = useState(false);
   const editWorldButton = useRef<HTMLButtonElement>(null);
   const displayCatalog = useMemo(() => {
@@ -420,7 +425,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       return { teams: world.teams.map(team => {
         const players = team.squadIds.map(id => byId.get(id)!);
         // The shared suggested eleven (P04 stage A), not "keeper, first five bowlers, then squad order".
-        const suggested = suggestedEleven(players, "T20");
+        const suggested = stagedElevens[team.teamId] ?? suggestedEleven(players, "T20");
         return { id: team.teamId, name: team.name, players: players.map(player => ({ id: player.playerId, name: player.name, role: player.role, style: player.bowlingStyle, canBowl: isBowlingCapable(player) })),
           suggested: { teamId: team.teamId, ...suggested } };
       }), grounds: world.grounds.map(ground => ({ id: ground.groundId, name: ground.name })) };
@@ -434,7 +439,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       teams: catalog.teams.map(team => ({ ...team, name: teams.get(team.id) ?? team.name, players: team.players.map(player => ({ ...player, name: players.get(player.id) ?? player.name })) })),
       grounds: catalog.grounds.map(ground => ({ ...ground, name: grounds.get(ground.id) ?? ground.name })),
     };
-  }, [catalog, stagedWorld, stagedRoster]);
+  }, [catalog, stagedWorld, stagedRoster, stagedElevens]);
   const [busy, setBusy] = useState(true),
     [fatal, setFatal] = useState(false),
     [error, setError] = useState("");
@@ -2026,6 +2031,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </section>
           {displayCatalog ? (
             <>
+              {!editingWorld && <button type="button" className="primary" aria-expanded={greatsOpen} disabled={busy || fatal} onClick={() => setGreatsOpen(!greatsOpen)}>{greatsOpen ? "Close the greats" : "Play the greats"}</button>}
+              {greatsOpen && !editingWorld && <Suspense fallback={null}><GreatsPicker world={careerWorld} disabled={busy || fatal} onStage={(pack, elevens, opponentId, note) => {
+                setStagedWorld(null); setStagedElevens(elevens); setStagedRoster(pack); setEditSetRoster(true); setEditSetNote(note); setGreatsOpen(false);
+                changeAiOpponent(opponentId);
+                // The picker has gone, so the keyboard goes on from the set-up it filled in.
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(".setup select")?.focus());
+              }} /></Suspense>}
               <section className="world-customization" aria-label="Exhibition world">
                 {editingWorld ? <WorldEditor base={careerWorld} initial={stagedWorld} purpose="exhibition" onClose={() => { setEditingWorld(false); setRestoreWorldFocus(true); }} onStage={copy => { setStagedRoster(null); setStagedWorld(copy); setEditSetNote(""); setEditingWorld(false); setRestoreWorldFocus(true); }} /> : <div className="action-row">
                   <button ref={editWorldButton} type="button" disabled={busy || fatal} onClick={() => setEditingWorld(true)}>Edit names and colours</button>

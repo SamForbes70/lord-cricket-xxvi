@@ -1,0 +1,22 @@
+/* Play the greats: a gold-edged hall, six side cards and a line of bronze busts. */
+.greats { border: 1px solid #d4af63; border-radius: 12px; padding: 16px; margin-block: 12px; background: radial-gradient(120% 90% at 50% 0, #2a2415, #091421 70%); color: #f5f3ee; }
+.greats h3 { margin: 0; color: #d4af63; font-size: 1.5rem; }
+.greats fieldset { border: 0; padding: 0; margin: 0; }
+.greats-sides { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.greats-sides label { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: 8px; border: 2px solid transparent; border-left: 6px solid var(--trim); background: linear-gradient(#0915218c, #091521b3), var(--side); color: #fff; cursor: pointer; }
+.greats-sides label:has(:checked) { border-color: #d4af63; }
+.greats-sides label:has(:focus-visible) { outline: 3px solid #54a8d8; outline-offset: 2px; }
+.greats-sides input { position: absolute; opacity: 0; }
+.greats-sides span { font-size: 0.875rem; }
+.greats-eleven { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.greats-eleven li, .greats-eleven label { display: flex; gap: 10px; align-items: center; }
+.greats-eleven span { display: grid; }
+.greats-eleven label { flex: 1; cursor: pointer; padding: 6px; border-radius: 8px; border: 1px solid #aeb8c240; }
+.greats-eleven label:has(:checked) { border-color: #d4af63; background: #d4af6326; }
+.greats .muted, .greats small { color: #cfd6dd; }
+@media (prefers-reduced-motion: no-preference) {
+  .greats-eleven li { animation: greats-in 320ms both ease-out; }
+  .greats-eleven li:nth-child(n + 5) { animation-delay: 90ms; }
+  .greats-eleven li:nth-child(n + 9) { animation-delay: 180ms; }
+  @keyframes greats-in { from { opacity: 0; transform: translateY(8px); } }
+}
