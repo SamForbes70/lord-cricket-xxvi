@@ -29,12 +29,19 @@ const focused = (page: Page) => page.evaluate(() => {
 });
 /** Presses Tab until `matches` is focused; returns the number of presses. */
 async function tabTo(page: Page, matches: () => boolean, what: string, limit = 200): Promise<number> {
+  let open = false, tabbed = false;
   for (let presses = 0; presses <= limit; presses += 1) {
     if (await page.evaluate(matches)) return presses;
     // A replay can open on the way and takes the keyboard to its Skip button. Enter skips it, and focus must come back to
-    // where it was: from anywhere else the rest of the way is too long for the limit at the end of the match.
-    const skip = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid === "scene-skip");
-    await page.keyboard.press(skip ? "Enter" : "Tab");
+    // where it was: from anywhere else the rest of the way is too long for the limit at the end of the match. When it
+    // opens during a Tab press, that press can carry on past Skip; Shift+Tab then steps back to it, as a player would.
+    const skip = await page.evaluate(() => {
+      const button = document.querySelector("[data-testid='scene-skip']");
+      return { open: button !== null, held: button !== null && button === document.activeElement };
+    });
+    const key: "Enter" | "Shift+Tab" | "Tab" = skip.held ? "Enter" : skip.open && !open && tabbed ? "Shift+Tab" : "Tab";
+    open = skip.open; tabbed = key === "Tab";
+    await page.keyboard.press(key);
   }
   throw new Error(`${what} is not reachable with the Tab key`);
 }
