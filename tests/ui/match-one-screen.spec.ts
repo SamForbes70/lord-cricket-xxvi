@@ -187,6 +187,49 @@ test("a full T20 is played by keyboard alone at 1366 by 768 and the page never s
   await expectNoScroll(page, "scorecard at full time");
 });
 
+test("on a phone a chase's first bowler is picked from six whole cards, with the longest words the game has", async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  let page!: Page;
+  const chasing = async () => (await page.getByTestId("scorestrip").getAttribute("data-stage")) === "chase";
+  // The player bowls second only if the toss falls so: a match is started for a new visitor until one does. A second match for
+  // the same visitor would open with the note about the first, which is not what this test is about.
+  for (let match = 0; match < 12; match += 1) {
+    page = await (await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 844 } })).newPage();
+    await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));
+    await quickMatch(page, "off");
+    for (let n = 0; n < 80 && !(await chasing()); n += 1) {
+      if ((await phaseOf(page)) !== "READY") await (await offered(page)).click();
+      else await decisionOf(page).getByRole("button", { name: "Finish over", exact: true }).click();
+      await settled(page);
+    }
+    expect(await chasing()).toBe(true);
+    if ((await phaseOf(page)) === "AWAITING_BOWLER") break;
+    await page.context().close();
+  }
+  const decision = decisionOf(page);
+  await expect(decision).toHaveAttribute("data-phase", "AWAITING_BOWLER");
+  // The players are drawn afresh, so the screen is made the fullest seen: six to choose from, two lines of reason.
+  const cards = decision.locator("[data-candidate]:enabled");
+  await decision.locator(".candidates").evaluate((list) => {
+    const all = Array.from(list.querySelectorAll<HTMLElement>("[data-candidate]:enabled")).map((b) => b.parentElement!);
+    const recommended = all.find((card) => card.querySelector("[data-recommended]"))!;
+    const plain = all.find((card) => card !== recommended)!;
+    for (let n = all.length; n < 6; n += 1) all.at(-1)!.after(plain.cloneNode(true));
+    for (const card of all.slice(6)) card.remove();
+    for (const card of all) card.removeAttribute("data-wide");
+    const line = recommended.querySelector(".recommended-line")!;
+    const why = line.querySelector(".recommended-why") ?? line.appendChild(Object.assign(document.createElement("span"), { className: "recommended-why" }));
+    why.textContent = "your fastest bowler opens";
+  });
+  // A required rate of two figures puts the target on a line of its own.
+  await page.getByTestId("scorestrip").locator(".target p").first().evaluate((p) => { p.textContent = "200 needed · 120 balls left · Required rate 10.00"; });
+  await expect(cards).toHaveCount(6);
+  await expectWhollyVisible(page.getByTestId("scorestrip"), "score");
+  for (const [n, card] of (await cards.all()).entries()) await expectWhollyVisible(card, `card ${n + 1} of 6`);
+  await expectNoScroll(page, "the first bowler of a chase");
+  await page.context().close();
+});
+
 test("on a phone the score, plan and advance buttons stay in view through an innings", async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
