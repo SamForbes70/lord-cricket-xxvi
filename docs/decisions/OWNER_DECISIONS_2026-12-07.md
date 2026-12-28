@@ -803,6 +803,15 @@ The answer in full:
 347. **The next features, in order:** all-time greats, the Hall of Fame, unusual moments, then umpires with reviews and personalities.
 348. **Altered player names:** the owner reports that their lawyers have cleared them. The advice itself has not been seen by whoever builds the game, and its scope is not recorded here.
 
+**The owner's answers on the captain, the greats and the playtest build (28 December 2026).** The words were: "yes, merge 407 once its checks pass", "give me the windows zip when 407 merges", "yes to all three, merge 408 and 409", then, to three numbered questions, "1. yes 2. yes 3. yes".
+
+349. **Captain V8 plays the three-tier matches the player plays** (pull request 407, merged). The Windows zip was made from that commit, af9eb66.
+350. **The offline copy fix and the captain's full-season results merge** (pull requests 408 and 409, merged).
+351. **The newer captain V3 goes into the three-tier matches the computer plays alone,** new careers only, although it missed one of its seven marks ([TIERED_CAPTAIN_SEASONS](../pavilion/step13/TIERED_CAPTAIN_SEASONS.md)). The owner is asked again before it merges.
+352. **One new save version is added for it** (world state V26), used only by new careers. No career is upgraded to it.
+353. **The all-time greats' real names:** the owner reports that their lawyers have cleared them, including players still living and "Don Bradsmen". The advice itself has not been seen by whoever builds the game.
+354. **The zip from af9eb66 is the 2 January playtest build,** once the owner has tried it on their own PC (item 345).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

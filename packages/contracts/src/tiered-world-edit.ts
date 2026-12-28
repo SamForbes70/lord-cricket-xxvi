@@ -101,17 +101,21 @@ export const PersistentWorldStateV19MatchDayStoredSchema = z.strictObject({ ...P
 /** The V19 match-day save with its opening, as the game holds it and export V20 carries it. */
 export const PersistentWorldStateV19MatchDaySchema = z.strictObject({ ...PersistentWorldStateV19MatchDayStoredSchema.shape, opening: PersistentWorldStateV19Schema });
 
+/** The parts of an opening kept smaller in its stored form, and its season history: the same in every stored opening from V10. */
+export const tieredStoredOpeningState = {
+  lifecycle: z.discriminatedUnion("lifecycleVersion", [
+    PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
+    PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
+  ]),
+  economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
+};
+export const tieredStoredSeasonHistory = z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1);
+
 /** `LC_TIERED_STORED_OPENING_V10`: a V19 opening as stored, as stored opening V9 holds a V18 opening. */
 export const TieredStoredOpeningV10Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V10_VERSION),
-  state: PersistentWorldStateV19Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV19Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /**

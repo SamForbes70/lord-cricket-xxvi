@@ -1,12 +1,7 @@
 import { z } from "zod";
 import { HashSchema } from "./core.js";
-import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
-import { EconomyTransactionLedgerEntrySchema } from "./squad-economy.js";
-import { SquadEconomyStateV4Schema } from "./tiered-auction.js";
-import { PlayerLifecycleStateV3Schema } from "./tiered-lifecycle.js";
 import { PersistentWorldPortableV23ManifestSchema, PersistentWorldStateV22CoreSchema, PersistentWorldStateV22MatchDayCoreSchema } from "./tiered-names-v2.js";
-import { TieredSeasonHistoryIndexEntrySchema } from "./tiered-season-history.js";
-import { PlayerLifecycleStateV4Schema } from "./tiered-world-edit.js";
+import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
 
 /**
  * Three-tier internationals under fixture captain V3 (docs/pavilion/step12/T20_CAREER_TEMPO.md section 5; owner item 283).
@@ -37,14 +32,8 @@ export const PersistentWorldStateV24MatchDaySchema = z.strictObject({ ...Persist
 /** `LC_TIERED_STORED_OPENING_V14`: a V24 opening as stored, as stored opening V13 holds a V22 opening. */
 export const TieredStoredOpeningV14Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V14_VERSION),
-  state: PersistentWorldStateV24Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV24Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /** `LC_PERSISTENT_WORLD_PORTABLE_V25_WORLD_V24`: export V23's layout and fields for a world state V24 career. */

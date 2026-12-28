@@ -1,14 +1,9 @@
 import { z } from "zod";
 import { HashSchema, IDSchema } from "./core.js";
-import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
-import { EconomyTransactionLedgerEntrySchema } from "./squad-economy.js";
-import { SquadEconomyStateV4Schema } from "./tiered-auction.js";
-import { PlayerLifecycleStateV3Schema } from "./tiered-lifecycle.js";
-import { TieredSeasonHistoryIndexEntrySchema } from "./tiered-season-history.js";
 import {
   PersistentWorldPortableV21ManifestSchema, PersistentWorldStateV20CoreSchema, PersistentWorldStateV20MatchDayCoreSchema,
 } from "./tiered-washouts.js";
-import { PlayerLifecycleStateV4Schema } from "./tiered-world-edit.js";
+import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
 
 /**
  * Plan step 5, the remembered batting order (docs/pavilion/step5/TIER_SAVED_ORDER_DESIGN.md; owner items 235 to 239).
@@ -54,14 +49,8 @@ export const PersistentWorldStateV21MatchDaySchema = z.strictObject({ ...Persist
 /** `LC_TIERED_STORED_OPENING_V12`: a V21 opening as stored, as stored opening V11 holds a V20 opening. */
 export const TieredStoredOpeningV12Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V12_VERSION),
-  state: PersistentWorldStateV21Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV21Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /** `LC_PERSISTENT_WORLD_PORTABLE_V22_WORLD_V21`: export V21's layout and fields for a world state V21 career. */

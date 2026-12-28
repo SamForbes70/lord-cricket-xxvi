@@ -1,15 +1,10 @@
 import { z } from "zod";
 import { HashSchema, IDSchema } from "./core.js";
-import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
-import { EconomyTransactionLedgerEntrySchema } from "./squad-economy.js";
-import { SquadEconomyStateV4Schema } from "./tiered-auction.js";
-import { PlayerLifecycleStateV3Schema } from "./tiered-lifecycle.js";
 import { TieredNameLayerClubSchema, TieredNameLayerPlayerSchema, TieredNameLayerRefSchema } from "./tiered-name-layer.js";
-import { TieredSeasonHistoryIndexEntrySchema } from "./tiered-season-history.js";
 import {
   PersistentWorldPortableV22ManifestSchema, PersistentWorldStateV21CoreSchema, PersistentWorldStateV21MatchDayCoreSchema,
 } from "./tiered-user-order.js";
-import { PlayerLifecycleStateV4Schema } from "./tiered-world-edit.js";
+import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
 import { TIERED_WORLD_PACK_ID, TIERED_WORLD_PLAYER_COUNT, TIERED_WORLD_TEAM_COUNT } from "./tiered-world.js";
 
 /**
@@ -89,14 +84,8 @@ export const PersistentWorldStateV22MatchDaySchema = z.strictObject({ ...Persist
 /** `LC_TIERED_STORED_OPENING_V13`: a V22 opening as stored, as stored opening V12 holds a V21 opening. */
 export const TieredStoredOpeningV13Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V13_VERSION),
-  state: PersistentWorldStateV22Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV22Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /** `LC_PERSISTENT_WORLD_PORTABLE_V23_WORLD_V22`: export V22's layout and fields for a world state V22 career. */

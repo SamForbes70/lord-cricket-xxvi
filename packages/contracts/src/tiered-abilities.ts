@@ -1,14 +1,9 @@
 import { z } from "zod";
 import { BowlingStyleSchema, HandSchema, HashSchema, IDSchema } from "./core.js";
-import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
-import { EconomyTransactionLedgerEntrySchema } from "./squad-economy.js";
-import { SquadEconomyStateV4Schema } from "./tiered-auction.js";
 import {
   PersistentWorldPortableV25ManifestSchema, PersistentWorldStateV24CoreSchema, PersistentWorldStateV24MatchDayCoreSchema,
 } from "./tiered-captain-v3.js";
-import { PlayerLifecycleStateV3Schema } from "./tiered-lifecycle.js";
-import { TieredSeasonHistoryIndexEntrySchema } from "./tiered-season-history.js";
-import { PlayerLifecycleStateV4Schema } from "./tiered-world-edit.js";
+import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
 import { TIERED_WORLD_PACK_ID } from "./tiered-world.js";
 
 /**
@@ -81,14 +76,8 @@ export const PersistentWorldStateV25MatchDaySchema = z.strictObject({ ...Persist
 /** `LC_TIERED_STORED_OPENING_V15`: a V25 opening as stored, as stored opening V14 holds a V24 opening. */
 export const TieredStoredOpeningV15Schema = z.strictObject({
   storedOpeningVersion: z.literal(TIERED_STORED_OPENING_V15_VERSION),
-  state: PersistentWorldStateV25Schema.extend({
-    lifecycle: z.discriminatedUnion("lifecycleVersion", [
-      PlayerLifecycleStateV3Schema.omit({ retiredPlayers: true }),
-      PlayerLifecycleStateV4Schema.omit({ retiredPlayers: true }),
-    ]),
-    economy: SquadEconomyStateV4Schema.extend({ ledger: z.array(EconomyTransactionLedgerEntrySchema).max(50000) }),
-  }),
-  seasonHistory: z.array(TieredSeasonHistoryIndexEntrySchema).max(MAX_PERSISTENT_SEASONS - 1),
+  state: PersistentWorldStateV25Schema.extend(tieredStoredOpeningState),
+  seasonHistory: tieredStoredSeasonHistory,
 });
 
 /** `LC_PERSISTENT_WORLD_PORTABLE_V26_WORLD_V25`: export V25's layout and fields for a world state V25 career. */
