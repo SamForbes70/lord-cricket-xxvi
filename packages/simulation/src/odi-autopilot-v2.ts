@@ -13,7 +13,7 @@
  * only existing `LC_ODI_MATCH_V1` commands through the accepted command pipeline.
  */
 import type { ODICommand, Player } from "@lcxxvi/contracts";
-import { odiFixtureAutopilotStep, type ODISession } from "./odi-match.js";
+import { odiBallLimit, odiFixtureAutopilotStep, type ODISession } from "./odi-match.js";
 import { canCompleteFixtureBowling } from "./fixture-policy-v2.js";
 
 export const ODI_FIXTURE_CAPTAIN_V1_POLICY_ID = "LC_FIXTURE_CAPTAIN_V1" as const;
@@ -39,12 +39,15 @@ export type OdiBattingView = Readonly<{
   inningsRuns: number;
   wicketsLost: number;
   targetToWin: number | null;
+  /** Legal balls the innings has: 300, unless a moment took overs from it (ADR 052). */
+  ballLimit?: number;
 }>;
 
 const ODI_INNINGS_BALLS = 300;
 const ODI_BOWLER_QUOTA_BALLS = 60;
 const ODI_POWERPLAY_TO_BALL = 60;
-const ODI_DEATH_FROM_BALL = 240;
+/** The last ten overs: from ball 240 of a full innings. */
+const ODI_DEATH_BALLS = 60;
 /** A bowler with this many balls or fewer left before the death overs scores `DEATH_OVER_RESERVE` less. */
 const DEATH_RESERVE_BALLS = 12;
 const DEATH_OVER_RESERVE = 30;
@@ -61,10 +64,11 @@ export function odiBattingPlanV2(view: OdiBattingView, params: OdiAutopilotV2Par
   const { inningsLegalBalls: balls, inningsRuns: runs, wicketsLost, targetToWin } = view;
   for (const v of [balls, runs, wicketsLost]) if (!Number.isInteger(v) || v < 0) throw new Error("LC_ODI_FIXTURE_CAPTAIN_V2_INVALID_VIEW");
   if (balls > ODI_INNINGS_BALLS || wicketsLost > 10) throw new Error("LC_ODI_FIXTURE_CAPTAIN_V2_INVALID_VIEW");
-  const remaining = Math.max(1, ODI_INNINGS_BALLS - balls);
+  const limit = view.ballLimit ?? ODI_INNINGS_BALLS;
+  const remaining = Math.max(1, limit - balls);
   const inHand = 10 - wicketsLost;
   const required = targetToWin === null ? null : (Math.max(0, targetToWin - runs) * 6) / remaining;
-  const phase = balls < ODI_POWERPLAY_TO_BALL ? "POWERPLAY" : balls < ODI_DEATH_FROM_BALL ? "MIDDLE" : "DEATH";
+  const phase = balls < ODI_POWERPLAY_TO_BALL ? "POWERPLAY" : balls < limit - ODI_DEATH_BALLS ? "MIDDLE" : "DEATH";
   let aggression: OdiAggression = phase === "POWERPLAY" ? params.powerplayAggression : phase === "MIDDLE" ? params.middleAggression : 3;
   let intent: OdiBattingIntent = phase === "MIDDLE" ? "ROTATE" : "NORMAL";
   if (required !== null) {
@@ -92,12 +96,13 @@ export function odiBestBowlerChoice(s: ODISession): string {
   const field = s.setup.teams.find((t) => t.teamId === l.innings.bowlingTeamId);
   if (!field) throw new Error("LC_ODI_FIXTURE_CAPTAIN_V2_UNKNOWN_TEAM");
   const legalBalls = l.innings.legalBalls;
+  const limit = odiBallLimit(s, l.innings.index);
   const previous = l.innings.previousOverBowlerId;
   const able = field.xi.filter((p) => p.bowlingStyle !== null && p.playerId !== field.keeperId);
   const ballsLeft = (id: string) => ODI_BOWLER_QUOTA_BALLS - (l.bowling[id]?.legalBalls ?? 0);
   const candidates = able.filter((p) => p.playerId !== previous && ballsLeft(p.playerId) > 0);
   if (candidates.length === 0) throw new Error("LC_ODI_FIXTURE_CAPTAIN_V2_NO_ELIGIBLE_BOWLER");
-  const death = legalBalls >= ODI_DEATH_FROM_BALL;
+  const death = legalBalls >= limit - ODI_DEATH_BALLS;
   const score = (p: Readonly<Player>) => {
     const k = p.skills.ODI;
     return k.control + k.movement + k.variation - (s.core.fatigueBp[p.playerId] ?? 0) / 90
@@ -106,7 +111,7 @@ export function odiBestBowlerChoice(s: ODISession): string {
   const preference = [...candidates]
     .sort((a, b) => score(b) - score(a) || codePointOrder(a.playerId, b.playerId))
     .map((p) => p.playerId);
-  const oversRemaining = Math.ceil((ODI_INNINGS_BALLS - legalBalls) / 6);
+  const oversRemaining = Math.ceil((limit - legalBalls) / 6);
   const bowlers = able
     .map((p) => ({ playerId: p.playerId, oversLeft: Math.floor(ballsLeft(p.playerId) / 6) }))
     .filter((b) => b.oversLeft > 0);
@@ -128,7 +133,7 @@ export function odiFixtureAutopilotStepWith(s: ODISession, params: OdiAutopilotV
     return { ...v1, payload: { ...v1.payload, bowlerId: odiBestBowlerChoice(s) } };
   if (s.core.phase !== "READY") return v1;
   const l = s.core.innings[s.core.activeInningsIndex]!.innings;
-  const plan = odiBattingPlanV2({ inningsLegalBalls: l.legalBalls, inningsRuns: l.runs, wicketsLost: l.wickets, targetToWin: l.targetToWin ?? null }, params);
+  const plan = odiBattingPlanV2({ inningsLegalBalls: l.legalBalls, inningsRuns: l.runs, wicketsLost: l.wickets, targetToWin: l.targetToWin ?? null, ballLimit: odiBallLimit(s, l.index) }, params);
   const striker = l.strikerEnd === "NORTH" ? l.northBatterId : l.southBatterId;
   const nonStriker = l.strikerEnd === "NORTH" ? l.southBatterId : l.northBatterId;
   for (const playerId of [striker, nonStriker]) {
