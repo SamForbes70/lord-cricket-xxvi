@@ -38,7 +38,7 @@ function career(saveId: string, matches: number, memory = notes()): { shown: Pla
 describe("LC_UNUSUAL_MOMENT_DRAW_V1", () => {
   it("keeps its list, its version and its answers", () => {
     expect(UNUSUAL_VERSION).toBe("LC_UNUSUAL_MOMENT_DRAW_V1");
-    expect(MOMENT_IDS).toEqual(["bees", "toast", "hedgehog", "dog", "sprinklers", "lights", "balloon", "squirrel", "tent", "car", "proposal"]);
+    expect(MOMENT_IDS).toEqual(["bees", "toast", "wombat", "dog", "sprinklers", "lights", "balloon", "kangaroo", "tent", "car", "proposal"]);
     expect(unusualFor(match(`match-${BALLOON}`), null, notes())).toEqual({ id: "balloon", innings: 0, over: 4 });
     expect(unusualFor(match(`match-${LIGHTS}`), null, notes())).toEqual({ id: "lights", innings: 0, over: 4 });
     for (const token of [WITH, WITHOUT]) expect(unusualFor(match(`match-${token}`), null, notes())).toBeNull();
@@ -200,6 +200,8 @@ describe("the scenes of the unusual moments, frame by frame", () => {
   beforeAll(() => { Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height: 0, getContext: pen }) }, Path2D: class { constructor() { return pen(); } } }); });
   afterAll(() => { Object.assign(globalThis, before); });
   const A = { teamId: "team-01", name: "Aster Harbour" }, B = { teamId: "team-02", name: "Copper Vale" }, [a, b] = matchKits(A, B), team = ["Ed Moss", "Theo Lark", "Vik Rao", "Ben Ash"].map((name, i) => ({ playerId: `p${i}`, name, role: "Batter" }));
+  /** The two local animals say whose story it was, so the card never claims something that did not happen. */
+  const story = (id: MomentId) => { const m = MOMENTS[id]; return "was" in m ? ["TRUE STORY, LOCAL CAST", `Back then it was a ${m.was}.`] : ["THIS REALLY HAPPENED"]; };
   it.each(MOMENT_IDS)("draws %s from start to finish, and ends on the true story", async (id: MomentId) => {
     const s = await makeUnusual(id, { batting: { club: A, kit: a }, bowling: { club: B, kit: b, team }, batter: id === "bees" ? null : team[0]!, hour: id === "lights" ? "night" : "day", whites: id !== "lights", seed: `unusual|${id}` }, null, async () => undefined);
     expect(sceneMs(s.shots)).toBeGreaterThanOrEqual(8_000);
@@ -210,7 +212,7 @@ describe("the scenes of the unusual moments, frame by frame", () => {
     expect(s.still.shot).toBe("fact");
     for (const shot of s.shots) for (const w of [720, 1600, 1800]) for (const part of [0, 0.08, 0.2, 0.33, 0.45, 0.58, 0.7, 0.82, 0.95, 0.999]) {
       texts = []; drawScene(pen(), s, w, startOf(s, shot.id) + shot.ms * part);
-      if (shot.id === "fact") expect(texts).toEqual(expect.arrayContaining(["THIS REALLY HAPPENED", `${MOMENTS[id].place}, ${MOMENTS[id].year}`]));
+      if (shot.id === "fact") expect(texts).toEqual(expect.arrayContaining([...story(id), `${MOMENTS[id].place}, ${MOMENTS[id].year}`]));
     }
   });
 });

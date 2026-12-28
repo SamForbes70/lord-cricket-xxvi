@@ -9,6 +9,9 @@ import { drawBall } from "./set.js";
  */
 export const spot = (g: Ctx, x: number, y: number, rx: number, ry: number, colour: string, turn = 0) => { g.fillStyle = colour; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, TAU); g.fill(); };
 export const line = (g: Ctx, colour: string, wide: number, ...to: readonly P[]) => { g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); to.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+/** An animal's eye with its glint, and a smile from one point round another to a third. */
+export const eye = (g: Ctx, x: number, y: number, r: number) => { spot(g, x, y, r, r * 1.13, "#140d09"); spot(g, x + r / 3, y - r * 0.4, r * 0.37, r * 0.42, "#ffffff"); };
+export const curve = (g: Ctx, colour: string, wide: number, a: P, b: P, c: P) => { g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...b, ...c); g.stroke(); };
 export const standing = (g: Ctx, x: number, y: number, s: number, draw: () => void, flip = false) => { g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.lineCap = "round"; g.lineJoin = "round"; draw(); g.restore(); };
 
 /** One bee, about 100 long, with a face. */
@@ -20,7 +23,7 @@ export function drawBee(g: Ctx, x: number, y: number, s: number, t: number, flip
     g.fillStyle = "#3a2410"; g.beginPath(); g.moveTo(-48, -4); g.lineTo(-64, 2); g.lineTo(-48, 7); g.fill();
     g.save(); const body = new Path2D(); body.ellipse(-8, 0, 43, 27, 0, 0, TAU);
     const c = g.createLinearGradient(0, -27, 0, 27); c.addColorStop(0, "#ffe27a"); c.addColorStop(0.5, "#f6b528"); c.addColorStop(1, "#b56d10"); g.fillStyle = c; g.fill(body); g.clip(body);
-    for (const bx of [-38, -18, 2]) { g.strokeStyle = "#33200f"; g.lineWidth = 9.5; g.beginPath(); g.moveTo(bx, -30); g.quadraticCurveTo(bx + 7, 0, bx, 30); g.stroke(); }
+    for (const bx of [-38, -18, 2]) { curve(g, "#33200f", 9.5, [bx, -30], [bx + 7, 0], [bx, 30]); }
     g.fillStyle = "rgba(255,255,255,0.35)"; g.beginPath(); g.ellipse(-10, -15, 30, 6, 0, 0, TAU); g.fill(); g.restore();
     spot(g, 33, -3, 21, 20, "#4a2f16"); spot(g, 40, -8, 8.5, 10, "#ffffff"); spot(g, 43, -7, 4.6, 6, "#14100c"); spot(g, 45, -10, 1.7, 2, "#ffffff");
     g.strokeStyle = "#ffd58a"; g.lineWidth = 2.6; g.beginPath(); g.arc(41, 4, 8, 0.2, 1.7); g.stroke();
@@ -52,28 +55,19 @@ export function drawHive(g: Ctx, x: number, y: number, s: number, lid: number): 
   });
 }
 
-/** A hedgehog about 300 long. `step` moves the feet, `sniff` lifts the nose, `curl` 1 is a ball. */
-export function drawHedgehog(g: Ctx, x: number, y: number, s: number, step: number, sniff: number, L: Light, flip = false): void {
+/** A wombat about 300 long: a barrel on short legs. `step` moves the feet, `sniff` lifts the nose. */
+export function drawWombat(g: Ctx, x: number, y: number, s: number, step: number, sniff: number, L: Light, flip = false): void {
+  const fur = "#8a705a", dark = "#4a382b";
   standing(g, x, y - Math.abs(Math.sin(step)) * 5 * s, s, () => {
-    for (const [fx, i] of [[-78, 0], [-34, 1], [34, 0], [74, 1]] as const) { const a = Math.sin(step + i * Math.PI); limb(g, [fx, -30], [fx + a * 15, -7 - Math.max(0, Math.cos(step + i * Math.PI)) * 9], 13, 10, "#a57a55", L, i ? 0.25 : 0); spot(g, fx + 6 + a * 15, -5 - Math.max(0, Math.cos(step + i * Math.PI)) * 9, 14, 7, i ? "#7a553a" : "#9a6f4c"); }
-    g.save(); g.translate(76, -52); g.rotate(-sniff * 0.22);
-    // The face, long and curious.
-    const f = g.createLinearGradient(0, -46, 0, 40); f.addColorStop(0, "#e7c49a"); f.addColorStop(1, "#b98a5f"); g.fillStyle = f;
-    g.beginPath(); g.moveTo(-26, -48); g.bezierCurveTo(18, -48, 44, -16, 80, 2); g.quadraticCurveTo(90, 12, 78, 18); g.bezierCurveTo(48, 36, 10, 42, -26, 40); g.fill();
-    spot(g, 84, 6 + Math.sin(step * 2) * 1.5, 11.5, 10, "#1c1310"); spot(g, 80, 2, 3.6, 2.8, "rgba(255,255,255,0.75)");
-    spot(g, 35, -13, 9.5, 11, "#17100c"); spot(g, 38, -17, 3.4, 4, "#ffffff"); spot(g, 38, 9, 13, 8, "rgba(226,120,96,0.35)");
-    g.strokeStyle = "#5b3b22"; g.lineWidth = 3; g.beginPath(); g.moveTo(76, 18); g.quadraticCurveTo(62, 27, 47, 20); g.stroke();
-    spot(g, -4, -38, 15, 17, "#8d6140", -0.3); spot(g, -2, -36, 9, 11, "#d9a684", -0.3); g.restore();
-    // The coat: a dark dome, then rows of quills, each lit at the tip.
-    const d = g.createLinearGradient(0, -168, 0, -12); d.addColorStop(0, "#7a5a3a"); d.addColorStop(1, "#2c1d12"); g.fillStyle = d;
-    g.beginPath(); g.moveTo(-134, -26); g.bezierCurveTo(-150, -120, -80, -160, -14, -158); g.bezierCurveTo(56, -156, 88, -116, 82, -74); g.quadraticCurveTo(60, -56, 62, -18); g.lineTo(-120, -16); g.fill();
-    const v = numbers("quills", 420);
-    for (let i = 0; i < 210; i += 1) {
-      const row = Math.floor(i / 30) / 6, a = Math.PI * (0.99 - ((i % 30) + v[i]! * 0.7) / 32), k = lerp(1.03, 0.24, row), bx = -28 + Math.cos(a) * 104 * k, by = -28 - Math.sin(a) * 122 * k + row * 6;
-      if (bx > 58 && by > -62) continue;
-      const lean = a + 0.5 + (v[i + 210]! - 0.5) * 0.35, long = 27 + v[i]! * 11, tip: P = [bx + Math.cos(lean) * long, by - Math.sin(lean) * long];
-      line(g, i % 3 ? "#4a3220" : "#6d4d30", 5.4, [bx, by], tip); line(g, i % 2 ? "#f0dcb4" : "#cfae7c", 3.2, [lerp(bx, tip[0], 0.62), lerp(by, tip[1], 0.62)], tip);
-    }
+    const leg = (fx: number, i: number, far: boolean) => { const a = step + i * Math.PI, dx = Math.sin(a) * 17, up = Math.max(0, Math.cos(a)) * 11; limb(g, [fx, -52], [fx + dx, -13 - up], 27, 20, far ? dark : mix(fur, dark, 0.3), L, far ? 0.3 : 0); spot(g, fx + dx + 7, -8 - up, 23, 9, dark); };
+    leg(-78, 1, true); leg(64, 0, true);
+    limb(g, [-72, -98], [42, -100], 74, 66, fur, L);
+    leg(-94, 0, false); leg(50, 1, false);
+    g.save(); g.translate(96, -98); g.rotate(-sniff * 0.2);
+    for (const e of [-24, 20]) { spot(g, e, -46, 16, 20, mix(fur, dark, 0.35)); spot(g, e, -43, 9, 12, "#c79a86"); }
+    limb(g, [-4, -6], [48, 4], 47, 33, fur, L);
+    spot(g, 58, 12, 27, 20, mix(fur, "#e8d3b4", 0.4)); spot(g, 66, -9, 20, 14.5, "#1f1613"); spot(g, 61, -14, 6, 3.6, "rgba(255,255,255,0.7)");
+    eye(g, 22, -20, 9); curve(g, dark, 3.4, [72, 14], [56, 29], [38, 21]); g.restore();
   }, flip);
 }
 
@@ -110,7 +104,7 @@ export function drawDog(g: Ctx, x: number, y: number, s: number, o: DogPose, L: 
     const c = g.createLinearGradient(0, -46, 0, 36); c.addColorStop(0, mix(coat, L.key, 0.4)); c.addColorStop(1, mix(coat, L.shade, 0.22)); g.fillStyle = c;
     g.beginPath(); g.moveTo(-34, 8); g.bezierCurveTo(-44, -40, -12, -52, 14, -44); g.quadraticCurveTo(30, -36, 38, -20); g.lineTo(78, -13); g.quadraticCurveTo(92, -8, 88, 6); g.quadraticCurveTo(82, 16, 62, 13); g.lineTo(20, 24); g.quadraticCurveTo(-20, 38, -34, 8); g.fill();
     g.fillStyle = brown; g.beginPath(); g.moveTo(-32, -14); g.bezierCurveTo(-32, -48, 4, -52, 20, -40); g.quadraticCurveTo(28, -14, 6, -4); g.quadraticCurveTo(-20, 4, -32, -14); g.fill();
-    spot(g, 84, -10, 12, 9.5, "#1d1512"); spot(g, 81, -14, 3.6, 2.4, "rgba(255,255,255,0.7)"); spot(g, 21, -17, 8, 9.5, "#1a110b"); spot(g, 24, -20, 3, 3.4, "#ffffff"); line(g, "#5a3214", 4, [10, -34], [24, -35]);
+    spot(g, 84, -10, 12, 9.5, "#1d1512"); spot(g, 81, -14, 3.6, 2.4, "rgba(255,255,255,0.7)"); eye(g, 21, -17, 8.4); line(g, "#5a3214", 4, [10, -34], [24, -35]);
     ear(0, brown); g.restore();
   }, flip);
 }

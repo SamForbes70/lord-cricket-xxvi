@@ -174,8 +174,8 @@ body > #root > div > div:not([hidden]):has(> .match-shell[data-live="true"]) { f
 /* The cards below ask the same question under its own heading, so the highlights choices need no line above them. */
 .match-dock[data-picking][data-highlights] :is(.close-finish > div:has(> .action-row) > p, .decision-top .eyebrow) { display: none; }
 .match-shell .match-dock[data-picking][data-highlights] .decision-top h2 { font-size: var(--type-sm); padding-right: 4.5rem; }
-/* What the last passage brought is said small while the cards need the room. */
-.match-shell .match-dock[data-picking][data-highlights] .passage-report { margin: 0 0 4px; padding: 3px 8px; font-size: var(--type-xs); font-weight: 500; line-height: 1.25; }
+/* What the last passage brought is said small, in three lines at most, while the cards need the room: a fourth pushes the last names off the panel. Screen readers still get it all. */
+.match-shell .match-dock[data-picking][data-highlights] .passage-report { margin: 0 0 4px; padding: 3px 8px; font-size: var(--type-xs); font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .match-shell .match-dock[data-highlights] .candidates[data-compact] { gap: 4px; }
 .match-shell .match-dock[data-highlights] .candidates[data-compact] button[data-candidate]:enabled { padding: 3px 8px; gap: 0; }
 /* Full time: the look back is short, the result has the room. */

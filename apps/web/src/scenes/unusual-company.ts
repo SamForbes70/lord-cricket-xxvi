@@ -33,9 +33,9 @@ export const STOPPED = { kind: "tag" as const, text: "PLAY STOPPED", to: 1100 };
 
 /** The last shot of every moment: a card that lands on the picture and says where and when it really happened. */
 export function card(c: Company, id: MomentId, art: (g: Ctx, t: number) => void): Shot {
-  const { place, year } = MOMENTS[id];
+  const m = MOMENTS[id], where = `${m.place}, ${m.year}`, was = "was" in m ? m.was : null;
   return {
-    id: "fact", ms: 2700, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.7, words: `This really happened: ${place}, ${year}. And here, no overs are lost.`,
+    id: "fact", ms: 2700, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.7, words: `${was ? `A true story with a local cast. It was a ${was}` : "This really happened"}: ${where}. And here, no overs are lost.`,
     draw(v) {
       const { g, t } = v, land = settle((t - 60) / 560), s = lerp(1.7, 1, land);
       v.layer(0.35, () => { c.soft(v, 120); g.fillStyle = "rgba(4,8,20,0.45)"; g.fillRect(-1900, -100, 3800, 1200); });
@@ -45,7 +45,7 @@ export function card(c: Company, id: MomentId, art: (g: Ctx, t: number) => void)
         g.save(); g.beginPath(); g.rect(-292, -348, 584, 392); g.clip();
         const sky = g.createLinearGradient(0, -348, 0, -60); sky.addColorStop(0, "#3f93d6"); sky.addColorStop(1, "#d3ecf5"); g.fillStyle = sky; g.fillRect(-292, -348, 584, 392); g.fillStyle = "#3e6f3a"; for (let i = 0; i < 15; i += 1) { g.beginPath(); g.ellipse(-290 + i * 42, -74, 40, 34 + (i % 4) * 9, 0, 0, TAU); g.fill(); } const turf = g.createLinearGradient(0, -70, 0, 44); turf.addColorStop(0, "#5da243"); turf.addColorStop(1, "#7cbb55"); g.fillStyle = turf; g.fillRect(-292, -70, 584, 120);
         art(g, t); g.restore(); g.strokeStyle = "rgba(40,30,10,0.35)"; g.lineWidth = 3; g.strokeRect(-292, -348, 584, 392);
-        g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#16233f"; words(g, "THIS REALLY HAPPENED", 0, 132, 84, 580, FONT, 800); g.fillStyle = "#b3261e"; words(g, `${place}, ${year}`, 0, 218, 76, 570, FONT, 800); g.fillStyle = "#c9b98c"; g.fillRect(-150, 248, 300, 4); g.fillStyle = "#4a5266"; words(g, "And here? No overs lost.", 0, 312, 44, 560, FONT, 600);
+        g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#16233f"; words(g, was ? "TRUE STORY, LOCAL CAST" : "THIS REALLY HAPPENED", 0, 132, 84, 580, FONT, 800); g.fillStyle = "#b3261e"; words(g, where, 0, 218, 76, 570, FONT, 800); g.fillStyle = "#c9b98c"; g.fillRect(-150, 248, 300, 4); g.fillStyle = "#4a5266"; words(g, was ? `Back then it was a ${was}.` : "And here? No overs lost.", 0, 312, 44, 560, FONT, 600);
         g.restore();
       });
     },
