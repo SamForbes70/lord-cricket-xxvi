@@ -52,28 +52,27 @@ export function drawHive(g: Ctx, x: number, y: number, s: number, lid: number): 
   });
 }
 
-/** A hedgehog about 300 long. `step` moves the feet, `sniff` lifts the nose, `curl` 1 is a ball. */
-export function drawHedgehog(g: Ctx, x: number, y: number, s: number, step: number, sniff: number, L: Light, flip = false): void {
+/** A wombat about 300 long: a barrel on short legs. `step` moves the feet, `sniff` lifts the nose. */
+export function drawWombat(g: Ctx, x: number, y: number, s: number, step: number, sniff: number, L: Light, flip = false): void {
+  const fur = "#8a705a", dark = "#4a382b", roll = Math.sin(step) * 0.025;
   standing(g, x, y - Math.abs(Math.sin(step)) * 5 * s, s, () => {
-    for (const [fx, i] of [[-78, 0], [-34, 1], [34, 0], [74, 1]] as const) { const a = Math.sin(step + i * Math.PI); limb(g, [fx, -30], [fx + a * 15, -7 - Math.max(0, Math.cos(step + i * Math.PI)) * 9], 13, 10, "#a57a55", L, i ? 0.25 : 0); spot(g, fx + 6 + a * 15, -5 - Math.max(0, Math.cos(step + i * Math.PI)) * 9, 14, 7, i ? "#7a553a" : "#9a6f4c"); }
-    g.save(); g.translate(76, -52); g.rotate(-sniff * 0.22);
-    // The face, long and curious.
-    const f = g.createLinearGradient(0, -46, 0, 40); f.addColorStop(0, "#e7c49a"); f.addColorStop(1, "#b98a5f"); g.fillStyle = f;
-    g.beginPath(); g.moveTo(-26, -48); g.bezierCurveTo(18, -48, 44, -16, 80, 2); g.quadraticCurveTo(90, 12, 78, 18); g.bezierCurveTo(48, 36, 10, 42, -26, 40); g.fill();
-    spot(g, 84, 6 + Math.sin(step * 2) * 1.5, 11.5, 10, "#1c1310"); spot(g, 80, 2, 3.6, 2.8, "rgba(255,255,255,0.75)");
-    spot(g, 35, -13, 9.5, 11, "#17100c"); spot(g, 38, -17, 3.4, 4, "#ffffff"); spot(g, 38, 9, 13, 8, "rgba(226,120,96,0.35)");
-    g.strokeStyle = "#5b3b22"; g.lineWidth = 3; g.beginPath(); g.moveTo(76, 18); g.quadraticCurveTo(62, 27, 47, 20); g.stroke();
-    spot(g, -4, -38, 15, 17, "#8d6140", -0.3); spot(g, -2, -36, 9, 11, "#d9a684", -0.3); g.restore();
-    // The coat: a dark dome, then rows of quills, each lit at the tip.
-    const d = g.createLinearGradient(0, -168, 0, -12); d.addColorStop(0, "#7a5a3a"); d.addColorStop(1, "#2c1d12"); g.fillStyle = d;
-    g.beginPath(); g.moveTo(-134, -26); g.bezierCurveTo(-150, -120, -80, -160, -14, -158); g.bezierCurveTo(56, -156, 88, -116, 82, -74); g.quadraticCurveTo(60, -56, 62, -18); g.lineTo(-120, -16); g.fill();
-    const v = numbers("quills", 420);
-    for (let i = 0; i < 210; i += 1) {
-      const row = Math.floor(i / 30) / 6, a = Math.PI * (0.99 - ((i % 30) + v[i]! * 0.7) / 32), k = lerp(1.03, 0.24, row), bx = -28 + Math.cos(a) * 104 * k, by = -28 - Math.sin(a) * 122 * k + row * 6;
-      if (bx > 58 && by > -62) continue;
-      const lean = a + 0.5 + (v[i + 210]! - 0.5) * 0.35, long = 27 + v[i]! * 11, tip: P = [bx + Math.cos(lean) * long, by - Math.sin(lean) * long];
-      line(g, i % 3 ? "#4a3220" : "#6d4d30", 5.4, [bx, by], tip); line(g, i % 2 ? "#f0dcb4" : "#cfae7c", 3.2, [lerp(bx, tip[0], 0.62), lerp(by, tip[1], 0.62)], tip);
-    }
+    const leg = (fx: number, i: number, far: boolean) => { const a = step + i * Math.PI, dx = Math.sin(a) * 17, up = Math.max(0, Math.cos(a)) * 11; limb(g, [fx, -52], [fx + dx, -13 - up], 27, 20, far ? dark : mix(fur, dark, 0.3), L, far ? 0.3 : 0); spot(g, fx + dx + 7, -8 - up, 23, 9, dark); for (const c of [-3, 7, 17]) line(g, "#d9c8ae", 3.4, [fx + dx + c + 6, -9 - up], [fx + dx + c + 12, -3 - up]); };
+    leg(-78, 1, true); leg(64, 0, true);
+    g.save(); g.rotate(roll);
+    const c = g.createRadialGradient(-34, -138, 14, -16, -86, 160); c.addColorStop(0, mix(fur, L.key, 0.4)); c.addColorStop(0.55, fur); c.addColorStop(1, dark); g.fillStyle = c;
+    g.beginPath(); g.moveTo(-140, -62); g.bezierCurveTo(-156, -140, -88, -176, -14, -174); g.bezierCurveTo(58, -174, 104, -150, 108, -92); g.bezierCurveTo(106, -40, 60, -26, -16, -25); g.bezierCurveTo(-90, -24, -132, -32, -140, -62); g.fill();
+    // A coarse coat, one short stroke at a time.
+    const v = numbers("wombat", 390);
+    for (let i = 0; i < 130; i += 1) { const a = v[i]! * TAU, k = Math.sqrt(v[i + 130]!) * 0.9, bx = -18 + Math.cos(a) * 118 * k, by = -100 + Math.sin(a) * 66 * k; line(g, v[i + 260]! > 0.5 ? mix(fur, "#e8d3b4", 0.16) : mix(fur, dark, 0.2), 5, [bx, by], [bx - 9, by + 7]); }
+    g.restore();
+    leg(-94, 0, false); leg(50, 1, false);
+    g.save(); g.translate(96, -98); g.rotate(-sniff * 0.2 + roll);
+    for (const e of [-24, 20]) { spot(g, e, -46, 16, 20, mix(fur, dark, 0.35), e * 0.012); spot(g, e + 1, -43, 9, 12, "#c79a86", e * 0.012); }
+    const f = g.createLinearGradient(0, -52, 0, 44); f.addColorStop(0, mix(fur, L.key, 0.35)); f.addColorStop(1, mix(fur, dark, 0.35)); g.fillStyle = f;
+    g.beginPath(); g.moveTo(-46, -18); g.bezierCurveTo(-42, -58, 24, -62, 46, -34); g.bezierCurveTo(72, -26, 84, -8, 78, 12); g.bezierCurveTo(70, 42, 8, 50, -30, 36); g.bezierCurveTo(-52, 22, -50, 0, -46, -18); g.fill();
+    spot(g, 58, 12, 27, 20, mix(fur, "#e8d3b4", 0.4)); spot(g, 66, -9, 20, 14.5, "#1f1613"); spot(g, 61, -14, 6, 3.6, "rgba(255,255,255,0.5)"); 
+    spot(g, 22, -20, 9, 10, "#130d0a"); spot(g, 25, -24, 3.3, 3.8, "#ffffff"); g.strokeStyle = "#2a1c15"; g.lineWidth = 3.4; g.beginPath(); g.moveTo(72, 14); g.quadraticCurveTo(56, 29, 38, 21); g.stroke();
+    for (const k of [-1, 0, 1]) line(g, "rgba(255,246,228,0.65)", 1.8, [46, 8 + k * 5], [22, 10 + k * 13]); g.restore();
   }, flip);
 }
 

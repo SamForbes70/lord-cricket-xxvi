@@ -6,8 +6,8 @@ import { drawPerson, FACES, limb, type Light } from "./people.js";
 import { drawArena, drawBall, drawDust, drawStumps } from "./set.js";
 import { MOMENTS, type MomentId } from "./unusual-list.js";
 import { card, company, STOPPED, type Company, type UnusualInput } from "./unusual-company.js";
-import { balloon, car, proposal, squirrel, tent } from "./unusual-more.js";
-import { drawBee, drawDog, drawFireEngine, drawHedgehog, drawHive, drawJet, drawSmoke, drawSprinkler, drawSwarm, drawToast } from "./unusual-props.js";
+import { balloon, car, kangaroo, proposal, tent } from "./unusual-more.js";
+import { drawBee, drawDog, drawFireEngine, drawWombat, drawHive, drawJet, drawSmoke, drawSprinkler, drawSwarm, drawToast } from "./unusual-props.js";
 
 /**
  * The unusual moments, as scenes. Each is something that really happened at a cricket ground, played by this match's own
@@ -76,22 +76,22 @@ function toast(c: Company): Shot[] {
   ];
 }
 
-function hedgehog(c: Company): Shot[] {
+function wombat(c: Company): Shot[] {
   const { L, field } = c, ring = [c.keeper, field[0]!, c.umpire, field[1]!, c.padded, field[2]!];
-  const inHands = (g: Ctx, x: number, t: number) => drawHedgehog(g, x + 196, 880 - 566 * 1.02 + 62 + Math.sin(t / 175) * 5, 0.72, 0, 0.5 + Math.sin(t / 260) * 0.5, L);
+  const inHands = (g: Ctx, x: number, t: number) => drawWombat(g, x + 196, 880 - 566 * 1.02 + 62 + Math.sin(t / 175) * 5, 0.72, 0, 0.5 + Math.sin(t / 260) * 0.5, L);
   return [
-    { id: "walk", ms: 3100, enter: "wipe", cam: [[-60, 0, 1.02], [40, 10, 1.12]], shake: 0.4, words: "Play stops. A hedgehog strolls across the pitch, close to the stumps, in no hurry at all.", captions: [STOPPED, c.say("Slow, low, and staying very close to the pitch", 1150)],
+    { id: "walk", ms: 3100, enter: "wipe", cam: [[-60, 0, 1.02], [40, 10, 1.12]], shake: 0.4, words: "Play stops. A wombat strolls across the pitch, close to the stumps, in no hurry at all.", captions: [STOPPED, c.say("Slow, low, and staying very close to the pitch", 1150)],
       draw(v) { const { g, t, u, w } = v, near = clamp(w / 1500, 0.66, 1), x = lerp(-560, 110, u) * near; v.layer(0.35, () => c.soft(v, 150, 470, 1.7)); v.layer(1, () => {
           c.ground(g, 560, 0); c.pitch(g, 640, 400); g.fillStyle = "rgba(255,255,255,0.92)"; g.beginPath(); g.moveTo(270 * near, 640); g.lineTo(286 * near, 640); g.lineTo(360 * near, 1040); g.lineTo(330 * near, 1040); g.fill(); drawStumps(g, 440 * near + 6, 800, 2.1 * near, -1, 1);
           for (let i = 0; i < 12; i += 1) { const q = x - 130 - i * 62; g.fillStyle = `rgba(110,84,46,${0.4 - i * 0.03})`; g.beginPath(); g.ellipse(q, 812 + (i % 2) * 24, 11, 5, 0, 0, TAU); g.fill(); }
-          g.fillStyle = "rgba(20,14,6,0.35)"; g.beginPath(); g.ellipse(x, 826, 230 * near, 22, 0, 0, TAU); g.fill(); drawHedgehog(g, x, 824, 1.65 * near, t / 105, Math.max(0, Math.sin(t / 420)), L); }); } },
-    { id: "huddle", ms: 2300, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.16]], shake: 0.9, words: "What the hedgehog sees: a ring of faces looking down at it.", captions: [c.say("The umpires have called for a closer look", 300)],
+          g.fillStyle = "rgba(20,14,6,0.35)"; g.beginPath(); g.ellipse(x, 826, 230 * near, 22, 0, 0, TAU); g.fill(); drawWombat(g, x, 824, 1.65 * near, t / 105, Math.max(0, Math.sin(t / 420)), L); }); } },
+    { id: "huddle", ms: 2300, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.16]], shake: 0.9, words: "What the wombat sees: a ring of faces looking down at it.", captions: [c.say("The umpires have called for a closer look", 300)],
       draw(v) { const { g, t, w } = v, k = clamp(w / 1500, 0.72, 1), a = c.air; v.layer(0.2, () => { const s = g.createRadialGradient(0, 430, 40, 0, 430, 1000); s.addColorStop(0, a.sky[1]); s.addColorStop(1, a.sky[0]); g.fillStyle = s; g.fillRect(-1900, -200, 3800, 1400); if (a.lamps > 0.2) for (const e of [-1, 1]) glow(g, e * 130, 380, 240, "#e6f0ff", 0.55); });
         v.layer(1, () => { const lean = easeOut(t / 900); ring.forEach((q, i) => { const at = (i / 6) * TAU + 0.52, far = lerp(430, 292, lean) + Math.sin(t / 380 + i * 2) * 9; g.save(); g.translate(0, 450); g.rotate(at); g.translate(0, far * lerp(0.86, 1, k)); drawPerson(g, 0, 0, 1.42 * k, q.look, q.wear, { face: i % 3 === 0 ? { ...FACES.awe, gaze: [0, -0.4] } : i % 3 === 1 ? { ...FACES.beam, eyes: 0.8 } : { ...FACES.smile, eyes: 0.95 }, tilt: Math.sin(t / 300 + i) * 0.05, l: { to: [-86, 150], hand: "fist" }, r: { to: [86, 150], hand: "fist" }, cut: true }, L); g.restore(); }); }); } },
-    { id: "carry", ms: 2900, enter: "cut", cam: [[30, 0, 1], [-20, 0, 1.08]], shake: 0.9, words: "The wicketkeeper carries it off at arm's length in the big gloves while the crowd applauds.", captions: [c.say("Safest pair of gloves in the game", 400)],
+    { id: "carry", ms: 2900, enter: "cut", cam: [[30, 0, 1], [-20, 0, 1.08]], shake: 0.9, words: "The wicketkeeper carries it off in the big gloves, leaning back under the weight, while the crowd applauds.", captions: [c.say("Safest gloves in the game, and that is no light catch", 400)],
       draw(v) { const { g, t, u, w } = v, near = clamp(w / 1500, 0.6, 1), x = lerp(-190, 170, u) * near - 290 * (1 - near); v.layer(0.35, () => c.soft(v, -100 + t * 0.05)); v.layer(0.7, () => c.crowd(g, t, 0.85)); v.layer(1, () => { c.ground(g, 690, t * 0.12); 
           c.watching(g, field[2]!, x - 440 * near, 800, 0.8, t, 1); c.strolls(g, c.keeper, x, 880, 1.02, t / 175, 1, { face: { ...FACES.awe, open: 0.25, gaze: [0.7, 0.5] }, lean: -0.08, l: { to: [176, 58 + Math.sin(t / 175) * 5], hand: "flat", behind: true }, r: { to: [206, 82 + Math.sin(t / 175) * 5], hand: "flat" } }, ); inHands(g, x, t); }); } },
-    card(c, "hedgehog", (g, t) => { drawStumps(g, 190, -22, 1.12, -1, 1); drawHedgehog(g, -70, 20, 1.15, t / 240, Math.max(0, Math.sin(t / 500)), L); }),
+    card(c, "wombat", (g, t) => { drawStumps(g, 190, -22, 1.12, -1, 1); drawWombat(g, -70, 20, 1.15, t / 240, Math.max(0, Math.sin(t / 500)), L); }),
   ];
 }
 
@@ -185,7 +185,7 @@ function lights(c: Company): Shot[] {
   ];
 }
 
-const SHOTS: Record<MomentId, (c: Company) => Shot[]> = { bees, toast, hedgehog, dog, sprinklers, lights, balloon, squirrel, tent, car, proposal };
+const SHOTS: Record<MomentId, (c: Company) => Shot[]> = { bees, toast, wombat, dog, sprinklers, lights, balloon, kangaroo, tent, car, proposal };
 
 export async function makeUnusual(id: MomentId, o: UnusualInput, crest: HTMLCanvasElement | null, tick: () => Promise<void>): Promise<Scene> {
   const c = await company(o, crest, tick), shots = SHOTS[id](c);

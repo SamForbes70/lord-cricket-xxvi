@@ -2,6 +2,8 @@
 
 **Status:** a proposal on paper, 28 December 2026. Nothing here is built. Today the eleven moments are pictures only: the same match gives the same result with them on or off. The owner decided that moments shall have real consequences ([item 298](../../decisions/OWNER_DECISIONS_2026-12-07.md)). This paper says how, as simply as possible.
 
+> **The owner answered on 28 December 2026** (items 368 to 371): yes to questions 1 to 5, no to 6 and no to 7, so building starts now. The hedgehog became a wombat and the squirrel a kangaroo; both stay harmless. The questions below are kept as they were asked.
+
 ## 1. Four rules for every consequence
 
 1. **Decided before the first ball.** The moment, its over and its consequence are fixed when the match starts and kept with the match. The page cannot change them, and loading again cannot fish for a better one.
@@ -21,12 +23,12 @@ Only three kinds are needed. Every match engine already keeps bowlers' tiredness
 | --- | --- | --- | --- | --- |
 | Bees | Rest | Small rest | Small rest | 20 minutes |
 | Burnt toast | Overs lost | 1 over | 3 overs | 30 minutes |
-| Hedgehog | None: a gentle one, kept for its charm | None | None | None |
+| Wombat | None: a gentle one, kept for its charm | None | None | None |
 | Dog | Damp: the ball comes back wet | 3 overs | 3 overs | 3 overs |
 | Sprinklers | Damp | 3 overs | 3 overs | 3 overs and 11 minutes |
 | Lights out | Overs lost | 1 over | 3 overs | Does not happen |
 | Balloon | Rest | Small rest | Small rest | 20 minutes |
-| Squirrel | None | None | None | None |
+| Kangaroo | None | None | None | None |
 | Tent | Rest | Small rest | Small rest | 5 minutes |
 | Lost driver | The wheels scuff the pitch: a little more turn for the rest of the match | Yes | Yes | Yes, and 10 minutes |
 | Proposal | None in the match. Later, perhaps, a lift in the home crowd | None | None | None |

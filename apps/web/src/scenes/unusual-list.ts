@@ -2,12 +2,13 @@
 export const MOMENTS = {
   bees: { place: "Chester-le-Street", year: "2019", label: "Play stops. A swarm of bees has come to the match.", report: "Bees stopped play" },
   toast: { place: "Brisbane", year: "2017/18", label: "Play stops. Burnt toast has set off the fire alarm.", report: "Burnt toast stopped play" },
-  hedgehog: { place: "Gloucester", year: "1957", label: "Play stops. A hedgehog is walking across the pitch.", report: "A hedgehog stopped play" },
+  // Two true stories played by a local cast, at the owner's wish: `was` is the animal that really did it.
+  wombat: { place: "Gloucester", year: "1957", was: "hedgehog", label: "Play stops. A wombat is walking across the pitch.", report: "A wombat stopped play" },
   dog: { place: "Bready", year: "2021", label: "Play stops. A dog has the ball.", report: "A dog stopped play and gave the ball back" },
   sprinklers: { place: "Dehradun", year: "2019", label: "Play stops. The sprinklers have come on.", report: "The sprinklers stopped play" },
   lights: { place: "Cuttack", year: "2025", label: "Play stops. The lights have gone out.", report: "The lights went out" },
   balloon: { place: "Lurgashall", year: "2023", label: "Play stops. A hot air balloon is landing on the ground.", report: "A hot air balloon stopped play" },
-  squirrel: { place: "Cape Town", year: "2016", label: "Play stops. A squirrel is running between the wickets.", report: "A squirrel stopped play" },
+  kangaroo: { place: "Cape Town", year: "2016", was: "squirrel", label: "Play stops. A kangaroo is hopping between the wickets.", report: "A kangaroo stopped play" },
   tent: { place: "Canterbury", year: "2015", label: "Play stops. Somebody has put up a tent on the outfield.", report: "A tent on the outfield stopped play" },
   car: { place: "India", year: "2017", label: "Play stops. A lost driver is on the outfield.", report: "A lost driver stopped play" },
   proposal: { place: "Manchester", year: "2021", label: "Play stops. There is a proposal in the stand.", report: "A proposal in the stand stopped play, and the answer was yes" },
