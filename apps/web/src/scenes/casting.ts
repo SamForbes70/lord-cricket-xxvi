@@ -46,7 +46,7 @@ export function spectator(seed: string, club: readonly [string, string], share =
 }
 
 /** The people at work at a presentation: the presenter, the officials with the medals, the camera crew. */
-export function crew(kind: "presenter" | "host" | "auctioneer" | "bidder" | "official" | "steward" | "police" | "umpire", seed: string, club: readonly [string, string]): Part {
+export function crew(kind: "presenter" | "host" | "auctioneer" | "bidder" | "official" | "steward" | "police", seed: string, club: readonly [string, string]): Part {
   const r = seeded(`crew|${kind}|${seed}`);
   const base = { eye: pick(r, EYES), jaw: 1, age: 0.3, hat: "none", hatColours: club, broad: 0.97, tall: 1, beard: 0 } as const;
   if (kind === "presenter") {
@@ -68,6 +68,5 @@ export function crew(kind: "presenter" | "host" | "auctioneer" | "bidder" | "off
   }
   if (kind === "police") return { name: "", look: { ...base, skin: pick(r, SKINS), hair: pick(r, HAIRS.slice(0, 6)), style: pick(r, ["crop", "pony"] as const), woman: r() < 0.5, hat: "police", hatColours: ["#1c2748", "#0f1730"] }, wear: { top: "shirt", main: "#9fc0e2", second: "#1c2748", long: false, legs: "#1c2748", shoes: "#141414" } };
   if (kind === "official") return { name: "", look: { ...base, skin: pick(r, ["#e0ac83", "#7d4f30", "#c68b5f"]), hair: pick(r, ["#b9b6b0", "#3b2a1c"]), style: "bob", woman: true, age: 0.7, lips: "#a83a48", earrings: true }, wear: { top: "blazer", main: "#1f2d4f", second: "#f3ede0", legs: "#1f2d4f", shoes: "#1a1a1a" } };
-  if (kind === "umpire") return { name: "", look: { ...base, skin: pick(r, ["#c98f63", "#8a5836", "#e0ac83"]), eye: "#3a2415", hair: "#8f8f8c", style: "crop", woman: r() < 0.4, age: 0.8, hat: "sunhat", hatColours: ["#f4f3ee", "#1b222b"] }, wear: { top: "whites", main: "#f6f4ea", second: "#1f2d4f", long: true, legs: "#1b222b", shoes: "#141414" } };
   return { name: "", look: { ...base, skin: pick(r, SKINS), hair: pick(r, HAIRS), style: pick(r, ["crop", "pony"] as const), woman: r() < 0.5, hat: "cap", hatColours: ["#20242c", "#20242c"] }, wear: { top: "vest", main: "#d7e23a", second: "#2a303a", legs: "#20242c", shoes: "#141414" } };
 }

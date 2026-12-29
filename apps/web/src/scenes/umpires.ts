@@ -219,7 +219,7 @@ const HOLDS: Partial<Record<UmpireId, Carry>> = {
   osric(g, s, k, t, h) {
     // An umbrella, rolled, on the sunniest day of the year.
     const [x, y] = h.l; g.save(); g.translate(x, y); line(g, "#5b3a1c", 9, "M0 14V-16q0 -16 -15 -16q-13 0 -13 12"); fill(g, "#23467a", "M-15 16H15L4 236H-4Z"); line(g, "rgba(255,255,255,0.3)", 2.4, "M-6 20L-1 226"); line(g, "#c9a24a", 4, "M-13 60H12"); line(g, "#c8ced8", 4, "M0 236V256"); g.restore();
-    if (s === "OUT") for (let i = 0; i < 7; i += 1) { const q = (t / 3000 + i / 7) % 1; line(g, `rgba(255,255,255,${ramp(k, 0.8, 1) * Math.sin(q * Math.PI)})`, 2.6, `M${i * 52 - 165 + Math.sin(q * 6 + i) * 12} ${q * 330 - 220}h14m-3.5 -6l-7 12m0 -12l7 12`); }
+    if (s === "OUT") for (let i = 0; i < 7; i += 1) { const q = (t / 3000 + i / 7) % 1; line(g, `rgba(255,255,255,${ramp(k, 0.8, 1) * Math.sin(q * Math.PI)})`, 2.6, `M${(i % 2 ? 96 : -214) + i * 17 + Math.sin(q * 6 + i) * 12} ${q * 330 - 220}h14m-3.5 -6l-7 12m0 -12l7 12`); }
   },
   perpetua(g, s, k, _, h) {
     if (s === "OUT") {
@@ -290,7 +290,7 @@ const LAMP: Light = { side: 1, key: "#dcecff", shade: "#070b1e", rim: "#8fc4ff",
 /** The third umpire's room: a dark wall of screens, one big one, a desk, a lamp and a mug. Fits a wide picture and a phone. */
 export function drawBooth(v: View, id: UmpireId, o: Booth): void {
   const { g, w, t } = v, tall = w < 1050, on = o.light === "red" ? "#ff3b30" : o.light === "green" ? "#3ddc6a" : null;
-  const sw = tall ? 620 : 720, sh = sw * 0.56, sx = tall ? 0 : Math.min(300, w / 2 - sw / 2 - 40), sy = tall ? 262 : 318, px = tall ? -120 : sx - sw / 2 - 210, py = tall ? 640 : 520, ps = tall ? 1.12 : 1.36, desk = tall ? 792 : 760, low = tall ? 104 : 146;
+  const sw = tall ? 620 : 720, sh = sw * 0.56, sx = tall ? 0 : Math.min(300, w / 2 - sw / 2 - 40), sy = tall ? 292 : 318, px = tall ? -120 : sx - sw / 2 - 210, py = tall ? 650 : 520, ps = tall ? 1.12 : 1.36, desk = tall ? 792 : 760, low = tall ? 104 : 146;
   v.layer(0.5, () => {
     const c = g.createLinearGradient(0, 0, 0, HEIGHT); c.addColorStop(0, "#0b1226"); c.addColorStop(1, "#17213f"); g.fillStyle = c; g.fillRect(-1200, -200, 2400, 1400);
     // The small screens behind: the ground from other sides.
