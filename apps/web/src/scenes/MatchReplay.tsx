@@ -28,6 +28,8 @@ let planned: { match: string; plan: Plan | null; state: "before" | "due" | "done
 const guided = () => { try { return localStorage.getItem("lcxxvi-guided-match") === "1"; } catch { return false; } };
 function watchPlan(view: View): void {
   const match = view.matchId ?? "", now = oversDone(view), past = (p: Plan | null | undefined) => !!p && (now.innings > p.innings || (now.innings === p.innings && now.over >= p.over));
+  // ADR 052: a match whose events say what happened and when is asked for nothing else. It is due as soon as it has happened.
+  if (view.moment !== undefined) { if (planned?.match !== match) planned = { match, plan: view.moment, state: view.moment ? "done" : "before" }; else if (view.moment && !planned.plan) planned = { match, plan: view.moment, state: "due" }; return; }
   if (planned?.match !== match) { const plan = !match || guided() ? null : unusualFor(view, pageLaunch(), browserNotes); planned = { match, plan, state: past(plan) ? "done" : "before" }; }
   else if (planned.state === "before" && past(planned.plan)) planned.state = "due";
 }
@@ -64,9 +66,13 @@ export default function MatchReplay({ view, quiet, reduced, held }: { view: View
     if (due.current === match && match && may("runner")) { void loadStreaker(); return show("runner", { sequence, view: now, ball: null, moment: null }); }
     // Only the very next ball is shown again, not several at once. Counted in balls: other events come between two of them.
     const next = before?.match === match && (recent.at(-2)?.sequence ?? 0) === before.sequence, hatTrick = ball.dismissalKind !== null && ball.dismissalKind !== "RUN_OUT" && isHatTrick(recent, ball), kind = next ? replayFor(ball, recent, hatTrick) : null;
+    const moment = () => { if (planned?.match === match && planned.plan && planned.state === "due" && may("moment")) { void loadUnusual(); return show("moment", { sequence, view: now, ball: null, moment: planned.plan.id }); } return null; };
+    // One that counts has just happened, so it is shown now and not after a replay.
+    const counted = now.moment ? moment() : null;
+    if (counted) return counted;
     if (kind) { void loadReplay(); return show("replay", { sequence, view: now, ball: { view: now, cue: ball, kind, hatTrick } }); }
     // A ball worth another look keeps its replay, and the moment waits for the next over.
-    if (planned?.match === match && planned.plan && planned.state === "due" && may("moment")) { void loadUnusual(); return show("moment", { sequence, view: now, ball: null, moment: planned.plan.id }); }
+    return moment() ?? undefined;
   }, [match, sequence, off, scenes]);
   const done = useCallback(() => setPlaying(null), []), stage = document.querySelector(".match-stage");
   return playing && stage && createPortal(

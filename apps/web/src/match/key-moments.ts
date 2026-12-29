@@ -13,6 +13,8 @@ export type KeyMomentSnapshot = {
   wickets: number;
   legalBalls: number;
   targetToWin: number | null;
+  /** Legal balls this innings has, when a moment has made it shorter (ADR 052). */
+  ballLimit?: number | null;
   /** Runs per batter in the current innings. */
   batterRuns: Record<string, number>;
 };
@@ -39,7 +41,7 @@ export function keyMomentBetween(before: KeyMomentSnapshot, after: KeyMomentSnap
     const was = before.batterRuns[id] ?? 0;
     for (const mark of [100, 50]) if (was < mark && runs >= mark) return `${names[id] ?? "The batter"} reaches ${mark}.`;
   }
-  const shape = SHAPE[after.format];
+  const shape = { ...SHAPE[after.format], ...(after.ballLimit ? { balls: after.ballLimit } : {}) };
   if (before.legalBalls < shape.deathFrom && after.legalBalls >= shape.deathFrom) return "The death overs begin.";
   if (after.targetToWin !== null && after.runs < after.targetToWin) {
     if (before.legalBalls < shape.balls - 6 && after.legalBalls >= shape.balls - 6) return "Last over of the chase.";

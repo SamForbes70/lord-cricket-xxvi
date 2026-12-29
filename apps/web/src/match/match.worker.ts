@@ -32,6 +32,7 @@ import { createRed5MatchController } from "./controller-red5.js";
 import {
   ARCHIVE_PINS,
   GAMEPLAY_ARCHIVE_PINS,
+  T20_MOMENT_ARCHIVE_PINS,
   t20ArchivePinsFor,
   ODI_ARCHIVE_PINS,
   ODI_GAMEPLAY_ARCHIVE_PINS,
@@ -981,7 +982,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       const delegation = loaded.delegationJournal;
       // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model);
       // so do a standalone one-day match's (ADR 045: archive V9 for the one-day gameplay model).
-      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? odiArchivePinsFor((loaded.session as ODISession).setup.versions) : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions);
+      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? odiArchivePinsFor((loaded.session as ODISession).setup.versions) : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions, (loaded.session as T20Session).setup.setupVersion);
       // Stage 14: a tied exhibition's super overs travel with it (archive V5).
       const superOverRecord = loaded.rosterPack ? null : await repository.loadSuperOverRecord(String((loaded.session as AnySession).setup.gameId));
       const archive = await createPortableArchive(
@@ -1014,6 +1015,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       const imported = await readPortableArchive(request.archive, [
         ARCHIVE_PINS,
         ...GAMEPLAY_ARCHIVE_PINS,
+        ...T20_MOMENT_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
         ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_ODI_ARCHIVE_POLICY,

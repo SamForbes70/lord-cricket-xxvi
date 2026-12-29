@@ -4,6 +4,8 @@ export const RETAINED_SUPPORTED_ENGINES = [
   'LC_T20_MATCH_V1',
   // ADR 051: calibrated-t20-05 matches.
   'LC_T20_MATCH_V4',
+  // ADR 052: the same with an unusual moment that counts.
+  'LC_T20_MATCH_V5',
   'LC_ODI_MATCH_V1',
   'LC_RED5_MATCH_V1',
 ] as const;

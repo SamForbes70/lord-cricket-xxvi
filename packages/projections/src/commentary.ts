@@ -52,6 +52,8 @@ export interface ProjectMatchCommentaryInput {
   /** Every player's bowling style, given only for a match where the bowlers choose the ball (ADR 051): a plan's length means nothing there. */
   readonly ballChoiceStyles?: BowlingStyles;
   readonly repetitionCooldownWindow?: number;
+  /** ADR 052: what to say of a MOMENT_OCCURRED event, from its payload. A match whose engine has no moments never needs it. */
+  readonly momentWords?: (payload: unknown) => string;
 }
 
 interface BatterRunningFigures {
@@ -258,6 +260,8 @@ export function projectMatchCommentary(
   let inningsStarted = 0;
 
   let followOnEnforced = false;
+  /** ADR 052: both innings' legal balls once a moment has said so. */
+  let ballLimits: readonly (number | undefined)[] = [];
 
   /**
    * The side batting in a five-day innings after the first, whose start the record does not carry: the other side
@@ -294,7 +298,7 @@ export function projectMatchCommentary(
         battingTeamId,
         priorCompleted,
       ),
-      allocatedBalls: allocatedBallsForFormat(input.format),
+      allocatedBalls: ballLimits[inningsIndex] ?? allocatedBallsForFormat(input.format),
       overTeamRuns: 0,
       overWickets: 0,
       overLegalBalls: 0,
@@ -1025,7 +1029,7 @@ export function projectMatchCommentary(
       // Pavilion P07: at a wicket, one line on the stand it broke, the new batter's task or the wickets left.
       const wicketLine = d.dismissal
         ? wicketContext({ format: input.format, standRuns: standBeforeWicket.runs, standBalls: standBeforeWicket.balls,
-            runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin })
+            runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin, ballLimit: inn.allocatedBalls })
         : null;
       if (wicketLine) factSlots.push({ slot: wicketLine.slot, value: wicketLine.text, sourceKind: "PARTNERSHIP_PROJECTION", sourceRef: "innings.partnership" });
       // Keep `Innings X, ...` prefix strictly on DELIVERY_RECORDED for match-ui invariant compatibility
@@ -1144,7 +1148,7 @@ export function projectMatchCommentary(
       // Pavilion P07: one line of match context when the innings has a story to tell.
       const context = overContext({
         format: input.format, overs: inn.overHistory, runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, targetToWin: inn.targetToWin,
-        bowlerName: bowler, bowlerFigures: figs, bowlerLegalBalls: bowlerFig.legalBalls, ballsSinceBoundary: inn.ballsSinceBoundary,
+        bowlerName: bowler, bowlerFigures: figs, bowlerLegalBalls: bowlerFig.legalBalls, ballsSinceBoundary: inn.ballsSinceBoundary, ballLimit: inn.allocatedBalls,
       });
       const standardText = context ? `${picked.selected.render()} ${context.text}` : picked.selected.render();
       entries.push({
@@ -1186,6 +1190,34 @@ export function projectMatchCommentary(
             sourceRef: `bowler.${p.bowlerId}`,
           },
           ...(context ? [{ slot: context.slot, value: context.text, sourceKind: "INNINGS_PROJECTION" as const, sourceRef: "innings.overHistory" }] : []),
+        ],
+      });
+      continue;
+    }
+
+    if (ev.type === "MOMENT_OCCURRED") {
+      const p = ev.payload as { id: string; ballLimits?: readonly number[]; target?: { after: number } | null };
+      const inn = ensureInnings(activeInningsIndex);
+      if (p.ballLimits) { ballLimits = p.ballLimits; inn.allocatedBalls = ballLimits[activeInningsIndex] ?? inn.allocatedBalls; }
+      if (p.target) inn.targetToWin = p.target.after;
+      const text = input.momentWords?.(ev.payload) ?? "Play stopped for a moment.";
+      entries.push({
+        adapterVersion: COMMENTARY_ADAPTER_VERSION,
+        sequence: ev.sequence,
+        eventType: ev.type,
+        category: "CONDITIONS",
+        templateId: "MOMENT_OCCURRED",
+        templateFamily: "MOMENT_OCCURRED",
+        cooldownApplied: false,
+        presentationDigest: hex8(fnv1a32(`${presentationKey}|${ev.sequence}|${evHash}|MOMENT`)),
+        milestoneTags: [],
+        short: text,
+        text,
+        detailed: text,
+        factSlots: [
+          { slot: "moment", value: p.id, sourceKind: "EVENT_FIELD", sourceRef: "event.id" },
+          ...(p.ballLimits ? [{ slot: "ballLimits", value: p.ballLimits.join(" "), sourceKind: "EVENT_FIELD" as const, sourceRef: "event.ballLimits" }] : []),
+          ...(p.target ? [{ slot: "targetToWin", value: String(p.target.after), sourceKind: "CHASE_PROJECTION" as const, sourceRef: "innings.targetToWin" }] : []),
         ],
       });
       continue;

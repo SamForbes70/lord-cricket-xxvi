@@ -23,7 +23,7 @@ export type Passage = {
 
 export function requiredRate(view: View) {
   const i = view.innings[view.activeIndex]!.innings;
-  const left = (view.format === "ODI" ? 300 : 120) - i.legalBalls;
+  const left = (i.allocatedBalls ?? 120) - i.legalBalls;
   return i.targetToWin && left > 0
     ? (Math.max(0, i.targetToWin - i.runs) * 6) / left
     : 0;
@@ -95,8 +95,8 @@ export function CloseFinish({
         <p>{view.nextDecision}</p>
       </section>
     );
-  const limit = view.format === "ODI" ? 300 : 120;
-  const quota = limit / 5;
+  const limit = view.innings[view.activeIndex]!.innings.allocatedBalls ?? 120;
+  const quota = view.format === "ODI" ? 60 : 24;
   const ledger = view.innings[view.activeIndex]!;
   const i = ledger.innings;
   const chasing = playerTeamId === i.battingTeamId;
@@ -378,7 +378,7 @@ function bowlerRead(view: View, id: string, quota: number) {
       .slice(-6) ?? [];
   const runs = cues.reduce((n, c) => n + c.runsScored, 0);
   const remaining =
-    (view.format === "ODI" ? 300 : 120) - ledger.innings.legalBalls;
+    (ledger.innings.allocatedBalls ?? 120) - ledger.innings.legalBalls;
   const finalOptions = view.candidates.filter(
     (c) =>
       c.id !== id &&

@@ -100,10 +100,14 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
     .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
+/** ADR 052: the pins of a match with an LC_T20_SETUP_V5 set-up (archive V16): the same model, played by the next engine. */
+export const T20_MOMENT_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
+  GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4").map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V5" })),
+);
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
-export function t20ArchivePinsFor(versions: { model: string; modelHash: string }): T20ArchivePinSet {
+export function t20ArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): T20ArchivePinSet {
   if (versions.model === ARCHIVE_PINS.model && versions.modelHash === ARCHIVE_PINS.modelHash) return ARCHIVE_PINS;
-  const pins = GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_T20_SETUP_V5" ? T20_MOMENT_ARCHIVE_PINS : GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -255,8 +259,11 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * and is set up through an LC_T20_SETUP_V3 request; a T20 scenario challenge or an imported-roster exhibition keeps
      * calibrated-t20-03.
      * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
+     * ADR 052: a new match on calibrated-t20-05 is set up through an LC_T20_SETUP_V5 request, which fixes its unusual moment.
      */
     model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
+    /** ADR 052: the guided first match, which has no unusual moment. */
+    guided: z.literal(true).optional(),
   }),
   z.strictObject({
     ...base,
@@ -455,6 +462,8 @@ export type View = {
   fieldSlots: { slotId: string; playerId: string }[];
   positions: string[];
   matchId?: string;
+  /** ADR 052: the unusual moment the match's own events record, or null until there is one. Absent when the match's engine has none. */
+  moment?: import("@lcxxvi/contracts").LimitedOversMomentEvent | null;
   advanceReason: string;
   commentary: CommentaryEntry[];
   audioCues?: AudioCue[];
