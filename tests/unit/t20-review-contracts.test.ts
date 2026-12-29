@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { AnyT20MatchExecutionManifestSchema, AnyT20MatchSetupRequestSchema, emptyDirectiveJournalV5, ODICommandSchema, T20_EVENT_CHAIN_VERSION, T20CommandSchema } from "@lcxxvi/contracts";
 import {
-  AnyT20MatchExecutionManifestSchema, AnyT20MatchSetupRequestSchema, emptyDirectiveJournalV5, MATCH_UMPIRE_IDS, MatchUmpiresSetupSchema, ODICommandSchema, readBallPlaces, REVIEW_GEOMETRY, T20_EVENT_CHAIN_VERSION,
-  T20_REVIEW_OUTCOMES, T20_REVIEWS_ARCHIVE_VERSION, T20AppealEventSchema, T20CommandSchema, T20CommandV6Schema, T20MatchExecutionManifestV6Schema, T20MatchSetupRequestV6Schema, T20ReviewEventSchema, T20ReviewNoteSchema, T20ReviewStateSchema, verdictOf,
-  type BallPlaces, type T20AppealEvent, type T20ReviewEvidence, type T20ReviewNote,
-} from "@lcxxvi/contracts";
+  MATCH_UMPIRE_IDS, MatchUmpiresSetupSchema, readBallPlaces, REVIEW_GEOMETRY, T20_REVIEW_OUTCOMES, T20_REVIEWS_ARCHIVE_VERSION, T20AppealEventSchema, T20CommandV6Schema, T20MatchExecutionManifestV6Schema,
+  T20MatchSetupRequestV6Schema, T20ReviewEventSchema, T20ReviewNoteSchema, T20ReviewStateSchema, verdictOf, type BallPlaces, type T20AppealEvent, type T20ReviewEvidence, type T20ReviewNote,
+} from "@lcxxvi/contracts/t20-review";
 import { T20_REVIEW_POLICY, UMPIRE_NUMBERS } from "@lcxxvi/data/umpires";
 import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence";
 import { createStateHasher, executeT20Command, fixtureAutopilotStep, rehydrateT20Session, replayT20Events, validateT20MatchSetup, type T20Session } from "@lcxxvi/simulation";

@@ -26,7 +26,7 @@ The owner's decisions are items 373 to 379 of [the record](OWNER_DECISIONS_2026-
 | What a computer captain is told | `LC_T20_REVIEW_NOTE_V1` |
 | Model, conditions, moment, tactical captain and journal | As V5 |
 
-A search of every branch in the repository found the ADR number and the three main names used nowhere but in the design. The export's name has an ending because V16 to V18 have one. The shapes are in `packages/contracts/src/t20-review.ts`, and the numbers in `packages/data/src/umpires/index.ts`.
+A search of every branch in the repository found the ADR number and the three main names used nowhere but in the design. The export's name has an ending because V16 to V18 have one. The shapes are in `packages/contracts/src/t20-review.ts`, an entry of its own so that no page carries them yet, and the numbers in `packages/data/src/umpires/index.ts`.
 
 **The unions stay as they are.** ADR 052 added V5 to `AnyT20MatchSetupRequestSchema` and `AnyT20MatchExecutionManifestSchema`, which changed two older schema files. V6 does not: every older schema file is byte for byte the same. Piece 5 makes new unions for the readers that need V6.
 

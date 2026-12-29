@@ -7,6 +7,7 @@ import addFormats from "ajv-formats";
 import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
 import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
+import * as t20ReviewContracts from "@lcxxvi/contracts/t20-review";
 import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
   validateDeliveryResolution,
@@ -208,8 +209,7 @@ it("accounts for all exported schema definitions", () => {
   // calibrated-t20-05, steps 2 and 3, add the same 5 as in contracts.test.ts. 493 + 5 = 498, and the two for the V5 journal make 500.
   // ADR 052 (unusual moments that count) adds the same 7 as in contracts.test.ts, its one-day matches 3 more and its five-day
   // matches 5 more. 500 + 7 + 3 + 5 = 515.
-  // ADR 053 (umpires who can be wrong) adds the same 14 as in contracts.test.ts. 515 + 14 = 529.
-  expect(names).toHaveLength(529);
+  expect(names).toHaveLength(515);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.
@@ -272,6 +272,8 @@ it("accounts for all exported schema definitions", () => {
   // opening V16 and export V27).
   expect(tieredNames).toHaveLength(311);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
+  // ADR 053: the 14 schemas of LC_T20_MATCH_V6 sit on their own entry, @lcxxvi/contracts/t20-review, off every page until a match uses them.
+  expect(Object.entries(t20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(14);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)
     .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)

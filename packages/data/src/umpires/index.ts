@@ -1,4 +1,4 @@
-import { REVIEW_GEOMETRY, REVIEWS_AN_INNINGS, T20_REVIEW_POLICY_VERSION, UMPIRE_NUMBERS_VERSION, type MatchUmpire, type MatchUmpireId, type UmpireForm } from "@lcxxvi/contracts";
+import { REVIEW_GEOMETRY, REVIEWS_AN_INNINGS, T20_REVIEW_POLICY_VERSION, UMPIRE_NUMBERS_VERSION, type MatchUmpire, type MatchUmpireId, type UmpireForm } from "@lcxxvi/contracts/t20-review";
 
 /**
  * LC_UMPIRE_NUMBERS_V1 (ADR 053): clear mistakes in 10,000 close appeals, before any review. The ten are the owner's (items 375
