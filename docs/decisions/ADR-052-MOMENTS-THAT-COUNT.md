@@ -4,7 +4,7 @@
 
 T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges.
 
-One-day matches have `LC_ODI_SETUP_V3`, `LC_ODI_MATCH_V2` and the export `LC_ARCHIVE_V17_ODI_MOMENTS`, by the same rules. What differs, such as three overs lost and not one, is in [MOMENT_CONSEQUENCES_ODI.md](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md).
+One-day matches have `LC_ODI_SETUP_V3`, `LC_ODI_MATCH_V2` and the export `LC_ARCHIVE_V17_ODI_MOMENTS`, by the same rules. What differs, and what was measured, is in [MOMENT_CONSEQUENCES_ODI.md](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md).
 
 Five-day matches have `LC_RED5_SETUP_V2`, `LC_RED5_MATCH_V2` and the export `LC_ARCHIVE_V18_RED5_MOMENTS`, by the same rules. What differs, such as time lost from the day and not overs, is in [MOMENT_CONSEQUENCES_RED5.md](../pavilion/step13/MOMENT_CONSEQUENCES_RED5.md).
 
@@ -19,7 +19,7 @@ The owner decided this on 28 December 2026 (items 368 to 371): three kinds of co
 | Part | Version |
 | --- | --- |
 | Which match has which moment | `LC_UNUSUAL_MOMENT_DRAW_V2` |
-| What each moment does | `LC_MOMENT_CONSEQUENCES_V1` |
+| What each moment does | `LC_MOMENT_CONSEQUENCES_V2` |
 | Set-up entry and event | `LC_MATCH_MOMENT_V1`, event `MOMENT_OCCURRED` |
 | Set-up request | `LC_T20_SETUP_V5` |
 | Match engine and manifest | `LC_T20_MATCH_V5` |
@@ -36,6 +36,8 @@ The owner decided this on 28 December 2026 (items 368 to 371): three kinds of co
 | Damp ball | For the next three overs of that innings the pitch's help to seam and to spin is 1,500 points less, never below nothing. The pitch itself does not change. |
 | Over lost | In the first innings both sides have 19 overs. In the second only the chasing side does, and the rain table reworks its target. |
 | Scuffed pitch | The pitch's help to spin is 500 points more for the rest of the match. |
+
+**A one-day match loses one over, not three.** V1 of the table took three. In 8,000 paired matches that moved the winning chance of the side batting first by 2.71 points (2.10 to 3.31), beyond the 2.0 allowed: the rain table takes fewer runs off the target than the lost overs were worth to a captain who does not speed up. The target method is the owner's decision and the captain serves every other match, so the number of overs changed. On 8,000 new seeds two overs missed too, at 2.24 (1.67 to 2.82), and one over passed, at 1.03 (0.52 to 1.54). V2 differs from V1 in that figure alone. V1 was never on `main` or in a released build, so there is no reader for it, and a match or export made by a development build with it does not open.
 
 **A moment waits for a safe over.** It comes straight after its planned over, or after the next over that is safe: not one that ends with a wicket, not in the last two overs of a chase, and not with 12 or fewer to win. An over is lost only if the chase is still that far from its end afterwards. If no safe over comes, there is no moment. A replay refuses a match whose event is missing, moved or changed.
 

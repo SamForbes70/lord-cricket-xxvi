@@ -8,7 +8,8 @@ import { CounterSchema, PositiveCounterSchema } from "./core.js";
 export const MATCH_MOMENT_VERSION = "LC_MATCH_MOMENT_V1" as const;
 /** Which match has which moment. V1 chose pictures only and is never named by a set-up. */
 export const MOMENT_DRAW_V2_VERSION = "LC_UNUSUAL_MOMENT_DRAW_V2" as const;
-export const MOMENT_CONSEQUENCES_VERSION = "LC_MOMENT_CONSEQUENCES_V1" as const;
+/** V1 took three overs from a one-day match, and was never in a released build, so nothing reads it (ADR 052). */
+export const MOMENT_CONSEQUENCES_VERSION = "LC_MOMENT_CONSEQUENCES_V2" as const;
 export const MATCH_MOMENT_IDS = ["bees", "toast", "wombat", "dog", "sprinklers", "lights", "balloon", "kangaroo", "tent", "car", "proposal"] as const;
 export const MatchMomentIdSchema = z.enum(MATCH_MOMENT_IDS);
 export const MOMENT_CONSEQUENCE_KINDS = ["NONE", "REST", "DAMP_BALL", "OVERS_LOST", "SCUFFED_PITCH", "TIME_LOST"] as const;

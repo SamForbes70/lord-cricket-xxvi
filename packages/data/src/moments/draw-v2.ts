@@ -13,19 +13,22 @@ const V1_NAMES = ["bees", "toast", "hedgehog", "dog", "sprinklers", "lights", "b
 type V1Name = (typeof V1_NAMES)[number];
 const renamed = (id: V1Name): MatchMomentId => MATCH_MOMENT_IDS[V1_NAMES.indexOf(id)]!;
 
-/** The figures. Changing one is a new version of the table. The marks they were measured against are in docs/pavilion/step13/T20_MOMENTS_MEASUREMENT.md. */
+/** The figures. Changing one is a new version of the table. The marks they were measured against are in docs/pavilion/step13/T20_MOMENTS_MEASUREMENT.md and MOMENT_CONSEQUENCES_ODI.md. */
 export const MOMENT_REST_BP = 1000, MOMENT_DAMP_OVERS = 3, MOMENT_DAMP_BP = 1500, MOMENT_SCUFF_BP = 500;
 const consequence = (kind: MomentConsequence["kind"], more: Partial<MomentConsequence> = {}): MomentConsequence =>
   ({ kind, restBp: 0, dampOvers: 0, dampBp: 0, oversLost: 0, scuffBp: 0, minutesLost: 0, ...more });
 const DAMP = { dampOvers: MOMENT_DAMP_OVERS, dampBp: MOMENT_DAMP_BP };
-/** LC_MOMENT_CONSEQUENCES_V1: what each moment does in each kind of match (owner decision, 28 December 2026). */
+/**
+ * LC_MOMENT_CONSEQUENCES_V2: what each moment does in each kind of match (owner decision, 28 December 2026). V1 took three overs
+ * from a one-day match and missed its mark. Nothing else differs: docs/pavilion/step13/MOMENT_CONSEQUENCES_ODI.md, section 5.
+ */
 export function consequenceOf(id: MatchMomentId, format: MomentFormat): MomentConsequence {
   const long = format === "RED_BALL";
   switch (id) {
     case "bees": case "balloon": return long ? consequence("TIME_LOST", { minutesLost: 20 }) : consequence("REST", { restBp: MOMENT_REST_BP });
     case "tent": return long ? consequence("TIME_LOST", { minutesLost: 5 }) : consequence("REST", { restBp: MOMENT_REST_BP });
-    case "toast": return long ? consequence("TIME_LOST", { minutesLost: 30 }) : consequence("OVERS_LOST", { oversLost: format === "T20" ? 1 : 3 });
-    case "lights": if (long) throw new Error("MOMENT_NOT_IN_FORMAT"); return consequence("OVERS_LOST", { oversLost: format === "T20" ? 1 : 3 });
+    case "toast": return long ? consequence("TIME_LOST", { minutesLost: 30 }) : consequence("OVERS_LOST", { oversLost: 1 });
+    case "lights": if (long) throw new Error("MOMENT_NOT_IN_FORMAT"); return consequence("OVERS_LOST", { oversLost: 1 });
     case "dog": return consequence("DAMP_BALL", DAMP);
     case "sprinklers": return consequence("DAMP_BALL", { ...DAMP, minutesLost: long ? 11 : 0 });
     case "car": return consequence("SCUFFED_PITCH", { scuffBp: MOMENT_SCUFF_BP, minutesLost: long ? 10 : 0 });

@@ -1271,7 +1271,7 @@
             },
             "consequences": {
               "type": "string",
-              "const": "LC_MOMENT_CONSEQUENCES_V1"
+              "const": "LC_MOMENT_CONSEQUENCES_V2"
             },
             "exempt": {
               "anyOf": [

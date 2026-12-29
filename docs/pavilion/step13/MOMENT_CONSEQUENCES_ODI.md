@@ -1,6 +1,6 @@
 # Unusual moments that count: one-day matches
 
-**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3. A larger second sample, section 4, settled the scuffed pitch as a pass and three lost overs as a miss.
+**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3. A larger second sample, section 4, settled the scuffed pitch as a pass and three lost overs as a miss. Section 5 chose one lost over instead, which is in force from `LC_MOMENT_CONSEQUENCES_V2`. Sections 2 to 4 were played with three, on `LC_MOMENT_CONSEQUENCES_V1`.
 
 The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
 
@@ -12,14 +12,14 @@ A match set up with `LC_ODI_SETUP_V3` is played by `LC_ODI_MATCH_V2`. Its set-up
 | --- | --- | --- |
 | Rest | Bees, balloon, tent | Every player of both sides gets back 1,000 of 10,000 points of tiredness |
 | Damp | Dog, sprinklers | Seam and turn are 1,500 of 10,000 lower for three overs of that innings |
-| Overs lost | Toast, lights | First innings: 47 overs a side and the plain target. Second innings: 47 overs for the chasing side, with the target from the rain table |
+| Overs lost | Toast, lights | First innings: 49 overs a side and the plain target. Second innings: 49 overs for the chasing side, with the target from the rain table |
 | Scuffed pitch | Lost driver | Turn is 500 of 10,000 higher for the rest of the match |
 
 Limits worth knowing:
 
 - The frozen innings record always says 300 balls. The real number is in the match's state and in the event, and the engine ends a shorter innings itself.
 - The fielding limits still change after overs 10 and 40.
-- A bowler may still bowl ten overs. The rain rule allows a fifth of the innings, rounded up, and a fifth of 47 is ten.
+- A bowler may still bowl ten overs. The rain rule allows a fifth of the innings, rounded up, and a fifth of 49 is ten.
 - A tied match goes to a super over as before. The super over itself is not shortened.
 - The export is `LC_ARCHIVE_V17_ODI_MOMENTS`, with the standing orders' journal when there are any. V9 and V13 refuse such a match, and V17 refuses every other.
 - Saved matches, imported rosters, scenarios, tournaments, tours, auctions, rain and review matches keep the engine they had.

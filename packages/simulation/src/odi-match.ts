@@ -315,7 +315,7 @@ function makeManifest(setup: FrozenODISetup) {
  * ADR 052, LC_ODI_MATCH_V2: one unusual moment that counts. The innings ledger, the scoring kernel and the generator are
  * frozen and know a one-day innings of 300 balls only, so a ledger keeps saying 300 and this engine ends a shorter innings
  * early, as the rain engine does. The real limits are in the state, `core.moment.ballLimits`. Two things follow. The fielding
- * phases still change after overs 10 and 40. And a bowler may still bowl ten overs: a fifth of 47, rounded up, by the rain
+ * phases still change after overs 10 and 40. And a bowler may still bowl ten overs: a fifth of 49, rounded up, by the rain
  * engine's rule (`rainBowlerLimitBalls`), so the ledger's own limit is the right one.
  */
 /** The moment part of a new match's state: nothing at all outside V2, so every older state and its hash are as they were. */

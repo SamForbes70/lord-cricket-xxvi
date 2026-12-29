@@ -66,28 +66,28 @@ describe("what the page says", () => {
   it("after overs lost in the first innings: the line, the overs, the captain, the orders, the chase and the report", () => {
     const before = playOut(named(FIRST), (s) => s.core.innings[0]?.innings.legalBalls === 60), lost = playOut(before, happened), v = shown(lost), i = v.innings[0]!.innings;
     expect([shown(before).moment, shown(before).innings[0]!.innings.allocatedBalls]).toEqual([null, 300]);
-    expect(v.commentary.at(-1)).toMatchObject({ eventType: "MOMENT_OCCURRED", text: "Burnt toast stopped play. Three overs lost for each side." });
-    expect([v.moment!.id, i.allocatedBalls, lost.core.innings[0]!.innings.allocatedBalls]).toEqual(["toast", 282, 300]);
-    expect(matchSituation({ format: "ODI", runs: i.runs, wickets: i.wickets, legalBalls: 180, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false, modelId: v.modelId!, ballLimit: i.allocatedBalls })!.ballsLeft).toBe(102);
+    expect(v.commentary.at(-1)).toMatchObject({ eventType: "MOMENT_OCCURRED", text: "Burnt toast stopped play. One over lost for each side." });
+    expect([v.moment!.id, i.allocatedBalls, lost.core.innings[0]!.innings.allocatedBalls]).toEqual(["toast", 294, 300]);
+    expect(matchSituation({ format: "ODI", runs: i.runs, wickets: i.wickets, legalBalls: 180, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false, modelId: v.modelId!, ballLimit: i.allocatedBalls })!.ballsLeft).toBe(114);
     const late = playOut(lost, (s) => s.core.innings[0]!.innings.legalBalls >= 252 && s.core.phase === "READY");
-    expect(shown(late).tacticalAssistant!.situation.phaseLabel).toBe("Late overs, 41 to 47");
-    expect(odiDirectiveContext(late)!.ballLimit).toBe(282);
+    expect(shown(late).tacticalAssistant!.situation.phaseLabel).toBe("Late overs, 41 to 49");
+    expect(odiDirectiveContext(late)!.ballLimit).toBe(294);
     const end = shown(playOut(lost)), second = end.commentary.find((e) => e.eventType === "INNINGS_STARTED" && e.sequence > v.eventCount)!;
-    expect(second.text).toContain("47 overs");
-    expect(end.innings[1]!.innings.allocatedBalls).toBe(282);
-    expect(momentReport(end.moment!)).toMatch(/^Burnt toast stopped play\. It was after the \d+(st|nd|rd|th) over of the first innings\. Each side lost three overs\.$/);
+    expect(second.text).toContain("49 overs");
+    expect(end.innings[1]!.innings.allocatedBalls).toBe(294);
+    expect(momentReport(end.moment!)).toMatch(/^Burnt toast stopped play\. It was after the \d+(st|nd|rd|th) over of the first innings\. Each side lost one over\.$/);
     // No line of the chase counts balls the innings does not have.
-    for (const e of end.commentary) for (const [, left] of e.detailed.matchAll(/ off (\d+)b/g)) expect(Number(left)).toBeLessThan(282);
+    for (const e of end.commentary) for (const [, left] of e.detailed.matchAll(/ off (\d+)b/g)) expect(Number(left)).toBeLessThan(294);
   }, SLOW);
   it("after overs lost in a chase: the new target everywhere", () => {
     const s = playOut(named(CHASE), happened), m = s.core.moment!, v = shown(s), i = v.innings[1]!.innings;
-    expect([m.innings, v.innings[0]!.innings.allocatedBalls, i.allocatedBalls]).toEqual([1, 300, 282]);
+    expect([m.innings, v.innings[0]!.innings.allocatedBalls, i.allocatedBalls]).toEqual([1, 300, 294]);
     expect(m.target!.after).toBeLessThan(m.target!.before);
     expect(i.targetToWin).toBe(m.target!.after);
-    expect(v.commentary.at(-1)!.text).toContain(`Three overs lost, and the target is now ${m.target!.after}.`);
-    expect(v.tacticalAssistant!.situation.scoreContextLabel).toContain(`Chasing ${m.target!.after}: ${m.target!.after - i.runs} needed from ${282 - i.legalBalls} balls`);
+    expect(v.commentary.at(-1)!.text).toContain(`One over lost, and the target is now ${m.target!.after}.`);
+    expect(v.tacticalAssistant!.situation.scoreContextLabel).toContain(`Chasing ${m.target!.after}: ${m.target!.after - i.runs} needed from ${294 - i.legalBalls} balls`);
     const over = shown(playOut(s, (x) => x.revision > s.revision && x.events.at(-1)!.type === "OVER_COMPLETED")), n = over.innings[1]!.innings;
-    expect(over.commentary.at(-1)!.text).toContain(`${m.target!.after - n.runs} needed from ${282 - n.legalBalls} balls`);
+    expect(over.commentary.at(-1)!.text).toContain(`${m.target!.after - n.runs} needed from ${294 - n.legalBalls} balls`);
   }, SLOW);
   it("a bowler is refused only when the overs that are left, not those that were lost, could not be bowled", () => {
     const five = controller("unused").currentResponse("ui-1").catalog!.teams.slice(0, 2).map((t) => {
@@ -103,8 +103,8 @@ describe("what the page says", () => {
       const states = xi.map((p) => ({ id: p.playerId, eligible: p.playerId !== l().keeperId && p.bowlingStyle !== null, legalBalls: l().bowling[p.playerId]!.legalBalls }));
       const refused = (balls: number) => [...strandingReasons(states, Math.ceil((balls - l().innings.legalBalls) / 6), 60).keys()].filter((id) => id !== l().innings.previousOverBowlerId && l().bowling[id]!.legalBalls < 60).sort();
       const candidates = shown(s).candidates;
-      expect(candidates.filter((c) => c.reason === "Would leave overs that no one could bowl").map((c) => c.id).sort()).toEqual(refused(282));
-      if (String(refused(300)) !== String(refused(282))) differs += 1;
+      expect(candidates.filter((c) => c.reason === "Would leave overs that no one could bowl").map((c) => c.id).sort()).toEqual(refused(294));
+      if (String(refused(300)) !== String(refused(294))) differs += 1;
       const next = candidates.filter((c) => !c.reason).sort((x, y) => l().bowling[y.id]!.legalBalls - l().bowling[x.id]!.legalBalls)[0]!;
       s = executeODICommand(s, { ...tacticalODIStep(s), kind: "SET_BOWLER", payload: { teamId: l().innings.bowlingTeamId, bowlerId: next.id } } as Parameters<typeof executeODICommand>[1]).session;
     }
@@ -129,9 +129,9 @@ it("is the same match, to the last hash, with filmed scenes on, off and never lo
       ctl.restore(s); const view = viewOf(ctl); freeze(view);
       if (!last) continue;
       if (mayInterrupt("moment", { view, scenes, batching: false, covered: false })) asked += 1;
-      if (view.commentary.at(-1)!.text === "Burnt toast stopped play. Three overs lost for each side.") told += 1;
+      if (view.commentary.at(-1)!.text === "Burnt toast stopped play. One over lost for each side.") told += 1;
     }
-    expect(s.core.innings.every((l) => l.innings.legalBalls <= 282)).toBe(true);
+    expect(s.core.innings.every((l) => l.innings.legalBalls <= 294)).toBe(true);
     return { hash: s.lastEventHash, result: s.core.result, told, asked };
   };
   const { hash, result } = play(null);

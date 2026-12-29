@@ -17,7 +17,7 @@ Each seed is played five times: once without a moment, and once with each of the
 | Over lost | Burnt toast, lights | One over a side in the first innings; one over of the chase in the second, with the target from the rain table |
 | Scuffed pitch | Lost driver | 500 points more turn for the rest of the match |
 
-These are the figures of `LC_MOMENT_CONSEQUENCES_V1`. The wombat, the kangaroo and the proposal do nothing, which a unit test checks.
+These are the figures of `LC_MOMENT_CONSEQUENCES_V1`, and V2 has the same ones for T20: it changed only the overs a one-day match loses. The wombat, the kangaroo and the proposal do nothing, which a unit test checks.
 
 ## The marks
 

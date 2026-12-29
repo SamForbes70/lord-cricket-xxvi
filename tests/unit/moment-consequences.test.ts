@@ -48,14 +48,19 @@ describe("LC_UNUSUAL_MOMENT_DRAW_V2", () => {
   });
 });
 
-describe("LC_MOMENT_CONSEQUENCES_V1", () => {
-  it("is the table the owner approved", () => {
+describe("LC_MOMENT_CONSEQUENCES_V2", () => {
+  it("is the table the owner approved, with the smaller one-day loss the measuring chose", () => {
     const kinds = (format: MomentFormat) => Object.fromEntries(MATCH_MOMENT_IDS.filter((id) => id !== "lights" || format !== "RED_BALL").map((id) => { const c = consequenceOf(id, format); return [id, `${c.kind} ${c.oversLost} ${c.dampOvers} ${c.minutesLost}`]; }));
     const short = (overs: number) => ({ bees: "REST 0 0 0", toast: `OVERS_LOST ${overs} 0 0`, wombat: "NONE 0 0 0", dog: "DAMP_BALL 0 3 0", sprinklers: "DAMP_BALL 0 3 0", lights: `OVERS_LOST ${overs} 0 0`, balloon: "REST 0 0 0", kangaroo: "NONE 0 0 0", tent: "REST 0 0 0", car: "SCUFFED_PITCH 0 0 0", proposal: "NONE 0 0 0" });
     expect(kinds("T20")).toEqual(short(1));
-    expect(kinds("ODI")).toEqual(short(3));
+    expect(kinds("ODI")).toEqual(short(1));
     expect(kinds("RED_BALL")).toEqual({ bees: "TIME_LOST 0 0 20", toast: "TIME_LOST 0 0 30", wombat: "NONE 0 0 0", dog: "DAMP_BALL 0 3 0", sprinklers: "DAMP_BALL 0 3 11", balloon: "TIME_LOST 0 0 20", kangaroo: "NONE 0 0 0", tent: "TIME_LOST 0 0 5", car: "SCUFFED_PITCH 0 0 10", proposal: "NONE 0 0 0" });
     expect(() => consequenceOf("lights", "RED_BALL")).toThrow("MOMENT_NOT_IN_FORMAT");
+  });
+  it("refuses a set-up entry with the first table, which no released build wrote", () => {
+    const entry = singleMatchMoment(match(`match-${LIGHTS}`));
+    expect(MatchMomentSetupSchema.safeParse(entry).success).toBe(true);
+    expect(MatchMomentSetupSchema.safeParse({ ...entry, consequences: "LC_MOMENT_CONSEQUENCES_V1" }).success).toBe(false);
   });
   it("keeps out of the end of a chase and waits for a new batter", () => {
     const at = { legalBalls: 60, ballLimit: 120, runs: 80, target: 160, waiting: false };

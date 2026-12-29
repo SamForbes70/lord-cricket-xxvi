@@ -87,7 +87,7 @@ describe("LC_ODI_SETUP_V3", () => {
     const other = [
       { ...own, planned: null }, { ...own, exempt: "COMPUTER_CLUBS" }, momentOf(matchWith(["dog"], 0)),
       { ...own, planned: { ...planned, over: planned.over + 1 } }, { ...own, planned: { ...planned, innings: 1 } }, { ...own, planned: { ...planned, id: "lights" } },
-      { ...own, planned: { ...planned, consequence: { ...planned.consequence, oversLost: 2 } } }, { ...own, planned: { ...planned, consequence: { ...planned.consequence, restBp: 1 } } },
+      { ...own, planned: { ...planned, consequence: { ...planned.consequence, oversLost: 3 } } }, { ...own, planned: { ...planned, consequence: { ...planned.consequence, restBp: 1 } } },
     ];
     for (const moment of other) expect(() => setupOf(matchId, moment)).toThrow("the moment is not this match's");
     expect(() => setupOf("odi-no-moment", own)).toThrow("the moment is not this match's");
@@ -171,34 +171,34 @@ describe("LC_ODI_MATCH_V2", () => {
     expect({ ...after.core, moment: null, setupHash: "" }).toEqual({ ...before.core, moment: null, setupHash: "" });
   });
 
-  it("overs lost in the first innings: 47 overs a side, the plain target, and no bowler over his ten", () => {
+  it("overs lost in the first innings: 49 overs a side, the plain target, and no bowler over his ten", () => {
     let s = overs(trial(plan("toast", 0, 8)), 8);
-    expect(s.core.moment).toMatchObject({ over: 8, ballLimits: [282, 282], target: null });
-    s = overs(s, 38);
-    expect([s.core.activeInningsIndex, inn(s).legalBalls]).toEqual([0, 276]);
+    expect(s.core.moment).toMatchObject({ over: 8, ballLimits: [294, 294], target: null });
+    s = overs(s, 40);
+    expect([s.core.activeInningsIndex, inn(s).legalBalls]).toEqual([0, 288]);
     s = over(s, [1, 0, 4, 0, 0, "W"]);
     // The last ball took a wicket, and no new batter is asked for.
-    expect(s.core.innings[0]!.innings).toMatchObject({ legalBalls: 282, complete: true, runs: 235 });
-    expect([s.core.activeInningsIndex, inn(s).targetToWin, odiBallLimit(s, 1)]).toEqual([1, 236, 282]);
-    s = overs(s, 47, [1, 0, 0, 0, 0, 0]);
+    expect(s.core.innings[0]!.innings).toMatchObject({ legalBalls: 294, complete: true, runs: 245 });
+    expect([s.core.activeInningsIndex, inn(s).targetToWin, odiBallLimit(s, 1)]).toEqual([1, 246, 294]);
+    s = overs(s, 49, [1, 0, 0, 0, 0, 0]);
     expect(s.core.phase).toBe("COMPLETE");
-    expect(s.core.innings[1]!.innings).toMatchObject({ legalBalls: 282, complete: true });
-    expect(s.core.result).toMatchObject({ kind: "WIN", winnerTeamId: s.core.battingFirstId, marginType: "RUNS", marginRuns: 188, completionReason: "CHASE_COMPLETE_SHORT" });
-    // Ten overs is a fifth of 47, rounded up, by the rain engine's rule: the ledger's own limit.
-    expect([300, 282].map(rainBowlerLimitBalls)).toEqual([60, 60]);
+    expect(s.core.innings[1]!.innings).toMatchObject({ legalBalls: 294, complete: true });
+    expect(s.core.result).toMatchObject({ kind: "WIN", winnerTeamId: s.core.battingFirstId, marginType: "RUNS", marginRuns: 196, completionReason: "CHASE_COMPLETE_SHORT" });
+    // Ten overs is a fifth of 49, rounded up, by the rain engine's rule: the ledger's own limit.
+    expect([300, 294].map(rainBowlerLimitBalls)).toEqual([60, 60]);
     for (const l of s.core.innings) expect(Math.max(...Object.values(l.bowling).map((b) => b.legalBalls))).toBeLessThanOrEqual(60);
   });
   it("overs lost in a chase: the chasing side only, with the rain table's target, to a win, a tie or a defeat", () => {
     const start = overs(allOut(overs(trial(plan("toast", 1, 10)), 40)), 10), runs = start.core.innings[0]!.innings.runs;
-    const expected = revisedTarget("ODI", runs, inningsResources("ODI", 300, []), inningsResources("ODI", 300, [{ ballsBowled: 60, wicketsLost: 0, ballsLost: 18 }]));
+    const expected = revisedTarget("ODI", runs, inningsResources("ODI", 300, []), inningsResources("ODI", 300, [{ ballsBowled: 60, wicketsLost: 0, ballsLost: 6 }]));
     expect(runs).toBe(200);
-    expect(start.core.moment).toMatchObject({ over: 10, ballLimits: [300, 282], target: { before: 201, after: expected } });
+    expect(start.core.moment).toMatchObject({ over: 10, ballLimits: [300, 294], target: { before: 201, after: expected } });
     expect(expected).toBeLessThan(201);
     expect(inn(start)).toMatchObject({ targetToWin: expected, complete: false });
     // Both sides know the target, and the side that lost no overs keeps its fifty.
-    expect([0, 1].map((n) => odiBallLimit(start, n))).toEqual([300, 282]);
+    expect([0, 1].map((n) => odiBallLimit(start, n))).toEqual([300, 294]);
     let s = start;
-    while (inn(s).legalBalls < 276) s = over(s, inn(s).runs + 5 < expected - 6 ? FIVE : DOTS);
+    while (inn(s).legalBalls < 288) s = over(s, inn(s).runs + 5 < expected - 6 ? FIVE : DOTS);
     const need = expected - inn(s).runs;
     while (inn(s).runs < expected - 6) s = ball(s, 1);
     expect(need).toBeGreaterThan(6);
@@ -206,7 +206,7 @@ describe("LC_ODI_MATCH_V2", () => {
     expect(won.core.result).toMatchObject({ kind: "WIN", winnerTeamId: inn(start).battingTeamId, marginType: "WICKETS" });
     const finish = (last: readonly Runs[]) => { let x = s; for (const r of last) if (x.core.phase !== "COMPLETE") x = ball(x, r); while (x.core.phase !== "COMPLETE") x = ball(x, 0); return x; };
     const tied = finish([1, 4]), lost = finish([1]);
-    expect([tied.core.result, inn(tied).legalBalls]).toEqual([expect.objectContaining({ kind: "TIE", completionReason: "CHASE_COMPLETE_LEVEL" }), 282]);
+    expect([tied.core.result, inn(tied).legalBalls]).toEqual([expect.objectContaining({ kind: "TIE", completionReason: "CHASE_COMPLETE_LEVEL" }), 294]);
     expect(lost.core.result).toMatchObject({ kind: "WIN", winnerTeamId: s.core.battingFirstId, marginType: "RUNS", marginRuns: 4 });
     for (const x of [won, tied, lost]) { expect(projectODIScorecard(x).innings[1]!.targetToWin).toBe(expected); expect(replayODIEvents(x.setup, x.events, odiEventChainManifest(x)).core).toEqual(x.core); }
   });
@@ -232,13 +232,13 @@ describe("LC_ODI_MATCH_V2", () => {
     const close = over(table, [4, 4, 4, 0, 0, 0]);
     expect(left(close)).toBeGreaterThan(12);
     expect(close.core.moment).toBeNull();
-    // Two overs left, or three with three of them to be lost.
+    // Two overs left, or three with one of them to be lost.
     const slow = (id: MatchMomentId, o: number) => overs(allOut(overs(trial(plan(id, 1, o)), 30, [6, 6, 0, 0, 0, 0])), o, [1, 0, 0, 0, 0, 0]);
     expect([47, 48].map((o) => slow("bees", o).core.moment?.over ?? null)).toEqual([47, null]);
-    expect([44, 45].map((o) => slow("toast", o).core.moment?.over ?? null)).toEqual([44, null]);
+    expect([46, 47].map((o) => slow("toast", o).core.moment?.over ?? null)).toEqual([46, null]);
   }, 60_000);
   it("does not end a first innings either", () => {
-    expect([46, 47].map((o) => overs(trial(plan("toast", 0, o)), o, DOTS).core.moment?.ballLimits ?? null)).toEqual([[282, 282], null]);
+    expect([48, 49].map((o) => overs(trial(plan("toast", 0, o)), o, DOTS).core.moment?.ballLimits ?? null)).toEqual([[294, 294], null]);
   });
 });
 
@@ -274,10 +274,10 @@ describe("what the page reads", () => {
   it("the commentary counts from the overs and the target the moment left", () => {
     const first = feed(allOut(overs(trial(plan("toast", 0, 8)), 9)));
     expect(first.find((e) => e.eventType === "MOMENT_OCCURRED")!.text).toBe("WORDS");
-    expect(first.filter((e) => e.eventType === "INNINGS_STARTED").at(-1)!.text).toContain("47 overs");
+    expect(first.filter((e) => e.eventType === "INNINGS_STARTED").at(-1)!.text).toContain("49 overs");
     const chase = overs(allOut(overs(trial(plan("toast", 1, 10)), 40)), 11), { after } = moments(chase)[0]!.target!;
     expect(feed(chase).filter((e) => e.eventType === "OVER_COMPLETED").at(-1)!.text).toContain(`${after - inn(chase).runs}`);
-    expect(feed(chase).find((e) => e.eventType === "MOMENT_OCCURRED")!.factSlots.map((f) => f.value)).toEqual(["toast", "300 282", String(after)]);
+    expect(feed(chase).find((e) => e.eventType === "MOMENT_OCCURRED")!.factSlots.map((f) => f.value)).toEqual(["toast", "300 294", String(after)]);
   });
   it("the situation and the wicket line count from the balls the innings has, and are as they were without it", () => {
     const at = { format: "ODI" as const, runs: 200, wickets: 4, legalBalls: 222, targetToWin: 260 };
