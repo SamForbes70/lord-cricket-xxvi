@@ -86,3 +86,11 @@ export function ratingTier(rating: number): "ELITE" | "STRONG" | "SOLID" | "DEVE
 }
 
 export const ROLE_LABEL: Record<string, string> = { BATTER: "Batter", BOWLER: "Bowler", ALLROUNDER: "All-rounder", KEEPER: "Keeper" };
+
+/** A colour made lighter or, below nothing, darker. Here and not with the figure's paint, because the portraits on the title screen use it too. */
+export function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * (1 + amount))));
+  const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}

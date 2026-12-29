@@ -1,6 +1,6 @@
 import type { StagedRosterPack, WorldPack } from "@lcxxvi/contracts";
 import { SUGGESTED_ELEVEN_MIN_BOWLERS, suggestedEleven } from "@lcxxvi/data";
-import { generatedRosterPack, type GeneratedSquad } from "../tournament/generated-roster.js";
+import { generatedRosterPack, type GeneratedSquad } from "../tournament/launch.js";
 
 /**
  * Play the greats (owner items 296, 297, 304 to 308 and 347): six elevens of great cricketers up to 1990 for one-off

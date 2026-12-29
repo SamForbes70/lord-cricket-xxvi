@@ -6,6 +6,7 @@ import { TOURNAMENT_PACK, competitionById } from "@lcxxvi/data";
 import { viewTournament } from "@lcxxvi/projections";
 import { IndexedDbSaveRepository, sha256Text } from "@lcxxvi/persistence";
 import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, rehydrateODISession, rehydrateRosterODISession, rehydrateRosterT20Session, rehydrateT20Session, verifySuperOverRecord, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { readPlayerTeam, teamKey, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./launch.js";
 import { isKnockoutStage, sessionOnTournamentModel, tournamentMatchIdentity, tournamentResultFromSession } from "./runner.js";
 import type { TournamentWorkerRequest, TournamentWorkerResponse } from "./simulate-next.js";
 import { EngineNote, SupportLink } from "../about/support.js";
@@ -42,20 +43,6 @@ import { ModeMasthead } from "../ModeMasthead.js";
  */
 const worldBytes = new TextEncoder().encode(worldText);
 
-/** sessionStorage key the match screen reads once to start the player's tournament fixture. */
-export const TOURNAMENT_LAUNCH_KEY = "lcxxvi-tournament-launch";
-/** `roster` is set for a tour or auctioned run: the match is played on its generated roster with these XIs. */
-export type TournamentLaunch = {
-  format: "T20" | "ODI";
-  runId: string;
-  runSeed: string;
-  fixture: TournamentFixture;
-  playerTeamId: string;
-  roster?: { pack: StagedRosterPack; selections: ReturnType<typeof generatedSelections> };
-  /** Rollout step 5 (ADR 038): the run's gameplay model (a V2 or, ADR 046, V3 run); absent for a synthetic-alpha-01 run. */
-  model?: { modelId: string; modelHash: string };
-};
-
 /**
  * A new run (rollout step 5, ADR 038): a T20 run is V2 on the T20 gameplay model, so every one of its matches, played or
  * simulated, is on it. A one-day run (ADR 046) is V3 on the one-day gameplay model, and its computer-run matches use the
@@ -72,16 +59,6 @@ async function newRun(competition: Competition): Promise<AnyTournamentRun> {
   return competition.format === "T20"
     ? { schemaId: TOURNAMENT_RUN_V2_SCHEMA_ID, ...base, modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH }
     : { schemaId: TOURNAMENT_RUN_V3_SCHEMA_ID, ...base, modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH, odiAutopilotPolicyId: ODI_TOURNAMENT_AUTOPILOT_POLICY_ID };
-}
-
-/** The player's team in a run: a per-browser preference, not part of the stored run. */
-const teamKey = (runId: string) => `lcxxvi-tournament-team:${runId}`;
-export function readPlayerTeam(runId: string): string | null {
-  try {
-    return localStorage.getItem(teamKey(runId));
-  } catch {
-    return null;
-  }
 }
 
 /** Plays one fixture in the background worker (owner decision 11a). */

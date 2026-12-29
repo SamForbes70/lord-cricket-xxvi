@@ -1,17 +1,17 @@
 import type { Competition, StagedRosterPack, TournamentFixture, TournamentResult, UserTour, WorldPack } from "@lcxxvi/contracts";
-import { RULE_MANIFESTS, SYNTHETIC_ALPHA_PACK, isBowlingCapable, suggestedEleven, type ElevenFormat } from "@lcxxvi/data";
+import { isBowlingCapable, suggestedEleven, type ElevenFormat } from "@lcxxvi/data";
 import {
   createRosterODISession,
   createRosterT20Session,
   executeRosterODICommand,
   executeRosterT20Command,
-  createStagedRosterPack,
   fixtureAutopilotStep,
   type ODISession,
   type RosterODISession,
   type RosterT20Session,
   type T20Session,
 } from "@lcxxvi/simulation";
+import { generatedRosterPack, type GeneratedSquad } from "./launch.js";
 import { checkedOdiAutopilot, fixtureSeed, tournamentMatchIdentity, tournamentModelFitsFormat, tournamentOdiAutopilotStep, tournamentResultFromSession, type TournamentModel, type TournamentOdiAutopilot } from "./runner.js";
 
 /**
@@ -24,7 +24,7 @@ import { checkedOdiAutopilot, fixtureSeed, tournamentMatchIdentity, tournamentMo
  */
 
 type Player = WorldPack["players"][number];
-export type GeneratedSquad = { teamId: string; name: string; colours: [string, string]; squadIds: string[] };
+export { generatedRosterPack, type GeneratedSquad };
 
 const TOURING_COLOURS: [string, string] = ["#1F2937", "#E5E7EB"];
 
@@ -64,36 +64,6 @@ export function squadXI(world: WorldPack, squadIds: readonly string[], captainId
   const players = squadIds.map((id) => world.players.find((p) => p.playerId === id)!);
   const eleven = suggestedEleven(players, format);
   return { ...eleven, captainId: captainId && eleven.playerIds.includes(captainId) ? captainId : eleven.captainId };
-}
-
-/** A roster pack holding just these squads, built from the fictional world through the normal roster checks. */
-export function generatedRosterPack(world: WorldPack, sourceId: string, squads: readonly GeneratedSquad[]): StagedRosterPack {
-  const ids = new Set(squads.flatMap((s) => s.squadIds));
-  const players = world.players
-    .filter((p) => ids.has(p.playerId))
-    .map((p) => {
-      const copy: Partial<Player> = { ...p };
-      delete copy.provenance;
-      return copy;
-    });
-  const source = {
-    version: "LC_ROSTER_IMPORT_V1",
-    sourceId,
-    world: {
-      packId: world.packId,
-      schemaVersion: world.schemaVersion,
-      provenance: world.provenance,
-      rulesIds: world.rulesIds,
-      grounds: world.grounds,
-      teams: squads.map((s) => ({ teamId: s.teamId, name: s.name, squadIds: s.squadIds, colours: s.colours })),
-      players,
-    },
-  };
-  return createStagedRosterPack(
-    JSON.stringify(source),
-    RULE_MANIFESTS.map((r) => r.rulesId),
-    SYNTHETIC_ALPHA_PACK.manifest.variationIds,
-  );
 }
 
 /** The two squads of a tour: the host club's own squad, and the touring XI. */

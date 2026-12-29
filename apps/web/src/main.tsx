@@ -71,7 +71,7 @@ import {
 } from "./match/protocol.js";
 import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
-import { readPlayerTeam, TournamentsApp, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/TournamentsApp.js";
+import { readPlayerTeam, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/launch.js";
 import { tournamentComputerTeam } from "./tournament/tournament-binding.js";
 import { MatchUp } from "./world/ClubArt.js";
 import { TeamCrest } from "./world/TeamCrest.js";
@@ -152,6 +152,7 @@ const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ defa
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
 const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
+const TournamentsApp = lazy(() => import("./tournament/TournamentsApp.js").then((m) => ({ default: m.TournamentsApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 type SpotButton = Parameters<typeof PlayerSpotView>[0];
 /** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
@@ -3524,8 +3525,8 @@ function RootApp() {
       <div hidden={about}>
       {!about && hash === "#title" && <TitleScreen />}
       {shown === "#scenarios" && <ScenariosApp />}
-      {shown === "#tournaments" && <TournamentsApp />}
       <Suspense fallback={null}>
+        {shown === "#tournaments" && <TournamentsApp />}
         {shown === "#rain" && <RainApp />}
         {shown === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
         {shown === WORLD_EDITOR_ROUTE && <WorldEditorApp />}
