@@ -139,6 +139,7 @@ export function startScenarioOnController(controller: ScenarioController, challe
     selections,
     groundId: challenge.groundId,
     ...(model ? { model } : {}),
+    ...(model === GAMEPLAY_ODI_MODEL_ID ? { scenario: true } : {}),
   });
   if (started.error) throw new Error(started.error);
   const session = controller.snapshot();
