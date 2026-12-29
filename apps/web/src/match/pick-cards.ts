@@ -1,6 +1,6 @@
 import { battingStyle } from "@lcxxvi/projections";
 import type { DeliveryRecorded, Player } from "@lcxxvi/contracts";
-import { t20BowlerSummaries, type T20Session } from "@lcxxvi/simulation";
+import { odiBallLimit, t20BowlerSummaries, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { recommendedPlayerId } from "./recommendation.js";
 import { bowlingKind, pickSkills, type Matchup, type PlayerCard } from "./player-facts.js";
 import type { PlayerStudy } from "./player-study.js";
@@ -129,7 +129,7 @@ export function recommendationWhy<S extends Session>(s: S, format: "T20" | "ODI"
   if (format === "T20" && ball === 0 && t20BowlerSummaries(s as unknown as T20Session, chosen) && ask({ bowling: unlimited, core: fresh, innings: { legalBalls: 6 } }) !== chosen) return "your fastest bowler opens";
   return format === "T20"
     ? ball >= 90 ? "best for the last five overs" : "your strongest bowler now"
-    : ball < 60 ? "best for the first ten overs" : ball < 240 ? "best for the middle overs" : "best for the last ten overs";
+    : ball < 60 ? "best for the first ten overs" : ball < odiBallLimit(s as unknown as ODISession, core.activeInningsIndex as 0 | 1) - 60 ? "best for the middle overs" : "best for the last ten overs";
 }
 
 /** The candidates with their cards, and the reason beside the recommended one. */

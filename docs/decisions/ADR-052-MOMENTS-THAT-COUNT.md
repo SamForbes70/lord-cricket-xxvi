@@ -2,7 +2,11 @@
 
 ## Status
 
-T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges. The one-day and five-day engines are separate work on the same shared parts. Careers have not changed: [what world state V27 would need](../pavilion/step13/MOMENTS_IN_CAREERS_V27.md) is written down for review.
+T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges. The five-day engine is separate work on the same shared parts.
+
+One-day matches have `LC_ODI_SETUP_V3`, `LC_ODI_MATCH_V2` and the export `LC_ARCHIVE_V17_ODI_MOMENTS`, by the same rules. What differs, such as three overs lost and not one, is in [MOMENT_CONSEQUENCES_ODI.md](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md).
+
+Careers have not changed: [what world state V27 would need](../pavilion/step13/MOMENTS_IN_CAREERS_V27.md) is written down for review.
 
 The owner decided this on 28 December 2026 (items 368 to 371): three kinds of consequence and a scuffed pitch, a target reworked by the game's rain table, two harmless animals and a harmless proposal, the same match whether filmed scenes are on or off, no moments between two computer clubs, and built now. The question paper is [UNUSUAL_MOMENTS_CONSEQUENCES.md](../pavilion/step13/UNUSUAL_MOMENTS_CONSEQUENCES.md).
 

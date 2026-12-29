@@ -1,6 +1,6 @@
 # Unusual moments that count: one-day matches
 
-**Status:** the engine is built on the branch `feature/moment-consequences-odi` and no player can reach it yet. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
+**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
 
 The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
 
@@ -20,7 +20,9 @@ Limits worth knowing:
 - The frozen innings record always says 300 balls. The real number is in the match's state and in the event, and the engine ends a shorter innings itself.
 - The fielding limits still change after overs 10 and 40.
 - A bowler may still bowl ten overs. The rain rule allows a fifth of the innings, rounded up, and a fifth of 47 is ten.
-- A tied match has no super over yet, because the super over accepts older set-ups only.
+- A tied match goes to a super over as before. The super over itself is not shortened.
+- The export is `LC_ARCHIVE_V17_ODI_MOMENTS`, with the standing orders' journal when there are any. V9 and V13 refuse such a match, and V17 refuses every other.
+- Saved matches, imported rosters, scenarios, tournaments, tours, auctions, rain and review matches keep the engine they had.
 
 ## 2. Marks, written before measuring
 

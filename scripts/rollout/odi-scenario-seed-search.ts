@@ -68,7 +68,7 @@ for (let n = from; n <= to; n += 1) {
   const catalog = ctl.currentResponse("ui-0").catalog!;
   const pick = (id: string) => scenarioPackEleven(catalog.teams.find((t) => t.id === id)!);
   const started = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "START", format: "ODI",
-    selections: [pick(pair.teamIds[0]), pick(pair.teamIds[1])], groundId: pair.groundId, model: GAMEPLAY_ODI_MODEL_ID });
+    selections: [pick(pair.teamIds[0]), pick(pair.teamIds[1])], groundId: pair.groundId, model: GAMEPLAY_ODI_MODEL_ID, scenario: true });
   if (started.error) throw new Error(started.error);
   let s = ctl.snapshot() as ODISession;
   // The first moment the chase has at least b legal balls, as scenarioCheckpointReached defines it.

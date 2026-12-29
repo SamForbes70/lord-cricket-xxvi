@@ -132,10 +132,12 @@ export const ODI_GAMEPLAY_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.fre
     .filter((entry) => entry.format === "ODI" && entry.oneDayGameplay)
     .map((entry): ODIArchivePinSet => Object.freeze({ ...ODI_ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
 );
+/** ADR 052: the pins of a match with an LC_ODI_SETUP_V3 set-up (archive V17): the same model, played by the next engine. */
+export const ODI_MOMENT_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.freeze(ODI_GAMEPLAY_ARCHIVE_PINS.map((p): ODIArchivePinSet => Object.freeze({ ...p, engine: "LC_ODI_MATCH_V2" })));
 /** The archive pins a standalone one-day match's own record names: ODI_ARCHIVE_PINS, or its one-day gameplay model's. */
-export function odiArchivePinsFor(versions: { model: string; modelHash: string }): ODIArchivePinSet {
+export function odiArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): ODIArchivePinSet {
   if (versions.model === ODI_ARCHIVE_PINS.model && versions.modelHash === ODI_ARCHIVE_PINS.modelHash) return ODI_ARCHIVE_PINS;
-  const pins = ODI_GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_ODI_SETUP_V3" ? ODI_MOMENT_ARCHIVE_PINS : ODI_GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -260,10 +262,13 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * calibrated-t20-03.
      * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
      * ADR 052: a new match on calibrated-t20-05 is set up through an LC_T20_SETUP_V5 request, which fixes its unusual moment.
+     * So is a new one-day match between the world's clubs on calibrated-odi-01, through LC_ODI_SETUP_V3.
      */
     model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
     /** ADR 052: the guided first match, which has no unusual moment. */
     guided: z.literal(true).optional(),
+    /** ADR 052: a one-day scenario challenge, which stays on LC_ODI_SETUP_V2, the engine its checkpoint was made with. */
+    scenario: z.literal(true).optional(),
   }),
   z.strictObject({
     ...base,

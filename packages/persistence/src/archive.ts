@@ -150,6 +150,13 @@ export const T20_SPEED_AND_BALLS_ARCHIVE_VERSION = "LC_ARCHIVE_V15_T20_SPEED_AND
  * still read.
  */
 export const T20_MOMENTS_ARCHIVE_VERSION = "LC_ARCHIVE_V16_T20_MOMENTS" as const;
+/**
+ * ADR 052: a standalone one-day match with an LC_ODI_SETUP_V3 set-up, played by LC_ODI_MATCH_V2. V9's layout and rules, with
+ * `directive-journal.json` (an LC_DIRECTIVE_JOURNAL_V3) there only when the player has set standing orders. No other version
+ * holds such a match, V9 and V13 included, and this one holds no other. Older readers refuse it; V1 to V16 keep their meaning
+ * and are still read.
+ */
+export const ODI_MOMENTS_ARCHIVE_VERSION = "LC_ARCHIVE_V17_ODI_MOMENTS" as const;
 const MAX_PERSISTENT_ARCHIVE_BYTES = 160 * 1024 * 1024;
 const MAX_PERSISTENT_EXPANDED_BYTES = 160 * 1024 * 1024;
 const encoder = new TextEncoder();
@@ -166,7 +173,7 @@ export type ArchivePins = {
   worldHash: string;
 };
 export type ArchiveManifest = {
-  archiveVersion: typeof ARCHIVE_VERSION | typeof PRESENTATION_ARCHIVE_VERSION | typeof ROSTER_ARCHIVE_VERSION | typeof DELEGATION_ARCHIVE_VERSION | typeof SUPER_OVER_ARCHIVE_VERSION | typeof GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof DIRECTIVES_ARCHIVE_VERSION | typeof ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof T20_EXHIBITION_MODEL_ARCHIVE_VERSION | typeof T20_EXHIBITION_DIRECTIVES_ARCHIVE_VERSION | typeof ODI_DIRECTIVES_ARCHIVE_VERSION | typeof T20_EXHIBITION_CAPTAIN_V8_ARCHIVE_VERSION | typeof T20_SPEED_AND_BALLS_ARCHIVE_VERSION | typeof T20_MOMENTS_ARCHIVE_VERSION;
+  archiveVersion: typeof ARCHIVE_VERSION | typeof PRESENTATION_ARCHIVE_VERSION | typeof ROSTER_ARCHIVE_VERSION | typeof DELEGATION_ARCHIVE_VERSION | typeof SUPER_OVER_ARCHIVE_VERSION | typeof GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof DIRECTIVES_ARCHIVE_VERSION | typeof ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION | typeof T20_EXHIBITION_MODEL_ARCHIVE_VERSION | typeof T20_EXHIBITION_DIRECTIVES_ARCHIVE_VERSION | typeof ODI_DIRECTIVES_ARCHIVE_VERSION | typeof T20_EXHIBITION_CAPTAIN_V8_ARCHIVE_VERSION | typeof T20_SPEED_AND_BALLS_ARCHIVE_VERSION | typeof T20_MOMENTS_ARCHIVE_VERSION | typeof ODI_MOMENTS_ARCHIVE_VERSION;
   saveSchema: typeof SAVE_SCHEMA_VERSION | typeof PRESENTATION_SAVE_SCHEMA_VERSION | typeof ROSTER_SAVE_SCHEMA_VERSION;
   exportedAt: string;
   summary: SaveSummary;
@@ -334,6 +341,12 @@ function t20ExhibitionArchiveVersion(session: Record<string, unknown>, journal: 
   if (!held) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
   return held.version;
 }
+/** ADR 052: whether this is a one-day match for V17. Its set-up and the engine its pins name must agree. */
+function isODIMomentsMatch(setup: Record<string, unknown> | null, pins: ArchivePins): boolean {
+  const moments = setup?.setupVersion === "LC_ODI_SETUP_V3";
+  if ((pins.engine === "LC_ODI_MATCH_V2") !== moments) throw new Error("ARCHIVE_VERSION_PINS_MISMATCH");
+  return moments;
+}
 /** The model a match archive's session records, or null when the session does not record one. */
 function sessionModel(session: Record<string, unknown>): { model: unknown; modelHash: unknown; format: unknown } | null {
   const setup = session.setup && typeof session.setup === "object" ? session.setup as Record<string, unknown> : null;
@@ -390,6 +403,7 @@ export async function createPortableArchive(
   const oneDayModel = gameplayModel && recordedModel!.format === "ODI";
   // Synthetic-alpha-01 matches keep exactly the checks and versions they had; only a gameplay-model match is checked here.
   if (gameplayModel || pins.model !== PROBABILITY_MODEL_ID) validateArchiveModel(sessionRecord, pins, gameplayModel ? (oneDayModel ? "ODI" : "T20") : null, isRoster);
+  const oneDayMoments = isODIMomentsMatch(setup, pins);
   const gameText = canonicalJson(session);
   const events = sessionRecord.events;
   if (!Array.isArray(events)) throw new Error("ARCHIVE_SESSION_EVENTS_INVALID");
@@ -423,7 +437,7 @@ export async function createPortableArchive(
   // ADR 049 and 051: a V2, V4 or V5 journal only for a match of an exhibition model, whose version the one rule above picks.
   const exhibitionVersion = exhibitionModel ? t20ExhibitionArchiveVersion(sessionRecord, directives?.version ?? null) : null;
   if (!exhibitionModel && (directives?.version === DIRECTIVE_JOURNAL_V2_VERSION || directives?.version === DIRECTIVE_JOURNAL_V4_VERSION || directives?.version === DIRECTIVE_JOURNAL_V5_VERSION)) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
-  // A one-day journal only for a one-day gameplay-model match, which then writes V13.
+  // A one-day journal only for a one-day gameplay-model match, which then writes V13 (or V17).
   const oneDayDirectives = directives?.version === DIRECTIVE_JOURNAL_V3_VERSION;
   if (oneDayDirectives && !oneDayModel) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
   if (directives) {
@@ -438,7 +452,7 @@ export async function createPortableArchive(
       sha256: await sha256Bytes(p.data),
     };
   const manifest: ArchiveManifest = {
-    archiveVersion: exhibitionVersion ?? (oneDayDirectives ? ODI_DIRECTIVES_ARCHIVE_VERSION : directives ? DIRECTIVES_ARCHIVE_VERSION : odiRosterModel ? ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION : rosterModel ? ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION : oneDayModel ? ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION : gameplayModel ? GAMEPLAY_MODEL_ARCHIVE_VERSION : superOver ? SUPER_OVER_ARCHIVE_VERSION : delegation ? DELEGATION_ARCHIVE_VERSION : rosterPack ? ROSTER_ARCHIVE_VERSION : worldCopy ? PRESENTATION_ARCHIVE_VERSION : ARCHIVE_VERSION),
+    archiveVersion: exhibitionVersion ?? (oneDayMoments ? ODI_MOMENTS_ARCHIVE_VERSION : oneDayDirectives ? ODI_DIRECTIVES_ARCHIVE_VERSION : directives ? DIRECTIVES_ARCHIVE_VERSION : odiRosterModel ? ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION : rosterModel ? ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION : oneDayModel ? ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION : gameplayModel ? GAMEPLAY_MODEL_ARCHIVE_VERSION : superOver ? SUPER_OVER_ARCHIVE_VERSION : delegation ? DELEGATION_ARCHIVE_VERSION : rosterPack ? ROSTER_ARCHIVE_VERSION : worldCopy ? PRESENTATION_ARCHIVE_VERSION : ARCHIVE_VERSION),
     saveSchema: rosterPack ? ROSTER_SAVE_SCHEMA_VERSION : worldCopy ? PRESENTATION_SAVE_SCHEMA_VERSION : SAVE_SCHEMA_VERSION,
     exportedAt,
     summary,
@@ -465,7 +479,7 @@ export async function readPortableArchive(
   rosterPack: StagedRosterPack | null;
   delegationJournal: DelegationJournal | null;
   superOverRecord: AnySuperOverRecord | null;
-  /** V8, V12, V13, V14, V15, and V11 when it lists one: the match's directive journal (V2 only in V12, V3 only in V13, V4 only in V14, V5 only in V15). */
+  /** V8, V12 to V16, and V11 and V17 when they list one: the match's directive journal (V2 only in V12, V3 only in V13 and V17, V4 only in V14, V5 only in V15 and V16). */
   directiveJournal: DirectiveJournal | null;
 }> {
   const files = parseZip(bytes);
@@ -483,11 +497,13 @@ export async function readPortableArchive(
     throw new Error("ARCHIVE_MANIFEST_JSON_INVALID");
   }
   const version = asRecord(manifestValue, "ARCHIVE_MANIFEST").archiveVersion;
-  if (version !== ARCHIVE_VERSION && version !== PRESENTATION_ARCHIVE_VERSION && version !== ROSTER_ARCHIVE_VERSION && version !== DELEGATION_ARCHIVE_VERSION && version !== SUPER_OVER_ARCHIVE_VERSION && version !== GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== DIRECTIVES_ARCHIVE_VERSION && version !== ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== T20_EXHIBITION_MODEL_ARCHIVE_VERSION && version !== T20_EXHIBITION_DIRECTIVES_ARCHIVE_VERSION && version !== ODI_DIRECTIVES_ARCHIVE_VERSION && version !== T20_EXHIBITION_CAPTAIN_V8_ARCHIVE_VERSION && version !== T20_SPEED_AND_BALLS_ARCHIVE_VERSION && version !== T20_MOMENTS_ARCHIVE_VERSION) throw new Error("ARCHIVE_VERSION_UNSUPPORTED");
+  if (version !== ARCHIVE_VERSION && version !== PRESENTATION_ARCHIVE_VERSION && version !== ROSTER_ARCHIVE_VERSION && version !== DELEGATION_ARCHIVE_VERSION && version !== SUPER_OVER_ARCHIVE_VERSION && version !== GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== DIRECTIVES_ARCHIVE_VERSION && version !== ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== ODI_ROSTER_GAMEPLAY_MODEL_ARCHIVE_VERSION && version !== T20_EXHIBITION_MODEL_ARCHIVE_VERSION && version !== T20_EXHIBITION_DIRECTIVES_ARCHIVE_VERSION && version !== ODI_DIRECTIVES_ARCHIVE_VERSION && version !== T20_EXHIBITION_CAPTAIN_V8_ARCHIVE_VERSION && version !== T20_SPEED_AND_BALLS_ARCHIVE_VERSION && version !== T20_MOMENTS_ARCHIVE_VERSION && version !== ODI_MOMENTS_ARCHIVE_VERSION) throw new Error("ARCHIVE_VERSION_UNSUPPORTED");
   // V9 (ADR 045) has V6's layout rules; only the format of the match it holds differs.
   // V13 is V9 with the one-day directive journal required.
   const odiDirectivesVersion = version === ODI_DIRECTIVES_ARCHIVE_VERSION;
-  const odiGameplayVersion = version === ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION || odiDirectivesVersion;
+  // V17 (ADR 052) is V9 with that journal optional.
+  const odiMomentsVersion = version === ODI_MOMENTS_ARCHIVE_VERSION;
+  const odiGameplayVersion = version === ODI_GAMEPLAY_MODEL_ARCHIVE_VERSION || odiDirectivesVersion || odiMomentsVersion;
   const gameplayVersion = version === GAMEPLAY_MODEL_ARCHIVE_VERSION;
   // V11 (ADR 048) has V6's layout rules, with the directive journal optional as well. V12 (ADR 049) is V11 with the
   // journal required (a V2 one), V14 the same with a V4 one, and V15 (ADR 051) with a V5 one, as V16 (ADR 052) does.
@@ -506,7 +522,7 @@ export async function readPortableArchive(
     ((hasSuperOver || modelLayoutVersion || rosterModelVersion || odiRosterModelVersion || directivesVersion) && !!listedFiles && typeof listedFiles === "object" && Object.hasOwn(listedFiles as object, "delegation.json"));
   const saveSchema = asRecord(manifestValue, "ARCHIVE_MANIFEST").saveSchema;
   const hasDirectives = directivesVersion || exhibitionDirectivesVersion || odiDirectivesVersion ||
-    (exhibitionVersion && !!listedFiles && typeof listedFiles === "object" && Object.hasOwn(listedFiles as object, "directive-journal.json"));
+    ((exhibitionVersion || odiMomentsVersion) && !!listedFiles && typeof listedFiles === "object" && Object.hasOwn(listedFiles as object, "directive-journal.json"));
   const presentation = version === PRESENTATION_ARCHIVE_VERSION || ((version === DELEGATION_ARCHIVE_VERSION || hasSuperOver || modelLayoutVersion || directivesVersion) && saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION);
   const roster = version === ROSTER_ARCHIVE_VERSION || rosterModelVersion || odiRosterModelVersion || (version === DELEGATION_ARCHIVE_VERSION && saveSchema === ROSTER_SAVE_SCHEMA_VERSION);
   strictKeys(
@@ -541,6 +557,7 @@ export async function readPortableArchive(
     !(manifest.archiveVersion === T20_EXHIBITION_CAPTAIN_V8_ARCHIVE_VERSION && (manifest.saveSchema === SAVE_SCHEMA_VERSION || manifest.saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION)) &&
     !(manifest.archiveVersion === T20_SPEED_AND_BALLS_ARCHIVE_VERSION && (manifest.saveSchema === SAVE_SCHEMA_VERSION || manifest.saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION)) &&
     !(manifest.archiveVersion === T20_MOMENTS_ARCHIVE_VERSION && (manifest.saveSchema === SAVE_SCHEMA_VERSION || manifest.saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION)) &&
+    !(manifest.archiveVersion === ODI_MOMENTS_ARCHIVE_VERSION && (manifest.saveSchema === SAVE_SCHEMA_VERSION || manifest.saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION)) &&
     !(manifest.archiveVersion === ODI_DIRECTIVES_ARCHIVE_VERSION && (manifest.saveSchema === SAVE_SCHEMA_VERSION || manifest.saveSchema === PRESENTATION_SAVE_SCHEMA_VERSION))
   )
     throw new Error("ARCHIVE_VERSION_UNSUPPORTED");
@@ -655,6 +672,7 @@ export async function readPortableArchive(
     validateDelegationForSession(delegationJournal, gameRecord);
   }
   const setup = gameRecord.setup ? asRecord(gameRecord.setup, "ARCHIVE_SETUP") : null;
+  if (isODIMomentsMatch(setup, manifest.pins) !== odiMomentsVersion) throw new Error("ARCHIVE_VERSION_PINS_MISMATCH");
   if ((["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_ODI_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V3", "LC_RED5_ROSTER_SETUP_V2"].includes(String(setup?.setupVersion))) !== roster) throw new Error("ARCHIVE_ROSTER_VERSION_MISMATCH");
   // Rollout step 3: a roster set-up V3 (gameplay model) match only in V7, and V7 only for one; its pins name its model.
   if ((setup?.setupVersion === "LC_T20_ROSTER_SETUP_V3") !== rosterModelVersion) throw new Error("ARCHIVE_MODEL_VERSION_MISMATCH");
@@ -685,9 +703,9 @@ export async function readPortableArchive(
     try { raw = JSON.parse(decoder.decode(files.get("directive-journal.json")!)); } catch { throw new Error("ARCHIVE_DIRECTIVES_JSON_INVALID"); }
     directiveJournal = replayDirectiveJournal(raw);
     // V8 holds only V1 journals. Those of V11, V12, V14, V15 and V16 are checked by the one rule, below.
-    if (!exhibitionVersion && !odiDirectivesVersion && directiveJournal.version !== DIRECTIVE_JOURNAL_VERSION) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
-    // V13 holds exactly the one-day journals.
-    if ((directiveJournal.version === DIRECTIVE_JOURNAL_V3_VERSION) !== odiDirectivesVersion) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
+    if (!exhibitionVersion && !odiGameplayVersion && directiveJournal.version !== DIRECTIVE_JOURNAL_VERSION) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
+    // V13 and V17 hold exactly the one-day journals.
+    if ((directiveJournal.version === DIRECTIVE_JOURNAL_V3_VERSION) !== odiGameplayVersion) throw new Error("ARCHIVE_DIRECTIVES_VERSION_MISMATCH");
     // This build writes V8 only for a journal with a SHEET entry; any valid journal is accepted on read all the same.
     validateDirectivesForSession(directiveJournal, gameRecord);
   }
