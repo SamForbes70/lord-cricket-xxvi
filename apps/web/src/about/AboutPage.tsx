@@ -11,7 +11,7 @@ const BACK: Readonly<Record<string, string>> = {
 const ENGINES: readonly { id: string; used: string; check: string }[] = [
   {
     id: "calibrated-t20-05",
-    used: "New T20 exhibitions between the world's clubs. Each bowler chooses the ball, bowls at their own speed and tires, and the batter may pick it or be fooled.",
+    used: "New T20 exhibitions between the world's clubs. Each bowler chooses the ball, bowls at their own speed and tires, and the batter may pick it or be fooled. In a few matches something unusual stops play, and it can count.",
     check: "Built on the engine below. Its bowling speeds and its swing, seam and spin are design choices, not measured from real cricket.",
   },
   {

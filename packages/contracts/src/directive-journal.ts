@@ -265,7 +265,7 @@ export const DirectiveJournalV1ToV4Schema = z.discriminatedUnion("version", [Dir
 
 /**
  * ADR 051: the journal of a calibrated-t20-05 match, whose computer side is captained by V9. Every such match has one from
- * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS), with or without standing
+ * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS, or V16 with moments, ADR 052), with or without standing
  * orders: a match without a journal is captained by V6, which knows nothing of stamina. It is never an upgrade of another
  * journal. Its orders are V2's. The bowler chooses the ball in these matches, so an order that forbids a length is a limit
  * on that choice (`standingOrderId`), and an order that asks for one calls a ball.

@@ -1,6 +1,8 @@
 # Unusual moments: real consequences
 
-**Status:** a proposal on paper, 28 December 2026. Nothing here is built. Today the eleven moments are pictures only: the same match gives the same result with them on or off. The owner decided that moments shall have real consequences ([item 298](../../decisions/OWNER_DECISIONS_2026-12-07.md)). This paper says how, as simply as possible.
+**Status, 29 December 2026:** built for single T20 matches ([ADR 052](../../decisions/ADR-052-MOMENTS-THAT-COUNT.md)), with the [measurement](T20_MOMENTS_MEASUREMENT.md) beside it. Careers are [notes only](MOMENTS_IN_CAREERS_V27.md).
+
+What follows is the proposal of 28 December 2026 as it was written. When it was written the eleven moments were pictures only: the same match gave the same result with them on or off. The owner decided that moments shall have real consequences ([item 298](../../decisions/OWNER_DECISIONS_2026-12-07.md)). This paper says how, as simply as possible.
 
 > **The owner answered on 28 December 2026** (items 368 to 371): yes to questions 1 to 5, no to 6 and no to 7, so building starts now. The hedgehog became a wombat and the squirrel a kangaroo; both stay harmless. The questions below are kept as they were asked.
 
