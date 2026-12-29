@@ -173,8 +173,31 @@ test("a stuck career match can be abandoned through the way out, and its fixture
   await expect(page.getByText("Your club has played 0 of 14 matches.", { exact: true })).toBeVisible({ timeout: 60_000 });
 });
 
+/**
+ * Windows Firefox has twice left the reset without an answer, and which request it was is not known. This writes each storage
+ * request and its answer to the console, and so to the trace of a failed run. It changes no request.
+ */
+const tellStorageRequests = (page: Page) => page.addInitScript(() => {
+  const say = (words: string) => console.info(`[reset ${sessionStorage.getItem("lcxxvi-reset-pending") ?? "-"}] ${Math.round(performance.now())} ms: ${words}`);
+  const follow = <T,>(name: string, answer: Promise<T>) => { say(`${name} asked`); answer.then(() => say(`${name} answered`), (e) => say(`${name} refused: ${e}`)); return answer; };
+  const names = indexedDB.databases.bind(indexedDB), remove = indexedDB.deleteDatabase.bind(indexedDB);
+  indexedDB.databases = () => follow("list of databases", names());
+  indexedDB.deleteDatabase = (name: string) => {
+    const request = remove(name);
+    say(`delete ${name} asked`);
+    for (const kind of ["success", "error", "blocked"]) request.addEventListener(kind, () => say(`delete ${name}: ${kind}`));
+    return request;
+  };
+  const keys = caches.keys.bind(caches), workers = navigator.serviceWorker.getRegistrations.bind(navigator.serviceWorker);
+  caches.keys = () => follow("list of caches", keys());
+  navigator.serviceWorker.getRegistrations = () => follow("list of service workers", workers());
+});
+
 test("Reset game data needs the typed word, downloads a backup first and clears this game's data", async ({ page }) => {
   test.setTimeout(240_000);
+  const told: string[] = [];
+  page.on("console", (m) => { if (m.text().startsWith("[reset ")) told.push(m.text()); });
+  await tellStorageRequests(page);
   await startExhibition(page);
   await page.evaluate(() => localStorage.setItem("lcxxvi-match-scale", "125"));
   await page.goto("/#settings");
@@ -200,7 +223,8 @@ test("Reset game data needs the typed word, downloads a backup first and clears 
   expect(backup.localStorage["lcxxvi-match-scale"]).toBe("125");
 
   await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("leave-notice")).toContainText("Game data has been reset");
+  await expect(page.getByTestId("leave-notice"), told.join("\n")).toContainText("Game data has been reset");
+  expect(told.join("\n")).toMatch(/delete lord-cricket-xxvi: success/);
   expect(await page.evaluate(() => localStorage.getItem("lcxxvi-match-scale"))).toBeNull();
   await expect(page.getByRole("link", { name: /Continue/ })).toHaveCount(0);
   await page.goto("/#exhibition");
