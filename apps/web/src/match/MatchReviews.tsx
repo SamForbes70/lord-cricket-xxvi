@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { planDelivery } from "./match-canvas-geometry.js";
 import { useSystemReducedMotion } from "./MatchCanvas.js";
 import type { SeenAppeal, View } from "./protocol.js";
@@ -115,9 +116,12 @@ export function MatchReviews(props: MatchReviewsProps) {
   };
   const failed = () => { if (film?.mode === "CHOICE") setFilms([{ ...film, review: null }]); else done(); };
   const words = fresh && !due && !filmed.has(fresh.sequence) ? resultWords(fresh, view) : null;
+  const lines = words && <div role="status" className="review-words" data-testid="review-lines"><p><strong>{words.said}</strong></p><p>{words.checks}</p></div>;
+  // On a phone the words are over the foot of the ground picture: beside the buttons they would push Next delivery off the screen.
+  const ground = lines && onGround && matchMedia("(max-width: 899px)").matches ? document.getElementById("match-panel-ground") : null;
   return (
     <>
-      {words && <div role="status" className="review-words" data-testid="review-lines"><p><strong>{words.said}</strong></p><p>{words.checks}</p></div>}
+      {ground ? createPortal(lines, ground) : lines}
       {film && <ReviewShow key={film.id} appeal={film.appeal} mine={film.mode === "CHOICE"} decided={film.decided} review={film.review} reduced={reduced} {...(film.mode === "AFTER" ? { after: film.decided!.outcome as Missed } : {})}
         choose={setWanted} onWait={() => undefined} onTold={() => undefined} onDone={done} onFail={failed} />}
     </>
