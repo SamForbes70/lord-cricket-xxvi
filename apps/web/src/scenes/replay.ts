@@ -272,7 +272,7 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     const ump = FACTS[field.bowlers], wait = 1000, up = wait + SIGNAL_MS.OUT * DECIDED;
     shots.push(stroke("shot", 2200, "pad", `The ball strikes ${o.batter.name} on the pad.`, name(o.bowler.name, `To ${o.batter.name}, ${overs.toLowerCase()}`)), {
       id: "umpire", ms: 4300, enter: "cut", cam: [[-24, 6, 1.0], [16, -12, 1.12]], shake: 0.6, words: `${o.bowler.name} appeals. The umpire, ${ump.name}, gives it out: "${ump.out}"`,
-      captions: [{ ...name(ump.name, "Umpire, bowler's end", 200), to: up - 250 }, name(ump.out, ump.name, up - 50)],
+      captions: [{ ...name(ump.name, `Umpire. ${ump.quirk}`, 200), to: up - 250 }, name(ump.out, ump.name, up - 50)],
       draw(v) {
         const { g, t, w } = v, k = (t - wait) / SIGNAL_MS.OUT, won = ramp(t, up - 150, up + 200), side = Math.min(w * 0.38, 540);
         v.layer(0.35, () => lens(v, 120, 430, 1.5));
