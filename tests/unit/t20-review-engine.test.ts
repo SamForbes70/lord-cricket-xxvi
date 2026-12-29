@@ -287,21 +287,31 @@ describe("nobody is favoured and nobody is told", () => {
     expect(kept).toBeGreaterThan(5); expect(told).toBeGreaterThan(5);
   });
   it("the delivery inspector understands an umpire's change", () => {
-    let changed = 0, plain = 0, hidden = 0;
-    for (let n = 0; n < 40 && (changed < 2 || n < 4); n += 1) {
-      const m = matches[n] ?? playV6(startV6(n, 546));
-      const free = m.events.find((e) => e.type === "DELIVERY_RECORDED" && m.events[e.sequence - 2]!.type !== "REVIEW_DECIDED")!, first = inspectT20ReviewDelivery(m, free.sequence);
+    // Each inspection replays its match up to the ball, so only the earliest ball of each kind is inspected.
+    let changed = 0, same = 0, plain = 0, hidden = 0;
+    const free = matches.map((m) => ({ m, sequence: m.events.find((e) => e.type === "DELIVERY_RECORDED" && m.events[e.sequence - 2]!.type !== "REVIEW_DECIDED")!.sequence }));
+    for (const { m, sequence } of free.sort((a, b) => a.sequence - b.sequence).slice(0, 4)) {
+      const first = inspectT20ReviewDelivery(m, sequence);
       expect([first.ball.status, first.umpire]).toEqual(["VERIFIED", null]); plain += 1;
-      reviewsOf(m).forEach(({ at, review }, i) => {
-        const secret = t20AppealsSeen(m)[i]!.review.evidence === null;
-        if (secret && hidden >= 5) return;
-        const { ball, umpire } = inspectT20ReviewDelivery(m, at + 2);
-        if (secret) { expect([ball.status, umpire]).toEqual(["UNAVAILABLE", null]); hidden += 1; return; }
-        expect(ball.status).toBe("VERIFIED"); expect(umpire).toMatchObject({ onField: review.onField, final: review.final, outcome: review.outcome });
-        if (umpire!.changedTheBall) { changed += 1; expect(ball.status === "VERIFIED" && ball.realisedOutcome).toBe(review.final === "OUT" ? "WICKET" : "DOT"); }
-      });
     }
-    expect(changed).toBeGreaterThanOrEqual(2); expect(plain).toBeGreaterThanOrEqual(4); expect(hidden).toBeGreaterThan(0);
+    const all = matches.flatMap((m) => { const seen = t20AppealsSeen(m); return reviewsOf(m).map(({ at, review }, i) => ({ m, at, review, secret: seen[i]!.review.evidence === null })); }).sort((a, b) => a.at - b.at);
+    const kinds = new Map<string, (typeof all)[number]>();
+    for (const r of all) { const kind = r.secret ? "secret" : `${r.review.outcome} ${r.review.final}`; if (!kinds.has(kind)) kinds.set(kind, r); }
+    // The two earliest mistakes a review put right, played again to that ball with nobody reviewing: the mistake stands and changes the ball.
+    const stood = all.filter((r) => r.review.outcome === "OVERTURNED").slice(0, 2).map((r) => {
+      const i = matches.indexOf(r.m), m = playV6(startV6(i * 7, 540 + (i % 5)), { choose: () => false, until: (s) => s.events.length > r.at + 1 }), { review } = reviewsOf(m).find((x) => x.at === r.at)!;
+      expect([review.outcome, review.onField, review.final]).toEqual(["NOT_REVIEWED", r.review.onField, r.review.onField]);
+      return { m, at: r.at, review, secret: false };
+    });
+    expect(stood).toHaveLength(2);
+    for (const { m, at, review, secret } of [...kinds.values(), ...stood]) {
+      const { ball, umpire } = inspectT20ReviewDelivery(m, at + 2);
+      if (secret) { expect([ball.status, umpire]).toEqual(["UNAVAILABLE", null]); hidden += 1; continue; }
+      expect(ball.status).toBe("VERIFIED"); expect(umpire).toMatchObject({ onField: review.onField, final: review.final, outcome: review.outcome });
+      if (umpire!.changedTheBall) { changed += 1; expect(ball.status === "VERIFIED" && ball.realisedOutcome).toBe(review.final === "OUT" ? "WICKET" : "DOT"); }
+      else if (review.outcome !== "NOT_REVIEWED" && review.outcome !== "NO_REVIEWS_LEFT") same += 1;
+    }
+    expect(changed).toBeGreaterThanOrEqual(2); expect(same).toBeGreaterThan(0); expect(plain).toBeGreaterThanOrEqual(4); expect(hidden).toBeGreaterThan(0);
   });
   it("lists every figure the engine uses in the policy its manifest names", () => {
     expect(matches[0]!.executionManifest.reviewPolicyHash).toBe(hash(T20_REVIEW_POLICY));
