@@ -6,6 +6,8 @@ export const RETAINED_SUPPORTED_ENGINES = [
   'LC_T20_MATCH_V4',
   // ADR 052: the same with an unusual moment that counts.
   'LC_T20_MATCH_V5',
+  // ADR 053: the same with umpires who can be wrong, and reviews.
+  'LC_T20_MATCH_V6',
   'LC_ODI_MATCH_V1',
   'LC_ODI_MATCH_V2',
   'LC_RED5_MATCH_V1',

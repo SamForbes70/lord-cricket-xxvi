@@ -33,6 +33,7 @@ import {
   ARCHIVE_PINS,
   GAMEPLAY_ARCHIVE_PINS,
   T20_MOMENT_ARCHIVE_PINS,
+  T20_REVIEW_ARCHIVE_PINS,
   t20ArchivePinsFor,
   ODI_ARCHIVE_PINS,
   ODI_GAMEPLAY_ARCHIVE_PINS,
@@ -70,6 +71,8 @@ import { scoutMatchReply } from "./scouted-match-view.js";
 import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch } from "./tiered-launch.js";
 import { regenerateManagedResult } from "./managed-result.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
+import { answerFor, isReviewMatch, playedMatch, waitingAppeal, type ReviewAnswer } from "./review-match.js";
+import type { ReviewEngine } from "./review-runtime.js";
 
 const worldBytes = new TextEncoder().encode(worldText);
 const repository = new IndexedDbSaveRepository();
@@ -111,7 +114,7 @@ function journalAfter(proposed: object | undefined, commandId: string, committed
   });
 }
 function directivesView() {
-  const session = controller.peek();
+  const session = playedSession();
   const journal = ordersJournal();
   if (!journal || !session) return null;
   const format = journal.version === "LC_DIRECTIVE_JOURNAL_V3" ? "ODI" : "T20";
@@ -133,6 +136,23 @@ function directivesView() {
   } as const;
 }
 type AnySession = T20Session | ODISession | Red5Session;
+/** ADR 053: the engine of matches with umpires who can be wrong. A file of its own, fetched before the first one starts or opens. */
+let reviewEngine: ReviewEngine | null = null;
+async function loadReviewEngine(): Promise<void> {
+  reviewEngine ??= (await import("./review-runtime.js")).REVIEW_ENGINE;
+}
+/** The open match for whatever reads one: without its appeals and reviews when it has them. Saving uses the match itself. */
+function playedSession(): Readonly<AnySession> | null {
+  const session = controller.peek() as AnySession | null;
+  return session && playedMatch(session, reviewEngine);
+}
+/** The open match's finished appeals as everybody may see them, or null for a match that has none. */
+function openAppeals() {
+  const live = controller.peek();
+  return isReviewMatch(live) ? reviewEngine!.seen(live) : null;
+}
+/** The engine command for an answer the worker gives by itself (answerFor). */
+const answerCommand = ({ teamId, review, by }: ReviewAnswer) => ({ kind: "REVIEW_DECISION" as const, payload: { teamId, review }, actorId: by === "AI" ? `AI:${teamId}` : "SYSTEM" });
 type MatchController =
   | ReturnType<typeof createMatchController>
   | ReturnType<typeof createODIMatchController>
@@ -182,7 +202,7 @@ const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, jo
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity, { moments: true });
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngine, shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };
@@ -222,7 +242,8 @@ function applyWorldCopy(target: MatchController, copy: NewGameWorldCopy | null) 
   target.setWorldCopy(copy);
 }
 
-function restoreController(target: MatchController, raw: unknown, roster: StagedRosterPack | null) {
+async function restoreController(target: MatchController, raw: unknown, roster: StagedRosterPack | null) {
+  if (isReviewMatch(raw)) await loadReviewEngine();
   if (roster && sessionFormat(raw) === "ODI") (target as ReturnType<typeof createODIMatchController>).restore(raw, roster);
   else if (roster && sessionFormat(raw) === "T20") (target as ReturnType<typeof createMatchController>).restore(raw, roster);
   else if (roster && sessionFormat(raw) === "RED_BALL") (target as ReturnType<typeof createRed5MatchController>).restore(raw, roster);
@@ -415,7 +436,7 @@ async function tournamentStatus(): Promise<TournamentBinding | null> {
 /** Stage 14: the super-over view for a completed tied T20 or one-day exhibition, or null. */
 async function superOverStatus(phase: string | null): Promise<SuperOverView | null> {
   if (phase !== "COMPLETE") return null;
-  const session = controller.snapshot();
+  const session = playedSession();
   if (!superOverEligible(session, boundFixture() !== null)) return null;
   try {
     return superOverView(session, (await loadSuperOverState(session, superOverStore)).state);
@@ -531,7 +552,7 @@ async function restoreSave(saveId: string): Promise<void> {
   const loaded = await repository.load(saveId);
   if (!loaded) throw new Error("Save not found.");
   controller = makeController(sessionFormat(loaded.session));
-  restoreController(controller, loaded.session, loaded.rosterPack ?? null);
+  await restoreController(controller, loaded.session, loaded.rosterPack ?? null);
   applyWorldCopy(controller, loaded.worldCopy ?? null);
   activeWorldCopy = loaded.worldCopy ?? null;
   activeRosterPack = loaded.rosterPack ?? null;
@@ -611,7 +632,7 @@ async function rollback(error: unknown, requestId: string): Promise<Response> {
       const loaded = await repository.load(activeSaveId);
       if (loaded) {
         controller = makeController(sessionFormat(loaded.session));
-        restoreController(controller, loaded.session, loaded.rosterPack ?? null);
+        await restoreController(controller, loaded.session, loaded.rosterPack ?? null);
         applyWorldCopy(controller, loaded.worldCopy ?? null);
         activeWorldCopy = loaded.worldCopy ?? null;
         activeRosterPack = loaded.rosterPack ?? null;
@@ -644,7 +665,7 @@ async function commitCandidate(
           const kept = await repository.load(activeSaveId);
           if (kept) {
             controller = makeController(sessionFormat(kept.session));
-            restoreController(controller, kept.session, kept.rosterPack ?? null);
+            await restoreController(controller, kept.session, kept.rosterPack ?? null);
             applyWorldCopy(controller, kept.worldCopy ?? null);
             bindNote = await rebindManaged();
           }
@@ -808,13 +829,17 @@ async function advanceRequest(request: Extract<Request, { type: "ADVANCE_WITH_CA
   let failure: unknown = null;
   const firstSequence = start.events.length + 1;
   const flags = { matchAware: request.matchAware, clubStyle: request.clubStyle };
-  const seats = captainSeats(start, request.aiTeamId, delegation, directiveJournal);
+  const seats = captainSeats(playedSession()!, request.aiTeamId, delegation, directiveJournal);
   const initialView = controller.currentResponse(request.requestId).view;
   let refused: string | null = null;
   let revision = start.revision;
   const report = await advanceWithCaptains({
     session: () => controller.peek()! as AnySession,
-    propose: (session, seat) => proposeCaptainCommand(session, seat, flags, delegation, directiveJournal),
+    review: (session) => {
+      const answer = answerFor(session, request.aiTeamId, request.several === true, reviewEngine);
+      return answer ? { origin: answer.by === "AI" ? "AI" : "HUMAN", command: answerCommand(answer) } : waitingAppeal(session) ? "ASK" : null;
+    },
+    propose: (session, seat) => proposeCaptainCommand(playedMatch(session, reviewEngine), seat, flags, delegation, directiveJournal),
     stopRequested: () => stopAdvanceFor === request.requestId,
     async commit(origin, unplaced, proposed) {
       const commandId = `ui-${nextCommandNumber++}`;
@@ -1018,6 +1043,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ARCHIVE_PINS,
         ...GAMEPLAY_ARCHIVE_PINS,
         ...T20_MOMENT_ARCHIVE_PINS,
+        ...T20_REVIEW_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
         ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_ODI_ARCHIVE_POLICY,
@@ -1032,13 +1058,14 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       const validationController = makeController(
         sessionFormat(imported.session),
       );
-      restoreController(validationController, imported.session, imported.rosterPack);
+      await restoreController(validationController, imported.session, imported.rosterPack);
       applyWorldCopy(validationController, imported.worldCopy);
       const session = validationController.snapshot()!;
       // Stage 14: replay an imported super-over record on the engine before anything is stored.
       if (imported.superOverRecord) {
-        if (!superOverEligible(session, false)) throw new Error("ARCHIVE_SUPER_OVER_NOT_ELIGIBLE");
-        verifySuperOverRecord(session, imported.superOverRecord);
+        const played = playedMatch(validationController.peek()! as AnySession, reviewEngine);
+        if (!superOverEligible(played, false)) throw new Error("ARCHIVE_SUPER_OVER_NOT_ELIGIBLE");
+        verifySuperOverRecord(played, imported.superOverRecord);
         const existing = await repository.loadSuperOverRecord(String(session.setup.gameId));
         if (existing && canonicalJson(existing) !== canonicalJson(imported.superOverRecord))
           throw new Error("A different super-over record already exists for this game in this browser.");
@@ -1356,21 +1383,31 @@ async function handleInner(raw: unknown): Promise<Response> {
   }
   if (request.type === "INSPECT_DELIVERY") {
     // P1 item 2: read only. Explains a recorded ball of the open match; commits nothing and touches no save.
-    const session = controller.snapshot();
-    if (!session) return decorate(controller.currentResponse(request.requestId, "There is no active match."));
+    const live = controller.peek(), session = playedSession();
+    if (!live || !session) return decorate(controller.currentResponse(request.requestId, "There is no active match."));
+    // ADR 053: a ball with an appeal is explained by its own engine, which holds back what the TV would not show.
+    const umpired = isReviewMatch(live) ? live : null;
+    let deliveryUmpire: Response["deliveryUmpire"];
+    const explained = () => {
+      if (!umpired) return inspectDelivery(session as T20Session | ODISession, request.sequence);
+      const { ball, umpire } = reviewEngine!.inspect(umpired, request.sequence);
+      // What the generator had bowled (`without`) stays here: the page is told what was decided.
+      deliveryUmpire = umpire && { kind: umpire.kind, onField: umpire.onField, final: umpire.final, outcome: umpire.outcome };
+      return ball;
+    };
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : session.setup.format === "T20"
         && explanationHeldBack(session as T20Session, request.sequence, hiddenSide(session))
         ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: EXPLANATION_HELD_BACK }
-        : inspectDelivery(session as T20Session | ODISession, request.sequence);
+        : explained();
     // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
     const deliveryDirectives = directivesForDelivery(session, shownJournal(session, ordersJournal()), request.sequence);
-    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
+    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives, ...(deliveryUmpire ? { deliveryUmpire } : {}) };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();
-    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false);
+    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false, openAppeals());
     diagnostic = { ...result, gameId: session?.setup.gameId ?? null, eventHash: session?.lastEventHash ?? null };
     return { ...await decorate(controller.currentResponse(request.requestId)), diagnosticPreview: result.preview };
   }
@@ -1452,7 +1489,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   if (request.type === "SCENARIO_START") return startScenario(request);
   if (request.type === "TOURNAMENT_START") return startTournamentMatch(request);
   if (request.type === "SUPER_OVER") {
-    const session = controller.snapshot();
+    const session = playedSession();
     if (!superOverEligible(session, boundFixture() !== null))
       return decorate(controller.currentResponse(request.requestId, "Super overs are for tied T20 and one-day exhibition matches."));
     if (readOnly || !activeSaveId || !(await repository.renewLease(activeSaveId, ownerId, nowMs())))
@@ -1513,7 +1550,9 @@ async function handleInner(raw: unknown): Promise<Response> {
       return decorate(controller.currentResponse(request.requestId, "Stale AI decision revision."));
     if (readOnly || !activeSaveId)
       return decorate(controller.currentResponse(request.requestId, "AI decision requires a writable durable save."));
-    const command = proposeCaptainCommand(session, { teamId: request.teamId, delegated: Boolean(request.delegated) },
+    // ADR 053: while a match waits for a review, the computer captain answers for its own side and nobody decides anything else.
+    const live = controller.peek()! as AnySession, answer = request.delegated ? null : answerFor(live, request.teamId, false, reviewEngine);
+    const command = waitingAppeal(live) ? answer && answerCommand(answer) : proposeCaptainCommand(playedMatch(live, reviewEngine), { teamId: request.teamId, delegated: Boolean(request.delegated) },
       { matchAware: request.matchAware, clubStyle: request.clubStyle, redBallProfile: request.redBallProfile }, delegation, directiveJournal);
     if (!command) return decorate(controller.currentResponse(request.requestId));
     // AI chooses a legal *engine* command through a public view. It receives no seed/future draws.
@@ -1526,7 +1565,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     const prior = await repository.command(activeSaveId, request.requestId);
     if (prior) return decorate(controller.currentResponse(request.requestId));
     const response = controller.handle(aiRequest);
-    return commitCandidate(aiRequest, response, { proposed: command });
+    return commitCandidate(aiRequest, response, { proposed: command as EngineCommand });
   }
   if (request.type === "ADVANCE_WITH_CAPTAINS") return advanceRequest(request);
   if (request.type === "CHECK_SEEDED_WEATHER") {
@@ -1566,6 +1605,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   if (request.type === "COMMAND" && request.origin !== "HUMAN")
     return decorate(controller.currentResponse(request.requestId, "AI commands must be generated inside the worker."));
   if (request.type === "BOOT") return decorate(controller.handle(request));
+  if (request.type === "START" && request.format === "T20") await loadReviewEngine();
   if (request.type === "START" && !controller.snapshot())
     controller = makeController(request.format);
   if (request.type === "COMMAND" && activeSaveId) {

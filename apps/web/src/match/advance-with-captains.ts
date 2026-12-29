@@ -134,6 +134,11 @@ export interface AdvancePort {
   /** The computer's proposal for a seat in this state, or null. */
   propose(session: AnySession, seat: CaptainSeat): EngineCommand | null;
   /**
+   * ADR 053: when the match waits for a review, the answer the worker gives by itself, or "ASK" when it is the player's to give.
+   * Null, or no such function, when nothing waits.
+   */
+  review?(session: AnySession): { origin: "AI" | "HUMAN"; command: UnplacedCommand } | "ASK" | null;
+  /**
    * Executes and durably commits one engine command, exactly as a single request would. `blocked` is true when the
    * engine could not bowl the next ball in the resulting state (the page's `advanceReason` while READY).
    */
@@ -169,11 +174,30 @@ export async function advanceWithCaptains(
   // Ask every seat, in order, until none has a command. After any command the first seat is asked again, which is
   // what the page's AI_STEP effect did: each committed step changed the revision and made every seat due again.
   let current: AnySession | null = first;
+  /** Answers the review the match waits for, when the worker may. The ball is bowled only then, so it is counted here. */
+  async function answer(session: AnySession): Promise<"NONE" | "ANSWERED" | "ASK" | "ERROR"> {
+    const due = port.review?.(session) ?? null;
+    if (due === null || due === "ASK") return due ?? "NONE";
+    if (report.consultedBeforeBall.length === report.balls) report.consultedBeforeBall.push(session.revision);
+    const result = await port.commit(due.origin, due.command);
+    report.commands += 1;
+    if (due.origin === "AI") report.captainCommands += 1;
+    if (result.error) return "ERROR";
+    report.balls += 1;
+    blocked = result.blocked;
+    return "ANSWERED";
+  }
   async function settle(): Promise<{ stop: AdvanceStop | null; session: AnySession }> {
     for (;;) {
       const session = current ?? port.session();
       current = null;
       if (session.core.phase === "COMPLETE") return { stop: null, session };
+      const review = await answer(session);
+      if (review === "ANSWERED") continue;
+      if (review !== "NONE") {
+        report.consultedBeforeBall.length = report.balls;
+        return { stop: review === "ASK" ? "DECISION" : "ERROR", session };
+      }
       let acted = false;
       for (const seat of seats) {
         // A seat whose command was refused at this revision has nothing more it can do here.
@@ -204,13 +228,28 @@ export async function advanceWithCaptains(
   // With no seat there is nobody to ask between balls, so an over is one engine command, as it always was: the
   // engine bowls the same balls (each ball's draws are keyed by its attempt ordinal) and saves one command, not six.
   if (seats.length === 0) {
+    // ADR 053: an over that stopped at a review the worker answered goes on to its end.
+    const waited = await answer(port.session());
+    if (waited === "ASK" || waited === "ERROR") { report.stop = waited === "ASK" ? "DECISION" : "ERROR"; report.settledRevision = waited === "ASK" ? start.revision : null; return report; }
     if (start.phase === "COMPLETE") report.stop = "COMPLETE";
     else if (start.phase !== "READY") report.stop = "DECISION";
     else if (blocked) report.stop = "BLOCKED";
     else {
       const result = await port.commit("HUMAN", { kind: "ADVANCE", payload: { scope }, actorId: "SYSTEM" } as UnplacedCommand);
       if (result.error) return report;
-      report.commands = 1;
+      report.commands += 1;
+      for (;;) {
+        const review = await answer(port.session());
+        if (review === "NONE") break;
+        if (review === "ERROR") return report;
+        if (review === "ASK") { report.stop = "DECISION"; report.settledRevision = port.session().revision; return report; }
+        const here = position(port.session());
+        if (scope === "DELIVERY" || here.phase !== "READY" || here.inningsIndex !== start.inningsIndex || here.over !== start.over || blocked) break;
+        const rest = await port.commit("HUMAN", { kind: "ADVANCE", payload: { scope }, actorId: "SYSTEM" } as UnplacedCommand);
+        if (rest.error) return report;
+        report.commands += 1;
+      }
+      report.consultedBeforeBall = [];
       const after = position(port.session());
       // The ball count is not needed without seats; report one advance.
       report.balls = after.revision > start.revision ? 1 : 0;
@@ -223,7 +262,12 @@ export async function advanceWithCaptains(
 
   for (;;) {
     const settled = await settle();
-    if (settled.stop) { report.stop = settled.stop; return report; }
+    if (settled.stop) {
+      report.stop = settled.stop;
+      // The player's review: no seat has anything to do until it is answered.
+      if (settled.stop === "DECISION") report.settledRevision = settled.session.revision;
+      return report;
+    }
     const now = position(settled.session);
     const stop: AdvanceStop | null =
       now.phase === "COMPLETE" ? "COMPLETE"
@@ -244,6 +288,8 @@ export async function advanceWithCaptains(
     const result = await port.commit("HUMAN", { kind: "ADVANCE", payload: { scope: "DELIVERY" }, actorId: "SYSTEM" } as UnplacedCommand);
     report.commands += 1;
     if (result.error) return report;
+    // A ball that waits for a review is bowled once it is answered: `settle` answers it, or stops there.
+    if (port.review?.(port.session())) continue;
     report.balls += 1;
     blocked = result.blocked;
   }

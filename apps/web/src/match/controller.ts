@@ -70,6 +70,9 @@ import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
 import { standingOrderOf } from "@lcxxvi/contracts/ball-record";
 import { momentWords, toldMoment } from "./moment-words.js";
 import { isBallChoiceMatch, shownPlans } from "./side-view.js";
+import { isReviewMatch, playedMatch, reviewsView, waitingAppeal } from "./review-match.js";
+import type { ReviewEngine } from "./review-runtime.js";
+import type { T20SessionV6 } from "@lcxxvi/simulation/t20-review";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -107,8 +110,15 @@ export function createMatchController(
     shownNames?: (gameId: string) => Readonly<Record<string, string>> | null;
     /** ADR 051: the side the computer captains now, whose next plans and exact stamina a calibrated-t20-05 view leaves out. */
     computerTeamId?: (session: T20Session) => string | null;
+    /**
+     * ADR 053: the engine of a match with umpires who can be wrong, once the worker has fetched it (null until then). With this
+     * option, a START that would be an LC_T20_SETUP_V5 match is an LC_T20_SETUP_V6 one. Without it nothing changes.
+     */
+    reviews?: () => ReviewEngine | null;
   } = {},
 ) {
+  /** The engine for a V6 match, which the worker fetches before it starts or opens one. */
+  const reviewEngine = (): ReviewEngine => { const engine = options.reviews?.(); if (!engine) throw new Error("The engine for this match has not loaded. Reload the page."); return engine; };
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
   if (options.tournamentModel && (!tournamentGameplay || !tournamentGameplay.gameplay || tournamentGameplay.modelId === "synthetic-alpha-01"))
     throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
@@ -189,7 +199,7 @@ export function createMatchController(
   let cachedMatchAward: MatchAwardRecord | null = null;
   let cachedAnalysis: { session: T20Session; world: typeof displayWorld; value: PostMatchAnalysisV2 | null } | null = null;
   /** LC_POST_MATCH_ANALYSIS_V2: read-only, from the completed session's own record. Never fails the view. */
-  function postMatchAnalysis(s: T20Session, scorecard: ReturnType<typeof projectT20Scorecard>, names: Record<string, string>): PostMatchAnalysisV2 | null {
+  function postMatchAnalysis(s: T20Session, events: T20Session["events"], scorecard: ReturnType<typeof projectT20Scorecard>, names: Record<string, string>): PostMatchAnalysisV2 | null {
     if (cachedAnalysis?.session === s && cachedAnalysis.world === displayWorld) return cachedAnalysis.value;
     let value: PostMatchAnalysisV2 | null = null;
     try {
@@ -203,7 +213,7 @@ export function createMatchController(
         }
       }
       value = projectPostMatchAnalysisV2({
-        events: s.events,
+        events,
         commands: s.commands,
         scorecard,
         teams: s.setup.teams.map((t) => ({ teamId: t.teamId, playerIds: [...t.playerIds] })),
@@ -225,7 +235,8 @@ export function createMatchController(
   let cachedAudioCues: AudioCue[] = [];
   function view(): View | null {
     if (!session) return null;
-    const s = session,
+    // ADR 053: everything below reads a match with reviews as the match that was played. Its reviews come from `reviewsView`.
+    const live = session, umpired = isReviewMatch(live) ? live : null, waiting = waitingAppeal(live), s = umpired ? playedMatch<T20Session>(live, reviewEngine()) : live,
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
@@ -235,7 +246,8 @@ export function createMatchController(
     const duel = duelViewOf(s, hidden);
     // The captain whose advice the page shows: V6 as always, and V9 where only it knows the match.
     const adviser = isBallChoiceMatch(s) ? { version: "V9" } as const : undefined;
-    analyticsCache.update(s.events);
+    // It checks that no entry is missing, so it is given every entry; it reads the balls and passes over the rest.
+    analyticsCache.update(live.events);
     const scorecard = c.phase === "COMPLETE" ? projectT20Scorecard(s) : null;
     const shownNames = options.shownNames?.(String(s.setup.gameId));
     const names: Record<string, string> = Object.fromEntries(
@@ -315,6 +327,7 @@ export function createMatchController(
           "Field is invalid for this striker. Apply a legal named field before advancing.";
       }
     }
+    if (waiting) advanceReason = "Answer the review first";
     const r = c.result;
     const hands = Object.fromEntries(
       s.setup.teams.flatMap((team) => team.xi.map((player) => [player.playerId, player.batHand])),
@@ -410,7 +423,7 @@ export function createMatchController(
       captainNotes: Object.fromEntries(s.setup.teams.map(t => [t.teamId, observedCaptainChoices(shown.commands[t.teamId]!, t.teamId, names)])),
       revision: s.revision,
       phase: c.phase,
-      nextDecision: decision[c.phase as keyof typeof decision] ?? c.phase,
+      nextDecision: waiting ? `${tn(waiting.reviewTeamId)}: review or accept the decision` : decision[c.phase as keyof typeof decision] ?? c.phase,
       decisionTeamId,
       teams: s.setup.teams.map((t) => ({
         id: t.teamId,
@@ -470,9 +483,10 @@ export function createMatchController(
                 teamNames: Object.fromEntries(displayWorld.teams.map((t) => [t.teamId, t.name])),
               }))
           : null,
-      postMatchAnalysis: c.phase === "COMPLETE" && scorecard ? postMatchAnalysis(s, scorecard, names) : null,
+      postMatchAnalysis: c.phase === "COMPLETE" && scorecard ? postMatchAnalysis(s, live.events, scorecard, names) : null,
       resultText,
-      eventCount: s.events.length,
+      ...(umpired ? { reviews: reviewsView(umpired, reviewEngine()) } : {}),
+      eventCount: live.events.length,
       lastEventHash: s.lastEventHash,
     };
   }
@@ -521,13 +535,16 @@ export function createMatchController(
       throw new Error(
         "Complete the match before verifying its final scorecard.",
       );
-    const replay = rosterPack
+    const umpired = isReviewMatch(session) ? session as T20SessionV6 : null;
+    const replay = umpired ? reviewEngine().replay(umpired.setup, umpired.events, reviewEngine().chain(umpired)) as unknown as T20Session : rosterPack
       ? replayRosterT20Session(session as unknown as RosterT20Session, rosterPack)
       : replayT20Events(session.setup, session.events, eventChainManifest(session));
     const score = projectT20Scorecard(session);
     if (hash(projectT20Scorecard(replay)) !== hash(score))
       throw new Error("Replay scorecard mismatch.");
-    if (!rosterPack) resimulateT20Commands(session);
+    // Opening a V6 match plays all its commands again and compares every byte.
+    if (umpired) reviewEngine().rehydrate(umpired, worldBytes, manifest);
+    else if (!rosterPack) resimulateT20Commands(session);
     return {
       revision: session.revision,
       eventsSha256: hash(session.events),
@@ -559,12 +576,14 @@ export function createMatchController(
           ? l?.innings.battingTeamId
           : l?.innings.bowlingTeamId;
     const expectedActor = cmd.kind === "ADVANCE" ? "SYSTEM" : `USER:${teamId}`;
-    if (cmd.actorId !== (request.origin === "AI" ? (cmd.kind === "ADVANCE" ? "SYSTEM" : `AI:${teamId}`) : expectedActor))
+    // The program itself may only say no to a review, for the player's side, when several overs are played at once (ADR 053).
+    const skipped = cmd.kind === "REVIEW_DECISION" && cmd.actorId === "SYSTEM" && !cmd.payload.review && request.origin === "HUMAN";
+    if (!skipped && cmd.actorId !== (request.origin === "AI" ? (cmd.kind === "ADVANCE" ? "SYSTEM" : `AI:${teamId}`) : expectedActor))
       throw new Error(
         "Only human-owned or explicitly delegated AI-owned commands may change the team decision.",
       );
-    session = rosterPack
-      ? executeRosterT20Command(session as unknown as RosterT20Session, cmd).session as unknown as T20Session
+    session = isReviewMatch(session) ? reviewEngine().execute(session, cmd).session as unknown as T20Session
+      : rosterPack ? executeRosterT20Command(session as unknown as RosterT20Session, cmd).session as unknown as T20Session
       : executeT20Command(session, cmd).session;
     audit.push({
       requestId: request.requestId,
@@ -575,7 +594,7 @@ export function createMatchController(
   }
   function restore(raw: unknown, rawRosterPack: StagedRosterPack | null = null): void {
     rosterPack = rawRosterPack;
-    session = rosterPack ? rehydrateRosterT20Session(raw, rosterPack) as unknown as T20Session : rehydrateT20Session(raw, worldBytes, manifest);
+    session = !rosterPack && isReviewMatch(raw) ? reviewEngine().rehydrate(raw, worldBytes, manifest) as unknown as T20Session : rosterPack ? rehydrateRosterT20Session(raw, rosterPack) as unknown as T20Session : rehydrateT20Session(raw, worldBytes, manifest);
     bindCareerFixture(null);
     seen.clear();
     audit.splice(
@@ -592,6 +611,10 @@ export function createMatchController(
   /** The live session without a copy, for read-only callers (the worker's advance loop). Never mutate it. */
   function peek(): Readonly<T20Session> | null {
     return session;
+  }
+  /** The live session for what reads a T20 match: the same one, but a match with reviews comes without them (ADR 053). */
+  function played(): Readonly<T20Session> | null {
+    return session && playedMatch(session, isReviewMatch(session) ? reviewEngine() : null);
   }
   function snapshot(): T20Session | null {
     return session ? structuredClone(session) : null;
@@ -618,6 +641,7 @@ export function createMatchController(
     setWorldCopy,
     snapshot,
     peek,
+    played,
     /** The career launch this controller is currently bound to, if any. */
     boundFixture: () => careerFixture,
     currentResponse,
@@ -706,9 +730,10 @@ export function createMatchController(
           const ballChoice = !!request.model && isT20BallChoiceModel(gameplay);
           if (gameplay && (!(gameplay.gameplay || exhibition || ballChoice) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
-          const setup = validateT20MatchSetup(
-            {
-              setupVersion: ballChoice ? "LC_T20_SETUP_V5" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
+          // ADR 053: and with umpires who can be wrong, through V6.
+          const umpires = ballChoice && options.reviews ? reviewEngine() : null;
+          const setupRequest = {
+              setupVersion: umpires ? "LC_T20_SETUP_V6" : ballChoice ? "LC_T20_SETUP_V5" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,
@@ -735,13 +760,11 @@ export function createMatchController(
               selectedTeams: request.selections,
               // ADR 052: which unusual moment, when and with what consequence, fixed by the match's own name before the first ball.
               ...(ballChoice ? { moment: singleMatchMoment({ matchId: identity.matchId, format: "T20", ground: request.groundId, teams: request.selections.map((t) => ({ id: t.teamId })) }, request.guided ? "GUIDED_FIRST_MATCH" : null) } : {}),
-            },
-            worldBytes,
-            manifest,
-          );
-          const draft = createT20Session(setup);
+              ...(umpires ? { umpires: umpires.umpiresFor(identity.matchId) } : {}),
+            };
+          const draft = umpires ? umpires.create(umpires.validate(setupRequest, worldBytes, manifest)) as unknown as T20Session : createT20Session(validateT20MatchSetup(setupRequest, worldBytes, manifest));
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...PINS, ...(ballChoice ? { engine: "LC_T20_MATCH_V5" } : {}), modelHash: gameplay.modelHash } : PINS;
+          const expected = gameplay ? { ...PINS, ...(ballChoice ? { engine: umpires ? "LC_T20_MATCH_V6" : "LC_T20_MATCH_V5" } : {}), modelHash: gameplay.modelHash } : PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
@@ -756,7 +779,7 @@ export function createMatchController(
             commandId: id,
             expectedRevision: 0,
           };
-          session = executeT20Command(draft, cmd).session;
+          session = umpires ? umpires.execute(draft as unknown as T20SessionV6, cmd).session as unknown as T20Session : executeT20Command(draft, cmd).session;
           audit.push({
             requestId: id,
             origin: "HUMAN",
