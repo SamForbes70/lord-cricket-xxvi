@@ -171,6 +171,8 @@ test("the match is the same with scenes on, skipped and off", async ({ browser }
   const ends: { sha: string; commands: string }[] = [];
   for (const way of ["on", "skipped", "off"]) {
     const context = await browser.newContext(), page = await context.newPage();
+    // The page names a match after the time it was started, and the check number covers the name, so all three start at one time.
+    await page.addInitScript(() => { Date.now = () => 1_798_500_000_000; });
     await toReview(page, LOST, way === "off" ? { scenes: "off" } : {});
     if (way === "skipped") await page.keyboard.press("Escape");
     await expect(heading(page)).toBeVisible({ timeout: 30_000 }); await page.keyboard.press("1");
