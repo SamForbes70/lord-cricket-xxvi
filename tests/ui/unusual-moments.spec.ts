@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { streakerBall } from "../../apps/web/src/scenes/moments.js";
-import { unusualFor } from "../../apps/web/src/scenes/unusual.js";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { MOMENTS, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { BALLOON, bowl, LIGHTS, matchNamed } from "./match-name-helpers.js";
@@ -8,11 +8,11 @@ import { playToTheEnd } from "./post-match-helpers.js";
 
 /**
  * The unusual moments (apps/web/src/scenes/): one match in about 23 stops after an over for something that really
- * happened at a cricket ground. The match is given a name that has one; nothing in the page knows it is being tested.
+ * happened at a cricket ground, and it has a real consequence (ADR 052). The match is given a name that has one; nothing in the page knows it is being tested.
  */
 test.use({ serviceWorkers: "block" });
 const canvas = (page: Page) => page.getByTestId("scene-canvas"), decision = (page: Page) => page.locator("#decision");
-const planned = (token: string) => unusualFor({ matchId: `match-${token}`, format: "T20", ground: "", teams: [] }, null, { read: () => null, write: () => undefined });
+const planned = (token: string) => singleMatchMoment({ matchId: `match-${token}`, format: "T20", ground: "", teams: [] }).planned;
 /** True once the page has asked for the drawings, which it does only when a moment is due. */
 function called(page: Page): () => boolean {
   let asked = false;
@@ -25,7 +25,7 @@ test("a balloon lands after an over, is skipped at once, comes once and is in th
   test.setTimeout(900_000);
   const errors: string[] = [], due = called(page), balloon = scene(page, "balloon");
   page.on("pageerror", (e) => errors.push(String(e)));
-  expect(planned(BALLOON)).toEqual({ id: "balloon", innings: 0, over: 4 });
+  expect(planned(BALLOON)).toMatchObject({ id: "balloon", innings: 0, over: 4 });
   expect(streakerBall(`match-${BALLOON}`)).toBeNull();
   await matchNamed(page, BALLOON);
   await bowl(page, 23, due);
@@ -37,7 +37,7 @@ test("a balloon lands after an over, is skipped at once, comes once and is in th
   await expect(canvas(page)).toHaveAttribute("data-shot", /^(shadow|landing|hello|fact)$/, { timeout: 30_000 });
   const words = page.getByTestId("scene-words").locator("li");
   await expect(words).toHaveCount(4);
-  await expect(words.last()).toHaveText("This really happened: Lurgashall, 2023. And here, no overs are lost.");
+  await expect(words.last()).toHaveText("This really happened: Lurgashall, 2023. The bowlers have had a rest.");
   await expect(canvas(page)).toHaveAttribute("data-shot", /^(hello|fact)$/, { timeout: 30_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: info.outputPath("balloon.png") });
@@ -55,7 +55,7 @@ test("a balloon lands after an over, is skipped at once, comes once and is in th
   await expect(balloon).toHaveCount(0);
   await playToTheEnd(page);
   await openMatchTab(page, "Report");
-  await expect(page.getByTestId("moment-line")).toHaveText(/^A hot air balloon stopped play\. It was after the \d+th over of the first innings, and no overs were lost\.$/);
+  await expect(page.getByTestId("moment-line")).toHaveText(/^A hot air balloon stopped play\. It was after the \d+th over of the first innings\. The bowlers had a rest, and no overs were lost\.$/);
   expect(errors).toEqual([]);
 });
 
@@ -64,7 +64,7 @@ test("on a phone with reduced motion the lights go out in one still picture", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   const due = called(page);
-  expect(planned(LIGHTS)).toEqual({ id: "lights", innings: 0, over: 4 });
+  expect(planned(LIGHTS)).toMatchObject({ id: "lights", innings: 0, over: 4 });
   await matchNamed(page, LIGHTS);
   await bowl(page, 60, due);
   expect(due()).toBe(true);
@@ -81,15 +81,20 @@ test("on a phone with reduced motion the lights go out in one still picture", as
   await expect(dialog).toHaveCount(0);
 });
 
-test("with filmed scenes on celebrations only, the match goes on without its moment", async ({ page }) => {
+test("with filmed scenes on celebrations only there is no picture, and the lost over still counts and is told", async ({ page }) => {
   test.setTimeout(900_000);
   await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "parties"));
   const due = called(page);
-  await matchNamed(page, BALLOON);
+  await matchNamed(page, LIGHTS);
+  await expect(page.locator(".over").first()).toContainText("/ 20 overs");
   await bowl(page, 38);
   expect(due()).toBe(false);
+  await expect(page.locator(".over").first()).toContainText("/ 19 overs");
+  await openMatchTab(page, "Commentary");
+  await expect(page.getByText("The lights went out. One over lost for each side.").first()).toBeVisible();
+  await openMatchTab(page, "Ground");
   await playToTheEnd(page);
   await openMatchTab(page, "Report");
   await expect(page.locator("section.result")).toBeVisible();
-  await expect(page.getByTestId("moment-line")).toHaveCount(0);
+  await expect(page.getByTestId("moment-line")).toHaveText(/^The lights went out\. It was after the \d+th over of the first innings\. Each side lost one over\.$/);
 });

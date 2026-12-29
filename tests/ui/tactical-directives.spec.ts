@@ -124,13 +124,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await openMatchTab(page, "Saves");
     // ADR 043: with standing orders set, the export carries them in directive-journal.json. ADR 051: a new T20 exhibition
     // with the world's clubs is on calibrated-t20-05, and its computer side is captain V9: its orders travel only in
-    // LC_ARCHIVE_V15_T20_SPEED_AND_BALLS. Importing it (in a fresh browser context) gives back the match
+    // LC_ARCHIVE_V16_T20_MOMENTS (ADR 052). Importing it (in a fresh browser context) gives back the match
     // with its orders in force.
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export current" }).click();
     const exported = (await (await download).path())!;
     const manifest = await import("node:fs").then((fs) => fs.readFileSync(exported));
-    expect(Buffer.from(manifest).includes(Buffer.from("LC_ARCHIVE_V15_T20_SPEED_AND_BALLS"))).toBe(true);
+    expect(Buffer.from(manifest).includes(Buffer.from("LC_ARCHIVE_V16_T20_MOMENTS"))).toBe(true);
     expect(Buffer.from(manifest).includes(Buffer.from("directive-journal.json"))).toBe(true);
     const context = await page.context().browser()!.newContext();
     try {
