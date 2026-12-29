@@ -8,6 +8,7 @@ import { momentReport } from "@lcxxvi/data/moments";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { ARCHIVE_PINS, GAMEPLAY_ARCHIVE_PINS, T20_MOMENT_ARCHIVE_PINS, t20ArchivePinsFor, UI_VERSION, type Request } from "../../apps/web/src/match/protocol.js";
 import { superOverEligible } from "../../apps/web/src/match/super-over-runtime.js";
+import { mayInterrupt } from "../../apps/web/src/scenes/interrupt.js";
 import { RETAINED_SUPPORTED_ENGINES } from "../../apps/web/src/offline-update.js";
 import { rewriteZipEntryText } from "../helpers/rewrite-zip-entry.js";
 import { named, playOut } from "../helpers/t20-moments.js";
@@ -144,6 +145,29 @@ it("a match started on the page plays through its moment to the end", () => {
   while (s.core.phase !== "COMPLETE") s = playOnce(s);
   expect(s.events.filter((e) => e.type === "MOMENT_OCCURRED")).toHaveLength(1);
   expect(s.core.innings.every((l) => l.innings.legalBalls <= 114)).toBe(true);
+}, SLOW);
+/** Filmed scenes on ("all"), on celebrations only or never watched: the page asks and tells, and cannot write to what it was given. */
+it("is the same match, to the last hash, with filmed scenes on, off and never looked at", () => {
+  const freeze = (o: unknown): void => { if (o && typeof o === "object" && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } };
+  const play = (scenes: "all" | "parties" | null) => {
+    const ctl = started(LIGHTS);
+    let s = ctl.snapshot() as T20Session, told = 0, asked = 0;
+    for (let step = 0; s.core.phase !== "COMPLETE"; step += 1) {
+      s = playOnce(s);
+      const last = s.events.at(-1)!.type === "MOMENT_OCCURRED";
+      if (scenes === null || (step % 60 && !last)) continue;
+      ctl.restore(s); const view = viewOf(ctl); freeze(view);
+      if (last) {
+        if (mayInterrupt("moment", { view, scenes, batching: false, covered: false })) asked += 1;
+        if (view.commentary.at(-1)!.text === "The lights went out. One over lost for each side.") told += 1;
+        expect(momentReport(view.moment!)).toContain("Each side lost one over.");
+      }
+    }
+    return { hash: s.lastEventHash, result: s.core.result, told, asked };
+  };
+  const all = play("all"), parties = play("parties"), { hash, result } = play(null);
+  expect(all).toEqual({ hash, result, told: 1, asked: 1 });
+  expect(parties).toEqual({ hash, result, told: 1, asked: 0 });
 }, SLOW);
 function playOnce(s: T20Session): T20Session {
   return playOn(s, (at) => (at.core.phase === "READY" ? null : (fixtureAutopilotStep(at) as T20Command as unknown as Record<string, unknown>)), (at) => at.revision > s.revision);
