@@ -35,6 +35,8 @@ type Props = {
    * Undefined or null when the match has no journal (every match from an older build), and nothing is shown.
    */
   directives?: BallDirectives | null;
+  /** ADR 053: the appeal on this ball, in words, when it had one. */
+  umpire?: string | null;
   /**
    * Stage 7A (owner item 65): the user's club's scouted ratings of a player whose true ratings the worker removed, as
    * one line of ranges; shown in their place. Without it, or for a player it does not know, the page says so.
@@ -203,7 +205,7 @@ function Directives({ directives, names }: { directives: BallDirectives; names: 
   );
 }
 
-export function DeliveryInspector({ inspection, open, names, onClose, returnFocus, directives, scoutedText }: Props) {
+export function DeliveryInspector({ inspection, open, names, onClose, returnFocus, directives, umpire, scoutedText }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<Element | null>(null);
@@ -243,6 +245,7 @@ export function DeliveryInspector({ inspection, open, names, onClose, returnFocu
             {nameOf(names, verified.factors.batter.playerId)} facing {nameOf(names, verified.factors.bowler.playerId)}.{" "}
             <strong>Result: {OUTCOME_LABELS[verified.realisedOutcome]}.</strong>
           </p>
+          {umpire && <p className="delivery-inspector-ball" data-testid="inspector-umpire">{umpire} The chances below are for the ball itself. The umpire decides afterwards.</p>}
           <section aria-labelledby="delivery-inspector-chances">
             <h3 id="delivery-inspector-chances">Chances before the ball</h3>
             <p className="delivery-inspector-note">Every way this ball could have ended, with everything else the same. Runs include byes and leg byes.</p>

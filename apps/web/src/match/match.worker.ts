@@ -1387,14 +1387,8 @@ async function handleInner(raw: unknown): Promise<Response> {
     if (!live || !session) return decorate(controller.currentResponse(request.requestId, "There is no active match."));
     // ADR 053: a ball with an appeal is explained by its own engine, which holds back what the TV would not show.
     const umpired = isReviewMatch(live) ? live : null;
-    let deliveryUmpire: Response["deliveryUmpire"];
-    const explained = () => {
-      if (!umpired) return inspectDelivery(session as T20Session | ODISession, request.sequence);
-      const { ball, umpire } = reviewEngine!.inspect(umpired, request.sequence);
-      // What the generator had bowled (`without`) stays here: the page is told what was decided.
-      deliveryUmpire = umpire && { kind: umpire.kind, onField: umpire.onField, final: umpire.final, outcome: umpire.outcome };
-      return ball;
-    };
+    // What the generator had bowled (`without`) stays here: the page is told what was decided.
+    const explained = () => umpired ? reviewEngine!.inspect(umpired, request.sequence).ball : inspectDelivery(session as T20Session | ODISession, request.sequence);
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : session.setup.format === "T20"
@@ -1403,7 +1397,7 @@ async function handleInner(raw: unknown): Promise<Response> {
         : explained();
     // P1 item 3: the standing orders behind the ball's plans, from the directive journal (read only).
     const deliveryDirectives = directivesForDelivery(session, shownJournal(session, ordersJournal()), request.sequence);
-    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives, ...(deliveryUmpire ? { deliveryUmpire } : {}) };
+    return { ...await decorate(controller.currentResponse(request.requestId)), deliveryInspection, deliveryDirectives };
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();

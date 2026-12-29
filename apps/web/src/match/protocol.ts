@@ -667,8 +667,6 @@ export type Response = {
   analyticsRebuild?: { state: "COMPLETE" | "CANCELLED"; applied: number; total: number };
   /** Set on the reply to INSPECT_DELIVERY. Holds no seed, draw or draw address. */
   deliveryInspection?: DeliveryInspection;
-  /** ADR 053: what the umpire and the review decided about the inspected ball, where there was a close appeal. */
-  deliveryUmpire?: { kind: T20AppealEvent["kind"]; onField: T20ReviewEvent["onField"]; final: T20ReviewEvent["final"]; outcome: T20ReviewEvent["outcome"] } | null;
   delegation?: DelegationJournal;
   /** The open match's standing orders, when its save has a directive journal; null otherwise. */
   directives?: DirectivesView | null;

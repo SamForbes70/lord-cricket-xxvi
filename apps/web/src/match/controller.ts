@@ -355,9 +355,12 @@ export function createMatchController(
       const teamNames = Object.fromEntries(
         s.setup.teams.map((t) => [t.teamId, tn(t.teamId)]),
       );
+      // ADR 053: each appeal that is over has a line of its own, just before its ball.
+      const engine = umpired && reviewEngine(), told = new Map(umpired ? reviewsView(umpired, engine!).seen.map((x) => [x.sequence, x] as const) : []);
       cachedCommentary = projectMatchCommentary({
         format: "T20",
-        events: shown.events,
+        events: umpired ? [...shown.events, ...umpired.events.filter((e) => told.has(e.sequence))].sort((a, b) => a.sequence - b.sequence) as typeof shown.events : shown.events,
+        ...(engine ? { reviewWords: (sequence: number) => { const x = told.get(sequence)!, side = tn(x.appeal.reviewTeamId); return { ...engine.line(x, (id) => names[id] ?? id, side), reviewTeam: side }; } } : {}),
         playerNames: names,
         teamNames,
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],

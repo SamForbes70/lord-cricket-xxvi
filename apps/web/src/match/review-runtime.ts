@@ -1,3 +1,4 @@
+import { reviewLine } from "./review-line.js";
 import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { matchUmpiresFor } from "@lcxxvi/data/umpires";
 import {
@@ -13,6 +14,8 @@ export const REVIEW_ENGINE = Object.freeze({
   umpiresFor: matchUmpiresFor, validate: validateT20ReviewMatchSetup, create: createT20ReviewSession, execute: executeT20ReviewCommand,
   replay: replayT20ReviewEvents, chain: t20ReviewEventChainManifest, rehydrate: rehydrateT20ReviewSession,
   asV5: t20ReviewMatchAsV5, seen: t20AppealsSeen, inspect: inspectT20ReviewDelivery,
+  /** An appeal in words, for the commentary. */
+  line: reviewLine,
   /** What a computer club answers: from the public note, and nothing else. */
   answers: (session: Parameters<typeof t20ReviewNoteFor>[0]): boolean | null => { const note = t20ReviewNoteFor(session); return note && captainReviews(note); },
 });
