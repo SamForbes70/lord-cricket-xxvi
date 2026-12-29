@@ -51,7 +51,8 @@ export function ReviewShow(props: Props) {
     return false;
   }, [close, go]);
 
-  useEffect(() => { const box = dialog.current!; box.showModal(); title.current?.focus({ preventScroll: true }); return () => { if (box.open) box.close(); }; }, []);
+  // The choice may be there already, and its own focus came before the box was open. Firefox would then start on Review, where a stray key could choose it.
+  useEffect(() => { const box = dialog.current!; box.showModal(); (title.current ?? box.querySelector<HTMLElement>("#review-title"))?.focus({ preventScroll: true }); return () => { if (box.open) box.close(); }; }, []);
   useEffect(() => { if (!coming) { on.current.onWait(false); return; } let gone = false; on.current.onWait(true); void coming.then((r) => { if (gone) return; state.current.steps = [...r.opening, mine ? r.choice : r.thinking]; setReview(r); }, () => { if (!gone) on.current.onFail(); }); return () => { gone = true; }; }, [coming, mine]);
   // The answer has come: the rest of the list can be made.
   useEffect(() => {
