@@ -45,9 +45,9 @@ export function panelFor(matchId: string | undefined): Panel {
   const left = [...UMPIRE_IDS], take = () => { const n = left.length, [id] = left.splice(h % n, 1); h = Math.floor(h / n); return id!; };
   return { ends: [take(), take()], upstairs: take() };
 }
-/** Who stands where for an over ("14.3" or 14). The bowling changes ends and the umpires do not, so they take turns behind the stumps. */
+/** Who stands where for an over ("14.3", "14.3wd" or 14). The bowling changes ends and the umpires do not, so they take turns behind the stumps. */
 export function standing(panel: Panel, over: string | number): { bowlers: UmpireId; square: UmpireId } {
-  const n = Math.floor(Number(over)) || 0, [a, b] = panel.ends;
+  const n = parseInt(String(over), 10) || 0, [a, b] = panel.ends;
   return n % 2 ? { bowlers: b, square: a } : { bowlers: a, square: b };
 }
 

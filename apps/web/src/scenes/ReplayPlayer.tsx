@@ -8,6 +8,7 @@ import { crestPicture } from "./crest.js";
 import { directionOf, type ReplayKind } from "./moments.js";
 import { makeReplay, replayWords, type ReplayInput } from "./replay.js";
 import ScenePlayer from "./ScenePlayer.js";
+import { panelFor } from "./umpire-list.js";
 
 /** A ball chosen for a replay, with the match as it stood when the ball was recorded. */
 export type ReplayBall = { view: View; cue: DeliveryHighlightCue; kind: ReplayKind; hatTrick: boolean };
@@ -23,7 +24,7 @@ export function replayInput(view: View, cue: DeliveryHighlightCue, kind: ReplayK
     kind, over: cue.overBallLabel, hatTrick, batter: member(out ?? cue.strikerId), batting: { club: club(bat), kit: home ? a : b },
     bowler: member(cue.bowlerId), bowling: { club: club(bowl), kit: home ? b : a, team: bowl.playerIds.map(member) }, fielder: fielder ? member(fielder) : null,
     leftHanded: cue.strikerHand === "L", aerial: cue.trajectory !== "EDGE" && cue.trajectory !== "GROUND", direction: directionOf(cue),
-    hour: lightFor(view.format, cue.inningsIndex, view.redBall?.localSeconds ?? null), whites: view.format === "RED_BALL", seed: `${view.matchId ?? ""}|${cue.sequence}`,
+    hour: lightFor(view.format, cue.inningsIndex, view.redBall?.localSeconds ?? null), whites: view.format === "RED_BALL", seed: `${view.matchId ?? ""}|${cue.sequence}`, umpires: panelFor(view.matchId),
   };
 }
 

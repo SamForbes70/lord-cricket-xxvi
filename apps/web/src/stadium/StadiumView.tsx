@@ -10,6 +10,7 @@ import { paintPlate, type Plate, type PlateInput } from "./plate.js";
 import { LEVELS, sharpness, simpler } from "./levels.js";
 import { STADIUM_LEAD_MS as LEAD_MS, type DrawLevel, type GraphicsQuality } from "./quality.js";
 import { extraMs } from "./flight.js";
+import { farDress, panelFor, standing } from "../scenes/umpire-list.js";
 import { drawReplay, drawStadium, planBall, planSetUp, replayMs, replayStillMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
@@ -39,7 +40,7 @@ const AGAIN_MS = 700;
 /** With motion off, how long the still of the set-up stays before the filmed replay. */
 const STILL_MS = 3000;
 
-export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
+export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS, matchId?: string, over = "0"): Cast {
   const whites = p.format === "RED_BALL", cache = new Map<string, Dress>();
   const dress = (id: string | null, as: "BATTER" | "FIELDER" | "KEEPER" | "BOWLER"): Dress => {
     const key = `${id}|${as}`, known = cache.get(key);
@@ -55,8 +56,8 @@ export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" |
     cache.set(key, made);
     return made;
   };
-  const umpire: Dress = { shirt: "#f3f5f6", sleeve: "#f3f5f6", trousers: "#1b222b", cap: "#f3f5f6", peak: "#1b222b", ink: "#1b222b", collar: "#1b222b", skin: "#c98f63", hair: "#3a3430", hat: "sunhat", pads: null, gloves: null, long: true, kit: null, number: null, tall: 0.98, broad: 1.08 };
-  return { dress, umpire, ball: whites ? "red" : "white", leftArm: p.leftArm, screen: [p.batting.name, p.score], outcomeColour: COLOURS[outcome] };
+  const { bowlers, square } = standing(panelFor(matchId), over);
+  return { dress, umpires: [farDress(bowlers), farDress(square)], ball: whites ? "red" : "white", leftArm: p.leftArm, screen: [p.batting.name, p.score], outcomeColour: COLOURS[outcome] };
 }
 
 export default function StadiumView(props: StadiumProps) {
@@ -112,7 +113,7 @@ export default function StadiumView(props: StadiumProps) {
     const ball = cue ? planBall(presentation, cue, plates.close.cam, props.leftArm, bowled?.ball ?? null) : null;
     // Shown again only for a wicket the ball took, with something before it that was different.
     const again = ball && bowled && bowled.before.length > 0 && ball.plan.outcome === "WICKET" && cue!.dismissalKind !== "RUN_OUT" ? planSetUp(ball, bowled.before, bowled.ball) : null;
-    const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT");
+    const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT", props.view.matchId, cue?.overBallLabel);
     held.current = !ball ? 0 : reduced ? (again ? STILL_MS : 0) : extraMs(ball.bowled?.flight ?? null, CANVAS_TIMING.deliveryMs) + (again ? AGAIN_MS + replayMs(again) : 0);
     const paint = (b: typeof ball, t: number) => drawStadium(g, plates, presentation, b, t, cast, FONT, q.lively && !reduced);
     el.dataset.level = level;
