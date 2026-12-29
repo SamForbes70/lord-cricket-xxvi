@@ -95,7 +95,7 @@ Added after the run. Nothing above this line was changed. Played once on 29 Dece
 - **Machine:** Linux, 4 cores of an Intel Xeon at 2.10 GHz, 15 GB, Node.js 22.23.5.
 - **Working file:** SHA-256 `a49a35bdeb3030e644ee51d32c2e5bae213f63cdf6902e76aabb0d0ed45ba20f`, not committed.
 
-**Every mark that can be judged now is passed. U10 is NOT RUN,** because no screen has a V6 match yet.
+**Every mark is passed.** U10 was measured later than the others, when the screens were built (piece 6).
 
 | | Result | Measured (95% interval) |
 | --- | --- | --- |
@@ -109,9 +109,21 @@ Added after the run. Nothing above this line was changed. Played once on 29 Dece
 | **U7b** | PASS | 0.0047 (-0.0106 to 0.0200) |
 | **U8** | PASS, all ten | The furthest is Perpetua: number 10, measured 9.47 (8.63 to 10.32) |
 | **U9** | PASS | 0 of 4,414 choices changed, 1,000 matches |
-| **U10** | NOT RUN | |
+| **U10** | PASS | 59.9 frames a second in Chromium and 59.5 in Firefox; slowest shot 57.6 and 57.4 ([how](#u10)) |
 
 No interval crosses a limit, so none is "not separated".
+
+### U10
+
+Measured on 29 December 2026 on the build of revision `5a1c2e9`, with nothing else running, by `tests/ui/review-frame-rate.spec.ts`: one won review, from the choice to the last signal, at 390 by 844. The machine is a cloud computer with four cores of an Intel Xeon at 2.10 GHz and no graphics card, so the browser draws on the processor. A real phone was not measured.
+
+| Browser | Screen | Whole review | Slowest shot |
+| --- | --- | --- | --- |
+| Chromium | 1 pixel to a point | 59.9 | 57.6, the call for the review |
+| Firefox | 1 pixel to a point | 59.5 | 57.4, after the signal |
+| Chromium | 3 pixels to a point, as on many phones | 57.5 | 38, the call for the review |
+
+The scene draws a smaller picture by itself when frames come late, so a slow phone loses sharpness first. The spec writes its numbers down and does not judge them, because a shared machine has no fixed speed.
 
 | Umpire | Number | Measured in 100 (95% interval) | Overturned, of close appeals |
 | --- | --- | --- | --- |

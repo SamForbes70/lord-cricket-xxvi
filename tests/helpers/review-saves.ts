@@ -48,3 +48,10 @@ export function beforeAppeal(m: number, appeal: number, choose?: (n: number) => 
   playV6(startV6(m, 0, `match-reviews-${m}`), { until: (s) => { if (seen(s) > appeal) return true; if (s.core.phase === "READY" && !s.core.reviews.pending) before = s; return false; }, ...(choose ? { choose: (s: T20SessionV6) => choose(asked(s)) } : {}) });
   return before!;
 }
+
+/** The match with this number when its last over begins, every review answered by the computer's captain or by `choose`. */
+export function nearTheEnd(m: number, choose?: (n: number) => boolean): T20SessionV6 {
+  const asked = (s: T20SessionV6) => s.commands.filter((c) => c.kind === "REVIEW_DECISION").length, play = (until: (s: T20SessionV6) => boolean) => playV6(startV6(m, 0, `match-reviews-${m}`), { until, ...(choose ? { choose: (s: T20SessionV6) => choose(asked(s)) } : {}) });
+  const balls = play(() => false).events.filter((e) => e.type === "DELIVERY_RECORDED").length;
+  return play((s) => s.core.phase === "READY" && !s.core.reviews.pending && s.events.filter((e) => e.type === "DELIVERY_RECORDED").length >= balls - 4);
+}
