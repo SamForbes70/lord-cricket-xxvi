@@ -26,7 +26,7 @@ const ENGINES: readonly { id: string; used: string; check: string }[] = [
   },
   {
     id: "calibrated-odi-01",
-    used: "New one-day exhibitions, scenario challenges, tournaments, tours and auctions, and one-day rain and player-review matches.",
+    used: "New one-day exhibitions, scenario challenges, tournaments, tours and auctions, and one-day rain and player-review matches. In a few exhibitions something unusual stops play, and it can count.",
     check: "Calibrated against real men's ODI ball by ball records, but it does not pass every calibration check.",
   },
   {

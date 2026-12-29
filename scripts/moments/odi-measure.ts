@@ -11,7 +11,7 @@
  * a match with a moment starts from its partner at the start of the moment's over, up to which the two are the same; and the
  * SHA-256 of each state, event and trace, which no ball ever reads, is left out by a load hook in this process only.
  *
- *   node --import tsx scripts/moments/odi-measure.ts <output.json> <first seed> <seeds> [--check]
+ *   node --import tsx scripts/moments/odi-measure.ts <output.json> <first seed> <seeds> [--check] [--kinds=OVERS_LOST,SCUFFED_PITCH]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -77,10 +77,12 @@ function lineOf(s: ODISession): Line {
 export type Row = { n: number; firstNamedBatsFirst: boolean; without: Line; with: { kind: Kind; innings: 0 | 1; planned: number; line: Line }[] };
 
 const [out, from, count] = [process.argv[2]!, Number(process.argv[3]), Number(process.argv[4])], check = process.argv.includes("--check");
+const only = process.argv.find((a) => a.startsWith("--kinds="))?.slice(8).split(","), played = (Object.keys(KINDS) as Kind[]).filter((kind) => !only || only.includes(kind));
+if (played.length === 0) throw new Error("NO_KIND");
 const rows: Row[] = [], started = Date.now();
 for (let n = from; n < from + count; n += 1) {
   const keep = new Map<string, ODISession>();
-  const plain = setupOf(n, null), trials = ([0, 1] as const).flatMap((innings) => (Object.keys(KINDS) as Kind[]).map((kind) => {
+  const plain = setupOf(n, null), trials = ([0, 1] as const).flatMap((innings) => played.map((kind) => {
     const consequence: MomentConsequence = consequenceOf(KINDS[kind], "ODI"), over = overOf(n, innings);
     return { kind, innings, over, setup: setupOf(n, { id: KINDS[kind], innings, over, consequence }) };
   }));

@@ -47,7 +47,7 @@ import {
   type ODIDirectiveSheet,
   type T20Command,
 } from "@lcxxvi/contracts";
-import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, registeredModelById, t20CalledBallFor, t20PlanningBalls, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, odiBallLimit, registeredModelById, t20CalledBallFor, t20PlanningBalls, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
 import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, CAREER_LAUNCH_V6_TIERED, type Request } from "./protocol.js";
 
@@ -315,6 +315,7 @@ export function odiDirectiveContext(session: Readonly<ODISession>): ODIDirective
       movement: p.skills.ODI.movement, variation: p.skills.ODI.variation, stamina: p.skills.ODI.stamina,
     })),
     oppositionKeeperId: bowlingTeam.keeperId,
+    ballLimit: odiBallLimit(session, i.index),
   };
 }
 

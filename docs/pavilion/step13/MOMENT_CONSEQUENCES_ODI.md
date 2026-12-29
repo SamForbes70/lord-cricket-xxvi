@@ -1,6 +1,6 @@
 # Unusual moments that count: one-day matches
 
-**Status:** the engine is built on the branch `feature/moment-consequences-odi` and no player can reach it yet. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
+**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
 
 The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
 
@@ -20,7 +20,9 @@ Limits worth knowing:
 - The frozen innings record always says 300 balls. The real number is in the match's state and in the event, and the engine ends a shorter innings itself.
 - The fielding limits still change after overs 10 and 40.
 - A bowler may still bowl ten overs. The rain rule allows a fifth of the innings, rounded up, and a fifth of 47 is ten.
-- A tied match has no super over yet, because the super over accepts older set-ups only.
+- A tied match goes to a super over as before. The super over itself is not shortened.
+- The export is `LC_ARCHIVE_V17_ODI_MOMENTS`, with the standing orders' journal when there are any. V9 and V13 refuse such a match, and V17 refuses every other.
+- Saved matches, imported rosters, scenarios, tournaments, tours, auctions, rain and review matches keep the engine they had.
 
 ## 2. Marks, written before measuring
 
@@ -74,3 +76,15 @@ Played once, on 28 and 29 December 2026, with the engine at `b405b40`: seeds 1 t
 The measure is the computer captain against itself. How a person's choices change these figures was not measured.
 
 **To repeat it:** `node --import tsx scripts/moments/odi-measure.ts <rows.json> 1 1200`, then `node --import tsx scripts/moments/odi-measure-summary.ts <rows.json>`. It took about 100 minutes. The rows are not committed.
+
+## 4. A second, larger sample: marks, written before measuring
+
+Section 3 could not settle two kinds, overs lost and the scuffed pitch. They are played again on new seeds.
+
+- **What is played:** those two kinds only, with the same script, engine, figures and captains. Rest and damp are settled and are not played again, so marks 2 and 3 are not measured here.
+- **The sample:** seeds 10,001 to 18,000, once. No seeds are added after the results are seen, and the rows of section 3 are not mixed in.
+- **Pass:** the average shift of each kind is no more than 2.0 points either way, as in mark 1. A kind is called settled only if its whole 95% interval is inside 2.0.
+- **If a kind misses:** the miss is reported, and its figure is changed only under a new table version, measured on other seeds.
+- **Expected:** intervals of about 0.6 points either side for overs lost, and 0.4 for the scuffed pitch. Both should pass.
+
+Nothing had been played on these seeds when this was written.

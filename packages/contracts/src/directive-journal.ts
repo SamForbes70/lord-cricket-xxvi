@@ -196,7 +196,7 @@ export const AnyDirectiveJournalSchema = z.discriminatedUnion("version", [Direct
  * - `captain` names the one-day captain the match's computer side uses. Today that is always V2, which gives no
  *   standing orders. V3 is named from the start so that a later captain that uses them needs no new journal.
  * Append-only, with the same SHEET and APPLIED entries, the same export rule (directiveJournalNeedsExport) and the same
- * replay as the T20 journals. It travels only in LC_ARCHIVE_V13_ODI_DIRECTIVES.
+ * replay as the T20 journals. It travels only in LC_ARCHIVE_V13_ODI_DIRECTIVES, or V17 with moments (ADR 052).
  */
 export const DIRECTIVE_JOURNAL_V3_VERSION = "LC_DIRECTIVE_JOURNAL_V3" as const;
 export const ODI_DIRECTIVE_JOURNAL_CAPTAIN = "LC_ODI_TACTICAL_CAPTAIN_V2" as const;
