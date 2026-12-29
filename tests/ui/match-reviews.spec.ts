@@ -52,7 +52,7 @@ test("a review won: nothing is given away before the verdict, the batter stays a
   await gone(page); await settled(page);
   await expect(left(page)).toContainText(`${nameOf(s, s.core.reviews.pending!.reviewTeamId)} 2`);
   await expect(decision(page).getByRole("button", { name: "Next delivery", exact: true })).toBeVisible();
-  await expect(page.locator("#decision :focus, .advance-controls :focus")).not.toHaveCount(0);
+  await expect(decision(page).locator("h2")).toBeFocused();
   await expect(await commentary(page)).toContainText("You will need to change your decision.");
   expect(errors).toEqual([]);
 });
@@ -119,6 +119,8 @@ test("the computer's review is told before the score changes", async ({ page }) 
   await gone(page); await settled(page);
   await expect(left(page)).toContainText(`${nameOf(s, theirs)} 1`);
   expect(await score(page).innerText()).not.toBe(before);
+  // The player had nothing to choose, so the keyboard is where it was.
+  await expect(decision(page).getByRole("button", { name: "Next delivery", exact: true })).toBeFocused();
 });
 
 test("a finished innings stops for a review only when the player's side is sure", async ({ page }) => {

@@ -109,8 +109,9 @@ export function MatchReviews(props: MatchReviewsProps) {
   const done = () => {
     const rest = films.slice(1);
     setFilms(rest); if (rest.length === 0) letGo();
-    // The keyboard goes back to the match. The page's own rule for a decision that has settled comes first.
-    setTimeout(() => { if (document.activeElement && document.activeElement !== document.body) return; document.querySelector<HTMLElement>('[data-testid="advance-controls"] .primary:enabled, #decision h2')?.focus({ preventScroll: true }); }, 60);
+    // The keyboard goes back to the match: to the heading after the player's own choice, as after any other, and to Next delivery when there was nothing to choose.
+    const chose = film?.mode === "CHOICE", next = () => (chose ? null : document.querySelector<HTMLElement>('[data-testid="advance-controls"] .primary:enabled'));
+    setTimeout(() => { if (document.activeElement && document.activeElement !== document.body) return; (next() ?? document.querySelector<HTMLElement>("#decision h2"))?.focus({ preventScroll: true }); }, 60);
   };
   const failed = () => { if (film?.mode === "CHOICE") setFilms([{ ...film, review: null }]); else done(); };
   const words = fresh && !due && !filmed.has(fresh.sequence) ? resultWords(fresh, view) : null;
