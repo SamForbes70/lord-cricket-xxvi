@@ -303,7 +303,7 @@ function drawHead(g: Ctx, o: Look, face: Face, turnIn: number, L: Light, s: numb
   if (Math.abs(turn) >= 0.35 && !hatted) ear(nearSide);
 }
 
-function drawHat(g: Ctx, o: Look, L: Light, k: number, back: boolean, fine: boolean): void {
+export function drawHat(g: Ctx, o: Look, L: Light, k: number, back: boolean, fine: boolean): void {
   const [a, b] = o.hatColours, lit = mix(a, L.key, 0.24), dark = mix(a, L.shade, 0.5);
   const c = g.createLinearGradient(L.side * 40, -60, -L.side * 40, -10);
   c.addColorStop(0, lit); c.addColorStop(0.45, a); c.addColorStop(1, dark);
