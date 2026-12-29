@@ -8,7 +8,9 @@ import { useGraphicsQuality } from "./quality.js";
 import type { StadiumProps } from "./StadiumView.js";
 
 /** Loaded with the first match. If it cannot be loaded the field map and every word on the screen still work. */
-const StadiumView = lazy((): Promise<{ default: (props: StadiumProps) => ReactNode }> => import("./StadiumView.js").catch((): { default: (props: StadiumProps) => ReactNode } => ({ default: () => null })));
+type Drawn = { default: (props: StadiumProps) => ReactNode };
+const StadiumView = lazy((): Promise<Drawn> => Promise.all([import("./StadiumView.js"), import("../scenes/umpire-list.js").catch(() => null)])
+  .then(([{ default: Picture }, list]): Drawn => ({ default: (props) => <Picture {...props} umpires={list?.groundUmpires} /> })).catch((): Drawn => ({ default: () => null })));
 
 /** Hands the drawing what the match screen already shows: the field, the ball, the sides, the pitch and the forecast. */
 export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {

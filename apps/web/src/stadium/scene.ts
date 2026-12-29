@@ -18,7 +18,8 @@ const CUT_MS = 640;
 
 export type Cast = {
   dress(playerId: string | null, as: "BATTER" | "FIELDER" | "KEEPER" | "BOWLER"): Dress;
-  umpire: Dress;
+  /** At the bowler's end, and at square leg. */
+  umpires: readonly [Dress, Dress];
   ball: "white" | "red";
   leftArm: boolean;
   /** What the big screen says between moments. */
@@ -152,8 +153,8 @@ function actors(p: LiveFieldPresentation, ball: Ball | null, t: number, cast: Ca
     const w = ball.plan.outcome;
     ump = w === "SIX" ? POSES.umpSix : w === "FOUR" ? blend(POSES.umpFourA, POSES.umpFourB, 0.5 - 0.5 * Math.cos(o * Math.PI * 4)) : w === "WICKET" && cue!.dismissalKind !== "BOWLED" ? POSES.umpOut : cue!.legality === "WIDE" ? POSES.umpWide : cue!.legality === "NO_BALL" ? POSES.umpNoBall : POSES.stand;
   }
-  out.push({ x: -arm * 0.5, z: 13.2, pose: ump, dress: cast.umpire });
-  out.push({ x: -21 * f, z: -9.4, pose: POSES.stand, dress: cast.umpire, flip: false });
+  out.push({ x: -arm * 0.5, z: 13.2, pose: ump, dress: cast.umpires[0] });
+  out.push({ x: -21 * f, z: -9.4, pose: POSES.stand, dress: cast.umpires[1], flip: false });
 
   // The batters.
   const alongZ = (y: number) => lerp(9.3, -9.3, (y - 76.5) / 40.5);

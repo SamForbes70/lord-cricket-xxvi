@@ -1,4 +1,4 @@
-import { AnyExhibitionRulesRecordSchema, ExtraRulesCommandSchema, exhibitionRulesRecordModel, type AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
+import { AnyExhibitionRulesRecordSchema, ExtraRulesCommandSchema, exhibitionRulesRecordModel, type AnyExhibitionRulesRecord, type BallTracking } from "@lcxxvi/contracts";
 import {
   buildRainSetup,
   createRainMatch,
@@ -56,7 +56,7 @@ export type RainView = {
   reviews: {
     left: { teamName: string; left: number }[];
     /** The on-field decision awaiting a review decision; never the hidden reading. */
-    appeal: { text: string; feeling: string } | null;
+    appeal: AppealView | null;
     log: string[];
   } | null;
   options: RainPlayerOption[];
@@ -66,7 +66,40 @@ export type RainView = {
   modelId: string;
 };
 
-export type RainOpenMatch = { record: AnyExhibitionRulesRecord; view: RainView };
+type Named = { playerId: string; name: string };
+/** What everyone at the ground can see while a review decision is waited for. */
+export type AppealView = {
+  text: string;
+  feeling: string;
+  kind: ReviewLogEntry["kind"];
+  /** The on-field decision. */
+  out: boolean;
+  /** The reviewing side feels sure that the decision is wrong. */
+  sure: boolean;
+  teamId: string;
+  /** The reviewing side is batting. */
+  batting: boolean;
+  left: number;
+  over: string;
+  striker: Named;
+  leftHanded: boolean;
+  bowler: Named;
+  keeper: Named;
+  /** The fielding captain. */
+  captain: Named;
+};
+/** What a review decision came to. Exists only in the answer to the step that made the decision. */
+export type DecidedView = {
+  outcome: ReviewLogEntry["outcome"];
+  out: boolean;
+  /** The recorded readings of a reviewed leg-before appeal; null when nobody reviewed. */
+  tracking: BallTracking | null;
+  /** The recorded length of the ball; null when nobody reviewed. */
+  length: "YORKER" | "FULL" | "GOOD" | "SHORT" | "FULL_TOSS" | null;
+  left: number;
+};
+
+export type RainOpenMatch = { record: AnyExhibitionRulesRecord; view: RainView; decided?: DecidedView };
 
 const oversText = (balls: number) => `${Math.floor(balls / 6)}${balls % 6 ? `.${balls % 6}` : ""}`;
 
@@ -190,7 +223,10 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
     let reviews: RainView["reviews"] = null;
     if (state.reviews) {
       const p = state.reviews.pending;
-      const reviewing = p ? state.innings[state.activeInningsIndex]!.innings.battingTeamId === p.reviewTeamId : false;
+      const i = state.innings[state.activeInningsIndex]?.innings;
+      const reviewing = p ? i!.battingTeamId === p.reviewTeamId : false;
+      const fielding = setup.teams.find((t) => t.teamId === i?.bowlingTeamId);
+      const named = (id: string) => ({ playerId: id, name: playerName(setup, id) });
       reviews = {
         left: setup.teams.map((t) => ({ teamName: teamName(t.teamId), left: state.reviews!.reviewsLeft[t.teamId] ?? 0 })),
         appeal: p
@@ -199,6 +235,18 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
               feeling: reviewing
                 ? p.cue === "CONFIDENT" ? `${playerName(setup, p.strikerId)} is sure it was not out.` : `${playerName(setup, p.strikerId)} is not sure.`
                 : p.cue === "CONFIDENT" ? "The bowler and keeper are convinced it was out." : "The bowler and keeper are not sure.",
+              kind: p.kind,
+              out: p.onFieldOut,
+              sure: p.cue === "CONFIDENT",
+              teamId: p.reviewTeamId,
+              batting: reviewing,
+              left: state.reviews.reviewsLeft[p.reviewTeamId] ?? 0,
+              over: `${Math.floor(i!.legalBalls / 6)}.${(i!.legalBalls % 6) + 1}`,
+              striker: named(p.strikerId),
+              leftHanded: setup.teams.flatMap((t) => t.xi).find((x) => x.playerId === p.strikerId)?.batHand === "L",
+              bowler: named(p.bowlerId),
+              keeper: named(fielding!.keeperId),
+              captain: named(fielding!.captainId),
             }
           : null,
         log: state.reviews.log.map((e) => reviewLine(setup, e)),
@@ -239,11 +287,23 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
     open = { setup, state, commands: [...record.commands] };
   }
 
-  function apply(command: RainCommand): void {
+  /** Applies one command. A review decision also returns what it came to, for the page to show. */
+  function apply(command: RainCommand): DecidedView | undefined {
     const o = open!;
+    const before = o.state.reviews;
     o.state = executeRainCommand(o.setup, o.state, ExtraRulesCommandSchema.parse(command));
     o.commands.push(command);
+    if (command.kind !== "REVIEW_DECISION") return undefined;
+    const e = o.state.reviews!.log.at(-1)!;
+    return {
+      outcome: e.outcome,
+      out: e.finalOut,
+      tracking: e.tracking,
+      length: command.review ? o.state.lastDelivery!.executedLength : null,
+      left: before!.reviewsLeft[command.teamId]! - (e.outcome === "STRUCK_DOWN" ? 1 : 0),
+    };
   }
+  const answer = (decided: DecidedView | undefined): RainOpenMatch => (decided ? { ...current(), decided } : current());
 
   return {
     teams: catalog.teams.map((t) => ({ id: t.id, name: t.name })),
@@ -277,19 +337,19 @@ export function createRainRuntime(worldBytes: Uint8Array, manifest: unknown) {
     },
     command(record: unknown, command: RainCommand): RainOpenMatch {
       ensure(record);
-      apply(command);
-      return current();
+      return answer(apply(command));
     },
     /** The AI captain makes every decision that is not the player's, stopping at the next ball or the player's decision. */
     aiDecisions(record: unknown, playerTeamId: string): RainOpenMatch {
       ensure(record);
       const o = open!;
+      let decided: DecidedView | undefined;
       for (let guard = 0; guard < 50; guard++) {
         const pending = rainPendingDecision(o.setup, o.state);
         if (!pending || pending.teamId === playerTeamId) break;
-        apply(rainAutopilotCommand(o.setup, o.state)!);
+        decided = apply(rainAutopilotCommand(o.setup, o.state)!) ?? decided;
       }
-      return current();
+      return answer(decided);
     },
     /** Both sides on the automatic captain until the match ends. */
     simulateToEnd(record: unknown): RainOpenMatch {

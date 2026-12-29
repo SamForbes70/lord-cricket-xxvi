@@ -4,7 +4,7 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -25,7 +25,10 @@ await Promise.all([0, 1, 2].map(async () => {
 }));
 const packs: Buffer[][] = [[]], index: Record<string, number[]> = {};
 let size = 0;
-for (const key of wanted.keys()) {
+// A clip already packed keeps its place and a new one goes last, so the files a player already has stay the same.
+const at = join(out, "index.json"), old = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as typeof index) : {};
+const kept = Object.keys(old).filter((key) => wanted.has(key)).sort((a, b) => old[a]![0]! - old[b]![0]! || old[a]![1]! - old[b]![1]!);
+for (const key of new Set([...kept, ...wanted.keys()])) {
   const bytes = readFileSync(join(work, `${key}.ogg`));
   if (size + bytes.length > PACK_BYTES) { packs.push([]); size = 0; }
   index[key] = [packs.length - 1, size, bytes.length];
