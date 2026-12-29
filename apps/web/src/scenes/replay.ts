@@ -51,6 +51,8 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
   const fans = frontRow(o.seed, colours, 11), paper = [colours[0], colours[1], "#ffffff"];
   const tag: Caption = { kind: "tag", text: "REPLAY", from: 100 }, name = (part: string, sub: string, from = 350): Caption => ({ kind: "lower", text: part, sub, from });
   const overs = `Over ${o.over}`, field = standing(o.umpires, o.over), upstairs = o.umpires.upstairs;
+  /** An umpire belongs to neither side, so these captions have neither club's colours or crest. */
+  const official = (c: Caption): Caption => ({ ...c, look: { main: "#1b222b", accent: "#ffe08a", ink: "#ffffff", crest: null } });
   await tick();
 
   const lens = (v: View, x: number, y: number, zoom: number, dark = 0.06) => { drawSoft(v.g, arena, v.w, x, y, zoom, dark); if (air.lamps > 0.3) bokeh(v.g, v.w, 380, v.t, o.seed, 8, ["#ffe2a0", "#bcd8ff"], 0.3); };
@@ -218,16 +220,16 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     };
     const hour = { sky: air.sky[1] };
     return [{
-      id: "ask", ms: 1900, enter: "cut", cam: [[0, 0, 1], [0, -6, 1.08]], shake: 0.6, words: `${asker.name}, at ${where === "square leg" ? where : `the ${where}`}, draws a screen in the air and sends it upstairs.`, captions: [{ ...tag, text: "UPSTAIRS" }, name(asker.name, `Umpire, ${where}`, 150)],
+      id: "ask", ms: 1900, enter: "cut", cam: [[0, 0, 1], [0, -6, 1.08]], shake: 0.6, words: `${asker.name}, at ${where === "square leg" ? where : `the ${where}`}, draws a screen in the air and sends it upstairs.`, captions: [{ ...tag, text: "UPSTAIRS" }, name(asker.name, `Umpire, ${where}`, 150)].map(official),
       draw(v) { const { g, t } = v, s: Signal = t < 200 ? "THINK" : "UPSTAIRS"; v.layer(0.35, () => lens(v, 120, 430, 1.5)); v.layer(1, () => drawUmpire(g, 0, 440, 1.6, asks, s, (t - 200) / 1300, t, L)); },
     }, {
-      id: "booth", ms: 2000, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.3, words: `Upstairs, ${third.name} looks at the line.`, captions: [{ ...tag, text: `Upstairs: ${third.name}` }],
+      id: "booth", ms: 2000, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.3, words: `Upstairs, ${third.name} looks at the line.`, captions: [official({ ...tag, text: `Upstairs: ${third.name}` })],
       draw(v) { drawBooth(v, upstairs, { light: "none", hour, strip: "CHECKING THE LINE", picture: (g, w, h) => frozen(g, w, h, 0.25 * v.u) }); },
     }, {
-      id: "line", ms: 2200, enter: "cut", shake: 0, words: `The picture stops as the bails come off. ${o.batter.name}: ${why.toLowerCase()}.`, captions: [{ ...tag, text: "STOPPED" }, name(o.batter.name, why, 900)],
+      id: "line", ms: 2200, enter: "cut", shake: 0, words: `The picture stops as the bails come off. ${o.batter.name}: ${why.toLowerCase()}.`, captions: [{ ...tag, text: "STOPPED" }, name(o.batter.name, why, 900)].map(official),
       draw(v) { v.layer(0, () => { v.g.translate(0, 450); frozen(v.g, v.w, 900, 0.2 + 0.8 * smooth(v.u * 1.2)); }); },
     }, {
-      id: "out", ms: 2700, enter: "cut", cam: [[0, 0, 1.02], [0, 0, 1.07]], shake: 0.4, words: `The red light comes on. ${third.name}: "${third.out}"`, captions: [{ ...tag, text: `Upstairs: ${third.name}`, from: 0 }, { kind: "title", text: "OUT!", from: red, low: true }],
+      id: "out", ms: 2700, enter: "cut", cam: [[0, 0, 1.02], [0, 0, 1.07]], shake: 0.4, words: `The red light comes on. ${third.name}: "${third.out}"`, captions: [official({ ...tag, text: `Upstairs: ${third.name}`, from: 0 }), { kind: "title", text: "OUT!", from: red, low: true }],
       draw(v) { const on = v.t >= red; drawBooth(v, upstairs, { light: on ? "red" : "none", hour, strip: v.t < red ? "CHECKING THE LINE" : v.t < red + 300 ? `${o.batter.name}, ${how}` : third.out, talk: on, picture: (g, w, h) => frozen(g, w, h, 1) }); },
     }];
   };
@@ -272,7 +274,7 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     const ump = FACTS[field.bowlers], wait = 1000, up = wait + SIGNAL_MS.OUT * DECIDED;
     shots.push(stroke("shot", 2200, "pad", `The ball strikes ${o.batter.name} on the pad.`, name(o.bowler.name, `To ${o.batter.name}, ${overs.toLowerCase()}`)), {
       id: "umpire", ms: 4300, enter: "cut", cam: [[-24, 6, 1.0], [16, -12, 1.12]], shake: 0.6, words: `${o.bowler.name} appeals. The umpire, ${ump.name}, gives it out: "${ump.out}"`,
-      captions: [{ ...name(ump.name, `Umpire. ${ump.quirk}`, 200), to: up - 250 }, name(ump.out, ump.name, up - 50)],
+      captions: [official({ ...name(ump.name, `Umpire. ${ump.quirk}`, 200), to: up - 250 }), official(name(ump.out, ump.name, up - 50))],
       draw(v) {
         const { g, t, w } = v, k = (t - wait) / SIGNAL_MS.OUT, won = ramp(t, up - 150, up + 200), side = Math.min(w * 0.38, 540);
         v.layer(0.35, () => lens(v, 120, 430, 1.5));

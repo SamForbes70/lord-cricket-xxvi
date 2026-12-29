@@ -6,7 +6,7 @@ import { UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { drawScene, sceneMs, type Scene } from "../../apps/web/src/scenes/director.js";
 import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { makeReplay } from "../../apps/web/src/scenes/replay.js";
-import { replayInput } from "../../apps/web/src/scenes/ReplayPlayer.js";
+import { replayInput } from "../../apps/web/src/scenes/replay-input.js";
 import { FACTS } from "../../apps/web/src/scenes/umpire-list.js";
 
 /** The umpires (docs/pavilion/step13/UMPIRES_AND_REVIEWS_DESIGN.md, layer A) are pictures: one match, whether its replays are played, skipped or switched off, ends the same. */
