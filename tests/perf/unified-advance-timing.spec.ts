@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { appendFileSync } from "node:fs";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Measurement only, not part of any suite (docs/pavilion/UNIFIED_ADVANCE.md). Plays whole exhibition matches through one

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * P1 item 3, stage 1 (docs/design/TACTICAL_DIRECTIVES.md, section 9): a match WITH a directive journal (standing orders
@@ -13,6 +16,7 @@ async function settled(page: Page) {
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
 }
 async function advance(page: Page) {
+  await settled(page);
   const phase = await page.locator("#decision").getAttribute("data-phase");
   const target =
     phase === "TOSS" ? page.getByRole("button", { name: "Call heads" })

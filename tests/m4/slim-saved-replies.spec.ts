@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Owner decision 198 (docs/pavilion/SLIM_SAVED_REPLIES.md): a new match command record keeps the reply without the match
@@ -19,6 +22,7 @@ async function start(page: Page) {
   await expect(page.getByTestId("save-status")).toContainText("Saved");
 }
 async function advance(page: Page) {
+  await settled(page);
   const phase = await page.locator("#decision").getAttribute("data-phase");
   const target =
     phase === "TOSS" ? page.getByRole("button", { name: "Call heads" })
