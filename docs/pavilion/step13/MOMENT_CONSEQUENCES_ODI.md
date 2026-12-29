@@ -1,6 +1,6 @@
 # Unusual moments that count: one-day matches
 
-**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
+**Status:** the engine is built on the branch `feature/moment-consequences-odi`, and new one-day matches between the world's clubs start on it there. It is in force once that branch merges. The marks in section 2 were committed before any measured match was played. The results are in section 3. A larger second sample, section 4, settled the scuffed pitch as a pass and three lost overs as a miss.
 
 The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
 
@@ -88,3 +88,22 @@ Section 3 could not settle two kinds, overs lost and the scuffed pitch. They are
 - **Expected:** intervals of about 0.6 points either side for overs lost, and 0.4 for the scuffed pitch. Both should pass.
 
 Nothing had been played on these seeds when this was written.
+
+### Result
+
+Played once on 29 December 2026 with the engine at `1820f64`, in 32 parts of 250 seeds. **Overs lost misses its mark.** The whole interval is beyond 2.0 points, towards the side batting first. The scuffed pitch passes and is settled. The first sample's PASS for overs lost, section 3, was within its own uncertainty and is not confirmed.
+
+The full output of `scripts/moments/odi-measure-summary.ts`:
+
+```
+8000 seeds, 10001 to 18000. Without a moment the side batting first wins 49.1%.
+The game: a moment in 4.21% of matches, one that counts in 3.07%.
+B OVERS_LOST innings 1: 1.86 (0.93 to 2.80); happened 99.0%, result changed 20.0%, runs -11.8 and -8.7, dealt 6.2%
+B OVERS_LOST innings 2: 2.98 (2.35 to 3.62); happened 98.6%, result changed 10.4%, runs 0.0 and -8.0, dealt 18.8%
+MARK 1 OVERS_LOST: 2.71 (2.10 to 3.31) FAIL, whole interval outside
+B SCUFFED_PITCH innings 1: 1.36 (0.79 to 1.93); happened 99.0%, result changed 8.2%, runs -2.2 and -3.6, dealt 6.5%
+B SCUFFED_PITCH innings 2: 1.62 (1.21 to 2.03); happened 98.8%, result changed 4.7%, runs 0.0 and -1.5, dealt 6.2%
+MARK 1 SCUFFED_PITCH: 1.49 (1.05 to 1.92) PASS, whole interval inside
+```
+
+The expectation above was wrong for overs lost. Its figure is not kept: see section 5.
