@@ -117,8 +117,8 @@ export function MatchReviews(props: MatchReviewsProps) {
   const failed = () => { if (film?.mode === "CHOICE") setFilms([{ ...film, review: null }]); else done(); };
   const words = fresh && !due && !filmed.has(fresh.sequence) ? resultWords(fresh, view) : null;
   const lines = words && <div role="status" className="review-words" data-testid="review-lines"><p><strong>{words.said}</strong></p><p>{words.checks}</p></div>;
-  // On a phone the words are over the foot of the ground picture: beside the buttons they would push Next delivery off the screen.
-  const ground = lines && onGround && matchMedia("(max-width: 899px)").matches ? document.getElementById("match-panel-ground") : null;
+  // The words are over the foot of the ground picture: beside the buttons they would push controls off the screen.
+  const ground = lines && onGround ? document.getElementById("match-panel-ground") : null;
   return (
     <>
       {ground ? createPortal(lines, ground) : lines}

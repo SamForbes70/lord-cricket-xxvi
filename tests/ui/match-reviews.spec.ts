@@ -178,6 +178,17 @@ test("the player who captains both sides is asked for each", async ({ page }) =>
   await openSave(page, s, { mine: "BOTH", storage: { "lcxxvi-scenes": "off" } }); await asked(page);
 });
 
+for (const [key, what] of [["1", "every control"], ["2", "the next batters"]] as const) test(`with filmed scenes off at 1366 by 768 in captain's highlights, the result in words leaves ${what} wholly in view`, async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openSave(page, wrong(), { storage: { "lcxxvi-scenes": "off" } }); await asked(page);
+  await page.keyboard.press(key); await gone(page); await settled(page);
+  await page.getByRole("button", { name: /Play captain/ }).click(); await settled(page);
+  await expect(words(page)).toBeVisible();
+  const controls = [...await page.getByRole("region", { name: "Match pace" }).locator(".action-row button").all(), ...await decision(page).locator("[data-candidate]:enabled").all()];
+  expect(controls.length).toBeGreaterThan(0);
+  for (const c of controls) expect(await c.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.top + r.height / 2, r.bottom - 3].every((y) => { const top = document.elementFromPoint(r.left + r.width / 2, y); return !!top && (e.contains(top) || top.contains(e) && top.closest("fieldset, button") === e.closest("fieldset, button")); }); })).toBe(true);
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const [key, what] of [["1", "Next delivery"], ["2", "the next batters"]] as const) test(`with filmed scenes off the result in words leaves ${what} wholly in view`, async ({ page }) => {
