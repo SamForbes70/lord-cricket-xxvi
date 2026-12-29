@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { HashSchema, IDSchema } from "./core.js";
+import { MatchMomentSetupSchema } from "./match-moment.js";
 import { MatchSetupManifestSchema } from "./configuration.js";
 
 /** Additive Pass 07A contracts. Generic WorldPackSchema remains unchanged. */
@@ -71,15 +72,23 @@ export const T20_SETUP_V4_VERSION = "LC_T20_SETUP_V4" as const;
 export const T20MatchSetupRequestV4Schema = T20MatchSetupRequestSchema.extend({
   setupVersion: z.literal(T20_SETUP_V4_VERSION),
 });
+/** ADR 052: V4 with the match's unusual moment and its consequence, or word that it has none. calibrated-t20-05 only, played by LC_T20_MATCH_V5. */
+export const T20_SETUP_V5_VERSION = "LC_T20_SETUP_V5" as const;
+export const T20MatchSetupRequestV5Schema = T20MatchSetupRequestSchema.extend({
+  setupVersion: z.literal(T20_SETUP_V5_VERSION),
+  moment: MatchMomentSetupSchema,
+});
 export const AnyT20MatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
   T20MatchSetupRequestSchema,
   T20MatchSetupRequestV2Schema,
   T20MatchSetupRequestV3Schema,
   T20MatchSetupRequestV4Schema,
+  T20MatchSetupRequestV5Schema,
 ]);
 export type T20MatchSetupRequestV2 = z.infer<typeof T20MatchSetupRequestV2Schema>;
 export type T20MatchSetupRequestV3 = z.infer<typeof T20MatchSetupRequestV3Schema>;
 export type T20MatchSetupRequestV4 = z.infer<typeof T20MatchSetupRequestV4Schema>;
+export type T20MatchSetupRequestV5 = z.infer<typeof T20MatchSetupRequestV5Schema>;
 export type AnyT20MatchSetupRequest = z.infer<typeof AnyT20MatchSetupRequestSchema>;
 export type DefaultWorldManifest = z.infer<typeof DefaultWorldManifestSchema>;
 export type T20TeamSelection = z.infer<typeof T20TeamSelectionSchema>;
@@ -106,11 +115,19 @@ export const ODI_SETUP_V2_VERSION = "LC_ODI_SETUP_V2" as const;
 export const ODIMatchSetupRequestV2Schema = ODIMatchSetupRequestSchema.extend({
   setupVersion: z.literal(ODI_SETUP_V2_VERSION),
 });
+/** ADR 052: V2 with the match's unusual moment and its consequence, or word that it has none. calibrated-odi-01 only, played by LC_ODI_MATCH_V2. */
+export const ODI_SETUP_V3_VERSION = "LC_ODI_SETUP_V3" as const;
+export const ODIMatchSetupRequestV3Schema = ODIMatchSetupRequestSchema.extend({
+  setupVersion: z.literal(ODI_SETUP_V3_VERSION),
+  moment: MatchMomentSetupSchema,
+});
 export const AnyODIMatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
   ODIMatchSetupRequestSchema,
   ODIMatchSetupRequestV2Schema,
+  ODIMatchSetupRequestV3Schema,
 ]);
 export type ODIMatchSetupRequestV2 = z.infer<typeof ODIMatchSetupRequestV2Schema>;
+export type ODIMatchSetupRequestV3 = z.infer<typeof ODIMatchSetupRequestV3Schema>;
 export type AnyODIMatchSetupRequest = z.infer<typeof AnyODIMatchSetupRequestSchema>;
 
 
@@ -122,3 +139,12 @@ export const Red5MatchSetupRequestSchema = z.strictObject({
   selectedTeams: z.tuple([T20TeamSelectionSchema, T20TeamSelectionSchema]),
 });
 export type Red5MatchSetupRequest = z.infer<typeof Red5MatchSetupRequestSchema>;
+/** ADR 052: V1 with the match's unusual moment and its consequence, or word that it has none. Played by LC_RED5_MATCH_V2. */
+export const RED5_SETUP_V2_VERSION = "LC_RED5_SETUP_V2" as const;
+export const Red5MatchSetupRequestV2Schema = Red5MatchSetupRequestSchema.extend({
+  setupVersion: z.literal(RED5_SETUP_V2_VERSION),
+  moment: MatchMomentSetupSchema,
+});
+export const AnyRed5MatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [Red5MatchSetupRequestSchema, Red5MatchSetupRequestV2Schema]);
+export type Red5MatchSetupRequestV2 = z.infer<typeof Red5MatchSetupRequestV2Schema>;
+export type AnyRed5MatchSetupRequest = z.infer<typeof AnyRed5MatchSetupRequestSchema>;

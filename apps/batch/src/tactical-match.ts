@@ -6,8 +6,10 @@ import {
   executeODICommand,
   executeRed5Command,
   executeT20Command,
+  odiBallLimit,
   fixtureAutopilotStep,
   odiFixtureAutopilotStep,
+  red5BallConditions,
   red5FixtureAutopilotStep,
   type FrozenODISetup,
   type FrozenRed5Setup,
@@ -197,6 +199,7 @@ export function publicODICaptainView(session: Readonly<ODISession>): ODITactical
     inningsRuns: i.runs,
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,
+    ballLimit: odiBallLimit(session, i.index),
     availableBatters: Math.max(0, 10 - i.wickets),
     strikerHand,
     outfieldIds,
@@ -261,6 +264,8 @@ export function publicRed5CaptainView(
   profile: RedBallTacticalProfile = "BALANCED",
 ): Red5TacticalPublicView | null {
   const c = session.core;
+  // ADR 052: the pitch's help as it is now, a damp ball included.
+  const conditions = red5BallConditions(session);
   if (c.phase === "AWAITING_FOLLOW_ON") {
     const first = c.innings[0]!;
     const second = c.innings[1]!;
@@ -297,8 +302,8 @@ export function publicRed5CaptainView(
       ballAgeLegalBalls: second.innings.ballAgeLegalBalls,
       newBallAvailable: false,
       followOnAvailable: true,
-      pitchSeamBp: c.pitch.seamBp,
-      pitchTurnBp: c.pitch.turnBp,
+      pitchSeamBp: conditions.seamBp,
+      pitchTurnBp: conditions.turnBp,
       pitchWearPoints: c.pitch.wearPoints,
       strikerHand: "R",
       outfieldIds,
@@ -357,8 +362,8 @@ export function publicRed5CaptainView(
     ballAgeLegalBalls: i.ballAgeLegalBalls,
     newBallAvailable,
     followOnAvailable: false,
-    pitchSeamBp: c.pitch.seamBp,
-    pitchTurnBp: c.pitch.turnBp,
+    pitchSeamBp: conditions.seamBp,
+    pitchTurnBp: conditions.turnBp,
     pitchWearPoints: c.pitch.wearPoints,
     strikerHand,
     outfieldIds,

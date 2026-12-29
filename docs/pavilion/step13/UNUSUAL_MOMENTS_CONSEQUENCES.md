@@ -1,6 +1,8 @@
 # Unusual moments: real consequences
 
-**Status:** a proposal on paper, 28 December 2026. Nothing here is built. Today the eleven moments are pictures only: the same match gives the same result with them on or off. The owner decided that moments shall have real consequences ([item 298](../../decisions/OWNER_DECISIONS_2026-12-07.md)). This paper says how, as simply as possible.
+**Status, 29 December 2026:** built for single T20 matches ([ADR 052](../../decisions/ADR-052-MOMENTS-THAT-COUNT.md)), with the [measurement](T20_MOMENTS_MEASUREMENT.md) beside it. Careers are [notes only](MOMENTS_IN_CAREERS_V27.md).
+
+What follows is the proposal of 28 December 2026 as it was written. When it was written the eleven moments were pictures only: the same match gave the same result with them on or off. The owner decided that moments shall have real consequences ([item 298](../../decisions/OWNER_DECISIONS_2026-12-07.md)). This paper says how, as simply as possible.
 
 > **The owner answered on 28 December 2026** (items 368 to 371): yes to questions 1 to 5, no to 6 and no to 7, so building starts now. The hedgehog became a wombat and the squirrel a kangaroo; both stay harmless. The questions below are kept as they were asked.
 
@@ -22,16 +24,18 @@ Only three kinds are needed. Every match engine already keeps bowlers' tiredness
 | Moment | Consequence | T20 | One-day | Five-day |
 | --- | --- | --- | --- | --- |
 | Bees | Rest | Small rest | Small rest | 20 minutes |
-| Burnt toast | Overs lost | 1 over | 3 overs | 30 minutes |
+| Burnt toast | Overs lost | 1 over | 1 over (3 when this was approved) | 30 minutes |
 | Wombat | None: a gentle one, kept for its charm | None | None | None |
 | Dog | Damp: the ball comes back wet | 3 overs | 3 overs | 3 overs |
 | Sprinklers | Damp | 3 overs | 3 overs | 3 overs and 11 minutes |
-| Lights out | Overs lost | 1 over | 3 overs | Does not happen |
+| Lights out | Overs lost | 1 over | 1 over (3 when this was approved) | Does not happen |
 | Balloon | Rest | Small rest | Small rest | 20 minutes |
 | Kangaroo | None | None | None | None |
 | Tent | Rest | Small rest | Small rest | 5 minutes |
 | Lost driver | The wheels scuff the pitch: a little more turn for the rest of the match | Yes | Yes | Yes, and 10 minutes |
 | Proposal | None in the match. Later, perhaps, a lift in the home crowd | None | None | None |
+
+The one-day figure went from 3 overs to 1 on 29 December 2026, after measuring: [MOMENT_CONSEQUENCES_ODI.md](MOMENT_CONSEQUENCES_ODI.md), sections 4 and 5.
 
 **Likely effect on results.** Not measured. My expectation: rest and damp help one side a little for a few overs and should move the winning chance by a point or two at most. Lost overs matter more: one T20 over is worth roughly eight runs, and a shorter chase is a little more of a lottery. The five-day times can turn a close win into a draw. Before release each kind needs a run of paired matches, the same seeds with and without, with pass marks written first. A sensible mark: no kind moves the winning chance by more than two points on average, and neither side gains overall.
 

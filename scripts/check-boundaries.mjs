@@ -53,6 +53,8 @@ for (const name of names) {
             !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
             // ADR 051: calibrated-t20-05's pack and ball functions sit on their own entry, off the pages that never bowl one.
             !(name === "simulation" && mod === "@lcxxvi/data/t20-05") &&
+            // ADR 052: the draw, the figures and the words of the unusual moments, shared by the engines and the page.
+            !(name === "simulation" && mod === "@lcxxvi/data/moments") &&
             !(name === "simulation" && ["@lcxxvi/data", "@lcxxvi/domain"].includes(mod))
           )
             throw new Error(`Forbidden dependency ${file}: ${mod}`);

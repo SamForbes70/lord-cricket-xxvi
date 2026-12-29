@@ -5,7 +5,7 @@ import type { View } from "../match/protocol.js";
 import { readReducedMotionSetting } from "../motion-setting.js";
 import { careerWorld } from "../career/world-state.js";
 import { useGraphicsQuality } from "./quality.js";
-import type { StadiumProps } from "./StadiumView.js";
+import type { Interruptions, StadiumProps } from "./StadiumView.js";
 
 /** Loaded with the first match. If it cannot be loaded the field map and every word on the screen still work. */
 type Drawn = { default: (props: StadiumProps) => ReactNode };
@@ -13,7 +13,7 @@ const StadiumView = lazy((): Promise<Drawn> => Promise.all([import("./StadiumVie
   .then(([{ default: Picture }, list]): Drawn => ({ default: (props) => <Picture {...props} umpires={list?.groundUmpires} /> })).catch((): Drawn => ({ default: () => null })));
 
 /** Hands the drawing what the match screen already shows: the field, the ball, the sides, the pitch and the forecast. */
-export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {
+export function MatchStadium({ view, motionMode, quiet, bowled, Interruptions }: { view: View; Interruptions: Interruptions; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {
   const quality = useGraphicsQuality(), system = useSystemReducedMotion(), arms = useRef(new Map<string, "L" | "R">());
   // A bowler's arm is shown on their card when they are picked, and in the world's own record.
   for (const c of view.candidates) if (c.card?.bowlingStyle) arms.current.set(c.id, c.card.bowlHand);
@@ -25,13 +25,13 @@ export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; 
   const pitch = view.livePitch, day = view.redBall;
   return (
     <Suspense fallback={null}>
-      <StadiumView view={view}
+      <StadiumView view={view} Interruptions={Interruptions}
         presentation={presentation} activeIndex={view.activeIndex} quality={quality} quiet={quiet} bowled={bowled ?? null}
         reduced={motionMode === "REDUCED" || system || readReducedMotionSetting()}
         ground={view.ground} format={view.format} batting={side(innings.battingTeamId)} bowling={side(innings.bowlingTeamId)}
         home={side(view.teams[0]!.id)} away={side(view.teams[1]!.id)}
         leftArm={(arms.current.get(bowlerId) ?? careerWorld.players.find((p) => p.playerId === bowlerId)?.bowlHand) === "L"}
-        wear={Math.min(1, (day?.pitchWearPoints ?? pitch?.wearPoints ?? 0) / (day ? 2400 : 600))} green={Math.max(0, Math.min(1, ((pitch?.seamBp ?? 10000) - 9000) / 3000))}
+        wear={Math.min(1, (day?.pitchWearPoints ?? pitch?.wearPoints ?? 0) / (day ? 2400 : 600))} green={Math.max(0, Math.min(1, ((pitch?.groundSeamBp ?? pitch?.seamBp ?? 10000) - 9000) / 3000))}
         weather={day?.forecast?.outlook ?? null} localSeconds={day?.localSeconds ?? null}
         score={`${innings.runs}/${innings.wickets}`}
       />

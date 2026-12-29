@@ -32,11 +32,14 @@ import { createRed5MatchController } from "./controller-red5.js";
 import {
   ARCHIVE_PINS,
   GAMEPLAY_ARCHIVE_PINS,
+  T20_MOMENT_ARCHIVE_PINS,
   t20ArchivePinsFor,
   ODI_ARCHIVE_PINS,
   ODI_GAMEPLAY_ARCHIVE_PINS,
+  ODI_MOMENT_ARCHIVE_PINS,
   odiArchivePinsFor,
   RED5_ARCHIVE_PINS,
+  RED5_MOMENT_ARCHIVE_PINS,
   CareerFixtureLaunchSchema,
   careerLaunchGameplayModel,
   careerLaunchRosterPack,
@@ -178,7 +181,7 @@ const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, jo
   (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
-  if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity);
+  if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity, { moments: true });
   return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
@@ -679,7 +682,7 @@ async function commitCandidate(
   // A new standalone T20 exhibition starts a directive journal (captain V8), and a new career match one that only names
   // the captain; a command the directive compiler produced
   // adds its APPLIED entry in the same durable write. So does a new standalone one-day exhibition on the one-day
-  // gameplay model (the only one its export, LC_ARCHIVE_V13_ODI_DIRECTIVES, holds); its computer captain is unchanged.
+  // gameplay model (the only one its export, LC_ARCHIVE_V13_ODI_DIRECTIVES or V17, holds); its computer captain is unchanged.
   const journal = request.type === "START"
     ? newMatchJournal(session.setup.format, session.setup.versions.model, options.place ?? "OTHER")
     : journalAfter(options.proposed, request.command.commandId, session.revision);
@@ -981,7 +984,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       const delegation = loaded.delegationJournal;
       // A standalone T20 match's pins name the model its own setup records (rollout step 2: archive V6 for a gameplay model);
       // so do a standalone one-day match's (ADR 045: archive V9 for the one-day gameplay model).
-      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? odiArchivePinsFor((loaded.session as ODISession).setup.versions) : fmt === "RED_BALL" ? RED5_ARCHIVE_PINS : t20ArchivePinsFor((loaded.session as T20Session).setup.versions);
+      const archivePins = loaded.rosterPack ? rosterPins(loaded.session as RosterT20Session | RosterODISession | RosterRed5Session) : fmt === "ODI" ? odiArchivePinsFor((loaded.session as ODISession).setup.versions, (loaded.session as ODISession).setup.setupVersion) : fmt === "RED_BALL" ? ((loaded.session as Red5Session).setup.setupVersion === "LC_RED5_SETUP_V2" ? RED5_MOMENT_ARCHIVE_PINS : RED5_ARCHIVE_PINS) : t20ArchivePinsFor((loaded.session as T20Session).setup.versions, (loaded.session as T20Session).setup.setupVersion);
       // Stage 14: a tied exhibition's super overs travel with it (archive V5).
       const superOverRecord = loaded.rosterPack ? null : await repository.loadSuperOverRecord(String((loaded.session as AnySession).setup.gameId));
       const archive = await createPortableArchive(
@@ -1014,6 +1017,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
       const imported = await readPortableArchive(request.archive, [
         ARCHIVE_PINS,
         ...GAMEPLAY_ARCHIVE_PINS,
+        ...T20_MOMENT_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
         ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_ODI_ARCHIVE_POLICY,
@@ -1021,7 +1025,9 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ROSTER_RED5_ARCHIVE_POLICY,
         ODI_ARCHIVE_PINS,
         ...ODI_GAMEPLAY_ARCHIVE_PINS,
+        ...ODI_MOMENT_ARCHIVE_PINS,
   RED5_ARCHIVE_PINS,
+  RED5_MOMENT_ARCHIVE_PINS,
       ]);
       const validationController = makeController(
         sessionFormat(imported.session),

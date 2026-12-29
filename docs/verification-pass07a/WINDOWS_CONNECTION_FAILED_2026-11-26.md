@@ -137,3 +137,14 @@ Seen again on 30 November 2026 (run 46413680680, first attempt, #206's head `f89
 ## Verification
 
 Recorded in the pull request description, with commands and revision.
+
+## Two occurrences of 29 December 2026
+
+Both are on `main`, in job `windows-acceptance (chromium-2)`, with 154 passed and 1 failed. In both, the NetLog summary records one `TCP_CONNECT_ATTEMPT` with `os_error` 10055 (`WSAENOBUFS`).
+
+| Commit | Run | Test | The request that failed |
+| --- | --- | --- | --- |
+| `7be04fd` (scheduled run) | 52418321522 | `tests\ui\player-cards.spec.ts:114`, three-tier career at 390 by 844 | `/assets/TieredSquad-WJkfz2jL.js`, 01:18:28 UTC; the career page then had no selection room |
+| `ea15d3e` (the merge of #418) | 52419300272 | `tests\ui\tiered-career-stage7a-scouting.spec.ts:150` | `/assets/reviews-DJtfArCR.js`, 01:57:54 UTC; the page never rendered |
+
+On `ea15d3e` the server's own record shows no failed probe. The failed jobs of that run were run again once. Nothing in the game or the tests was changed.

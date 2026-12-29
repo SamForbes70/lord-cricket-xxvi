@@ -196,7 +196,7 @@ export const AnyDirectiveJournalSchema = z.discriminatedUnion("version", [Direct
  * - `captain` names the one-day captain the match's computer side uses. Today that is always V2, which gives no
  *   standing orders. V3 is named from the start so that a later captain that uses them needs no new journal.
  * Append-only, with the same SHEET and APPLIED entries, the same export rule (directiveJournalNeedsExport) and the same
- * replay as the T20 journals. It travels only in LC_ARCHIVE_V13_ODI_DIRECTIVES.
+ * replay as the T20 journals. It travels only in LC_ARCHIVE_V13_ODI_DIRECTIVES, or V17 with moments (ADR 052).
  */
 export const DIRECTIVE_JOURNAL_V3_VERSION = "LC_DIRECTIVE_JOURNAL_V3" as const;
 export const ODI_DIRECTIVE_JOURNAL_CAPTAIN = "LC_ODI_TACTICAL_CAPTAIN_V2" as const;
@@ -265,7 +265,7 @@ export const DirectiveJournalV1ToV4Schema = z.discriminatedUnion("version", [Dir
 
 /**
  * ADR 051: the journal of a calibrated-t20-05 match, whose computer side is captained by V9. Every such match has one from
- * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS), with or without standing
+ * its first command, and it ALWAYS travels in an export (LC_ARCHIVE_V15_T20_SPEED_AND_BALLS, or V16 with moments, ADR 052), with or without standing
  * orders: a match without a journal is captained by V6, which knows nothing of stamina. It is never an upgrade of another
  * journal. Its orders are V2's. The bowler chooses the ball in these matches, so an order that forbids a length is a limit
  * on that choice (`standingOrderId`), and an order that asks for one calls a ball.

@@ -11,6 +11,10 @@ export const ODIMatchExecutionManifestSchema = z.strictObject({
   modelHash: HashSchema, stagePackHash: HashSchema, randomVersion: z.literal("SHA256_COUNTER_V1"),
   scoringVersion: z.literal("LC_SCORING_V1"), probabilityVersion: z.literal("LC_INTEGER_PROBABILITY_V1"),
 });
+/** ADR 052: V1 with one unusual moment that counts, fixed by the set-up and written as one MOMENT_OCCURRED event (match-moment.ts). Everything else is V1's. */
+export const ODI_MATCH_V2_VERSION = "LC_ODI_MATCH_V2" as const;
+export const ODIMatchExecutionManifestV2Schema = ODIMatchExecutionManifestSchema.extend({ engine: z.literal(ODI_MATCH_V2_VERSION) });
+export const AnyODIMatchExecutionManifestSchema = z.discriminatedUnion("engine", [ODIMatchExecutionManifestSchema, ODIMatchExecutionManifestV2Schema]);
 export const ODICommandSchema = z.discriminatedUnion("kind", [
   z.strictObject({commandId:IDSchema,expectedRevision:CounterSchema,actorId:IDSchema,kind:z.literal("CONFIRM_TEAMS"),payload:z.strictObject({})}),
   z.strictObject({commandId:IDSchema,expectedRevision:CounterSchema,actorId:IDSchema,kind:z.literal("CALL_TOSS"),payload:z.strictObject({teamId:IDSchema,call:z.enum(["HEADS","TAILS"])})}),
@@ -40,6 +44,8 @@ export type ODICommand=z.infer<typeof ODICommandSchema>;
 export type ODIMatchEvent=z.infer<typeof ODIMatchEventSchema>;
 export type ODICommandReceipt=z.infer<typeof ODICommandReceiptSchema>;
 export type ODIMatchExecutionManifest=z.infer<typeof ODIMatchExecutionManifestSchema>;
+export type ODIMatchExecutionManifestV2=z.infer<typeof ODIMatchExecutionManifestV2Schema>;
+export type AnyODIMatchExecutionManifest=z.infer<typeof AnyODIMatchExecutionManifestSchema>;
 export type ODIScorecard=z.infer<typeof ODIScorecardSchema>;
 export const ODIReplayCaseSchema=z.strictObject({
   caseId:IDSchema,seed:z.string().min(1).max(256),teamIds:z.tuple([IDSchema,IDSchema]),groundId:IDSchema,

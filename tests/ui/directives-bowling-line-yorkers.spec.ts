@@ -6,7 +6,7 @@ import { openMatchTab } from "../helpers/match-tabs.js";
  * ADR 049 (docs/decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md): the bowling-line (off stump) and
  * death-yorker standing orders in a new T20 exhibition (calibrated-t20-05). The player's side bowls first, sets both
  * orders from the keyboard, sees them in force, sees the off line applied to the first ball's plan and named in the
- * delivery inspector, and exports the match as LC_ARCHIVE_V15_T20_SPEED_AND_BALLS with its journal. The leg line
+ * delivery inspector, and exports the match as LC_ARCHIVE_V16_T20_MOMENTS with its journal. The leg line
  * is not offered. No console error.
  */
 test("ADR 049: off line and death yorkers, applied, explained and exported", async ({ page }) => {
@@ -81,12 +81,12 @@ test("ADR 049: off line and death yorkers, applied, explained and exported", asy
   await expect(dialog).toBeHidden();
 
   await openMatchTab(page, "Saves");
-  // A new exhibition is captained by V9: its orders travel in LC_DIRECTIVE_JOURNAL_V5, which only V15 holds.
+  // A new exhibition is captained by V9: its orders travel in LC_DIRECTIVE_JOURNAL_V5, which V16 holds with its moment.
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const bytes = readFileSync(exported);
-  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V15_T20_SPEED_AND_BALLS"))).toBe(true);
+  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V16_T20_MOMENTS"))).toBe(true);
   expect(bytes.includes(Buffer.from("directive-journal.json"))).toBe(true);
   const context = await page.context().browser()!.newContext();
   try {

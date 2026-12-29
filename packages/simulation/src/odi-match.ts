@@ -10,6 +10,12 @@ import {
   ODI_MATCH_VERSION,
   ODI_EVENT_CHAIN_VERSION,
   ODI_CONDITIONS_VERSION,
+  ODI_MATCH_V2_VERSION,
+  ODIMatchExecutionManifestV2Schema,
+  LimitedOversMomentEventSchema,
+  MATCH_MOMENT_VERSION,
+  MOMENT_EVENT_TYPE,
+  MatchResultSchema,
   SCORING_ENGINE_VERSION,
   PROBABILITY_VERSION,
   RANDOM_VERSION,
@@ -24,6 +30,8 @@ import {
   type BowlingPlan,
   type ODIMatchSetupRequest,
   type WorldPack,
+  type AnyODIMatchExecutionManifest,
+  type LimitedOversMomentEvent,
 } from "@lcxxvi/contracts";
 import {
   ODI_FIELD_REGISTRY,
@@ -45,6 +53,8 @@ import {
   selectInningsBowler,
   scoreDelivery,
 } from "@lcxxvi/domain";
+import { safeOverForMoment } from "@lcxxvi/data/moments";
+import { inningsResources, revisedTarget } from "./rain-targets.js";
 import {
   type FrozenODISetup,
   isVerifiedFrozenODISetup,
@@ -112,10 +122,12 @@ export type ODICore = {
   >;
   pitch: Pitch;
   fatigueBp: Record<string, number>;
+  /** LC_ODI_MATCH_V2 only, and absent in every other match: the unusual moment once it has happened. */
+  moment?: LimitedOversMomentEvent | null;
 };
 export type ODISession = {
   setup: FrozenODISetup;
-  executionManifest: ReturnType<typeof ODIMatchExecutionManifestSchema.parse>;
+  executionManifest: AnyODIMatchExecutionManifest;
   core: ODICore;
   revision: number;
   events: ODIMatchEvent[];
@@ -266,7 +278,8 @@ function makeManifest(setup: FrozenODISetup) {
   assert(
     isVerifiedFrozenODISetup(setup) &&
       Object.isFrozen(setup) &&
-      setup.setupVersion === "LC_ODI_SETUP_V1" &&
+      (setup.setupVersion === "LC_ODI_SETUP_V1" ||
+        setup.setupVersion === "LC_ODI_SETUP_V3") &&
       setup.teams.length === 2 &&
       setup.fixtureOnly,
     "INVALID_FROZEN_SETUP",
@@ -280,8 +293,7 @@ function makeManifest(setup: FrozenODISetup) {
       setup.versions.rules === "LC_ODI_01",
     "UNSUPPORTED_PINNED_SETUP",
   );
-  return ODIMatchExecutionManifestSchema.parse({
-    engine: ODI_MATCH_VERSION,
+  const shared = {
     eventChain: ODI_EVENT_CHAIN_VERSION,
     conditionPolicy: ODI_CONDITIONS_VERSION,
     conditionPolicyHash: policyHash,
@@ -293,7 +305,140 @@ function makeManifest(setup: FrozenODISetup) {
     randomVersion: RANDOM_VERSION,
     scoringVersion: SCORING_ENGINE_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
+  };
+  // ADR 052: a V3 set-up is played by V2, every other set-up by V1, as before.
+  return setup.setupVersion === "LC_ODI_SETUP_V3"
+    ? ODIMatchExecutionManifestV2Schema.parse({ engine: ODI_MATCH_V2_VERSION, ...shared })
+    : ODIMatchExecutionManifestSchema.parse({ engine: ODI_MATCH_VERSION, ...shared });
+}
+/*
+ * ADR 052, LC_ODI_MATCH_V2: one unusual moment that counts. The innings ledger, the scoring kernel and the generator are
+ * frozen and know a one-day innings of 300 balls only, so a ledger keeps saying 300 and this engine ends a shorter innings
+ * early, as the rain engine does. The real limits are in the state, `core.moment.ballLimits`. Two things follow. The fielding
+ * phases still change after overs 10 and 40. And a bowler may still bowl ten overs: a fifth of 49, rounded up, by the rain
+ * engine's rule (`rainBowlerLimitBalls`), so the ledger's own limit is the right one.
+ */
+/** The moment part of a new match's state: nothing at all outside V2, so every older state and its hash are as they were. */
+export const odiMomentCore = (
+  setup: Pick<FrozenODISetup, "setupVersion">,
+): Pick<ODICore, "moment"> =>
+  setup.setupVersion === "LC_ODI_SETUP_V3" ? { moment: null } : {};
+/** Legal balls this innings has: 300, unless a moment took overs from it. Public, like the score. */
+export const odiBallLimit = (
+  s: { readonly core: Pick<ODICore, "moment"> },
+  inningsIndex: number,
+): number => s.core.moment?.ballLimits[inningsIndex as 0 | 1] ?? 300;
+/** The pitch's help for the next ball. A wet ball gets less of it; the pitch itself does not change. */
+export function odiBallConditions(s: Pick<ODISession, "core">): {
+  seamBp: number;
+  turnBp: number;
+} {
+  const { seamBp, turnBp } = s.core.pitch,
+    m = s.core.moment,
+    i = s.core.innings[s.core.activeInningsIndex]?.innings;
+  if (
+    !m ||
+    !i ||
+    i.index !== m.innings ||
+    i.legalBalls >= (m.over + m.consequence.dampOvers) * 6
+  )
+    return { seamBp, turnBp };
+  return {
+    seamBp: Math.max(0, seamBp - m.consequence.dampBp),
+    turnBp: Math.max(0, turnBp - m.consequence.dampBp),
+  };
+}
+/** What LC_ODI_MATCH_V2 must write straight after this over, or null. The set-up and the public score decide it, and no draw. */
+function momentDue(s: ODISession): LimitedOversMomentEvent | null {
+  const { setup, core } = s;
+  if (
+    setup.setupVersion !== "LC_ODI_SETUP_V3" ||
+    !setup.moment.planned ||
+    core.moment !== null
+  )
+    return null;
+  const { id, innings, over: from, consequence } = setup.moment.planned,
+    i = ledger(s).innings,
+    over = i.legalBalls / 6,
+    lost = consequence.oversLost * 6;
+  if (i.index !== innings || over < from || i.complete) return null;
+  const end = {
+    legalBalls: i.legalBalls,
+    runs: i.runs,
+    waiting: core.phase !== "AWAITING_BOWLER",
+  };
+  if (!safeOverForMoment({ ...end, ballLimit: 300, target: i.targetToWin }))
+    return null;
+  const ballLimits: [number, number] = [
+    i.index === 0 ? 300 - lost : 300,
+    300 - lost,
+  ];
+  let target: LimitedOversMomentEvent["target"] = null;
+  if (lost > 0) {
+    if (i.targetToWin !== null)
+      target = {
+        before: i.targetToWin,
+        after: revisedTarget(
+          "ODI",
+          i.targetToWin - 1,
+          inningsResources("ODI", 300, []),
+          inningsResources("ODI", 300, [
+            { ballsBowled: i.legalBalls, wicketsLost: i.wickets, ballsLost: lost },
+          ]),
+        ),
+      };
+    // Losing the overs must not itself bring the end of a chase, or of an innings.
+    if (
+      !safeOverForMoment({
+        ...end,
+        ballLimit: ballLimits[i.index as 0 | 1],
+        target: target?.after ?? null,
+      })
+    )
+      return null;
+  }
+  return LimitedOversMomentEventSchema.parse({
+    type: MOMENT_EVENT_TYPE,
+    version: MATCH_MOMENT_VERSION,
+    id,
+    innings: i.index,
+    over,
+    consequence,
+    ballLimits,
+    target,
   });
+}
+/** Ends an innings that a moment has made shorter, with the scoring kernel's own result rules. */
+function endShortInnings(s: ODISession): void {
+  const c = s.core,
+    l = ledger(s),
+    i = l.innings;
+  if (i.complete || i.legalBalls < odiBallLimit(s, i.index)) return;
+  const copy = clone(l);
+  copy.innings.complete = true;
+  c.innings[c.activeInningsIndex] = validateInningsLedger(copy);
+  c.phase = "INTERVAL";
+  if (i.targetToWin === null) return;
+  const short = i.targetToWin - 1 - i.runs;
+  c.result = MatchResultSchema.parse(
+    short === 0
+      ? {
+          kind: "TIE",
+          winnerTeamId: null,
+          marginType: null,
+          marginRuns: null,
+          marginWickets: null,
+          completionReason: "CHASE_COMPLETE_LEVEL",
+        }
+      : {
+          kind: "WIN",
+          winnerTeamId: i.bowlingTeamId,
+          marginType: "RUNS",
+          marginRuns: short,
+          marginWickets: null,
+          completionReason: "CHASE_COMPLETE_SHORT",
+        },
+  );
 }
 /**
  * The model a one-day set-up records: synthetic-alpha-01 (every V1 set-up, exactly as before), or the registered one-day
@@ -325,6 +470,7 @@ export function createODISession(setup: FrozenODISetup): ODISession {
     fatigueBp: Object.fromEntries(
       setup.teams.flatMap((t) => t.playerIds).map((id) => [id, 0]),
     ),
+    ...odiMomentCore(setup),
   };
   const genesisHash = hash([
     ODI_EVENT_CHAIN_VERSION,
@@ -374,6 +520,12 @@ type Payload = { type: string; [key: string]: unknown };
 /** Replay uses only this deterministic reducer, never generateDelivery or random.uint32. */
 function reduceEvent(s: ODISession, kind: string, payload: Payload): void {
   const c = s.core;
+  // V2: the moment comes straight after its over, and can be neither left out nor put anywhere else.
+  const due =
+    s.events[s.events.length - 1]?.type === "OVER_COMPLETED"
+      ? momentDue(s)
+      : null;
+  assert((due !== null) === (kind === MOMENT_EVENT_TYPE), "MOMENT_ORDER");
   switch (kind) {
     case "TEAMS_CONFIRMED":
       assert(c.phase === "SETUP", "WRONG_PHASE");
@@ -517,6 +669,7 @@ function reduceEvent(s: ODISession, kind: string, payload: Payload): void {
         c.phase = "AWAITING_BATTER";
       else if (outcome.observation.overCompleted) c.phase = "AWAITING_BOWLER";
       else c.phase = "READY";
+      if (c.moment) endShortInnings(s);
       break;
     }
     case "OVER_COMPLETED": {
@@ -530,6 +683,26 @@ function reduceEvent(s: ODISession, kind: string, payload: Payload): void {
         if (id !== lastBowler)
           c.fatigueBp[id] = Math.max(0, c.fatigueBp[id]! - 15);
       }
+      break;
+    }
+    case MOMENT_EVENT_TYPE: {
+      const m = LimitedOversMomentEventSchema.parse(payload);
+      assert(due && hash(m) === hash(due), "MOMENT_MISMATCH");
+      const { restBp, scuffBp } = m.consequence;
+      if (restBp > 0)
+        for (const id of Object.keys(c.fatigueBp))
+          c.fatigueBp[id] = Math.max(0, c.fatigueBp[id]! - restBp);
+      if (scuffBp > 0)
+        c.pitch = {
+          ...c.pitch,
+          turnBp: Math.min(10000, c.pitch.turnBp + scuffBp),
+        };
+      if (m.target) {
+        const copy = clone(ledger(s));
+        copy.innings.targetToWin = m.target.after;
+        c.innings[c.activeInningsIndex] = validateInningsLedger(copy);
+      }
+      c.moment = m;
       break;
     }
     case "INNINGS_COMPLETED":
@@ -640,7 +813,7 @@ function generate(s: ODISession) {
       attemptedStroke: true,
       shotSectorWeights: [...bat.shotSectorWeights],
     },
-    conditions: { seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp },
+    conditions: odiBallConditions(s),
     field: {
       keeper: {
         keepingRating: keeper.skills.ODI.keeping,
@@ -687,6 +860,10 @@ function commitDelivery(
       type: "OVER_COMPLETED",
       bowlerId: event.bowlerId,
     });
+  if (overCompleted) {
+    const moment = momentDue(s);
+    if (moment) emit(s, commandId, MOMENT_EVENT_TYPE, moment);
+  }
   if (l.innings.complete) {
     emit(s, commandId, "INNINGS_COMPLETED", {
       type: "INNINGS_COMPLETED",
@@ -1217,7 +1394,9 @@ export function rehydrateODISession(
   const stored = raw as Partial<ODISession>;
   const candidateSetup = stored.setup as FrozenODISetup | undefined;
   assert(
-    !!candidateSetup && candidateSetup.setupVersion === "LC_ODI_SETUP_V1",
+    !!candidateSetup &&
+      (candidateSetup.setupVersion === "LC_ODI_SETUP_V1" ||
+        candidateSetup.setupVersion === "LC_ODI_SETUP_V3"),
     "SAVE_SETUP",
   );
   assert(
@@ -1228,7 +1407,10 @@ export function rehydrateODISession(
     {
       // A save records the model its match used. V1 means synthetic-alpha-01, as before; the one-day gameplay model
       // (calibrated-odi-01, ADR 045) is rebuilt from a V2 request.
-      setupVersion: candidateSetup.versions.model === PROBABILITY_MODEL_ID ? "LC_ODI_SETUP_V1" : "LC_ODI_SETUP_V2",
+      // ADR 052: a V3 set-up brings its moment, which the validator works out again and compares.
+      ...(candidateSetup.setupVersion === "LC_ODI_SETUP_V3"
+        ? { setupVersion: "LC_ODI_SETUP_V3", moment: candidateSetup.moment }
+        : { setupVersion: candidateSetup.versions.model === PROBABILITY_MODEL_ID ? "LC_ODI_SETUP_V1" : "LC_ODI_SETUP_V2" }),
       setup: {
         schemaVersion: "1.0.0",
         gameId: candidateSetup.gameId,

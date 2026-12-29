@@ -203,6 +203,8 @@ export class LivelyCommentary {
   readonly #sagas: { name: string; next: number }[];
   #teams: [string, string] | null = null;
   #innings: Innings | null = null;
+  /** ADR 052: both innings' balls once a moment has said so. */
+  #ballLimits: readonly number[] = [];
   /** The completed innings of a five-day match, and which side each player has been seen on. */
   #closed: { team: string | null; runs: number }[] = [];
   readonly #sides = new Map<string, string>();
@@ -286,6 +288,12 @@ export class LivelyCommentary {
         const inn = this.#innings, name = slotOf(entry, "bowlerName"), id = idFrom(entry, "bowlerFigures");
         if (!inn || !name || !id || inn.bowlers.has(id) || inn.legal === 0 || this.#said) return;
         if (this.#chance("bowl", 0.4)) this.#say(["bowl.new"], "CHAT", { newBowl: this.#short(name) });
+        return;
+      }
+      case "MOMENT_OCCURRED": {
+        const limits = slotOf(entry, "ballLimits"), target = slotOf(entry, "targetToWin");
+        if (limits) this.#ballLimits = limits.split(" ").map(Number);
+        if (target && this.#innings) this.#innings.target = Number(target);
         return;
       }
       case "RAIN_DELAY": {
@@ -385,7 +393,7 @@ export class LivelyCommentary {
   /** The chase, while there is one: runs needed and, in limited overs, balls left and the rate. */
   #chase(inn: Innings): Chase | null {
     if (inn.target === null || inn.runs >= inn.target || inn.wickets >= 10) return null;
-    const balls = ALLOCATION[this.#format];
+    const balls = this.#ballLimits[inn.index] ?? ALLOCATION[this.#format];
     const need = inn.target - inn.runs, ballsLeft = balls === null ? null : balls - inn.legal;
     if (ballsLeft !== null && ballsLeft <= 0) return null;
     return { need, ballsLeft, facts: { need, ballsLeft, rrr: ballsLeft === null ? null : rate(need, ballsLeft) } };
@@ -400,7 +408,7 @@ export class LivelyCommentary {
     };
   }
   #finished(inn: Innings): boolean {
-    const balls = ALLOCATION[this.#format];
+    const balls = this.#ballLimits[inn.index] ?? ALLOCATION[this.#format];
     return inn.declared || inn.wickets >= 10 || (balls !== null && inn.legal >= balls) || (inn.target !== null && inn.runs >= inn.target);
   }
 

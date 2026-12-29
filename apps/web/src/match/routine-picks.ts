@@ -14,6 +14,8 @@ export type RoutinePickInput = {
   wickets: number;
   /** Runs still needed in a chase, or null in a first innings. */
   runsNeeded: number | null;
+  /** Legal balls this innings has, when a moment has made it shorter (ADR 052). */
+  ballLimit?: number | null;
   /** Item 232: the player set this match's batting order, so their openers are routine. */
   ownOrder?: boolean;
 };
@@ -43,7 +45,7 @@ export function routinePickArmed(input: Pick<RoutinePickInput, "decision" | "leg
 export function routinePickMoment(input: RoutinePickInput): RoutinePickMoment {
   if (input.format === "RED_BALL") return { key: true, reason: "Red-ball choices are always yours." };
   const shape = SHAPE[input.format];
-  const ballsLeft = Math.max(0, shape.balls - input.legalBalls);
+  const ballsLeft = Math.max(0, (input.ballLimit ?? shape.balls) - input.legalBalls);
   if (input.runsNeeded !== null && ballsLeft > 0 && input.runsNeeded * 600 >= TIGHT_CHASE_RATE_X100 * ballsLeft)
     return { key: true, reason: "Key moment: a tight chase." };
   if (input.legalBalls >= shape.deathFrom) return { key: true, reason: "Key moment: the death overs." };

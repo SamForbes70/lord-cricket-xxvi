@@ -44,6 +44,7 @@ import {
   EXHIBITION_T20_MODEL_ID,
   isT20BallChoiceModel,
   isT20ExhibitionModel,
+  t20BallLimit,
 } from "@lcxxvi/simulation";
 import {
   FIELD_REGISTRY,
@@ -64,8 +65,10 @@ import {
   type MatchAwardRecord,
   CALIBRATED_T20_05_MODEL_ID,
 } from "@lcxxvi/contracts";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
 import { standingOrderOf } from "@lcxxvi/contracts/ball-record";
+import { momentWords, toldMoment } from "./moment-words.js";
 import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
@@ -226,6 +229,8 @@ export function createMatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
+    // ADR 052: the ledger always says 120 balls; the page shows how many the innings really has.
+    const innings = c.innings.map((x) => ({ ...x, innings: { ...x.innings, allocatedBalls: t20BallLimit(s, x.innings.index) } }));
     const hidden = options.computerTeamId?.(s) ?? null, shown = shownPlans(s, hidden);
     const duel = duelViewOf(s, hidden);
     // The captain whose advice the page shows: V6 as always, and V9 where only it knows the match.
@@ -286,7 +291,7 @@ export function createMatchController(
       const xi = s.setup.teams.find((t) => t.teamId === decisionTeamId)?.xi ?? [];
       const stranding = strandingReasons(
         xi.map((p) => ({ id: p.playerId, eligible: p.playerId !== l.keeperId && p.bowlingStyle !== null, legalBalls: l.bowling[p.playerId]?.legalBalls ?? 0 })),
-        Math.ceil((120 - i.legalBalls) / 6),
+        Math.ceil((t20BallLimit(s, i.index) - i.legalBalls) / 6),
         24,
       );
       for (const candidate of candidates) if (!candidate.reason && stranding.has(candidate.id)) candidate.reason = stranding.get(candidate.id)!;
@@ -346,6 +351,7 @@ export function createMatchController(
         groundName: groundDisplayName,
         presentationKey: `lcxxvi-commentary:T20:${s.setup.matchId}`,
         ...(isBallChoiceMatch(s) ? { ballChoiceStyles: bowlingStylesOf(s) } : {}),
+        momentWords,
       }).entries;
       cachedAudioCues = projectMatchAudioCues({
         format: "T20",
@@ -356,7 +362,7 @@ export function createMatchController(
       cachedAssistant = projectInMatchTacticalAssistant({
         format: "T20",
         phase: c.phase,
-        innings: c.innings,
+        innings,
         activeIndex: c.activeInningsIndex,
         events: shown.events,
         names,
@@ -420,7 +426,7 @@ export function createMatchController(
       ground: displayWorld.grounds.find(ground => ground.groundId === s.setup.ground.groundId)?.name ?? s.setup.ground.name,
       // Stage 9A (A3): the live pitch and where it started, for the match screen's pitch wear panel. Display only.
       livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
-      innings: structuredClone(c.innings),
+      innings: structuredClone(innings) as View["innings"],
       activeIndex: c.activeInningsIndex,
       candidates: withCards(withRecommendation(c.phase, candidates, () =>
         decisionTeamId ? proposeOpponentT20Command(s, decisionTeamId, undefined, false, false, adviser) : null,
@@ -444,6 +450,7 @@ export function createMatchController(
       fieldSlots: structuredClone(c.fieldSlots),
       positions: FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
+      ...(c.moment !== undefined ? { moment: toldMoment(c.moment) } : {}),
       advanceReason,
       commentary,
       audioCues: cachedAudioCues,
@@ -695,13 +702,13 @@ export function createMatchController(
           const gameplay = request.model ? MODEL_REGISTRY[request.model] : tournamentGameplay;
           // ADR 048: calibrated-t20-04 (not a `gameplay` model) only when the request named it for a new exhibition.
           const exhibition = !!gameplay && !!request.model && isT20ExhibitionModel(gameplay);
-          // ADR 051: and calibrated-t20-05 the same way, through V4.
+          // ADR 051 and 052: and calibrated-t20-05 the same way, through V5.
           const ballChoice = !!request.model && isT20BallChoiceModel(gameplay);
           if (gameplay && (!(gameplay.gameplay || exhibition || ballChoice) || registeredModel(gameplay.modelId, gameplay.modelHash) !== gameplay))
             throw new Error("Worker build identity mismatch.");
           const setup = validateT20MatchSetup(
             {
-              setupVersion: ballChoice ? "LC_T20_SETUP_V4" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
+              setupVersion: ballChoice ? "LC_T20_SETUP_V5" : exhibition ? "LC_T20_SETUP_V3" : gameplay ? "LC_T20_SETUP_V2" : "LC_T20_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
                 ...identity,
@@ -726,13 +733,15 @@ export function createMatchController(
               modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
+              // ADR 052: which unusual moment, when and with what consequence, fixed by the match's own name before the first ball.
+              ...(ballChoice ? { moment: singleMatchMoment({ matchId: identity.matchId, format: "T20", ground: request.groundId, teams: request.selections.map((t) => ({ id: t.teamId })) }, request.guided ? "GUIDED_FIRST_MATCH" : null) } : {}),
             },
             worldBytes,
             manifest,
           );
           const draft = createT20Session(setup);
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...PINS, ...(ballChoice ? { engine: "LC_T20_MATCH_V4" } : {}), modelHash: gameplay.modelHash } : PINS;
+          const expected = gameplay ? { ...PINS, ...(ballChoice ? { engine: "LC_T20_MATCH_V5" } : {}), modelHash: gameplay.modelHash } : PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[

@@ -76,6 +76,8 @@ export const RED5_PINS = Object.freeze({
 export const RED5_ARCHIVE_PINS = Object.freeze({
   engine: RED5_PINS.engine,eventChain:RED5_PINS.eventChain,random:"SHA256_COUNTER_V1",model:"synthetic-alpha-01",modelHash:RED5_PINS.modelHash,rules:"LC_RED5_01",rulesHash:RED5_PINS.rulesHash,worldHash:RED5_PINS.worldHash,
 });
+/** ADR 052: the pins of a five-day match with an LC_RED5_SETUP_V2 set-up (archive V18). */
+export const RED5_MOMENT_ARCHIVE_PINS = Object.freeze({ ...RED5_ARCHIVE_PINS, engine: "LC_RED5_MATCH_V2" });
 
 export const ARCHIVE_PINS = Object.freeze({
   engine: PINS.engine,
@@ -100,10 +102,14 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
     .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
+/** ADR 052: the pins of a match with an LC_T20_SETUP_V5 set-up (archive V16): the same model, played by the next engine. */
+export const T20_MOMENT_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
+  GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4").map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V5" })),
+);
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
-export function t20ArchivePinsFor(versions: { model: string; modelHash: string }): T20ArchivePinSet {
+export function t20ArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): T20ArchivePinSet {
   if (versions.model === ARCHIVE_PINS.model && versions.modelHash === ARCHIVE_PINS.modelHash) return ARCHIVE_PINS;
-  const pins = GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_T20_SETUP_V5" ? T20_MOMENT_ARCHIVE_PINS : GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -128,10 +134,12 @@ export const ODI_GAMEPLAY_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.fre
     .filter((entry) => entry.format === "ODI" && entry.oneDayGameplay)
     .map((entry): ODIArchivePinSet => Object.freeze({ ...ODI_ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
 );
+/** ADR 052: the pins of a match with an LC_ODI_SETUP_V3 set-up (archive V17): the same model, played by the next engine. */
+export const ODI_MOMENT_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.freeze(ODI_GAMEPLAY_ARCHIVE_PINS.map((p): ODIArchivePinSet => Object.freeze({ ...p, engine: "LC_ODI_MATCH_V2" })));
 /** The archive pins a standalone one-day match's own record names: ODI_ARCHIVE_PINS, or its one-day gameplay model's. */
-export function odiArchivePinsFor(versions: { model: string; modelHash: string }): ODIArchivePinSet {
+export function odiArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): ODIArchivePinSet {
   if (versions.model === ODI_ARCHIVE_PINS.model && versions.modelHash === ODI_ARCHIVE_PINS.modelHash) return ODI_ARCHIVE_PINS;
-  const pins = ODI_GAMEPLAY_ARCHIVE_PINS.find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_ODI_SETUP_V3" ? ODI_MOMENT_ARCHIVE_PINS : ODI_GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -255,8 +263,14 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * and is set up through an LC_T20_SETUP_V3 request; a T20 scenario challenge or an imported-roster exhibition keeps
      * calibrated-t20-03.
      * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
+     * ADR 052: a new match on calibrated-t20-05 is set up through an LC_T20_SETUP_V5 request, which fixes its unusual moment.
+     * So is a new one-day match between the world's clubs on calibrated-odi-01, through LC_ODI_SETUP_V3.
      */
     model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
+    /** ADR 052: the guided first match, which has no unusual moment. */
+    guided: z.literal(true).optional(),
+    /** ADR 052: a one-day scenario challenge, which stays on LC_ODI_SETUP_V2, the engine its checkpoint was made with. */
+    scenario: z.literal(true).optional(),
   }),
   z.strictObject({
     ...base,
@@ -437,7 +451,7 @@ export type View = {
   playingStyles?: Record<string, { batting: import("@lcxxvi/projections").PlayingStyle; bowling: import("@lcxxvi/projections").PlayingStyle }>;
   ground: string;
   /** Stage 9A (A3): the live pitch the engine holds and the ground's starting numbers. Derived for display, never saved. */
-  livePitch?: { seamBp: number; turnBp: number; wearPoints: number; startSeamBp: number; startTurnBp: number };
+  livePitch?: { seamBp: number; turnBp: number; wearPoints: number; startSeamBp: number; startTurnBp: number; /** The pitch's own seam help, when a damp ball gets less of it (ADR 052). */ groundSeamBp?: number };
   innings: InningsLedger[];
   activeIndex: number;
   candidates: Candidate[];
@@ -455,6 +469,8 @@ export type View = {
   fieldSlots: { slotId: string; playerId: string }[];
   positions: string[];
   matchId?: string;
+  /** ADR 052: the unusual moment the match's own events record, or null until there is one. Absent when the match's engine has none. */
+  moment?: import("./moment-words.js").ToldMoment | null;
   advanceReason: string;
   commentary: CommentaryEntry[];
   audioCues?: AudioCue[];
@@ -475,7 +491,10 @@ export type View = {
     day: number;
     localSeconds: number;
     clockPhase?: string;
+    /** Lost to rain. */
     delaySecondsToday?: number;
+    /** Lost to the match's unusual moment, when it was today (ADR 052). */
+    momentSecondsToday?: number;
     finalHourActive: boolean;
     finalHourBallsRemaining: number;
     followOnEnforced: boolean;

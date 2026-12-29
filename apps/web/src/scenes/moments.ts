@@ -13,6 +13,7 @@ export const REPLAY_GAP = 6;
 
 type Cue = Pick<DeliveryHighlightCue, "sequence" | "deliveryIndex" | "eventHash" | "inningsIndex" | "boundary" | "dismissalKind" | "fieldOutcome" | "trajectory" | "targetPoint" | "sectorStatus">;
 
+/** The drawings' own copy of the hash in packages/data/src/moments, which they may not import. A test holds the two equal. */
 export function hashOf(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
@@ -48,13 +49,3 @@ export function directionOf(cue: Pick<Cue, "targetPoint" | "sectorStatus">): { x
   return { x: w.x / r, front: w.z >= 0 };
 }
 
-/** One match in about this many has an uninvited runner. */
-export const STREAKER_ONE_IN = 27;
-/**
- * The ball after which someone in a barrel runs on, or null, as in most matches. It comes from the match's own public
- * name, so the same match always gives the same answer; it is a picture only and the match never hears of it.
- */
-export function streakerBall(matchId: string | undefined): number | null {
-  if (!matchId || hashOf(`streaker|${matchId}`) % STREAKER_ONE_IN !== 0) return null;
-  return 14 + (hashOf(`streaker-ball|${matchId}`) % 70);
-}

@@ -7,11 +7,11 @@ import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, type View } from "../../apps/web/src/match/protocol.js";
 import { drawScene, sceneMs, startOf } from "../../apps/web/src/scenes/director.js";
 import { mayInterrupt, oversDone, safeOver } from "../../apps/web/src/scenes/interrupt.js";
-import { STREAKER_ONE_IN, streakerBall } from "../../apps/web/src/scenes/moments.js";
+import { STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 import { streakerInput } from "../../apps/web/src/scenes/match-input.js";
 import {
-  careerMatchNumber, careerOrder, careerPlace, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
-} from "../../apps/web/src/scenes/unusual.js";
+  careerMatchNumber, careerOrder, careerPlace, stoppagesOf, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
+} from "../../apps/web/src/match/unusual-choice.js";
 import { panelFor } from "../../apps/web/src/scenes/umpire-list.js";
 import { MOMENT_IDS, MOMENTS, reportLine, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { makeUnusual } from "../../apps/web/src/scenes/unusual-scenes.js";
@@ -182,11 +182,29 @@ describe("a match does not know", () => {
     expect({ events: on.events, hash: on.hash, result: on.result }).toEqual({ events: off.events, hash: off.hash, result: off.result });
   }, 120_000);
   it("never touches the match's random numbers or Math.random, and imports no engine", () => {
-    for (const file of ["unusual.ts", "unusual-list.ts", "unusual-scenes.ts", "unusual-more.ts", "unusual-props.ts", "unusual-company.ts", "outfield.ts", "interrupt.ts", "match-input.ts", "UnusualPlayer.tsx", "MomentLine.tsx"]) {
+    for (const file of ["../match/unusual-choice.ts", "unusual-list.ts", "unusual-scenes.ts", "unusual-more.ts", "unusual-props.ts", "unusual-company.ts", "outfield.ts", "interrupt.ts", "match-input.ts", "UnusualPlayer.tsx", "MomentLine.tsx"]) {
       const text = readFileSync(`apps/web/src/scenes/${file}`, "utf8");
       expect(text, file).not.toMatch(/Math\.random|getRandomValues|from "@lcxxvi\/simulation|postMessage/);
       expect(text, file).not.toMatch(/[\u2013\u2014]/);
     }
+  });
+});
+
+describe("what the drawings are told", () => {
+  const seen = (matchId: string, moment?: unknown) => stoppagesOf({ ...match(matchId), ...(moment === undefined ? {} : { moment }) } as unknown as View);
+  it("is the V1 picture and the runner of an older match, and one answer for as long as it is on show", () => {
+    let pictures = 0;
+    for (let i = 0; i < 3000; i += 1) {
+      const id = exhibition(i), told = seen(id), plan = unusualFor(match(id), null, notes());
+      expect(told).toEqual({ runnerAt: streakerBall(id), moment: plan, counts: false });
+      expect(seen(id).moment).toBe(told.moment);
+      if (plan) pictures += 1;
+    }
+    expect(pictures).toBeGreaterThan(0);
+  });
+  it("is only what has happened in a match whose moment counts, with its card's sentence", () => {
+    expect(seen(`match-${LIGHTS}`, null)).toEqual({ runnerAt: streakerBall(`match-${LIGHTS}`), moment: null, counts: true });
+    expect(seen(`match-${LIGHTS}`, { id: "lights", innings: 0, over: 5, card: "Each side lost one over.", report: "x" }).moment).toEqual({ id: "lights", innings: 0, over: 5, after: "Each side lost one over." });
   });
 });
 

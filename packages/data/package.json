@@ -23,6 +23,10 @@
     "./t20-05": {
       "types": "./dist/t20-05/index.d.ts",
       "default": "./dist/t20-05/index.js"
+    },
+    "./moments": {
+      "types": "./dist/moments/index.d.ts",
+      "default": "./dist/moments/index.js"
     }
   },
   "dependencies": {

@@ -29,6 +29,7 @@ import {
   rehydrateRed5Session,
   computeUncertainRed5Forecast,
   nextSafeBoundaryWeatherInterruption,
+  red5BallConditions,
 } from "@lcxxvi/simulation";
 import {
   FIELD_REGISTRY,
@@ -48,6 +49,8 @@ import {
   type LiveFieldPresentation,
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
+import { momentWords, toldMoment } from "./moment-words.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -70,6 +73,8 @@ export function createRed5MatchController(
     gameId: "human-exhibition",
     matchId: "human-red5",
   }),
+  /** `moments`: a new match with the world's clubs has its unusual moment (ADR 052). The page's own starts; a scenario keeps V1. */
+  options: { moments?: boolean } = {},
 ) {
   const { world } = verifyFrozenWorldBytes(worldBytes, manifest);
   const catalog: Catalog = {
@@ -123,6 +128,8 @@ export function createRed5MatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
+    // ADR 052: what the pitch gives this ball, which is less while the ball is damp.
+    const ball = red5BallConditions(s), momentSecondsToday = c.moment?.stopped.day === c.clock.day ? c.moment.consequence.minutesLost * 60 : 0;
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectRed5Scorecard(s) : null;
     const names = Object.fromEntries(
@@ -214,6 +221,7 @@ export function createRed5MatchController(
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
         groundName: groundDisplayName,
         presentationKey: `lcxxvi-commentary:RED_BALL:${s.setup.matchId}`,
+        momentWords,
       }).entries;
       cachedAudioCues = projectMatchAudioCues({
         format: "RED_BALL",
@@ -229,7 +237,7 @@ export function createRed5MatchController(
         events: s.events,
         names,
         hands,
-        pitch: c.pitch,
+        pitch: { ...c.pitch, ...ball },
         fatigueBpByPlayerId: c.fatigueBp,
         activeBattingPlans: c.battingPlans,
         activeBowlingPlan: c.bowlingPlan,
@@ -281,7 +289,7 @@ export function createRed5MatchController(
       hands,
       ground: displayWorld.grounds.find(ground => ground.groundId === s.setup.ground.groundId)?.name ?? s.setup.ground.name,
       // Stage 9A (A3): the live pitch and where it started, for the match screen's pitch wear panel. Display only.
-      livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
+      livePitch: { ...ball, ...(ball.seamBp !== c.pitch.seamBp ? { groundSeamBp: c.pitch.seamBp } : {}), wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
       innings: structuredClone(c.innings),
       activeIndex: c.activeInningsIndex,
       candidates: withCards(withRecommendation(c.phase, candidates, () =>
@@ -304,6 +312,7 @@ export function createRed5MatchController(
       fieldSlots: structuredClone(c.fieldSlots),
       positions: FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
+      ...(c.moment !== undefined ? { moment: toldMoment(c.moment) } : {}),
       advanceReason,
       commentary,
       audioCues: cachedAudioCues,
@@ -329,15 +338,15 @@ export function createRed5MatchController(
         day: c.clock.day,
         localSeconds: c.clock.localSeconds,
         clockPhase: c.clock.phase,
-        delaySecondsToday: c.clock.delaySecondsToday,
+        delaySecondsToday: c.clock.delaySecondsToday - momentSecondsToday,
+        ...(momentSecondsToday ? { momentSecondsToday } : {}),
         finalHourActive: c.clock.finalHourActive,
         finalHourBallsRemaining: c.clock.finalHourBallsRemaining,
         followOnEnforced: c.followOnEnforced,
         newBallAvailable: !!l && l.innings.ballAgeLegalBalls >= 480 && l.innings.legalBalls % 6 === 0,
         declared: [...c.declared],
         pitchWearPoints: c.pitch.wearPoints,
-        seamBp: c.pitch.seamBp,
-        turnBp: c.pitch.turnBp,
+        ...ball,
         atSafeWeatherBoundary:
           c.phase === "READY" && c.clock.phase === "PLAY" && !!l && l.innings.legalBalls % 6 === 0,
         forecast: computeUncertainRed5Forecast({
@@ -490,12 +499,13 @@ export function createRed5MatchController(
             displayWorld = rosterPack.world;
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
+          const identity = privateIdentity();
           const setup = validateRed5MatchSetup(
             {
-              setupVersion: "LC_RED5_SETUP_V1",
+              setupVersion: options.moments ? "LC_RED5_SETUP_V2" : "LC_RED5_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
-                ...privateIdentity(),
+                ...identity,
                 format: "RED_BALL",
                 worldPackId: FROZEN_WORLD_PINS.worldPackId,
                 rulesId: "LC_RED5_01",
@@ -517,12 +527,13 @@ export function createRed5MatchController(
               modelHash: MODEL_PACK_SHA256,
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
+              ...(options.moments ? { moment: singleMatchMoment({ matchId: identity.matchId, format: "RED_BALL", ground: request.groundId, teams: request.selections.map((t) => ({ id: t.teamId })) }, request.guided ? "GUIDED_FIRST_MATCH" : null) } : {}),
             },
             worldBytes,
             manifest,
           );
           const draft = createRed5Session(setup);
-          for (const [key, value] of Object.entries(RED5_PINS))
+          for (const [key, value] of Object.entries({ ...RED5_PINS, ...(options.moments ? { engine: "LC_RED5_MATCH_V2" } : {}) }))
             if (
               draft.executionManifest[
                 key as keyof typeof draft.executionManifest

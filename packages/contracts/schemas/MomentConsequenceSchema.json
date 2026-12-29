@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "REST",
+        "DAMP_BALL",
+        "OVERS_LOST",
+        "SCUFFED_PITCH",
+        "TIME_LOST"
+      ]
+    },
+    "restBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "dampOvers": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "dampBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "oversLost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "scuffBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "minutesLost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    }
+  },
+  "required": [
+    "kind",
+    "restBp",
+    "dampOvers",
+    "dampBp",
+    "oversLost",
+    "scuffBp",
+    "minutesLost"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MomentConsequence:1",
+  "title": "MomentConsequence"
+}

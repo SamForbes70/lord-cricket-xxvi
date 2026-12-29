@@ -43,7 +43,7 @@ function offlineAssetsPlugin(): Plugin {
       const manifest = {
         manifestVersion: "LC_OFFLINE_ASSET_MANIFEST_V1",
         buildId,
-        supportedEngines: ["LC_T20_MATCH_V1", "LC_T20_MATCH_V4", "LC_ODI_MATCH_V1", "LC_RED5_MATCH_V1"],
+        supportedEngines: ["LC_T20_MATCH_V1", "LC_T20_MATCH_V4", "LC_T20_MATCH_V5", "LC_ODI_MATCH_V1", "LC_ODI_MATCH_V2", "LC_RED5_MATCH_V1", "LC_RED5_MATCH_V2"],
         recoveryBuildPath: "/engineering.html",
         assets: ["/", ...files],
       };
@@ -125,17 +125,28 @@ self.addEventListener("fetch", event => {
   };
 }
 
+/**
+ * The game's packages are entered through one file each, so without this every module of a package went into every worker,
+ * used or not (ADR 052). A module nobody imports a name from does nothing when it loads, except the one that sets zod up for
+ * the page's security policy, which stays with the two files that load it. A module that is used keeps all of its own checks,
+ * the model registry's hashes among them.
+ */
+const PACKAGE_MODULE = /\/packages\/[a-z]+\/dist\//, SETS_UP = /\/packages\/contracts\/dist\/(index|core|zod-browser-csp)\.js$/;
+const unusedLeftOut = (which: RegExp) => ({ treeshake: { moduleSideEffects: (id: string) => !which.test(id) || !PACKAGE_MODULE.test(id) || SETS_UP.test(id) } });
+
 export default defineConfig({
   root: "apps/web",
   plugins: [offlineAssetsPlugin()],
   // Stage 7A.0 (owner decision 62 of 7 December 2026): the three-tier career's worker loads its export and import code
   // on demand, which needs ES module workers (an IIFE worker cannot be split). Every worker is already created with
   // `type: "module"`.
-  worker: { format: "es" },
+  worker: { format: "es", rollupOptions: unusedLeftOut(PACKAGE_MODULE) },
   build: {
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
+      // The page itself: only the three-tier modules, which its worker runs. The rest would only move between the page's files.
+      ...unusedLeftOut(/\/dist\/tiered/),
       input: {
         main: "apps/web/index.html",
         engineering: "apps/web/engineering.html",

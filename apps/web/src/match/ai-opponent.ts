@@ -21,6 +21,7 @@ import {
 import {
   fixtureAutopilotStep,
   isVerifiedFrozenRed5Setup,
+  odiBallLimit,
   odiFixtureAutopilotStep,
   red5FixtureAutopilotStep,
   simulateRed5DeclarationContinuation,
@@ -29,6 +30,9 @@ import {
   type ODISession,
   type Red5Session,
   type T20Session,
+  red5BallConditions,
+  t20BallLimit,
+  t20PlanningBalls,
 } from "@lcxxvi/simulation";
 import type {
   DirectiveSheet,
@@ -150,8 +154,10 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       ...(s ? { control: s.control, movement: s.movement, variation: s.variation, stamina: s.stamina, style: t20BowlerStyleOf(player!.bowlingStyle) } : {}),
     };
   };
+  const planned = t20PlanningBalls(session);
   const view = {
-    inningsLegalBalls: i.legalBalls,
+    // ADR 052: after a lost over, the balls of the plan and not of the scoreboard, so the last overs are planned as the last.
+    inningsLegalBalls: planned,
     inningsRuns: i.runs,
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,
@@ -162,6 +168,7 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
     // Captain V5: pace or spin for the bowler of the current over (its death-overs plan).
     bowlerStyle: t20BowlerStyleOf(bowlingTeam.xi.find(p => p.playerId === i.bowlerId)?.bowlingStyle),
   };
+  const ballLimit = t20BallLimit(session, i.index);
   const chasesByK4 = captain.version === "V8" || captain.version === "V9";
   const advice = { ...(chasesByK4 ? adviseT20CaptainV8Base(view) : adviseT20Captain(view)) };
   if (choosingBowler) advice.preferredBowlerId = v9BowlerChoice({ legalBalls: i.legalBalls, candidates: bowlers.map(b => facts(b.playerId).own), baseChoice: advice.preferredBowlerId });
@@ -180,7 +187,7 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
         eligible: !!p.bowlingStyle && p.playerId !== bowlingTeam.keeperId,
         legalBalls: ledger.bowling[p.playerId]?.legalBalls ?? 0,
       })),
-      Math.ceil((120 - i.legalBalls) / 6),
+      Math.ceil((ballLimit - i.legalBalls) / 6),
       24,
     );
     const ranked = bowlers
@@ -199,8 +206,8 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
     const reserve =
       ranked.length > 1 &&
       bankLateOvers &&
-      i.legalBalls >= 90 &&
-      i.legalBalls < 108 &&
+      planned >= 90 &&
+      planned < 108 &&
       ranked[0]!.quotaRemaining <= 12;
     const pick = reserve
       ? ranked[1]!
@@ -221,8 +228,8 @@ function proposeT20Command(session: Readonly<T20Session>, teamId: string, matchA
       advice.bowlingLength = "YORKER";
       advice.bowlingEffort = "MAXIMUM";
     }
-    if (matchAware && !chasesByK4 && batting && i.targetToWin && 120 - i.legalBalls > 0) {
-      const rate = ((i.targetToWin - i.runs) * 6) / (120 - i.legalBalls);
+    if (matchAware && !chasesByK4 && batting && i.targetToWin && ballLimit - i.legalBalls > 0) {
+      const rate = ((i.targetToWin - i.runs) * 6) / (ballLimit - i.legalBalls);
       if (rate >= 9) advice.aggression = 4;
       else if (rate < 5 && i.wickets >= 6) advice.aggression = 1;
     }
@@ -320,6 +327,7 @@ export function proposeOpponentODICommand(
     }));
   const advice = adviseODICaptain({
     inningsLegalBalls: i.legalBalls,
+    ballLimit: odiBallLimit(session, i.index),
     inningsRuns: i.runs,
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,
@@ -390,7 +398,7 @@ export function proposeOpponentRed5Command(
 ): Red5Command | null {
   if (!session.setup.teams.some(t => t.teamId === teamId)) throw new Error("LC_RED5_AI_UNKNOWN_TEAM");
   const allowed = (cat: DelegationCategory) => !categories || categories.includes(cat);
-  const c = session.core;
+  const c = session.core, ball = red5BallConditions(session);
   const phase = c.phase;
   if (phase === "COMPLETE" || phase === "SETUP") return null;
   const base = { commandId: `opponent-red5-${String(session.revision + 1).padStart(6, "0")}`, expectedRevision: session.revision };
@@ -440,8 +448,8 @@ export function proposeOpponentRed5Command(
       ballAgeLegalBalls: second.innings.ballAgeLegalBalls,
       newBallAvailable: false,
       followOnAvailable: true,
-      pitchSeamBp: c.pitch.seamBp,
-      pitchTurnBp: c.pitch.turnBp,
+      pitchSeamBp: ball.seamBp,
+      pitchTurnBp: ball.turnBp,
       pitchWearPoints: c.pitch.wearPoints,
       strikerHand: "R",
       outfieldIds,
@@ -521,8 +529,8 @@ export function proposeOpponentRed5Command(
     ballAgeLegalBalls: i.ballAgeLegalBalls,
     newBallAvailable,
     followOnAvailable: false,
-    pitchSeamBp: c.pitch.seamBp,
-    pitchTurnBp: c.pitch.turnBp,
+    pitchSeamBp: ball.seamBp,
+    pitchTurnBp: ball.turnBp,
     pitchWearPoints: c.pitch.wearPoints,
     strikerHand,
     outfieldIds,

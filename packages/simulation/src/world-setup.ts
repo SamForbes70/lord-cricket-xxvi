@@ -5,13 +5,15 @@ import {
   canonicalJson,
   AnyT20MatchSetupRequestSchema,
   AnyODIMatchSetupRequestSchema,
-  Red5MatchSetupRequestSchema,
+  AnyRed5MatchSetupRequestSchema,
   type Player,
   type Ground,
   type RuleManifest,
   type DefaultWorldManifest,
   type MatchVersions,
   type T20TeamSelection,
+  type MatchMomentSetup,
+  type PlannedMoment,
 } from "@lcxxvi/contracts";
 import {
   DELIVERY_STAGE_PACK,
@@ -23,6 +25,7 @@ import {
   isBowlingCapable,
   validateDefaultWorld,
 } from "@lcxxvi/data";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { isOneDayGameplayModel, isT20BallChoiceModel, isT20ExhibitionModel, MODEL_REGISTRY, registeredModel, type RegisteredModel } from "./model-registry.js";
 
@@ -70,8 +73,7 @@ export type FrozenTeamSelection = Readonly<{
   captainId: string;
   keeperId: string;
 }>;
-export type FrozenT20Setup = Readonly<{
-  setupVersion: "LC_T20_SETUP_V1";
+type FrozenT20SetupFields = Readonly<{
   gameId: string;
   matchId: string;
   seed: string;
@@ -84,6 +86,11 @@ export type FrozenT20Setup = Readonly<{
   worldSeed: string;
   fixtureOnly: true;
 }>;
+/** What a request of V1 to V4 freezes to. */
+export type FrozenT20SetupV1 = FrozenT20SetupFields & Readonly<{ setupVersion: "LC_T20_SETUP_V1" }>;
+/** ADR 052: a V5 request keeps its own version, because it has one more entry. */
+export type FrozenT20SetupV5 = FrozenT20SetupFields & Readonly<{ setupVersion: "LC_T20_SETUP_V5"; moment: Readonly<MatchMomentSetup> }>;
+export type FrozenT20Setup = FrozenT20SetupV1 | FrozenT20SetupV5;
 /**
  * Accepts the exact original UTF-8 world file bytes. It cannot be tricked by
  * JSON reformatting, altered manifests or a forged caller-supplied hash.
@@ -172,6 +179,16 @@ export function validateT20ResearchMatchSetup(
     MODEL_REGISTRY[researchModelId]);
 }
 
+/**
+ * ADR 052, MEASURING ONLY: a V5 set-up with the moment a paired trial wants in place of the one the match's name gives. Used
+ * only by scripts and tests. It cannot be saved and opened again or imported, because both go through validateT20MatchSetup.
+ */
+export function validateT20MomentResearchSetup(
+  input: unknown, worldBytes: Readonly<Uint8Array>, manifestInput: unknown, planned: PlannedMoment | null,
+): FrozenT20Setup {
+  return buildT20MatchSetup(input, worldBytes, manifestInput, T20_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, null, { planned });
+}
+
 function buildT20MatchSetup(
   input: unknown,
   worldBytes: Readonly<Uint8Array>,
@@ -180,6 +197,7 @@ function buildT20MatchSetup(
   modelInput: unknown,
   stageInput: unknown,
   research: RegisteredModel | null,
+  momentTrial: Readonly<{ planned: PlannedMoment | null }> | null = null,
 ): FrozenT20Setup {
   const request = AnyT20MatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
@@ -198,14 +216,22 @@ function buildT20MatchSetup(
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20ExhibitionModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
-  } else if (request.setupVersion === "LC_T20_SETUP_V4") {
-    // ADR 051: V4 names calibrated-t20-05 and nothing else; V2 and V3 never name it.
+  } else if (request.setupVersion === "LC_T20_SETUP_V4" || request.setupVersion === "LC_T20_SETUP_V5") {
+    // ADR 051 and 052: V4 and V5 name calibrated-t20-05 and nothing else; V2 and V3 never name it.
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isT20BallChoiceModel(gameplay), "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }
+  // ADR 052: the moment is worked out from the match's own name, never taken on trust.
+  let moment: MatchMomentSetup | null = null;
+  if (request.setupVersion === "LC_T20_SETUP_V5") {
+    const { matchId, groundId, teamIds } = request.setup;
+    const expected = singleMatchMoment({ matchId, format: "T20", ground: groundId, teams: teamIds.map((id) => ({ id })) }, request.moment.exempt);
+    assert(momentTrial !== null || canonicalJson(request.moment) === canonicalJson(expected), "the moment is not this match's");
+    moment = structuredClone(momentTrial ? { ...expected, planned: momentTrial.planned } : expected);
+  } else assert(momentTrial === null, "a moment trial must use a V5 request");
   const chosen = research ?? gameplay;
   assert(
     request.setup.rulesId === "LC_T20_01" &&
@@ -325,7 +351,7 @@ function buildT20MatchSetup(
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenT20Setup = deepFreeze({
-    setupVersion: "LC_T20_SETUP_V1",
+    ...(moment ? { setupVersion: "LC_T20_SETUP_V5" as const, moment } : { setupVersion: "LC_T20_SETUP_V1" as const }),
     gameId: request.setup.gameId,
     matchId: request.setup.matchId,
     seed: request.setup.seed,
@@ -342,8 +368,7 @@ function buildT20MatchSetup(
   return frozen;
 }
 
-export type FrozenODISetup = Readonly<{
-  setupVersion: "LC_ODI_SETUP_V1";
+type FrozenODISetupFields = Readonly<{
   gameId: string;
   matchId: string;
   seed: string;
@@ -356,6 +381,11 @@ export type FrozenODISetup = Readonly<{
   worldSeed: string;
   fixtureOnly: true;
 }>;
+/** What a request of V1 or V2 freezes to. */
+export type FrozenODISetupV1 = FrozenODISetupFields & Readonly<{ setupVersion: "LC_ODI_SETUP_V1" }>;
+/** ADR 052: a V3 request keeps its own version, because it has one more entry. */
+export type FrozenODISetupV3 = FrozenODISetupFields & Readonly<{ setupVersion: "LC_ODI_SETUP_V3"; moment: Readonly<MatchMomentSetup> }>;
+export type FrozenODISetup = FrozenODISetupV1 | FrozenODISetupV3;
 
 export function isVerifiedFrozenODISetup(
   value: unknown,
@@ -373,6 +403,7 @@ export function isVerifiedFrozenODISetup(
  * `setup.modelId` and `modelHash`, and the frozen set-up records it in `versions.model` and `versions.modelHash`. The
  * frozen set-up keeps `setupVersion: "LC_ODI_SETUP_V1"` and `modelStatus: "SYNTHETIC_ALPHA"` (they describe the frozen
  * world file, as for T20), so every V1 set-up, and its setup hash, is exactly as before.
+ * ADR 052: an `LC_ODI_SETUP_V3` request is V2's with the match's unusual moment, and is frozen as V3.
  */
 export function validateODIMatchSetup(
   input: unknown,
@@ -382,6 +413,28 @@ export function validateODIMatchSetup(
   modelInput: unknown = SYNTHETIC_ALPHA_PACK,
   stageInput: unknown = DELIVERY_STAGE_PACK,
 ): FrozenODISetup {
+  return buildODIMatchSetup(input, worldBytes, manifestInput, ruleInput, modelInput, stageInput, null);
+}
+
+/**
+ * ADR 052, MEASURING ONLY: a V3 set-up with the moment a paired trial wants in place of the one the match's name gives. Used
+ * only by scripts and tests. It cannot be saved and opened again or imported, because both go through validateODIMatchSetup.
+ */
+export function validateODIMomentResearchSetup(
+  input: unknown, worldBytes: Readonly<Uint8Array>, manifestInput: unknown, planned: PlannedMoment | null,
+): FrozenODISetup {
+  return buildODIMatchSetup(input, worldBytes, manifestInput, ODI_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, { planned });
+}
+
+function buildODIMatchSetup(
+  input: unknown,
+  worldBytes: Readonly<Uint8Array>,
+  manifestInput: unknown,
+  ruleInput: unknown,
+  modelInput: unknown,
+  stageInput: unknown,
+  momentTrial: Readonly<{ planned: PlannedMoment | null }> | null,
+): FrozenODISetup {
   const request = AnyODIMatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
   assert(request.setup.format === "ODI", "only ODI setup is supported");
@@ -389,12 +442,20 @@ export function validateODIMatchSetup(
   assert(request.setup.randomId === manifest.randomId, "unsupported random ID");
   // V2 (ADR 045): the request names the one-day gameplay model. V1 keeps the world manifest's model, as before.
   let gameplay: RegisteredModel | null = null;
-  if (request.setupVersion === "LC_ODI_SETUP_V2") {
+  if (request.setupVersion === "LC_ODI_SETUP_V2" || request.setupVersion === "LC_ODI_SETUP_V3") {
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isOneDayGameplayModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }
+  // ADR 052: the moment is worked out from the match's own name, never taken on trust.
+  let moment: MatchMomentSetup | null = null;
+  if (request.setupVersion === "LC_ODI_SETUP_V3") {
+    const { matchId, groundId, teamIds } = request.setup;
+    const expected = singleMatchMoment({ matchId, format: "ODI", ground: groundId, teams: teamIds.map((id) => ({ id })) }, request.moment.exempt);
+    assert(momentTrial !== null || canonicalJson(request.moment) === canonicalJson(expected), "the moment is not this match's");
+    moment = structuredClone(momentTrial ? { ...expected, planned: momentTrial.planned } : expected);
+  } else assert(momentTrial === null, "a moment trial must use a V3 request");
   assert(
     request.setup.rulesId === "LC_ODI_01" &&
       world.rulesIds.includes(request.setup.rulesId),
@@ -513,7 +574,7 @@ export function validateODIMatchSetup(
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenODISetup = deepFreeze({
-    setupVersion: "LC_ODI_SETUP_V1",
+    ...(moment ? { setupVersion: "LC_ODI_SETUP_V3" as const, moment } : { setupVersion: "LC_ODI_SETUP_V1" as const }),
     gameId: request.setup.gameId,
     matchId: request.setup.matchId,
     seed: request.setup.seed,
@@ -531,14 +592,28 @@ export function validateODIMatchSetup(
 }
 
 
-export type FrozenRed5Setup = Readonly<{
-  setupVersion: "LC_RED5_SETUP_V1"; gameId:string; matchId:string; seed:string; format:"RED_BALL";
+type FrozenRed5SetupFields = Readonly<{
+  gameId:string; matchId:string; seed:string; format:"RED_BALL";
   teams: readonly [FrozenTeamSelection,FrozenTeamSelection]; ground:Readonly<Ground>; versions:Readonly<MatchVersions>;
   stagePackHash:string; modelStatus:"SYNTHETIC_ALPHA"; worldSeed:string; fixtureOnly:true;
 }>;
+export type FrozenRed5SetupV1 = FrozenRed5SetupFields & Readonly<{ setupVersion: "LC_RED5_SETUP_V1" }>;
+/** ADR 052: a V2 request keeps its own version, because it has one more entry. */
+export type FrozenRed5SetupV2 = FrozenRed5SetupFields & Readonly<{ setupVersion: "LC_RED5_SETUP_V2"; moment: Readonly<MatchMomentSetup> }>;
+export type FrozenRed5Setup = FrozenRed5SetupV1 | FrozenRed5SetupV2;
 export function isVerifiedFrozenRed5Setup(value:unknown): value is FrozenRed5Setup { return !!value && typeof value === "object" && VERIFIED_RED5_SETUP_INSTANCES.has(value); }
 export function validateRed5MatchSetup(input:unknown, worldBytes:Readonly<Uint8Array>, manifestInput:unknown, ruleInput:unknown=RED5_RULE, modelInput:unknown=SYNTHETIC_ALPHA_PACK, stageInput:unknown=DELIVERY_STAGE_PACK): FrozenRed5Setup {
-  const request=Red5MatchSetupRequestSchema.parse(input); const {world,manifest}=verifyFrozenWorldBytes(worldBytes,manifestInput);
+  return buildRed5MatchSetup(input, worldBytes, manifestInput, ruleInput, modelInput, stageInput, null);
+}
+/**
+ * ADR 052, MEASURING AND TESTS ONLY: a V2 set-up with the moment a paired trial wants in place of the one the match's name
+ * gives. It cannot be saved and opened again or imported, because both go through validateRed5MatchSetup.
+ */
+export function validateRed5MomentResearchSetup(input:unknown, worldBytes:Readonly<Uint8Array>, manifestInput:unknown, planned:PlannedMoment|null): FrozenRed5Setup {
+  return buildRed5MatchSetup(input, worldBytes, manifestInput, RED5_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, { planned });
+}
+function buildRed5MatchSetup(input:unknown, worldBytes:Readonly<Uint8Array>, manifestInput:unknown, ruleInput:unknown, modelInput:unknown, stageInput:unknown, momentTrial:Readonly<{ planned:PlannedMoment|null }>|null): FrozenRed5Setup {
+  const request=AnyRed5MatchSetupRequestSchema.parse(input); const {world,manifest}=verifyFrozenWorldBytes(worldBytes,manifestInput);
   assert(request.setup.format === "RED_BALL", "only red-ball setup is supported");
   assert(request.setup.worldPackId===world.packId,"wrong world ID"); assert(request.setup.randomId===manifest.randomId,"unsupported random ID"); assert(request.setup.modelId===manifest.modelId,"unsupported model ID");
   assert(request.setup.rulesId==="LC_RED5_01" && world.rulesIds.includes(request.setup.rulesId),"unsupported red-ball rules");
@@ -552,6 +627,14 @@ export function validateRed5MatchSetup(input:unknown, worldBytes:Readonly<Uint8A
   const byId=new Map(world.players.map(p=>[p.playerId,p]));
   const selectedTeams=request.selectedTeams.map((selection:T20TeamSelection):FrozenTeamSelection=>{ const t=world.teams.find(x=>x.teamId===selection.teamId); assert(!!t,`unknown team ${selection.teamId}`); assert(new Set(selection.playerIds).size===11,`duplicate player in XI ${selection.teamId}`); const squad=new Set(t.squadIds); assert(selection.playerIds.every(id=>squad.has(id)&&byId.has(id)),`XI player not in own squad ${selection.teamId}`); assert(selection.playerIds.includes(selection.captainId),`captain not selected ${selection.teamId}`); assert(selection.playerIds.includes(selection.keeperId),`keeper not selected ${selection.teamId}`); const players=selection.playerIds.map(id=>byId.get(id)!); assert(players.find(p=>p.playerId===selection.keeperId)?.role==="KEEPER",`designated keeper ineligible ${selection.teamId}`); assert(players.filter(isBowlingCapable).length>=5,`XI lacks five bowling-capable players ${selection.teamId}`); return deepFreeze({teamId:t.teamId,name:t.name,playerIds:[...selection.playerIds],xi:players.map(p=>structuredClone(p)),captainId:selection.captainId,keeperId:selection.keeperId}); }) as [FrozenTeamSelection,FrozenTeamSelection];
   assert(new Set(selectedTeams.flatMap(t=>t.playerIds)).size===22,"teams cannot share XI players"); const ground=world.grounds.find(g=>g.groundId===request.setup.groundId); assert(!!ground,"unknown match ground");
+  // ADR 052: the moment is worked out from the match's own name, never taken on trust.
+  let moment:MatchMomentSetup|null=null;
+  if(request.setupVersion==="LC_RED5_SETUP_V2") {
+    const {matchId,groundId,teamIds}=request.setup;
+    const expected=singleMatchMoment({matchId,format:"RED_BALL",ground:groundId,teams:teamIds.map(id=>({id}))},request.moment.exempt);
+    assert(momentTrial!==null || canonicalJson(request.moment)===canonicalJson(expected),"the moment is not this match's");
+    moment=structuredClone(momentTrial?{...expected,planned:momentTrial.planned}:expected);
+  } else assert(momentTrial===null,"a moment trial must use a V2 request");
   const versions:MatchVersions={schema:"1.0.0",engine:"LC_RED5_SETUP_V1",random:manifest.randomId,rules:request.setup.rulesId,rulesHash:ruleHash,model:manifest.modelId,modelHash:MODEL_PACK_SHA256,worldHash:manifest.worldCanonicalSha256};
-  const frozen:FrozenRed5Setup=deepFreeze({setupVersion:"LC_RED5_SETUP_V1",gameId:request.setup.gameId,matchId:request.setup.matchId,seed:request.setup.seed,format:"RED_BALL",teams:selectedTeams,ground:structuredClone(ground),versions,stagePackHash:DELIVERY_STAGE_PACK_SHA256,modelStatus:"SYNTHETIC_ALPHA",worldSeed:manifest.worldSeed,fixtureOnly:true}); VERIFIED_RED5_SETUP_INSTANCES.add(frozen); return frozen;
+  const frozen:FrozenRed5Setup=deepFreeze({...(moment?{setupVersion:"LC_RED5_SETUP_V2" as const,moment}:{setupVersion:"LC_RED5_SETUP_V1" as const}),gameId:request.setup.gameId,matchId:request.setup.matchId,seed:request.setup.seed,format:"RED_BALL",teams:selectedTeams,ground:structuredClone(ground),versions,stagePackHash:DELIVERY_STAGE_PACK_SHA256,modelStatus:"SYNTHETIC_ALPHA",worldSeed:manifest.worldSeed,fixtureOnly:true}); VERIFIED_RED5_SETUP_INSTANCES.add(frozen); return frozen;
 }

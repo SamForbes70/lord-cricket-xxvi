@@ -11,7 +11,7 @@ const BACK: Readonly<Record<string, string>> = {
 const ENGINES: readonly { id: string; used: string; check: string }[] = [
   {
     id: "calibrated-t20-05",
-    used: "New T20 exhibitions between the world's clubs. Each bowler chooses the ball, bowls at their own speed and tires, and the batter may pick it or be fooled.",
+    used: "New T20 exhibitions between the world's clubs. Each bowler chooses the ball, bowls at their own speed and tires, and the batter may pick it or be fooled. In a few matches something unusual stops play, and it can count.",
     check: "Built on the engine below. Its bowling speeds and its swing, seam and spin are design choices, not measured from real cricket.",
   },
   {
@@ -26,12 +26,12 @@ const ENGINES: readonly { id: string; used: string; check: string }[] = [
   },
   {
     id: "calibrated-odi-01",
-    used: "New one-day exhibitions, scenario challenges, tournaments, tours and auctions, and one-day rain and player-review matches.",
+    used: "New one-day exhibitions, scenario challenges, tournaments, tours and auctions, and one-day rain and player-review matches. In a few exhibitions something unusual stops play, and it can count.",
     check: "Calibrated against real men's ODI ball by ball records, but it does not pass every calibration check.",
   },
   {
     id: "synthetic-alpha-01",
-    used: "Five-day matches, careers copied from a finished single season, and anything started before the engines above.",
+    used: "Five-day matches, careers copied from a finished single season, and anything started before the engines above. In a few new five-day matches something unusual stops play, and it can count.",
     check: "Not calibrated against real cricket.",
   },
 ];

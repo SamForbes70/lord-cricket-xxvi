@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "LC_MATCH_MOMENT_V1"
+    },
+    "draw": {
+      "type": "string",
+      "const": "LC_UNUSUAL_MOMENT_DRAW_V2"
+    },
+    "consequences": {
+      "type": "string",
+      "const": "LC_MOMENT_CONSEQUENCES_V2"
+    },
+    "exempt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "COMPUTER_CLUBS",
+            "GUIDED_FIRST_MATCH"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "planned": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "enum": [
+                "bees",
+                "toast",
+                "wombat",
+                "dog",
+                "sprinklers",
+                "lights",
+                "balloon",
+                "kangaroo",
+                "tent",
+                "car",
+                "proposal"
+              ]
+            },
+            "innings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "over": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            },
+            "consequence": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "NONE",
+                    "REST",
+                    "DAMP_BALL",
+                    "OVERS_LOST",
+                    "SCUFFED_PITCH",
+                    "TIME_LOST"
+                  ]
+                },
+                "restBp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "dampOvers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "dampBp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "oversLost": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "scuffBp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minutesLost": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                }
+              },
+              "required": [
+                "kind",
+                "restBp",
+                "dampOvers",
+                "dampBp",
+                "oversLost",
+                "scuffBp",
+                "minutesLost"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "innings",
+            "over",
+            "consequence"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "draw",
+    "consequences",
+    "exempt",
+    "planned"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MatchMomentSetup:1",
+  "title": "MatchMomentSetup"
+}

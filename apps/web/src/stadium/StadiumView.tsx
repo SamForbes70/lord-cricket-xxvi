@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { LiveFieldPresentation } from "@lcxxvi/contracts";
 import { matchKits, shirtNumber, type ClubRef, type Kit } from "../club-art/kit.js";
 import { portraitSpec } from "../world/player-visuals.js";
@@ -13,9 +13,8 @@ import { extraMs } from "./flight.js";
 import { drawReplay, drawStadium, planBall, planSetUp, replayMs, replayStillMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
 
-type ReplayProps = Parameters<typeof import("../scenes/MatchReplay.js").default>[0];
-/** What may interrupt a match is fetched with the match: the title screen's picture comes from this file too, and has no use for it. */
-const MatchReplay = lazy((): Promise<{ default: (props: ReplayProps) => ReactNode }> => import("../scenes/MatchReplay.js").catch(() => ({ default: () => null })));
+/** What may interrupt a match is chosen by the match screen, which hands it in. */
+export type Interruptions = ComponentType<{ view: View; quiet: boolean; reduced: boolean; held?: { readonly current: number } }>;
 
 /**
  * The live match drawn in its ground (graphics stage 4). A picture only: it reads the committed ball record and the field
@@ -26,7 +25,7 @@ export type StadiumProps = {
   presentation: LiveFieldPresentation; activeIndex: number; reduced: boolean; quiet: boolean; quality: Exclude<GraphicsQuality, "map">;
   ground: string; format: "T20" | "ODI" | "RED_BALL"; batting: ClubRef; bowling: ClubRef; home: ClubRef; away: ClubRef;
   /** The match on show, for the replay after a ball (scenes/). */
-  view: View;
+  view: View; Interruptions: Interruptions;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
   /** The recorded ball and, for a wicket, the balls that led to it (match/duel-set-up.ts). Only a match that records its balls has one. */
   /** Who umpires a ball. Given by the match screen, which fetches the ten umpires with this picture. */
@@ -161,5 +160,5 @@ export default function StadiumView(props: StadiumProps) {
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
   }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score, bowled]);
 
-  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><Suspense fallback={null}><MatchReplay view={props.view} reduced={reduced} quiet={quiet} held={held} /></Suspense></>;
+  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><Suspense fallback={null}><props.Interruptions view={props.view} reduced={reduced} quiet={quiet} held={held} /></Suspense></>;
 }

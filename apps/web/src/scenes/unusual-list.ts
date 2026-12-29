@@ -1,4 +1,4 @@
-/** The unusual moments and the true stories behind them, and the note of the one that was shown. Kept apart from the chooser (`unusual.ts`), which the scenes and the report do not need. */
+/** The unusual moments and the true stories behind them, and the note of the one that was shown. Kept apart from the chooser (`match/unusual-choice.ts`), which the scenes and the report do not need. */
 export const MOMENTS = {
   bees: { place: "Chester-le-Street", year: "2019", label: "Play stops. A swarm of bees has come to the match.", report: "Bees stopped play" },
   toast: { place: "Brisbane", year: "2017/18", label: "Play stops. Burnt toast has set off the fire alarm.", report: "Burnt toast stopped play" },
@@ -15,6 +15,8 @@ export const MOMENTS = {
 } as const;
 export type MomentId = keyof typeof MOMENTS;
 export const MOMENT_IDS = Object.keys(MOMENTS) as MomentId[];
+/** An unusual moment, as the match gives it: which one, after which over and, when it counts, what its card says it did. */
+export type Stoppage = { readonly id: MomentId; readonly innings: number; readonly over: number; readonly after?: string };
 
 const SHOWN = "lcxxvi-moment-shown";
 export type Shown = { match: string; id: MomentId; innings: number; over: number };

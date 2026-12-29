@@ -1,14 +1,10 @@
 /** Colours for a cricketer figure: the club's kit with safe fallbacks, a skin tone from the seed, and darker shades
  * for the far side. Pure, so it is unit tested without rendering. */
+import { shade } from "./player-visuals.js";
+export { shade };
+
 const SKINS = ["#f1c9a5", "#e0ac83", "#c68b5f", "#a86e45", "#7d4f30", "#5a3824"] as const;
 const HEX = /^#[0-9a-f]{6}$/i;
-
-export function shade(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * (1 + amount))));
-  const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
-  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
-}
 
 function seeded(seed: string): number {
   let h = 0x811c9dc5;

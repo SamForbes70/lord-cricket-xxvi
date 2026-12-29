@@ -1,6 +1,5 @@
 import { useId } from "react";
-import { portraitSpec } from "../world/player-visuals.js";
-import { shade } from "../world/cricketer-paint.js";
+import { portraitSpec, shade } from "../world/player-visuals.js";
 import { CapShape, HelmetShape, ShirtShape } from "./KitArt.js";
 import { clubKit, type ClubRef } from "./kit.js";
 import { luminance } from "./palette.js";

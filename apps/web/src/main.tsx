@@ -71,7 +71,7 @@ import {
 } from "./match/protocol.js";
 import { SuperOverPanel } from "./match/SuperOverPanel.js";
 import { ScenariosApp, SCENARIO_LAUNCH_KEY } from "./scenario/ScenariosApp.js";
-import { readPlayerTeam, TournamentsApp, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/TournamentsApp.js";
+import { readPlayerTeam, TOURNAMENT_LAUNCH_KEY, type TournamentLaunch } from "./tournament/launch.js";
 import { tournamentComputerTeam } from "./tournament/tournament-binding.js";
 import { MatchUp } from "./world/ClubArt.js";
 import { TeamCrest } from "./world/TeamCrest.js";
@@ -93,6 +93,7 @@ import { MatchCanvas } from "./match/MatchCanvas.js";
 import { useDuelParts } from "./match/duel-loader.js";
 import type { CallStep } from "./match/ball-choice.js";
 import { MatchStadium } from "./stadium/MatchStadium.js";
+import type { Interruptions } from "./stadium/StadiumView.js";
 import { stadiumCamera } from "./stadium/camera.js";
 import { StillGround } from "./stadium/StillGround.js";
 import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
@@ -149,7 +150,9 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 // at the same place in the cascade, because the scenario and tournament screens import it too.
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
-const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
+const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
+const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
+const TournamentsApp = lazy(() => import("./tournament/TournamentsApp.js").then((m) => ({ default: m.TournamentsApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 type SpotButton = Parameters<typeof PlayerSpotView>[0];
 /** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
@@ -194,6 +197,7 @@ function keySnapshot(v: View): KeyMomentSnapshot | null {
   return {
     format: v.format, inningsIndex: v.activeIndex, runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls,
     targetToWin: inn.targetToWin ?? null,
+    ballLimit: ledger.innings.allocatedBalls,
     batterRuns: Object.fromEntries(Object.entries(ledger.batting).map(([id, b]) => [id, b.runs])),
   };
 }
@@ -1216,7 +1220,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const inn = view.innings[view.activeIndex]?.innings;
         const decision = view.phase === "AWAITING_BATTER" ? "BATTER" as const : "BOWLER" as const;
         const runsNeeded = inn?.targetToWin == null ? null : Math.max(0, inn.targetToWin - inn.runs);
-        return { decision, moment: routinePickMoment({ format: view.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded, ownOrder: ownOrder() }) };
+        return { decision, moment: routinePickMoment({ format: view.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, ballLimit: inn?.allocatedBalls ?? null, runsNeeded, ownOrder: ownOrder() }) };
       })()
     : null;
   const nextInOrder = routineDecision?.decision === "BATTER" && ownOrder();
@@ -1235,7 +1239,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     if (delegationForTeam(ctx.delegation, v.decisionTeamId).includes(decision)) return null;
     const inn = v.innings[v.activeIndex]?.innings;
     const runsNeeded = inn?.targetToWin == null ? null : Math.max(0, inn.targetToWin - inn.runs);
-    const input = { format: v.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, runsNeeded, ownOrder: ownOrder() };
+    const input = { format: v.format, decision, legalBalls: inn?.legalBalls ?? 0, wickets: inn?.wickets ?? 0, ballLimit: inn?.allocatedBalls ?? null, runsNeeded, ownOrder: ownOrder() };
     if (!routinePickArmed(input, { advanced: routineArmed.current, acted: openersArmed.current }) || routinePickMoment(input).key) return null;
     const pick = v.candidates.find((c) => c.recommended && !c.reason);
     return pick ? { decision, playerId: pick.id, name: pick.name } : null;
@@ -1422,7 +1426,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
 
     const innings = view.innings[view.activeIndex]!.innings;
     const balls = innings.legalBalls;
-    const limit = view.format === "ODI" ? 300 : 120;
+    const limit = innings.allocatedBalls ?? 120;
     const twoOverBoundary = (Math.floor(balls / 6) + 2) * 6;
     passage.current = {
       saveId: persistence.saveId, label, runs: innings.runs, wickets: innings.wickets, balls, requiredRate: innings.targetToWin ? requiredRate(view) : null,
@@ -1495,7 +1499,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     : null;
   const situation = view && i
     ? matchSituation({
-        format: view.format, runs: i.runs, wickets: i.wickets, legalBalls: i.legalBalls, targetToWin: i.targetToWin ?? null,
+        format: view.format, runs: i.runs, wickets: i.wickets, legalBalls: i.legalBalls, targetToWin: i.targetToWin ?? null, ballLimit: i.allocatedBalls,
         lastWicket: situationLastFall ? { runs: situationLastFall.runs, legalBalls: situationLastFall.legalBalls } : null,
         partnershipKnown: situationFalls !== null && situationFalls.length === i.wickets,
         matchComplete: view.resultText !== null,
@@ -1506,7 +1510,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const chaseRuns = i?.targetToWin == null ? null : Math.max(0, i.targetToWin - i.runs);
   const chaseBalls = !i || !view || view.format === "RED_BALL"
     ? null
-    : Math.max(0, (view.format === "ODI" ? 300 : 120) - i.legalBalls);
+    : Math.max(0, (i.allocatedBalls ?? 120) - i.legalBalls);
   const [matchKeys, setMatchKeys] = useState(readMatchKeys);
   const preferences = (
       <div className="preferences">
@@ -2070,7 +2074,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                   // model; rollout step 5, slice 3 (ADR 040): with an imported roster too. ADR 045: a standalone one-day
                   // exhibition with the world's clubs (an original or edited world) uses the calibrated one-day model;
                   // ADR 047: with an imported roster too. Red-ball keeps synthetic-alpha-01.
-                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(exhibitionModel(format, stagedRoster !== null) ? { model: exhibitionModel(format, stagedRoster !== null)! } : {}) })
+                  send({ type: "START", format, selections, groundId, ...(stagedWorld ? { worldCopy: stagedWorld } : {}), ...(stagedRoster ? { rosterPack: stagedRoster } : {}), ...(exhibitionModel(format, stagedRoster !== null) ? { model: exhibitionModel(format, stagedRoster !== null)! } : {}), ...(guided ? { guided: true as const } : {}) })
                 }
                 // Pavilion P03a: a quick or guided match is the player against the computer, not a hot seat for both XIs.
                 onQuickStart={(opponentTeamId) => changeAiOpponent(opponentTeamId)}
@@ -2103,7 +2107,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </div>
             <MatchTabPanel id="ground" tab={tab}>
               {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
-              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
+              {inGround && tab === "ground" && <MatchStadium view={view} Interruptions={MatchReplay} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
               {stage && tab === "ground" && duelParts && <duelParts.BallReadout stage={stage} timed={timedCalls} quiet={momentBatching} />}
               {inGround && tab === "ground" && !view.resultText && <Suspense fallback={null}><GroundSpots view={view} camera={stadiumCamera} scouted={(id) => tieredScouted.current[id] ?? null} own={ownSideControls(i, aiTeamId)} /></Suspense>}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} bowled={stage?.map} />}
@@ -2128,7 +2132,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
-              <Suspense fallback={null}><MomentLine match={view.matchId} /></Suspense>
+              <Suspense fallback={null}><MomentLine match={view.matchId} line={view.moment === null ? "" : view.moment?.report} /></Suspense>
               {view.matchAward && (
                 <div
                   className="match-award-box"
@@ -2246,7 +2250,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <details className="career-panel" data-testid="redball-conditions-panel">
               <summary>Weather and the pitch</summary>
               <p data-testid="redball-conditions-summary">
-                Day {view.redBall.day} · {enumLabel(view.redBall.clockPhase ?? "PLAY")} · Time lost to rain today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} minutes · {pitchVerdict(view.redBall.seamBp ?? 5000, view.redBall.turnBp ?? 5000).headline}
+                Day {view.redBall.day} · {enumLabel(view.redBall.clockPhase ?? "PLAY")} · Time lost to rain today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} minutes{view.redBall.momentSecondsToday ? ` · Lost to the unusual moment: ${view.redBall.momentSecondsToday / 60} minutes` : ""} · {pitchVerdict(view.redBall.seamBp ?? 5000, view.redBall.turnBp ?? 5000).headline}
               </p>
               {view.redBall.forecast && (
                 <p data-testid="redball-uncertain-forecast">
@@ -2521,7 +2525,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 <span className="over">
                   {view.format === "RED_BALL"
                     ? `${overs(i.legalBalls)} ${i.legalBalls === 6 ? "over" : "overs"}`
-                    : `${overs(i.legalBalls)} / ${view.format === "ODI" ? 50 : 20} overs`}
+                    : `${overs(i.legalBalls)} / ${(i.allocatedBalls ?? 120) / 6} overs`}
                 </span>
               )}
             </div>
@@ -2559,7 +2563,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           {view && i && view.format === "T20" && i.targetToWin != null && !view.resultText && (() => {
             // C8: the table measured on this match's own model; none is shown for a model without one (C8B: t20WinChanceTableFor).
             const table = t20WinChanceTableFor(view.modelId);
-            const chance = table ? t20ChaseWinChance(Math.max(0, i.targetToWin - i.runs), i.wickets, i.legalBalls, table) : null;
+            const chance = table ? t20ChaseWinChance(Math.max(0, i.targetToWin - i.runs), i.wickets, i.legalBalls + 120 - (i.allocatedBalls ?? 120), table) : null;
             if (chance === null || chance === 0 || chance === 100) return null;
             return (
               <details className="win-chance" data-testid="win-chance">
@@ -3521,8 +3525,8 @@ function RootApp() {
       <div hidden={about}>
       {!about && hash === "#title" && <TitleScreen />}
       {shown === "#scenarios" && <ScenariosApp />}
-      {shown === "#tournaments" && <TournamentsApp />}
       <Suspense fallback={null}>
+        {shown === "#tournaments" && <TournamentsApp />}
         {shown === "#rain" && <RainApp />}
         {shown === PLAYER_EDITOR_ROUTE && <PlayerEditorApp />}
         {shown === WORLD_EDITOR_ROUTE && <WorldEditorApp />}

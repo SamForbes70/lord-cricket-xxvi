@@ -859,7 +859,7 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 377. **When several overs are played at once, the game stops to ask about a review only when the player's own side feels sure.**
 378. **The ten umpires are right,** names and quirks included.
 379. **Careers get reviews from the start of a new season,** once single matches pass their checks. The new save version still comes to the owner before it merges.
-380. **A one-day match loses one over to burnt toast or failed lights, not three** (29 December 2026). Three overs and two overs both missed the fairness mark, and one over passed (measured in `docs/pavilion/step13/MOMENT_CONSEQUENCES_ODI.md`, which arrives with pull request 420).
+380. **A one-day match loses one over to burnt toast or failed lights, not three** (29 December 2026). Three overs and two overs both missed the fairness mark, and one over passed ([the measurements](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md)).
 381. **Pull request 419 (umpires and TV review): its named size limits are raised, and it merges** once every check passes.
 382. **Pull request 420 (unusual moments that count): its named size limits are raised, and it merges after 419** once every check passes.
 
