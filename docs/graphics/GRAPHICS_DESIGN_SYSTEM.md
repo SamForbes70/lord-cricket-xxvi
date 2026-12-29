@@ -74,7 +74,7 @@ Stills show an empty ground, because no match is being played there.
 | Crowd, ground and props | `crowd.ts`, `set.ts` |
 | Confetti, fireworks, spray, camera flashes | `effects.ts` |
 | The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts`, `unusual-scenes.ts`, `unusual-more.ts` |
-| The television review | `third-umpire.ts` (every step from the appeal to the last signal), `tracking.ts` (the lens, the path and the three lights), `ball-path.ts` (a path that fits the recorded readings, never the other way round), `review-words.ts`; played by `rain/ReviewShow.tsx` |
+| The television review | `third-umpire.ts` (every step from the appeal to the last signal), `tracking.ts` (the lens, the path and the three lights), `ball-path.ts` (a path that fits the recorded readings, never the other way round), `review-words.ts`; played by `rain/ReviewShow.tsx`. `match/MatchReviews.tsx` watches an ordinary match for it |
 | The ten umpires: which three have a match, and how they look on the ground | `umpire-list.ts` |
 | The ten umpires filmed, their signals, and the third umpire's room | `umpires.ts` |
 | Animals and machines of the unusual moments, and what those scenes share | `unusual-props.ts`, `unusual-company.ts`, `outfield.ts` |
@@ -90,7 +90,9 @@ A scene beside controls (`AuctionFloor.tsx`, `PressInterview.tsx`) has a place k
 
 The runner appears in about one match in 27, chosen from the match's public name. He changes nothing in the match, is an adult, and wears a barrel from chest to knee in every frame.
 
-Every match has three umpires of the ten, chosen from the match's public name: two on the field, who keep their own ends, and one upstairs. A signal is a drawing at a moment from 0 to 1. Every run out and stumping is replayed and goes upstairs, and the red light always agrees with the record. Outside the review exhibitions no umpire says not out, and nobody asks for a review.
+Every match has three umpires of the ten, chosen from the match's public name: two on the field, who keep their own ends, and one upstairs. A signal is a drawing at a moment from 0 to 1. Every run out and stumping is replayed and goes upstairs, and the red light always agrees with the record. In an ordinary T20 match an umpire can be wrong ([ADR 053](../decisions/ADR-053-UMPIRES-WHO-CAN-BE-WRONG.md)). Outside those and the review exhibitions no umpire says not out, and nobody asks for a review.
+
+A review is told before the page knows how it ended. The page keeps back the whole reply that holds the answer until the film is over or skipped, so no score, commentary or sound can give it away. A wrong decision that nobody reviewed is shown after its ball, tagged "What the cameras saw", and ends on a card with what it should have been. When several overs are played at once, and with filmed scenes off, both come in words only. The umpires' form card (`match/UmpiresToday.tsx`) shows a grade in a colour and a word, never a number.
 
 An unusual moment comes in one match in 23, never in the runner's match, and waits for the end of an over in which nothing else is happening. In a career the matches are counted from the season and round, so the moments are evenly spread and none comes back until all have been seen. It is a picture only. Every one ends on a card with the place and year of the true story, and only facts marked High in [the design](../pavilion/step13/UNUSUAL_MOMENTS_DESIGN.md) are used. The list in `unusual-list.ts` is fixed: a later wave needs a new version of the draw.
 

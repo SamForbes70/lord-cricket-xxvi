@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 29 December 2026. The contracts, the umpires' numbers, the pass marks, the engine, the computer's review captain and the trial's program are built on the local branch `feature/umpires-that-err`. **No screen starts a V6 match,** and nothing saves or exports one yet. That is piece 6. The trial was played once, and passed every mark but U10, which needs a screen and has not been run ([the result](../pavilion/step13/T20_V6_PASS_MARKS.md#the-result)).
+Proposed, 29 December 2026. The contracts, the umpires' numbers, the pass marks, the engine, the computer's review captain, the trial's program and the screens are built on the local branch `feature/umpires-that-err`. New T20 matches with the world's clubs start as V6. The trial was played once, and passed every mark but U10, which needed a screen and is measured apart ([the result](../pavilion/step13/T20_V6_PASS_MARKS.md#the-result)).
 
 It stands on [ADR 052](ADR-052-MOMENTS-THAT-COUNT.md), which was not merged when this was written, and ships only after it merges.
 
@@ -83,6 +83,16 @@ These checks between fields are in the Zod schemas. The generated JSON schemas h
 
 **An unreviewed decision has its evidence too,** so the TV can show a wrong one afterwards (item 376). The page is told only when it was wrong.
 
+## The screens
+
+- **What starts as V6:** a quick match, the guided first match, a custom T20 match with the world's clubs, and a match of greats that would have used V5. If the worker cannot load the engine, no match starts and the page says so; it never falls back to V5. Careers, tournaments, scenarios, the rain and review exhibitions and imported rosters are as they were, and so is every older save.
+- **The worker** loads the engine on demand (`review-runtime.ts`). The page is given `t20AppealsSeen`, the appeal that waits, the reviews left and each umpire's form. It is never given the hidden evidence, the generator's ball or a number.
+- **The page** (`MatchReviews.tsx`) opens the choice from the waiting appeal, so a match closed there asks again. It keeps back the reply that holds the answer until the film is over. The match is saved by then and waits for nobody.
+- **The form card** (`UmpiresToday.tsx`) is on the ground picture until the first innings starts, and behind **Reviews left** after that. The umpire upstairs has no grade there, because the cameras decide.
+- **Several overs at once** stop only when the player's side is sure. They do not go on by themselves after the answer, as with any other decision.
+- **The film starts at the appeal,** not at the ball. The ball itself is shown on the ground once it has been decided.
+- **Dot and Barney's lines about reviews** name the umpire or the side, so they are read and not heard: there is no recording of them.
+
 ## A match waiting for an answer
 
 The save holds the commands, the events up to `APPEAL_DECIDED`, and a state whose `pending` is that same event. **It holds no place, reading, verdict, edge or final decision, and no fingerprint of one:** with so few possible answers, a fingerprint could be guessed. The generator's trace hash is left out until the delivery is written. The schemas are strict, so none of these can be added, and a test tries each.
@@ -103,7 +113,7 @@ A `T20ReviewNote` and nothing else: the kind of appeal, the decision, whether it
 | `REVIEW_DECISION` in an older match | The command list does not have it |
 | Either new event in an older match | `LC_T20_UNKNOWN_EVENT` |
 
-`tests/unit/t20-review-contracts.test.ts` checks every row against today's code. V19 will hold V6 matches and no others, with V16's layout and rules, and no other version will hold one.
+`tests/unit/t20-review-contracts.test.ts` checked every row against the code before the screens. This build reads V19, so it refuses a V5 match labelled V19 with `ARCHIVE_VERSION_PINS_MISMATCH` instead. V19 holds V6 matches and no others, with V16's layout and rules, and no other version holds one.
 
 ## Consequences
 
