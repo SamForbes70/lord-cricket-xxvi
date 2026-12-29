@@ -6,10 +6,11 @@ import { outfield } from "./outfield.js";
 import { clamp, lerp, mix, settle, TAU, words, type Ctx } from "./paint.js";
 import { drawPerson, type Face, type Pose } from "./people.js";
 import { makeArena, type Hour } from "./set.js";
+import { umpire as umpireOf, type Panel } from "./umpires.js";
 import { MOMENTS, type MomentId } from "./unusual-list.js";
 
 /** What every unusual moment shares: the two clubs of this match, their players and ground, and the card at the end. */
-export type UnusualInput = { batting: { club: ClubRef; kit: Kit }; bowling: { club: ClubRef; kit: Kit; team: readonly Member[] }; batter: Member | null; hour: Hour; whites: boolean; seed: string; /** What the moment did, in a match where it counts (ADR 052). */ after?: string };
+export type UnusualInput = { batting: { club: ClubRef; kit: Kit }; bowling: { club: ClubRef; kit: Kit; team: readonly Member[] }; batter: Member | null; hour: Hour; whites: boolean; seed: string; umpires: Panel; /** What the moment did, in a match where it counts (ADR 052). */ after?: string };
 
 export async function company(o: UnusualInput, crest: HTMLCanvasElement | null, tick: () => Promise<void>) {
   const home = o.batting, p = home.kit.palette, club = [p.main, p.trim] as const, look: SceneLook = { main: p.main, accent: p.trim, ink: home.kit.ink, crest };
@@ -17,7 +18,7 @@ export async function company(o: UnusualInput, crest: HTMLCanvasElement | null, 
   const cap = { whites: o.whites, hat: "cap" as const }, field = o.bowling.team.slice(0, 6).map((m) => playerPart(m, o.bowling.club, o.bowling.kit, cap));
   while (field.length < 6) field.push(field[field.length - 1] ?? crew("steward", o.seed, club));
   const keeper: Part = { ...field[5]!, wear: { ...field[5]!.wear, gloves: o.whites ? "#d9a441" : o.bowling.kit.accent, pads: "#f4f7f8" } }, bat: Part = o.batter ? playerPart(o.batter, home.club, home.kit, { whites: o.whites, hat: "helmet" }) : field[4]!;
-  const padded: Part = { ...bat, wear: { ...bat.wear, pads: "#f4f7f8", gloves: "#f4f7f8" } }, umpire = crew("umpire", o.seed, club), staff = crew("steward", `${o.seed}s`, club), fans = frontRow(o.seed, club, 9);
+  const padded: Part = { ...bat, wear: { ...bat.wear, pads: "#f4f7f8", gloves: "#f4f7f8" } }, ump = umpireOf(o.umpires.ends[0]), umpire: Part = { name: ump.name, look: { ...ump.look, hat: "sunhat" }, wear: ump.wear }, staff = crew("steward", `${o.seed}s`, club), fans = frontRow(o.seed, club, 9);
   await tick();
   /** Someone standing still at `foot`, in any pose. */
   const stands = (g: Ctx, q: Part, x: number, foot: number, s: number, pose: Partial<Pose> & { face: Face }, between?: Parameters<typeof drawPerson>[8]) => { shadow(g, x, foot, s * 0.8); return drawPerson(g, x, foot - 566 * s, s, q.look, q.wear, { l: { to: [-74, 176], hand: "fist" }, r: { to: [74, 176], hand: "fist" }, feet: [[-42, 566], [44, 566]], ...pose }, L, between); };

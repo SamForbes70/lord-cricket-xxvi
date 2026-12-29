@@ -28,6 +28,8 @@ export type StadiumProps = {
   view: View; Interruptions: Interruptions;
   leftArm: boolean; wear: number; green: number; weather: Weather; localSeconds: number | null; score: string;
   /** The recorded ball and, for a wicket, the balls that led to it (match/duel-set-up.ts). Only a match that records its balls has one. */
+  /** Who umpires a ball. Given by the match screen, which fetches the ten umpires with this picture. */
+  umpires?: ((matchId: string | undefined, over?: string) => Cast["umpires"]) | undefined;
   bowled?: { ball: RecordedBall; before: readonly RecordedBall[] } | null;
 };
 export const COLOURS = { FOUR: "#6cc5f0", SIX: "#ffcf5c", WICKET: "#ff8f6b", EXTRA: "#e6d27a", RUNS: "#ffffff", DOT: "#e8eef2" } as const;
@@ -38,7 +40,7 @@ const AGAIN_MS = 700;
 /** With motion off, how long the still of the set-up stays before the filmed replay. */
 const STILL_MS = 3000;
 
-export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS): Cast {
+export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" | "leftArm" | "score">, kits: Map<string, Kit>, outcome: keyof typeof COLOURS, umpires?: Cast["umpires"]): Cast {
   const whites = p.format === "RED_BALL", cache = new Map<string, Dress>();
   const dress = (id: string | null, as: "BATTER" | "FIELDER" | "KEEPER" | "BOWLER"): Dress => {
     const key = `${id}|${as}`, known = cache.get(key);
@@ -54,8 +56,9 @@ export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" |
     cache.set(key, made);
     return made;
   };
-  const umpire: Dress = { shirt: "#f3f5f6", sleeve: "#f3f5f6", trousers: "#1b222b", cap: "#f3f5f6", peak: "#1b222b", ink: "#1b222b", collar: "#1b222b", skin: "#c98f63", hair: "#3a3430", hat: "sunhat", pads: null, gloves: null, long: true, kit: null, number: null, tall: 0.98, broad: 1.08 };
-  return { dress, umpire, ball: whites ? "red" : "white", leftArm: p.leftArm, screen: [p.batting.name, p.score], outcomeColour: COLOURS[outcome] };
+  // The title screen's ground has nobody in particular, so it never fetches the ten umpires.
+  const plain: Dress = { shirt: "#f3f5f6", sleeve: "#f3f5f6", trousers: "#1b222b", cap: "#f3f5f6", peak: "#1b222b", ink: "#1b222b", collar: "#1b222b", skin: "#c98f63", hair: "#3a3430", hat: "sunhat", pads: null, gloves: null, long: true, kit: null, number: null, tall: 0.98, broad: 1.08 };
+  return { dress, umpires: umpires ?? [plain, plain], ball: whites ? "red" : "white", leftArm: p.leftArm, screen: [p.batting.name, p.score], outcomeColour: COLOURS[outcome] };
 }
 
 export default function StadiumView(props: StadiumProps) {
@@ -111,7 +114,7 @@ export default function StadiumView(props: StadiumProps) {
     const ball = cue ? planBall(presentation, cue, plates.close.cam, props.leftArm, bowled?.ball ?? null) : null;
     // Shown again only for a wicket the ball took, with something before it that was different.
     const again = ball && bowled && bowled.before.length > 0 && ball.plan.outcome === "WICKET" && cue!.dismissalKind !== "RUN_OUT" ? planSetUp(ball, bowled.before, bowled.ball) : null;
-    const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT");
+    const cast = castFor(props, kits, ball?.plan.outcome ?? "DOT", props.umpires?.(props.view.matchId, cue?.overBallLabel));
     held.current = !ball ? 0 : reduced ? (again ? STILL_MS : 0) : extraMs(ball.bowled?.flight ?? null, CANVAS_TIMING.deliveryMs) + (again ? AGAIN_MS + replayMs(again) : 0);
     const paint = (b: typeof ball, t: number) => drawStadium(g, plates, presentation, b, t, cast, FONT, q.lively && !reduced);
     el.dataset.level = level;
