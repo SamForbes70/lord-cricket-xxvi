@@ -7,6 +7,7 @@ import { drawScene, sceneMs, type Scene } from "../../apps/web/src/scenes/direct
 import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { makeReplay } from "../../apps/web/src/scenes/replay.js";
 import { replayInput } from "../../apps/web/src/scenes/replay-input.js";
+import { umpirePanelFor } from "@lcxxvi/data/umpire-draw";
 import { FACTS } from "../../apps/web/src/scenes/umpire-list.js";
 
 /** The umpires (docs/pavilion/step13/UMPIRES_AND_REVIEWS_DESIGN.md, layer A) are pictures: one match, whether its replays are played, skipped or switched off, ends the same. */
@@ -39,7 +40,7 @@ async function play(scenes: "off" | "skipped" | "on", seed: string) {
     // Every leg-before wicket is looked at here, not only the one in five the match shows.
     const kind = cue.dismissalKind === "LBW" ? "LBW" : replayFor(cue, balls);
     if (kind !== "LBW" && kind !== "RUN_OUT" && kind !== "STUMPED") continue;
-    const input = replayInput(view, cue, kind, false)!, scene: Scene = await makeReplay(input, { batting: null, bowling: null }, async () => undefined), end = scenes === "on" ? sceneMs(scene.shots) : 100;
+    const input = replayInput(view, cue, kind, false, umpirePanelFor(view.matchId))!, scene: Scene = await makeReplay(input, { batting: null, bowling: null }, async () => undefined), end = scenes === "on" ? sceneMs(scene.shots) : 100;
     texts = [];
     for (let t = 0; t < end; t += 300) drawScene(pen(), scene, 1600, t);
     // The record says out, for that batter, and so does the umpire.

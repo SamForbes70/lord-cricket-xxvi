@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { matchKits, type ClubRef } from "../club-art/kit.js";
 import { useSystemReducedMotion } from "../match/MatchCanvas.js";
+import { umpiresOf } from "../match/umpire-choice.js";
 import { checks, given, KEPT, reviewMade, reviewsLeft, speech } from "../scenes/review-words.js";
 import { ScenesSelect, useScenes } from "../scenes/scene-setting.js";
 import { crestPicture } from "../scenes/crest.js";
@@ -40,7 +41,7 @@ export default function ReviewDesk({ match, name, colours, reduced: asked, choos
     const mine = appeal.teamId === clubs[0].teamId, at = clubs.findIndex((c) => c.teamId === view.innings[innings]!.battingTeamId);
     // The first review of a match is told at full length and the rest are shorter. The match's own public log says which this is.
     const short = view.reviews!.log.some(reviewMade);
-    const review = scenes ? set(innings).then((s) => makeReview({ ...appeal, striker: { ...appeal.striker, role: "" }, bowler: { ...appeal.bowler, role: "" }, keeper: { ...appeal.keeper, role: "" }, captain: { ...appeal.captain, role: "" }, bat: s.sides[at]!, field: s.sides[1 - at]!, hour: s.hour, matchId: record.matchId }, s.arena, short)) : null;
+    const review = scenes ? set(innings).then((s) => makeReview({ ...appeal, striker: { ...appeal.striker, role: "" }, bowler: { ...appeal.bowler, role: "" }, keeper: { ...appeal.keeper, role: "" }, captain: { ...appeal.captain, role: "" }, bat: s.sides[at]!, field: s.sides[1 - at]!, hour: s.hour, matchId: record.matchId, umpires: umpiresOf(record.matchId) }, s.arena, short)) : null;
     setAnswer(null); setNow({ appeal, key, mine, review });
   }, [appeal, key]);
   useEffect(() => { if (decided && now && answer?.key !== now.key) setAnswer({ appeal: now.appeal, key: now.key, decided }); }, [decided, now]);

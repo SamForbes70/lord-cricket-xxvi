@@ -1,8 +1,7 @@
 import type { Dress } from "../stadium/figure.js";
-import { hashOf } from "./moments.js";
 
 /**
- * The ten umpires, all invented, and which three have a match. No drawing is in this file, so the ground picture can
+ * The ten umpires, all invented. No drawing is in this file, so the ground picture can
  * dress its two small umpires without fetching the filmed ones (umpires.ts).
  */
 export const UMPIRE_IDS = ["bettina", "horace", "nalini", "tavita", "osric", "perpetua", "magnus", "hyacinth", "cornelius", "dulcie"] as const;
@@ -37,14 +36,8 @@ export const FACTS = Object.fromEntries(UMPIRE_IDS.map((id) => {
   return [id, { id, name, age, signal, quirk, out, notOut, skin, hair, tall, broad, far }];
 })) as unknown as Record<UmpireId, UmpireFacts>;
 
-/** The three umpires of a match: two on the field, who keep their own ends, and one upstairs with the screens. */
+/** The three umpires of a match: two on the field, who keep their own ends, and one upstairs with the screens. Drawn by `umpirePanelFor` in packages/data/src/umpires/draw.ts; the pictures are told the answer. */
 export type Panel = { ends: readonly [UmpireId, UmpireId]; upstairs: UmpireId };
-/** Chosen from the match's own public name by a hash of its own. The match's random numbers are never asked. */
-export function panelFor(matchId: string | undefined): Panel {
-  let h = hashOf(`umpires|${matchId ?? ""}`);
-  const left = [...UMPIRE_IDS], take = () => { const n = left.length, [id] = left.splice(h % n, 1); h = Math.floor(h / n); return id!; };
-  return { ends: [take(), take()], upstairs: take() };
-}
 /** Who stands where for an over ("14.3", "14.3wd" or 14). The bowling changes ends and the umpires do not, so they take turns behind the stumps. */
 export function standing(panel: Panel, over: string | number): { bowlers: UmpireId; square: UmpireId } {
   const n = parseInt(String(over), 10) || 0, [a, b] = panel.ends;
@@ -57,7 +50,7 @@ export function farDress(id: UmpireId): Dress {
   return { shirt: white, sleeve: white, trousers: navy, cap: white, peak: navy, ink: navy, collar: navy, skin: f.skin, hair: f.hair, hat: "sunhat", pads: null, gloves: null, long: true, kit: null, number: null, tall: f.tall * 0.98, broad: f.broad * 1.06, ...f.far };
 }
 /** The two small umpires for a ball: at the bowler's end, and at square leg. */
-export function groundUmpires(matchId: string | undefined, over = "0"): readonly [Dress, Dress] {
-  const { bowlers, square } = standing(panelFor(matchId), over);
+export function groundUmpires(panel: Panel, over = "0"): readonly [Dress, Dress] {
+  const { bowlers, square } = standing(panel, over);
   return [farDress(bowlers), farDress(square)];
 }

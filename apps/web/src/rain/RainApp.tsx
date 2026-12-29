@@ -4,7 +4,7 @@ import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH
 import { EngineNote } from "../about/support.js";
 import { matchEngineName } from "../match/model-label.js";
 import { IndexedDbSaveRepository } from "@lcxxvi/persistence";
-import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
+import { careerWorld as world } from "../career/world-state.js";
 import type { RainOpenMatch, RainView } from "./rain-runtime.js";
 import type ReviewDesk from "./ReviewDesk.js";
 import type { RainWorkerRequest, RainWorkerResponse } from "./rain.worker.js";
@@ -18,7 +18,6 @@ import { ModeMasthead } from "../ModeMasthead.js";
  * Opt-in, exhibitions only, kept apart from careers, tournaments and ordinary match saves. The player's side is the first
  * team chosen.
  */
-const world = JSON.parse(worldText) as { teams: { teamId: string; name: string; colours: string[] }[]; grounds: { groundId: string; name: string }[] };
 const teamColours = (id: string) => world.teams.find((t) => t.teamId === id)?.colours ?? [];
 const teamName = (id: string) => world.teams.find((t) => t.teamId === id)?.name ?? id;
 

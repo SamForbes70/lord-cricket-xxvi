@@ -9,7 +9,7 @@ import { FACTS, type UmpireFacts, type UmpireId } from "./umpire-list.js";
  * function of `k` from 0 to 1, so any moment of it can be drawn by itself; `t` only keeps them breathing. Nothing here
  * decides anything: the caller says which signal the record holds.
  */
-export { FACTS, farDress, panelFor, standing, UMPIRE_IDS, type Panel, type UmpireFacts, type UmpireId } from "./umpire-list.js";
+export { FACTS, farDress, standing, UMPIRE_IDS, type Panel, type UmpireFacts, type UmpireId } from "./umpire-list.js";
 /** THINK: waiting, with their quirk. REVOKE: both shoulders touched with opposite hands. UPSTAIRS: a screen drawn in the air. */
 export type Signal = "THINK" | "OUT" | "NOT_OUT" | "REVOKE" | "UPSTAIRS";
 /** A good length for each signal, in milliseconds. */

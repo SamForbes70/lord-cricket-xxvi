@@ -1,4 +1,8 @@
-import { REVIEW_GEOMETRY, REVIEWS_AN_INNINGS, T20_REVIEW_POLICY_VERSION, UMPIRE_NUMBERS_VERSION, type MatchUmpire, type MatchUmpireId, type UmpireForm } from "@lcxxvi/contracts/t20-review";
+import {
+  MATCH_UMPIRES_VERSION, REVIEW_GEOMETRY, REVIEWS_AN_INNINGS, T20_REVIEW_POLICY_VERSION, UMPIRE_DRAW_VERSION, UMPIRE_NUMBERS_VERSION, type MatchUmpire, type MatchUmpireId, type MatchUmpiresSetup, type UmpireForm,
+} from "@lcxxvi/contracts/t20-review";
+import { umpirePanelFor } from "./draw.js";
+export { umpirePanelFor, type UmpirePanel } from "./draw.js";
 
 /**
  * LC_UMPIRE_NUMBERS_V1 (ADR 053): clear mistakes in 10,000 close appeals, before any review. The ten are the owner's (items 375
@@ -13,6 +17,12 @@ export const UMPIRE_NUMBERS: Readonly<{ version: typeof UMPIRE_NUMBERS_VERSION; 
   version: UMPIRE_NUMBERS_VERSION,
   umpires: Object.freeze(Object.fromEntries(Object.entries(CLEAR_MISTAKES_BP).map(([id, clearMistakesBp]) => [id, Object.freeze({ id, clearMistakesBp, form: umpireFormOf(clearMistakesBp) })])) as Record<MatchUmpireId, MatchUmpire>),
 });
+
+/** The set-up entry of a match. The same name always gives the same entry, so the validator works it out again and refuses any other. */
+export function matchUmpiresFor(matchId: string): MatchUmpiresSetup {
+  const { ends: [first, second], upstairs } = umpirePanelFor(matchId), one = (id: MatchUmpireId): MatchUmpire => ({ ...UMPIRE_NUMBERS.umpires[id] });
+  return { version: MATCH_UMPIRES_VERSION, draw: UMPIRE_DRAW_VERSION, numbers: UMPIRE_NUMBERS_VERSION, ends: [one(first), one(second)], upstairs: one(upstairs) };
+}
 
 /**
  * LC_T20_REVIEW_POLICY_V1: STARTING figures for the trial, in basis points, none of them measured in a V6 match. Tuning may change

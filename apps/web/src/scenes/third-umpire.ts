@@ -8,7 +8,7 @@ import { blendFace, drawHand, drawPerson, FACES, limb, type Pose, type Wear } fr
 import { appealWord, edged, given, KEPT, pitched, READ, reviewsLeft, speech, type Kind, type Verdict } from "./review-words.js";
 import { AIR, drawArena, drawBall, drawBat, drawDust, drawSoft, type Arena, type Hour } from "./set.js";
 import { LIGHT, LIGHTS_AT, trackingShot } from "./tracking.js";
-import { DECIDED, drawBooth, drawUmpire, FACTS, panelFor, SIGNAL_MS, standing, type Signal } from "./umpires.js";
+import { DECIDED, drawBooth, drawUmpire, FACTS, SIGNAL_MS, standing, type Panel, type Signal } from "./umpires.js";
 
 /**
  * The television review, from the appeal to the last signal. The verdict is always given to these pictures; nothing here
@@ -18,7 +18,7 @@ export type Side = { club: ClubRef; kit: Kit; crest: HTMLCanvasElement | null };
 export type Appeal = {
   kind: Kind; out: boolean; sure: boolean; batting: boolean; over: string;
   striker: Member; bowler: Member; keeper: Member; captain: Member; leftHanded: boolean;
-  bat: Side; field: Side; hour: Hour; matchId: string;
+  bat: Side; field: Side; hour: Hour; matchId: string; umpires: Panel;
 };
 /** A shot, with what is said in it and when. With movement off, each thing said has one still picture, at `still`. */
 export type Step = Shot & { say: readonly { at: number; still: number; text: string }[] };
@@ -43,7 +43,7 @@ const quote = (s: string) => `\u201c${s}\u201d`;
 
 /** `short` asks for the short cut: no shot of the umpire alone or of the television drawn in the air, and no long waits. */
 export function makeReview(o: Appeal, arena: Arena, short: boolean) {
-  const air = AIR[o.hour], L = air.light, panel = panelFor(o.matchId), here = FACTS[standing(panel, o.over).bowlers], up = FACTS[panel.upstairs], how = appealWord(o.kind), mine = o.batting ? o.bat : o.field;
+  const air = AIR[o.hour], L = air.light, panel = o.umpires, here = FACTS[standing(panel, o.over).bowlers], up = FACTS[panel.upstairs], how = appealWord(o.kind), mine = o.batting ? o.bat : o.field;
   const sideLook = (s: Side): SceneLook => ({ main: s.kit.palette.main, accent: s.kit.palette.trim, ink: s.kit.ink, crest: s.crest });
   const bat = playerPart(o.striker, o.bat.club, o.bat.kit, { hat: "helmet" }), wearBat: Wear = { ...bat.wear, crest: o.bat.crest, pads: "#f1f4f6", gloves: "#f1f4f6" };
   const fielder = (m: Member, gloves = false): Part => { const p = playerPart(m, o.field.club, o.field.kit, gloves ? { hat: "cap" } : {}); return { ...p, wear: { ...p.wear, crest: o.field.crest, ...(gloves ? { pads: "#f1f4f6", gloves: mix(o.field.kit.palette.trim, "#ffffff", 0.25) } : {}) } }; };

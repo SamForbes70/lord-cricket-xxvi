@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { umpirePanelFor } from "@lcxxvi/data/umpire-draw";
 import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
 import { BALL, ballPath, EDGE_AT, soundLine, STUMPS, type Length, type Reading } from "../../apps/web/src/scenes/ball-path.js";
 import { checks, edged, READ, reviewMade, speech, type Verdict } from "../../apps/web/src/scenes/review-words.js";
@@ -169,7 +170,7 @@ describe("the short cut, from the second review of a match on", () => {
   const make = async (short: boolean, batting: boolean, kind: "LBW" | "CAUGHT_BEHIND" = "LBW") => {
     const { makeReview } = await import("../../apps/web/src/scenes/third-umpire.js"), { matchKits } = await import("../../apps/web/src/club-art/kit.js");
     const clubs = [{ teamId: "a", name: "Aye", colours: ["#7a1f3d", "#f2c14e"] }, { teamId: "b", name: "Bee", colours: ["#0b5f5a", "#f28c28"] }] as const, kits = matchKits(clubs[0], clubs[1]), who = (id: string) => ({ playerId: id, name: `Player ${id}`, role: "" });
-    return makeReview({ kind, out: true, sure: true, batting, over: "14.3", striker: who("p"), bowler: who("q"), keeper: who("r"), captain: who("s"), leftHanded: false, bat: { club: clubs[0], kit: kits[0], crest: null }, field: { club: clubs[1], kit: kits[1], crest: null }, hour: "night", matchId: "m" }, {} as never, short);
+    return makeReview({ kind, out: true, sure: true, batting, over: "14.3", striker: who("p"), bowler: who("q"), keeper: who("r"), captain: who("s"), leftHanded: false, bat: { club: clubs[0], kit: kits[0], crest: null }, field: { club: clubs[1], kit: kits[1], crest: null }, hour: "night", matchId: "m", umpires: umpirePanelFor("m") }, {} as never, short);
   };
   const verdict = (outcome: Verdict["outcome"], out: boolean, lbw = true): Verdict => ({ outcome, out, tracking: lbw ? { pitching: "IN", impact: "IN", wickets: outcome === "UMPIRES_CALL" ? "UMPIRES_CALL" : out ? "IN" : "OUT" } : null, length: "GOOD", left: 1 });
   /** A review by the computer, from the appeal to the end. */
