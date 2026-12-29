@@ -1,5 +1,5 @@
-import { BALL, ballPath, STUMPS, type BallPath, type Length, type Reading, type Tracking, type V3 } from "./ball-path.js";
-import { READ } from "./review-words.js";
+import { BALL, ballPath, STUMPS, type BallPath, type Length, type Places, type Reading, type Tracking, type V3 } from "./ball-path.js";
+import { pitchWord, READ } from "./review-words.js";
 import { FONT, type Shot, type View } from "./director.js";
 import { clamp, easeOut, glow, lerp, mix, ramp, rgba, settle, smooth, TAU, words, type Ctx } from "./paint.js";
 import { drawBall } from "./set.js";
@@ -7,6 +7,7 @@ import { drawBall } from "./set.js";
 const TITLES = { pitching: "Pitching", impact: "Impact", wickets: "Wickets" } as const;
 export const LIGHT: Record<Reading, string> = { IN: "#e8432f", UMPIRES_CALL: "#f0a92b", OUT: "#2fae66" };
 export const HONEST = "Drawn to match the verdict. The exact spot is not recorded.";
+export const RECORDED = "Simulated tracking, recorded with this match.";
 export const NO_PATH = "Full toss: no path is drawn. These are the recorded words.";
 
 /** When each light comes on, in milliseconds. The long wait before the last is the point of the whole scene. */
@@ -92,9 +93,9 @@ function lamp(g: Ctx, x: number, y: number, wide: number, high: number, title: s
   g.restore();
 }
 
-/** Ball tracking for a leg-before review. It is handed the recorded readings and draws a path that fits them. */
-export function trackingShot(o: { tracking: Tracking; length: Length | null; leftHanded: boolean; seed: string }): Shot {
-  const path = ballPath(o.tracking, o.length, o.leftHanded, o.seed), toss = o.length === "FULL_TOSS" && path !== null, names = ["pitching", "impact", "wickets"] as const;
+/** Ball tracking for a leg before. It is handed the recorded readings and draws a path that fits them, or the recorded places and draws a path through them. */
+export function trackingShot(o: { tracking: Tracking; length: Length | null; leftHanded: boolean; seed: string; places?: Places | undefined }): Shot {
+  const path = ballPath(o.tracking, o.length, o.leftHanded, o.seed, o.places), toss = o.length === "FULL_TOSS" && path !== null, names = ["pitching", "impact", "wickets"] as const;
   const end = LIGHT[o.tracking.wickets];
   return {
     id: "tracking", ms: TRACK_MS, enter: "wipe", words: "Ball tracking.",
@@ -130,9 +131,9 @@ export function trackingShot(o: { tracking: Tracking; length: Length | null; lef
       // The ground goes quiet: everything but the path and the last light falls away.
       if (hush > 0) { const beat = Math.max(0, Math.sin(t / 165)) ** 6, c = g.createRadialGradient(0, 430, 170, 0, 430, Math.max(w, 900) * 0.62); c.addColorStop(0, "rgba(2,5,16,0)"); c.addColorStop(1, `rgba(2,5,16,${(0.74 + beat * 0.14) * hush})`); g.fillStyle = c; g.fillRect(-w, -100, w * 2, 1200); }
       const wide = narrow ? 292 : 350, high = narrow ? 100 : 112, x = w / 2 - wide - (narrow ? 22 : 64), y = narrow ? 200 : 236;
-      names.forEach((k, i) => lamp(g, x, y + i * (high + 14), wide, high, TITLES[k], k === "pitching" && toss ? "Full toss" : READ[k][o.tracking[k]], k === "pitching" && toss ? null : o.tracking[k], Math.max(0, (t - LIGHTS_AT[k]) / 1000), t > (i ? LIGHTS_AT[names[i - 1]!] + 200 : 300), t));
+      names.forEach((k, i) => lamp(g, x, y + i * (high + 14), wide, high, TITLES[k], k === "pitching" && toss ? "Full toss" : k === "pitching" ? pitchWord(o.tracking, o.places) : READ[k][o.tracking[k]], k === "pitching" && toss ? null : o.tracking[k], Math.max(0, (t - LIGHTS_AT[k]) / 1000), t > (i ? LIGHTS_AT[names[i - 1]!] + 200 : 300), t));
       // The label stays on for the whole of the shot.
-      g.fillStyle = "rgba(4,9,22,0.86)"; g.fillRect(-w / 2, 846, w, 54); g.fillStyle = "#e6edf6"; g.textAlign = "center"; g.textBaseline = "alphabetic"; words(g, path ? HONEST : NO_PATH, 0, 882, narrow ? 31 : 28, w - 40, FONT, 500);
+      g.fillStyle = "rgba(4,9,22,0.86)"; g.fillRect(-w / 2, 846, w, 54); g.fillStyle = "#e6edf6"; g.textAlign = "center"; g.textBaseline = "alphabetic"; words(g, o.places ? RECORDED : path ? HONEST : NO_PATH, 0, 882, narrow ? 31 : 28, w - 40, FONT, 500);
     },
   };
 }

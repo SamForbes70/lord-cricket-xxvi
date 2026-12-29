@@ -1,38 +1,27 @@
-import { useEffect, useRef, useState } from "react";
-import { matchKits, type ClubRef } from "../club-art/kit.js";
+import { useEffect, useState } from "react";
+import { setsOf, type Club } from "./review-set.js";
 import { useSystemReducedMotion } from "../match/MatchCanvas.js";
 import { umpiresOf } from "../match/umpire-choice.js";
 import { checks, given, KEPT, reviewMade, reviewsLeft, speech } from "../scenes/review-words.js";
 import { ScenesSelect, useScenes } from "../scenes/scene-setting.js";
-import { crestPicture } from "../scenes/crest.js";
-import { makeReview, type Review, type Side } from "../scenes/third-umpire.js";
-import { makeArena } from "../scenes/set.js";
-import { lightFor } from "../stadium/venue.js";
+import { makeReview, type Review } from "../scenes/third-umpire.js";
 import type { AppealView, DecidedView, RainOpenMatch } from "./rain-runtime.js";
 import { ReviewShow } from "./ReviewShow.js";
 import { ReviewTimeSelect } from "./ReviewPrompt.js";
 import "../scenes/scenes.css";
 import "./review.css";
 
-type Club = ClubRef & { colours: string[] };
+/** An ordinary match has the same show (ADR 053), so it comes in the same file. */
+export { MatchReviews } from "../match/MatchReviews.js";
+export { ReviewsLeft, UmpiresToday } from "../match/UmpiresToday.js";
+
 type Now = { appeal: AppealView; key: string; mine: boolean; review: Promise<Review> | null };
-const pause = () => new Promise<void>((done) => { setTimeout(done, 0); });
-
-/** The ground and the two crests, made once for a match and an innings, so that an appeal never waits for them. */
-async function makeSet(clubs: readonly [Club, Club], format: "T20" | "ODI", innings: number, tick: () => Promise<void>) {
-  const [a, b] = clubs, kits = matchKits(a, b), hour = lightFor(format, innings, null), home = kits[0];
-  const crests = await Promise.all([crestPicture(a, 200), crestPicture(b, 200)]);
-  const arena = await makeArena({ club: [home.palette.main, home.palette.trim], ink: home.ink, hour, seed: `${a.teamId}|${b.teamId}`, big: true, words: [a.name.toUpperCase(), b.name.toUpperCase()] }, tick);
-  return { hour, arena, sides: [0, 1].map((i): Side => ({ club: clubs[i]!, kit: kits[i]!, crest: crests[i]! })) };
-}
-
 /** Everything about the television review on the rain screen: the show, the plain lines when scenes are off, and the settings. */
 export default function ReviewDesk({ match, name, colours, reduced: asked, choose, onWait, onTold }: { match: RainOpenMatch; name: (teamId: string) => string; colours: (teamId: string) => string[]; reduced: boolean; choose: (review: boolean) => void; onWait: (waiting: boolean) => void; onTold: () => void }) {
   const clubs = match.record.selectedTeams.map(({ teamId }) => ({ teamId, name: name(teamId), colours: colours(teamId) })) as [Club, Club];
   const scenes = useScenes() === "all", system = useSystemReducedMotion(), { view, record, decided } = match, appeal = view.reviews!.appeal, innings = Math.max(0, view.innings.length - 1);
   const [now, setNow] = useState<Now | null>(null), [answer, setAnswer] = useState<{ appeal: AppealView; key: string; decided: DecidedView } | null>(null);
-  const key = appeal ? String(record.commands.length) : null, sets = useRef(new Map<number, ReturnType<typeof makeSet>>());
-  const set = (n: number) => { let made = sets.current.get(n); if (!made) { made = makeSet(clubs, view.format, n, pause); sets.current.set(n, made); made.catch(() => sets.current.delete(n)); } return made; };
+  const key = appeal ? String(record.commands.length) : null, [set] = useState(() => setsOf(clubs, view.format));
   // The ground is made ahead of time, so an appeal never waits for it.
   useEffect(() => { if (scenes && view.phase !== "COMPLETE") set(innings).catch(() => undefined); }, [scenes, innings, view.phase]);
 
