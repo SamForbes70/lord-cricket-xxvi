@@ -49,4 +49,26 @@ The change in draws is reported beside these and has no mark.
 
 ## Results
 
-Not run yet.
+Run on 29 December 2026 with the engine at `13d4071` and the script at `7303784`: 1,000 seeds, 700 dry and 300 with rain. The planned over was reached in 702. Figures are points out of 100, with the 95% interval in brackets.
+
+| Moment | Pairs | Batting first wins | Batting second wins | Batting when it happened wins | Result changed | R1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tent, 5 minutes | 676 | 0.00 | 0.00 | 0.00 | 0 of 676 | Pass |
+| Bees or balloon, 20 minutes | 670 | 0.00 | 0.00 | 0.00 | 0 of 670 | Pass |
+| Toast, 30 minutes | 665 | 0.00 | 0.00 | 0.00 | 0 of 665 | Pass |
+| Dog, damp ball | 681 | +0.15 (-0.50 to 0.79) | -0.15 (-0.79 to 0.50) | +0.15 (-0.50 to 0.79) | 0.7% | Pass |
+| Sprinklers, damp ball and 11 minutes | 675 | +0.15 (-0.50 to 0.80) | -0.15 (-0.80 to 0.50) | +0.15 (-0.50 to 0.80) | 0.7% | Pass |
+| Lost driver, scuffed pitch and 10 minutes | 676 | 0.00 (-1.23 to 1.23) | 0.00 (-1.23 to 1.23) | -0.59 (-1.82 to 0.64) | 2.8% | Pass |
+
+**R2, all kinds together: pass.** Batting first +0.04 (-0.22 to 0.31), batting second -0.04 (-0.31 to 0.22), batting when it happened -0.04 (-0.31 to 0.22). Batting first less batting second is +0.08 (-0.45 to 0.61). This is the mean over the seven kinds that have a consequence, the balloon counted with the bees. The wombat, the kangaroo and the proposal change nothing, so counting them would only make it smaller.
+
+**R3, time lost on day five: never, so pass.** The run could not test this rule, because no moment fell on day five in any match. The unit tests do.
+
+**Draws: no change, but this run cannot say what a moment does to them.** None of the 1,000 matches was drawn, with or without a moment. Matches end early in this model: 44 on day two, 629 on day three, 321 on day four and 6 on day five. Time lost on the first days is almost never missed.
+
+### What to keep in mind
+
+- **Dry and rain alone.** Every average is within 2.0 in both. With rain only there are just 197 pairs for the lost driver, and two of its intervals reach past 2.0: batting when it happened -1.52 (-3.24 to 0.19) and batting second -0.51 (-2.23 to 1.22). Every other interval stays inside 2.0.
+- **Time alone changed no result.** An interval of nothing to nothing is not proof of nothing. With no change in about 670 pairs, up to about 0.45% of results could still change.
+- **The damp ball is real but small.** In a separate check of 40 matches it changed the odds of 698 of 708 balls, and 7 of those balls came out differently.
+- **Only one model and one pair of captains were measured:** `synthetic-alpha-01` with the balanced five-day tactical captain, and not a person or the page's own opponent. If a later five-day model makes longer matches and real draws, the time arms must be measured again.

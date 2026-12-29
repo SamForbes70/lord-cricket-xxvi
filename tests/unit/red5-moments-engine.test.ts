@@ -161,6 +161,13 @@ describe("LC_RED5_MATCH_V2", () => {
     expect(red5BallConditions(next).seamBp).toBe(s.core.pitch.seamBp - 1500);
     expect(red5BallConditions({ core: { ...next.core, moment: { ...next.core.moment, innings: 1 } } }).seamBp).toBe(s.core.pitch.seamBp);
   });
+  it("the damp reaches the odds of each ball while it lasts", () => {
+    const next = (s: Red5Session) => { const n = s.events.length, r = step(step(s)); return r.events.slice(n).filter((e) => e.type === "DELIVERY_RECORDED").map((e) => (e.payload as { traceHash: string }).traceHash)[0]; };
+    const damp = to(createRed5Session(trial(plan("dog"))), 72), dry = { ...damp, core: { ...damp.core, moment: { ...damp.core.moment!, over: 9 } } };
+    expect(red5BallConditions(dry).seamBp).toBe(damp.core.pitch.seamBp);
+    expect(next(damp)).toBeDefined();
+    expect(next(damp)).not.toBe(next(dry));
+  });
   it("the scuffed pitch turns more for the rest of the match, up to the limit", () => {
     const s = to(createRed5Session(trial(plan("car"))), 72), none = to(createRed5Session(trial(null)), 72);
     expect(s.core.pitch).toEqual({ ...none.core.pitch, turnBp: none.core.pitch.turnBp + 500 });
