@@ -367,7 +367,10 @@ it("every generated schema file is there: the count and the names each stage add
   // ADR 052, one-day matches, adds 3: set-up V3, the V2 match manifest and the union of the two manifests. The one-day set-up
   // union gains one member; every other file is byte-identical. 828 + 3 = 831.
   for (const name of ["ODIMatchSetupRequestV3Schema.json", "ODIMatchExecutionManifestV2Schema.json", "AnyODIMatchExecutionManifestSchema.json"]) expect(files).toContain(name);
-  expect(files.length).toBe(831);
+  // Its five-day part adds 5: set-up V2 and its union, the V2 match manifest and its union, and the five-day event. Every other
+  // file is byte-identical. 831 + 5 = 836.
+  for (const name of ["Red5MatchSetupRequestV2Schema.json", "AnyRed5MatchSetupRequestSchema.json", "Red5MatchExecutionManifestV2Schema.json", "AnyRed5MatchExecutionManifestSchema.json", "Red5MomentEventSchema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(836);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

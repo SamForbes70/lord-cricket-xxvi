@@ -1,16 +1,24 @@
 import {
   Red5CommandSchema,
   Red5MatchExecutionManifestSchema,
+  Red5MatchExecutionManifestV2Schema,
+  Red5MomentEventSchema,
   Red5MatchEventSchema,
   Red5CommandReceiptSchema,
   Red5EventChainManifestSchema,
   Red5ScorecardSchema,
   RED5_MATCH_VERSION,
+  RED5_MATCH_V2_VERSION,
+  MATCH_MOMENT_VERSION,
+  MOMENT_EVENT_TYPE,
   RED5_EVENT_CHAIN_VERSION,
   RED5_CONDITIONS_VERSION,
   SCORING_ENGINE_VERSION,
   PROBABILITY_VERSION,
   RANDOM_VERSION,
+  type AnyRed5MatchExecutionManifest,
+  type Red5MomentEvent,
+  type MomentConsequence,
   type Red5Command,
   type Red5MatchEvent,
   type Red5CommandReceipt,
@@ -30,6 +38,7 @@ import {
   EXP_LUT_SHA256,
   FROZEN_WORLD_PINS,
 } from "@lcxxvi/data";
+import { safeOverForMoment } from "@lcxxvi/data/moments";
 import {
   validateInningsLedger,
   contextFromLedger,
@@ -57,6 +66,7 @@ import {
   applyRed5InningsInterval,
   applyRed5RainDelay,
   applyRed5BallReplacement,
+  applyRed5MomentStoppage,
 } from "./red-ball-clock.js";
 
 const hash = createStateHasher().hash,
@@ -126,10 +136,12 @@ export type Red5Core = {
   };
   followOnEnforced: boolean;
   newBallsTaken: number;
+  /** LC_RED5_MATCH_V2 only, and absent in every other match: the unusual moment once it has happened. */
+  moment?: Red5MomentEvent | null;
 };
 export type Red5Session = {
   setup: FrozenRed5Setup;
-  executionManifest: ReturnType<typeof Red5MatchExecutionManifestSchema.parse>;
+  executionManifest: AnyRed5MatchExecutionManifest;
   core: Red5Core;
   revision: number;
   events: Red5MatchEvent[];
@@ -259,7 +271,7 @@ function makeManifest(setup: FrozenRed5Setup) {
   assert(
     isVerifiedFrozenRed5Setup(setup) &&
       Object.isFrozen(setup) &&
-      setup.setupVersion === "LC_RED5_SETUP_V1",
+      (setup.setupVersion === "LC_RED5_SETUP_V1" || setup.setupVersion === "LC_RED5_SETUP_V2"),
     "INVALID_FROZEN_SETUP",
   );
   assert(
@@ -270,8 +282,7 @@ function makeManifest(setup: FrozenRed5Setup) {
       setup.versions.random === RANDOM_VERSION,
     "UNSUPPORTED_PINNED_SETUP",
   );
-  return Red5MatchExecutionManifestSchema.parse({
-    engine: RED5_MATCH_VERSION,
+  const shared = {
     eventChain: RED5_EVENT_CHAIN_VERSION,
     conditionPolicy: RED5_CONDITIONS_VERSION,
     conditionPolicyHash: policyHash,
@@ -283,7 +294,52 @@ function makeManifest(setup: FrozenRed5Setup) {
     randomVersion: RANDOM_VERSION,
     scoringVersion: SCORING_ENGINE_VERSION,
     probabilityVersion: PROBABILITY_VERSION,
-  });
+  };
+  // ADR 052: a V2 set-up is played by V2. The conditions, the model and the random stream are V1's.
+  return setup.setupVersion === "LC_RED5_SETUP_V2"
+    ? Red5MatchExecutionManifestV2Schema.parse({ engine: RED5_MATCH_V2_VERSION, ...shared })
+    : Red5MatchExecutionManifestSchema.parse({ engine: RED5_MATCH_VERSION, ...shared });
+}
+/*
+ * ADR 052, LC_RED5_MATCH_V2: one unusual moment that counts. It comes straight after an over, is written as an event of its own
+ * and takes no random number. Everything else in the match is V1's.
+ */
+/** What LC_RED5_MATCH_V2 must write straight after this over, or null. The set-up, the clock and the public score decide it. */
+function momentDue(s: Red5Session): Red5MomentEvent | null {
+  const { setup, core } = s;
+  if (setup.setupVersion !== "LC_RED5_SETUP_V2" || !setup.moment.planned || core.moment !== null) return null;
+  if (s.events.at(-1)?.type !== "DELIVERY_RECORDED" || core.phase === "COMPLETE") return null;
+  const { id, innings, over: plannedOver, consequence } = setup.moment.planned;
+  const i = ledger(s).innings, over = i.legalBalls / 6;
+  if (i.index !== innings || over < plannedOver) return null;
+  if (!safeOverForMoment({ legalBalls: i.legalBalls, ballLimit: null, runs: i.runs, target: i.targetToWin, waiting: core.phase !== "AWAITING_BOWLER" })) return null;
+  const after = applyRed5MomentStoppage(core.clock, consequence.minutesLost * 60);
+  if (!after) return null;
+  const at = (c: Red5Core["clock"]) => ({ day: c.day, localSeconds: c.localSeconds });
+  return Red5MomentEventSchema.parse({ type: MOMENT_EVENT_TYPE, version: MATCH_MOMENT_VERSION, id, innings, over, consequence, stopped: at(core.clock), resumed: at(after) });
+}
+/**
+ * What a moment does to tired players and to the pitch. No five-day moment gives a rest today, because its consequence is the
+ * time; the figure is read all the same, so that a later table needs no other engine.
+ */
+export function applyRed5MomentToPlayersAndPitch(
+  state: Pick<Red5Core, "fatigueBp" | "pitch">,
+  { restBp, scuffBp }: Pick<MomentConsequence, "restBp" | "scuffBp">,
+): Pick<Red5Core, "fatigueBp" | "pitch"> {
+  return {
+    fatigueBp: Object.fromEntries(Object.entries(state.fatigueBp).map(([id, bp]) => [id, Math.max(0, bp - restBp)])),
+    pitch: { ...state.pitch, turnBp: Math.min(10000, state.pitch.turnBp + scuffBp) },
+  };
+}
+/**
+ * The pitch's help for the next ball, which every captain may know. A wet ball gets less of it; the pitch itself does not
+ * change. The same as the pitch in every match without a damp ball.
+ */
+export function red5BallConditions(s: Pick<Red5Session, "core">): { seamBp: number; turnBp: number } {
+  const { seamBp, turnBp } = s.core.pitch, m = s.core.moment, i = s.core.innings[s.core.activeInningsIndex]?.innings;
+  if (!m || !i || m.consequence.dampOvers === 0 || i.index !== m.innings || i.legalBalls >= (m.over + m.consequence.dampOvers) * 6)
+    return { seamBp, turnBp };
+  return { seamBp: Math.max(0, seamBp - m.consequence.dampBp), turnBp: Math.max(0, turnBp - m.consequence.dampBp) };
 }
 export function createRed5Session(setup: FrozenRed5Setup): Red5Session {
   const executionManifest = makeManifest(setup),
@@ -310,6 +366,7 @@ export function createRed5Session(setup: FrozenRed5Setup): Red5Session {
     clock: createRed5Clock(),
     followOnEnforced: false,
     newBallsTaken: 0,
+    ...(setup.setupVersion === "LC_RED5_SETUP_V2" ? { moment: null } : {}),
   };
   const genesisHash = hash([
     RED5_EVENT_CHAIN_VERSION,
@@ -588,7 +645,18 @@ function conditionsUpdate(
 type Payload = { type: string; [k: string]: unknown };
 function reduceEvent(s: Red5Session, type: string, p: Payload) {
   const c = s.core;
+  // V2: the moment comes straight after its over, and can be neither left out nor put anywhere else.
+  const due = momentDue(s);
+  assert((due !== null) === (type === MOMENT_EVENT_TYPE), "MOMENT_ORDER");
   switch (type) {
+    case MOMENT_EVENT_TYPE: {
+      const m = Red5MomentEventSchema.parse(p), after = applyRed5MomentStoppage(c.clock, m.consequence.minutesLost * 60);
+      assert(due && after && hash(m) === hash(due), "MOMENT_MISMATCH");
+      c.clock = after;
+      Object.assign(c, applyRed5MomentToPlayersAndPitch(c, m.consequence));
+      c.moment = m;
+      break;
+    }
     case "TEAMS_CONFIRMED":
       c.phase = "TOSS";
       break;
@@ -830,7 +898,7 @@ function generate(s: Red5Session) {
       attemptedStroke: true,
       shotSectorWeights: [...bat.shotSectorWeights],
     },
-    conditions: { seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp },
+    conditions: red5BallConditions(s),
     field: {
       keeper: {
         keepingRating: keeper.skills.RED_BALL.keeping,
@@ -868,6 +936,8 @@ function commitDelivery(
     attemptOrdinal: s.core.globalAttemptOrdinal,
     traceHash,
   });
+  const moment = momentDue(s);
+  if (moment) emit(s, id, MOMENT_EVENT_TYPE, moment);
 }
 export function applyRed5FixtureResolution(
   input: Red5Session,
@@ -1274,12 +1344,15 @@ export function rehydrateRed5Session(
   const stored = raw as Partial<Red5Session>,
     candidate = stored.setup as FrozenRed5Setup | undefined;
   assert(
-    !!candidate && candidate.setupVersion === "LC_RED5_SETUP_V1",
+    !!candidate && (candidate.setupVersion === "LC_RED5_SETUP_V1" || candidate.setupVersion === "LC_RED5_SETUP_V2"),
     "SAVE_SETUP",
   );
   // Import locally to avoid trusting persisted setup objects.
   const req = {
-    setupVersion: "LC_RED5_SETUP_V1" as const,
+    // ADR 052: a V2 set-up brings its moment, which the validator works out again and compares.
+    ...(candidate.setupVersion === "LC_RED5_SETUP_V2"
+      ? { setupVersion: candidate.setupVersion, moment: candidate.moment }
+      : { setupVersion: candidate.setupVersion }),
     setup: {
       schemaVersion: "1.0.0",
       gameId: candidate.gameId,

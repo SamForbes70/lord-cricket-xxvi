@@ -160,6 +160,26 @@ export function applyRed5RainDelay(
   return { clock: c, dayFiveExpired: expired, newDay: false };
 }
 
+/**
+ * ADR 052: an unusual moment stops play for `seconds`, straight after an over. Null when it may not happen now:
+ * - at lunch, tea or stumps, when the clock already stands at the restart and the players have only just come back;
+ * - when it takes time on day five, which never loses any;
+ * - when the time would run on past the next break or the close, so what is said to be lost is lost from play, all of it.
+ * Time that runs right up to a break leads into it, and nothing is ever carried into the next day. The day still owes its 90
+ * overs, so the extra half hour can win some of them back, as after rain.
+ */
+export function applyRed5MomentStoppage(input: Red5ClockState, seconds: number): Red5ClockState | null {
+  if (!Number.isInteger(seconds) || seconds < 0) throw new Error("LC_RED5_INVALID_MOMENT_TIME");
+  const start = input.localSeconds;
+  if (input.phase !== "PLAY" || start !== mealEnd(start) || [RED5_START_SECONDS, RED5_LUNCH_END, RED5_TEA_END].includes(start)) return null;
+  if (seconds === 0) return { ...input };
+  if (input.day === 5) return null;
+  const close = dayClose(input), end = start + seconds;
+  if (end > (start < RED5_LUNCH_START ? RED5_LUNCH_START : start < RED5_TEA_START ? RED5_TEA_START : close)) return null;
+  const c: Red5ClockState = { ...input, delaySecondsToday: input.delaySecondsToday + seconds, localSeconds: mealEnd(end) };
+  return c.localSeconds >= close ? nextDay(c) : c;
+}
+
 export function applyRed5BallReplacement(
   input: Red5ClockState,
   seconds = 120,

@@ -139,3 +139,12 @@ export const Red5MatchSetupRequestSchema = z.strictObject({
   selectedTeams: z.tuple([T20TeamSelectionSchema, T20TeamSelectionSchema]),
 });
 export type Red5MatchSetupRequest = z.infer<typeof Red5MatchSetupRequestSchema>;
+/** ADR 052: V1 with the match's unusual moment and its consequence, or word that it has none. Played by LC_RED5_MATCH_V2. */
+export const RED5_SETUP_V2_VERSION = "LC_RED5_SETUP_V2" as const;
+export const Red5MatchSetupRequestV2Schema = Red5MatchSetupRequestSchema.extend({
+  setupVersion: z.literal(RED5_SETUP_V2_VERSION),
+  moment: MatchMomentSetupSchema,
+});
+export const AnyRed5MatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [Red5MatchSetupRequestSchema, Red5MatchSetupRequestV2Schema]);
+export type Red5MatchSetupRequestV2 = z.infer<typeof Red5MatchSetupRequestV2Schema>;
+export type AnyRed5MatchSetupRequest = z.infer<typeof AnyRed5MatchSetupRequestSchema>;

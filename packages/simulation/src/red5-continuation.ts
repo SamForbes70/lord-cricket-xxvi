@@ -30,6 +30,9 @@ export function cloneRed5SessionForPlanning(
   const planningSeed = `${RED5_CONTINUATION_DOMAIN_VERSION}:${liveSession.setup.seed}:rev${liveSession.revision}:${branchTag}:r${rolloutIndex}`;
   const clonedSetup: FrozenRed5Setup = {
     ...cloned.setup,
+    // ADR 052: a moment still to come is nobody's to know, so a captain's plans never have one. What has already happened
+    // (the time lost, a damp ball, a scuffed pitch) is in the state and stays.
+    ...(cloned.setup.setupVersion === "LC_RED5_SETUP_V2" ? { moment: { ...cloned.setup.moment, planned: null } } : {}),
     seed: planningSeed,
   };
   Object.freeze(clonedSetup);
