@@ -14,7 +14,7 @@ import { seededCase } from "../../tactical-directives/td-game.js";
 const model = MODEL_REGISTRY["calibrated-t20-05"], base = JSON.parse(readFileSync("tests/fixtures/world/t20-valid-setup.json", "utf8"));
 export const worldBytes = new Uint8Array(readFileSync("packages/data/worlds/fictional-eight-01.json")), worldManifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8"));
 const world = JSON.parse(new TextDecoder().decode(worldBytes)) as WorldPack, byId = new Map(world.players.map((p) => [p.playerId, p]));
-export const homeGroundOf = (teamId: string): readonly string[] => (world.teams.find((t) => t.teamId === teamId) as unknown as { homeGroundIds?: string[] }).homeGroundIds ?? [];
+export const homeGroundOf = (teamId: string): string | undefined => (worldManifest as { homeGroundIds: Record<string, string> }).homeGroundIds[teamId];
 
 /** One of the 100 frozen set-ups on one repeat, under a match name of its own. V5's request; V6's is the same with the umpires. */
 export function request(index: number, repeat: number, name?: string) {
@@ -34,11 +34,14 @@ function next(s: T20Session, user: string | null, scope: "DELIVERY" | "OVER"): T
   const c = proposed ?? (s.core.phase === "READY" ? { actorId: "SYSTEM", kind: "ADVANCE", payload: { scope }, commandId: `m-${s.revision + 1}`, expectedRevision: s.revision } as T20Command : fixtureAutopilotStep(s));
   return user !== null && c.actorId === `AI:${user}` ? { ...c, actorId: `USER:${user}` } : c;
 }
-export function playV5(from: T20Session, user: string | null = null): T20Session {
+/** `bowled` is called just before each ball. */
+export function playV5(from: T20Session, user: string | null = null, bowled: (s: T20Session) => void = () => undefined): T20Session {
   let s = from;
   while (s.core.phase !== "COMPLETE") {
     if (s.revision > 4000) throw new Error("no progress");
-    s = executeT20Command(s, next(s, user, "DELIVERY")).session;
+    const command = next(s, user, "DELIVERY");
+    if (command.kind === "ADVANCE") bowled(s);
+    s = executeT20Command(s, command).session;
   }
   return s;
 }
