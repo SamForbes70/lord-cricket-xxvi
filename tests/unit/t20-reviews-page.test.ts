@@ -18,7 +18,7 @@ import { playV6, startV6, worldBytes, worldManifest } from "../../scripts/step13
 /** ADR 053: starting, showing, saving and exporting a T20 match whose umpires can be wrong. The engine is in t20-review-engine.test.ts. */
 const AT = "2026-12-29T00:00:00.000Z", V19 = "LC_ARCHIVE_V19_T20_REVIEWS", SLOW = 120_000;
 const OLDER = [ARCHIVE_PINS, ...GAMEPLAY_ARCHIVE_PINS, ...T20_MOMENT_ARCHIVE_PINS], PINS = [...OLDER, ...T20_REVIEW_ARCHIVE_PINS];
-const make = (token = "reviews", reviews: (() => typeof REVIEW_ENGINE | null) | undefined = () => REVIEW_ENGINE) =>
+const make = (token = "reviews", reviews: (() => typeof REVIEW_ENGINE | null) | null = () => REVIEW_ENGINE) =>
   createMatchController(worldBytes, worldManifest, () => "reviews-page", () => ({ gameId: `game-${token}`, matchId: `match-${token}` }), reviews ? { reviews } : {});
 type Controller = ReturnType<typeof make>;
 function start(ctl: Controller, more: Partial<Extract<Request, { type: "START" }>> = {}) {
