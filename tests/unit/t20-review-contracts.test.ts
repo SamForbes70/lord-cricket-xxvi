@@ -69,7 +69,7 @@ describe("what is older refuses what is new", () => {
     const pins = t20ArchivePinsFor(s.setup.versions, s.setup.setupVersion), v16 = await createPortableArchive(s as T20Session, summary, pins, at, null, null, null, null, emptyDirectiveJournalV5());
     await expect(readPortableArchive(v16, [pins])).resolves.toBeTruthy();
     const v19 = rewriteZipEntryText(v16, "manifest.json", "LC_ARCHIVE_V16_T20_MOMENTS", T20_REVIEWS_ARCHIVE_VERSION);
-    await expect(readPortableArchive(v19, [pins])).rejects.toThrow("ARCHIVE_VERSION_UNSUPPORTED");
+    await expect(readPortableArchive(v19, [pins])).rejects.toThrow("ARCHIVE_VERSION_PINS_MISMATCH");
   });
 });
 

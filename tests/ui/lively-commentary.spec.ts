@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // Lively commentary (docs/pavilion/step13/LIVELY_COMMENTARY.md): the commentators in the Commentary tab, the setting in
 // both places it can be changed, and the layout at the two screen sizes the game is checked at. The accuracy of what they

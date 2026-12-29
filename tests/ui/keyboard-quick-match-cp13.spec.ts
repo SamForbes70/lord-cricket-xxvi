@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // CP13 (accessibility): a Quick match T20 played from the title screen to the result with the keyboard alone, against
 // the computer captain, using the game's own fast-advance control (Finish match, which stops at the player's

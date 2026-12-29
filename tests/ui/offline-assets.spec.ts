@@ -24,6 +24,8 @@ test("V01-027: precaches offline assets, starts offline, retains recovery build,
     "LC_T20_MATCH_V4",
     // ADR 052: the same with an unusual moment that counts.
     "LC_T20_MATCH_V5",
+    // ADR 053: with umpires who can be wrong, and reviews.
+    "LC_T20_MATCH_V6",
     "LC_ODI_MATCH_V1",
     "LC_ODI_MATCH_V2",
     "LC_RED5_MATCH_V1",

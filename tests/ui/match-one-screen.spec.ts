@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * The match on one screen (owner's playability brief, task 2): a whole T20 without the page scrolling, by mouse and by
@@ -213,6 +216,7 @@ test("on a phone a chase's first bowler is picked from six whole cards, with the
   // the same visitor would open with the note about the first, which is not what this test is about.
   for (let match = 0; match < 12; match += 1) {
     page = await (await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 844 } })).newPage();
+    await acceptReviews(page);
     await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));
     await quickMatch(page, "off");
     for (let n = 0; n < 80 && !(await chasing()); n += 1) {

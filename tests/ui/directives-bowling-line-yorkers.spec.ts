@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * ADR 049 (docs/decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md): the bowling-line (off stump) and
@@ -86,7 +89,7 @@ test("ADR 049: off line and death yorkers, applied, explained and exported", asy
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const bytes = readFileSync(exported);
-  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V16_T20_MOMENTS"))).toBe(true);
+  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V19_T20_REVIEWS"))).toBe(true);
   expect(bytes.includes(Buffer.from("directive-journal.json"))).toBe(true);
   const context = await page.context().browser()!.newContext();
   try {

@@ -9,6 +9,9 @@ import { UI_VERSION, t20ArchivePinsFor } from "../../apps/web/src/match/protocol
 import { scenarioPackEleven } from "../../apps/web/src/match/scenario-runtime.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // Rollout step 2 (docs/GAMEPLAY_MODEL_V2_2026-11-29.md, "Rollout"; docs/decisions/ADR-035-GAMEPLAY-MODEL-EXHIBITIONS.md):
 // a new quick match is played on the gameplay model and keeps it across a reload and an export and import, while a match
@@ -58,12 +61,12 @@ test("a quick match plays on calibrated-t20-05 and keeps it across a reload and 
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), [
-    { engine: "LC_T20_MATCH_V5", eventChain: "LC_T20_EVENT_CHAIN_V1", random: "SHA256_COUNTER_V1", model: "calibrated-t20-05",
+    { engine: "LC_T20_MATCH_V6", eventChain: "LC_T20_EVENT_CHAIN_V1", random: "SHA256_COUNTER_V1", model: "calibrated-t20-05",
       modelHash: MODEL_REGISTRY["calibrated-t20-05"].modelHash, rules: "LC_T20_01",
       rulesHash: "7c67aec8e3aef8be7b849775d83bad64847338e03326848ec1f1d0d99c6fa745",
       worldHash: "f4cbe33f4a2ea41385143cc03ab6d64e94a356f8af75e30483a68de87bdca252" },
   ]);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V16_T20_MOMENTS");
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V19_T20_REVIEWS");
   expect((read.session as { setup: { versions: { model: string } } }).setup.versions.model).toBe("calibrated-t20-05");
 
   const context = await browser.newContext();

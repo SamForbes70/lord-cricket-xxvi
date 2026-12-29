@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("delegated toss is saved, replayed and preserved in a portable archive", async ({ page, browser }) => {
   await page.goto("/#exhibition");
