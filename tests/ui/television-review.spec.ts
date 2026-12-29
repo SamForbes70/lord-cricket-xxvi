@@ -143,8 +143,9 @@ test("reduced motion: one still picture for each step, with a Next button", asyn
 
 test("the first review of a match is told at full length, and the next one is shorter", async ({ page }) => {
   await page.addInitScript(() => {
-    const seen: string[] = []; (window as unknown as { shots: string[] }).shots = seen;
-    setInterval(() => { const at = document.querySelector<HTMLElement>('[data-testid="review-canvas"]')?.dataset.shot; if (at && seen.at(-1) !== at) seen.push(at); }, 30);
+    // The last shot is kept apart from the list, because the list is emptied while a shot is still on the screen.
+    const seen: string[] = []; let last = ""; (window as unknown as { shots: string[] }).shots = seen;
+    setInterval(() => { const at = document.querySelector<HTMLElement>('[data-testid="review-canvas"]')?.dataset.shot; if (at && last !== at) { last = at; seen.push(at); } }, 30);
   });
   const shots = () => page.evaluate(() => (window as unknown as { shots: string[] }).shots.splice(0));
   await toReview(page, LOST);
