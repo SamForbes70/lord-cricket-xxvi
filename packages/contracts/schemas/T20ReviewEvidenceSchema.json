@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "LBW"
+        },
+        "edge": {
+          "type": "boolean",
+          "const": false
+        },
+        "length": {
+          "type": "string",
+          "enum": [
+            "YORKER",
+            "FULL",
+            "GOOD",
+            "SHORT",
+            "FULL_TOSS"
+          ]
+        },
+        "places": {
+          "type": "object",
+          "properties": {
+            "pitch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "distanceMm": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20120
+                    },
+                    "lineMm": {
+                      "type": "integer",
+                      "minimum": -1500,
+                      "maximum": 1500
+                    }
+                  },
+                  "required": [
+                    "distanceMm",
+                    "lineMm"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "impact": {
+              "type": "object",
+              "properties": {
+                "distanceMm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2500
+                },
+                "lineMm": {
+                  "type": "integer",
+                  "minimum": -1500,
+                  "maximum": 1500
+                },
+                "heightMm": {
+                  "type": "integer",
+                  "minimum": 36,
+                  "maximum": 3000
+                }
+              },
+              "required": [
+                "distanceMm",
+                "lineMm",
+                "heightMm"
+              ],
+              "additionalProperties": false
+            },
+            "stumps": {
+              "type": "object",
+              "properties": {
+                "lineMm": {
+                  "type": "integer",
+                  "minimum": -1500,
+                  "maximum": 1500
+                },
+                "heightMm": {
+                  "type": "integer",
+                  "minimum": 36,
+                  "maximum": 3000
+                }
+              },
+              "required": [
+                "lineMm",
+                "heightMm"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "pitch",
+            "impact",
+            "stumps"
+          ],
+          "additionalProperties": false
+        },
+        "readings": {
+          "type": "object",
+          "properties": {
+            "pitching": {
+              "type": "string",
+              "enum": [
+                "IN_LINE",
+                "OUTSIDE_OFF",
+                "OUTSIDE_LEG",
+                "FULL_TOSS"
+              ]
+            },
+            "impact": {
+              "type": "string",
+              "enum": [
+                "IN_LINE",
+                "UMPIRES_CALL",
+                "OUTSIDE"
+              ]
+            },
+            "wickets": {
+              "type": "string",
+              "enum": [
+                "HITTING",
+                "UMPIRES_CALL",
+                "MISSING"
+              ]
+            }
+          },
+          "required": [
+            "pitching",
+            "impact",
+            "wickets"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "edge",
+        "length",
+        "places",
+        "readings"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "CAUGHT_BEHIND"
+        },
+        "edge": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "edge"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$id": "urn:lcxxvi:T20ReviewEvidence:1",
+  "title": "T20ReviewEvidence"
+}

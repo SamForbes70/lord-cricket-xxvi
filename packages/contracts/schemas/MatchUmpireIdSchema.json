@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "bettina",
+    "horace",
+    "nalini",
+    "tavita",
+    "osric",
+    "perpetua",
+    "magnus",
+    "hyacinth",
+    "cornelius",
+    "dulcie"
+  ],
+  "$id": "urn:lcxxvi:MatchUmpireId:1",
+  "title": "MatchUmpireId"
+}

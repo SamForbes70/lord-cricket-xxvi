@@ -57,3 +57,4 @@ export * from "./custom-competition.js";
 export * from "./rain-match.js";
 export * from "./reviews.js";
 export * from "./match-moment.js";
+export * from "./t20-review.js";

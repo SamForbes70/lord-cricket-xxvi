@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "SHARP",
+    "STEADY",
+    "BOLD"
+  ],
+  "$id": "urn:lcxxvi:UmpireForm:1",
+  "title": "UmpireForm"
+}

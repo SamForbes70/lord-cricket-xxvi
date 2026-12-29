@@ -370,7 +370,11 @@ it("every generated schema file is there: the count and the names each stage add
   // Its five-day part adds 5: set-up V2 and its union, the V2 match manifest and its union, and the five-day event. Every other
   // file is byte-identical. 831 + 5 = 836.
   for (const name of ["Red5MatchSetupRequestV2Schema.json", "AnyRed5MatchSetupRequestSchema.json", "Red5MatchExecutionManifestV2Schema.json", "AnyRed5MatchExecutionManifestSchema.json", "Red5MomentEventSchema.json"]) expect(files).toContain(name);
-  expect(files.length).toBe(836);
+  // ADR 053 (umpires who can be wrong) adds 14: the umpire, its id and form, the set-up entry, set-up V6, the V6 manifest and
+  // command list, the places, readings and evidence, the two events, the waiting state and the computer captain's note. No
+  // union gains a member: every earlier file is byte-identical. 836 + 14 = 850.
+  for (const name of ["T20MatchSetupRequestV6Schema.json", "T20MatchExecutionManifestV6Schema.json", "T20CommandV6Schema.json", "MatchUmpiresSetupSchema.json", "T20AppealEventSchema.json", "T20ReviewEventSchema.json", "T20ReviewStateSchema.json", "T20ReviewNoteSchema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(850);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

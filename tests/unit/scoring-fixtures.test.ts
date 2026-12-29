@@ -208,7 +208,8 @@ it("accounts for all exported schema definitions", () => {
   // calibrated-t20-05, steps 2 and 3, add the same 5 as in contracts.test.ts. 493 + 5 = 498, and the two for the V5 journal make 500.
   // ADR 052 (unusual moments that count) adds the same 7 as in contracts.test.ts, its one-day matches 3 more and its five-day
   // matches 5 more. 500 + 7 + 3 + 5 = 515.
-  expect(names).toHaveLength(515);
+  // ADR 053 (umpires who can be wrong) adds the same 14 as in contracts.test.ts. 515 + 14 = 529.
+  expect(names).toHaveLength(529);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.
