@@ -2247,7 +2247,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
             <details className="career-panel" data-testid="redball-conditions-panel">
               <summary>Weather and the pitch</summary>
               <p data-testid="redball-conditions-summary">
-                Day {view.redBall.day} · {enumLabel(view.redBall.clockPhase ?? "PLAY")} · Time lost to rain today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} minutes · {pitchVerdict(view.redBall.seamBp ?? 5000, view.redBall.turnBp ?? 5000).headline}
+                Day {view.redBall.day} · {enumLabel(view.redBall.clockPhase ?? "PLAY")} · Time lost to rain today: {Math.round((view.redBall.delaySecondsToday ?? 0) / 60)} minutes{view.redBall.momentSecondsToday ? ` · Lost to the unusual moment: ${view.redBall.momentSecondsToday / 60} minutes` : ""} · {pitchVerdict(view.redBall.seamBp ?? 5000, view.redBall.turnBp ?? 5000).headline}
               </p>
               {view.redBall.forecast && (
                 <p data-testid="redball-uncertain-forecast">

@@ -26,6 +26,7 @@ test("V01-027: precaches offline assets, starts offline, retains recovery build,
     "LC_T20_MATCH_V5",
     "LC_ODI_MATCH_V1",
     "LC_RED5_MATCH_V1",
+    "LC_RED5_MATCH_V2",
   ]);
   expect(manifest.recoveryBuildPath).toBe("/engineering.html");
   expect(manifest.assets).toContain("/index.html");

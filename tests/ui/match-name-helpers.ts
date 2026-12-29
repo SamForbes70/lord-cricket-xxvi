@@ -4,9 +4,11 @@ import { expect, type Page } from "@playwright/test";
 export const WITH = "57ea00000000000000000087", WITHOUT = "57ea00000000000000000000";
 /** The same way: a hot air balloon lands after the fourth over of the first match, and the lights go out after the fourth over of the second. Neither has the runner. */
 export const BALLOON = "57ea00000000000000000ec4", LIGHTS = "57ea000000000000000001b8";
+/** And in a five-day match the sprinklers come on after the tenth over of the first innings. */
+export const SPRINKLERS = "57ea00000000000000011c61";
 
 /** Starts an exhibition match with this name. Its results are random as usual: only the name is given. The spec must block service workers, as for `dryStart`. */
-export async function matchNamed(page: Page, token: string) {
+export async function matchNamed(page: Page, token: string, format?: "RED_BALL") {
   await page.route(/\/assets\/match\.worker[^/]*\.js$/, async (route) => {
     const response = await route.fetch();
     const patch = `\n;{const real=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=(a)=>{if(a instanceof Uint8Array&&a.length===12){a.set(${JSON.stringify(token)}.match(/../g).map((x)=>parseInt(x,16)));return a;}return real(a);};}\n`;
@@ -14,6 +16,7 @@ export async function matchNamed(page: Page, token: string) {
   });
   await page.goto("/#exhibition");
   await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
+  if (format) await page.getByLabel("Format").selectOption(format);
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await page.getByRole("button", { name: "Call heads" }).click();
   await page.getByRole("button", { name: "Bat first" }).click();

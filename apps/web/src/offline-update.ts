@@ -8,6 +8,7 @@ export const RETAINED_SUPPORTED_ENGINES = [
   'LC_T20_MATCH_V5',
   'LC_ODI_MATCH_V1',
   'LC_RED5_MATCH_V1',
+  'LC_RED5_MATCH_V2',
 ] as const;
 
 export const EXPLICIT_RECOVERY_BUILD_PATH = '/engineering.html' as const;

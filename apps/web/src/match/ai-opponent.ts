@@ -29,6 +29,7 @@ import {
   type ODISession,
   type Red5Session,
   type T20Session,
+  red5BallConditions,
   t20BallLimit,
   t20PlanningBalls,
 } from "@lcxxvi/simulation";
@@ -395,7 +396,7 @@ export function proposeOpponentRed5Command(
 ): Red5Command | null {
   if (!session.setup.teams.some(t => t.teamId === teamId)) throw new Error("LC_RED5_AI_UNKNOWN_TEAM");
   const allowed = (cat: DelegationCategory) => !categories || categories.includes(cat);
-  const c = session.core;
+  const c = session.core, ball = red5BallConditions(session);
   const phase = c.phase;
   if (phase === "COMPLETE" || phase === "SETUP") return null;
   const base = { commandId: `opponent-red5-${String(session.revision + 1).padStart(6, "0")}`, expectedRevision: session.revision };
@@ -445,8 +446,8 @@ export function proposeOpponentRed5Command(
       ballAgeLegalBalls: second.innings.ballAgeLegalBalls,
       newBallAvailable: false,
       followOnAvailable: true,
-      pitchSeamBp: c.pitch.seamBp,
-      pitchTurnBp: c.pitch.turnBp,
+      pitchSeamBp: ball.seamBp,
+      pitchTurnBp: ball.turnBp,
       pitchWearPoints: c.pitch.wearPoints,
       strikerHand: "R",
       outfieldIds,
@@ -526,8 +527,8 @@ export function proposeOpponentRed5Command(
     ballAgeLegalBalls: i.ballAgeLegalBalls,
     newBallAvailable,
     followOnAvailable: false,
-    pitchSeamBp: c.pitch.seamBp,
-    pitchTurnBp: c.pitch.turnBp,
+    pitchSeamBp: ball.seamBp,
+    pitchTurnBp: ball.turnBp,
     pitchWearPoints: c.pitch.wearPoints,
     strikerHand,
     outfieldIds,
