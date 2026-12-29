@@ -1,6 +1,6 @@
 # Unusual moments that count: one-day matches
 
-**Status:** the engine is built on the branch `feature/moment-consequences-odi` and no player can reach it yet. The marks in section 2 were committed before any measured match was played. The results are in section 3.
+**Status:** the engine is built on the branch `feature/moment-consequences-odi` and no player can reach it yet. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
 
 The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
 
@@ -42,4 +42,35 @@ The average decides PASS or FAIL. The 95% interval is given beside it, with whet
 
 ## 3. Results
 
-NOT RUN when this section was first committed.
+Played once, on 28 and 29 December 2026, with the engine at `b405b40`: seeds 1 to 1,200, and 9 matches for each seed. All figures are points of winning chance for the side batting first, with the 95% interval in brackets. Without a moment that side wins 51.0%.
+
+| Mark | What | Shift | Verdict | Interval |
+| --- | --- | --- | --- | --- |
+| 1 | Rest | +0.27 (-0.65 to +1.19) | PASS | All inside 2.0 |
+| 1 | Damp | +0.11 (-0.56 to +0.77) | PASS | All inside 2.0 |
+| 1 | Overs lost | +1.43 (-0.06 to +2.92) | PASS | Crosses 2.0 |
+| 1 | Scuffed pitch | +1.05 (-0.03 to +2.13) | PASS | Crosses 2.0 |
+| 2 | Side batting first, all kinds | +0.62 (-0.15 to +1.38) | PASS | Crosses 1.0 |
+| 3 | Club named first, all kinds | +0.14 (-0.63 to +0.90) | PASS | All inside 1.0 |
+
+**What this does and does not show.** Every mark passes on its average. Rest and damp are settled. Overs lost, scuffed pitch and mark 2 are not: this sample cannot rule out a true shift a little beyond the mark. All of them lean the same way, towards the side batting first, though no interval excludes zero.
+
+| Kind | Innings | Shift | Results changed | Runs, first and second innings | Share of moments that count |
+| --- | --- | --- | --- | --- | --- |
+| Rest | First | +0.25 (-0.98 to +1.48) | 5.5% | -0.1 and +0.5 | 18.6% |
+| Rest | Second | +0.29 (-0.87 to +1.45) | 5.5% | 0.0 and -0.2 | 18.6% |
+| Damp | First | +0.88 (-0.04 to +1.79) | 3.1% | +2.2 and +1.1 | 12.6% |
+| Damp | Second | -0.67 (-1.51 to +0.18) | 3.3% | 0.0 and +1.0 | 12.6% |
+| Overs lost | First | +1.08 (-1.25 to +3.42) | 18.4% | -11.8 and -7.9 | 6.2% |
+| Overs lost | Second | +1.54 (-0.02 to +3.10) | 9.2% | 0.0 and -7.4 | 18.8% |
+| Scuffed pitch | First | +1.25 (-0.16 to +2.66) | 7.8% | -2.3 and -4.0 | 6.5% |
+| Scuffed pitch | Second | +0.83 (-0.20 to +1.87) | 4.6% | 0.0 and -1.6 | 6.2% |
+
+- Damp passes partly because its two innings pull opposite ways: it helps whoever is batting.
+- The expectation in section 2 was wrong. Overs lost in the first innings did not favour the chasing side.
+- A moment comes in 4.2% of one-day matches, and one that counts in 3.1%.
+- The planned moment happened in 98% to 99% of matches. In the rest the innings ended first, or no safe over came.
+
+The measure is the computer captain against itself. How a person's choices change these figures was not measured.
+
+**To repeat it:** `node --import tsx scripts/moments/odi-measure.ts <rows.json> 1 1200`, then `node --import tsx scripts/moments/odi-measure-summary.ts <rows.json>`. It took about 100 minutes. The rows are not committed.
