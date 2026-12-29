@@ -212,13 +212,17 @@ test("on a phone a chase's first bowler is picked from six whole cards, with the
   test.setTimeout(300_000);
   let page!: Page;
   const chasing = async () => (await page.getByTestId("scorestrip").getAttribute("data-stage")) === "chase";
-  // The player bowls second only if the toss falls so: a match is started for a new visitor until one does. A second match for
-  // the same visitor would open with the note about the first, which is not what this test is about.
-  for (let match = 0; match < 12; match += 1) {
+  // The player bowls second when the toss is won, so a match is started for a new visitor until it is: a lost toss is known at
+  // once, and eight in a row have happened. A second match for the same visitor would open with the note about the first,
+  // which is not what this test is about.
+  for (let match = 0; match < 40; match += 1) {
     page = await (await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 844 } })).newPage();
     await acceptReviews(page);
     await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));
     await quickMatch(page, "off");
+    await (await offered(page)).click();
+    await settled(page);
+    if ((await phaseOf(page)) !== "AWAITING_INNINGS") { await page.context().close(); continue; }
     for (let n = 0; n < 80 && !(await chasing()); n += 1) {
       if ((await phaseOf(page)) !== "READY") await (await offered(page)).click();
       else await decisionOf(page).getByRole("button", { name: "Finish over", exact: true }).click();
