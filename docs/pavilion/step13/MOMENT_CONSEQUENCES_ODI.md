@@ -107,3 +107,27 @@ MARK 1 SCUFFED_PITCH: 1.49 (1.05 to 1.92) PASS, whole interval inside
 ```
 
 The expectation above was wrong for overs lost. Its figure is not kept: see section 5.
+
+### Why three overs favour the side batting first
+
+Read from the same matches, with 500 of them (seeds 10,001 to 10,500) played again to look at every ball. None of this was a mark.
+
+- **There is no fault in the target or the limit.** In all 492 of those chases that lost overs, the new target is exactly the rain table's, worked out again apart from the engine. No innings passed its 282 balls, and both captains are told the shorter limit.
+- **The target falls by less than the overs were worth to this captain.** The rain table (owner decision 368) takes 9.5 runs off on average. Keeping the needed rate the same would take 16.4 off, so the rate needed goes up, from 5.47 to 5.70 an over. The table expects a side with wickets left to score faster to make up for it.
+- **The captain does not speed up that much.** It bats the same way for any needed rate from 4.2 to 7.5 an over. In overs 41 to 47 a chase scores about 6.1 an over, and a first innings about 7.4. Of the 22 chases in that check that were won in fifty overs and lost in 47, 17 ran out of balls with wickets left.
+- **The earlier the moment, the smaller the cut and the greater the harm.** After overs 8 to 11 the target falls by 8.1 and the side batting first gains 4.5 points. After overs 20 to 23 it falls by 10.4 and the gain is 1.1. The timing figures are noisy: after over 24 the gain is 2.7.
+- **In the first innings both sides lose three overs and no table is used.** The side batting first loses 11.8 runs. It still gains a little, most likely because its captain attacks in its last ten overs whatever the score, while the chasing captain again waits for the needed rate to rise.
+
+The size of the loss is therefore the thing to change. The table is the owner's decision and the captain is shared with every other match.
+
+## 5. A smaller loss: marks, written before measuring
+
+- **What is played:** overs lost only, at two sizes, 2 overs and 1 over, beside each other. The engine, captains, clubs, overs and script are those of section 4. The size on trial is an option of the script, `--overs-lost=2,1`. The game's table still says three while this is measured.
+- **Seeds:** 20,001 to 28,000, once. None has been used before, and none is added after the results are seen.
+- **The measure:** as in section 2, the shift for the side batting first, with the two innings weighted as the game deals them.
+- **The rule:** the larger number of overs whose whole 95% interval is inside 2.0 points, either way, is chosen. If neither qualifies, nothing is chosen, and that is reported.
+- **If one is chosen,** the table changes to it under a new version. No other figure changes.
+
+**Expected.** If the shift goes with the number of overs, 2 overs should come to about 1.8, with an interval that may cross the mark, and 1 over to about 0.9, inside it.
+
+**Before these marks.** The new option was tried on seeds 900,000 to 900,009. A loss of three through the option gives the same matches as the table's own three, and every match agreed with the whole engine. Only that and the time were read.

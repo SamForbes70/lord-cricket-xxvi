@@ -11,7 +11,9 @@
  * a match with a moment starts from its partner at the start of the moment's over, up to which the two are the same; and the
  * SHA-256 of each state, event and trace, which no ball ever reads, is left out by a load hook in this process only.
  *
- *   node --import tsx scripts/moments/odi-measure.ts <output.json> <first seed> <seeds> [--check] [--kinds=OVERS_LOST,SCUFFED_PITCH]
+ *   node --import tsx scripts/moments/odi-measure.ts <output.json> <first seed> <seeds> [--check] [--kinds=OVERS_LOST,SCUFFED_PITCH] [--overs-lost=2,1]
+ *
+ * `--overs-lost` tries other sizes of that one consequence beside each other. The game's own table is only read, never changed.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -74,17 +76,20 @@ function lineOf(s: ODISession): Line {
     moment: s.core.moment ? { over: s.core.moment.over, target: s.core.moment.target } : null,
   };
 }
-export type Row = { n: number; firstNamedBatsFirst: boolean; without: Line; with: { kind: Kind; innings: 0 | 1; planned: number; line: Line }[] };
+export type Row = { n: number; firstNamedBatsFirst: boolean; without: Line; with: { kind: Kind; /** Overs lost on trial; absent for the table's own figure. */ size?: number; innings: 0 | 1; planned: number; line: Line }[] };
 
 const [out, from, count] = [process.argv[2]!, Number(process.argv[3]), Number(process.argv[4])], check = process.argv.includes("--check");
 const only = process.argv.find((a) => a.startsWith("--kinds="))?.slice(8).split(","), played = (Object.keys(KINDS) as Kind[]).filter((kind) => !only || only.includes(kind));
 if (played.length === 0) throw new Error("NO_KIND");
+const sizes = process.argv.find((a) => a.startsWith("--overs-lost="))?.slice(13).split(",").map(Number) ?? [];
+if (sizes.some((n) => !Number.isInteger(n) || n < 1 || n > 10) || (sizes.length > 0 && !played.includes("OVERS_LOST"))) throw new Error("BAD_SIZE");
+const tried = played.flatMap((kind): { kind: Kind; size?: number }[] => (kind === "OVERS_LOST" && sizes.length > 0 ? sizes.map((size) => ({ kind, size })) : [{ kind }]));
 const rows: Row[] = [], started = Date.now();
 for (let n = from; n < from + count; n += 1) {
   const keep = new Map<string, ODISession>();
-  const plain = setupOf(n, null), trials = ([0, 1] as const).flatMap((innings) => played.map((kind) => {
-    const consequence: MomentConsequence = consequenceOf(KINDS[kind], "ODI"), over = overOf(n, innings);
-    return { kind, innings, over, setup: setupOf(n, { id: KINDS[kind], innings, over, consequence }) };
+  const plain = setupOf(n, null), trials = ([0, 1] as const).flatMap((innings) => tried.map(({ kind, size }) => {
+    const table = consequenceOf(KINDS[kind], "ODI"), consequence: MomentConsequence = size === undefined ? table : { ...table, oversLost: size }, over = overOf(n, innings);
+    return { kind, ...(size === undefined ? {} : { size }), innings, over, setup: setupOf(n, { id: KINDS[kind], innings, over, consequence }) };
   }));
   const fresh = createODISession(plain);
   fast.lcNoStateHash = true;
@@ -93,7 +98,7 @@ for (let n = from; n < from + count; n += 1) {
     const at = keep.get(`${t.innings}|${t.over - 1}`);
     // The innings ended before the moment's over, so the two matches are the same.
     const line = at ? lineOf(play({ ...at, setup: t.setup, core: { ...structuredClone(at.core), ...odiMomentCore(t.setup) } })) : row.without;
-    row.with.push({ kind: t.kind, innings: t.innings, planned: t.over, line });
+    row.with.push({ kind: t.kind, ...(t.size === undefined ? {} : { size: t.size }), innings: t.innings, planned: t.over, line });
   }
   fast.lcNoStateHash = false;
   if (check) for (const [i, setup] of [plain, ...trials.map((t) => t.setup)].entries()) {
