@@ -56,3 +56,8 @@ export function farDress(id: UmpireId): Dress {
   const f = FACTS[id], white = "#f3f5f6", navy = "#1b222b";
   return { shirt: white, sleeve: white, trousers: navy, cap: white, peak: navy, ink: navy, collar: navy, skin: f.skin, hair: f.hair, hat: "sunhat", pads: null, gloves: null, long: true, kit: null, number: null, tall: f.tall * 0.98, broad: f.broad * 1.06, ...f.far };
 }
+/** The two small umpires for a ball: at the bowler's end, and at square leg. */
+export function groundUmpires(matchId: string | undefined, over = "0"): readonly [Dress, Dress] {
+  const { bowlers, square } = standing(panelFor(matchId), over);
+  return [farDress(bowlers), farDress(square)];
+}
