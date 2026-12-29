@@ -4,6 +4,8 @@
 
 Design paper for owner requests 10 (unusual moments), 6 (the streaker) and part of 9 (replay cutaways) in [OWNER_REQUESTS_2026-12-26.md](OWNER_REQUESTS_2026-12-26.md). Written 26 December 2026 against revision `0b6f422`. Nothing is built, decided or approved. The code was read, not run: tests, builds and the app are **NOT RUN** for this paper. A claim marked [Unverified] was not checked; [Inference] means worked out from reading.
 
+> **Changed by the owner on 28 December 2026** (item 369): the hedgehog (8) is drawn as a wombat and the squirrel (26) as a kangaroo. No report of a wombat stopping a cricket match was found, and only one short, unconfirmed item about a kangaroo, so both cards say "True story, local cast" and name the animal that really did it.
+
 ## 1. Short version
 
 - 42 real incidents are listed in section 2, each with a page that was opened. 18 are chosen for the first catalogue, plus the streaker.

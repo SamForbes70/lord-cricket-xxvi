@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LiveFieldPresentation } from "@lcxxvi/contracts";
 import { matchKits, shirtNumber, type ClubRef, type Kit } from "../club-art/kit.js";
 import { portraitSpec } from "../world/player-visuals.js";
 import { CANVAS_TIMING } from "../match/match-canvas-geometry.js";
 import { stadiumCamera, type ShotName } from "./camera.js";
 import type { View } from "../match/protocol.js";
-import MatchReplay from "../scenes/MatchReplay.js";
 import type { Dress } from "./figure.js";
 import { paintPlate, type Plate, type PlateInput } from "./plate.js";
 import { LEVELS, sharpness, simpler } from "./levels.js";
@@ -13,6 +12,10 @@ import { STADIUM_LEAD_MS as LEAD_MS, type DrawLevel, type GraphicsQuality } from
 import { extraMs } from "./flight.js";
 import { drawReplay, drawStadium, planBall, planSetUp, replayMs, replayStillMs, type Cast, type RecordedBall } from "./scene.js";
 import { lightFor, seeded, venueFor, type Weather } from "./venue.js";
+
+type ReplayProps = Parameters<typeof import("../scenes/MatchReplay.js").default>[0];
+/** What may interrupt a match is fetched with the match: the title screen's picture comes from this file too, and has no use for it. */
+const MatchReplay = lazy((): Promise<{ default: (props: ReplayProps) => ReactNode }> => import("../scenes/MatchReplay.js").catch(() => ({ default: () => null })));
 
 /**
  * The live match drawn in its ground (graphics stage 4). A picture only: it reads the committed ball record and the field
@@ -155,5 +158,5 @@ export default function StadiumView(props: StadiumProps) {
     return () => { cancelAnimationFrame(handle); window.clearTimeout(rest); };
   }, [plates, cue, presentation, activeIndex, reduced, quiet, kits, props.leftArm, props.score, bowled]);
 
-  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><MatchReplay view={props.view} reduced={reduced} quiet={quiet} held={held} /></>;
+  return <><canvas ref={ref} className="stadium-canvas" data-testid="stadium-view" data-ground={ground} data-light={light} aria-hidden="true" /><Suspense fallback={null}><MatchReplay view={props.view} reduced={reduced} quiet={quiet} held={held} /></Suspense></>;
 }

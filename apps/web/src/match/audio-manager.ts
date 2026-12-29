@@ -591,6 +591,18 @@ export class CricketAudioManager {
     glide(bed.gain.gain, bed.level, at + plan.attackSec + plan.holdSec, plan.releaseSec / 3);
   }
 
+  /** Set while Dot and Barney are heard: the browser's own voice then keeps quiet. */
+  voicesOn = false;
+  /** Where the commentators' recordings play: the same mixer as everything else, once sound has been allowed. */
+  voiceOutput(): { ctx: AudioContextPort; input: unknown; level: number } | null {
+    const mixer = this.playbackArmed && !this.preferences.muted && this.getVisibilityState() !== "hidden" ? this.ensureMixer() : null;
+    return mixer && { ctx: mixer.ctx, input: mixer.input, level: this.preferences.commentaryVolume / 100 };
+  }
+  /** Keeps the crowd under the commentators for this long. */
+  holdCrowd(holdSec: number): void {
+    this.duckBed({ depth: 0.45, attackSec: 0.15, holdSec, releaseSec: 0.8 });
+  }
+
   handleVisibilityChange(): void {
     if (this.getVisibilityState() === "hidden") {
       this.speechSynthesis?.cancel();
@@ -925,7 +937,7 @@ export class CricketAudioManager {
       if (duck) this.duckBed(duck);
       this.playedCount += 1;
       if (
-        this.preferences.narrationEnabled &&
+        this.preferences.narrationEnabled && !this.voicesOn &&
         this.preferences.commentaryVolume > 0 &&
         cue.narrationText &&
         this.speechSynthesis

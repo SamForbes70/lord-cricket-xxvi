@@ -1,6 +1,8 @@
 # Lively commentary
 
-Two invented commentators now talk over the ball-by-ball feed in a match's Commentary tab. Dot Hathersedge is a dry old bowler. Barney Trundlewick shouts. Horrie Puddifoot, the groundsman, drops in. Whether they are funny is for people to decide; no test here claims it.
+Two invented commentators now talk over the ball-by-ball feed in a match's Commentary tab. Dot Hathersedge is a dry old champion bowler. Barney Trundlewick, a former captain, shouts. Horrie Puddifoot, the groundsman, drops in. Whether they are funny is for people to decide; no test here claims it.
+
+They can also be heard: [spoken commentary](SPOKEN_COMMENTARY.md).
 
 ## Settings
 

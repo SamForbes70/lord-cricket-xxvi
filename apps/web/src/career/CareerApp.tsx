@@ -2,11 +2,12 @@ import { ScenesSelect } from "../scenes/scene-setting.js";
 import { GraphicsQualitySelect } from "../stadium/quality.js";
 import { formatGameDate } from "./format.js";
 import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "../match/commentary-style.js";
+import { setVoicesWanted, voicesWanted, watchVoices } from "../match/voices-setting.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
 import { EngineNote, SupportNotes } from "../about/support.js";
 import { ClubKit } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type {
   AudioPreferences,
   HighlightMotionMode,
@@ -360,6 +361,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
     return saved && ["full", "detailed", "brief", "off"].includes(saved) ? saved : "full";
   });
   const [commentaryStyle, setCommentaryStyle] = useState(readCommentaryStyle);
+  const voices = useSyncExternalStore(watchVoices, voicesWanted);
   useEffect(() => writeCommentaryStyle(commentaryStyle), [commentaryStyle]);
   const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => loadStoredAudioPreferences());
   const state = service.getState();
@@ -1278,6 +1280,13 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         />
       </label>
       <label>
+        Commentators&apos; voices
+        <select aria-label="Commentators' voices" value={voices ? "on" : "off"} onChange={(event) => setVoicesWanted(event.currentTarget.value === "on")}>
+          <option value="on">Dot and Barney speak</option>
+          <option value="off">Read only</option>
+        </select>
+      </label>
+      <label>
         Spoken narration
         <select
           aria-label="Spoken narration"
@@ -1291,7 +1300,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           }}
         >
           <option value="off">Off</option>
-          <option value="on">On (browser speech)</option>
+          <option value="on">On, when Dot and Barney are off</option>
         </select>
       </label>
       <label>

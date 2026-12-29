@@ -1,7 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Names found by trying them in order: the runner comes on after ball 14 of the first match and never in the second. */
+/** Names found by trying them in order: the runner comes on after ball 14 of the first match and never in the second. Neither has an unusual moment. */
 export const WITH = "57ea00000000000000000087", WITHOUT = "57ea00000000000000000000";
+/** The same way: a hot air balloon lands after the fourth over of the first match, and the lights go out after the fourth over of the second. Neither has the runner. */
+export const BALLOON = "57ea00000000000000000ec4", LIGHTS = "57ea000000000000000001b8";
 
 /** Starts an exhibition match with this name. Its results are random as usual: only the name is given. The spec must block service workers, as for `dryStart`. */
 export async function matchNamed(page: Page, token: string) {
@@ -37,4 +39,17 @@ export async function pressNextDelivery(page: Page): Promise<void> {
     await expect(scene).toHaveCount(0);
   }
   await expect(said).not.toHaveText(before, { timeout: 30_000 });
+}
+
+/** Bowls ball by ball, for so many balls or until told to stop. The next ball ends a scene, so nothing is bowled once it has been called. */
+export async function bowl(page: Page, most: number, stop: () => boolean = () => false): Promise<void> {
+  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true });
+  for (let balls = 0, step = 0; balls < most && step < most * 5; step += 1) {
+    await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    await page.waitForTimeout(400);
+    if (stop()) return;
+    if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
+    await pressNextDelivery(page);
+    balls += 1;
+  }
 }

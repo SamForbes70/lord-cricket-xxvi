@@ -827,6 +827,26 @@ Two numbered questions: may two slow tests have more time in pull request 413 (t
 360. **The blank page fix merges** (pull request 414), with four limits raised: the title screen's first load to 2,145,200 bytes; `main.js` compressed to 358,800; scripts to 3,053,800; offline storage to 8,745,400.
 361. **The Hall of Fame merges after 414** (pull request 415), eight-team career first. Limits raised: scripts to 3,070,000 bytes and 901,400 compressed; styles to 204,800 and 44,600; offline storage to 8,766,400 and 2,500,000; the offline file list to 1,600 compressed; 56 script, 12 style and 94 offline files; and first limits for the new page's own two files.
 
+## Answer, 28 December, evening: the commentators' voices
+
+Four numbered questions: which of three pairs of voices, whether the voices may add about 11 MB, whether to build them next ahead of the unusual moments and the umpires, and which build the playtesters get. The answer in full: "1 c, 2yes, 3 both 4, b".
+
+362. **Dot and Barney speak with voices C:** `bf_alice` for Dot and `bm_lewis` for Barney, from the Kokoro voice model.
+363. **The voices may add about 11 MB,** more than doubling what the game stores for offline play. The exact limits still come to the owner before the merge.
+364. **The voices and the unusual moments are built at the same time.** "Both" is read this way, with the umpires after them; the owner was told of the reading.
+365. **The playtesters get the build made after 414 and 415 merge,** in place of `af9eb66` (item 354), once the owner has tried it on their own Windows PC by 31 December.
+
+## Answer, 28 December, night: the fix, the voices, and what unusual moments do
+
+Nine numbered questions. The answer in full: "1. Yes, 2. yes 3. yes, 4. yes but change to a Wombat and  Kangaroo, 5. yes, 6. yes, 7. yes, 8. no, 9. no charge on at max speed".
+
+366. **The highlights fix merges** (pull request 418) once every check passes, and a new Windows zip is made from it for the 2 January playtest, in place of the one from 7be04fd.
+367. **The voices and the unusual moments merge after it** (pull request 417, which brings in 416), with these limits raised, in bytes: `main.js` to 359,300 compressed; `CommentaryPanel.js` to 10,400 and 4,300 compressed; `lively-talk.js` to 147,700 and 52,600; the offline file list to 4,800 and 1,700; `sw.js` to 6,200 and 2,500; scripts to 3,171,600 and 938,900 in 61 files; other files to 10,767,200 and 9,575,900 in 16 files; offline storage to 18,330,500 and 11,984,100 in 108 files; and first limits for the new files. The title screen's first load does not change.
+368. **Three kinds of consequence are enough:** rest, a damp ball and overs lost, with a scuffed pitch for the lost driver. A chase that loses overs has its target reworked by the game's rain table. A five-day match may lose up to 30 minutes, never on the last day.
+369. **The two animals and the proposal stay harmless,** and the hedgehog becomes a wombat and the squirrel a kangaroo.
+370. **A consequence still happens with filmed scenes turned off,** with a line of commentary. Matches between two computer clubs have no moments.
+371. **The consequences are built now,** not after the January release. They come in new match versions; older matches do not change.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

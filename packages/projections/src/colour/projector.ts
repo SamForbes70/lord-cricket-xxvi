@@ -11,13 +11,14 @@ import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { fnv1a32 } from "../commentary-phrases.js";
 import { OFFTRACK_LINES, SAGAS } from "./pool-offtrack.js";
 import { RUN_LINES } from "./pool-runs.js";
+import { SPOKEN_LINES } from "./pool-spoken.js";
 import { STORY_LINES } from "./pool-story.js";
 import { WICKET_LINES } from "./pool-wickets.js";
 
 export type Speaker = "DOT" | "BARNEY" | "HORRIE";
 export const SPEAKERS: Readonly<Record<Speaker, { name: string; about: string }>> = {
-  DOT: { name: "Dot", about: "Dot Hathersedge, former bowler" },
-  BARNEY: { name: "Barney", about: "Barney Trundlewick, caller" },
+  DOT: { name: "Dot", about: "Dot Hathersedge, former champion bowler" },
+  BARNEY: { name: "Barney", about: "Barney Trundlewick, former captain and big hitter" },
   HORRIE: { name: "Horrie", about: "Horrie Puddifoot, groundsman and occasional guest" },
 };
 
@@ -45,6 +46,8 @@ export interface ColourContext {
   readonly playerNames: readonly string[];
   /** The recorded result, once the match is over, when it is a five-day draw on time: the feed has no entry for one. */
   readonly drawn?: boolean;
+  /** The commentators are heard as well: lines with no name or figure in them come first, because those are recorded. */
+  readonly spoken?: boolean;
 }
 
 type Facts = Record<string, string | number | null>;
@@ -57,6 +60,14 @@ export const COLOUR_POOL: Readonly<Record<string, readonly string[]>> = Object.f
     ...Object.entries(SAGAS).map(([name, lines]) => [`saga.${name}`, lines] as const),
   ].map(([kind, lines]) => [kind, lines.trim().split("\n")]),
 );
+/** The lines that are the same every time, so they can be recorded: those above without a slot, and those written to be heard. */
+export const SPOKEN_POOL: Readonly<Record<string, readonly { id: string; line: string }[]>> = Object.fromEntries(
+  Object.entries(COLOUR_POOL).map(([kind, lines]) => [kind, [
+    ...lines.map((line, index) => ({ id: `${kind}.${index}`, line })).filter(({ line }) => !line.includes("{")),
+    ...((SPOKEN_LINES as Readonly<Record<string, string>>)[kind] ?? "").trim().split("\n").filter(Boolean).map((line, index) => ({ id: `${kind}.s${index}`, line })),
+  ]]),
+);
+const READ_POOL: typeof SPOKEN_POOL = Object.fromEntries(Object.entries(COLOUR_POOL).map(([kind, lines]) => [kind, lines.map((line, index) => ({ id: `${kind}.${index}`, line }))]));
 const SAGA_NAMES = Object.keys(SAGAS);
 
 const SLOT = /\{(\w+)(?:#(\w+))?\}/g;
@@ -88,6 +99,9 @@ export function renderColourLine(line: string, facts: Facts): ColourSpeech[] {
     };
   });
 }
+
+/** The name of a speech's recording. scripts/voices/pack.ts checks that no two share one. */
+export const voiceKey = (speech: ColourSpeech): string => fnv1a32(`${speech.speaker}:${speech.text}`).toString(36);
 
 /** Surnames for everyone whose surname is theirs alone in this match; the full name for anyone else. */
 export function shortNames(names: readonly string[]): (name: string) => string {
@@ -315,10 +329,11 @@ export class LivelyCommentary {
 
   /** Says a line from the first of these sections that has one to say. True when something was said. */
   #say(kinds: readonly string[], weight: ColourWeight, facts: Facts): boolean {
+    return (this.context.spoken === true && this.#pick(kinds, weight, facts, SPOKEN_POOL)) || this.#pick(kinds, weight, facts, READ_POOL);
+  }
+  #pick(kinds: readonly string[], weight: ColourWeight, facts: Facts, from: typeof SPOKEN_POOL): boolean {
     for (const kind of kinds) {
-      const pool = COLOUR_POOL[kind];
-      if (!pool) continue;
-      const ready = pool.map((line, index) => ({ line, id: `${kind}.${index}` }))
+      const ready = (from[kind] ?? [])
         .filter(({ line }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined));
       let choices = ready.filter(({ id }) => !this.#used.has(id));
       if (choices.length === 0 && MAY_REPEAT.test(kind)) {
@@ -779,7 +794,7 @@ export function continueLivelyCommentary(previous: LivelyCommentary | null, entr
   const last = previous?.last ?? null;
   const at = previous ? entries[previous.consumed - 1] : undefined;
   const same = previous !== null && !previous.signedOff && previous.context.format === context.format && previous.context.matchKey === context.matchKey
-    && previous.context.playerNames.join("|") === context.playerNames.join("|");
+    && (previous.context.spoken === true) === (context.spoken === true) && previous.context.playerNames.join("|") === context.playerNames.join("|");
   const grows = previous !== null && same && last !== null && at !== undefined
     && at.sequence === last.sequence && at.presentationDigest === last.presentationDigest && at.text === last.text;
   const lively = grows ? previous : new LivelyCommentary(context);
