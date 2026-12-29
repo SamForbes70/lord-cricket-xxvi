@@ -4,7 +4,7 @@ import { BOWLED_LENGTHS } from "./ball-record.js";
 import { T20CommandSchema, T20MatchExecutionManifestV5Schema } from "./t20-match.js";
 import { T20MatchSetupRequestV5Schema } from "./world.js";
 /**
- * ADR 053: T20 matches whose umpires can be wrong, with player reviews. The shapes only: no engine plays them yet, and no
+ * ADR 053: T20 matches whose umpires can be wrong, with player reviews. The shapes only: `@lcxxvi/simulation/t20-review` plays them, no screen does yet, and no
  * older union, set-up, command list or manifest knows them. The umpires' numbers are in `@lcxxvi/data/umpires`. This file is an
  * entry of its own, `@lcxxvi/contracts/t20-review`, so no page carries it before a match uses it.
  */

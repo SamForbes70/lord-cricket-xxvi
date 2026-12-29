@@ -25,8 +25,8 @@ export function matchUmpiresFor(matchId: string): MatchUmpiresSetup {
 }
 
 /**
- * LC_T20_REVIEW_POLICY_V1, in basis points. Tuning may change the figures under `tunable` before the result run
- * (docs/pavilion/step13/T20_V6_PASS_MARKS.md). Once a match can be saved, any change is a new version.
+ * LC_T20_REVIEW_POLICY_V1, in basis points. The figures under `tunable` were tuned before the result run and are
+ * the ones it judged (docs/pavilion/step13/T20_V6_PASS_MARKS.md), so they stay. Once a match can be saved, any change is a new version.
  */
 export const T20_REVIEW_POLICY = Object.freeze({
   version: T20_REVIEW_POLICY_VERSION, geometry: REVIEW_GEOMETRY.version, reviewsAnInnings: REVIEWS_AN_INNINGS,

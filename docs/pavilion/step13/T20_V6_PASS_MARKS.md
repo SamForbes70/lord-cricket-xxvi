@@ -85,3 +85,61 @@ The tuned figures are committed before repeat 600 is played.
 - The result run is made once and read only when all 10,000 seeds are done. If the machine stops, it goes on from the next repeat, with nothing played twice.
 - The report gives the revision, the command, the machine, every mark, and the SHA-256 of the working file, which is not committed.
 - **A missed mark goes to the owner, with its number.** No mark moves, and nothing is tuned on repeats 600 to 699. No screen starts a V6 match until the owner has decided. A second result on repeats 700 to 799 is made only if the owner asks for it, and the first stays in the paper.
+
+## The result
+
+Added after the run. Nothing above this line was changed. Played once on 29 December 2026 and read when all 10,000 seeds were done.
+
+- **Revision:** `43d5ec2`, with the tuned figures committed in it.
+- **Command:** `node --import tsx scripts/step13/umpires/t20-review-trial.ts run 600 100 <folder> --worker=<k>/3 --result`, for k of 0, 1 and 2, then `read 600 100 <folder>`.
+- **Machine:** Linux, 4 cores of an Intel Xeon at 2.10 GHz, 15 GB, Node.js 22.23.5.
+- **Working file:** SHA-256 `a49a35bdeb3030e644ee51d32c2e5bae213f63cdf6902e76aabb0d0ed45ba20f`, not committed.
+
+**Every mark that can be judged now is passed. U10 is NOT RUN,** because no screen has a V6 match yet.
+
+| | Result | Measured (95% interval) |
+| --- | --- | --- |
+| **U1** | PASS | 0.9866 (0.9728 to 1.0004) |
+| **U2** | PASS | 0.9995 (0.9981 to 1.0009) |
+| **U3** | PASS | 1.0002 (0.9992 to 1.0011) |
+| **U4** | PASS | 1.0017 (0.9513 to 1.0520): 3,009 wrong "out" and 3,014 wrong "not out" |
+| **U5** | PASS | 0.5227 (0.5085 to 0.5369) |
+| **U6** | PASS | 1.7552 (1.7285 to 1.7819) |
+| **U7a** | PASS | -0.0056 (-0.0320 to 0.0209), 3,600 matches |
+| **U7b** | PASS | 0.0047 (-0.0106 to 0.0200) |
+| **U8** | PASS, all ten | The furthest is Perpetua: number 10, measured 9.47 (8.63 to 10.32) |
+| **U9** | PASS | 0 of 4,414 choices changed, 1,000 matches |
+| **U10** | NOT RUN | |
+
+No interval crosses a limit, so none is "not separated".
+
+| Umpire | Number | Measured in 100 (95% interval) | Overturned, of close appeals |
+| --- | --- | --- | --- |
+| Perpetua | 10 | 9.47 (8.63 to 10.32) | 343 of 4,433 |
+| Bettina | 11 | 10.74 (9.83 to 11.65) | 380 of 4,385 |
+| Hyacinth | 12 | 11.95 (10.97 to 12.92) | 426 of 4,260 |
+| Nalini | 13 | 12.81 (11.83 to 13.80) | 453 of 4,277 |
+| Tavita | 14 | 14.20 (13.09 to 15.31) | 487 of 4,148 |
+| Dulcie | 14 | 14.04 (12.99 to 15.08) | 507 of 4,374 |
+| Cornelius | 15 | 15.26 (14.21 to 16.31) | 583 of 4,528 |
+| Horace | 16 | 15.83 (14.74 to 16.93) | 639 of 4,339 |
+| Magnus | 17 | 16.76 (15.63 to 17.88) | 679 of 4,320 |
+| Osric | 18 | 17.88 (16.75 to 19.01) | 730 of 4,307 |
+
+**Also reported, with no mark:**
+
+| | Leg before | Caught behind | Both |
+| --- | --- | --- | --- |
+| Close appeals a match | 2.03 | 2.30 | 4.34 |
+| Clear mistakes a match | 0.19 | 0.41 | 0.60 |
+| Umpire's calls a match | 0.48 | 0 | 0.48 |
+| Clearly out, given not out, in 100 | **16.9 (15.9 to 17.9)** | 17.6 (16.9 to 18.3) | 17.3 (16.8 to 17.9) |
+| Clearly not out, given out, in 100 | 9.6 (9.1 to 10.2) | 18.2 (17.5 to 18.9) | 14.2 (13.8 to 14.7) |
+| Wrong "out" and wrong "not out" | 950 and 955 | 2,059 and 2,059 | 3,009 and 3,014 |
+| Wickets, V6 over V5 | 0.987 | 1.001 | |
+
+- **Before any review, umpires gave about one clear leg before in six not out,** not the one in four feared above.
+- Clear mistakes that no review put right: 0.080 a match, or one in about 13 matches.
+- A side used up its reviews in 3.6 matches in 100.
+- Overturned against the home side 1,000 times and the away side 1,029, in the 3,600 matches that had a home side. Overturned for the batting side 2,620 times and the bowling side 2,607.
+- Chases won in 100: V5 52.20, V6 52.26. The difference is 0.06 (-0.30 to 0.42).

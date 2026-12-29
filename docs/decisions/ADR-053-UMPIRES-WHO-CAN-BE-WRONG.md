@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 29 December 2026. The contracts, the umpires' numbers, the pass marks, the engine, the computer's review captain and the trial's program are built on the local branch `feature/umpires-that-err`. **No screen starts a V6 match,** and nothing saves or exports one yet. That is piece 6.
+Proposed, 29 December 2026. The contracts, the umpires' numbers, the pass marks, the engine, the computer's review captain and the trial's program are built on the local branch `feature/umpires-that-err`. **No screen starts a V6 match,** and nothing saves or exports one yet. That is piece 6. The trial was played once, and passed every mark but U10, which needs a screen and has not been run ([the result](../pavilion/step13/T20_V6_PASS_MARKS.md#the-result)).
 
 It stands on [ADR 052](ADR-052-MOMENTS-THAT-COUNT.md), which was not merged when this was written, and ships only after it merges.
 

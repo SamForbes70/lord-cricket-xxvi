@@ -1,6 +1,6 @@
 # The old review layer: faults V6 must get right, and open questions
 
-Written 29 December 2026 for piece 4 of [the design](UMPIRES_AND_REVIEWS_DESIGN.md). The old layer is `packages/simulation/src/umpire-reviews.ts`, used by the "Rain and player reviews" exhibitions. It stays exactly as it is, because saved matches replay through it. V6 gets a module of its own ([ADR 053](../../decisions/ADR-053-UMPIRES-WHO-CAN-BE-WRONG.md)).
+Written 29 December 2026 for piece 4 of [the design](UMPIRES_AND_REVIEWS_DESIGN.md), and brought up to date after piece 5. The old layer is `packages/simulation/src/umpire-reviews.ts`, used by the "Rain and player reviews" exhibitions. It stays exactly as it is, because saved matches replay through it. V6 gets a module of its own ([ADR 053](../../decisions/ADR-053-UMPIRES-WHO-CAN-BE-WRONG.md)).
 
 ## The three known faults
 
@@ -29,11 +29,11 @@ Set on repeats 500 to 549 only, and committed before repeat 600 was played. They
 - **Umpire's calls.** 3.45 in 100 of the pad balls that were not out clip the stumps, which balances the 30 in 100 of those that were out.
 - **How often the wronged side feels sure** stays at 85 in 100, and the other two figures at 40 and 15.
 
-In the 5,000 tuning matches a clear leg before was given not out 19.2 times in 100 (95% interval 17.7 to 20.7), 529 of 2,759. That is 0.11 a match before reviews. Reviews put 85 in 100 of them right, which leaves one uncorrected in about 60 matches.
+In the 5,000 tuning matches a clear leg before was given not out 19.2 times in 100 (95% interval 17.7 to 20.7), 529 of 2,759. In the 10,000 of the result it was 16.9 (15.9 to 17.9), 955 of 5,658. Reviews put 86 in 100 of the 955 right.
 
 ## Where the design needs a word
 
-1. **The mistakes needed may look harsh.** Once in two matches, in balance, means that about 28% of clear leg-before wickets are given not out, by the design's own numbers. The arithmetic is in the pass marks. **Measured since, on the tuning repeats: about one in five, not one in four.** See below.
+1. **The mistakes needed may look harsh.** Once in two matches, in balance, means that about 28% of clear leg-before wickets are given not out, by the design's own numbers. The arithmetic is in the pass marks. **Measured since: 16.9 in 100 in the result run, about one in six.** See [the result](T20_V6_PASS_MARKS.md#the-result).
 2. **"Saved without the answer" has a limit.** The save holds the seed, as every save does. A person with the program and the save could work the answer out, as they could the next ball. What is promised is that the answer is not written anywhere, not sent to the page and not needed.
 3. **The third umpire's number does nothing,** because they are never wrong. It is stored, as asked, and the contract says so.
 
@@ -41,7 +41,7 @@ In the 5,000 tuning matches a clear leg before was given not out 19.2 times in 1
 
 **For the owner**
 
-1. Is it all right that umpires give about one clear leg before in five not out, before any review? By arithmetic, the design's own numbers made it about 28 in 100. The other way to lower it is fewer mistakes, and so fewer overturned decisions. Recommended: yes, because reviews put most of them right.
+1. Is it all right that umpires give about one clear leg before in six not out, before any review? By arithmetic, the design's own numbers made it about 28 in 100. The other way to lower it is fewer mistakes, and so fewer overturned decisions. Recommended: yes, because reviews put most of them right.
 2. The form card has three grades: Sharp (Perpetua, Bettina, Hyacinth), Steady (Nalini, Tavita, Dulcie, Cornelius) and Bold (Horace, Magnus, Osric). The design gave two examples and no grades. Is that right? Recommended: yes, with the number itself never shown. **Built that way** until the owner says otherwise.
 3. Super overs after a V6 match have no reviews at first, as the design says. The ICC allows one. Should they come later? Recommended: yes, as a version of their own. **There are none now.**
 
