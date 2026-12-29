@@ -1,8 +1,5 @@
 import type { DeliveryHighlightCue } from "@lcxxvi/contracts";
-import { hashOf } from "@lcxxvi/data/moments";
 import { toWorld } from "../stadium/camera.js";
-
-export { hashOf, STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 
 /**
  * Which balls get a replay. The choice is made from a hash of the ball's own recorded event, so it is the same however
@@ -16,6 +13,13 @@ export const REPLAY_GAP = 6;
 
 type Cue = Pick<DeliveryHighlightCue, "sequence" | "deliveryIndex" | "eventHash" | "inningsIndex" | "boundary" | "dismissalKind" | "fieldOutcome" | "trajectory" | "targetPoint" | "sectorStatus">;
 
+/** The drawings' own copy of the hash in packages/data/src/moments, which they may not import. A test holds the two equal. */
+export function hashOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+}
 export function replayKind(cue: Pick<Cue, "boundary" | "dismissalKind" | "fieldOutcome">): ReplayKind | null {
   if (cue.dismissalKind) return cue.dismissalKind;
   if (cue.boundary === "SIX") return "SIX";

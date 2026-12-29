@@ -76,7 +76,7 @@ Stills show an empty ground, because no match is being played there.
 | The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts`, `unusual-scenes.ts`, `unusual-more.ts` |
 | Animals and machines of the unusual moments, and what those scenes share | `unusual-props.ts`, `unusual-company.ts`, `outfield.ts` |
 | Which balls get a replay, and which matches get the runner | `moments.ts` |
-| Which matches get an unusual moment, which one and when | `unusual.ts`, `unusual-list.ts` |
+| Which matches get an unusual moment, which one and when | `match/unusual-choice.ts`, beside the match and not a drawing; the list itself is `unusual-list.ts` |
 | Whether a scene may interrupt the match now | `interrupt.ts` |
 | Watching a match for them | `MatchReplay.tsx` |
 | Playing, skipping, still picture | `ScenePlayer.tsx`, and `InlineScene.tsx` for a picture inside a page |

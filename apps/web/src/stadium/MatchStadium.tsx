@@ -5,13 +5,13 @@ import type { View } from "../match/protocol.js";
 import { readReducedMotionSetting } from "../motion-setting.js";
 import { careerWorld } from "../career/world-state.js";
 import { useGraphicsQuality } from "./quality.js";
-import type { StadiumProps } from "./StadiumView.js";
+import type { Interruptions, StadiumProps } from "./StadiumView.js";
 
 /** Loaded with the first match. If it cannot be loaded the field map and every word on the screen still work. */
 const StadiumView = lazy((): Promise<{ default: (props: StadiumProps) => ReactNode }> => import("./StadiumView.js").catch((): { default: (props: StadiumProps) => ReactNode } => ({ default: () => null })));
 
 /** Hands the drawing what the match screen already shows: the field, the ball, the sides, the pitch and the forecast. */
-export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {
+export function MatchStadium({ view, motionMode, quiet, bowled, Interruptions }: { view: View; Interruptions: Interruptions; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {
   const quality = useGraphicsQuality(), system = useSystemReducedMotion(), arms = useRef(new Map<string, "L" | "R">());
   // A bowler's arm is shown on their card when they are picked, and in the world's own record.
   for (const c of view.candidates) if (c.card?.bowlingStyle) arms.current.set(c.id, c.card.bowlHand);
@@ -23,7 +23,7 @@ export function MatchStadium({ view, motionMode, quiet, bowled }: { view: View; 
   const pitch = view.livePitch, day = view.redBall;
   return (
     <Suspense fallback={null}>
-      <StadiumView view={view}
+      <StadiumView view={view} Interruptions={Interruptions}
         presentation={presentation} activeIndex={view.activeIndex} quality={quality} quiet={quiet} bowled={bowled ?? null}
         reduced={motionMode === "REDUCED" || system || readReducedMotionSetting()}
         ground={view.ground} format={view.format} batting={side(innings.battingTeamId)} bowling={side(innings.bowlingTeamId)}

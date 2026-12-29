@@ -7,11 +7,11 @@ import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { UI_VERSION, type View } from "../../apps/web/src/match/protocol.js";
 import { drawScene, sceneMs, startOf } from "../../apps/web/src/scenes/director.js";
 import { mayInterrupt, oversDone, safeOver } from "../../apps/web/src/scenes/interrupt.js";
-import { STREAKER_ONE_IN, streakerBall } from "../../apps/web/src/scenes/moments.js";
+import { STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 import { streakerInput } from "../../apps/web/src/scenes/match-input.js";
 import {
   careerMatchNumber, careerOrder, careerPlace, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
-} from "../../apps/web/src/scenes/unusual.js";
+} from "../../apps/web/src/match/unusual-choice.js";
 import { MOMENT_IDS, MOMENTS, reportLine, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { makeUnusual } from "../../apps/web/src/scenes/unusual-scenes.js";
 import { BALLOON, LIGHTS, WITH, WITHOUT } from "../ui/match-name-helpers.js";
@@ -181,7 +181,7 @@ describe("a match does not know", () => {
     expect({ events: on.events, hash: on.hash, result: on.result }).toEqual({ events: off.events, hash: off.hash, result: off.result });
   }, 120_000);
   it("never touches the match's random numbers or Math.random, and imports no engine", () => {
-    for (const file of ["unusual.ts", "unusual-list.ts", "unusual-scenes.ts", "unusual-more.ts", "unusual-props.ts", "unusual-company.ts", "outfield.ts", "interrupt.ts", "match-input.ts", "UnusualPlayer.tsx", "MomentLine.tsx"]) {
+    for (const file of ["../match/unusual-choice.ts", "unusual-list.ts", "unusual-scenes.ts", "unusual-more.ts", "unusual-props.ts", "unusual-company.ts", "outfield.ts", "interrupt.ts", "match-input.ts", "UnusualPlayer.tsx", "MomentLine.tsx"]) {
       const text = readFileSync(`apps/web/src/scenes/${file}`, "utf8");
       expect(text, file).not.toMatch(/Math\.random|getRandomValues|from "@lcxxvi\/simulation|postMessage/);
       expect(text, file).not.toMatch(/[\u2013\u2014]/);

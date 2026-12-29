@@ -93,6 +93,7 @@ import { MatchCanvas } from "./match/MatchCanvas.js";
 import { useDuelParts } from "./match/duel-loader.js";
 import type { CallStep } from "./match/ball-choice.js";
 import { MatchStadium } from "./stadium/MatchStadium.js";
+import type { Interruptions } from "./stadium/StadiumView.js";
 import { stadiumCamera } from "./stadium/camera.js";
 import { StillGround } from "./stadium/StillGround.js";
 import { STADIUM_CALL_MS, STADIUM_LEAD_MS, useGraphicsQuality } from "./stadium/quality.js";
@@ -149,7 +150,8 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 // at the same place in the cascade, because the scenario and tournament screens import it too.
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
-const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; moment: View["moment"] }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
+const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
+const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | null | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 type SpotButton = Parameters<typeof PlayerSpotView>[0];
 /** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
@@ -2104,7 +2106,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </div>
             <MatchTabPanel id="ground" tab={tab}>
               {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
-              {inGround && tab === "ground" && <MatchStadium view={view} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
+              {inGround && tab === "ground" && <MatchStadium view={view} Interruptions={MatchReplay} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
               {stage && tab === "ground" && duelParts && <duelParts.BallReadout stage={stage} timed={timedCalls} quiet={momentBatching} />}
               {inGround && tab === "ground" && !view.resultText && <Suspense fallback={null}><GroundSpots view={view} camera={stadiumCamera} scouted={(id) => tieredScouted.current[id] ?? null} own={ownSideControls(i, aiTeamId)} /></Suspense>}
               {view.fieldPresentation && view.innings.length > 0 && <MatchCanvas presentation={view.fieldPresentation} activeIndex={view.activeIndex} motionMode={highlightMotion} quiet={momentBatching} leadInMs={inGround ? STADIUM_LEAD_MS : 0} bowled={stage?.map} />}
@@ -2129,7 +2131,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
-              <Suspense fallback={null}><MomentLine match={view.matchId} moment={view.moment} /></Suspense>
+              <Suspense fallback={null}><MomentLine match={view.matchId} line={view.moment && view.moment.report} /></Suspense>
               {view.matchAward && (
                 <div
                   className="match-award-box"

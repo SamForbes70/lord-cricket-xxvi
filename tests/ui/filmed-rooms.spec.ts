@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import { bowl, matchNamed, WITH, WITHOUT } from "./match-name-helpers.js";
-import { streakerBall } from "../../apps/web/src/scenes/moments.js";
+import { streakerBall } from "@lcxxvi/data/moments";
 import { skipTheParty } from "./contract-warning-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
 

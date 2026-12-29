@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { streakerBall } from "../../apps/web/src/scenes/moments.js";
-import { singleMatchMoment } from "@lcxxvi/data/moments";
+import { singleMatchMoment, streakerBall } from "@lcxxvi/data/moments";
 import { MOMENTS, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { BALLOON, bowl, LIGHTS, matchNamed } from "./match-name-helpers.js";
