@@ -48,6 +48,8 @@ for (const kind of kinds) {
   const s = shift(rows.map((r) => [0, 1].reduce((a, i) => a + (share[i]! / all) * (of(r, kind, i).winner - r.without.winner), 0)));
   console.log(`MARK 1 ${kind}: ${text(s)} ${verdict(s, 2)}`);
 }
+// Marks 2 and 3 are about all kinds together, so a run of some kinds has none.
+if (kinds.length < 4) process.exit(0);
 const every = rows.map((r) => kinds.reduce((a, kind) => a + [0, 1].reduce((b, i) => b + ((dealt.get(`${kind}|${i}`) ?? 0) / real) * (of(r, kind, i).winner - r.without.winner), 0), 0));
 const side = shift(every);
 console.log(`MARK 2 side batting first: ${text(side)} ${verdict(side, 1)}`);

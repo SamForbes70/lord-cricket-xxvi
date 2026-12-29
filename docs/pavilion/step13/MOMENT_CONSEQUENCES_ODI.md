@@ -74,3 +74,15 @@ Played once, on 28 and 29 December 2026, with the engine at `b405b40`: seeds 1 t
 The measure is the computer captain against itself. How a person's choices change these figures was not measured.
 
 **To repeat it:** `node --import tsx scripts/moments/odi-measure.ts <rows.json> 1 1200`, then `node --import tsx scripts/moments/odi-measure-summary.ts <rows.json>`. It took about 100 minutes. The rows are not committed.
+
+## 4. A second, larger sample: marks, written before measuring
+
+Section 3 could not settle two kinds, overs lost and the scuffed pitch. They are played again on new seeds.
+
+- **What is played:** those two kinds only, with the same script, engine, figures and captains. Rest and damp are settled and are not played again, so marks 2 and 3 are not measured here.
+- **The sample:** seeds 10,001 to 18,000, once. No seeds are added after the results are seen, and the rows of section 3 are not mixed in.
+- **Pass:** the average shift of each kind is no more than 2.0 points either way, as in mark 1. A kind is called settled only if its whole 95% interval is inside 2.0.
+- **If a kind misses:** the miss is reported, and its figure is changed only under a new table version, measured on other seeds.
+- **Expected:** intervals of about 0.6 points either side for overs lost, and 0.4 for the scuffed pitch. Both should pass.
+
+Nothing had been played on these seeds when this was written.
