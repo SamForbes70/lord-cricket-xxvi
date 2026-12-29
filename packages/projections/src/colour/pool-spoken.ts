@@ -279,4 +279,49 @@ B: When I was captain I had one rule, Dot! | D: What was it? | B: I've forgotten
 D: Four hundred wickets, and people still stop me in the street to ask if I'm lost.
 B: They've got my cup final bat in a glass case! | D: It's to protect the glass, Barney.
 D: When I finished playing they gave me a clock. Twenty years I'd been told to hurry up between overs, and they gave me a clock.`,
+  "wk.lbw": `
+B: Up goes the finger! | D: Best finger in cricket, that one. I used to send it a card at Christmas.
+B: Given! The umpire says OUT! | D: I always thanked them. You never know when you'll need one again.
+B: The finger's up! THE FINGER'S UP! | D: Put yours down, Barney. It doesn't count.
+D: Leg before wicket. It takes half a second to hit the pad, and the rest of your life to say it was missing.
+D: That's the finger. No batter has ever agreed with it, and no bowler has ever argued.
+B: Leg before! Which leg was it, Dot? | D: The one in front of the stumps, Barney.`,
+  "wk.runout": `
+B: Upstairs we go! And it's OUT! | D: A whole wall of televisions up there, and not one of them showing my programme.
+D: The red light. Nobody's ever been pleased to see one, in a car or out of it.
+B: The third umpire's had a look, and that's OUT! | D: Comfy chair, nice warm room. I've asked about that job twice.
+D: The umpire draws a little box in the air, and somebody has to go home because of it.
+B: Short of the line! | D: By an inch or by a mile, Barney, it's the same walk back.
+D: Run out. That camera has no friends and no favourites. I'd like it on the selection committee.`,
+  "wk.stumped": `
+B: Stumped, and upstairs agrees! | D: The keeper knew. Keepers always know. They're like cats.
+D: Stumped. There's a whole wall of screens upstairs, and every one of them says walk.
+B: The red light's on! | D: Down the pitch for an adventure, and somebody's locked the door behind you.
+D: Off go the bails, up goes the question, on comes the light. Goodnight.`,
+  "wide": `
+B: The umpire's doing the aeroplane! | D: It's a wide, Barney. We're not going anywhere.
+D: Wide. Out go the umpire's arms, and out goes the bowler's bottom lip.`,
+  "noball": `
+D: No ball. Out goes the umpire's arm, like somebody stopping the bus the bowler was trying to catch.`,
+  "six": `
+B: Both arms up, umpire! It's SIX! | D: Look at that. It's as close as an umpire ever gets to dancing.
+D: Six. Both of the umpire's arms go up, like somebody being robbed by a very small bandit.`,
+  "four": `
+B: FOUR! Look at the umpire's arm go! | D: It's either a four or a wasp.
+D: Four. The umpire's waving at the scorer, and the scorer's pretending not to enjoy it.`,
+  "wise": `
+D: Be nice to umpires. They remember everything, and they've got all day to think about it.
+D: An umpire stands up all day, holds everybody's jumper, and goes home with nothing but a hat. Be kind.
+D: The best umpires are the ones you forget are there. I've known bowlers like that, too.`,
+  "joke": `
+B: Why did the umpire take a ladder to work? | D: Go on. | B: To get promoted to THIRD!
+B: I went to a party dressed as an umpire! | D: Were you popular? | B: A whole team shouted at me at once!
+B: What does an umpire have for breakfast? | D: I dread to think. | B: Nothing! It was not oat!`,
+  "banter": `
+B: Would you have made a good umpire, Dot? | D: No. I'd have given everybody out and been home for lunch.
+B: I'd love to be an umpire! | D: You can't keep a secret, Barney. That finger would be up before the ball was bowled.
+D: Umpires end up holding all the jumpers and all the hats. It's less a job, more a coat stand. | B: I gave one my sandwich once! | D: And that was the last anybody saw of it.
+B: What did you use to say to umpires, Dot? | D: Good morning, thank you, and are you quite sure. In that order.
+D: I asked an umpire for the time once. | B: What did they say? | D: Not out.
+B: I once signalled a six to a waiter! | D: I know, Barney. We're still eating the soup.`,
 } as const satisfies Readonly<Record<string, string>>;

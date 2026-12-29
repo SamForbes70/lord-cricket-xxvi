@@ -17,6 +17,10 @@ Owner request 17, items 362 and 363. Dot Hathersedge and Barney Trundlewick, now
 - It is display only. No engine, result, save or random draw is involved.
 - The recordings are in `apps/web/src/voices`: files of many short clips, and an index. Each file is fetched the first time one of its clips is wanted. They are stored for offline play with the rest of the game. Nothing is sent anywhere.
 
+## The umpires
+
+Dot and Barney have 35 lines about umpires, for wickets that need one, sixes, fours, wides, no balls and quiet moments. They name nobody, because which three of [the ten umpires](UMPIRES_AND_REVIEWS_DESIGN.md) have the match changes and a recording does not. They say only what every such ball has: a leg before was given out, and a run out or a stumping went upstairs and was out.
+
 ## Making the recordings
 
 They were made with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), whose weights are under the Apache 2.0 licence, through `kokoro-onnx`. Neither is part of the game; only the sound is. After changing a line:
@@ -26,7 +30,7 @@ They were made with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), who
     python scripts/voices/record.py lines.json <kokoro-v1.0.onnx> <voices-v1.0.bin> <clips folder> 0 1
     npx tsx scripts/voices/pack.ts <clips folder>
 
-Only new or changed lines are recorded again. The unit test fails if a line has no recording, or a recording has no line.
+Only new or changed lines are recorded again. New clips go at the end of the last file, so the files a player already has stay the same. The unit test fails if a line has no recording, or a recording has no line.
 
 ## Measured
 

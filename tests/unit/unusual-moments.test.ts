@@ -12,6 +12,7 @@ import { streakerInput } from "../../apps/web/src/scenes/match-input.js";
 import {
   careerMatchNumber, careerOrder, careerPlace, stoppagesOf, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
 } from "../../apps/web/src/match/unusual-choice.js";
+import { panelFor } from "../../apps/web/src/scenes/umpire-list.js";
 import { MOMENT_IDS, MOMENTS, reportLine, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { makeUnusual } from "../../apps/web/src/scenes/unusual-scenes.js";
 import { BALLOON, LIGHTS, WITH, WITHOUT } from "../ui/match-name-helpers.js";
@@ -221,7 +222,7 @@ describe("the scenes of the unusual moments, frame by frame", () => {
   /** The two local animals say whose story it was, so the card never claims something that did not happen. */
   const story = (id: MomentId) => { const m = MOMENTS[id]; return "was" in m ? ["TRUE STORY, LOCAL CAST", `Back then it was a ${m.was}.`] : ["THIS REALLY HAPPENED"]; };
   it.each(MOMENT_IDS)("draws %s from start to finish, and ends on the true story", async (id: MomentId) => {
-    const s = await makeUnusual(id, { batting: { club: A, kit: a }, bowling: { club: B, kit: b, team }, batter: id === "bees" ? null : team[0]!, hour: id === "lights" ? "night" : "day", whites: id !== "lights", seed: `unusual|${id}` }, null, async () => undefined);
+    const s = await makeUnusual(id, { batting: { club: A, kit: a }, bowling: { club: B, kit: b, team }, batter: id === "bees" ? null : team[0]!, hour: id === "lights" ? "night" : "day", whites: id !== "lights", seed: `unusual|${id}`, umpires: panelFor(id) }, null, async () => undefined);
     expect(sceneMs(s.shots)).toBeGreaterThanOrEqual(8_000);
     expect(sceneMs(s.shots)).toBeLessThanOrEqual(13_500);
     for (const line of [s.label, ...s.shots.flatMap((x) => [x.words, ...(x.captions ?? []).flatMap((c) => [c.text, c.sub ?? ""])])]) expect(line).not.toMatch(/[\u2013\u2014]|undefined|null|NaN/);

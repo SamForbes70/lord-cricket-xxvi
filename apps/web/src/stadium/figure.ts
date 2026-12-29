@@ -71,10 +71,12 @@ export function blend(a: Pose, b: Pose, t: number): Pose {
 
 export type Dress = {
   shirt: string; sleeve: string; trousers: string; cap: string; peak: string; ink: string; collar: string;
-  skin: string; hair: string; hat: "cap" | "helmet" | "sunhat"; pads: string | null; gloves: string | null; long: boolean;
+  skin: string; hair: string; hat: "cap" | "helmet" | "sunhat" | "none"; pads: string | null; gloves: string | null; long: boolean;
   /** The club's printed shirt, for figures big enough to show it. */
   kit: Kit | null; number: number | null;
   tall: number; broad: number;
+  /** For the umpires: a wider brim, bigger hair, a jumper round the waist, bright boots. */
+  brim?: number; puff?: number; waist?: string; boots?: string;
 };
 
 const shade = (hex: string, k: number): string => {
@@ -117,7 +119,7 @@ export function drawFigure(g: CanvasRenderingContext2D, x: number, y: number, s:
       g.strokeStyle = dim(d.pads, far ? -0.14 : 0); g.lineWidth = w * 0.105; g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(k), Y(k)); g.lineTo(X(b), Y(b)); g.stroke();
       if (big) for (const u of [0.12, 0.42, 0.7]) { const m = mid(k, b, u); g.strokeStyle = dim(d.pads, -0.3); g.lineWidth = tall * 0.008; g.beginPath(); g.moveTo(X(m) - w * 0.05, Y(m)); g.lineTo(X(m) + w * 0.05, Y(m)); g.stroke(); }
     }
-    g.strokeStyle = dim("#f4f6f8", far ? -0.2 : 0); g.lineWidth = Math.max(1, tall * 0.042);
+    g.strokeStyle = dim(d.boots ?? "#f4f6f8", far ? -0.2 : 0); g.lineWidth = Math.max(1, tall * 0.042);
     g.beginPath(); g.moveTo(X([ft[0] - 0.018, ft[1] + 0.02]), Y([0, ft[1] + 0.02])); g.lineTo(X([ft[0] + 0.035, ft[1] + 0.02]), Y([0, ft[1] + 0.02])); g.stroke();
   };
   const arm = (side: number, e: P, h: P, far: boolean) => {
@@ -182,20 +184,24 @@ export function drawFigure(g: CanvasRenderingContext2D, x: number, y: number, s:
       g.lineWidth = tall * 0.022; g.strokeStyle = d.kit?.inkEdge ?? "#0b1018"; g.strokeText(String(d.number), 0, 0); g.fillStyle = d.ink; g.fillText(String(d.number), 0, 0); g.restore();
     } else if (!o.back) { g.strokeStyle = dim(d.collar); g.lineWidth = tall * 0.014; g.beginPath(); g.moveTo(nx - w * 0.035, ny - tall * 0.01); g.lineTo(nx, ny + tall * 0.035); g.lineTo(nx + w * 0.035, ny - tall * 0.01); g.stroke(); }
   }
+  if (d.waist) { g.strokeStyle = dim(d.waist); g.lineWidth = tall * 0.05; g.beginPath(); g.moveTo(hx - hw, hy - tall * 0.02); g.lineTo(hx + hw, hy - tall * 0.02); g.stroke(); }
   // Head.
-  const cx = X(p.head), cy = Y(p.head), r = tall * 0.056;
+  const cx = X(p.head), cy = Y(p.head), r = tall * 0.056, puff = (d.puff ?? 1) * r, brim = d.brim ?? 1;
+  if (d.puff) { g.fillStyle = dim(d.hair, -0.1); g.beginPath(); g.ellipse(cx, cy - puff * 0.18, puff * 1.12, puff * 1.12, 0, 0, 6.3); g.fill(); }
   g.strokeStyle = dim(d.skin, -0.18); g.lineWidth = tall * 0.05; g.beginPath(); g.moveTo(nx, ny - tall * 0.005); g.lineTo(cx, cy); g.stroke();
   g.fillStyle = dim(d.skin); g.beginPath(); g.ellipse(cx, cy, r * 0.9, r * 1.12, 0, 0, 6.3); g.fill();
   if (big) { g.fillStyle = "rgba(0,0,0,0.2)"; g.beginPath(); g.ellipse(cx + r * 0.35 * f, cy + r * 0.1, r * 0.56, r, 0, 0, 6.3); g.fill(); }
   g.fillStyle = dim(d.hair); if (o.back || !big) { g.beginPath(); g.ellipse(cx, cy - r * 0.1, r * 0.94, r * 0.92, 0, Math.PI, 0); g.fill(); if (o.back) { g.beginPath(); g.ellipse(cx, cy + r * 0.05, r * 0.9, r * 0.8, 0, 0, 6.3); g.fill(); } }
   const lid = dim(d.cap);
   if (d.hat === "sunhat") {
-    g.fillStyle = lid; g.beginPath(); g.ellipse(cx, cy - r * 0.5, r * 1.75, r * 0.42, 0, 0, 6.3); g.fill();
+    g.fillStyle = lid; g.beginPath(); g.ellipse(cx, cy - r * 0.5, r * 1.75 * brim, r * 0.42 * brim, 0, 0, 6.3); g.fill();
     g.beginPath(); g.ellipse(cx, cy - r * 0.62, r * 0.98, r * 0.78, 0, Math.PI, 0); g.fill();
     g.strokeStyle = dim(d.peak); g.lineWidth = Math.max(0.8, r * 0.2); g.beginPath(); g.moveTo(cx - r * 0.96, cy - r * 0.68); g.lineTo(cx + r * 0.96, cy - r * 0.68); g.stroke();
   } else if (d.hat === "cap") {
     g.fillStyle = lid; g.beginPath(); g.ellipse(cx, cy - r * 0.28, r * 1.03, r * 0.98, 0, Math.PI, 0); g.fill();
     if (!o.back) { g.fillStyle = dim(d.peak); g.beginPath(); g.ellipse(cx + r * 0.2 * f, cy - r * 0.24, r * 1.02, r * 0.27, 0, 0, 6.3); g.fill(); }
+  } else if (d.hat === "none") {
+    g.fillStyle = dim(d.hair); g.beginPath(); g.ellipse(cx, cy - r * 0.16, puff * 1.04, puff * 1.04, 0, Math.PI * 1.04, -Math.PI * 0.04); g.quadraticCurveTo(cx, cy - r * 0.75, cx - r, cy - r * 0.3); g.fill();
   } else {
     g.fillStyle = lid; g.beginPath(); g.ellipse(cx, cy - r * 0.16, r * 1.18, r * 1.22, 0, Math.PI * 0.98, Math.PI * 0.02); g.fill();
     g.beginPath(); g.roundRect(cx - r * 1.18, cy - r * 0.26, r * (o.back ? 2.36 : 0.62), r * (o.back ? 0.86 : 0.9), r * 0.3); g.fill();

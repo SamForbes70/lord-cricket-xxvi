@@ -74,6 +74,9 @@ Stills show an empty ground, because no match is being played there.
 | Crowd, ground and props | `crowd.ts`, `set.ts` |
 | Confetti, fireworks, spray, camera flashes | `effects.ts` |
 | The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts`, `unusual-scenes.ts`, `unusual-more.ts` |
+| The television review | `third-umpire.ts` (every step from the appeal to the last signal), `tracking.ts` (the lens, the path and the three lights), `ball-path.ts` (a path that fits the recorded readings, never the other way round), `review-words.ts`; played by `rain/ReviewShow.tsx` |
+| The ten umpires: which three have a match, and how they look on the ground | `umpire-list.ts` |
+| The ten umpires filmed, their signals, and the third umpire's room | `umpires.ts` |
 | Animals and machines of the unusual moments, and what those scenes share | `unusual-props.ts`, `unusual-company.ts`, `outfield.ts` |
 | Which balls get a replay, and which matches get the runner | `moments.ts` |
 | Which matches get an unusual moment, which one and when | `match/unusual-choice.ts`, beside the match and not a drawing; the list itself is `unusual-list.ts` |
@@ -86,6 +89,8 @@ A new scene is a list of shots. Each shot has a name, a length, a camera move, c
 A scene beside controls (`AuctionFloor.tsx`, `PressInterview.tsx`) has a place kept for it, so nothing moves. It takes no focus and no key but Escape, sends nothing to the game, and a new bid replaces it at once. The auction clock never waits for it.
 
 The runner appears in about one match in 27, chosen from the match's public name. He changes nothing in the match, is an adult, and wears a barrel from chest to knee in every frame.
+
+Every match has three umpires of the ten, chosen from the match's public name: two on the field, who keep their own ends, and one upstairs. A signal is a drawing at a moment from 0 to 1. Every run out and stumping is replayed and goes upstairs, and the red light always agrees with the record. Outside the review exhibitions no umpire says not out, and nobody asks for a review.
 
 An unusual moment comes in one match in 23, never in the runner's match, and waits for the end of an over in which nothing else is happening. In a career the matches are counted from the season and round, so the moments are evenly spread and none comes back until all have been seen. It is a picture only. Every one ends on a card with the place and year of the true story, and only facts marked High in [the design](../pavilion/step13/UNUSUAL_MOMENTS_DESIGN.md) are used. The list in `unusual-list.ts` is fixed: a later wave needs a new version of the draw.
 

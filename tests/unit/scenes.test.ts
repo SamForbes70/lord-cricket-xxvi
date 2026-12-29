@@ -9,6 +9,9 @@ import { FLASH_GAP_MS, flashAt, flashTimes } from "../../apps/web/src/scenes/eff
 import { hashOf as matchHashOf, STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 import { directionOf, hashOf, ONE_IN, REPLAY_GAP, replayFor, replayKind, type ReplayKind } from "../../apps/web/src/scenes/moments.js";
 import { leaderOf, partyWords } from "../../apps/web/src/scenes/party.js";
+import { FACTS, panelFor, standing, UMPIRE_IDS, type Panel } from "../../apps/web/src/scenes/umpire-list.js";
+import { DECIDED, drawBooth, drawUmpire, umpirePose, type Signal } from "../../apps/web/src/scenes/umpires.js";
+import { AIR } from "../../apps/web/src/scenes/set.js";
 import { makeReplay, replayWords } from "../../apps/web/src/scenes/replay.js";
 import { reach } from "../../apps/web/src/scenes/people.js";
 import { SCENE_CHOICES } from "../../apps/web/src/scenes/scene-setting.js";
@@ -146,6 +149,31 @@ describe("the uninvited runner", () => {
   });
 });
 
+describe("the ten umpires", () => {
+  const ids = Array.from({ length: 10_000 }, (_, i) => `match-${i.toString(16).padStart(8, "0")}`);
+  it("gives every match the same three umpires each time, all different", () => {
+    for (const id of ids.slice(0, 500)) { const p = panelFor(id); expect(panelFor(id)).toEqual(p); expect(new Set([...p.ends, p.upstairs]).size).toBe(3); }
+    expect(new Set(Object.values(FACTS).map((f) => f.name)).size).toBe(10);
+  });
+  it("shares the work out evenly, in the middle and upstairs", () => {
+    const n = new Map<string, number>();
+    for (const id of ids) { const p = panelFor(id); [p.ends[0], p.ends[1], p.upstairs].forEach((u, job) => n.set(`${u}${job}`, (n.get(`${u}${job}`) ?? 0) + 1)); }
+    expect(n.size).toBe(30);
+    for (const [who, times] of n) { expect(times, who).toBeGreaterThan(850); expect(times, who).toBeLessThan(1150); }
+  });
+  it("keeps each umpire at one end, so they take turns behind the stumps", () => {
+    const p: Panel = { ends: ["horace", "osric"], upstairs: "dulcie" };
+    expect(["0.1", "1.1", "14.3", "15.6wd", "7.2nb"].map((over) => standing(p, over).bowlers)).toEqual(["horace", "osric", "horace", "osric", "osric"]);
+    expect(standing(p, 3)).toEqual({ bowlers: "osric", square: "horace" });
+  });
+  it("says it plainly: no dashes, and nobody's lines give the other answer", () => {
+    for (const f of Object.values(FACTS)) {
+      expect(`${f.name} ${f.signal} ${f.quirk} ${f.out} ${f.notOut}`).not.toMatch(/[\u2013\u2014]/);
+      expect(f.out).not.toMatch(/not out/i);
+    }
+  });
+});
+
 describe("the auction room, read from its page", () => {
   const club = (n: number, isUser = false) => ({ teamId: `team-${n}`, name: `Club ${n}`, isUser, cashK: n * 100, size: 14, needs: "" });
   const room = (more: Partial<AuctionRoomView> = {}): AuctionRoomView => ({
@@ -194,10 +222,48 @@ describe("the new scenes, frame by frame", () => {
     frames(s, (_, said) => expect(said.some((x) => ["OOPS", "HI MUM", "HOWZAT?", "SORRY"].includes(x))).toBe(true));
   });
   it("says the batter was run out, not the fielder who threw", async () => {
-    const s = await makeReplay({ kind: "RUN_OUT", over: "14.3", hatTrick: false, batter: team[0]!, batting: { club: A, kit: a }, bowler: team[2]!, bowling: { club: B, kit: b, team }, fielder: team[1]!, leftHanded: false, aerial: false, direction: { x: 0.4, front: false }, hour: "day", whites: false, seed: "r1" }, { batting: null, bowling: null }, tick);
+    const s = await makeReplay({ kind: "RUN_OUT", over: "14.3", hatTrick: false, batter: team[0]!, batting: { club: A, kit: a }, bowler: team[2]!, bowling: { club: B, kit: b, team }, fielder: team[1]!, leftHanded: false, aerial: false, direction: { x: 0.4, front: false }, hour: "day", whites: false, seed: "r1", umpires: { ends: ["horace", "osric"], upstairs: "dulcie" } }, { batting: null, bowling: null }, tick);
     plain(s); frames(s, () => undefined);
     const tag = s.shots.find((x) => x.id === "stumps")!.captions![0]!.text;
     expect(tag).toBe("REPLAY  Ed Moss, run out, over 14.3");
+  });
+  const wicket = (kind: ReplayKind, umpires: Panel, over = "14.3") => makeReplay({ kind, over, hatTrick: false, batter: team[0]!, batting: { club: A, kit: a }, bowler: team[2]!, bowling: { club: B, kit: b, team }, fielder: kind === "LBW" ? null : team[1]!, leftHanded: false, aerial: false, direction: { x: 0.4, front: false }, hour: "day", whites: true, seed: "r1", umpires }, { batting: null, bowling: null }, tick);
+  it("has the umpire at the bowler's end give the batter leg before, in that umpire's own words", async () => {
+    for (const id of UMPIRE_IDS) {
+      const other = id === "osric" ? "horace" : "osric", s = await wicket("LBW", { ends: [id, other], upstairs: "dulcie" });
+      plain(s); frames(s, () => undefined);
+      const said = s.shots.find((x) => x.id === "umpire")!.captions!.map((c) => c.text);
+      expect(said).toEqual([FACTS[id].name, FACTS[id].out]);
+      expect((await wicket("LBW", { ends: [id, other], upstairs: "dulcie" }, "15.1")).shots.find((x) => x.id === "umpire")!.captions![0]!.text).toBe(FACTS[other].name);
+    }
+  });
+  it("sends every run out and stumping upstairs, where the red light agrees with the scorebook, and nothing else", async () => {
+    for (const upstairs of UMPIRE_IDS) for (const kind of ["RUN_OUT", "STUMPED"] as const) {
+      const ends = UMPIRE_IDS.filter((x) => x !== upstairs).slice(0, 2) as [Panel["upstairs"], Panel["upstairs"]], s = await wicket(kind, { ends, upstairs });
+      plain(s);
+      expect(s.shots.map((x) => x.id)).toEqual(["stumps", "ask", "booth", "line", "out", "joy"]);
+      expect(sceneMs(s.shots)).toBeLessThan(15_000);
+      expect(s.still.shot).toBe("out");
+      frames(s, (shot, said) => { if (shot.id === "booth") expect(said).toContain("CHECKING THE LINE"); });
+      texts = []; drawScene(pen(), s, 1600, stillTime(s), true);
+      expect(texts).toEqual(expect.arrayContaining(["OUT!", FACTS[upstairs].out]));
+      // The batter was out in the record, so nobody says otherwise, and nobody asked for it.
+      for (const x of s.shots) expect([x.words, ...(x.captions ?? []).map((c) => c.text)].join(" ")).not.toMatch(/not out|review|appeal|tracking|mistake|overturn/i);
+    }
+    for (const kind of ["SIX", "BOWLED", "CAUGHT", "LBW", "HIT_WICKET", "DROP"] as const) expect((await wicket(kind, panelFor("m1"))).shots.some((x) => ["ask", "booth", "line", "out"].includes(x.id))).toBe(false);
+  });
+  it("draws all ten umpires in every signal, with the finger high for out and never for not out", () => {
+    for (const id of UMPIRE_IDS) {
+      for (const signal of ["THINK", "OUT", "NOT_OUT", "REVOKE", "UPSTAIRS"] as Signal[]) for (let k = 0; k <= 1; k += 0.05) for (const full of [false, true]) {
+        const { l, r } = drawUmpire(pen(), 0, 300, 1, id, signal, k, k * 2000, AIR.day.light, full);
+        expect([...l, ...r].every(Number.isFinite)).toBe(true);
+        if (signal === "NOT_OUT") expect(r[1]).toBeGreaterThan(300 - 100);
+      }
+      for (const k of [DECIDED, 1]) { const { r } = umpirePose(id, "OUT", k, 0); expect(r.hand).toBe("point"); expect(r.to[1]).toBeLessThan(-180); }
+      const { l, r } = umpirePose(id, "REVOKE", 1, 0);
+      expect(l.to[0]).toBeGreaterThan(40); expect(r.to[0]).toBeLessThan(-40);
+      for (const light of ["none", "red", "green"] as const) for (const w of [720, 1600]) drawBooth({ g: pen(), w, t: 900, u: 0.5, layer: (_, draw) => draw() }, id, { light, strip: "x", talk: true });
+    }
   });
   it("draws the interview with the page's own words", async () => {
     const o = { club: A, player: team[1]!, occasion: "After round 4: won against Copper Vale.", questions: ["What made the difference against Copper Vale?", "How far can Theo Lark go in this form?"] };

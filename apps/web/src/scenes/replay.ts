@@ -1,5 +1,5 @@
 import type { ClubRef, Kit } from "../club-art/kit.js";
-import { crew, playerPart, type Member, type Part } from "./casting.js";
+import { playerPart, type Member, type Part } from "./casting.js";
 import { drawFan, frontRow } from "./crowd.js";
 import type { Caption, Scene, SceneLook, Shot, View } from "./director.js";
 import { bokeh, confetti } from "./effects.js";
@@ -7,6 +7,7 @@ import type { ReplayKind } from "./moments.js";
 import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, smooth, TAU, type Ctx, type P } from "./paint.js";
 import { blendFace, drawPerson, FACES, type Pose, type Wear } from "./people.js";
 import { AIR, drawArena, drawBall, drawBat, drawDust, drawFlight, drawSoft, drawStumps, makeArena, type Hour } from "./set.js";
+import { DECIDED, drawBooth, drawUmpire, FACTS, SIGNAL_MS, standing, type Panel, type Signal } from "./umpires.js";
 
 /** A replay of one recorded ball. Everything it states (who, how out, which way) comes from the record. */
 export type ReplayInput = {
@@ -15,6 +16,8 @@ export type ReplayInput = {
   /** The fielder in the scorebook, when one is recorded. */
   fielder: Member | null; leftHanded: boolean; aerial: boolean;
   direction: { x: number; front: boolean }; hour: Hour; whites: boolean; seed: string;
+  /** The match's own three umpires. */
+  umpires: Panel;
 };
 
 const CALL: Record<ReplayKind, string> = { SIX: "SIX!", BOWLED: "BOWLED!", LBW: "LBW!", CAUGHT: "CAUGHT!", RUN_OUT: "RUN OUT!", STUMPED: "STUMPED!", HIT_WICKET: "HIT WICKET!", DROP: "DROPPED!" };
@@ -47,7 +50,9 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
   const dress = (q: Part): Wear => ({ ...q.wear, crest: crests.bowling }), flip = o.leftHanded ? -1 : 1;
   const fans = frontRow(o.seed, colours, 11), paper = [colours[0], colours[1], "#ffffff"];
   const tag: Caption = { kind: "tag", text: "REPLAY", from: 100 }, name = (part: string, sub: string, from = 350): Caption => ({ kind: "lower", text: part, sub, from });
-  const overs = `Over ${o.over}`;
+  const overs = `Over ${o.over}`, field = standing(o.umpires, o.over), upstairs = o.umpires.upstairs;
+  /** An umpire belongs to neither side, so these captions have neither club's colours or crest. */
+  const official = (c: Caption): Caption => ({ ...c, look: { main: "#1b222b", accent: "#ffe08a", ink: "#ffffff", crest: null } });
   await tick();
 
   const lens = (v: View, x: number, y: number, zoom: number, dark = 0.06) => { drawSoft(v.g, arena, v.w, x, y, zoom, dark); if (air.lamps > 0.3) bokeh(v.g, v.w, 380, v.t, o.seed, 8, ["#ffe2a0", "#bcd8ff"], 0.3); };
@@ -188,6 +193,47 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     },
   });
 
+  /** A stumping, side on and stopped: the bails are off and the back foot is not home. Drawn like the run out, 1700 by 900 about the middle. */
+  const edge = o.kind === "STUMPED" ? flip : o.direction.x < 0 ? 1 : -1;
+  const stretched = (g: Ctx) => {
+    const e = edge;
+    drawSoft(g, arena, 1700, 0, 430, 1.55, 0.1); turf(g, 500, false);
+    const q = g.createLinearGradient(0, 590, 0, 800); q.addColorStop(0, mix("#c9b07c", air.shade, 0.3)); q.addColorStop(1, mix("#dcc592", air.shade, 0.06)); g.fillStyle = q; g.fillRect(-1300, 590, 2600, 212);
+    g.strokeStyle = "rgba(255,255,255,0.93)"; g.lineWidth = 13; g.lineCap = "butt"; g.beginPath(); g.moveTo(-e * 144, 596); g.lineTo(-e * 88, 796); g.stroke();
+    const kp: Pose = { face: FACES.roar, turn: e * 0.55, lean: e * 0.3, l: { to: e > 0 ? [96, 140] : [-150, 112], hand: "open" }, r: { to: e > 0 ? [150, 112] : [-96, 140], hand: "open" }, feet: [[-74, 420], [70, 420]] };
+    drawPerson(g, -e * 520, 390, 0.86, { ...catcher.look, hat: "cap" }, { ...dress(catcher), pads: "#f1f4f6", gloves: mix(fld.kit.palette.trim, "#ffffff", 0.2) }, kp, L);
+    drawStumps(g, -e * 330, 706, 1.28, 130, e, 1);
+    // Beaten in the flight, well down the pitch, and only now looking back.
+    g.save(); g.translate(e * 214, 0); g.scale(-e, 1);
+    drawPerson(g, 0, 300, 0.84, batter.look, wearBat, { face: FACES.awe, turn: 0.75, lean: -0.24, l: { to: [-128, 176], hand: "grip" }, r: { to: [-104, 158], hand: "grip" }, feet: [[-196, 540], [226, 536]], knees: [-1, 1] }, L, (gg) => drawBat(gg, -116, 168, 0.86, 1.95, bat.kit.palette.main)); g.restore();
+  };
+  /** A recorded run out or stumping goes to the third umpire, as they all do. The scorebook has already said out, and so does the light. */
+  const askUpstairs = (asks: Panel["upstairs"], where: string, stopped: (g: Ctx) => void, how: string, why: string): Shot[] => {
+    const third = FACTS[upstairs], asker = FACTS[asks], red = 650;
+    /** The stopped picture, closer and closer in on the crease, with the line picked out. */
+    const frozen = (g: Ctx, w: number, h: number, k: number) => {
+      const z = (h / 900) * (w < h ? 0.84 : 1) * lerp(1.05, 1.42, k), x = -edge * lerp(40, 110, k);
+      g.save(); g.scale(z, z); g.translate(-x, -lerp(505, 590, k)); stopped(g);
+      g.globalCompositeOperation = "lighter"; for (const s of [-30, 0, 30]) glow(g, -edge * 330 + s, 470, 70, "#ff2a1c", 0.55); glow(g, -edge * 330, 560, 230, "#ff2a1c", 0.32);
+      g.setLineDash([16, 12]); g.strokeStyle = `rgba(120,220,255,${ramp(k, 0.1, 0.4)})`; g.lineWidth = 5; g.lineCap = "butt"; g.beginPath(); g.moveTo(-edge * 168, 380); g.lineTo(-edge * 82, 812); g.stroke(); g.restore();
+      g.fillStyle = "rgba(20,60,120,0.12)"; g.fillRect(-w / 2, -h / 2, w, h);
+    };
+    const hour = { sky: air.sky[1] };
+    return [{
+      id: "ask", ms: 1900, enter: "cut", cam: [[0, 0, 1], [0, -6, 1.08]], shake: 0.6, words: `${asker.name}, at ${where === "square leg" ? where : `the ${where}`}, draws a screen in the air and sends it upstairs.`, captions: [{ ...tag, text: "UPSTAIRS" }, name(asker.name, `Umpire, ${where}`, 150)].map(official),
+      draw(v) { const { g, t } = v, s: Signal = t < 200 ? "THINK" : "UPSTAIRS"; v.layer(0.35, () => lens(v, 120, 430, 1.5)); v.layer(1, () => drawUmpire(g, 0, 440, 1.6, asks, s, (t - 200) / 1300, t, L)); },
+    }, {
+      id: "booth", ms: 2000, enter: "cut", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.3, words: `Upstairs, ${third.name} looks at the line.`, captions: [official({ ...tag, text: `Upstairs: ${third.name}` })],
+      draw(v) { drawBooth(v, upstairs, { light: "none", hour, strip: "CHECKING THE LINE", picture: (g, w, h) => frozen(g, w, h, 0.25 * v.u) }); },
+    }, {
+      id: "line", ms: 2200, enter: "cut", shake: 0, words: `The picture stops as the bails come off. ${o.batter.name}: ${why.toLowerCase()}.`, captions: [{ ...tag, text: "STOPPED" }, name(o.batter.name, why, 900)].map(official),
+      draw(v) { v.layer(0, () => { v.g.translate(0, 450); frozen(v.g, v.w, 900, 0.2 + 0.8 * smooth(v.u * 1.2)); }); },
+    }, {
+      id: "out", ms: 2700, enter: "cut", cam: [[0, 0, 1.02], [0, 0, 1.07]], shake: 0.4, words: `The red light comes on. ${third.name}: "${third.out}"`, captions: [official({ ...tag, text: `Upstairs: ${third.name}`, from: 0 }), { kind: "title", text: "OUT!", from: red, low: true }],
+      draw(v) { const on = v.t >= red; drawBooth(v, upstairs, { light: on ? "red" : "none", hour, strip: v.t < red ? "CHECKING THE LINE" : v.t < red + 300 ? `${o.batter.name}, ${how}` : third.out, talk: on, picture: (g, w, h) => frozen(g, w, h, 1) }); },
+    }];
+  };
+
   if (o.kind === "SIX") {
     const to = o.direction.front ? o.direction.x : -o.direction.x, land = clamp(to, -0.8, 0.8) * 560;
     shots.push(stroke("shot", 2300, "six", `${o.batter.name} swings and meets it cleanly.`, name(o.batter.name, `Six off ${o.bowler.name}, ${overs.toLowerCase()}`)));
@@ -218,30 +264,26 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     });
   } else if (o.kind === "BOWLED") shots.push(timber(2700, "ball", `The ball beats ${o.batter.name} and the stumps go flying.`, name(o.bowler.name, `Bowled ${o.batter.name}, ${overs.toLowerCase()}`)), joy(bowler, CALL.BOWLED, `${o.batter.name} b ${o.bowler.name}`, 2300), rueful(1700));
   else if (o.kind === "HIT_WICKET") shots.push(timber(2700, "bat", `${o.batter.name} knocks the stumps over with the bat.`, name(o.batter.name, `Hit wicket, ${overs.toLowerCase()}`)), joy(bowler, CALL.HIT_WICKET, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
-  else if (o.kind === "STUMPED") shots.push(timber(2700, "keeper", "The keeper whips off the bails.", name(o.fielder?.name ?? o.bowler.name, `Stumping, ${overs.toLowerCase()}`)), joy(catcher, CALL.STUMPED, `${o.batter.name}, bowler ${o.bowler.name}`, 2300), rueful(1700));
-  else if (o.kind === "RUN_OUT") shots.push(runOut(3200, `The throw hits with ${o.batter.name} short of the line.`, `REPLAY  ${o.batter.name}, run out, ${overs.toLowerCase()}`), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 2300), rueful(1700));
+  else if (o.kind === "STUMPED") shots.push(timber(2700, "keeper", "The keeper whips off the bails.", name(o.fielder?.name ?? o.bowler.name, `Stumping, ${overs.toLowerCase()}`)), ...askUpstairs(field.square, "square leg", stretched, "stumped", "Out of the crease"), joy(catcher, CALL.STUMPED, `${o.batter.name}, bowler ${o.bowler.name}`, 1900));
+  else if (o.kind === "RUN_OUT") {
+    const live = runOut(3200, `The throw hits with ${o.batter.name} short of the line.`, `REPLAY  ${o.batter.name}, run out, ${overs.toLowerCase()}`), at = live.ms * 0.485;
+    // The same picture, stopped as the bails go.
+    shots.push(live, ...askUpstairs(field.bowlers, "bowler's end", (g) => live.draw({ g, w: 1700, t: at, u: at / live.ms, layer: (_, draw) => { g.save(); draw(); g.restore(); } }), "run out", "Short of the line"), joy(o.fielder ? catcher : others[0] ?? bowler, CALL.RUN_OUT, o.batter.name, 1900));
+  }
   else if (o.kind === "LBW") {
-    const ump = crew("umpire", o.seed, colours);
+    const ump = FACTS[field.bowlers], wait = 1000, up = wait + SIGNAL_MS.OUT * DECIDED;
     shots.push(stroke("shot", 2200, "pad", `The ball strikes ${o.batter.name} on the pad.`, name(o.bowler.name, `To ${o.batter.name}, ${overs.toLowerCase()}`)), {
-      id: "umpire", ms: 2700, enter: "cut", cam: [[-34, 10, 1.02], [26, -26, 1.2]], shake: 0.7, words: "The bowler appeals and the umpire raises a finger.", captions: [{ kind: "title", text: CALL.LBW, sub: `${o.batter.name} lbw b ${o.bowler.name}`, from: 1450 }],
+      id: "umpire", ms: 4300, enter: "cut", cam: [[-24, 6, 1.0], [16, -12, 1.12]], shake: 0.6, words: `${o.bowler.name} appeals. The umpire, ${ump.name}, gives it out: "${ump.out}"`,
+      captions: [official({ ...name(ump.name, `Umpire. ${ump.quirk}`, 200), to: up - 250 }), official(name(ump.out, ump.name, up - 50))],
       draw(v) {
-        const { g, t, w } = v, k = ramp(t, 820, 1420), think = 1 - ramp(t, 500, 820), won = ramp(t, 1250, 1600), side = Math.min(w * 0.36, 520);
+        const { g, t, w } = v, k = (t - wait) / SIGNAL_MS.OUT, won = ramp(t, up - 150, up + 200), side = Math.min(w * 0.38, 540);
         v.layer(0.35, () => lens(v, 120, 430, 1.5));
-        v.layer(0.62, () => { const f = others[2] ?? bowler, h = Math.sin(t / 140); drawPerson(g, side * 0.82, 470 - won * Math.abs(h) * 16, 0.8, f.look, dress(f), { face: blendFace(FACES.shout, FACES.roar, won), turn: -0.5, l: { to: [-110, -168 + h * 8], hand: "open" }, r: { to: [112, -160 - h * 8], hand: "open" } }, L); g.fillStyle = "rgba(5,10,28,0.16)"; g.fillRect(-w, -100, w * 2, 1200); });
-        v.layer(1.02, () => {
-          const y = 492;
-          drawPerson(g, 40, y, 1.6, ump.look, ump.wear, { face: { ...FACES.calm, smile: -0.1, brow: lerp(-0.35, 0.1, k), eyes: lerp(0.55, 0.92, 1 - think) }, turn: lerp(-0.34, -0.08, k), nod: -0.5 * think, tilt: Math.sin(t / 700) * 0.02, l: { to: [-60, 214], hand: "fist" }, r: { to: [lerp(74, 88, k), lerp(226, -190, k)], hand: k > 0.45 ? "point" : "fist" } }, L, (gg) => {
-            // The coat: its opening, tie, pocket and the counter clipped to it.
-            gg.fillStyle = "#1f2d4f"; gg.beginPath(); gg.moveTo(-7, 24); gg.lineTo(7, 24); gg.lineTo(11, 96); gg.lineTo(0, 112); gg.lineTo(-11, 96); gg.fill(); gg.fillStyle = "rgba(231,187,95,0.9)"; gg.fillRect(-9, 58, 18, 5); gg.fillRect(-10, 74, 20, 5);
-            gg.strokeStyle = "rgba(40,50,80,0.4)"; gg.lineWidth = 2.4; gg.beginPath(); gg.moveTo(-26, 4); gg.lineTo(0, 124); gg.lineTo(26, 4); gg.moveTo(0, 124); gg.lineTo(0, 236); gg.stroke(); gg.strokeRect(24, 76, 34, 36); gg.fillStyle = "#b51f22"; gg.fillRect(32, 66, 6, 18); gg.fillStyle = "#1b222b"; gg.fillRect(42, 68, 5, 16);
-            gg.fillStyle = "#1b222b"; for (const by of [146, 178, 210]) { gg.beginPath(); gg.arc(6, by, 3.4, 0, TAU); gg.fill(); }
-          });
-          if (k > 0.5) { g.save(); g.globalCompositeOperation = "lighter"; glow(g, 40 + 88 * 1.6, y - 250 * 1.6, 150, "#fff0c0", 0.5 * clamp(1 - (t - 1300) / 500)); g.restore(); }
-        });
+        v.layer(0.62, () => { const f = others[2] ?? bowler, h = Math.sin(t / 140); drawPerson(g, side * 1.16, 470 - won * Math.abs(h) * 16, 0.8, f.look, dress(f), { face: blendFace(FACES.shout, FACES.roar, won), turn: -0.5, l: { to: [-110, -168 + h * 8], hand: "open" }, r: { to: [112, -160 - h * 8], hand: "open" } }, L); g.fillStyle = "rgba(5,10,28,0.16)"; g.fillRect(-w, -100, w * 2, 1200); });
+        v.layer(1.02, () => drawUmpire(g, w < 1050 ? 10 : 30, 474, 1.5, field.bowlers, k < 0 ? "THINK" : "OUT", k < 0 ? t / wait : k, t, L));
         // The bowler from behind, asking.
         v.layer(1.3, () => { const h = Math.sin(t / 130); drawPerson(g, -side, 640 - won * Math.abs(Math.sin(t / 170)) * 30, 1.5, bowler.look, dress(bowler), { face: FACES.shout, back: true, lean: -0.06, tilt: h * 0.02, l: { to: [-126, lerp(-120, -178, won) + h * 7], hand: "open" }, r: { to: [118, lerp(-138, -182, won) - h * 7], hand: won > 0.5 ? "fist" : "open" } }, { ...L, depth: 0.72, rimAmount: 1.1 }); });
       },
-    }, joy(bowler, "OUT!", o.bowler.name, 2000));
+    }, joy(bowler, CALL.LBW, `${o.batter.name} lbw b ${o.bowler.name}`, 2000));
   } else {
     const held = o.kind === "CAUGHT", who = held ? catcher.name : "In the field";
     shots.push(stroke("shot", 1700, o.aerial ? "up" : "edge", `${o.batter.name} ${o.aerial ? "hits it in the air" : "gets an edge"}.`, name(o.batter.name, `Off ${o.bowler.name}, ${overs.toLowerCase()}`)));
@@ -249,6 +291,6 @@ export async function makeReplay(o: ReplayInput, crests: { batting: HTMLCanvasEl
     else shots.push(hands(3000, false, "The chance goes down.", { kind: "title", text: CALL.DROP, sub: `${o.batter.name} gets away with it`, from: 1750 }));
   }
   if (o.hatTrick) shots.push({ ...joy(bowler, "HAT-TRICK!", o.bowler.name, 2600), id: "hat-trick", enter: "wipe" });
-  const still = o.kind === "SIX" ? { shot: "stand", at: 1900 } : o.kind === "DROP" ? { shot: "hands", at: 2000 } : { shot: "joy", at: 1300 };
+  const still = shots.some((x) => x.id === "out") ? { shot: "out", at: 1700 } : o.kind === "SIX" ? { shot: "stand", at: 1900 } : o.kind === "DROP" ? { shot: "hands", at: 2000 } : { shot: "joy", at: 1300 };
   return { id: `replay-${o.kind.toLowerCase()}`, label: words1, look, shots, still };
 }

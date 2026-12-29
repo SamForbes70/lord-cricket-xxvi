@@ -847,6 +847,22 @@ Nine numbered questions. The answer in full: "1. Yes, 2. yes 3. yes, 4. yes but 
 370. **A consequence still happens with filmed scenes turned off,** with a line of commentary. Matches between two computer clubs have no moments.
 371. **The consequences are built now,** not after the January release. They come in new match versions; older matches do not change.
 
+## Answer, 29 December: umpires and reviews
+
+Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AND_REVIEWS_DESIGN.md), section 7. The answer in full: "yes to all umpire questions, overturn once every two matches". "Yes to all" is read as the recommended choice for question 6, which had three choices; the owner was told of the reading.
+
+372. **The TV review goes first into the "Rain and player reviews" matches,** where it changes no result.
+373. **A review overturns the umpire about once in two T20 matches.** This is for the new match version; the review matches of today keep their own rate, about one in five.
+374. **Ordinary new T20 matches then get umpires who can be wrong,** in a separate match version after the unusual moments. Older matches do not change.
+375. **Some umpires are better than others,** with a form card to read before the match.
+376. **If nobody reviews a wrong decision, the TV shows it afterwards,** in the new version.
+377. **When several overs are played at once, the game stops to ask about a review only when the player's own side feels sure.**
+378. **The ten umpires are right,** names and quirks included.
+379. **Careers get reviews from the start of a new season,** once single matches pass their checks. The new save version still comes to the owner before it merges.
+380. **A one-day match loses one over to burnt toast or failed lights, not three** (29 December 2026). Three overs and two overs both missed the fairness mark, and one over passed (measured in `docs/pavilion/step13/MOMENT_CONSEQUENCES_ODI.md`, which arrives with pull request 420).
+381. **Pull request 419 (umpires and TV review): its named size limits are raised, and it merges** once every check passes.
+382. **Pull request 420 (unusual moments that count): its named size limits are raised, and it merges after 419** once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
