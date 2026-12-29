@@ -27,6 +27,7 @@ import {
   T20_EVENT_CHAIN_VERSION,
   canonicalJson,
   type DeliveryRecorded,
+  type DeliveryResolution,
   type GenerateDeliveryRequest,
   type Player,
   type ProbabilityCategory,
@@ -156,7 +157,7 @@ const probability = createProbabilityService();
 const MASS = PROBABILITY_MASS;
 const DRAW_KEYS = Object.keys(DELIVERY_DRAW_REGISTRY) as DrawKey[];
 
-function unavailable(sequence: number, reason: string): DeliveryInspection {
+export function unavailable(sequence: number, reason: string): DeliveryInspection {
   return { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE", sequence, reason };
 }
 function keyOf(stageName: string, drawIndex: number): DrawKey {
@@ -602,33 +603,41 @@ function inspectWith(session: T20Session | ODISession, sequence: number, oneDay:
       : oneDay!.replay(initialSession(session, "ODI", oneDay) as ODISession, session.events.slice(0, sequence - 1) as ODISession["events"]);
     if (before.core.phase !== "READY" || before.core.globalAttemptOrdinal !== payload.attemptOrdinal)
       return unavailable(sequence, "The state before this ball could not be rebuilt.");
-    const { req, model } = requestFor(before, format, oneDay);
-    const generated = generateDelivery(req);
-    if (hash(generated.trace) !== payload.traceHash)
-      return unavailable(sequence, "The engine's recorded draw for this ball could not be reproduced, so nothing is shown.");
-    if (canonicalJson(scoreDelivery(req.context, generated.resolution)) !== canonicalJson(payload.event))
-      return unavailable(sequence, "The recomputed ball does not match the recorded ball, so nothing is shown.");
-    const stages: InspectorStage[] = generated.trace.map((stage) => ({
-      key: keyOf(stage.stageName, stage.address.drawIndex),
-      selectedId: stage.selectedCategoryId,
-      categories: stage.categories.map((d) => ({ id: d.id, allowed: d.allowed, probability: d.mass / MASS })),
-    }));
-    let outcomes: { id: InspectorOutcomeId; probability: number }[] | null = null;
-    let outcomesUnavailableReason: string | null = null;
-    if (mirrorMatchesTrace(req, generated.trace)) {
-      const totals = deliveryOutcomeDistribution(req);
-      outcomes = INSPECTOR_OUTCOME_IDS.map((id) => ({ id, probability: totals[id] }));
-    } else {
-      outcomesUnavailableReason = "The whole-ball chances could not be matched to the engine's own stage chances for this ball.";
-    }
-    const legalBalls = req.context.legalBalls;
-    return {
-      version: DELIVERY_INSPECTOR_VERSION, status: "VERIFIED", sequence,
-      over: Math.floor(legalBalls / 6) + 1, ball: (legalBalls % 6) + 1,
-      factors: factorsOf(req, model, format), stages, outcomes, outcomesUnavailableReason,
-      realisedOutcome: inspectorOutcomeOf(payload.event),
-    };
+    return explainBall(before, payload, sequence, oneDay);
   } catch (error) {
     return unavailable(sequence, `This ball could not be explained (${error instanceof Error ? error.message : "unknown error"}).`);
   }
+}
+
+/**
+ * The ball bowled from this state, checked against its record. `recorded` turns the generator's ball into what the match wrote:
+ * the same ball in every match but LC_T20_MATCH_V6, whose umpire can change it (t20-review-inspector.ts). It may throw.
+ */
+export function explainBall(before: AnySession, payload: { event: DeliveryRecorded; traceHash: string }, sequence: number, oneDay: OneDayEngine | null, recorded: (r: DeliveryResolution) => DeliveryResolution = (r) => r): DeliveryInspection {
+  const format = before.setup.format as Format, { req, model } = requestFor(before, format, oneDay);
+  const generated = generateDelivery(req);
+  if (hash(generated.trace) !== payload.traceHash)
+    return unavailable(sequence, "The engine's recorded draw for this ball could not be reproduced, so nothing is shown.");
+  if (canonicalJson(scoreDelivery(req.context, recorded(generated.resolution))) !== canonicalJson(payload.event))
+    return unavailable(sequence, "The recomputed ball does not match the recorded ball, so nothing is shown.");
+  const stages: InspectorStage[] = generated.trace.map((stage) => ({
+    key: keyOf(stage.stageName, stage.address.drawIndex),
+    selectedId: stage.selectedCategoryId,
+    categories: stage.categories.map((d) => ({ id: d.id, allowed: d.allowed, probability: d.mass / MASS })),
+  }));
+  let outcomes: { id: InspectorOutcomeId; probability: number }[] | null = null;
+  let outcomesUnavailableReason: string | null = null;
+  if (mirrorMatchesTrace(req, generated.trace)) {
+    const totals = deliveryOutcomeDistribution(req);
+    outcomes = INSPECTOR_OUTCOME_IDS.map((id) => ({ id, probability: totals[id] }));
+  } else {
+    outcomesUnavailableReason = "The whole-ball chances could not be matched to the engine's own stage chances for this ball.";
+  }
+  const legalBalls = req.context.legalBalls;
+  return {
+    version: DELIVERY_INSPECTOR_VERSION, status: "VERIFIED", sequence,
+    over: Math.floor(legalBalls / 6) + 1, ball: (legalBalls % 6) + 1,
+    factors: factorsOf(req, model, format), stages, outcomes, outcomesUnavailableReason,
+    realisedOutcome: inspectorOutcomeOf(payload.event),
+  };
 }

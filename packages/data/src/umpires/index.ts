@@ -25,9 +25,8 @@ export function matchUmpiresFor(matchId: string): MatchUmpiresSetup {
 }
 
 /**
- * LC_T20_REVIEW_POLICY_V1: STARTING figures for the trial, in basis points, none of them measured in a V6 match. Tuning may change
- * those under `tunable` before the result run (docs/pavilion/step13/T20_V6_PASS_MARKS.md). Once a match can be saved, any change
- * is a new version. How often each kind of appeal is wrong is worked out in the trial from the umpires' numbers.
+ * LC_T20_REVIEW_POLICY_V1, in basis points. Tuning may change the figures under `tunable` before the result run
+ * (docs/pavilion/step13/T20_V6_PASS_MARKS.md). Once a match can be saved, any change is a new version.
  */
 export const T20_REVIEW_POLICY = Object.freeze({
   version: T20_REVIEW_POLICY_VERSION, geometry: REVIEW_GEOMETRY.version, reviewsAnInnings: REVIEWS_AN_INNINGS,
@@ -36,7 +35,15 @@ export const T20_REVIEW_POLICY = Object.freeze({
   tunable: Object.freeze({
     /** Balls that hit the pad and only clip the stumps: of those the generator gave out, and of those it did not. */
     lbwOutClippingBp: 3000, lbwNotOutClippingBp: 370,
+    /** Which other balls bring a close appeal: pad balls that were clearly not out, edges the keeper caught, and balls that missed everything. */
+    lbwNotOutAppealBp: 2000, thinEdgeBp: 3500, missAppealBp: 600,
+    /**
+     * How an umpire's number is shared out: how often each mistake is made, as a share of the number. 20000 is twice as often. A
+     * batter who is clearly out is given not out; one who is clearly not out is given out.
+     */
+    lbwOutMissed: 20000, lbwNotOutGiven: 9000, edgeMissed: 10000, noEdgeGiven: 10000,
     /** How often the side a decision went against feels sure: when it is wrong, an umpire's call, and right. */
     sureWhenWrongBp: 8500, sureWhenUmpiresCallBp: 4000, sureWhenRightBp: 1500,
   }),
 });
+export type T20ReviewPolicy = Omit<typeof T20_REVIEW_POLICY, "tunable"> & Readonly<{ tunable: Readonly<Record<keyof typeof T20_REVIEW_POLICY["tunable"], number>> }>;

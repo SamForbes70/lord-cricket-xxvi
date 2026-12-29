@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./review-captain": {
+      "types": "./dist/review-captain.d.ts",
+      "default": "./dist/review-captain.js"
     }
   },
   "dependencies": {
