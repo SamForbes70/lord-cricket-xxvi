@@ -10,7 +10,7 @@ import { mayInterrupt, oversDone, safeOver } from "../../apps/web/src/scenes/int
 import { STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 import { streakerInput } from "../../apps/web/src/scenes/match-input.js";
 import {
-  careerMatchNumber, careerOrder, careerPlace, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
+  careerMatchNumber, careerOrder, careerPlace, stoppagesOf, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
 } from "../../apps/web/src/match/unusual-choice.js";
 import { MOMENT_IDS, MOMENTS, reportLine, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { makeUnusual } from "../../apps/web/src/scenes/unusual-scenes.js";
@@ -186,6 +186,24 @@ describe("a match does not know", () => {
       expect(text, file).not.toMatch(/Math\.random|getRandomValues|from "@lcxxvi\/simulation|postMessage/);
       expect(text, file).not.toMatch(/[\u2013\u2014]/);
     }
+  });
+});
+
+describe("what the drawings are told", () => {
+  const seen = (matchId: string, moment?: unknown) => stoppagesOf({ ...match(matchId), ...(moment === undefined ? {} : { moment }) } as unknown as View);
+  it("is the V1 picture and the runner of an older match, and one answer for as long as it is on show", () => {
+    let pictures = 0;
+    for (let i = 0; i < 3000; i += 1) {
+      const id = exhibition(i), told = seen(id), plan = unusualFor(match(id), null, notes());
+      expect(told).toEqual({ runnerAt: streakerBall(id), moment: plan, counts: false });
+      expect(seen(id).moment).toBe(told.moment);
+      if (plan) pictures += 1;
+    }
+    expect(pictures).toBeGreaterThan(0);
+  });
+  it("is only what has happened in a match whose moment counts, with its card's sentence", () => {
+    expect(seen(`match-${LIGHTS}`, null)).toEqual({ runnerAt: streakerBall(`match-${LIGHTS}`), moment: null, counts: true });
+    expect(seen(`match-${LIGHTS}`, { id: "lights", innings: 0, over: 5, card: "Each side lost one over.", report: "x" }).moment).toEqual({ id: "lights", innings: 0, over: 5, after: "Each side lost one over." });
   });
 });
 
