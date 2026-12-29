@@ -115,11 +115,19 @@ export const ODI_SETUP_V2_VERSION = "LC_ODI_SETUP_V2" as const;
 export const ODIMatchSetupRequestV2Schema = ODIMatchSetupRequestSchema.extend({
   setupVersion: z.literal(ODI_SETUP_V2_VERSION),
 });
+/** ADR 052: V2 with the match's unusual moment and its consequence, or word that it has none. calibrated-odi-01 only, played by LC_ODI_MATCH_V2. */
+export const ODI_SETUP_V3_VERSION = "LC_ODI_SETUP_V3" as const;
+export const ODIMatchSetupRequestV3Schema = ODIMatchSetupRequestSchema.extend({
+  setupVersion: z.literal(ODI_SETUP_V3_VERSION),
+  moment: MatchMomentSetupSchema,
+});
 export const AnyODIMatchSetupRequestSchema = z.discriminatedUnion("setupVersion", [
   ODIMatchSetupRequestSchema,
   ODIMatchSetupRequestV2Schema,
+  ODIMatchSetupRequestV3Schema,
 ]);
 export type ODIMatchSetupRequestV2 = z.infer<typeof ODIMatchSetupRequestV2Schema>;
+export type ODIMatchSetupRequestV3 = z.infer<typeof ODIMatchSetupRequestV3Schema>;
 export type AnyODIMatchSetupRequest = z.infer<typeof AnyODIMatchSetupRequestSchema>;
 
 

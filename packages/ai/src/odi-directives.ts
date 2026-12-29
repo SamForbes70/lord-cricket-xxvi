@@ -25,6 +25,8 @@ export type ODIDirectiveContext = Readonly<Pick<T20DirectiveContext,
   "strikerId" | "partnerId" | "strikerSkills" | "partnerSkills" | "bowlerId" | "oppositionBowlers" | "oppositionKeeperId"> & {
   /** Legal balls already bowled in the innings (0 to 299). */
   inningsLegalBalls: number;
+  /** Legal balls the innings has: 300, unless a moment took overs from it (ADR 052). The orders' phases stay as they are named. */
+  ballLimit?: number;
 }>;
 
 /** 0: overs 1 to 10, 1: overs 11 to 40, 2: overs 41 to 50 (the one-day fielding phases). */
@@ -46,7 +48,7 @@ const clamp = (n: number) => Math.max(0, Math.min(4, n)) as BattingPlanValues["a
 export function compileODIBattingDirectives(ctx: ODIDirectiveContext, sheet: ODIDirectiveSheet, base: BattingPlanValues): CompiledBatting {
   const sources: DirectiveSource[] = [];
   const { strikerId, partnerId, bowlerId } = ctx;
-  if (strikerId === null || ODI_INNINGS_BALLS - ctx.inningsLegalBalls <= 6) return { ...base, sources };
+  if (strikerId === null || (ctx.ballLimit ?? ODI_INNINGS_BALLS) - ctx.inningsLegalBalls <= 6) return { ...base, sources };
   let { aggression, intent } = base;
   const setAggression = (directive: "TEMPO" | "TARGET" | "SEE_OFF", value: number, subjectId: string, note: string) => {
     const next = clamp(value);

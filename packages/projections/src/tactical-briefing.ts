@@ -1164,7 +1164,7 @@ export function projectInMatchTacticalAssistant(
       phaseLabel = "Middle overs, 11 to 40";
       fieldRestrictionLabel = circleRule(4);
     } else {
-      phaseLabel = "Late overs, 41 to 50";
+      phaseLabel = `Late overs, 41 to ${Math.floor((inn?.allocatedBalls ?? 300) / 6)}`;
       fieldRestrictionLabel = circleRule(5);
     }
   } else {

@@ -368,8 +368,7 @@ function buildT20MatchSetup(
   return frozen;
 }
 
-export type FrozenODISetup = Readonly<{
-  setupVersion: "LC_ODI_SETUP_V1";
+type FrozenODISetupFields = Readonly<{
   gameId: string;
   matchId: string;
   seed: string;
@@ -382,6 +381,11 @@ export type FrozenODISetup = Readonly<{
   worldSeed: string;
   fixtureOnly: true;
 }>;
+/** What a request of V1 or V2 freezes to. */
+export type FrozenODISetupV1 = FrozenODISetupFields & Readonly<{ setupVersion: "LC_ODI_SETUP_V1" }>;
+/** ADR 052: a V3 request keeps its own version, because it has one more entry. */
+export type FrozenODISetupV3 = FrozenODISetupFields & Readonly<{ setupVersion: "LC_ODI_SETUP_V3"; moment: Readonly<MatchMomentSetup> }>;
+export type FrozenODISetup = FrozenODISetupV1 | FrozenODISetupV3;
 
 export function isVerifiedFrozenODISetup(
   value: unknown,
@@ -399,6 +403,7 @@ export function isVerifiedFrozenODISetup(
  * `setup.modelId` and `modelHash`, and the frozen set-up records it in `versions.model` and `versions.modelHash`. The
  * frozen set-up keeps `setupVersion: "LC_ODI_SETUP_V1"` and `modelStatus: "SYNTHETIC_ALPHA"` (they describe the frozen
  * world file, as for T20), so every V1 set-up, and its setup hash, is exactly as before.
+ * ADR 052: an `LC_ODI_SETUP_V3` request is V2's with the match's unusual moment, and is frozen as V3.
  */
 export function validateODIMatchSetup(
   input: unknown,
@@ -408,6 +413,28 @@ export function validateODIMatchSetup(
   modelInput: unknown = SYNTHETIC_ALPHA_PACK,
   stageInput: unknown = DELIVERY_STAGE_PACK,
 ): FrozenODISetup {
+  return buildODIMatchSetup(input, worldBytes, manifestInput, ruleInput, modelInput, stageInput, null);
+}
+
+/**
+ * ADR 052, MEASURING ONLY: a V3 set-up with the moment a paired trial wants in place of the one the match's name gives. Used
+ * only by scripts and tests. It cannot be saved and opened again or imported, because both go through validateODIMatchSetup.
+ */
+export function validateODIMomentResearchSetup(
+  input: unknown, worldBytes: Readonly<Uint8Array>, manifestInput: unknown, planned: PlannedMoment | null,
+): FrozenODISetup {
+  return buildODIMatchSetup(input, worldBytes, manifestInput, ODI_RULE, SYNTHETIC_ALPHA_PACK, DELIVERY_STAGE_PACK, { planned });
+}
+
+function buildODIMatchSetup(
+  input: unknown,
+  worldBytes: Readonly<Uint8Array>,
+  manifestInput: unknown,
+  ruleInput: unknown,
+  modelInput: unknown,
+  stageInput: unknown,
+  momentTrial: Readonly<{ planned: PlannedMoment | null }> | null,
+): FrozenODISetup {
   const request = AnyODIMatchSetupRequestSchema.parse(input);
   const { world, manifest } = verifyFrozenWorldBytes(worldBytes, manifestInput);
   assert(request.setup.format === "ODI", "only ODI setup is supported");
@@ -415,12 +442,20 @@ export function validateODIMatchSetup(
   assert(request.setup.randomId === manifest.randomId, "unsupported random ID");
   // V2 (ADR 045): the request names the one-day gameplay model. V1 keeps the world manifest's model, as before.
   let gameplay: RegisteredModel | null = null;
-  if (request.setupVersion === "LC_ODI_SETUP_V2") {
+  if (request.setupVersion === "LC_ODI_SETUP_V2" || request.setupVersion === "LC_ODI_SETUP_V3") {
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
     assert(isOneDayGameplayModel(gameplay) && gameplay.modelId !== manifest.modelId, "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }
+  // ADR 052: the moment is worked out from the match's own name, never taken on trust.
+  let moment: MatchMomentSetup | null = null;
+  if (request.setupVersion === "LC_ODI_SETUP_V3") {
+    const { matchId, groundId, teamIds } = request.setup;
+    const expected = singleMatchMoment({ matchId, format: "ODI", ground: groundId, teams: teamIds.map((id) => ({ id })) }, request.moment.exempt);
+    assert(momentTrial !== null || canonicalJson(request.moment) === canonicalJson(expected), "the moment is not this match's");
+    moment = structuredClone(momentTrial ? { ...expected, planned: momentTrial.planned } : expected);
+  } else assert(momentTrial === null, "a moment trial must use a V3 request");
   assert(
     request.setup.rulesId === "LC_ODI_01" &&
       world.rulesIds.includes(request.setup.rulesId),
@@ -539,7 +574,7 @@ export function validateODIMatchSetup(
     worldHash: manifest.worldCanonicalSha256,
   };
   const frozen: FrozenODISetup = deepFreeze({
-    setupVersion: "LC_ODI_SETUP_V1",
+    ...(moment ? { setupVersion: "LC_ODI_SETUP_V3" as const, moment } : { setupVersion: "LC_ODI_SETUP_V1" as const }),
     gameId: request.setup.gameId,
     matchId: request.setup.matchId,
     seed: request.setup.seed,

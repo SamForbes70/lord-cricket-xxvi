@@ -1,0 +1,18 @@
+{
+  "moments-1": {
+    "events": 543,
+    "sha256": "25fb8c5804f2cd1df78f0b546d057e0edf968f52bf97a6ad5a908d67afa27620"
+  },
+  "moments-2": {
+    "events": 864,
+    "sha256": "1b41b33fb687b535b5bc41df941e673233ba011260a2bd4dd44bc97ea4fe800c"
+  },
+  "moments-3": {
+    "events": 859,
+    "sha256": "ce29a224b8fb6d08dbd4ff27c0d4c1c75d7f0b0c0cf2d805e1af21caef5e7a11"
+  },
+  "moments-4": {
+    "events": 968,
+    "sha256": "369110804835a18f4adf02a5038de320317efba585bb3b05b002fb14a3222c40"
+  }
+}

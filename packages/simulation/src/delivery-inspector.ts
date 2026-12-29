@@ -69,7 +69,7 @@ import {
 import { createProbabilityService, legalityCategories, roundDivTiesAway } from "./probability.js";
 import { registeredModel, type RegisteredModel } from "./model-registry.js";
 import { nextT20Ball, replayT20EventsFromInitial, t20BallConditions, t20MomentCore, t20PlannedBowling, t20SlotSector, t20SpellRepeatedLengthBalls, type T20Session } from "./t20-match.js";
-import { odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
+import { odiBallConditions, odiMomentCore, odiSetupModel, replayODIEventsFromInitial, type ODISession } from "./odi-match.js";
 
 export const DELIVERY_INSPECTOR_VERSION = "LC_DELIVERY_INSPECTOR_V1" as const;
 
@@ -170,7 +170,7 @@ type Format = "T20" | "ODI";
 type Positions = readonly { slotId: string; sector: number; depth: "INNER" | "MIDDLE" | "DEEP" }[];
 
 /** A fresh session for the engine's replay reducer, checked against the session's own genesis hash. */
-function initialSession(s: AnySession, format: Format): AnySession {
+function initialSession(s: AnySession, format: Format, oneDay: OneDayEngine | null = null): AnySession {
   const setupHash = hash(s.setup);
   const genesis = hash([format === "T20" ? T20_EVENT_CHAIN_VERSION : ODI_EVENT_CHAIN_VERSION, setupHash, hash(s.executionManifest)]);
   if (genesis !== s.genesisHash) throw new Error("INSPECTOR_GENESIS_MISMATCH");
@@ -182,7 +182,7 @@ function initialSession(s: AnySession, format: Format): AnySession {
       innings: [], globalAttemptOrdinal: 0, result: null, fieldSlots: [], bowlingPlan: null, battingPlans: {},
       pitch: structuredClone(s.setup.ground.pitchPrior),
       fatigueBp: Object.fromEntries(s.setup.teams.flatMap((t) => t.playerIds).map((id) => [id, 0])),
-      ...(format === "T20" ? t20MomentCore(s.setup as T20Session["setup"]) : {}),
+      ...(oneDay ? oneDay.momentCore((s as ODISession).setup) : t20MomentCore(s.setup as T20Session["setup"])),
     },
   } as AnySession;
 }
@@ -191,8 +191,8 @@ function initialSession(s: AnySession, format: Format): AnySession {
  * The one-day engine's replay reducer and model lookup, passed in rather than referenced, so that code which explains
  * only T20 balls (`inspectT20Delivery`) does not carry the one-day engine's replay (owner item 67 of 13 December 2026).
  */
-type OneDayEngine = { replay: typeof replayODIEventsFromInitial; setupModel: typeof odiSetupModel };
-const ONE_DAY_ENGINE: OneDayEngine = { replay: replayODIEventsFromInitial, setupModel: odiSetupModel };
+type OneDayEngine = { replay: typeof replayODIEventsFromInitial; setupModel: typeof odiSetupModel; momentCore: typeof odiMomentCore; conditions: typeof odiBallConditions };
+const ONE_DAY_ENGINE: OneDayEngine = { replay: replayODIEventsFromInitial, setupModel: odiSetupModel, momentCore: odiMomentCore, conditions: odiBallConditions };
 
 /** The generator request the engine built for the next ball of a replayed state (mirror of each engine's `generate`). */
 function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null): { req: GenerateDeliveryRequest; model: RegisteredModel } {
@@ -241,7 +241,7 @@ function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null):
       aggression: s.core.battingPlans[bat.playerId]?.aggression ?? 2, intent: s.core.battingPlans[bat.playerId]?.intent ?? "NORMAL",
       attemptedStroke: true, shotSectorWeights: [...bat.shotSectorWeights],
     },
-    conditions: format === "T20" ? t20BallConditions(s as T20Session) : { seamBp: s.core.pitch.seamBp, turnBp: s.core.pitch.turnBp },
+    conditions: format === "ODI" ? oneDay!.conditions(s as ODISession) : t20BallConditions(s as T20Session),
     field: {
       keeper: { keepingRating: keeper.skills[format].keeping, catchingRating: keeper.skills[format].catching, throwingRating: keeper.skills[format].throwing },
       slots: s.core.fieldSlots.map((slot) => {
@@ -599,7 +599,7 @@ function inspectWith(session: T20Session | ODISession, sequence: number, oneDay:
       return unavailable(sequence, "This ball was set by a fixture, not drawn by the engine.");
     const before = format === "T20"
       ? replayT20EventsFromInitial(initialSession(session, "T20") as T20Session, session.events.slice(0, sequence - 1) as T20Session["events"])
-      : oneDay!.replay(initialSession(session, "ODI") as ODISession, session.events.slice(0, sequence - 1) as ODISession["events"]);
+      : oneDay!.replay(initialSession(session, "ODI", oneDay) as ODISession, session.events.slice(0, sequence - 1) as ODISession["events"]);
     if (before.core.phase !== "READY" || before.core.globalAttemptOrdinal !== payload.attemptOrdinal)
       return unavailable(sequence, "The state before this ball could not be rebuilt.");
     const { req, model } = requestFor(before, format, oneDay);

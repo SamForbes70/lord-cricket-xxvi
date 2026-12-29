@@ -1,0 +1,76 @@
+# Unusual moments that count: one-day matches
+
+**Status:** the engine is built on the branch `feature/moment-consequences-odi` and no player can reach it yet. The marks in section 2 were committed before any measured match was played. The results are in section 3: every mark passes on its average, and three are not settled by the sample.
+
+The design is in [UNUSUAL_MOMENTS_CONSEQUENCES.md](UNUSUAL_MOMENTS_CONSEQUENCES.md). The figures are in `packages/data/src/moments` and are the same module that the other formats use.
+
+## 1. What the engine does
+
+A match set up with `LC_ODI_SETUP_V3` is played by `LC_ODI_MATCH_V2`. Its set-up carries the moment, and the validator works the moment out again from the match's name and refuses any other. The moment comes straight after the end of an over, as one `MOMENT_OCCURRED` event.
+
+| Kind | Moments | What changes |
+| --- | --- | --- |
+| Rest | Bees, balloon, tent | Every player of both sides gets back 1,000 of 10,000 points of tiredness |
+| Damp | Dog, sprinklers | Seam and turn are 1,500 of 10,000 lower for three overs of that innings |
+| Overs lost | Toast, lights | First innings: 47 overs a side and the plain target. Second innings: 47 overs for the chasing side, with the target from the rain table |
+| Scuffed pitch | Lost driver | Turn is 500 of 10,000 higher for the rest of the match |
+
+Limits worth knowing:
+
+- The frozen innings record always says 300 balls. The real number is in the match's state and in the event, and the engine ends a shorter innings itself.
+- The fielding limits still change after overs 10 and 40.
+- A bowler may still bowl ten overs. The rain rule allows a fifth of the innings, rounded up, and a fifth of 47 is ten.
+- A tied match has no super over yet, because the super over accepts older set-ups only.
+
+## 2. Marks, written before measuring
+
+**The measure.** Each seed is played once without a moment, and once for each of the four kinds in each innings, in the same over. The model is `calibrated-odi-01`, both sides use the suggested elevens and the one-day tactical captain, and the clubs, the ground and the overs come from the seed's number. The shift is the winning chance of the side that bats first with the moment, less its chance without. A tie counts as half.
+
+**The sample.** Seeds 1 to 1,200, once. No seeds are added after the results are seen.
+
+| Mark | What must hold |
+| --- | --- |
+| 1 | For each kind, the average shift is no more than 2.0 points either way. The two innings are weighted as the game deals them |
+| 2 | For all kinds together, weighted as the game deals them, the side batting first gains or loses no more than 1.0 point |
+| 3 | The same for the club named first: no more than 1.0 point |
+
+The average decides PASS or FAIL. The 95% interval is given beside it, with whether it lies inside the mark, because 1,200 seeds cannot settle a shift close to a mark. Each innings is also reported on its own, without a mark.
+
+**Expected.** Rest, damp and scuffed pitch should pass. Overs lost in the first innings may not: the side batting first has planned for fifty overs and learns late that it has 47, while the chasing side knows from its first ball.
+
+**Before these marks.** The script was tried on seeds 900,000 to 900,009 to check that it runs and to time it. Only the time was read, and those seeds are not in the sample.
+
+## 3. Results
+
+Played once, on 28 and 29 December 2026, with the engine at `b405b40`: seeds 1 to 1,200, and 9 matches for each seed. All figures are points of winning chance for the side batting first, with the 95% interval in brackets. Without a moment that side wins 51.0%.
+
+| Mark | What | Shift | Verdict | Interval |
+| --- | --- | --- | --- | --- |
+| 1 | Rest | +0.27 (-0.65 to +1.19) | PASS | All inside 2.0 |
+| 1 | Damp | +0.11 (-0.56 to +0.77) | PASS | All inside 2.0 |
+| 1 | Overs lost | +1.43 (-0.06 to +2.92) | PASS | Crosses 2.0 |
+| 1 | Scuffed pitch | +1.05 (-0.03 to +2.13) | PASS | Crosses 2.0 |
+| 2 | Side batting first, all kinds | +0.62 (-0.15 to +1.38) | PASS | Crosses 1.0 |
+| 3 | Club named first, all kinds | +0.14 (-0.63 to +0.90) | PASS | All inside 1.0 |
+
+**What this does and does not show.** Every mark passes on its average. Rest and damp are settled. Overs lost, scuffed pitch and mark 2 are not: this sample cannot rule out a true shift a little beyond the mark. All of them lean the same way, towards the side batting first, though no interval excludes zero.
+
+| Kind | Innings | Shift | Results changed | Runs, first and second innings | Share of moments that count |
+| --- | --- | --- | --- | --- | --- |
+| Rest | First | +0.25 (-0.98 to +1.48) | 5.5% | -0.1 and +0.5 | 18.6% |
+| Rest | Second | +0.29 (-0.87 to +1.45) | 5.5% | 0.0 and -0.2 | 18.6% |
+| Damp | First | +0.88 (-0.04 to +1.79) | 3.1% | +2.2 and +1.1 | 12.6% |
+| Damp | Second | -0.67 (-1.51 to +0.18) | 3.3% | 0.0 and +1.0 | 12.6% |
+| Overs lost | First | +1.08 (-1.25 to +3.42) | 18.4% | -11.8 and -7.9 | 6.2% |
+| Overs lost | Second | +1.54 (-0.02 to +3.10) | 9.2% | 0.0 and -7.4 | 18.8% |
+| Scuffed pitch | First | +1.25 (-0.16 to +2.66) | 7.8% | -2.3 and -4.0 | 6.5% |
+| Scuffed pitch | Second | +0.83 (-0.20 to +1.87) | 4.6% | 0.0 and -1.6 | 6.2% |
+
+- Damp passes partly because its two innings pull opposite ways: it helps whoever is batting.
+- The expectation in section 2 was wrong. Overs lost in the first innings did not favour the chasing side.
+- A moment comes in 4.2% of one-day matches, and one that counts in 3.1%.
+- The planned moment happened in 98% to 99% of matches. In the rest the innings ended first, or no safe over came.
+
+The measure is the computer captain against itself. How a person's choices change these figures was not measured.
+
+**To repeat it:** `node --import tsx scripts/moments/odi-measure.ts <rows.json> 1 1200`, then `node --import tsx scripts/moments/odi-measure-summary.ts <rows.json>`. It took about 100 minutes. The rows are not committed.
