@@ -68,7 +68,7 @@ describe("what the page says", () => {
     expect([shown(before).moment, shown(before).innings[0]!.innings.allocatedBalls]).toEqual([null, 300]);
     expect(v.commentary.at(-1)).toMatchObject({ eventType: "MOMENT_OCCURRED", text: "Burnt toast stopped play. Three overs lost for each side." });
     expect([v.moment!.id, i.allocatedBalls, lost.core.innings[0]!.innings.allocatedBalls]).toEqual(["toast", 282, 300]);
-    expect(matchSituation({ format: "ODI", runs: i.runs, wickets: i.wickets, legalBalls: 180, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false, modelId: v.modelId!, ballLimit: i.allocatedBalls }).ballsLeft).toBe(102);
+    expect(matchSituation({ format: "ODI", runs: i.runs, wickets: i.wickets, legalBalls: 180, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false, modelId: v.modelId!, ballLimit: i.allocatedBalls })!.ballsLeft).toBe(102);
     const late = playOut(lost, (s) => s.core.innings[0]!.innings.legalBalls >= 252 && s.core.phase === "READY");
     expect(shown(late).tacticalAssistant!.situation.phaseLabel).toBe("Late overs, 41 to 47");
     expect(odiDirectiveContext(late)!.ballLimit).toBe(282);
