@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
 import { BALL, ballPath, EDGE_AT, soundLine, STUMPS, type Length, type Reading } from "../../apps/web/src/scenes/ball-path.js";
-import { checks, edged, READ, speech, type Verdict } from "../../apps/web/src/scenes/review-words.js";
+import { checks, edged, READ, reviewMade, speech, type Verdict } from "../../apps/web/src/scenes/review-words.js";
 import { ballAt, LIGHTS_AT, TRACK_MS, trackLens } from "../../apps/web/src/scenes/tracking.js";
 import type { RainOpenMatch } from "../../apps/web/src/rain/rain-runtime.js";
 import type { RainWorkerRequest, RainWorkerResponse } from "../../apps/web/src/rain/rain.worker.js";
@@ -128,8 +128,84 @@ describe("the drawn ball agrees with the recorded readings", () => {
       expect(ballAt(LIGHTS_AT.impact, p)).toBeCloseTo(p.impact[2], 5);
       expect(ballAt(LIGHTS_AT.wickets, p)).toBeCloseTo(0, 5);
       // Through the lens, on a wide screen and a phone, the ball and the stumps are both in the picture at the end.
-      for (const w of [720, 1600]) { const at = trackLens(TRACK_MS, w, left ? -1 : 1); for (const q of [p.at(0), [0, STUMPS.high, 0] as const, [0, 0, 0] as const]) { const [x, y] = at(q); expect(Math.abs(x)).toBeLessThan(w / 2); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(846); } }
+      for (const w of [720, 1600]) { const at = trackLens(TRACK_MS, w, p.pitch?.[2] ?? 5); for (const q of [p.at(0), [0, STUMPS.high, 0] as const, [0, 0, 0] as const]) { const [x, y] = at(q); expect(Math.abs(x)).toBeLessThan(w / 2); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(846); } }
     }
+  });
+});
+
+/** The same, measured in the picture: where the ball is against the strip at its own depth and height. */
+describe("the picture says what the lights say", () => {
+  it("at each light, for all 27 readings, both hands, every length, a phone and a wide screen", () => {
+    let seen = 0;
+    for (const pitching of READINGS) for (const impact of READINGS) for (const wickets of READINGS) for (const length of LENGTHS) for (const left of [false, true]) for (const seed of ["a", "b", "c", "d"]) for (const w of [720, 1200, 1800]) {
+      const p = ballPath({ pitching, impact, wickets }, length, left, seed); if (!p) continue;
+      const name = JSON.stringify({ pitching, impact, wickets, length, left, seed, w });
+      for (const [light, spot, reading] of [["pitching", p.pitch, pitching], ["impact", p.impact, impact], ["wickets", p.stumps, wickets]] as const) {
+        if (!spot) continue;
+        // From the moment the light comes on until the end of the shot, because the mark stays in the picture.
+        for (const t of [LIGHTS_AT[light], (LIGHTS_AT[light] + TRACK_MS) / 2, TRACK_MS]) {
+          const at = trackLens(t, w, p.pitch?.[2] ?? 5), [x, y, k] = at(spot), r = BALL * k, ground = at([spot[0], 0, spot[2]]);
+          expect(Math.abs(at.eye[0]), name).toBeLessThan(0.02);
+          expect(Math.abs(x), name).toBeLessThan(w / 2); expect(y - r, name).toBeGreaterThan(0); expect(y, name).toBeLessThan(846);
+          // The mark on the pitch is straight under the ball, to a couple of units in a picture 900 high.
+          expect(Math.abs(ground[0] - x), name).toBeLessThan(3);
+          // The strip as it is drawn on the ground at that depth, and the same strip lifted to the height of the ball.
+          for (const height of light === "wickets" ? [spot[1]] : [0, spot[1]]) {
+            const a = at([-STUMPS.half, height, spot[2]])[0], b = at([STUMPS.half, height, spot[2]])[0], c = height === 0 ? ground[0] : x;
+            const side = c - r > a && c + r < b ? "IN" : c + r < a || c - r > b ? "OUT" : "UMPIRES_CALL";
+            // Only the stumps have a top to go over; there the ball is level with them and passes above.
+            const top = at([0, STUMPS.high, 0])[1], over = light !== "wickets" || side !== "IN" ? side : y + r < top ? "OUT" : y + r * 0.2 < top ? "UMPIRES_CALL" : "IN";
+            expect(over, `${name} ${light} ${t}`).toBe(reading); seen += 1;
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20_000);
+  });
+});
+
+describe("the short cut, from the second review of a match on", () => {
+  type Review = Awaited<ReturnType<typeof make>>;
+  const make = async (short: boolean, batting: boolean, kind: "LBW" | "CAUGHT_BEHIND" = "LBW") => {
+    const { makeReview } = await import("../../apps/web/src/scenes/third-umpire.js"), { matchKits } = await import("../../apps/web/src/club-art/kit.js");
+    const clubs = [{ teamId: "a", name: "Aye", colours: ["#7a1f3d", "#f2c14e"] }, { teamId: "b", name: "Bee", colours: ["#0b5f5a", "#f28c28"] }] as const, kits = matchKits(clubs[0], clubs[1]), who = (id: string) => ({ playerId: id, name: `Player ${id}`, role: "" });
+    return makeReview({ kind, out: true, sure: true, batting, over: "14.3", striker: who("p"), bowler: who("q"), keeper: who("r"), captain: who("s"), leftHanded: false, bat: { club: clubs[0], kit: kits[0], crest: null }, field: { club: clubs[1], kit: kits[1], crest: null }, hour: "night", matchId: "m" }, {} as never, short);
+  };
+  const verdict = (outcome: Verdict["outcome"], out: boolean, lbw = true): Verdict => ({ outcome, out, tracking: lbw ? { pitching: "IN", impact: "IN", wickets: outcome === "UMPIRES_CALL" ? "UMPIRES_CALL" : out ? "IN" : "OUT" } : null, length: "GOOD", left: 1 });
+  /** A review by the computer, from the appeal to the end. */
+  const all = (r: Review, d: Verdict) => [...r.opening, r.thinking, r.calls, ...r.upstairs(d)], time = (steps: { ms: number }[]) => steps.reduce((sum, s) => sum + s.ms, 0) / 1000;
+  const cases = [["OVERTURNED", false], ["STRUCK_DOWN", true], ["UMPIRES_CALL", true]] as const;
+
+  it("takes about 20 seconds, where the first takes 30 or more, and says every word of it", async () => {
+    const long = await make(false, false), short = await make(true, false);
+    for (const [outcome, out] of cases) {
+      const d = verdict(outcome, out), a = all(long, d), b = all(short, d), said = (steps: typeof a) => steps.flatMap((s) => s.say.map((x) => x.text)).join(" ");
+      expect(time(a), outcome).toBeGreaterThan(30); expect(time(b), outcome).toBeGreaterThan(18); expect(time(b), outcome).toBeLessThan(22);
+      expect(said(b)).toBe(said(a));
+    }
+    const edge = verdict("STRUCK_DOWN", true, false); expect(time(all(await make(true, false, "CAUGHT_BEHIND"), edge))).toBeLessThan(18);
+  });
+
+  it("keeps the lights one at a time, and the longest pause before the last", async () => {
+    for (const short of [false, true]) {
+      const step = (await make(short, true)).upstairs(verdict("STRUCK_DOWN", true)).find((s) => s.id === "tracking")!, [pitch, impact, wickets] = step.say.map((x) => x.at) as [number, number, number];
+      expect(impact - pitch).toBeGreaterThan(700); expect(wickets - impact).toBeGreaterThan(1300); expect(wickets - impact).toBeGreaterThan(1.5 * (impact - pitch)); expect(step.ms - wickets).toBeGreaterThan(900);
+    }
+  });
+
+  it("leaves everything said on the picture long enough, and every still inside its step", async () => {
+    for (const short of [false, true]) for (const batting of [false, true]) for (const [outcome, out] of cases) {
+      const r = await make(short, batting);
+      for (const s of [...all(r, verdict(outcome, out)), r.accepts]) { for (const x of s.say) { expect(x.at, s.id).toBeLessThan(x.still); expect(x.still, s.id).toBeLessThan(s.ms); } expect(s.ms - s.say.at(-1)!.at, s.id).toBeGreaterThan(450); }
+    }
+  });
+
+  it("is chosen from the public log: only a review that was made counts", () => {
+    const { last } = play(15, () => true, 60), log = last.view.reviews!.log;
+    const made = log.filter(reviewMade);
+    expect(made.length).toBeGreaterThan(0); expect(made.every((l) => / reviewed and lost | reviewed and the decision | reviewed: umpire/.test(l))).toBe(true);
+    expect(log.filter((l) => !reviewMade(l)).every((l) => /did not review|no reviews left/.test(l))).toBe(true);
+    expect(reviewMade("A (leg before, off B): given out; Perth did not review.")).toBe(false); expect(reviewMade("A (leg before, off B): given out; Perth had no reviews left.")).toBe(false);
   });
 });
 

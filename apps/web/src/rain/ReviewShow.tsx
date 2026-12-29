@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawScene, HEIGHT, ASPECT, sceneMs, type Scene } from "../scenes/director.js";
 import { clamp } from "../scenes/paint.js";
-import { TOLD_AT, type Review, type Step } from "../scenes/third-umpire.js";
+import type { Review, Step } from "../scenes/third-umpire.js";
 import type { Verdict } from "../scenes/review-words.js";
 import { LEVELS, sharpness } from "../stadium/levels.js";
 import { useGraphicsQuality } from "../stadium/quality.js";
@@ -39,7 +39,7 @@ export function ReviewShow(props: Props) {
     if (i !== s.i) { s.i = i; s.told = 0; }
     s.t = t;
     while (s.told < step.say.length && step.say[s.told]!.at <= t) { const line = step.say[s.told]!.text; s.told += 1; setSaid((all) => [...all, line]); }
-    if (step.id === "verdict" && t >= TOLD_AT) on.current.onTold();
+    if (step.id === "verdict" && t >= step.say[0]!.at) on.current.onTold();
     const choice = step.id === "choice" && !s.chosen; setChoosing(choice); on.current.onWait(!choice);
   }, []);
   /** On to the next step, or to the next thing said when movement is off. False when the list has run out. */
@@ -52,7 +52,7 @@ export function ReviewShow(props: Props) {
   }, [close, go]);
 
   useEffect(() => { const box = dialog.current!; box.showModal(); title.current?.focus({ preventScroll: true }); return () => { if (box.open) box.close(); }; }, []);
-  useEffect(() => { if (!coming) { on.current.onWait(false); return; } let gone = false; on.current.onWait(true); void coming.then((r) => { if (gone) return; state.current.steps = [r.appeal, r.umpire, r.decision, mine ? r.choice : r.thinking]; setReview(r); }, () => { if (!gone) on.current.onFail(); }); return () => { gone = true; }; }, [coming, mine]);
+  useEffect(() => { if (!coming) { on.current.onWait(false); return; } let gone = false; on.current.onWait(true); void coming.then((r) => { if (gone) return; state.current.steps = [...r.opening, mine ? r.choice : r.thinking]; setReview(r); }, () => { if (!gone) on.current.onFail(); }); return () => { gone = true; }; }, [coming, mine]);
   // The answer has come: the rest of the list can be made.
   useEffect(() => {
     const s = state.current; if (!decided || s.whole) return;

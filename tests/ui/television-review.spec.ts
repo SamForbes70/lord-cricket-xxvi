@@ -141,6 +141,23 @@ test("reduced motion: one still picture for each step, with a Next button", asyn
   await expect(show(page)).toHaveCount(0);
 });
 
+test("the first review of a match is told at full length, and the next one is shorter", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = []; (window as unknown as { shots: string[] }).shots = seen;
+    setInterval(() => { const at = document.querySelector<HTMLElement>('[data-testid="review-canvas"]')?.dataset.shot; if (at && seen.at(-1) !== at) seen.push(at); }, 30);
+  });
+  const shots = () => page.evaluate(() => (window as unknown as { shots: string[] }).shots.splice(0));
+  await toReview(page, LOST);
+  await expect(heading(page)).toBeVisible({ timeout: 30_000 });
+  expect(await shots()).toEqual(["appeal", "umpire", "decision", "choice"]);
+  await page.keyboard.press("1"); await atShot(page, "booth"); await page.keyboard.press("Escape");
+  await expect(show(page)).toHaveCount(0); expect(await shots()).toEqual(["calls", "screen", "booth"]);
+  await playOn(page, async () => (await show(page).count()) > 0);
+  await atShot(page, "decision");
+  await expect(steps(page).last()).toContainText(/is the umpire at the bowler's end\..* gives it (not )?out\./, { timeout: 20_000 });
+  expect(await shots()).toEqual(["appeal", "decision"]);
+});
+
 for (const scenes of ["off", "parties"]) {
   test(`scenes ${scenes}: the choice still comes, then three lines and a verdict`, async ({ page }) => {
     await toReview(page, LOST, { scenes });

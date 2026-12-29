@@ -16,7 +16,7 @@ export type BallPath = { release: V3; /** Null for a full toss. */ pitch: V3 | n
 export const STUMPS = { half: 0.1143, high: 0.711 } as const, BALL = 0.036;
 
 /** Places across the pitch that show each reading plainly, leg side positive. Nothing sits on the edge of a band. */
-const ACROSS = { in: [-0.085, -0.05, -0.015, 0.02, 0.055, 0.085], clip: 0.134, clear: [0.175, 0.2, 0.23] } as const;
+const ACROSS = { in: [-0.072, -0.045, -0.015, 0.02, 0.05, 0.072], clip: 0.134, clear: [0.175, 0.2, 0.23] } as const;
 const LENGTHS = { YORKER: [2.1, 1.15, 0.13, 0.2], FULL: [4.2, 1.7, 0.3, 0.36], GOOD: [6.6, 2, 0.46, 0.54], SHORT: [9.2, 2.1, 0.58, 0.63], FULL_TOSS: [0, 1.7, 0.62, 0.5] } as const;
 
 /**

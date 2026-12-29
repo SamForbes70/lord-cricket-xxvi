@@ -1,14 +1,12 @@
-import { matchKits, type ClubRef, type Kit } from "../club-art/kit.js";
-import { lightFor } from "../stadium/venue.js";
+import type { ClubRef, Kit } from "../club-art/kit.js";
 import { EDGE_AT, soundLine } from "./ball-path.js";
 import { playerPart, type Member, type Part } from "./casting.js";
-import { crestPicture } from "./crest.js";
 import { FONT, type Caption, type SceneLook, type Shot, type View } from "./director.js";
 import { bokeh } from "./effects.js";
 import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, rgba, settle, TAU, words, type Ctx, type P } from "./paint.js";
 import { blendFace, drawHand, drawPerson, FACES, limb, type Pose, type Wear } from "./people.js";
 import { appealWord, edged, given, KEPT, pitched, READ, reviewsLeft, speech, type Kind, type Verdict } from "./review-words.js";
-import { AIR, drawArena, drawBall, drawBat, drawDust, drawSoft, makeArena, type Arena, type Hour } from "./set.js";
+import { AIR, drawArena, drawBall, drawBat, drawDust, drawSoft, type Arena, type Hour } from "./set.js";
 import { LIGHT, LIGHTS_AT, trackingShot } from "./tracking.js";
 import { DECIDED, drawBooth, drawUmpire, FACTS, panelFor, SIGNAL_MS, standing, type Signal } from "./umpires.js";
 
@@ -25,22 +23,26 @@ export type Appeal = {
 /** A shot, with what is said in it and when. With movement off, each thing said has one still picture, at `still`. */
 export type Step = Shot & { say: readonly { at: number; still: number; text: string }[] };
 /** From this moment of the "verdict" step the answer is known, and the score behind may show it. */
-export const TOLD_AT = 950;
+const TOLD_AT = 950;
+
+/**
+ * The short cut of a step, for every review of a match after the first: two thirds of its length. The pictures run a
+ * little faster and what is lost is the wait at the end. Ball tracking has no wait to lose, so the whole of it is quicker:
+ * its lights still come one at a time, with the longest pause before the last.
+ */
+const brisk = (s: Step): Step => {
+  const k = s.id === "tracking" ? 1.5 : 1.3;
+  return { ...s, ms: Math.round(s.ms / 1.5), say: s.say.map((x) => ({ ...x, at: x.at / k, still: x.still / k })), captions: (s.captions ?? []).map((c) => ({ ...c, from: (c.from ?? 250) / k, ...(c.to ? { to: c.to / k } : {}) })), draw: (v) => s.draw({ ...v, t: v.t * k, u: Math.min(1, (v.t * k) / s.ms) }) };
+};
+/** Two steps in the time of the second, with nothing left unsaid. */
+const joined = (a: Step, b: Step): Step => ({ ...b, words: `${a.words} ${b.words}`, say: b.say.map((x, i) => (i ? x : { ...x, text: `${a.words} ${x.text}` })) });
 
 const TV: SceneLook = { main: "#12264a", accent: "#d9b465", ink: "#ffffff", crest: null };
 const once = (id: string, ms: number, text: string, still: number, more: Omit<Shot, "id" | "ms" | "words">, at = 150): Step => ({ id, ms, words: text, say: [{ at, still, text }], ...more });
 const quote = (s: string) => `\u201c${s}\u201d`;
 
-export type Club = ClubRef & { colours: readonly string[] };
-/** The ground and the two crests, made once for a match and an innings, so that an appeal never waits for them. */
-export async function makeSet(clubs: readonly [Club, Club], format: "T20" | "ODI", innings: number, tick: () => Promise<void>) {
-  const [a, b] = clubs, kits = matchKits(a, b), hour = lightFor(format, innings, null), home = kits[0];
-  const crests = await Promise.all([crestPicture(a, 200), crestPicture(b, 200)]);
-  const arena = await makeArena({ club: [home.palette.main, home.palette.trim], ink: home.ink, hour, seed: `${a.teamId}|${b.teamId}`, big: true, words: [a.name.toUpperCase(), b.name.toUpperCase()] }, tick);
-  return { hour, arena, sides: [0, 1].map((i): Side => ({ club: clubs[i]!, kit: kits[i]!, crest: crests[i]! })) };
-}
-
-export function makeReview(o: Appeal, arena: Arena) {
+/** `short` asks for the short cut: no shot of the umpire alone or of the television drawn in the air, and no long waits. */
+export function makeReview(o: Appeal, arena: Arena, short: boolean) {
   const air = AIR[o.hour], L = air.light, panel = panelFor(o.matchId), here = FACTS[standing(panel, o.over).bowlers], up = FACTS[panel.upstairs], how = appealWord(o.kind), mine = o.batting ? o.bat : o.field;
   const sideLook = (s: Side): SceneLook => ({ main: s.kit.palette.main, accent: s.kit.palette.trim, ink: s.kit.ink, crest: s.crest });
   const bat = playerPart(o.striker, o.bat.club, o.bat.kit, { hat: "helmet" }), wearBat: Wear = { ...bat.wear, crest: o.bat.crest, pads: "#f1f4f6", gloves: "#f1f4f6" };
@@ -131,7 +133,7 @@ export function makeReview(o: Appeal, arena: Arena) {
           : { face: blendFace(FACES.awe, call ? { ...FACES.tight, brow: 0.5 } : FACES.gutted, sag), turn: lerp(0.3, -0.24, sag), nod: -0.4 * sag, tilt: 0.05 * sag, l: { to: [-66, 208], hand: "fist" }, r: { to: [lerp(66, 34, sag), lerp(200, call ? 150 : -52, sag)], hand: "flat" } }));
       },
     }));
-    return steps;
+    return short ? [joined(steps[0]!, steps[1]!), ...steps.slice(2)].map(brisk) : steps;
   }
 
   /** The bowler's front foot and the line. Only a fair ball can be reviewed, so this always ends the same way. */
@@ -209,7 +211,10 @@ export function makeReview(o: Appeal, arena: Arena) {
       },
     }, 200);
   }
-  return { here, up, chooser, appeal, umpire, decision, choice, thinking, calls, accepts, upstairs, look: TV };
+  const cut = short ? brisk : (s: Step) => s;
+  /** Up to the moment somebody has to choose. */
+  const opening = short ? [appeal, joined(umpire, decision)].map(brisk) : [appeal, umpire, decision];
+  return { opening, choice, thinking: cut(thinking), calls: cut(calls), accepts: cut(accepts), upstairs, look: TV };
 }
 export type Review = ReturnType<typeof makeReview>;
 

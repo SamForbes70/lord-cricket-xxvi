@@ -21,3 +21,5 @@ export function checks(kind: Kind, v: Verdict): [string, string, string] {
 export const speech = (v: Pick<Verdict, "outcome">): string => (v.outcome === "OVERTURNED" ? "You will need to change your decision." : "Stay with your on-field decision.");
 export const reviewsLeft = (n: number): string => `Reviews left: ${n}.`;
 export const KEPT = "Umpire's call. The review is kept.";
+/** Whether a line of the match's public log is of a review that was made, and not of an appeal that nobody reviewed. */
+export const reviewMade = (line: string): boolean => / reviewed(:| and) /.test(line);
