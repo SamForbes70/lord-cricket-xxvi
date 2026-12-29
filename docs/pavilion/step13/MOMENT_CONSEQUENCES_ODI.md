@@ -131,3 +131,24 @@ The size of the loss is therefore the thing to change. The table is the owner's 
 **Expected.** If the shift goes with the number of overs, 2 overs should come to about 1.8, with an interval that may cross the mark, and 1 over to about 0.9, inside it.
 
 **Before these marks.** The new option was tried on seeds 900,000 to 900,009. A loss of three through the option gives the same matches as the table's own three, and every match agreed with the whole engine. Only that and the time were read.
+
+### Result
+
+Played once on 29 December 2026 with the engine and script at `b2a1ac8`, in 32 parts of 250 seeds. **Two overs miss. One over passes, with its whole interval inside 2.0, so one over is chosen.**
+
+The full output of `scripts/moments/odi-measure-summary.ts`:
+
+```
+8000 seeds, 20001 to 28000. Without a moment the side batting first wins 48.2%.
+The game: a moment in 4.21% of matches, one that counts in 3.07%.
+B OVERS_LOST 2 innings 1: 1.66 (0.80 to 2.52); happened 99.1%, result changed 16.9%, runs -7.7 and -5.9, dealt 6.2%
+B OVERS_LOST 2 innings 2: 2.44 (1.83 to 3.04); happened 98.6%, result changed 9.2%, runs 0.0 and -5.5, dealt 18.8%
+MARK 1 OVERS_LOST 2: 2.24 (1.67 to 2.82) FAIL, interval crosses the mark
+B OVERS_LOST 1 innings 1: 0.81 (-0.02 to 1.63); happened 99.1%, result changed 15.7%, runs -4.0 and -3.3, dealt 6.2%
+B OVERS_LOST 1 innings 2: 1.11 (0.56 to 1.65); happened 98.7%, result changed 7.7%, runs 0.0 and -2.7, dealt 18.8%
+MARK 1 OVERS_LOST 1: 1.03 (0.52 to 1.54) PASS, whole interval inside
+```
+
+- Two overs came out a little worse than expected, 2.24 and not 1.8. Its interval crosses the mark, so it is a miss on its average and not a settled one.
+- One over still favours the side batting first by about 1 point, and that is not chance: the interval leaves out zero. It is inside the mark and is accepted as it is.
+- Marks 2 and 3, all kinds together, were not measured again. Section 3 passed them with three overs lost, a larger shift than this one.
