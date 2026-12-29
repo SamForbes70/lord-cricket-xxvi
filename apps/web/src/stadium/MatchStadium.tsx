@@ -29,7 +29,7 @@ export function MatchStadium({ view, motionMode, quiet, bowled, Interruptions }:
         ground={view.ground} format={view.format} batting={side(innings.battingTeamId)} bowling={side(innings.bowlingTeamId)}
         home={side(view.teams[0]!.id)} away={side(view.teams[1]!.id)}
         leftArm={(arms.current.get(bowlerId) ?? careerWorld.players.find((p) => p.playerId === bowlerId)?.bowlHand) === "L"}
-        wear={Math.min(1, (day?.pitchWearPoints ?? pitch?.wearPoints ?? 0) / (day ? 2400 : 600))} green={Math.max(0, Math.min(1, ((pitch?.seamBp ?? 10000) - 9000) / 3000))}
+        wear={Math.min(1, (day?.pitchWearPoints ?? pitch?.wearPoints ?? 0) / (day ? 2400 : 600))} green={Math.max(0, Math.min(1, ((pitch?.groundSeamBp ?? pitch?.seamBp ?? 10000) - 9000) / 3000))}
         weather={day?.forecast?.outlook ?? null} localSeconds={day?.localSeconds ?? null}
         score={`${innings.runs}/${innings.wickets}`}
       />

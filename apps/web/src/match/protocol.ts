@@ -76,6 +76,8 @@ export const RED5_PINS = Object.freeze({
 export const RED5_ARCHIVE_PINS = Object.freeze({
   engine: RED5_PINS.engine,eventChain:RED5_PINS.eventChain,random:"SHA256_COUNTER_V1",model:"synthetic-alpha-01",modelHash:RED5_PINS.modelHash,rules:"LC_RED5_01",rulesHash:RED5_PINS.rulesHash,worldHash:RED5_PINS.worldHash,
 });
+/** ADR 052: the pins of a five-day match with an LC_RED5_SETUP_V2 set-up (archive V18). */
+export const RED5_MOMENT_ARCHIVE_PINS = Object.freeze({ ...RED5_ARCHIVE_PINS, engine: "LC_RED5_MATCH_V2" });
 
 export const ARCHIVE_PINS = Object.freeze({
   engine: PINS.engine,
@@ -449,7 +451,7 @@ export type View = {
   playingStyles?: Record<string, { batting: import("@lcxxvi/projections").PlayingStyle; bowling: import("@lcxxvi/projections").PlayingStyle }>;
   ground: string;
   /** Stage 9A (A3): the live pitch the engine holds and the ground's starting numbers. Derived for display, never saved. */
-  livePitch?: { seamBp: number; turnBp: number; wearPoints: number; startSeamBp: number; startTurnBp: number };
+  livePitch?: { seamBp: number; turnBp: number; wearPoints: number; startSeamBp: number; startTurnBp: number; /** The pitch's own seam help, when a damp ball gets less of it (ADR 052). */ groundSeamBp?: number };
   innings: InningsLedger[];
   activeIndex: number;
   candidates: Candidate[];
@@ -489,7 +491,10 @@ export type View = {
     day: number;
     localSeconds: number;
     clockPhase?: string;
+    /** Lost to rain. */
     delaySecondsToday?: number;
+    /** Lost to the match's unusual moment, when it was today (ADR 052). */
+    momentSecondsToday?: number;
     finalHourActive: boolean;
     finalHourBallsRemaining: number;
     followOnEnforced: boolean;

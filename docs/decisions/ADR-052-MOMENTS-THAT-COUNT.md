@@ -2,9 +2,11 @@
 
 ## Status
 
-T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges. The five-day engine is separate work on the same shared parts.
+T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges.
 
 One-day matches have `LC_ODI_SETUP_V3`, `LC_ODI_MATCH_V2` and the export `LC_ARCHIVE_V17_ODI_MOMENTS`, by the same rules. What differs, such as three overs lost and not one, is in [MOMENT_CONSEQUENCES_ODI.md](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md).
+
+Five-day matches have `LC_RED5_SETUP_V2`, `LC_RED5_MATCH_V2` and the export `LC_ARCHIVE_V18_RED5_MOMENTS`, by the same rules. What differs, such as time lost from the day and not overs, is in [MOMENT_CONSEQUENCES_RED5.md](../pavilion/step13/MOMENT_CONSEQUENCES_RED5.md).
 
 Careers have not changed: [what world state V27 would need](../pavilion/step13/MOMENTS_IN_CAREERS_V27.md) is written down for review.
 

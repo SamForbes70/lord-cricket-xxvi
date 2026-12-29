@@ -31,7 +31,7 @@ const ENGINES: readonly { id: string; used: string; check: string }[] = [
   },
   {
     id: "synthetic-alpha-01",
-    used: "Five-day matches, careers copied from a finished single season, and anything started before the engines above.",
+    used: "Five-day matches, careers copied from a finished single season, and anything started before the engines above. In a few new five-day matches something unusual stops play, and it can count.",
     check: "Not calibrated against real cricket.",
   },
 ];

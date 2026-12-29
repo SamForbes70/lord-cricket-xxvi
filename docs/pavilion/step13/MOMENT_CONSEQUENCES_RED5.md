@@ -1,6 +1,6 @@
 # Unusual moments that count: five-day matches
 
-**Status:** engine built, on a branch, not joined to the page. The marks below were written and committed before the measured run and do not change afterwards. A mark that is missed is reported as missed. The owner's answers are in the [proposal](UNUSUAL_MOMENTS_CONSEQUENCES.md) and the shared draw, figures and words are in `packages/data/src/moments`.
+**Status:** built on a branch: the engine first, and on 29 December 2026 the page and the export. The marks below were written and committed before the measured run and do not change afterwards. A mark that is missed is reported as missed. The owner's answers are in the [proposal](UNUSUAL_MOMENTS_CONSEQUENCES.md) and the shared draw, figures and words are in `packages/data/src/moments`.
 
 ## What was built
 
@@ -27,6 +27,14 @@ The last rule is this build's own choice. It keeps the card true: 20 minutes los
 **The clock.** The ball's age, the overs still owed that day and the extra half hour are left as they were, so a day can win back lost overs in the extra half hour, as after rain. Rain comes from its own command between overs. The moment is written in the same step as the over's last ball, so the two can never be at the same time, and the event says "moment" and never rain.
 
 **The captains.** `red5BallConditions` gives a captain the pitch's help as it is now, a damp ball included. The lost time and the scuffed pitch are already in the public clock and pitch. When a captain plans ahead by playing the match on, a moment still to come is taken out first, because nobody may know of it.
+
+## On the page and in the export
+
+- **Who has one:** new five-day matches between the world's clubs, started from the page. The guided first match has none, and its set-up says why. Imported rosters and scenarios stay on `LC_RED5_MATCH_V1`, as does every saved match. Careers and tournaments have no five-day matches.
+- **Export:** `LC_ARCHIVE_V18_RED5_MOMENTS`, for `LC_RED5_MATCH_V2` only. The set-up, the engine named and the archive version must agree when a file is written and when it is read. Until this change the older archive took such a match without a word.
+- **Nothing beforehand:** the page is sent the moment only after it has happened. As in T20, an export made earlier does hold the plan, inside its set-up.
+- **Rain is only rain:** the time a moment took is shown beside "Time lost to rain today" and is not counted in it.
+- **A damp ball** lowers the help shown in the pitch panel and used by the computer captain. The grass in the ground picture stays as it is.
 
 ## How it is measured
 
