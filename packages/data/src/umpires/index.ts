@@ -34,14 +34,14 @@ export const T20_REVIEW_POLICY = Object.freeze({
   umpiresCallGivenOutBp: 5000,
   tunable: Object.freeze({
     /** Balls that hit the pad and only clip the stumps: of those the generator gave out, and of those it did not. */
-    lbwOutClippingBp: 3000, lbwNotOutClippingBp: 370,
+    lbwOutClippingBp: 3000, lbwNotOutClippingBp: 345,
     /** Which other balls bring a close appeal: pad balls that were clearly not out, edges the keeper caught, and balls that missed everything. */
-    lbwNotOutAppealBp: 2000, thinEdgeBp: 3500, missAppealBp: 600,
+    lbwNotOutAppealBp: 1500, thinEdgeBp: 4500, missAppealBp: 600,
     /**
      * How an umpire's number is shared out: how often each mistake is made, as a share of the number. 20000 is twice as often. A
      * batter who is clearly out is given not out; one who is clearly not out is given out.
      */
-    lbwOutMissed: 20000, lbwNotOutGiven: 9000, edgeMissed: 10000, noEdgeGiven: 10000,
+    lbwOutMissed: 12460, lbwNotOutGiven: 6930, edgeMissed: 12460, noEdgeGiven: 13230,
     /** How often the side a decision went against feels sure: when it is wrong, an umpire's call, and right. */
     sureWhenWrongBp: 8500, sureWhenUmpiresCallBp: 4000, sureWhenRightBp: 1500,
   }),

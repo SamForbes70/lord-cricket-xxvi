@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed, 29 December 2026. The contracts, the umpires' numbers and the pass marks are built on the local branch `feature/umpires-that-err`. **There is no engine, no screen and no trial yet,** and no match can be started, saved or exported under these versions.
+Proposed, 29 December 2026. The contracts, the umpires' numbers, the pass marks, the engine, the computer's review captain and the trial's program are built on the local branch `feature/umpires-that-err`. **No screen starts a V6 match,** and nothing saves or exports one yet. That is piece 6.
 
-It stands on [ADR 052](ADR-052-MOMENTS-THAT-COUNT.md), which was not merged when this was written, and starts only after it merges.
+It stands on [ADR 052](ADR-052-MOMENTS-THAT-COUNT.md), which was not merged when this was written, and ships only after it merges.
 
 The owner's decisions are items 373 to 379 of [the record](OWNER_DECISIONS_2026-12-07.md). The design is [UMPIRES_AND_REVIEWS_DESIGN.md](../pavilion/step13/UMPIRES_AND_REVIEWS_DESIGN.md), sections 4 to 6.
 
@@ -32,11 +32,24 @@ A search of every branch in the repository found the ADR number and the three ma
 
 ## The umpires
 
-- **The draw** is the one the pictures already use (`panelFor` in `apps/web/src/scenes/umpire-list.ts`), from the match's name and none of its random numbers. Piece 5 moves it to the data package, so the person in the picture is the person in the match.
+- **The draw** is `umpirePanelFor` in `packages/data/src/umpires/draw.ts`, from the match's name and none of its random numbers. It is the only copy, and the pictures use it too, so the person in the picture is the person in the match. It gives every name the same three umpires as before it moved there.
 - **The set-up stores all three,** each with their number and form. The validator works the entry out again and refuses any other, as it does the moment.
 - **The umpire at the bowler's end decides** leg before and caught behind. The first of the pair has the even overs of each innings, counting from 0, and the second the odd ones.
 - **The number** is clear mistakes in 10,000 close appeals, before any review. The form card says Sharp (up to 12 in 100), Steady (13 to 15) or Bold (16 and over). The player and the computer are given that grade, never the number.
 - **The engine never tells the umpire which club is the player's.**
+
+## The engine
+
+`packages/simulation/src/t20-review-match.ts`, on an entry of its own (`@lcxxvi/simulation/t20-review`), so no page or worker carries it yet.
+
+- **V5 plays the match.** The module hands V5's own reducer the match as V5 sees it, sharing one state, and adds the two events and the count of reviews. `t20-match.ts` changed only by exporting two functions it already had.
+- **The chain is V6's own,** with V6's manifest in it. V5's engine refuses a V6 session, and the V5 view cannot be saved or replayed as a match.
+- **The umpire** is in `t20-review-appeal.ts`. Its draws have the stage name `t20-review-v1`, so no older draw moves. The old review layer (`umpire-reviews.ts`) is unchanged.
+- **The places** are drawn to fit the answer, the length and the way the recorded ball moved. From the pitch to the stumps the ball keeps one line. The engine stops if the places give any other answer than the one they were drawn for.
+- **The reducer refuses** an appeal without its review, a review without its ball, the wrong umpire, side or count of reviews, and a ball that is not the one decided. Replay uses no random number.
+- **The page's filter** is `t20AppealsSeen`, for the worker's side. A right decision or an umpire's call that nobody reviewed comes without its evidence.
+- **The delivery inspector** (`inspectT20ReviewDelivery`) puts the umpire's decision on the generator's ball before it checks the record. It does not explain a ball whose evidence the page may not have, because the chances would tell it.
+- **The computer's review captain** is `captainReviews` in `packages/ai/src/review-captain.ts` (`LC_T20_REVIEW_CAPTAIN_V1`).
 
 ## The commands
 
@@ -95,7 +108,7 @@ A `T20ReviewNote` and nothing else: the kind of appeal, the decision, whether it
 ## Consequences
 
 - The scoring kernel, generator, random stream, draw registry, probability tables, and every older engine and saved example are untouched. The new draws will have addresses of their own.
-- The numbers in the review policy are starting figures. They may be tuned before the result run in [the pass marks](../pavilion/step13/T20_V6_PASS_MARKS.md). Once a match can be saved, changing any figure needs a new version.
+- The numbers in the review policy were tuned on repeats 500 to 549 only, and committed before the result run in [the pass marks](../pavilion/step13/T20_V6_PASS_MARKS.md). They are explained in [T20_V6_FAULTS_AND_QUESTIONS.md](../pavilion/step13/T20_V6_FAULTS_AND_QUESTIONS.md). Once a match can be saved, changing any figure needs a new version.
 - What the old layer gets wrong, the test for each, and the open questions are in [T20_V6_FAULTS_AND_QUESTIONS.md](../pavilion/step13/T20_V6_FAULTS_AND_QUESTIONS.md).
 - Super overs have no reviews at first.
 - Careers, one-day and five-day matches need versions of their own. The career save version goes to the owner first (item 379).
