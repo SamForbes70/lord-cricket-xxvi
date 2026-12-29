@@ -151,7 +151,7 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
-const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | null | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
+const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
 type SpotButton = Parameters<typeof PlayerSpotView>[0];
 /** The cards of the players in the middle. If they cannot be loaded, the names stay as plain text. */
@@ -2131,7 +2131,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <p>
                 The full scorecard is in the Scorecard tab.
               </p>
-              <Suspense fallback={null}><MomentLine match={view.matchId} line={view.moment && view.moment.report} /></Suspense>
+              <Suspense fallback={null}><MomentLine match={view.matchId} line={view.moment === null ? "" : view.moment?.report} /></Suspense>
               {view.matchAward && (
                 <div
                   className="match-award-box"

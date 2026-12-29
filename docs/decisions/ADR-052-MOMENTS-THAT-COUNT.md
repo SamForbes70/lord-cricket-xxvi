@@ -45,6 +45,10 @@ The owner decided this on 28 December 2026 (items 368 to 371): three kinds of co
 
 **Who starts one.** Quick matches, custom T20 matches and the guided first match, with the world's clubs. Imported rosters, scenarios, careers, tournaments, tours, auctions, rain and review matches keep the engine they had, and their moments stay pictures.
 
+**The drawings are told, and decide nothing.** Which match stops, and for what, is chosen beside the match (`apps/web/src/match/unusual-choice.ts`), and the words for the card and the report come ready made with the match's own page state. The scenes folder imports no value from the game's packages, which `tests/unit/graphics-isolation.test.ts` checks; its small hash is a copy that a test holds equal to the match's.
+
+**The workers leave out what they do not use.** `apps/web/vite.config.ts` lets the build drop a package module nobody imports a name from. The module that sets up validation for the page's security policy is kept, and so are the checks of every module that is used.
+
 ## Consequences
 
 - Every older match, save and export is as it was. Tests pin the hashes of whole V1 and V4 matches made by the code before this change.
