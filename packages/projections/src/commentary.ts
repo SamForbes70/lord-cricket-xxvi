@@ -7,8 +7,11 @@ import {
   type CommentaryVerbosityMode,
   type DeliveryRecorded,
   type Format,
+  type LimitedOversMomentEvent,
   type MatchCommentaryFeed,
   type MatchResult,
+  type Red5MomentEvent,
+  MOMENT_EVENT_TYPE,
   T20_BALL_EVENT_TYPE,
 } from "@lcxxvi/contracts";
 import { inningsSummary, overContext, wicketContext, type OverRecord } from "./commentary-context.js";
@@ -52,7 +55,11 @@ export interface ProjectMatchCommentaryInput {
   /** Every player's bowling style, given only for a match where the bowlers choose the ball (ADR 051): a plan's length means nothing there. */
   readonly ballChoiceStyles?: BowlingStyles;
   readonly repetitionCooldownWindow?: number;
+  /** ADR 052: what stopped play and what it cost, in the shared words of `@lcxxvi/data/moments`. This package reads contracts only, so the caller brings them. */
+  readonly momentWords?: (moment: CommentaryMoment) => string;
 }
+/** The part of every engine's moment event that the words need. */
+export type CommentaryMoment = Pick<Red5MomentEvent, "id" | "innings" | "over" | "consequence"> & Partial<Pick<LimitedOversMomentEvent, "target">>;
 
 interface BatterRunningFigures {
   runs: number;
@@ -1607,6 +1614,28 @@ export function projectMatchCommentary(
             sourceRef: "event.seconds",
           },
         ],
+      });
+      continue;
+    }
+
+    // ADR 052: a moment, never rain, whatever time it took.
+    if (ev.type === MOMENT_EVENT_TYPE) {
+      const moment = ev.payload as unknown as CommentaryMoment;
+      const text = input.momentWords?.(moment) ?? "Something unusual stopped play.";
+      entries.push({
+        adapterVersion: COMMENTARY_ADAPTER_VERSION,
+        sequence: ev.sequence,
+        eventType: ev.type,
+        category: "CONDITIONS",
+        templateId: "MOMENT_1",
+        templateFamily: "MOMENT",
+        cooldownApplied: false,
+        presentationDigest: hex8(fnv1a32(`${presentationKey}|${ev.sequence}|${evHash}|MOMENT`)),
+        milestoneTags: [],
+        short: "Play stopped",
+        text,
+        detailed: text,
+        factSlots: [{ slot: "momentId", value: moment.id, sourceKind: "EVENT_FIELD", sourceRef: "event.id" }],
       });
       continue;
     }
