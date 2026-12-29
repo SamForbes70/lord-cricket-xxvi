@@ -68,7 +68,7 @@ import {
 import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { suggestedElevenT2005 } from "@lcxxvi/data/t20-05";
 import { standingOrderOf } from "@lcxxvi/contracts/ball-record";
-import { momentWords } from "./moment-words.js";
+import { momentWords, toldMoment } from "./moment-words.js";
 import { isBallChoiceMatch, shownPlans } from "./side-view.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
@@ -450,7 +450,7 @@ export function createMatchController(
       fieldSlots: structuredClone(c.fieldSlots),
       positions: FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
-      ...(c.moment !== undefined ? { moment: structuredClone(c.moment) } : {}),
+      ...(c.moment !== undefined ? { moment: toldMoment(c.moment) } : {}),
       advanceReason,
       commentary,
       audioCues: cachedAudioCues,

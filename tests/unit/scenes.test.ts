@@ -6,7 +6,8 @@ import { BARREL, KNEE, makeStreaker, STREAKER_LABEL } from "../../apps/web/src/s
 import type { AuctionRoomView } from "../../apps/web/src/tiered/tiered-auction.js";
 import { camAt, drawScene, sceneMs, shotAt, startOf, stillTime, type Scene, type Shot } from "../../apps/web/src/scenes/director.js";
 import { FLASH_GAP_MS, flashAt, flashTimes } from "../../apps/web/src/scenes/effects.js";
-import { directionOf, hashOf, ONE_IN, REPLAY_GAP, replayFor, replayKind, STREAKER_ONE_IN, streakerBall, type ReplayKind } from "../../apps/web/src/scenes/moments.js";
+import { hashOf as matchHashOf, STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
+import { directionOf, hashOf, ONE_IN, REPLAY_GAP, replayFor, replayKind, type ReplayKind } from "../../apps/web/src/scenes/moments.js";
 import { leaderOf, partyWords } from "../../apps/web/src/scenes/party.js";
 import { makeReplay, replayWords } from "../../apps/web/src/scenes/replay.js";
 import { reach } from "../../apps/web/src/scenes/people.js";
@@ -96,6 +97,7 @@ describe("which balls get a replay", () => {
     expect(directionOf(cue(1, { targetPoint: { x10: 200, y10: 1500 } })).x).toBeLessThan(0);
     expect(directionOf(cue(1, { sectorStatus: "PITCH_CHANNEL_ONLY" }))).toEqual({ x: 0, front: true });
   });
+  it("has the hash the match side has", () => { for (const text of ["", "a", "\u00e9\u4e2d", ...Array.from({ length: 5000 }, (_, i) => `replay|${i * 7919}|${"x".repeat(i % 40)}`)]) expect(hashOf(text)).toBe(matchHashOf(text)); });
   it("spreads the hash", () => expect(new Set(Array.from({ length: 500 }, (_, i) => hashOf(`${i}`) % 97)).size).toBeGreaterThan(90));
 });
 

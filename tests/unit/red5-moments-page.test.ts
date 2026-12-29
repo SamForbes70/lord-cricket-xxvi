@@ -70,7 +70,7 @@ describe("what the page says", () => {
     while (!happened(s)) { before = s; s = next(s); }
     expect(JSON.stringify(shown(before))).not.toMatch(/toast|"planned"|MOMENT_/);
     const v = shown(s), m = s.core.moment!;
-    expect(v.moment).toEqual(m);
+    expect(v.moment).toEqual({ ...m, card: "30 minutes lost.", report: momentReport(m) });
     expect(v.commentary.at(-1)).toMatchObject({ eventType: "MOMENT_OCCURRED", text: "Burnt toast stopped play. 30 minutes lost." });
     expect(v.redBall).toMatchObject({ day: m.resumed.day, delaySecondsToday: 0, momentSecondsToday: 1800 });
     expect(v.redBall!.localSeconds).toBe(m.resumed.localSeconds);

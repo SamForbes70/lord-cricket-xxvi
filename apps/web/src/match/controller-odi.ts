@@ -53,7 +53,7 @@ import {
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
 import { singleMatchMoment } from "@lcxxvi/data/moments";
-import { momentWords } from "./moment-words.js";
+import { momentWords, toldMoment } from "./moment-words.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -330,7 +330,7 @@ export function createODIMatchController(
       fieldSlots: structuredClone(c.fieldSlots),
       positions: ODI_FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
-      ...(c.moment !== undefined ? { moment: structuredClone(c.moment) } : {}),
+      ...(c.moment !== undefined ? { moment: toldMoment(c.moment) } : {}),
       advanceReason,
       commentary,
       audioCues: cachedAudioCues,

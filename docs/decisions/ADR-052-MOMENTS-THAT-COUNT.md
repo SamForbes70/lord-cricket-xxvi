@@ -2,9 +2,11 @@
 
 ## Status
 
-T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges. The five-day engine is separate work on the same shared parts.
+T20 single matches are built on branch `feature/moment-consequences`, 29 December 2026. In force once that branch merges.
 
 One-day matches have `LC_ODI_SETUP_V3`, `LC_ODI_MATCH_V2` and the export `LC_ARCHIVE_V17_ODI_MOMENTS`, by the same rules. What differs, such as three overs lost and not one, is in [MOMENT_CONSEQUENCES_ODI.md](../pavilion/step13/MOMENT_CONSEQUENCES_ODI.md).
+
+Five-day matches have `LC_RED5_SETUP_V2`, `LC_RED5_MATCH_V2` and the export `LC_ARCHIVE_V18_RED5_MOMENTS`, by the same rules. What differs, such as time lost from the day and not overs, is in [MOMENT_CONSEQUENCES_RED5.md](../pavilion/step13/MOMENT_CONSEQUENCES_RED5.md).
 
 Careers have not changed: [what world state V27 would need](../pavilion/step13/MOMENTS_IN_CAREERS_V27.md) is written down for review.
 
@@ -44,6 +46,10 @@ The owner decided this on 28 December 2026 (items 368 to 371): three kinds of co
 **One export version holds these matches and no others.** The table in `packages/persistence/src/archive.ts` gained a row, and the reader checks that V16 and `LC_T20_MATCH_V5` always come together.
 
 **Who starts one.** Quick matches, custom T20 matches and the guided first match, with the world's clubs. Imported rosters, scenarios, careers, tournaments, tours, auctions, rain and review matches keep the engine they had, and their moments stay pictures.
+
+**The drawings are told, and decide nothing.** Which match stops, and for what, is chosen beside the match (`apps/web/src/match/unusual-choice.ts`), and the words for the card and the report come ready made with the match's own page state. The scenes folder imports no value from the game's packages, which `tests/unit/graphics-isolation.test.ts` checks; its small hash is a copy that a test holds equal to the match's.
+
+**The workers leave out what they do not use.** `apps/web/vite.config.ts` lets the build drop a package module nobody imports a name from. The module that sets up validation for the page's security policy is kept, and so are the checks of every module that is used.
 
 ## Consequences
 

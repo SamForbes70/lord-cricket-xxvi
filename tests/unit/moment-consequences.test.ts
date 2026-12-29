@@ -3,7 +3,7 @@ import { MATCH_MOMENT_IDS, MatchMomentSetupSchema, type MatchMomentSetup } from 
 import {
   careerMatchMoment, careerPlace, consequenceOf, consequenceSentence, momentReport, safeOverForMoment, singleMatchMoment, streakerBall, UNUSUAL_ONE_IN, type MomentFormat,
 } from "@lcxxvi/data/moments";
-import { unusualFor } from "../../apps/web/src/scenes/unusual.js";
+import { unusualFor } from "../../apps/web/src/match/unusual-choice.js";
 import { BALLOON, LIGHTS } from "../ui/match-name-helpers.js";
 
 /** ADR 052: which moment, with which consequence, and what is said about it. The engine's side is in t20-moments-engine.test.ts. */

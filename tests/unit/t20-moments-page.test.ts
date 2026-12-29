@@ -160,7 +160,7 @@ it("is the same match, to the last hash, with filmed scenes on, off and never lo
       if (last) {
         if (mayInterrupt("moment", { view, scenes, batching: false, covered: false })) asked += 1;
         if (view.commentary.at(-1)!.text === "The lights went out. One over lost for each side.") told += 1;
-        expect(momentReport(view.moment!)).toContain("Each side lost one over.");
+        expect(view.moment!.report).toContain("Each side lost one over.");
       }
     }
     return { hash: s.lastEventHash, result: s.core.result, told, asked };

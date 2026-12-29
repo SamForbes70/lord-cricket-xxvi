@@ -470,7 +470,7 @@ export type View = {
   positions: string[];
   matchId?: string;
   /** ADR 052: the unusual moment the match's own events record, or null until there is one. Absent when the match's engine has none. */
-  moment?: import("@lcxxvi/contracts").LimitedOversMomentEvent | import("@lcxxvi/contracts").Red5MomentEvent | null;
+  moment?: import("./moment-words.js").ToldMoment | null;
   advanceReason: string;
   commentary: CommentaryEntry[];
   audioCues?: AudioCue[];
