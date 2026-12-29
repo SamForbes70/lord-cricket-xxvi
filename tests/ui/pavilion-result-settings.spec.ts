@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Project Pavilion B3, B4 and B5: the result is a moment, match settings live together away from play, and the

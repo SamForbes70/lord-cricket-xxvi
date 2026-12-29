@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Cricket facts wherever a player is chosen (owner's playability brief, task 3): the batter and bowler picks of a quick

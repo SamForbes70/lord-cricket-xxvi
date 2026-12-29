@@ -3,6 +3,9 @@ import { POST_MATCH_EVIDENCE_V2, POST_MATCH_EVIDENCE_V2_CALIBRATED_T20_03, postM
 import { expectFactualWording, playToTheEnd } from "./post-match-helpers.js";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 

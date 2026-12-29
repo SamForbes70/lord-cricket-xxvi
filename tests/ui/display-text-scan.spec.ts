@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playToTheEnd } from "./post-match-helpers.js";
 import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Display text scan (pavilion/projection-text-cleanup): the main screens a player reads show no en or em dashes and no

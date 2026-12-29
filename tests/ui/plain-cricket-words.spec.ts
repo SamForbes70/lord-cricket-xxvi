@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 import { expectNoIdentifiers, identifiersIn } from "../helpers/plain-words.js";
 import { playToTheEnd } from "./post-match-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Owner's playability brief, task 4: the match, squad and career home screens speak cricket. No model identifier, hash

@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** Project Pavilion B6: "Next key moment" plays on and stops for something worth the player's attention. */
 test("Next key moment plays on and stops at a key moment, a decision or the end, saying why", async ({ page }) => {

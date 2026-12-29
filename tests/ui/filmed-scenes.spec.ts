@@ -3,6 +3,9 @@ import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.j
 import { matchNamed, pressNextDelivery, WITHOUT } from "./match-name-helpers.js";
 import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * The filmed scenes (apps/web/src/scenes/): the winners' party at a season's end and the replay after some sixes and

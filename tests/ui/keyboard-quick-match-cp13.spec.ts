@@ -133,12 +133,14 @@ test("Next delivery keeps keyboard focus, and only settled news is announced", a
   await tabTo(page, () => document.activeElement?.textContent?.trim() === "Next delivery", "Next delivery");
   const revision = Number(await decision.getAttribute("data-revision"));
   // Every decision the panel shows while the ball is applied. A wicket on this ball passes through the next batter's
-  // decision (the computer's, when it bats) and back to READY: a change of decision, which moves focus to the heading.
+  // decision (the computer's, when it bats) and back to READY: a change of decision, which moves focus to the heading. So does
+  // a review the player is asked for (ADR 053), during which the phase stays READY and the heading asks the question.
   await page.evaluate(() => {
     const panel = document.querySelector("#decision")!;
     const shown: string[] = [];
     (window as unknown as { __cp13Phases: string[] }).__cp13Phases = shown;
     new MutationObserver(() => shown.push(panel.getAttribute("data-phase") ?? "")).observe(panel, { attributes: true, attributeFilter: ["data-phase"] });
+    new MutationObserver(() => { if (/review or accept/.test(panel.querySelector("h2")?.textContent ?? "")) shown.push("REVIEW"); }).observe(panel, { subtree: true, childList: true, characterData: true });
   });
   await page.keyboard.press("Enter");
   await expect(decision).not.toHaveAttribute("data-revision", String(revision), { timeout: 30_000 });

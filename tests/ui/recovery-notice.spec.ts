@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 const NOTICE = /brought back from its last good save point/i;
 

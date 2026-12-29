@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * CP09 (Studio Production Directive 05): a four or six now gets its boundary cue (its caption reads "FOUR!" or

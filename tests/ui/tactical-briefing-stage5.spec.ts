@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and spell outcome feedback work end-to-end", async ({
   page,

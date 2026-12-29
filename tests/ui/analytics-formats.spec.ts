@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 const world = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.json", "utf8")) as { players: { playerId: string; batHand: string }[] };
 const leftHanders = world.players.filter(player => player.batHand === "L").map(player => player.playerId);

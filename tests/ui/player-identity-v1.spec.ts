@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playOnWithoutRenewing } from "./contract-warning-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test.beforeEach(({ page }) => playOnWithoutRenewing(page));
 

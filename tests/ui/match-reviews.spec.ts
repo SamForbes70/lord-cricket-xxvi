@@ -139,7 +139,7 @@ test("a finished innings stops at a review the player's side is sure of", async 
   await asked(page); await expect(prompt(page)).toContainText("Your batter is sure it was not.");
 });
 
-test("closing at the choice and reopening asks the same question, and the export reads back the same", async ({ page, browser }) => {
+test("closing at the choice and reopening asks the same question, and the export reads back the same", async ({ page, browser, baseURL }) => {
   const s = wrong();
   await openSave(page, s, { storage: { "lcxxvi-review-time": "none", "lcxxvi-scenes": "off" } }); await asked(page);
   const question = await prompt(page).innerText();
@@ -149,7 +149,7 @@ test("closing at the choice and reopening asks the same question, and the export
   const result = await words(page).innerText(), reviews = await left(page).innerText(); expect(result).toContain("You will need to change your decision.");
   await openMatchTab(page, "Saves");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export current" }).click()]);
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4180", serviceWorkers: "block", viewport: { width: 1366, height: 768 } }), fresh = await context.newPage();
+  const context = await browser.newContext({ baseURL: baseURL!, serviceWorkers: "block", viewport: { width: 1366, height: 768 } }), fresh = await context.newPage();
   await fresh.goto("/#exhibition"); await expect(fresh.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 60_000 });
   await fresh.getByLabel("Import saved game").setInputFiles(await file.path());
   await expect(left(fresh)).toHaveText(reviews, { timeout: 60_000 });
@@ -180,6 +180,15 @@ test("the player who captains both sides is asked for each", async ({ page }) =>
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+  for (const [key, what] of [["1", "Next delivery"], ["2", "the next batters"]] as const) test(`with filmed scenes off the result in words leaves ${what} wholly in view`, async ({ page }) => {
+    await openSave(page, wrong(), { storage: { "lcxxvi-scenes": "off" } }); await asked(page);
+    await page.keyboard.press(key); await gone(page); await settled(page);
+    await expect(words(page)).toBeVisible();
+    const inside = await page.evaluate(() => { const w = document.querySelector("[data-testid=review-lines]")!.getBoundingClientRect(), g = document.querySelector("#match-panel-ground")!.getBoundingClientRect(); return w.top >= g.top && w.bottom <= g.bottom; });
+    expect(inside, "the words fit on the ground picture").toBe(true);
+    const buttons = key === "1" ? [decision(page).getByRole("button", { name: "Next delivery", exact: true })] : (await decision(page).locator("[data-candidate]:enabled").all()).slice(0, 5);
+    for (const b of buttons) expect(await b.evaluate((e) => { const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); return !!top && (e.contains(top) || top.contains(e) && top.tagName !== "DIALOG" && top.closest("fieldset, button") === e.closest("fieldset, button")); })).toBe(true);
+  });
   test("the choice fits, the picture is above the words and nothing is cut off", async ({ page }) => {
     await openSave(page, wrong()); await asked(page);
     for (const name of [/Review/, /Accept/]) { const b = (await prompt(page).getByRole("button", { name }).boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(44); expect(b.x + b.width).toBeLessThanOrEqual(390); expect(b.y + b.height).toBeLessThanOrEqual(844); }

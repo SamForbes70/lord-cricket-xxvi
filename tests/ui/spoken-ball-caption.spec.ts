@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * The spoken per-ball caption (apps/web/src/match/ball-announcement.ts). A screen reader hears each ball once, as a

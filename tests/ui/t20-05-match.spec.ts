@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** ADR 051: a calibrated-t20-05 match through the real page, match worker and saved games. Nothing here pins a result. */
 test.use({ serviceWorkers: "block" });

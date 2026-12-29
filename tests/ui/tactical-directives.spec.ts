@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { expectNoIdentifiers } from "../helpers/plain-words.js";
-import { acceptReviews } from "../helpers/accept-reviews.js";
+import { acceptReviews, untilExplained } from "../helpers/accept-reviews.js";
 
 test.beforeEach(({ page }) => acceptReviews(page));
 
@@ -99,6 +99,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.screenshot({ path: test.info().outputPath(`standing-orders-${reducedMotion}.png`), fullPage: false });
     await panel.screenshot({ path: test.info().outputPath(`standing-orders-panel-${reducedMotion}.png`) });
 
+    await untilExplained(page, () => bowl(page, 1));
     // The inspector names the order behind the last ball's plan.
     const why = page.getByTestId("why-button").first();
     await openMatchTab(page, "Commentary");

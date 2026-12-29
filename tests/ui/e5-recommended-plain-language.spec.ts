@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** E5: recommended choices, plain-language copy, a pitch verdict, dates in words and a first-run sound question. */
 

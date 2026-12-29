@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // Spoken commentary (docs/pavilion/step13/SPOKEN_COMMENTARY.md): Dot and Barney are heard by default, only with sound on,
 // and nothing is fetched for them once they are switched off. What they sound like is for people to judge.

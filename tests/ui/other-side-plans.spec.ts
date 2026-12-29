@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // Against the computer captain, its plan for the ball to come cannot be read anywhere on the page before that ball is
 // bowled (apps/web/src/match/other-side-plans.ts). The rule itself is checked in tests/unit/other-side-plans.test.ts.

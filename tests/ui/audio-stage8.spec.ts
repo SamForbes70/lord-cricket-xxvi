@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("Stage 8 optional sound and narration supports gesture gating, mixer controls, provenance manifest, silent captions, 150% zoom, and Career Settings sync", async ({
   page,

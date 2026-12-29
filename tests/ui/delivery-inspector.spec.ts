@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews, untilExplained } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * P1 item 2: the "Why did that happen?" delivery inspector (apps/web/src/match/DeliveryInspector.tsx,
@@ -50,6 +53,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 
     await startToReady(page);
     await bowl(page, 3);
+    await untilExplained(page, () => bowl(page, 1));
 
     const why = page.getByTestId("why-button").first();
     await openMatchTab(page, "Commentary");

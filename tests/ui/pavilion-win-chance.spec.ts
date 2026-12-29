@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** Project Pavilion B9: in a T20 chase, the win chance sits under the situation strip, never inside it. Labelled
  * experimental and closed until the player opens it (owner direction of 25 November 2026).
