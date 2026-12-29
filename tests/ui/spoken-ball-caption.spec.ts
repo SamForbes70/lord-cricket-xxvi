@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { acceptReviews } from "../helpers/accept-reviews.js";
+import { acceptReviews, reviewsAccepted } from "../helpers/accept-reviews.js";
 
 test.beforeEach(({ page }) => acceptReviews(page));
 
@@ -97,14 +97,18 @@ test("each ball is announced once as a sentence, a finished over once, and nothi
   // A finished over is one reply: at most one announcement when it settles, with the score.
   await toReady(page);
   const beforeOver = (await said(page)).length;
+  const reviewsBefore = await reviewsAccepted(page);
   const revision = await decision.getAttribute("data-revision");
   await decision.getByRole("button", { name: "Finish over", exact: true }).click();
   await expect(decision).not.toHaveAttribute("data-revision", revision!, { timeout: 30_000 });
   await settle(page);
   await page.waitForTimeout(500);
   const afterOver = await said(page);
-  expect(afterOver.length - beforeOver).toBeLessThanOrEqual(1);
-  expect(afterOver.length - beforeOver).toBe(1);
+  // A review stops the over: the balls before it are one reply, and the ball it was about is another. Nothing is said twice.
+  const reviewed = await reviewsAccepted(page) - reviewsBefore, news = afterOver.slice(beforeOver);
+  expect(news.length).toBeGreaterThanOrEqual(1);
+  expect(news.length).toBeLessThanOrEqual(1 + reviewed);
+  expect(new Set(news).size).toBe(news.length);
   expect(afterOver[afterOver.length - 1]).toMatch(/\d+ for \d+ after \d+(\.\d)? overs?\./);
   console.log(`Spoken per-ball caption: ${JSON.stringify([...spoken, afterOver[afterOver.length - 1]])}`);
   console.log(`Visible audio caption, unchanged and not announced: ${JSON.stringify(captions)}`);
