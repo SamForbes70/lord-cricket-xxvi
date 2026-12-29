@@ -152,9 +152,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 /**
  * One-day standing orders, stage 1 (docs/design/ONE_DAY_STANDING_ORDERS.md): batting orders in a new one-day exhibition,
  * by the one-day phases, with the note that a set tempo stands until the last over; applied, explained, kept over a
- * reload, and exported as LC_ARCHIVE_V13_ODI_DIRECTIVES. Before any order the same match exports as V9.
+ * reload, and exported in LC_ARCHIVE_V17_ODI_MOMENTS (ADR 052) with their journal. Before any order it has none.
  */
-test("one-day standing orders: batting only, applied, explained, kept and exported as V13", async ({ page, browser }) => {
+test("one-day standing orders: batting only, applied, explained, kept and exported", async ({ page, browser }) => {
   const consoleErrors: string[] = [];
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("pageerror", (error) => consoleErrors.push(String(error)));
@@ -188,7 +188,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   await expect(decision).toHaveAttribute("aria-busy", "false");
   const withoutOrders = await exportMatch(page);
   const before = readFileSync(withoutOrders);
-  expect(before.includes("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL")).toBe(true);
+  expect(before.includes("LC_ARCHIVE_V17_ODI_MOMENTS")).toBe(true);
   expect(before.includes("directive-journal.json")).toBe(false);
 
   const panel = page.getByTestId("standing-orders");
@@ -243,7 +243,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
 
   const exported = await exportMatch(page);
   const bytes = readFileSync(exported);
-  expect(bytes.includes("LC_ARCHIVE_V13_ODI_DIRECTIVES")).toBe(true);
+  expect(bytes.includes("LC_ARCHIVE_V17_ODI_MOMENTS")).toBe(true);
   expect(bytes.includes("LC_DIRECTIVE_JOURNAL_V3")).toBe(true);
   const context = await browser.newContext();
   try {
@@ -262,7 +262,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
     await expect(imported.locator("#decision")).toHaveAttribute("data-phase", "READY", { timeout: 30_000 });
     await bowl(imported, 1);
     const again = readFileSync(await exportMatch(imported));
-    expect(again.includes("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL")).toBe(true);
+    expect(again.includes("LC_ARCHIVE_V17_ODI_MOMENTS")).toBe(true);
     expect(again.includes("directive-journal.json")).toBe(false);
   } finally {
     await context.close();

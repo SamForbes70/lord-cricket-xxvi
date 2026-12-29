@@ -21,6 +21,7 @@ import {
 import {
   fixtureAutopilotStep,
   isVerifiedFrozenRed5Setup,
+  odiBallLimit,
   odiFixtureAutopilotStep,
   red5FixtureAutopilotStep,
   simulateRed5DeclarationContinuation,
@@ -325,6 +326,7 @@ export function proposeOpponentODICommand(
     }));
   const advice = adviseODICaptain({
     inningsLegalBalls: i.legalBalls,
+    ballLimit: odiBallLimit(session, i.index),
     inningsRuns: i.runs,
     wicketsLost: i.wickets,
     targetToWin: i.targetToWin,

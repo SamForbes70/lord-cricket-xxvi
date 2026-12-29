@@ -3,17 +3,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence";
-import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, executeODICommand, odiFixtureAutopilotStep } from "@lcxxvi/simulation";
+import { GAMEPLAY_ODI_MODEL_ID, executeODICommand, odiFixtureAutopilotStep } from "@lcxxvi/simulation";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
-import { ODI_ARCHIVE_PINS, UI_VERSION, odiArchivePinsFor } from "../../apps/web/src/match/protocol.js";
+import { ODI_MOMENT_ARCHIVE_PINS, UI_VERSION, odiArchivePinsFor } from "../../apps/web/src/match/protocol.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { openSupport } from "../helpers/support-page.js";
 
 // Calibrated one-day model release (docs/decisions/ADR-045-GAMEPLAY-MODEL-ONE-DAY.md): a new one-day exhibition is played on
-// calibrated-odi-01 and keeps it across a reload and an export and import (LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL), a tied one
+// calibrated-odi-01 and keeps it across a reload and an export and import (LC_ARCHIVE_V17_ODI_MOMENTS since ADR 052), a tied one
 // plays its super overs on it, and a one-day match exported by main at bbf6b0e resumes on synthetic-alpha-01.
 const root = resolve(import.meta.dirname, "../..");
-const V9_PINS = [{ ...ODI_ARCHIVE_PINS, model: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH }];
 
 async function playSomeBalls(page: Page, balls: number) {
   const decision = page.locator("#decision");
@@ -58,8 +57,8 @@ test("a new one-day exhibition plays on calibrated-odi-01 and keeps it across a 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
-  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), V9_PINS);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL");
+  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), ODI_MOMENT_ARCHIVE_PINS);
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V17_ODI_MOMENTS");
   expect((read.session as { setup: { versions: { model: string } } }).setup.versions.model).toBe(GAMEPLAY_ODI_MODEL_ID);
 
   const context = await browser.newContext();
@@ -98,7 +97,7 @@ test("a one-day match exported by main at bbf6b0e resumes on synthetic-alpha-01 
   expect(pageErrors).toEqual([]);
 });
 
-/** A calibrated one-day exhibition the autopilot finishes tied (seed lc-odi-c01-tie-105), exported as V9 without super overs. */
+/** A calibrated one-day exhibition the autopilot finishes tied (seed lc-odi-c01-tie-105), exported as V17 without super overs. */
 async function tiedCalibratedArchive(): Promise<string> {
   const worldBytes = new Uint8Array(readFileSync(resolve(root, "packages/data/worlds/fictional-eight-01.json")));
   const manifest = JSON.parse(readFileSync(resolve(root, "packages/data/worlds/fictional-eight-01.manifest.json"), "utf8"));
@@ -113,7 +112,7 @@ async function tiedCalibratedArchive(): Promise<string> {
     saveId: `auto:${s.setup.gameId}`, kind: "AUTO", title: "Tied calibrated one-day exhibition", matchGameId: s.setup.gameId, matchId: s.setup.matchId,
     teams: [s.setup.teams[0].teamId, s.setup.teams[1].teamId], ground: s.setup.ground.groundId, phase: s.core.phase, revision: s.revision,
     eventCount: s.events.length, lastEventHash: s.lastEventHash, updatedAt: "2026-12-03T00:00:00.000Z", completed: true,
-  }, odiArchivePinsFor(s.setup.versions), "2026-12-03T00:00:00.000Z");
+  }, odiArchivePinsFor(s.setup.versions, s.setup.setupVersion), "2026-12-03T00:00:00.000Z");
   const file = join(mkdtempSync(join(tmpdir(), "lcxxvi-odi-tie-")), "tied.lcxxvi");
   writeFileSync(file, bytes);
   return file;
@@ -156,8 +155,8 @@ test("a tied calibrated one-day exhibition plays a super over on calibrated-odi-
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
-  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), V9_PINS);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL");
+  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), ODI_MOMENT_ARCHIVE_PINS);
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V17_ODI_MOMENTS");
   expect(read.superOverRecord).toMatchObject({ schemaId: "LC_ODI_SUPER_OVER_RECORD_V2", modelId: GAMEPLAY_ODI_MODEL_ID });
   const context = await browser.newContext();
   try {

@@ -25,6 +25,7 @@ test("V01-027: precaches offline assets, starts offline, retains recovery build,
     // ADR 052: the same with an unusual moment that counts.
     "LC_T20_MATCH_V5",
     "LC_ODI_MATCH_V1",
+    "LC_ODI_MATCH_V2",
     "LC_RED5_MATCH_V1",
   ]);
   expect(manifest.recoveryBuildPath).toBe("/engineering.html");

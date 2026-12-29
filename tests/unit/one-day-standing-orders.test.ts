@@ -117,10 +117,11 @@ const worldBytes = new Uint8Array(readFileSync("packages/data/worlds/fictional-e
 const manifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8"));
 const sha = (v: unknown) => sha256Hex(canonicalStateBytes(v));
 
+/** An LC_ODI_SETUP_V2 match, as every one was before ADR 052 and a scenario still is. The newer ones are in odi-moments-archive.test.ts. */
 function newMatch(): ODISession {
   const ctl = createODIMatchController(worldBytes, manifest, () => "one-day-orders", () => ({ gameId: "game-odo", matchId: "human-odo" }));
   const { catalog } = ctl.handle({ version: UI_VERSION, requestId: "ui-1", expectedRevision: 0, type: "BOOT" });
-  const started = ctl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format: "ODI", model: GAMEPLAY_ODI_MODEL_ID,
+  const started = ctl.handle({ version: UI_VERSION, requestId: "ui-2", expectedRevision: 0, type: "START", format: "ODI", model: GAMEPLAY_ODI_MODEL_ID, scenario: true,
     selections: [catalog!.teams[0]!.suggested, catalog!.teams[1]!.suggested], groundId: catalog!.grounds[0]!.id });
   expect(started.error).toBeNull();
   return ctl.snapshot()!;

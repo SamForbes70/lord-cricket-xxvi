@@ -3,7 +3,8 @@
  * exhibition with the world's clubs started with the one-day gameplay model is set up through LC_ODI_SETUP_V2 and records
  * calibrated-odi-01; an imported-roster one-day match and every existing one-day match keep synthetic-alpha-01 (V1). An
  * export of a calibrated one-day match is LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL, and files written by main at bbf6b0e still
- * load, continue and re-export unchanged.
+ * load, continue and re-export unchanged. Since ADR 052 a new exhibition starts through LC_ODI_SETUP_V3 on LC_ODI_MATCH_V2
+ * (odi-moments-page.test.ts); a scenario still starts as every older match did, and `OLDER` below starts one that way.
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -27,7 +28,7 @@ import { modelLabel } from "../../apps/web/src/match/delivery-inspector-text.js"
 import { createNewGameWorldCopy } from "../../apps/web/src/world/new-game-world.js";
 import { rewriteZipEntryText } from "../helpers/rewrite-zip-entry.js";
 import {
-  ARCHIVE_PINS, GAMEPLAY_ARCHIVE_PINS, ODI_ARCHIVE_PINS, ODI_GAMEPLAY_ARCHIVE_PINS, ODI_PINS, RED5_ARCHIVE_PINS, RequestSchema, UI_VERSION,
+  ARCHIVE_PINS, GAMEPLAY_ARCHIVE_PINS, ODI_ARCHIVE_PINS, ODI_GAMEPLAY_ARCHIVE_PINS, ODI_MOMENT_ARCHIVE_PINS, ODI_PINS, RED5_ARCHIVE_PINS, RequestSchema, UI_VERSION,
   odiArchivePinsFor, type Response,
 } from "../../apps/web/src/match/protocol.js";
 
@@ -37,6 +38,8 @@ const manifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-0
 const IMPORT_PINS = [ARCHIVE_PINS, ...GAMEPLAY_ARCHIVE_PINS, ODI_ARCHIVE_PINS, ...ODI_GAMEPLAY_ARCHIVE_PINS, RED5_ARCHIVE_PINS];
 /** The reader of main at bbf6b0e: no one-day gameplay pins. */
 const MAIN_IMPORT_PINS = [ARCHIVE_PINS, ...GAMEPLAY_ARCHIVE_PINS, ODI_ARCHIVE_PINS, RED5_ARCHIVE_PINS];
+/** The LC_ODI_SETUP_V2 match every one-day exhibition was before ADR 052. */
+const OLDER = { scenario: true };
 const sha = (v: unknown) => sha256Hex(canonicalStateBytes(v));
 
 type Ctl = ReturnType<typeof createODIMatchController>;
@@ -68,13 +71,14 @@ function summaryFor(s: ODISession): SaveSummary {
 }
 
 describe("new standalone one-day exhibitions use calibrated-odi-01", () => {
-  it("a one-day exhibition records calibrated-odi-01 through an LC_ODI_SETUP_V2 request, and plays", () => {
+  it("a one-day exhibition records calibrated-odi-01 through an LC_ODI_SETUP_V3 request, and plays", () => {
     const ctl = controller();
     const r = start(ctl, true);
     expect(r.error).toBeNull();
     const s = ctl.snapshot()!;
     expect([s.setup.versions.model, s.setup.versions.modelHash, s.executionManifest.modelHash]).toEqual([GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_HASH]);
-    for (const [key, value] of Object.entries(ODI_PINS)) if (key !== "modelHash") expect(s.executionManifest[key as keyof typeof s.executionManifest]).toBe(value);
+    for (const [key, value] of Object.entries(ODI_PINS)) if (key !== "modelHash") expect(s.executionManifest[key as keyof typeof s.executionManifest]).toBe(key === "engine" ? "LC_ODI_MATCH_V2" : value);
+    expect(s.setup.setupVersion).toBe("LC_ODI_SETUP_V3");
     expect(r.view!.modelId).toBe(GAMEPLAY_ODI_MODEL_ID);
     const played = play(ctl, 60);
     expect(played.events.length).toBeGreaterThan(20);
@@ -147,7 +151,7 @@ describe("new standalone one-day exhibitions use calibrated-odi-01", () => {
 describe("exports: LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL", () => {
   it("a calibrated one-day match exports as V9 (plain, edited world, delegation) and imports on its own model", async () => {
     const ctl = controller();
-    start(ctl, true);
+    start(ctl, true, OLDER);
     const s = play(ctl, 40);
     const pins = odiArchivePinsFor(s.setup.versions);
     expect(pins).toEqual({ ...ODI_ARCHIVE_PINS, model: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH });
@@ -176,7 +180,7 @@ describe("exports: LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL", () => {
 
   it("no version can carry another's matches, and the reader of main refuses V9", async () => {
     const calibrated = controller();
-    start(calibrated, true);
+    start(calibrated, true, OLDER);
     const c = play(calibrated, 30);
     const synthetic = controller();
     start(synthetic, false);
@@ -256,27 +260,29 @@ describe("diagnostics, labels and super overs", () => {
     expect(scorecardRows(view)[0]).toEqual(["Match", "Format", "ODI", "Rules", "LC_ODI_01", "Model", "calibrated one-day 2026 (calibrated-odi-01)"]);
   }, 60_000);
 
-  it("a tied calibrated one-day match plays its super overs on calibrated-odi-01 (record V2) and travels in archive V9", async () => {
-    // TIE_SEED ties with the fixture autopilot on calibrated-odi-01 (default identity, suggested elevens, ground-01).
-    const ctl = controller(TIE_SEED, "game-odi-c01-tie");
-    expect(start(ctl, true).error).toBeNull();
-    const s = play(ctl, 4000);
-    expect(s.core.result?.kind).toBe("TIE");
-    expect(superOverEligible(s, false)).toBe(true);
-    let state = createT20SuperOver(s);
-    expect(state.gameplayModel).toEqual({ modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH });
-    const commands: SuperOverCommand[] = [];
-    for (let c = superOverAutopilotCommand(s, state); c; c = superOverAutopilotCommand(s, state)) { commands.push(c); state = executeSuperOverCommand(s, state, c); }
-    expect(state.phase).toBe("COMPLETE");
-    const record = superOverRecord(state, commands);
-    expect(record).toMatchObject({ schemaId: "LC_ODI_SUPER_OVER_RECORD_V2", modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH });
-    expect(verifySuperOverRecord(s, record)).toEqual(state);
-    // A V1 record for this match, or a V2 record naming another model, is refused.
-    expect(() => verifySuperOverRecord(s, { ...record, schemaId: "LC_ODI_SUPER_OVER_RECORD_V1", modelId: undefined, modelHash: undefined })).toThrow();
-    const archive = await createPortableArchive(s, summaryFor(s), odiArchivePinsFor(s.setup.versions), "2026-12-03T00:00:00.000Z", null, null, null, record);
-    const read = await readPortableArchive(archive, IMPORT_PINS);
-    expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL");
-    expect(read.superOverRecord).toEqual(record);
+  it("a tied calibrated one-day match plays its super overs on calibrated-odi-01 (record V2) and travels in its archive", async () => {
+    for (const [extra, version, pins] of [[OLDER, "LC_ARCHIVE_V9_ODI_GAMEPLAY_MODEL", IMPORT_PINS], [{}, "LC_ARCHIVE_V17_ODI_MOMENTS", ODI_MOMENT_ARCHIVE_PINS]] as const) {
+      // TIE_SEED ties with the fixture autopilot on calibrated-odi-01 (default identity, suggested elevens, ground-01).
+      const ctl = controller(TIE_SEED, "game-odi-c01-tie");
+      expect(start(ctl, true, extra).error).toBeNull();
+      const s = play(ctl, 4000);
+      expect(s.core.result?.kind).toBe("TIE");
+      expect(superOverEligible(s, false)).toBe(true);
+      let state = createT20SuperOver(s);
+      expect(state.gameplayModel).toEqual({ modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH });
+      const commands: SuperOverCommand[] = [];
+      for (let c = superOverAutopilotCommand(s, state); c; c = superOverAutopilotCommand(s, state)) { commands.push(c); state = executeSuperOverCommand(s, state, c); }
+      expect(state.phase).toBe("COMPLETE");
+      const record = superOverRecord(state, commands);
+      expect(record).toMatchObject({ schemaId: "LC_ODI_SUPER_OVER_RECORD_V2", modelId: GAMEPLAY_ODI_MODEL_ID, modelHash: GAMEPLAY_ODI_MODEL_HASH });
+      expect(verifySuperOverRecord(s, record)).toEqual(state);
+      // A V1 record for this match, or a V2 record naming another model, is refused.
+      expect(() => verifySuperOverRecord(s, { ...record, schemaId: "LC_ODI_SUPER_OVER_RECORD_V1", modelId: undefined, modelHash: undefined })).toThrow();
+      const archive = await createPortableArchive(s, summaryFor(s), odiArchivePinsFor(s.setup.versions, s.setup.setupVersion), "2026-12-03T00:00:00.000Z", null, null, null, record);
+      const read = await readPortableArchive(archive, pins);
+      expect(read.manifest.archiveVersion).toBe(version);
+      expect(read.superOverRecord).toEqual(record);
+    }
   }, 120_000);
 });
 

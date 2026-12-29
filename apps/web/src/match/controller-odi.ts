@@ -31,6 +31,7 @@ import {
   GAMEPLAY_ODI_MODEL_ID,
   MODEL_REGISTRY,
   isOneDayGameplayModel,
+  odiBallLimit,
   registeredModel,
 } from "@lcxxvi/simulation";
 import {
@@ -51,6 +52,8 @@ import {
   type LiveFieldPresentation,
   type MatchAwardRecord,
 } from "@lcxxvi/contracts";
+import { singleMatchMoment } from "@lcxxvi/data/moments";
+import { momentWords } from "./moment-words.js";
 import { validateNewGameWorldCopy } from "../world/new-game-world.js";
 import {
   PINS,
@@ -136,6 +139,8 @@ export function createODIMatchController(
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
+    // ADR 052: the ledger always says 300 balls; the page shows how many the innings really has.
+    const innings = c.innings.map((x) => ({ ...x, innings: { ...x.innings, allocatedBalls: odiBallLimit(s, x.innings.index) } }));
     analyticsCache.update(s.events);
     const scorecard = c.phase === "COMPLETE" ? projectODIScorecard(s) : null;
     const names = Object.fromEntries(
@@ -191,7 +196,7 @@ export function createODIMatchController(
       const xi = s.setup.teams.find((t) => t.teamId === decisionTeamId)?.xi ?? [];
       const stranding = strandingReasons(
         xi.map((p) => ({ id: p.playerId, eligible: p.playerId !== l.keeperId && p.bowlingStyle !== null, legalBalls: l.bowling[p.playerId]?.legalBalls ?? 0 })),
-        Math.ceil((300 - i.legalBalls) / 6),
+        Math.ceil((odiBallLimit(s, i.index) - i.legalBalls) / 6),
         60,
       );
       for (const candidate of candidates) if (!candidate.reason && stranding.has(candidate.id)) candidate.reason = stranding.get(candidate.id)!;
@@ -238,6 +243,7 @@ export function createODIMatchController(
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
         groundName: groundDisplayName,
         presentationKey: `lcxxvi-commentary:ODI:${s.setup.matchId}`,
+        momentWords,
       }).entries;
       cachedAudioCues = projectMatchAudioCues({
         format: "ODI",
@@ -248,7 +254,7 @@ export function createODIMatchController(
       cachedAssistant = projectInMatchTacticalAssistant({
         format: "ODI",
         phase: c.phase,
-        innings: c.innings,
+        innings,
         activeIndex: c.activeInningsIndex,
         events: s.events,
         names,
@@ -304,7 +310,7 @@ export function createODIMatchController(
       ground: displayWorld.grounds.find(ground => ground.groundId === s.setup.ground.groundId)?.name ?? s.setup.ground.name,
       // Stage 9A (A3): the live pitch and where it started, for the match screen's pitch wear panel. Display only.
       livePitch: { seamBp: c.pitch.seamBp, turnBp: c.pitch.turnBp, wearPoints: c.pitch.wearPoints, startSeamBp: s.setup.ground.pitchPrior.seamBp, startTurnBp: s.setup.ground.pitchPrior.turnBp },
-      innings: structuredClone(c.innings),
+      innings: structuredClone(innings) as View["innings"],
       activeIndex: c.activeInningsIndex,
       candidates: withCards(withRecommendation(c.phase, candidates, () =>
         decisionTeamId ? proposeOpponentODICommand(s, decisionTeamId) : null,
@@ -324,6 +330,7 @@ export function createODIMatchController(
       fieldSlots: structuredClone(c.fieldSlots),
       positions: ODI_FIELD_REGISTRY.positions.map((p) => p.slotId),
       matchId: s.setup.matchId,
+      ...(c.moment !== undefined ? { moment: structuredClone(c.moment) } : {}),
       advanceReason,
       commentary,
       audioCues: cachedAudioCues,
@@ -500,13 +507,15 @@ export function createODIMatchController(
             displayWorld = rosterPack.world;
             audit.push({ requestId: id, origin: "HUMAN", commandKind: "CONFIRM_TEAMS", engineActorId: "SYSTEM" });
           } else {
-          // V1 names synthetic-alpha-01, as before. V2 (ADR 045) names the one-day gameplay model.
+          // V1 names synthetic-alpha-01, as before. V2 (ADR 045) names the one-day gameplay model. V3 (ADR 052) is a new match
+          // on it with an unusual moment that counts, or none: not a tournament fixture, nor a scenario challenge.
+          const identity = privateIdentity(), counts = !!request.model && !request.scenario;
           const setup = validateODIMatchSetup(
             {
-              setupVersion: gameplay ? "LC_ODI_SETUP_V2" : "LC_ODI_SETUP_V1",
+              setupVersion: counts ? "LC_ODI_SETUP_V3" : gameplay ? "LC_ODI_SETUP_V2" : "LC_ODI_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
-                ...privateIdentity(),
+                ...identity,
                 format: "ODI",
                 worldPackId: FROZEN_WORLD_PINS.worldPackId,
                 rulesId: "LC_ODI_01",
@@ -528,13 +537,14 @@ export function createODIMatchController(
               modelHash: gameplay ? gameplay.modelHash : MODEL_PACK_SHA256,
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
+              ...(counts ? { moment: singleMatchMoment({ matchId: identity.matchId, format: "ODI", ground: request.groundId, teams: request.selections.map((t) => ({ id: t.teamId })) }, request.guided ? "GUIDED_FIRST_MATCH" : null) } : {}),
             },
             worldBytes,
             manifest,
           );
           const draft = createODISession(setup);
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...ODI_PINS, modelHash: gameplay.modelHash } : ODI_PINS;
+          const expected = gameplay ? { ...ODI_PINS, ...(counts ? { engine: "LC_ODI_MATCH_V2" } : {}), modelHash: gameplay.modelHash } : ODI_PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
