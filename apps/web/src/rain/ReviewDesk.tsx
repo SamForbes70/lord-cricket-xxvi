@@ -1,0 +1,54 @@
+import { useEffect, useRef, useState } from "react";
+import { useSystemReducedMotion } from "../match/MatchCanvas.js";
+import { checks, given, KEPT, reviewsLeft, speech } from "../scenes/review-words.js";
+import { ScenesSelect, useScenes } from "../scenes/scene-setting.js";
+import type { Review } from "../scenes/third-umpire.js";
+import type { AppealView, DecidedView, RainOpenMatch } from "./rain-runtime.js";
+import { ReviewShow } from "./ReviewShow.js";
+import { ReviewTimeSelect } from "./ReviewPrompt.js";
+import "../scenes/scenes.css";
+import "./review.css";
+
+type Club = { teamId: string; name: string; colours: string[] };
+type Now = { appeal: AppealView; key: string; mine: boolean; review: Promise<Review> | null };
+const pause = () => new Promise<void>((done) => { setTimeout(done, 0); });
+
+/** Everything about the television review on the rain screen: the show, the plain lines when scenes are off, and the settings. */
+export default function ReviewDesk({ match, name, colours, reduced: asked, choose, onWait, onTold }: { match: RainOpenMatch; name: (teamId: string) => string; colours: (teamId: string) => string[]; reduced: boolean; choose: (review: boolean) => void; onWait: (waiting: boolean) => void; onTold: () => void }) {
+  const clubs = match.record.selectedTeams.map(({ teamId }) => ({ teamId, name: name(teamId), colours: colours(teamId) })) as [Club, Club];
+  const scenes = useScenes() === "all", system = useSystemReducedMotion(), { view, record, decided } = match, appeal = view.reviews!.appeal, innings = Math.max(0, view.innings.length - 1);
+  const [now, setNow] = useState<Now | null>(null), [answer, setAnswer] = useState<{ appeal: AppealView; key: string; decided: DecidedView } | null>(null);
+  const key = appeal ? String(record.commands.length) : null, sets = useRef(new Map<number, Promise<Awaited<ReturnType<typeof import("../scenes/third-umpire.js").makeSet>>>>());
+  const set = (n: number) => { let made = sets.current.get(n); if (!made) { made = import("../scenes/third-umpire.js").then((m) => m.makeSet(clubs, view.format, n, pause)); sets.current.set(n, made); made.catch(() => sets.current.delete(n)); } return made; };
+  // The ground is made ahead of time, so an appeal never waits for it.
+  useEffect(() => { if (scenes && view.phase !== "COMPLETE") set(innings).catch(() => undefined); }, [scenes, innings, view.phase]);
+
+  useEffect(() => {
+    if (!appeal || !key || now?.key === key) return;
+    const mine = appeal.teamId === clubs[0].teamId, at = clubs.findIndex((c) => c.teamId === view.innings[innings]!.battingTeamId);
+    const review = scenes ? Promise.all([import("../scenes/third-umpire.js"), set(innings)]).then(([m, s]) => m.makeReview({ ...appeal, striker: { ...appeal.striker, role: "" }, bowler: { ...appeal.bowler, role: "" }, keeper: { ...appeal.keeper, role: "" }, captain: { ...appeal.captain, role: "" }, bat: s.sides[at]!, field: s.sides[1 - at]!, hour: s.hour, matchId: record.matchId }, s.arena)) : null;
+    setAnswer(null); setNow({ appeal, key, mine, review });
+  }, [appeal, key]);
+  useEffect(() => { if (decided && now && answer?.key !== now.key) setAnswer({ appeal: now.appeal, key: now.key, decided }); }, [decided, now]);
+  const plain = now !== null && !now.review && !now.mine, mineNow = answer?.key === now?.key ? answer : null;
+  // With scenes off, somebody else's review is told at once in words.
+  useEffect(() => { if (plain && mineNow) { onTold(); onWait(false); setNow(null); } }, [plain, mineNow]);
+  const done = () => {
+    onWait(false); setNow(null);
+    // The keyboard goes to the next ball, or to the section itself, never to a choice that a stray key could make.
+    setTimeout(() => { const box = document.querySelector<HTMLElement>('[data-testid="rain-controls"]'), ball = box?.querySelector<HTMLElement>("[data-next-ball]:enabled"); (ball ?? box ?? document.querySelector<HTMLElement>("#rain-title"))?.focus({ preventScroll: true }); }, 0);
+  };
+  const d = answer?.decided, seen = !now && d && (d.outcome === "OVERTURNED" || d.outcome === "STRUCK_DOWN" || d.outcome === "UMPIRES_CALL") && record.commands.slice(Number(answer.key)).every((c) => c.kind !== "BOWL") ? { ...d, outcome: d.outcome } : null;
+  return (
+    <>
+      {now && !plain && <ReviewShow key={now.key} appeal={now.appeal} mine={now.mine} decided={mineNow?.decided ?? null} review={now.review} reduced={asked || system} choose={choose} onWait={onWait} onTold={onTold} onDone={done} onFail={() => setNow({ ...now, review: null })} />}
+      {seen && !scenes && (
+        <div role="status" data-testid="review-lines">
+          <ul>{checks(answer!.appeal.kind, seen).map((line) => <li key={line}>{line}</li>)}</ul>
+          <p><strong>{speech(seen)} {given(seen.out)}.</strong> {seen.outcome === "UMPIRES_CALL" ? `${KEPT} ` : ""}{reviewsLeft(seen.left)}</p>
+        </div>
+      )}
+      <p className="review-settings"><ScenesSelect /> <ReviewTimeSelect /></p>
+    </>
+  );
+}

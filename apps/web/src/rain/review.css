@@ -1,0 +1,46 @@
+.review-show[open] { display: grid; color: #f5f3ee; }
+.review-picture { grid-area: 1 / 1; display: grid; place-items: center; width: 100vw; height: 100dvh; overflow: hidden; }
+.review-panel { grid-area: 1 / 1; align-self: end; z-index: 1; }
+.review-panel :is(h2, p) { margin: 0; color: inherit; }
+.review-panel h2:focus { outline: none; }
+.review-panel:not(.asking) :is(.review-title, .review-steps) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.review-panel.asking { align-self: center; justify-self: end; width: min(400px, 40vw); margin-right: 5vw; padding: 24px; background: rgb(7 14 32 / 92%); border-top: 4px solid #d9b465; border-radius: 8px; }
+.review-prompt { display: grid; gap: 12px; font-size: 1.1rem; }
+.review-prompt h2 { font-size: 1.15rem; color: #d9b465; }
+.review-panel .review-given { font: 700 2rem/1.1 "Barlow Condensed", sans-serif; }
+.review-small { font-size: .85rem; color: #c9d6e8; }
+.review-buttons { display: grid; grid-template-columns: 1fr 1fr 64px; gap: 10px; align-items: center; }
+.review-buttons button { min-height: 58px; font-size: 1.2rem; font-weight: 700; }
+.review-buttons kbd { margin-right: .5em; opacity: .7; font: inherit; font-weight: 400; }
+.review-ring { width: 64px; fill: none; stroke: #24365c; stroke-width: 7; }
+.review-ring circle + circle { stroke: #d9b465; }
+.review-ring.five circle + circle { stroke: #ff6a55; }
+.review-ring text { fill: #fff; stroke: none; font: 700 24px "Barlow Condensed", sans-serif; text-anchor: middle; }
+.review-clock { min-height: 1.5em; font-weight: 700; color: #ffb3a6; }
+.review-card { width: min(440px, 94vw); padding: 24px; background: #0b1730; color: #f5f3ee; border: 1px solid #d9b465; border-radius: 8px; }
+.review-card::backdrop { background: rgb(3 8 18 / 80%); }
+.review-card .review-panel.asking { width: auto; margin: 0; padding: 0; border: 0; background: none; }
+.review-show.still .review-panel:not(.asking) { justify-self: stretch; display: flex; gap: 16px; align-items: center; padding: 14px 5vw; background: rgb(7 14 32 / 94%); }
+.review-show.still .review-panel:not(.asking) .review-steps { position: static; flex: 1; width: auto; height: auto; clip-path: none; margin: 0; padding: 0; list-style: none; font-size: 1.15rem; }
+.review-show.still .review-steps li:not(:last-child) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@media (orientation: landscape) { .review-show.still:has(.review-next) .review-picture { height: calc(100dvh - 80px); align-self: start; } }
+.review-next { min-width: 110px; min-height: 52px; }
+.review-whole { white-space: nowrap; }
+[data-testid="rain-controls"]:has(.review-settings) { display: flex; flex-direction: column; align-items: flex-start; }
+[data-testid="rain-controls"]:focus { outline: none; }
+.review-show .scene-skip { z-index: 2; }
+.review-settings { order: 1; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+@media (orientation: portrait) {
+  .review-show[open] { grid-template-rows: auto 1fr; }
+  .review-picture { height: min(125vw, 62dvh); }
+  .review-show .review-panel, .review-show.still .review-panel:not(.asking) { grid-area: 2 / 1; align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; align-items: stretch; width: auto; margin: 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 0; background: #070e20; overflow: auto; }
+  .review-show .review-prompt { flex: 1; grid-template-rows: auto auto auto auto 1fr auto auto; gap: 8px; }
+  .review-show .review-buttons { order: 1; }
+  .review-show .review-panel:not(.asking) .review-steps { position: static; width: auto; height: auto; clip-path: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: .95rem; color: #9fb0c8; }
+  .review-show .review-panel:not(.asking) .review-steps li:nth-last-child(-n + 4) { position: static; clip-path: none; width: auto; height: auto; }
+  .review-show .review-steps li:not(:nth-last-child(-n + 4)) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .review-show .review-steps li:last-child { font-size: 1.3rem; font-weight: 600; color: #fff; }
+  .review-show:not(.still) .scene-skip { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .review-next { width: 100%; }
+}
+@media (max-height: 480px) and (orientation: landscape) { .review-panel.asking { padding: 10px 14px; } .review-prompt { gap: 5px; font-size: .95rem; } .review-panel .review-given { font-size: 1.4rem; } }

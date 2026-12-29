@@ -74,6 +74,7 @@ Stills show an empty ground, because no match is being played there.
 | Crowd, ground and props | `crowd.ts`, `set.ts` |
 | Confetti, fireworks, spray, camera flashes | `effects.ts` |
 | The scenes | `party.ts`, `replay.ts`, `auction.ts`, `press.ts`, `streaker.ts`, `unusual-scenes.ts`, `unusual-more.ts` |
+| The television review | `third-umpire.ts` (every step from the appeal to the last signal), `tracking.ts` (the lens, the path and the three lights), `ball-path.ts` (a path that fits the recorded readings, never the other way round), `review-words.ts`; played by `rain/ReviewShow.tsx` |
 | Animals and machines of the unusual moments, and what those scenes share | `unusual-props.ts`, `unusual-company.ts`, `outfield.ts` |
 | Which balls get a replay, and which matches get the runner | `moments.ts` |
 | Which matches get an unusual moment, which one and when | `unusual.ts`, `unusual-list.ts` |

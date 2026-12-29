@@ -1,15 +1,10 @@
 import { BALL, ballPath, STUMPS, type BallPath, type Length, type Reading, type Tracking, type V3 } from "./ball-path.js";
+import { READ } from "./review-words.js";
 import { FONT, type Shot, type View } from "./director.js";
 import { clamp, easeOut, glow, lerp, mix, ramp, rgba, settle, smooth, TAU, words, type Ctx } from "./paint.js";
 import { drawBall } from "./set.js";
 
-/** The words for each reading, the same as in the match's own log. */
-export const READ = {
-  pitching: { IN: "In line", UMPIRES_CALL: "Umpire's call", OUT: "Outside leg" },
-  impact: { IN: "In line", UMPIRES_CALL: "Umpire's call", OUT: "Outside the line" },
-  wickets: { IN: "Hitting", UMPIRES_CALL: "Umpire's call", OUT: "Missing" },
-} as const satisfies Record<keyof Tracking, Record<Reading, string>>;
-export const TITLES = { pitching: "Pitching", impact: "Impact", wickets: "Wickets" } as const;
+const TITLES = { pitching: "Pitching", impact: "Impact", wickets: "Wickets" } as const;
 export const LIGHT: Record<Reading, string> = { IN: "#e8432f", UMPIRES_CALL: "#f0a92b", OUT: "#2fae66" };
 export const HONEST = "Drawn to match the verdict. The exact spot is not recorded.";
 export const NO_PATH = "Full toss: no path is drawn. These are the recorded words.";
@@ -35,7 +30,7 @@ export function ballAt(t: number, path: BallPath): number {
 /** The camera: high behind the bowler, then down the pitch, and low in front of the stumps for the end. */
 export function trackLens(t: number, w: number, side: number): Lens {
   const k = smooth((t - 300) / 2500), m = smooth((t - 2700) / 2300), narrow = w < 1000, d = (a: number, b: number, c: number) => lerp(lerp(a, b, k), c, m);
-  return lens([d(side * 0.5, side * 0.35, 0.6), d(4.2, 2.3, 1.08), d(25, 11.4, 4.1)], [0, d(0.4, 0.3, 0.3), d(6, 1.6, 0.2)], d(1780, 1900, 1900) * (narrow ? 0.8 : 1), narrow ? -128 : -w * 0.1, d(430, 470, 470));
+  return lens([d(side * 0.5, side * 0.35, side * -0.6) * (narrow && side < 0 ? 0.4 : 1), d(4.2, 2.3, 1.08), d(25, 11.4, 4.1)], [0, d(0.4, 0.3, 0.3), d(6, 1.6, 0.2)], d(1780, 1900, 1900) * (narrow ? 0.8 : 1), narrow ? -128 : -w * 0.1, d(430, 470, 470));
 }
 
 function world(g: Ctx, at: Lens, w: number, t: number): void {

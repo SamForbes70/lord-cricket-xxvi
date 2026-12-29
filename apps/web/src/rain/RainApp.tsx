@@ -5,7 +5,8 @@ import { EngineNote } from "../about/support.js";
 import { matchEngineName } from "../match/model-label.js";
 import { IndexedDbSaveRepository } from "@lcxxvi/persistence";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
-import type { RainOpenMatch } from "./rain-runtime.js";
+import type { RainOpenMatch, RainView } from "./rain-runtime.js";
+import type ReviewDesk from "./ReviewDesk.js";
 import type { RainWorkerRequest, RainWorkerResponse } from "./rain.worker.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import "../career/career.css";
@@ -57,6 +58,11 @@ export function RainApp() {
   const [records, setRecords] = useState<AnyExhibitionRulesRecord[] | null>(null);
   const [match, setMatch] = useState<RainOpenMatch | null>(null);
   const [busy, setBusy] = useState(false);
+  // The television review. Until its verdict is given the page keeps the view it had, so the score never gives it away.
+  const [Desk, setDesk] = useState<typeof ReviewDesk | null>(null);
+  const [heldView, setHeld] = useState<RainView | null>(null);
+  const [showing, setShowing] = useState(false);
+  const held = Desk && heldView;
   const [problem, setProblem] = useState<string | null>(null);
   const [format, setFormat] = useState<"T20" | "ODI">("T20");
   const [yourTeam, setYourTeam] = useState(world.teams[0]!.teamId);
@@ -84,6 +90,17 @@ export function RainApp() {
     void reload();
   }, []);
 
+  function show(next: RainOpenMatch) {
+    setMatch(next);
+    if (next.view.reviews?.appeal) setHeld(next.view);
+    else if (!next.decided) setHeld(null);
+  }
+  const withReviews = Boolean(match?.view.rules.reviews);
+  // Without this file the choice below is still made with the two plain buttons.
+  useEffect(() => {
+    if (withReviews) import("./ReviewDesk.js").then((m) => setDesk(() => m.default), () => undefined);
+  }, [withReviews]);
+
   /** Runs one worker step and stores the new record (append-only against the record it started from). */
   async function step(call: WorkerCall, expectedCommands: number | null) {
     if (!worker.current) return;
@@ -92,7 +109,7 @@ export function RainApp() {
     try {
       const next = await ask(worker.current, call);
       await repository.current.saveRainMatch(next.record, expectedCommands ?? 0);
-      setMatch(next);
+      show(next);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "The rain match could not continue.");
     } finally {
@@ -105,8 +122,9 @@ export function RainApp() {
   useEffect(() => {
     if (!match || busy || !playerTeamId) return;
     const pending = match.view.pending;
+    if (held && !match.view.reviews?.appeal) return;
     if (pending && pending.teamId !== playerTeamId) void step({ type: "AI", record: match.record, playerTeamId }, match.record.commands.length);
-  }, [match, busy, playerTeamId]);
+  }, [match, busy, playerTeamId, held]);
 
   function send(command: RainCommand) {
     if (match) void step({ type: "COMMAND", record: match.record, command }, match.record.commands.length);
@@ -133,7 +151,7 @@ export function RainApp() {
     setBusy(true);
     setProblem(null);
     try {
-      setMatch(await ask(worker.current, { type: "OPEN", record }));
+      show(await ask(worker.current, { type: "OPEN", record }));
     } catch (error) {
       setProblem(error instanceof Error ? `This rain match failed its check and cannot be opened: ${error.message}` : "The rain match could not be opened.");
     } finally {
@@ -147,7 +165,7 @@ export function RainApp() {
   }
 
   if (match) {
-    const v = match.view;
+    const v = held ?? match.view;
     const yourTurn = v.pending && v.pending.teamId === playerTeamId;
     return (
       <main className={`career-shell ${reducedMotionClass(reducedMotion)}`} aria-labelledby="rain-title" data-testid="rain-screen">
@@ -155,7 +173,7 @@ export function RainApp() {
           titleId="rain-title"
           eyebrow="Rain and player reviews"
           title={`${v.format === "T20" ? "T20" : "One-day"} exhibition: ${[v.rules.rain ? "rain" : null, v.rules.reviews ? "player reviews" : null].filter(Boolean).join(" and ")}`}
-          back={{ label: "Back to rain matches", onClick: () => { setMatch(null); void reload(); }, disabled: busy }}
+          back={{ label: "Back to rain matches", onClick: () => { setMatch(null); setHeld(null); setShowing(false); void reload(); }, disabled: busy }}
         />
         <p className="muted">Exhibition only: not part of any career or tournament. The weather is fixed by the match seed, and you only see a stoppage when it happens.</p>
         <EngineNote testId="rain-engine" lead="Played on" modelId={v.modelId} />
@@ -194,8 +212,9 @@ export function RainApp() {
           </section>
         )}
         {v.resultText && <p data-testid="rain-result"><strong>{v.resultText}</strong></p>}
-        {v.phase !== "COMPLETE" && (
-          <section aria-label="Your decision" data-testid="rain-controls" aria-busy={busy}>
+        {(v.phase !== "COMPLETE" || showing) && (
+          <section aria-label="Your decision" data-testid="rain-controls" aria-busy={busy || (held !== null && showing)} tabIndex={-1}>
+            {Desk && v.reviews && <Desk match={match} name={teamName} colours={teamColours} reduced={reducedMotion} choose={(review) => send({ kind: "REVIEW_DECISION", teamId: playerTeamId!, review })} onWait={setShowing} onTold={() => setHeld(null)} />}
             {yourTurn && v.pending!.decision === "TOSS" && (
               <p>
                 Call the toss:{" "}
@@ -230,7 +249,7 @@ export function RainApp() {
                 </ul>
               </div>
             )}
-            {yourTurn && v.pending!.decision === "REVIEW" && v.reviews?.appeal && (
+            {yourTurn && !Desk && v.pending!.decision === "REVIEW" && v.reviews?.appeal && (
               <div data-testid="review-prompt">
                 <p>{v.reviews.appeal.text}</p>
                 <p>{v.reviews.appeal.feeling}</p>
@@ -242,14 +261,14 @@ export function RainApp() {
             )}
             {v.phase === "READY" && (
               <p>
-                <button type="button" disabled={busy} onClick={() => send({ kind: "BOWL", scope: "BALL" })}>Next ball</button>{" "}
+                <button type="button" data-next-ball disabled={busy} onClick={() => send({ kind: "BOWL", scope: "BALL" })}>Next ball</button>{" "}
                 <button type="button" disabled={busy} onClick={() => send({ kind: "BOWL", scope: "OVER" })}>Finish over</button>
               </p>
             )}
             {!yourTurn && v.pending && <p>{v.pending.teamName} are deciding.</p>}
-            <p>
+            {v.phase !== "COMPLETE" && <p>
               <button type="button" disabled={busy} onClick={() => void step({ type: "SIMULATE", record: match.record }, match.record.commands.length)}>Simulate to the end</button>
-            </p>
+            </p>}
           </section>
         )}
       </main>
