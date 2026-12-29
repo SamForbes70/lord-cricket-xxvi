@@ -20,7 +20,7 @@ async function exported(page: Page) {
 }
 const told = async (page: Page) => { await openMatchTab(page, "Commentary"); await expect(page.getByText(TOLD).first()).toBeVisible(); await openMatchTab(page, "Ground"); };
 
-test("a one-day match loses one over to burnt toast, and keeps them lost when reloaded, exported and opened again", async ({ page, browser }, info) => {
+test("a one-day match loses one over to burnt toast, and keeps it lost when reloaded, exported and opened again", async ({ page, browser }, info) => {
   test.setTimeout(900_000);
   const errors: string[] = [];
   let due = false;
