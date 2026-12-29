@@ -54,6 +54,8 @@ export interface ProjectMatchCommentaryInput {
   readonly repetitionCooldownWindow?: number;
   /** ADR 052: what to say of a MOMENT_OCCURRED event, from its payload. A match whose engine has no moments never needs it. */
   readonly momentWords?: (payload: unknown) => string;
+  /** ADR 053: what to say of a REVIEW_DECIDED event: only what may be shown of it. A match whose umpires are never wrong has none. */
+  readonly reviewWords?: (sequence: number) => { text: string; umpire: string; reviewTeam: string; told: "won" | "lost" | "call" | "missed" | "none" | "passed" };
 }
 
 interface BatterRunningFigures {
@@ -1218,6 +1220,32 @@ export function projectMatchCommentary(
           { slot: "moment", value: p.id, sourceKind: "EVENT_FIELD", sourceRef: "event.id" },
           ...(p.ballLimits ? [{ slot: "ballLimits", value: p.ballLimits.join(" "), sourceKind: "EVENT_FIELD" as const, sourceRef: "event.ballLimits" }] : []),
           ...(p.target ? [{ slot: "targetToWin", value: String(p.target.after), sourceKind: "CHASE_PROJECTION" as const, sourceRef: "innings.targetToWin" }] : []),
+        ],
+      });
+      continue;
+    }
+
+    if (ev.type === "REVIEW_DECIDED") {
+      const words = input.reviewWords?.(ev.sequence);
+      if (!words) continue;
+      const { text, umpire, reviewTeam, told } = words;
+      entries.push({
+        adapterVersion: COMMENTARY_ADAPTER_VERSION,
+        sequence: ev.sequence,
+        eventType: ev.type,
+        category: "TACTICAL",
+        templateId: "REVIEW_DECIDED",
+        templateFamily: "REVIEW_DECIDED",
+        cooldownApplied: false,
+        presentationDigest: hex8(fnv1a32(`${presentationKey}|${ev.sequence}|${told}|REVIEW`)),
+        milestoneTags: [],
+        short: text,
+        text,
+        detailed: text,
+        factSlots: [
+          { slot: "umpire", value: umpire, sourceKind: "EVENT_FIELD", sourceRef: "event.umpire" },
+          { slot: "reviewTeam", value: reviewTeam, sourceKind: "EVENT_FIELD", sourceRef: "event.reviewTeamId" },
+          { slot: "told", value: told, sourceKind: "EVENT_FIELD", sourceRef: "event.outcome" },
         ],
       });
       continue;
