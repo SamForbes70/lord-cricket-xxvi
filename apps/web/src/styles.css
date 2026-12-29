@@ -1116,7 +1116,6 @@ code {
 
 .close-finish { flex: 1 1 100%; border-inline-start: 4px solid #946d28; }
 .close-finish .action-row { margin-top: .65em; }
-.close-finish .passage-report { font-weight: 650; color: #192c43; }
 
 /* Player Editor stage E2a: the pencil beside a player in the exhibition set-up. */
 .player-choice .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }
