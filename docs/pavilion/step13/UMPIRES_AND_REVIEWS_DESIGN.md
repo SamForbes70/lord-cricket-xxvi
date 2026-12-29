@@ -1,6 +1,6 @@
 # Umpires you can watch, and reviews: design
 
-Design for owner request 16 ([the owner's words](OWNER_REQUESTS_2026-12-26.md)) and [item 339](../../decisions/OWNER_DECISIONS_2026-12-07.md): the player decides reviews for their own side and the computer decides for the opposition. Written 28 December 2026 against revision `19e6fac`. Nothing here is built or approved. "DTRS" is read as DRS, the decision review system.
+Design for owner request 16 ([the owner's words](OWNER_REQUESTS_2026-12-26.md)) and [item 339](../../decisions/OWNER_DECISIONS_2026-12-07.md): the player decides reviews for their own side and the computer decides for the opposition. Written 28 December 2026 against revision `19e6fac`. The owner answered every question in section 7 on 29 December 2026 ([decisions 372 to 379](../../decisions/OWNER_DECISIONS_2026-12-07.md)). Nothing was built when this was written. "DTRS" is read as DRS, the decision review system.
 
 ## The short version
 
