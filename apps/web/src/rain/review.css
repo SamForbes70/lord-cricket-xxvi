@@ -1,9 +1,9 @@
-.review-show[open] { display: grid; color: #f5f3ee; }
+.review-show[open] { display: grid; overflow: hidden; color: #f5f3ee; }
 .review-picture { grid-area: 1 / 1; display: grid; place-items: center; width: 100vw; height: 100dvh; overflow: hidden; }
 .review-panel { grid-area: 1 / 1; align-self: end; z-index: 1; }
 .review-panel :is(h2, p) { margin: 0; color: inherit; }
 .review-panel h2:focus { outline: none; }
-.review-panel:not(.asking) :is(.review-title, .review-steps) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.review-panel:not(.asking) :is(.review-title, .review-steps) { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review-panel.asking { align-self: center; justify-self: end; width: min(400px, 40vw); margin-right: 5vw; padding: 24px; background: rgb(7 14 32 / 92%); border-top: 4px solid #d9b465; border-radius: 8px; }
 .review-prompt { display: grid; gap: 12px; font-size: 1.1rem; }
 .review-prompt h2 { font-size: 1.15rem; color: #d9b465; }

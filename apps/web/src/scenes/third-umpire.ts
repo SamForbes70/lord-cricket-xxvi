@@ -79,8 +79,8 @@ export function makeReview(o: Appeal, arena: Arena) {
   const umpire = once("umpire", 1700, `${here.name} is the umpire at the bowler's end. ${here.quirk}.`, 1000, { enter: "cut", cam: [[-24, 6, 1], [10, -10, 1.1]], shake: 0.5, captions: [lower(here.name, "Bowler's end", 120)], draw: (v) => middle(v, "THINK", clamp(v.t / SIGNAL_MS.THINK), 1) });
   const signalling = (id: string, out: boolean, text: string, from = 0, ask = 0): Step => {
     const signal = out ? "OUT" : "NOT_OUT", long = SIGNAL_MS[signal], at = from + long * DECIDED;
-    return once(id, from + long + 500, text, at + 500, {
-      enter: "cut", cam: [[0, 0, 1.02], [0, -10, 1.1]], shake: 0.5, captions: [...(from ? [tag("REVOKE LAST SIGNAL")] : []), lower(given(out), quote(out ? here.out : here.notOut), at - 120)],
+    return once(id, from + long + 800, text, at + 500, {
+      enter: "cut", cam: [[0, 0, 1.02], [0, -10, 1.1]], shake: 0.5, captions: [...(from ? [tag("REVOKE LAST SIGNAL")] : []), { ...lower(given(out), quote(out ? here.out : here.notOut), at - 200), to: 1e5 }],
       draw(v) { if (v.t < from) middle(v, "REVOKE", v.t / from, 0); else middle({ ...v, t: v.t - from }, signal, clamp((v.t - from) / long), ask * (1 - ramp(v.t, 300, 900))); },
     }, at);
   };
@@ -97,7 +97,7 @@ export function makeReview(o: Appeal, arena: Arena) {
   const choice: Step = { id: "choice", ms: 60_000, words: "", say: [], enter: "cut", cam: [[0, 0, 1.02], [-16, 0, 1.08]], shake: 0.5, draw: (v) => stand(v, doubt(v.t)) };
   /** The computer's captain or batter makes up their mind. */
   const thinking = once("thinking", 2300, `${chooser} is thinking about a review.`, 1500, { enter: "cut", cam: [[0, 0, 1], [-14, 4, 1.12]], shake: 0.6, captions: [lower(chooser, "Review or accept?", 200, mine)], draw: (v) => stand(v, doubt(v.t)) });
-  const calls = once("calls", 1300, `${chooser} makes the T sign. ${mine.club.name} ask for a review.`, 1100, { enter: "cut", cam: [[0, 0, 1.06], [-10, 0, 1.16]], shake: 0.7, captions: [lower("Review!", mine.club.name, 260, mine)], draw: (v) => stand(v, tee(settle(clamp(v.t / 620)), doubt(0)), teeHands) });
+  const calls = once("calls", 1300, `${chooser} makes the T sign. ${mine.club.name} ask for a review.`, 1100, { enter: "cut", cam: [[0, 0, 1.06], [-10, 0, 1.16]], shake: 0.7, captions: [lower("Review!", mine.club.name, 60, mine)], draw: (v) => stand(v, tee(settle(clamp(v.t / 620)), doubt(0)), teeHands) });
   const accepts = once("accepts", 1700, `${chooser} walks away. No review.`, 900, {
     enter: "cut", cam: [[0, 0, 1.02], [-10, 0, 1]], shake: 0.6, captions: [lower("No review", `The decision stands: ${given(o.out)}`, 200, mine)],
     draw(v) { const { g, t, w } = v, k = t / 1700; soft(v, -200, 1.5, 0.12); v.layer(1, () => { const x = lerp(-60, w * 0.12, k), step = Math.sin(t / 150); person(g, x, 450 + Math.abs(step) * 12, lerp(1.5, 1.12, k), { face: FACES.gutted, back: true, tilt: step * 0.03, lean: step * 0.025, nod: -0.4, l: { to: [-66 + step * 14, 208], hand: "fist" }, r: { to: [66 + step * 14, 208], hand: "fist" } }); }); },

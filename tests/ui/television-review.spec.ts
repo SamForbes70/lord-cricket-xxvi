@@ -55,6 +55,8 @@ test("a review lost: the page keeps the score until the verdict, and the steps a
   const before = await page.getByTestId("rain-scoreboard").textContent();
   await page.getByTestId("rain-controls").getByRole("button", { name: "Review", exact: true }).click();
   await atShot(page, "trace");
+  // The hidden list of steps grows, and must not push the picture off the screen.
+  expect(await show(page).evaluate((e) => [e.scrollTop, e.scrollHeight - e.clientHeight])).toEqual([0, 0]);
   expect(await page.getByTestId("rain-scoreboard").textContent()).toBe(before);
   await atShot(page, "tracking");
   await expect(steps(page).last()).toHaveText("Impact: in line.", { timeout: 20_000 });
