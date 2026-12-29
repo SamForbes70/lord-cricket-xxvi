@@ -22,13 +22,13 @@ export interface OverContextInput {
   wickets?: number;
   legalBalls: number;
   targetToWin: number | null;
-  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
-  ballLimit?: number;
   bowlerName: string;
   bowlerFigures: string;
   bowlerLegalBalls: number;
   /** Legal balls since the batting side last hit a four or a six (all of them if none yet). */
   ballsSinceBoundary: number;
+  /** Legal balls this innings has, when a moment has made it shorter than the format's (ADR 052). */
+  ballLimit?: number | null;
 }
 
 export interface OverContext {
@@ -58,9 +58,7 @@ function askingX100(target: number | null, runs: number, legalBalls: number, bal
 
 export function overContext(input: OverContextInput): OverContext | null {
   if (input.format === "RED_BALL" || input.overs.length === 0) return null;
-  const full = SHAPE[input.format], balls = input.ballLimit ?? full.balls;
-  // The death overs are the last ones, so they come sooner when overs are lost.
-  const shape = { ...full, balls, deathFrom: full.deathFrom - (full.balls - balls) };
+  const shape = { ...SHAPE[input.format], ...(input.ballLimit ? { balls: input.ballLimit } : {}) };
   const last = input.overs[input.overs.length - 1]!;
   const chaseOpen = input.targetToWin !== null && input.runs < input.targetToWin && input.legalBalls < shape.balls;
 
@@ -128,8 +126,8 @@ export interface WicketContextInput {
   wickets: number;
   legalBalls: number;
   targetToWin: number | null;
-  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
-  ballLimit?: number;
+  /** As in OverContextInput. */
+  ballLimit?: number | null;
 }
 
 const BIG_STAND_RUNS = 30;

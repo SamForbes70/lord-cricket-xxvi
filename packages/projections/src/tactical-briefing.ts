@@ -313,8 +313,6 @@ export type MatchEventLike = {
 
 export type ProjectTacticalAssistantInput = {
   readonly format: Format;
-  /** Legal balls the innings has, when a moment took overs from it (ADR 052). Left out: 120 or 300. */
-  readonly ballLimit?: number;
   readonly phase: string;
   readonly innings: readonly InningsLedger[];
   readonly activeIndex: number;
@@ -1155,7 +1153,7 @@ export function projectInMatchTacticalAssistant(
       phaseLabel = "Middle overs, 7 to 15";
       fieldRestrictionLabel = circleRule(5);
     } else {
-      phaseLabel = "Death overs, 16 to 20";
+      phaseLabel = `Death overs, 16 to ${Math.floor((inn?.allocatedBalls ?? 120) / 6)}`;
       fieldRestrictionLabel = circleRule(5);
     }
   } else if (input.format === "ODI") {
@@ -1166,7 +1164,7 @@ export function projectInMatchTacticalAssistant(
       phaseLabel = "Middle overs, 11 to 40";
       fieldRestrictionLabel = circleRule(4);
     } else {
-      phaseLabel = `Late overs, 41 to ${Math.ceil((input.ballLimit ?? 300) / 6)}`;
+      phaseLabel = `Late overs, 41 to ${Math.floor((inn?.allocatedBalls ?? 300) / 6)}`;
       fieldRestrictionLabel = circleRule(5);
     }
   } else {
@@ -1174,7 +1172,7 @@ export function projectInMatchTacticalAssistant(
     fieldRestrictionLabel = "No fielding circle. No more than 5 on the leg side and 2 behind square leg. New ball due after 80 overs.";
   }
 
-  const maxBalls = input.format === "RED_BALL" ? null : input.ballLimit ?? (input.format === "T20" ? 120 : 300);
+  const maxBalls = input.format === "RED_BALL" ? null : inn?.allocatedBalls ?? (input.format === "T20" ? 120 : 300);
   const ballsRemaining = maxBalls === null ? null : Math.max(0, maxBalls - legalBalls);
   const crr = legalBalls > 0 ? ((runs * 6) / legalBalls).toFixed(2) : "0.00";
   const rrr =

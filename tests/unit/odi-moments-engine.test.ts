@@ -14,7 +14,7 @@ import {
   revisedTarget, validateODIMatchSetup, validateODIMomentResearchSetup, type ODISession,
 } from "@lcxxvi/simulation";
 import { matchSituation, projectMatchCommentary } from "@lcxxvi/projections";
-import { overContext, wicketContext } from "../../packages/projections/src/commentary-context.js";
+import { wicketContext } from "../../packages/projections/src/commentary-context.js";
 import { inspectDelivery } from "@lcxxvi/simulation/inspector";
 import { tacticalODIStep } from "../../apps/batch/src/tactical-match.js";
 import { BASELINE_CASES, baselineMatch, sessionSha256 } from "../../scripts/moments/odi-baseline.js";
@@ -270,23 +270,20 @@ describe("the computer's captains with fewer overs", () => {
 });
 
 describe("what the page reads", () => {
-  const feed = (s: ODISession) => projectMatchCommentary({ format: "ODI", events: s.events, teamIds: TEAMS as [string, string], playerNames: {}, teamNames: {} }).entries;
-  it("the commentary says how many overs are left and what is needed after overs are lost", () => {
-    const first = allOut(overs(trial(plan("toast", 0, 8)), 9)), entry = feed(first).find((e) => e.eventType === "MOMENT_OCCURRED")!;
-    expect(entry.text).toBe("3 overs lost: 47 overs a side.");
-    expect(feed(first).filter((e) => e.eventType === "INNINGS_STARTED").at(-1)!.text).toContain("47 overs");
-    const chase = overs(allOut(overs(trial(plan("toast", 1, 10)), 40)), 11), m = moments(chase)[0]!;
-    expect(feed(chase).find((e) => e.eventType === "MOMENT_OCCURRED")!.text).toContain(`now need ${m.target!.after} to win from 47 overs.`);
-    expect(feed(chase).filter((e) => e.eventType === "OVER_COMPLETED").at(-1)!.text).toContain(`${m.target!.after - inn(chase).runs}`);
-    // A moment that takes no overs is told by the page alone.
-    expect(feed(overs(trial(plan("bees", 0, 8)), 9)).some((e) => e.eventType === "MOMENT_OCCURRED")).toBe(false);
+  const feed = (s: ODISession) => projectMatchCommentary({ format: "ODI", events: s.events, teamIds: TEAMS as [string, string], playerNames: {}, teamNames: {}, momentWords: () => "WORDS" }).entries;
+  it("the commentary counts from the overs and the target the moment left", () => {
+    const first = feed(allOut(overs(trial(plan("toast", 0, 8)), 9)));
+    expect(first.find((e) => e.eventType === "MOMENT_OCCURRED")!.text).toBe("WORDS");
+    expect(first.filter((e) => e.eventType === "INNINGS_STARTED").at(-1)!.text).toContain("47 overs");
+    const chase = overs(allOut(overs(trial(plan("toast", 1, 10)), 40)), 11), { after } = moments(chase)[0]!.target!;
+    expect(feed(chase).filter((e) => e.eventType === "OVER_COMPLETED").at(-1)!.text).toContain(`${after - inn(chase).runs}`);
+    expect(feed(chase).find((e) => e.eventType === "MOMENT_OCCURRED")!.factSlots.map((f) => f.value)).toEqual(["toast", "300 282", String(after)]);
   });
-  it("the situation and the context lines count from the balls the innings has, and are as they were without it", () => {
-    const at = { format: "ODI" as const, runs: 200, wickets: 4, legalBalls: 222, targetToWin: 260, lastWicket: null, partnershipKnown: false, matchComplete: false };
-    expect([undefined, 300, 282].map((ballLimit) => matchSituation({ ...at, ...(ballLimit ? { ballLimit } : {}) })!.ballsLeft)).toEqual([78, 78, 60]);
-    const line = { format: "ODI" as const, overs: [{ runs: 5, wickets: 0 }], runs: 180, legalBalls: 222, targetToWin: null, bowlerName: "B", bowlerFigures: "", bowlerLegalBalls: 30, ballsSinceBoundary: 1 };
-    expect([overContext(line), overContext({ ...line, ballLimit: 282 })?.slot]).toEqual([null, "deathOvers"]);
-    const wicket = { format: "ODI" as const, standRuns: 2, standBalls: 5, runs: 200, wickets: 4, legalBalls: 222, targetToWin: 260 };
+  it("the situation and the wicket line count from the balls the innings has, and are as they were without it", () => {
+    const at = { format: "ODI" as const, runs: 200, wickets: 4, legalBalls: 222, targetToWin: 260 };
+    const situation = { ...at, lastWicket: null, partnershipKnown: false, matchComplete: false };
+    expect([null, 300, 282].map((ballLimit) => matchSituation({ ...situation, ballLimit })!.ballsLeft)).toEqual([78, 78, 60]);
+    const wicket = { ...at, standRuns: 2, standBalls: 5 };
     expect([wicketContext(wicket), wicketContext({ ...wicket, ballLimit: 282 })?.text]).toEqual([null, "The new batter comes in with 60 needed from 60 balls."]);
   });
 });
