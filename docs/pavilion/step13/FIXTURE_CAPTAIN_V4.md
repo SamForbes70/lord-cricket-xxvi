@@ -58,3 +58,7 @@ All must hold. A mark is judged on the measured figure, unless it names the inte
 
 - **Tiredness between matches.** The replays use the elevens of today's careers, so what V4 does to later elevens, form, prizes, promotion and titles is not seen. That needs careers which carry V4 inside them, which is part of the next save version and is not started.
 - Internationals, the player's own choices as captain, edited careers, and seasons after the fourth.
+
+### Added after the program was tried, before the measured run
+
+The programs are `scripts/step13/careers/captain-v4-measure.ts` and `captain-v4-summary.ts`. One season and one between-tiers block of the smoke seed were played to test them, and their figures were seen: V4 won 49.7% against V3 (46.1 to 53.3). Nothing was changed because of it: not V4, not a mark.
