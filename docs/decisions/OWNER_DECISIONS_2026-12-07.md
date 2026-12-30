@@ -871,6 +871,13 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 386. **The 2 January playtest uses the newest build, `6fc44ba`,** not the older `ea15d3e`. It adds spoken commentary, TV reviews, unusual moments that count, and umpires who can be wrong. It has passed GitHub's full checks, but it is NOT RUN on a real Windows PC.
 387. **Pull request 423 (unit tests in five parts instead of four) merges.** Every check had passed.
 
+**The owner's answers on pull request 425 and on what comes next (30 December 2026, UTC).** The words on 425: "yes, merge 425 once its checks pass". Three numbered questions followed, and the words were: "1 no, 2 yes 3 yes".
+
+388. **Pull request 425 (the recovery test plays through a review) merges** once every check passes.
+389. **New features do not wait for the playtest.** The question asked whether to hold them until after 2 January and only fix faults and prepare careers. This confirms item 346.
+390. **Careers get the new bowling, unusual moments and umpire reviews together, in one new save version, for new careers only.** This narrows item 379, which said careers get reviews from the start of a new season: a career already under way does not change. The owner still approves the save version before it merges. The plan is [ADR 054](ADR-054-CAREERS-ON-T20-05.md).
+391. **Pull request 426 (the random-match tests answer reviews) merges** once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
