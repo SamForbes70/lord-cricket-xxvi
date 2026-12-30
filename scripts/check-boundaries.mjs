@@ -52,6 +52,8 @@ for (const name of names) {
             !(name === "persistence" && mod === "@lcxxvi/contracts/save-bundle") &&
             // ADR 053: the V6 review contracts sit on their own entry too, off every page until a match uses them.
             !(["data", "simulation", "ai"].includes(name) && mod === "@lcxxvi/contracts/t20-review") &&
+            // ADR 054: the roster match on the same rules, for careers. Its contracts sit on their own entry too.
+            !(name === "simulation" && mod === "@lcxxvi/contracts/roster-t20-review") &&
             !(name === "simulation" && mod === "@lcxxvi/data/umpires") &&
             !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
             // ADR 051: calibrated-t20-05's pack and ball functions sit on their own entry, off the pages that never bowl one.

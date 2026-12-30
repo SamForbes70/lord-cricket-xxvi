@@ -8,6 +8,7 @@ import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
 import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
 import * as t20ReviewContracts from "@lcxxvi/contracts/t20-review";
+import * as rosterT20ReviewContracts from "@lcxxvi/contracts/roster-t20-review";
 import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
   validateDeliveryResolution,
@@ -274,6 +275,8 @@ it("accounts for all exported schema definitions", () => {
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // ADR 053: the 14 schemas of LC_T20_MATCH_V6 sit on their own entry, @lcxxvi/contracts/t20-review, off every page until a match uses them.
   expect(Object.entries(t20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(14);
+  // ADR 054: the roster match request V4 and manifest V4 sit on @lcxxvi/contracts/roster-t20-review, for the same reason.
+  expect(Object.entries(rosterT20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(2);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.
   const saveBundleNames = Object.entries(saveBundleContracts)
     .filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)
