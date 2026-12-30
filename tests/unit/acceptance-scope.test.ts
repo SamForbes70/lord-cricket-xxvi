@@ -32,9 +32,9 @@ describe("acceptance scopes", () => {
     for (const name of BROWSER_SUITES) expect(core).not.toContain(name);
     expect(scopeSteps(full, "core").find(step => step.name === "browser-installation")!.args.slice(-1)).toEqual(["chromium"]);
   });
-  it("runs the unit suite in four legs, pr-gate's shards, every file exactly once, with the unit limit and arguments unchanged", () => {
+  it("runs the unit suite in five legs, pr-gate's shards, every file exactly once, with the unit limit and arguments unchanged", () => {
     expect(UNIT_SCOPES).toEqual(Array.from({ length: UNIT_SHARDS }, (_, index) => `unit-${index + 1}`));
-    expect(UNIT_SHARDS).toBe(4);
+    expect(UNIT_SHARDS).toBe(5);
     const original = full.find(step => step.name === "unit")!;
     expect(original.timeoutMs).toBe(2_700_000);
     const weights = JSON.parse(readFileSync("scripts/ci-unit-weights.json", "utf8"));
@@ -124,7 +124,7 @@ describe("acceptance scopes", () => {
     expect(ACCEPTANCE_SCOPES).toEqual(["all", ...SPLIT_SCOPES]);
   });
   it("matches the hosted workflow's legs and keeps the windows-browser-acceptance check name", () => {
-    expect(SPLIT_SCOPES).toEqual(["core", "unit-1", "unit-2", "unit-3", "unit-4", "chromium-1", "chromium-2", "firefox-1", "firefox-2"]);
+    expect(SPLIT_SCOPES).toEqual(["core", "unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "chromium-1", "chromium-2", "firefox-1", "firefox-2"]);
     const workflow = readFileSync(".github/workflows/verify.yml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
     expect(workflow).toContain(`scope: [${SPLIT_SCOPES.join(", ")}]`);
     expect(workflow).toContain("run: node scripts/owner-acceptance.mjs --skip-install --scope=${{ matrix.scope }}");

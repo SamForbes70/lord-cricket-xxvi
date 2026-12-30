@@ -100,3 +100,16 @@ The browser legs are unchanged: `windows-acceptance (chromium)` took 74 min 17 s
 - `main` moved to `0fcd3b4` (#289) while the run was in progress. `git merge-tree` reports a clean merge; #289 changes three existing unit test files and adds none, so the shard file lists are unchanged. The verify run above is on `0a1756f`, not on a merge with `0fcd3b4`. This record was added in a later docs-only commit.
 - `scripts/ci-unit-weights.json` is unchanged; the Windows unit legs show the same groups are less even on Windows (445 s to 816 s). If a group nears its limit, refresh the weights as `docs/VERIFICATION_GUIDE.md` describes.
 - No re-runs were made.
+
+## Five parts, 30 December 2026
+
+The unit suite now runs in five parts instead of four in every hosted workflow (`UNIT_SHARDS` in `scripts/ci-pr-gate.mjs`), and the measured seconds in `scripts/ci-unit-weights.json` are refreshed. The sections above describe the first split and are kept as they were.
+
+**Why.** On pull request #422 at `9cc890e`, `unit (4/4)` was cancelled at pr-gate's 20 minute job limit after all 719 of its tests had passed, and passed in 13 min 25 s when run again. In the same run `unit (1/4)` took 19 min 14 s and `unit (3/4)` 18 min 54 s. No time limit is raised and no test is removed or skipped.
+
+| | Four parts | Five parts |
+| --- | --- | --- |
+| Measured file seconds in the longest part, refreshed weights, two workers | about 1,710 | 1,368 |
+| Unit test files | 311 | 311 |
+
+Hosted runner speed varies, so the pull request that made this change records the job times it got.

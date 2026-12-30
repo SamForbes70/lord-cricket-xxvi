@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 jobs:
   # The Linux acceptance is split in parallel parts (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md):
-  # pass07a-gates runs every pass07a gate but the unit gate, and the four pass07a-unit shards run the unit gate on the
+  # pass07a-gates runs every pass07a gate but the unit gate, and the five pass07a-unit shards run the unit gate on the
   # same file groups as pr-gate's unit shards, each under the unit gate's own 2,400 s limit. The job named pass07a below
   # keeps the check name and fails unless both passed and the shards together ran every unit test file.
   pass07a-gates:
@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   pass07a-unit:
-    name: pass07a-unit (${{ matrix.shard }}/4)
+    name: pass07a-unit (${{ matrix.shard }}/5)
     runs-on: ubuntu-24.04
     # The unit gate's own limit (2,400 s in scripts/verify.mjs) applies to each shard; this job limit only stops a hung
     # runner after the install, the build and that limit.
@@ -84,19 +84,20 @@ jobs:
       # Every shard runs to the end, so one shard's failure does not hide another's result.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     outputs:
       unit-shard-1: ${{ steps.unit.outputs.unit-shard-1 }}
       unit-shard-2: ${{ steps.unit.outputs.unit-shard-2 }}
       unit-shard-3: ${{ steps.unit.outputs.unit-shard-3 }}
       unit-shard-4: ${{ steps.unit.outputs.unit-shard-4 }}
+      unit-shard-5: ${{ steps.unit.outputs.unit-shard-5 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-      - name: Unit gate, shard ${{ matrix.shard }} of 4 (installation, build, then the shard's unit files)
+      - name: Unit gate, shard ${{ matrix.shard }} of 5 (installation, build, then the shard's unit files)
         id: unit
         run: node scripts/verify.mjs --unit-shard=${{ matrix.shard }}
         env:
@@ -132,7 +133,7 @@ jobs:
           LCXXVI_SHARD_OUTPUTS: ${{ toJSON(needs.pass07a-unit.outputs) }}
   # Hosted Windows acceptance, split into parallel legs (docs/verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md):
   # core runs the non-browser checks, the Chromium persistence suite and the EXE build and smoke test once; unit-1 to
-  # unit-4 run the unit suite in four shards (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md), each under the
+  # unit-5 run the unit suite in five shards (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md), each under the
   # unit step's own 2,700 s limit; each browser has two legs, each with half of the UI spec files by measured time, and
   # its second leg also runs that browser's career, research and performance suites
   # (docs/pavilion/ci/CI_SPLIT_BROWSER_LEGS.md). The job named windows-browser-acceptance below keeps the check name and
@@ -149,13 +150,14 @@ jobs:
       # Every leg runs to the end, so one leg's failure does not hide another's result.
       fail-fast: false
       matrix:
-        scope: [core, unit-1, unit-2, unit-3, unit-4, chromium-1, chromium-2, firefox-1, firefox-2]
+        scope: [core, unit-1, unit-2, unit-3, unit-4, unit-5, chromium-1, chromium-2, firefox-1, firefox-2]
     outputs:
       leg-core: ${{ steps.evidence.outputs.leg-core }}
       leg-unit-1: ${{ steps.evidence.outputs.leg-unit-1 }}
       leg-unit-2: ${{ steps.evidence.outputs.leg-unit-2 }}
       leg-unit-3: ${{ steps.evidence.outputs.leg-unit-3 }}
       leg-unit-4: ${{ steps.evidence.outputs.leg-unit-4 }}
+      leg-unit-5: ${{ steps.evidence.outputs.leg-unit-5 }}
       leg-chromium-1: ${{ steps.evidence.outputs.leg-chromium-1 }}
       leg-chromium-2: ${{ steps.evidence.outputs.leg-chromium-2 }}
       leg-firefox-1: ${{ steps.evidence.outputs.leg-firefox-1 }}

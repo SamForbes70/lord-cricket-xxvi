@@ -24,7 +24,7 @@ const steps = [
   // 1,800 s of work for two workers by its per-file times. 45 minutes is about 1.5 times the slowest expected run with the files now
   // started longest first (vitest.config.ts); the core leg still ends well before the Firefox leg
   // (docs/verification-pass07a/WINDOWS_UNIT_BUDGET_2026-12-02.md). Two workers: see that record before raising it.
-  // Hosted Windows CI runs this step in four unit legs, one shard each under this same limit (owner decision 70,
+  // Hosted Windows CI runs this step in five unit legs, one shard each under this same limit (owner decision 70,
   // docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md); a full run, as on the owner's PC, runs it whole.
   { name: "unit", timeoutMs: 2_700_000, args: ["test", "--", "--maxWorkers=2", "--reporter=default", "--reporter=json", `--outputFile=${directory}/unit.json`], report: "unit.json" },
   // networkDiagnostics on the three browser suites with their own Vite server (port as in each Playwright config): see
