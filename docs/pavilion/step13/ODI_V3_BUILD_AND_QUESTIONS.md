@@ -2,7 +2,7 @@
 
 Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/ADR-053-UMPIRES-WHO-CAN-BE-WRONG.md). Everything not said here is as it is for T20. The marks and the result are in [ODI_V3_PASS_MARKS.md](ODI_V3_PASS_MARKS.md).
 
-**No page plays it.** A new one-day match still starts as `LC_ODI_MATCH_V2`, and the page refuses an `LC_ODI_MATCH_V3` save or export.
+**The page plays it, saves it, exports it and opens its exports.** Whether a new one-day match between the world's clubs starts this way is one line, `startWithReviews` in `apps/web/src/match/match.worker.ts`. It is changed in a commit of its own, which waits for the owner's answers below.
 
 ## Versions
 
@@ -22,7 +22,9 @@ Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/
 - **Figures:** `packages/data/src/umpires/odi.ts`.
 - **Engine, appeal and inspector:** `packages/simulation/src/odi-review-match.ts`, `odi-review-appeal.ts` and `odi-review-inspector.ts`.
 - **Captain:** `packages/ai/src/odi-review-captain.ts`. The top five batters, as in T20. "Late" is the last ten overs, the same share of an innings as T20's last four.
-- **Each is on an entry of its own,** so no page carries it yet.
+- **Each is on an entry of its own,** so a page carries it only when it asks for it.
+- **The page:** `apps/web/src/match/review-match.ts` and `review-view.ts` hold what is the same for both formats, and `review-runtime.ts` holds the two engines. That last file is fetched when a T20 or one-day match needs it. The umpires' card, the question, the film, the commentary and the commentators' written lines are the T20 ones, not copies.
+- **Page tests:** `tests/unit/odi-reviews-page.test.ts` and `tests/ui/match-reviews-odi.spec.ts`. Both use fixed matches from repeat 520 of the tuning matches.
 
 ## What changed in older files
 
@@ -44,7 +46,6 @@ Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/
 
 ## Not built
 
-- The page, the worker, saves in the browser, the film and the commentary for a one-day review.
 - Super overs after a V3 match have no reviews, as in T20.
 - Tournaments and careers.
 
