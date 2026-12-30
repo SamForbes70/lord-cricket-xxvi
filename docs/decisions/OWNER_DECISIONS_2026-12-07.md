@@ -866,6 +866,11 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 384. **Umpires turn down about one in six clear leg befores before any review,** as measured in [the V6 result](../pavilion/step13/T20_V6_PASS_MARKS.md) (29 December 2026). The question was numbered 1 and the answer was "1", which is read as yes; the owner was told of the reading.
 385. **Pull request 422 (umpires who can be wrong, and player reviews): its named size limits are raised, and it merges** once every check passes (answered 30 December 2026, UTC). The limits are the ones listed in the pull request.
 
+**The owner's answers on the playtest build and the test groups (30 December 2026, UTC).** The words: "1 no keep newest 2 yes".
+
+386. **The 2 January playtest uses the newest build, `6fc44ba`,** not the older `ea15d3e`. It adds spoken commentary, TV reviews, unusual moments that count, and umpires who can be wrong. It has passed GitHub's full checks, but it is NOT RUN on a real Windows PC.
+387. **Pull request 423 (unit tests in five parts instead of four) merges.** Every check had passed.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

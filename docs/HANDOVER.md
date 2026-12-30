@@ -47,7 +47,7 @@ npm run verify:09:core          # schemas, build, typecheck, lint, vectors, unit
 npx playwright test --config playwright.ui.config.ts <spec>
 ```
 
-- Pull requests run `pr-gate` (7 checks, Linux and Chromium). The full suite, `verify.yml` (Linux and Windows, Chromium and Firefox), runs on every push to `main`, nightly and on demand.
+- Pull requests run `pr-gate` (8 checks, Linux and Chromium). The full suite, `verify.yml` (Linux and Windows, Chromium and Firefox), runs on every push to `main`, nightly and on demand.
 - A change to the game, interface, engine, a model, saved data or packaging also needs a green full suite on its branch: `gh workflow run verify.yml --ref <branch>`. Docs, tooling, CI and research may merge on `pr-gate` alone.
 - Details: [VERIFICATION_GUIDE.md](VERIFICATION_GUIDE.md).
 
