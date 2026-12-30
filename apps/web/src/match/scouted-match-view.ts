@@ -1,6 +1,6 @@
 import type { CareerFixtureLaunch, Response } from "./protocol.js";
 import { hideInspectionRatings } from "./scouted-inspection.js";
-import { isTieredLaunch } from "./tiered-launch.js";
+import { isFullTieredLaunch, isTieredLaunch } from "./tiered-launch.js";
 
 /**
  * Plan step 7, stage 7A (owner item 65 of 13 December 2026): the match screen of a three-tier career fixture stops
@@ -20,7 +20,7 @@ import { isTieredLaunch } from "./tiered-launch.js";
  *
  * Every other reply passes unchanged, and so does every reply of a match that is not a three-tier fixture.
  *
- * Stage 7B: the fixture may be the full launch (V6) or the page's copy (V7); and a launch the reply carries is replaced
+ * Stage 7B: the fixture may be the full launch (V6, V8) or the page's copy (V7, V9); and a launch the reply carries is replaced
  * never leaves in its full form: `withLaunch` in the worker gives the page's copy, and a full three-tier launch that
  * reached a reply anyway is removed from it here, whatever match is open.
  */
@@ -32,7 +32,7 @@ export function tieredHiddenPlayerIds(fixture: CareerFixtureLaunch | null): Read
 export function scoutMatchReply<R>(reply: R, fixture: CareerFixtureLaunch | null): R {
   if (typeof reply !== "object" || reply === null) return reply;
   const carried = (reply as unknown as Response).careerFixture;
-  if (carried?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED") reply = { ...reply, careerFixture: null };
+  if (isFullTieredLaunch(carried)) reply = { ...reply, careerFixture: null };
   const hidden = tieredHiddenPlayerIds(fixture);
   if (!hidden) return reply;
   const r = { ...(reply as unknown as Response) };

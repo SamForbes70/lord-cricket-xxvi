@@ -68,7 +68,7 @@ import { EXHIBITION_T20_MODEL_ID, verifySuperOverRecord } from "@lcxxvi/simulati
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
 import { scoutMatchReply } from "./scouted-match-view.js";
-import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch } from "./tiered-launch.js";
+import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch, type PageLaunch } from "./tiered-launch.js";
 import { regenerateManagedResult } from "./managed-result.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
 import { answerFor, isReviewMatch, playedMatch, waitingAppeal, type ReviewAnswer } from "./review-match.js";
@@ -1684,7 +1684,7 @@ function readPort(port: MessagePort): Promise<unknown> {
  * The full launch of the page's copy: the one the career worker sent through the port (checked against the copy), or,
  * for a match already saved, the copy with the match's own roster pack (checked by its hash). Null when neither holds.
  */
-async function resolveTieredLaunch(launch: Extract<CareerFixtureLaunch, { launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" }>): Promise<CareerFixtureLaunch | null> {
+async function resolveTieredLaunch(launch: PageLaunch): Promise<CareerFixtureLaunch | null> {
   const port = launchPort;
   launchPort = null;
   if (port) {

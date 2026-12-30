@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 30 December 2026. **Built:** the roster match engine `LC_T20_MATCH_ROSTER_V4`, the model `calibrated-t20-06`, and the career itself: world state V27 with everything it stores, and its export. No career is started on it. **Not built:** the rows of the version table below marked so, the page, and the switch that starts new careers on V27. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
+Proposed, 30 December 2026. **Built:** the roster match engine `LC_T20_MATCH_ROSTER_V4`, the model `calibrated-t20-06`, and every format in the version table below. No career is started on them. **Not built:** the page, and the switch that starts new careers on V27. Until the page is built, the match worker does not play launch V8 or open archive V22. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
 
 The version table left out five saved formats that V27 cannot do without. They are listed under it. They are inner parts of the save version under item 390, built on this branch, and the owner approves the whole save version before it merges.
 
@@ -23,8 +23,8 @@ This is for the three-tier career. A career made before it plays on as it is, on
 | Stored opening | V16 | V17 | Built |
 | Career export | V27 | V28 | Built |
 | Result of a league match | `LC_T20_TIER_MATCH_COMPLETION_V3` | V4, with each innings' ball limit and any reworked target | Built |
-| Match launch, full and page | V6 and V7 | V8 and V9 | Not built |
-| Export of the player's own match | the V3 roster ones | `LC_ARCHIVE_V22_ROSTER_T20_REVIEWS` | Not built |
+| Match launch, full and page | V6 and V7 | V8 and V9 | Built |
+| Export of the player's own match | the V3 roster ones | `LC_ARCHIVE_V22_ROSTER_T20_REVIEWS` | Built |
 
 A search of every remote branch and every local worktree on 30 December found none of the new numbers in use. `LC_ARCHIVE_V20` is kept for one-day reviews and V21 for five-day reviews.
 
@@ -42,7 +42,8 @@ The table names the outer versions. These sit inside them, and each refuses a V2
 
 - They add nothing a player sees. They follow from "every match moves together" and from result V4.
 - An international's result can stay on `LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1`: internationals have no moments, so an innings is always 120 balls.
-- A match save does not name an engine or a model. Its reader has a list of roster set-ups it accepts, and `LC_T20_ROSTER_SETUP_V4` would join it, as V3 did in ADR 037. The layout does not change.
+- A match save does not name an engine or a model. Its reader has a list of roster set-ups it accepts, and `LC_T20_ROSTER_SETUP_V4` joined it, as V3 did in ADR 037. The layout does not change. The build at `b9cfb31` was given a V4 match save, an archive V22 and an export V28 on 30 December 2026. It refused all three, changed none, and read a V3 match save as this build does.
+- Archive V22 always holds an `LC_DIRECTIVE_JOURNAL_V5`, as V15, V16 and V19 do, because the journal names the computer captain.
 
 ### The engine
 
