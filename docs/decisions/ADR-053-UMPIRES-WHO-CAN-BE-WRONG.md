@@ -122,3 +122,4 @@ A `T20ReviewNote` and nothing else: the kind of appeal, the decision, whether it
 - What the old layer gets wrong, the test for each, and the open questions are in [T20_V6_FAULTS_AND_QUESTIONS.md](../pavilion/step13/T20_V6_FAULTS_AND_QUESTIONS.md).
 - Super overs have no reviews at first.
 - Careers, one-day and five-day matches need versions of their own. The career save version goes to the owner first (item 379).
+- **Single one-day matches (30 December 2026):** the engine and export are built, and no page plays them. See [ODI_V3_BUILD_AND_QUESTIONS.md](../pavilion/step13/ODI_V3_BUILD_AND_QUESTIONS.md).

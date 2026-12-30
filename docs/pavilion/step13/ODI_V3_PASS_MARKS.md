@@ -80,3 +80,34 @@ Two arms with the same seed play different matches after the first changed ball,
 **May not:** the ten umpires' numbers, two reviews a side, the review geometry, the share of umpire's calls given out, the generator, its draws, the model, the T20 policy, or these marks.
 
 The tuned figures are committed before repeat 600 is played. The result is played once, from a committed tree. A miss is reported with its number, and nothing is tuned on repeats 600 to 609.
+
+---
+
+## The result
+
+*Added after the marks were committed. Nothing above this line has changed.*
+
+Played once on 30 December 2026 from the committed tree `c342360`: repeats 600 to 609, 1,000 seeds, 2,000 matches and 8,281 close appeals. It took 17.5 minutes on two processes. The working files are not committed. Their SHA-256 is `87002f2fff3c021af6d696d10c81ccdad3fe1578c4b30ea17f6805f000758185`. The figures had been tried once before, on tuning repeats 505 to 509, and were not changed.
+
+| | Measured | 95% interval | |
+| --- | --- | --- | --- |
+| **O1** leg befores, written over bowled | 0.9856 | 0.9504 to 1.0209 | PASS |
+| **O2** all wickets, written over bowled | 0.9960 | 0.9931 to 0.9988 | PASS |
+| **O3a** runs, V3 over V2 | 1.0001 | 0.9952 to 1.0050 | PASS |
+| **O3b** all wickets, V3 over V2 | 1.0033 | 0.9983 to 1.0083 | PASS |
+| **O4** wrong out 600, wrong not out 559 | 1.0733 | 0.9563 to 1.1903 | PASS, not separated |
+| **O5** overturned a match | **0.968** | 0.907 to 1.029 | PASS, against a provisional mark |
+| **O6** reviews taken a match | 3.157 | 3.049 to 3.265 | PASS |
+| **O7** clear leg befores given not out, in 100 | 15.3 | 12.7 to 18.0 | PASS, not separated |
+| **O8a** clear mistakes in 100, less the umpires' numbers | -0.01 | | PASS |
+| **O8b** each umpire within 3 in 100 | Furthest: Bettina, 8.8 for 11 | | PASS, six of ten not separated |
+| **O9a** against home less away, 360 matches | 0.086 | -0.038 to 0.210 | PASS |
+| **O9b** against the player less the computer | 0.039 | -0.029 to 0.107 | PASS |
+| **O10** choices with the answer swapped | 0 of 804 changed | | PASS |
+| **O11** older versions | Identical | | PASS, `tests/unit/odi-review-goldens.test.ts` |
+
+**Not separated** means the sample is too small to rule out a true value just outside the limit.
+
+**O2 is inside its limits and is not quite 1.** About 4 wickets in 1,000 are lost. Reviews saved 533 batters and won 435 wickets, while the umpires' own mistakes ran the other way, 600 to 559. [Inference] The bowling side runs out of reviews more often (127 appeals against 41).
+
+**Also seen:** clear mistakes 1.16 a match, of which 0.19 were not put right. A side ran out of reviews in 13.6 matches in 100. Chases won: 50.75 in 100 in V2 and 49.70 in V3, a difference of -1.05 (-2.51 to 0.41). About 31 in 100 reviews changed the decision.
