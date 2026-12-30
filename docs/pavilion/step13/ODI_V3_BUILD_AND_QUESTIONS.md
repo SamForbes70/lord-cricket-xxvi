@@ -1,8 +1,8 @@
-# One-day matches with reviews: what is built, and the open questions
+# One-day matches with reviews: what is built, and the owner's answers
 
 Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/ADR-053-UMPIRES-WHO-CAN-BE-WRONG.md). Everything not said here is as it is for T20. The marks and the result are in [ODI_V3_PASS_MARKS.md](ODI_V3_PASS_MARKS.md).
 
-**The page plays it, saves it, exports it and opens its exports.** Whether a new one-day match between the world's clubs starts this way is one line, `startWithReviews` in `apps/web/src/match/match.worker.ts`. It is changed in a commit of its own, which waits for the owner's answers below.
+**The page plays it, saves it, exports it and opens its exports.** Whether a new one-day match between the world's clubs starts this way is one line, `startWithReviews` in `apps/web/src/match/match.worker.ts`. It was changed in a commit of its own, and the owner has approved it (item 400).
 
 ## Versions
 
@@ -49,7 +49,9 @@ Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/
 - Super overs after a V3 match have no reviews, as in T20.
 - Tournaments and careers.
 
-## Open questions for the owner
+## Questions for the owner, answered 30 December 2026
+
+All three were answered yes, as recommended: items 396, 397 and 400 of [the owner's decisions](../../decisions/OWNER_DECISIONS_2026-12-07.md).
 
 1. **How often should a review change the decision in a one-day match?** You settled once in two matches for T20. A one-day match is two and a half times as long. Recommended: about once a match. The other choices are once in two matches, as in T20, or a little more than once a match, the same for each ball.
 2. **May one-day matches show every leg before going nearly straight on?** Recommended: yes for now.

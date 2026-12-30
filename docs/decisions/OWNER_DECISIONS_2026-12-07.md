@@ -871,6 +871,15 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 386. **The 2 January playtest uses the newest build, `6fc44ba`,** not the older `ea15d3e`. It adds spoken commentary, TV reviews, unusual moments that count, and umpires who can be wrong. It has passed GitHub's full checks, but it is NOT RUN on a real Windows PC.
 387. **Pull request 423 (unit tests in five parts instead of four) merges.** Every check had passed.
 
+**The owner's answers on one-day umpires and careers (30 December 2026, UTC).** Six numbered questions. The words: "1 yes 2 yes 3 yes 4 yes to all 5 yes 6 yes". Items 388 to 395 are recorded on the careers branch, `feature/careers-new-cricket`.
+
+396. **A review changes a decision about once in every one-day match,** as built and measured (0.97).
+397. **One-day leg before replays may show the ball going nearly straight on for now.**
+398. **New careers may score about 7% fewer runs, with more sides bowled out.** The question gave the measured figures: 6 to 7% fewer runs, and sides batting second bowled out in 26 to 30% of matches, against 21 to 22% today.
+399. **Pull request 427 (one-day umpires): four size limits are raised, for this pull request only.** `assets/review-runtime.js` raw 24,900 to 39,500 and gzip 10,300 to 12,000; `total:script` raw 3,259,300 to 3,272,800 and gzip 982,300 to 983,700.
+400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
+401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
