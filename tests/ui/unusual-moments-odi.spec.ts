@@ -4,12 +4,14 @@ import { readPortableArchive } from "@lcxxvi/persistence";
 import { singleMatchMoment } from "@lcxxvi/data/moments";
 import { ODI_MOMENT_ARCHIVE_PINS } from "../../apps/web/src/match/protocol.js";
 import { MOMENTS } from "../../apps/web/src/scenes/unusual-list.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { bowl, matchNamed, ODI_TOAST } from "./match-name-helpers.js";
 import { playToTheEnd } from "./post-match-helpers.js";
 
 /** ADR 052: a one-day match whose moment costs both sides one over, played, reloaded, exported, opened again and finished. */
 test.use({ serviceWorkers: "block" });
+test.beforeEach(({ page }) => acceptReviews(page));
 const TOLD = "Burnt toast stopped play. One over lost for each side.", line = (page: Page) => page.locator(".over").first();
 async function exported(page: Page) {
   await openMatchTab(page, "Saves");
@@ -52,6 +54,7 @@ test("a one-day match loses one over to burnt toast, and keeps it lost when relo
   const context = await browser.newContext({ serviceWorkers: "block" });
   try {
     const again = await context.newPage();
+    await acceptReviews(again);
     again.on("pageerror", (e) => errors.push(String(e)));
     await again.goto("/#exhibition");
     await expect(again.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
