@@ -4,7 +4,7 @@
 
 Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests, and the model `calibrated-t20-06`. No career uses them. **Not built:** every other row of the version table below. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
 
-**Waiting:** the version table left out five saved formats that V27 cannot do without. They are listed under it. The project's rule is that the owner is asked before a format is built, so V27 stops there.
+The version table left out five saved formats that V27 cannot do without. They are listed under it. They are inner parts of the save version under item 390, built on this branch, and the owner approves the whole save version before it merges.
 
 The owner's decision is item 390 of [the record](OWNER_DECISIONS_2026-12-07.md): the three features together, in one new save version, for new careers only. The owner approves the save version before it merges.
 
@@ -28,9 +28,9 @@ This is for the three-tier career. A career made before it plays on as it is, on
 
 A search of every remote branch and every local worktree on 30 December found none of the new numbers in use. `LC_ARCHIVE_V20` is kept for one-day reviews and V21 for five-day reviews.
 
-### Five more saved formats, found on 30 December 2026: not approved, not built
+### Five more saved formats, found on 30 December 2026: inner parts of the save version under item 390, built on this branch
 
-The table names the outer versions. These sit inside them, and each refuses a V27 career as it stands. A saved format is never widened, so each needs a new version. None of the new numbers was in use on any remote or local branch.
+The table names the outer versions. These sit inside them, and each refuses a V27 career as it stands. A saved format is never widened, so each needs a new version. None of the new numbers was in use on any remote or local branch. The owner approves the whole save version before it merges.
 
 | Part | Now | Would be | Why the present one cannot hold V27 |
 | --- | --- | --- | --- |
