@@ -864,6 +864,7 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 382. **Pull request 420 (unusual moments that count): its named size limits are raised, and it merges after 419** once every check passes.
 383. **Pull request 421 (the reset test names the request that goes unanswered) merges** once every check passes (29 December 2026).
 384. **Umpires turn down about one in six clear leg befores before any review,** as measured in [the V6 result](../pavilion/step13/T20_V6_PASS_MARKS.md) (29 December 2026). The question was numbered 1 and the answer was "1", which is read as yes; the owner was told of the reading.
+385. **Pull request 422 (umpires who can be wrong, and player reviews): its named size limits are raised, and it merges** once every check passes (answered 30 December 2026, UTC). The limits are the ones listed in the pull request.
 
 ## Still with the owner
 
