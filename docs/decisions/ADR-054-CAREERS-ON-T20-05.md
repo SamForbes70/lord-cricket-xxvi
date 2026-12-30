@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests. No career uses it. **Not built:** every other row of the version table below. That work waits for the owner's four answers at the end.
+Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests, and the model `calibrated-t20-06`. No career uses them. **Not built:** every other row of the version table below. The owner answered the four questions at the end on the same day (items 392 to 395). The decision as a whole stays proposed until the owner approves the save version.
 
 The owner's decision is item 390 of [the record](OWNER_DECISIONS_2026-12-07.md): the three features together, in one new save version, for new careers only. The owner approves the save version before it merges.
 
@@ -16,6 +16,7 @@ This is for the three-tier career. A career made before it plays on as it is, on
 | --- | --- | --- | --- |
 | Roster set-up | `LC_T20_ROSTER_SETUP_V3` | `LC_T20_ROSTER_SETUP_V4` | Built |
 | Roster engine and manifest | `LC_T20_MATCH_ROSTER_V3` | `LC_T20_MATCH_ROSTER_V4` | Built |
+| Model for the three-tier world | `calibrated-t20-03` | `calibrated-t20-06` | Built |
 | World state, opening and match day | V26 | V27 | Not built |
 | Stored opening | V16 | V17 | Not built |
 | Career export | V27 | V28 | Not built |
@@ -27,7 +28,7 @@ A search of every remote branch and every local worktree on 30 December found no
 
 ### The engine
 
-It is `LC_T20_MATCH_V6`'s match for a roster pack: `calibrated-t20-05`, the moment the career gives it, and the three umpires of the match's own id. It has its own entries, `@lcxxvi/simulation/roster-t20-review` and `@lcxxvi/contracts/roster-t20-review`, so no page or worker grows. No older engine, model, random stream or probability table changed.
+It is `LC_T20_MATCH_V6`'s match for a roster pack: the ball-choice model the career names, the moment the career gives it, and the three umpires of the match's own id. It has its own entries, `@lcxxvi/simulation/roster-t20-review` and `@lcxxvi/contracts/roster-t20-review`, so no page or worker grows. No older engine, model, random stream or probability table changed.
 
 - **The review steps are written twice.** V6 keeps its steps private and is released, so they were copied and V6 was left alone. A test plays the same six matches on both and compares every event and state, so a difference between the copies in those matches fails the test.
 - **The moment is stored as given.** The engine checks it against the table. Only the career can check that it is the right moment for this match.
@@ -56,7 +57,7 @@ Six places take 120 balls for granted: `tiered-tables.ts` and `tiered-world-stat
 ## Three faults a simple switch would cause
 
 1. **Tiredness.** A career copies the match's tiredness number. On `-05` that number is spent stamina, on another scale. In the look below, the middle value among tired players rose from about 200 to 1,644 and the highest from 410 to 8,094. A day's recovery is 1,400 to 2,000, so some bowlers would still be tired days later, and selection counts tiredness against them. V27 needs its own rule.
-2. **Named speeds.** `-05` names one express bowler, `p143`, by player id alone, from the eight-club world. In the three-tier world with the abilities list `p143` is a leg spinner, who would bowl at 149 to 161 km/h. Lachlan Stuart, `p103` there, would not get their named speed (item 292). The new engine refuses a match in which a named id belongs to a bowler who is not fast. **Careers cannot ship until the names say which world they belong to.** The names are part of the model's frozen hash, so this needs a new model version.
+2. **Named speeds.** `-05` names one express bowler, `p143`, by player id alone, from the eight-club world. In the three-tier world with the abilities list `p143` is a leg spinner, who would bowl at up to 161 km/h, and Lachlan Stuart would not get their named speed (item 292). **Solved by `calibrated-t20-06`** (item 393): every number is `-05`'s, and its one name is Lachlan Stuart's. An earlier draft gave Stuart's id as `p103`. That was the first star pack. In new careers it is `p115`, and the name also needs the star's birth date, because `p115` is somebody else in a career without the stars. A roster pack does not name its world, so the career names the model.
 3. **Moments drawn by save id.** Today's draw uses the save's id, so an imported career would get other moments. V27 needs its own draw function.
 
 ## Measurements
@@ -88,9 +89,11 @@ The new engine gave 5.6% fewer runs than today's computer fixtures. Mark C1 may 
 
 A later step. It has its own season state, world state, off-screen matches, results and export, so each needs a new version. The engine, the draw function, the tiredness rule and the net run rate sums can be shared. Its world is the one the named speeds were written for.
 
-## Questions for the owner
+## What the owner decided
 
-1. **Which matches use the new engine at first?** Recommended: only the player's own, if C1 and C2 pass. If either fails, build the computer captain first and move every match together, so that one league does not have two scoring levels.
-2. **May a new model version be made whose only change is that named speeds say which world they belong to?** Recommended: yes. Without it, careers cannot have the new bowling. It also gives Lachlan Stuart their speed.
-3. **How tired is a bowler for the next match?** Recommended: as in careers today, by balls bowled, so squads rotate as they do now. The new stamina then matters only inside a match.
-4. **When a moment shortens a chase, what does the side that batted first get for net run rate?** Recommended: the new target less one, over the shorter overs, as is common practice. [Unverified: from general knowledge, no source checked.]
+All four on 30 December 2026.
+
+1. **Which matches use the new engine at first?** Only the player's own, if C1 and C2 pass. If either fails, the computer captain is built first and every match moves together (item 392).
+2. **A new model version whose only change is that named speeds belong to one world?** Yes (item 393).
+3. **How tired is a bowler for the next match?** By balls bowled, as in careers today (item 394).
+4. **When a moment shortens a chase, what does the side that batted first get for net run rate?** The new target less one, over the shorter overs (item 395).

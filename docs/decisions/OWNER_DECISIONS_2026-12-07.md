@@ -878,6 +878,13 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 390. **Careers get the new bowling, unusual moments and umpire reviews together, in one new save version, for new careers only.** This narrows item 379, which said careers get reviews from the start of a new season: a career already under way does not change. The owner still approves the save version before it merges. The plan is [ADR 054](ADR-054-CAREERS-ON-T20-05.md).
 391. **Pull request 426 (the random-match tests answer reviews) merges** once every check passes.
 
+**The owner's answers on careers (30 December 2026, UTC).** The four questions of [ADR 054](ADR-054-CAREERS-ON-T20-05.md). The words: "1. As yoy recommends.  2 yes 3. Yes 4. As yoy recomend".
+
+392. **The player's own matches use the new engine first, if marks C1 and C2 of ADR 054 pass.** If either fails, the computer captain is built first and every match moves together.
+393. **A new model version, whose only change is that named speeds belong to one world.** It makes Lachlan Stuart express in careers.
+394. **Tiredness between matches stays by balls bowled,** as in careers today.
+395. **When a moment shortens a chase, the side that batted first is credited with the new target less one, over the shorter overs,** for net run rate.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
