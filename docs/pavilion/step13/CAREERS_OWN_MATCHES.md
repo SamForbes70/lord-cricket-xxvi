@@ -53,3 +53,5 @@ V3 can already finish a match on the new engine. `LC_FIXTURE_CAPTAIN_V4` would n
 5. **A season measurement,** with marks registered first, as V3 had. A match takes about 0.4 s longer than today, so a season of computer matches takes longer too.
 
 Computer matches and internationals must then move to the new engine in the same save version, with nothing planned for moments (item 370).
+
+**Built and measured, 30 December 2026: it is no better than V3.** See [FIXTURE_CAPTAIN_V4](FIXTURE_CAPTAIN_V4.md), which also corrects point 1 above: bowlers are rarely tired enough at the start of an over for V3's fault to matter.

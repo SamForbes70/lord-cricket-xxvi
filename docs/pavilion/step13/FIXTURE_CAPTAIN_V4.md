@@ -62,3 +62,49 @@ All must hold. A mark is judged on the measured figure, unless it names the inte
 ### Added after the program was tried, before the measured run
 
 The programs are `scripts/step13/careers/captain-v4-measure.ts` and `captain-v4-summary.ts`. One season and one between-tiers block of the smoke seed were played to test them, and their figures were seen: V4 won 49.7% against V3 (46.1 to 53.3). Nothing was changed because of it: not V4, not a mark.
+
+## 2. Result, 30 December 2026: V4 fails
+
+**V4 is not measurably better than V3 on the new engine.** It fails marks 3b and 4 and meets the others. All must hold, so by section 1 this is a fail. No mark was moved and there was no second round. Run at `0baaf38`: 2,527 fixtures played again in 16 seasons (161 of the 2,688 scheduled were washed out), and 3,072 fixtures between tiers. Intervals are 95%. The figures as printed: [fixture-captain-v4-summary.txt](fixture-captain-v4-summary.txt).
+
+| Mark | V3, new engine | V4 | Result |
+| --- | --- | --- | --- |
+| 1. Seasons finish | | all 2,527 fixtures | PASS |
+| 2. Legal | | no break of the laws | PASS |
+| 3a. Overs started nearly spent | 0.00% | 0.00% | PASS, but it tested nothing: see below |
+| 3b. Mean skill of the bowler | 346.83 | 346.83, change -0.01 (-0.05 to 0.03) | **FAIL** |
+| 3c. Flat out below the floor | | none | PASS |
+| 4. V4's wins against V3 | | 50.4% (49.6 to 51.1); by tier 50.2, 50.6, 50.4 | **FAIL** |
+| 5a. Upper tier wins, tier 1 against 2 | 71.3% | 69.7%, change -1.6 points | PASS |
+| 5a. Upper tier wins, tier 2 against 3 | 54.9% | 54.7%, change -0.1 points | PASS |
+| 5b. Home wins | 52.2% | 53.2%, change +1.0 points | PASS |
+| 6a. Runs a match | 287.48 | 285.21, 0.8% fewer | PASS |
+| 6a. Wickets a match | 13.74 | 13.80, 0.4% more | PASS |
+| 6b. All out in second innings, tiers 1 / 2 / 3 | 29.6 / 27.5 / 26.8% | 29.2 / 29.1 / 25.7% | PASS, close to the limit of 30% |
+| 7. Processor time for a season's club matches | 147 s | 152 s, 3.6% longer | PASS |
+| 8a. Review answers | | all equal the review captain's | PASS |
+| 8b. Decisions changed a match | | 0.449 | PASS |
+| 9. Same seed, same match | | 254 of 254 | PASS |
+
+### Against today, no mark
+
+| | Today | V3, new engine | V4, new engine |
+| --- | --- | --- | --- |
+| Runs a match | 306.19 | 6.1% fewer | **6.9% fewer** |
+| Wickets a match | 13.02 | 5.5% more | **6.0% more** |
+| All out in second innings, tiers 1 / 2 / 3 | 22.3 / 22.0 / 20.7% | 29.6 / 27.5 / 26.8% | 29.2 / 29.1 / 25.7% |
+| Time for a season's club matches | 91 s | 147 s | 152 s, 1.67 times today |
+
+The lower scoring comes with the engine under either captain. V4 does not bring it back and takes off a little more. Whether that level is acceptable is the owner's decision and is still open.
+
+### Why V4 gains nothing
+
+- **V3's fault was overstated.** [CAREERS_OWN_MATCHES](CAREERS_OWN_MATCHES.md) said tiredness can take 90 points off a bowler and outweigh skill. It can, but bowlers are rarely that tired when an over starts. A look after the result, 36 matches of the smoke seed: pace bowlers started an over with 98.7% stamina at the middle and never under 50.9%, and V4 picked a different bowler from V3 in 111 of 1,401 overs.
+- So the rest rule never applied, and mark 3a could not fail.
+- [Inference] Mark 3b could hardly move: the four-over limit means both captains use nearly the same bowlers for nearly the same number of overs, in a different order.
+- V4 asks for flat out in 42% of overs and V3 in 22%. V4 also gives up V3's yorkers at the death. Together these cost the batting side about 2 runs a match and win nothing that can be measured. Their separate effects were not measured.
+
+### What is left
+
+- V4 is legal, repeatable and quick enough, and it answers reviews, which V3 cannot. It has not earned its place as a better captain.
+- No career or international match uses V4 or the new engine, and save version V27 is not started. Both wait for the owner.
