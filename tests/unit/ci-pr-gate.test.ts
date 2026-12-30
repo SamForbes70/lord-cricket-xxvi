@@ -12,11 +12,11 @@ const shards = (counts: number[]) => Object.fromEntries(counts.map((count, index
 
 describe("PR gate", () => {
   it("passes only when every job passed and the shards ran every unit file", () => {
-    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 2, 2]), expectedFiles: 10 }).status).toBe("PASS");
-    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 2, 1]), expectedFiles: 10 }).problems).toEqual(["unit shards ran 9 files, the suite has 10"]);
-    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 4]), expectedFiles: 10 }).problems).toContain("unit shard 4: no file count");
+    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 2, 1, 1]), expectedFiles: 10 }).status).toBe("PASS");
+    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 1, 1, 1]), expectedFiles: 10 }).problems).toEqual(["unit shards ran 9 files, the suite has 10"]);
+    expect(combinePrGate({ needs: passed, shardOutputs: shards([3, 3, 2, 2]), expectedFiles: 10 }).problems).toContain("unit shard 5: no file count");
     for (const job of GATE_JOBS) {
-      const result = combinePrGate({ needs: { ...passed, [job]: { result: "skipped" } }, shardOutputs: shards([3, 3, 2, 2]), expectedFiles: 10 });
+      const result = combinePrGate({ needs: { ...passed, [job]: { result: "skipped" } }, shardOutputs: shards([3, 3, 2, 1, 1]), expectedFiles: 10 });
       expect(result.status).toBe("FAIL");
       expect(result.problems).toEqual([`${job}: skipped`]);
     }

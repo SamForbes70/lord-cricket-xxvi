@@ -93,7 +93,7 @@ describe("CI evidence retention", () => {
       expect(collectCiEvidence(s.options).status).toBe("FAIL");
     } finally { s.clean(); }
   });
-  it.each(["unit-1", "unit-4"])("retains the %s leg with no observations", scope => {
+  it.each(["unit-1", "unit-5"])("retains the %s leg with no observations", scope => {
     const s = setup("windows", scope);
     try { expect(collectCiEvidence(s.options)).toMatchObject({ version: "LC_CI_EVIDENCE_V2", scope, status: "PASS", observations: [] }); }
     finally { s.clean(); }
@@ -106,12 +106,12 @@ describe("CI evidence retention", () => {
 });
 
 describe("Windows leg aggregation", () => {
-  const unitLegs = ["unit-1", "unit-2", "unit-3", "unit-4"], browserLegs = ["chromium-1", "chromium-2", "firefox-1", "firefox-2"];
+  const unitLegs = ["unit-1", "unit-2", "unit-3", "unit-4", "unit-5"], browserLegs = ["chromium-1", "chromium-2", "firefox-1", "firefox-2"];
   const plans: Record<string, string[]> = { all: ["browser-installation", "build", "unit", "match-ui", "career"], core: ["browser-installation", "build"],
     ...Object.fromEntries(unitLegs.map(scope => [scope, ["build", "unit"]])),
     ...Object.fromEntries(["chromium", "firefox"].flatMap(browser => [[`${browser}-1`, ["browser-installation", "build", "match-ui"]], [`${browser}-2`, ["browser-installation", "build", "match-ui", "career"]]])) };
-  // Ten unit files in all: 3, 3, 2 and 2 per leg.
-  const unitFiles: Record<string, number> = { "unit-1": 3, "unit-2": 3, "unit-3": 2, "unit-4": 2 };
+  // Ten unit files in all: 3, 3, 2, 1 and 1 per leg.
+  const unitFiles: Record<string, number> = { "unit-1": 3, "unit-2": 3, "unit-3": 2, "unit-4": 1, "unit-5": 1 };
   // Five UI spec files in all: three in each browser's first leg and two in its second.
   const uiFiles = ["a", "b", "c", "d", "e"].map(name => `tests/ui/${name}.spec.ts`);
   const uiShard = (scope: string) => scope.endsWith("-1") ? uiFiles.slice(0, 3) : uiFiles.slice(3);
@@ -127,7 +127,7 @@ describe("Windows leg aggregation", () => {
     const result = combine();
     expect(result).toMatchObject({ version: "LC_CI_EVIDENCE_AGGREGATE_V3", status: "PASS", problems: [] });
     expect(result.browserCounts["match-ui"]).toEqual({ chromium: 126, firefox: 126 });
-    expect(result.unit).toMatchObject({ files: 10, expectedFiles: 10, tests: 200 });
+    expect(result.unit).toMatchObject({ files: 10, expectedFiles: 10, tests: 250 });
     expect(result.ui).toMatchObject({ files: { chromium: 5, firefox: 5 }, expectedFiles: 5, legs: { "firefox-1": { files: 3, plannedFiles: 3, tests: 63 } } });
   });
   const uiCounts = { "match-ui": 63, career: 12 };
@@ -160,7 +160,7 @@ describe("Windows leg aggregation", () => {
   it.each([
     ["a missing unit leg", { "unit-3": undefined }, "unit-3: no leg evidence"],
     ["a unit leg that ran fewer files than it planned", { "unit-2": leg("unit-2", { commands: [{ name: "build", status: "PASS", exitCode: 0 }, { name: "unit", status: "PASS", exitCode: 0, passed: 9, files: 2, plannedFiles: 3 }] }) }, "unit-2: unit files 2 of 3 planned, tests 9"],
-    ["unit legs that together miss a file", { "unit-4": leg("unit-4", { commands: [{ name: "build", status: "PASS", exitCode: 0 }, { name: "unit", status: "PASS", exitCode: 0, passed: 9, files: 1, plannedFiles: 1 }] }) }, "unit legs ran 9 files, the suite has 10"],
+    ["unit legs that together miss a file", { "unit-3": leg("unit-3", { commands: [{ name: "build", status: "PASS", exitCode: 0 }, { name: "unit", status: "PASS", exitCode: 0, passed: 9, files: 1, plannedFiles: 1 }] }) }, "unit legs ran 9 files, the suite has 10"],
     ["a version 1 leg record", { "unit-1": leg("unit-1", { version: "LC_CI_LEG_SUMMARY_V1" }) }, "unit-1: wrong leg record"],
   ] as const)("fails on %s", (_label, changes, problem) => {
     const result = combine(changes as Record<string, string | undefined>);
@@ -208,15 +208,15 @@ describe("Windows leg aggregation", () => {
 });
 
 describe("pass07a aggregation (gates job and unit shards)", () => {
-  const counts = [3, 3, 2, 2];
-  const shard = (index: number, overrides: Record<string, unknown> = {}) => JSON.stringify({ version: "LC_PASS_07A_UNIT_SHARD_V1", shard: index, shards: 4, commit: "c",
+  const counts = [3, 3, 2, 1, 1];
+  const shard = (index: number, overrides: Record<string, unknown> = {}) => JSON.stringify({ version: "LC_PASS_07A_UNIT_SHARD_V1", shard: index, shards: 5, commit: "c",
     status: "PASS", timeoutMs: 2_400_000, elapsedMs: 600_000, plannedFiles: counts[index - 1], files: counts[index - 1], tests: 100, skipped: 0, ...overrides });
-  const outputs = () => Object.fromEntries([1, 2, 3, 4].map(index => [`unit-shard-${index}`, shard(index)]));
+  const outputs = () => Object.fromEntries([1, 2, 3, 4, 5].map(index => [`unit-shard-${index}`, shard(index)]));
   const needs = { "pass07a-gates": { result: "success" }, "pass07a-unit": { result: "success" } };
   const combine = (changes: Record<string, string | undefined> = {}, jobs: Record<string, { result?: string }> = needs) =>
     combinePass07a({ needs: jobs, shardOutputs: { ...outputs(), ...changes } as Record<string, string>, commit: "c", expectedUnitFiles: 10 });
-  it("passes when the gates job and all four shards passed and the shards ran every unit file", () => {
-    expect(combine()).toMatchObject({ version: "LC_CI_PASS07A_AGGREGATE_V1", status: "PASS", problems: [], unit: { files: 10, expectedFiles: 10, tests: 400, timeoutMs: 2_400_000 } });
+  it("passes when the gates job and all five shards passed and the shards ran every unit file", () => {
+    expect(combine()).toMatchObject({ version: "LC_CI_PASS07A_AGGREGATE_V1", status: "PASS", problems: [], unit: { files: 10, expectedFiles: 10, tests: 500, timeoutMs: 2_400_000 } });
   });
   it.each([
     ["a failed gates job", {}, { ...needs, "pass07a-gates": { result: "failure" } }, "pass07a-gates: failure"],
@@ -232,7 +232,7 @@ describe("pass07a aggregation (gates job and unit shards)", () => {
     expect(result.status).toBe("FAIL"); expect(result.problems).toContain(problem);
   });
   it("fails when the shards together miss a unit file", () => {
-    const result = combine({ "unit-shard-4": shard(4, { files: 1, plannedFiles: 1 }) });
+    const result = combine({ "unit-shard-3": shard(3, { files: 1, plannedFiles: 1 }) });
     expect(result.problems).toEqual(["unit shards ran 9 files, the suite has 10"]);
   });
 });

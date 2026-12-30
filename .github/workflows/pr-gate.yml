@@ -1,5 +1,5 @@
 # Fast pull request gate (owner directive, Priority 0 item 3): typecheck, lint, the static and contract checks, the unit
-# suite in four parallel shards, the bundle budgets and a Chromium browser smoke on Linux, in under 10 minutes. The full
+# suite in five parallel shards, the bundle budgets and a Chromium browser smoke on Linux, in under 10 minutes. The full
 # suite (verify.yml: the Linux pass07a acceptance, the three Windows legs and the windows-game package) runs on every
 # push to main, nightly and on demand; run it on a branch with `gh workflow run verify.yml --ref <branch>`.
 # The job named pr-gate is the single check to require on pull requests (docs/BRANCH_PROTECTION.md).
@@ -51,19 +51,20 @@ jobs:
       - name: Production bundle budgets (docs/BUNDLE_BUDGETS.json)
         run: npm run budgets:check
   unit:
-    name: unit (${{ matrix.shard }}/4)
+    name: unit (${{ matrix.shard }}/5)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       # Every shard runs to the end, so one shard's failure does not hide another's result.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     outputs:
       shard-1-files: ${{ steps.evidence.outputs.shard-1-files }}
       shard-2-files: ${{ steps.evidence.outputs.shard-2-files }}
       shard-3-files: ${{ steps.evidence.outputs.shard-3-files }}
       shard-4-files: ${{ steps.evidence.outputs.shard-4-files }}
+      shard-5-files: ${{ steps.evidence.outputs.shard-5-files }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,7 +76,7 @@ jobs:
         run: npm run build
       - name: Record evidence boundary
         run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV, 'LCXXVI_CI_STARTED_AT=' + Date.now() + '\n')"
-      - name: Unit and contract tests, shard ${{ matrix.shard }} of 4
+      - name: Unit and contract tests, shard ${{ matrix.shard }} of 5
         run: |
           # Files split by measured run time (scripts/ci-unit-weights.json), not by Vitest's --shard, which split unevenly.
           files=$(node scripts/ci-pr-gate.mjs --unit-files=${{ matrix.shard }})
@@ -130,7 +131,7 @@ jobs:
             test-results/
           if-no-files-found: warn
           retention-days: 7
-  # The single check to require on pull requests. It fails unless every gate job passed and the four unit shards
+  # The single check to require on pull requests. It fails unless every gate job passed and the five unit shards
   # together ran every unit test file.
   pr-gate:
     needs: [static-checks, unit, browser-smoke]

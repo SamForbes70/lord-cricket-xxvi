@@ -14,7 +14,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playwrightEvidence, vitestEvidence } from "./acceptance-evidence.mjs";
 
-export const UNIT_SHARDS = 4;
+export const UNIT_SHARDS = 5;
 export const GATE_JOBS = ["static-checks", "unit", "browser-smoke"];
 
 /** Every file Vitest includes (vitest.config.ts: tests/unit/**\/*.test.ts). */
