@@ -42,7 +42,9 @@ It is `LC_T20_MATCH_V6`'s match for a roster pack: the ball-choice model the car
 
 ### Which matches use it
 
-| Match | Recommended |
+**C1 and C2 failed on 30 December 2026** ([the result](../pavilion/step13/CAREERS_OWN_MATCHES.md)), so by item 392 this table no longer applies: the computer captain is built first and every match moves together. It is kept as the recommendation that was tested.
+
+| Match | Recommended before the test |
 | --- | --- |
 | The player's own league match | The new engine, with moments and reviews |
 | Computer club against computer club | Today's engine and `calibrated-t20-03` (item 370 already says no moments) |
@@ -93,7 +95,7 @@ A later step. It has its own season state, world state, off-screen matches, resu
 
 All four on 30 December 2026.
 
-1. **Which matches use the new engine at first?** Only the player's own, if C1 and C2 pass. If either fails, the computer captain is built first and every match moves together (item 392).
+1. **Which matches use the new engine at first?** Only the player's own, if C1 and C2 pass. If either fails, the computer captain is built first and every match moves together (item 392). **Both failed:** 6.9% fewer runs and 8.2% more wickets, against a limit of 5%.
 2. **A new model version whose only change is that named speeds belong to one world?** Yes (item 393).
 3. **How tired is a bowler for the next match?** By balls bowled, as in careers today (item 394).
 4. **When a moment shortens a chase, what does the side that batted first get for net run rate?** The new target less one, over the shorter overs (item 395).
