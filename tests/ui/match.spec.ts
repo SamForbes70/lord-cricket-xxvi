@@ -3,6 +3,7 @@ import { openMatchTab } from "../helpers/match-tabs.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
 import { acceptReviews, reviewsAccepted } from "../helpers/accept-reviews.js";
+import { beforeAppeal, openSave } from "../helpers/review-saves.js";
 
 test.beforeEach(({ page }) => acceptReviews(page));
 const dir = process.env.LCXXVI_UI_EVIDENCE_DIR ?? "docs/verification-pass08";
@@ -81,31 +82,61 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} bounded advance
     await expect(page.locator("#decision")).toHaveAttribute("data-phase", phase!);
   }
 });
-test("cancellation waits for the current command to commit", async ({ page }) => {
+/** Holds every advance until a second after "Stop simulation" is pressed, so that the stop always comes while one is under way and its message can be read. */
+async function holdAdvancesUntilStopped(page: Page) {
   await page.addInitScript(() => {
     const original = Worker.prototype.postMessage;
+    const held: (() => void)[] = [];
     Worker.prototype.postMessage = function (message: unknown, ...options: unknown[]) {
       const request = message as { type?: string; command?: { kind?: string } };
+      const send = () => { Reflect.apply(original, this, [message, ...options]); };
       // Every advance is one ADVANCE_WITH_CAPTAINS request (docs/pavilion/UNIFIED_ADVANCE.md).
-      if (request.type === "ADVANCE_WITH_CAPTAINS" || (request.type === "COMMAND" && request.command?.kind === "ADVANCE")) {
-        setTimeout(() => Reflect.apply(original, this, [message, ...options]), 500);
-      } else Reflect.apply(original, this, [message, ...options]);
+      if (request.type === "ADVANCE_WITH_CAPTAINS" || (request.type === "COMMAND" && request.command?.kind === "ADVANCE")) held.push(send);
+      else send();
+      if (request.type === "STOP_ADVANCE") setTimeout(() => { for (const release of held.splice(0)) release(); }, 1_000);
     };
   });
-  await startReady(page);
-  const before = Number(await page.locator("#decision").getAttribute("data-revision"));
+}
+/**
+ * With no computer side an over is one command, so "Finish match" stops by the end of the over it is in. The revision is not
+ * counted: a review adds an answer (ADR 053), a wicket after the player's answer sends in the next batter, and a review the
+ * players are unsure of is answered for them and the over goes on.
+ */
+async function stopFinishMatch(page: Page) {
+  const revision = async () => Number(await page.locator("#decision").getAttribute("data-revision"));
+  const balls = async () => {
+    const [, over, ball] = /(\d+)(?:\.(\d))? \/ 20 overs/.exec(await page.locator(".match-score").innerText())!;
+    return Number(over) * 6 + Number(ball ?? 0);
+  };
+  const before = await revision(), from = await balls();
   await page.getByRole("button", { name: "Finish match", exact: true }).click();
   await page.getByRole("button", { name: "Stop simulation" }).click();
   await expect(page.getByText("Stopping after this ball…")).toBeVisible();
   await settle(page);
   await expect(page.getByRole("button", { name: "Stop simulation" })).toHaveCount(0);
   await expect(page.getByText("Play is saved as it goes.")).toHaveAttribute("data-events", /^\d+-\d+$/);
-  // ADR 053: a ball with an appeal is two commands, the ball and the answer.
-  const oneBall = new RegExp(`^(${before + 1}|${before + 2})$`);
-  await expect(page.locator("#decision")).toHaveAttribute("data-revision", oneBall);
+  const stopped = await revision();
+  expect(stopped).toBeGreaterThan(before);
+  const bowled = await balls();
+  expect(bowled).toBeLessThanOrEqual((Math.floor(from / 6) + 1) * 6);
   await page.reload();
   await settle(page);
-  await expect(page.locator("#decision")).toHaveAttribute("data-revision", oneBall);
+  await expect(page.locator("#decision")).toHaveAttribute("data-revision", String(stopped));
+  expect(await balls()).toBe(bowled);
+  return stopped - before;
+}
+test("cancellation waits for the current command to commit", async ({ page }) => {
+  await holdAdvancesUntilStopped(page);
+  await startReady(page);
+  await stopFinishMatch(page);
+});
+test("a stop in an over that asks for a review and takes a wicket still stops there", async ({ page }) => {
+  await holdAdvancesUntilStopped(page);
+  // The next ball is given out leg before, and the batter is sure it was not.
+  await openSave(page, beforeAppeal(44, 0), { mine: "BOTH" });
+  await expect(page.getByRole("button", { name: "Next delivery", exact: true })).toBeEnabled({ timeout: 60_000 });
+  // The over, the answer and the next batter: the old check allowed two commands.
+  expect(await stopFinishMatch(page)).toBe(3);
 });
 async function shot(page: Page, browser: string, name: string) {
   mkdirSync(dir, { recursive: true });
