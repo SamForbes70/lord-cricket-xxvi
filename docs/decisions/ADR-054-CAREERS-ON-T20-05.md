@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests, and the model `calibrated-t20-06`. No career uses them. **Not built:** every other row of the version table below. The owner answered the four questions at the end on the same day (items 392 to 395). The decision as a whole stays proposed until the owner approves the save version.
+Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests, and the model `calibrated-t20-06`. No career uses them. **Not built:** every other row of the version table below. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
+
+**Waiting:** the version table left out five saved formats that V27 cannot do without. They are listed under it. The project's rule is that the owner is asked before a format is built, so V27 stops there.
 
 The owner's decision is item 390 of [the record](OWNER_DECISIONS_2026-12-07.md): the three features together, in one new save version, for new careers only. The owner approves the save version before it merges.
 
@@ -26,6 +28,22 @@ This is for the three-tier career. A career made before it plays on as it is, on
 
 A search of every remote branch and every local worktree on 30 December found none of the new numbers in use. `LC_ARCHIVE_V20` is kept for one-day reviews and V21 for five-day reviews.
 
+### Five more saved formats, found on 30 December 2026: not approved, not built
+
+The table names the outer versions. These sit inside them, and each refuses a V27 career as it stands. A saved format is never widened, so each needs a new version. None of the new numbers was in use on any remote or local branch.
+
+| Part | Now | Would be | Why the present one cannot hold V27 |
+| --- | --- | --- | --- |
+| Season state, at every opening and at the finish | `LC_T20_TIERED_SEASON_STATE_V1` to `V3` | `V4` | All three name `calibrated-t20-03` as the only model, and none can hold result V4 |
+| Season under way | `LC_TIERED_SEASON_PROGRESS_V3` | `V4` | Its list of results takes V1 to V3 only |
+| Finished season, with its own row name in the store | `LC_COMPLETED_TIERED_SEASON_RECORD_V3` | `V4` | The same |
+| Kept league match | `LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL` | `V5` | Its models are `calibrated-t20-01` and `-03` |
+| Kept international | `LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V4_INTERNATIONAL` | `V6` | It names `calibrated-t20-03` as the only model |
+
+- They add nothing a player sees. They follow from "every match moves together" and from result V4.
+- An international's result can stay on `LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1`: internationals have no moments, so an innings is always 120 balls.
+- A match save does not name an engine or a model. Its reader has a list of roster set-ups it accepts, and `LC_T20_ROSTER_SETUP_V4` would join it, as V3 did in ADR 037. The layout does not change.
+
 ### The engine
 
 It is `LC_T20_MATCH_V6`'s match for a roster pack: the ball-choice model the career names, the moment the career gives it, and the three umpires of the match's own id. It has its own entries, `@lcxxvi/simulation/roster-t20-review` and `@lcxxvi/contracts/roster-t20-review`, so no page or worker grows. No older engine, model, random stream or probability table changed.
@@ -42,7 +60,18 @@ It is `LC_T20_MATCH_V6`'s match for a roster pack: the ball-choice model the car
 
 ### Which matches use it
 
-**C1 and C2 failed on 30 December 2026** ([the result](../pavilion/step13/CAREERS_OWN_MATCHES.md)), so by item 392 this table no longer applies: the computer captain is built first and every match moves together. It is kept as the recommendation that was tested.
+**Every match of a V27 career, together:** `LC_T20_MATCH_ROSTER_V4` on `calibrated-t20-06`.
+
+| Match | Moments | Reviews | Computer captain |
+| --- | --- | --- | --- |
+| The player's own league match | Yes, from the career's draw | Yes | The match screen's captain; on auto, as the row below |
+| Computer club against computer club | None (item 370) | Yes | `LC_FIXTURE_CAPTAIN_V3`, and the existing review captain `LC_T20_REVIEW_CAPTAIN_V1` answers for it (item 401) |
+| Internationals | None | Yes | The same |
+
+- `LC_FIXTURE_CAPTAIN_V4` was built and [failed its marks](../pavilion/step13/FIXTURE_CAPTAIN_V4.md). Nothing uses it.
+- The scoring that comes with this is accepted for new careers (item 398): about 7% fewer runs and 26 to 30% of sides all out batting second. There is no retuning.
+
+**The recommendation that was tested first.** C1 and C2 failed on 30 December 2026 ([the result](../pavilion/step13/CAREERS_OWN_MATCHES.md)), so by item 392 the table below does not apply. It is kept as a record.
 
 | Match | Recommended before the test |
 | --- | --- |
@@ -50,11 +79,13 @@ It is `LC_T20_MATCH_V6`'s match for a roster pack: the ball-choice model the car
 | Computer club against computer club | Today's engine and `calibrated-t20-03` (item 370 already says no moments) |
 | Internationals | As computer clubs |
 
-Moving the other two needs a computer captain for `-05` (`LC_FIXTURE_CAPTAIN_V4`, not built) and a new measurement of whole seasons.
-
 ### Net run rate
 
-Six places take 120 balls for granted: `tiered-tables.ts` and `tiered-world-state.ts` in the simulation package, and `season.ts`, `persistent-world.ts`, `historical-stats.ts` and `tournament.ts` in projections. V27 uses the stored limits: a side bowled out is charged its real limit. Older careers keep their sums.
+Six places take 120 balls for granted: `tiered-tables.ts` and `tiered-world-state.ts` in the simulation package, and `season.ts`, `persistent-world.ts`, `historical-stats.ts` and `tournament.ts` in projections. V27 uses the stored limits: a side bowled out is charged its real limit. Older careers keep their sums. If a moment changed the target, the side that batted first is credited with the new target less one, over the shorter overs (item 395).
+
+### Tiredness between matches
+
+As careers today, by balls bowled (item 394), worked out from the match's own events and not from its stamina. Each ball adds 20 for a pace bowler or 12 for a spinner, times the factor for the effort asked, and the end of each over takes 15 off everyone in the fielding side but its bowler, never below nothing. These are `calibrated-t20-03`'s own sums, so on a match of today's engine the rule must give the number careers use today.
 
 ## Three faults a simple switch would cause
 
@@ -87,6 +118,36 @@ The new engine gave 5.6% fewer runs than today's computer fixtures. Mark C1 may 
 | C7 | Export, import and play on | the same bytes at every match day |
 | C8 | Season 1 of a V26 career | the same bytes as before |
 
+**Results so far.** C1 **failed** (6.9% fewer runs) and C2 **failed** (8.2% more wickets). C4 passed (0.469). The owner has since accepted the scoring (item 398). That does not turn C1 and C2 into passes.
+
+### Marks for V27 as a whole
+
+**Registered on 30 December 2026, before any V27 code or result.** C3 and C5 to C8 keep the limits above; this says how each is read now that every match moves. All must hold. A failed mark is reported as failed and the work stops there.
+
+**What is played.** Everything on auto, as the game starts a new career (abilities list, names, stars, weather, morale, press, internationals).
+
+- *Main run:* 4 careers of 4 seasons, base seeds `lcxxvi-careers-v27-all-01` to `04`, managed clubs `team-03`, `team-09`, `team-15`, `team-21`, once on V26 and once on V27.
+- *Long run:* careers `01` and `02` go on to 10 seasons on V27.
+- Seed `lcxxvi-careers-v27-all-smoke` is for trying the program and is used for nothing.
+
+| | What | Pass |
+| --- | --- | --- |
+| C3 | Moments in the long run | exactly one in each full block of 23 own matches that were not washed out, and none in any other match, internationals included |
+| C5 | Players the tiredness rule keeps out of an eleven, a season: every eleven the computer picks is picked again as if nobody were tired, and the players who come in are counted | the V27 mean is within 10% of V26's |
+| C5b | The new rule on every V26 match kept in the main run | equals the tiredness V26 itself worked out, every player, every match |
+| C6 | Net run rate in the main and long runs | every club's stored runs and balls equal a sum worked out by the measuring program from the matches' events, every season; at least 5 matches with a moment, at least one of them with a shortened innings. With fewer, the mark is NOT RUN, not passed |
+| C7 | Career `01`, season 1: exported at every match day, imported into an empty store, and both played on | the same bytes at the next match day, every time |
+| C8 | [v26-career-goldens.json](../pavilion/step13/v26-career-goldens.json), written before the change by `scripts/step13/careers/v26-goldens.ts` | the same bytes |
+| W1 | Whole seasons finish | all 16 of the main run and all 20 of the long run |
+| W2 | Legal, counted from each kept match's events | no bowler over 4 overs, none bowls two overs running, the keeper never bowls, no innings ends early for want of a bowler |
+| W3 | Internationals in the main run | all 24 a season finish; runs a match between 10% fewer and 2% more than V26's; 0.35 to 0.65 decisions changed a match |
+| W4 | League matches are as the owner accepted (item 398) | 4 to 9% fewer runs a match than V26; 25 to 31% all out batting second, all tiers together |
+| W5 | Processor time for a whole season, match days and close | V27's mean at most 1.8 times V26's |
+| W6 | Save size, as the career export after season 4 | V27 at most 1.25 times V26; every kept match within the present limit of 1,000,000 bytes |
+| W7 | Same seed, same career | season 1 of career `01` played twice gives the same bytes |
+
+W3 to W6 have limits chosen from the captain test's figures (6.1% fewer runs, 26.8 to 29.6% all out, 1.62 times the time for club matches). Nothing is known yet about internationals or save size, so those limits are judgement.
+
 ## The eight-team career
 
 A later step. It has its own season state, world state, off-screen matches, results and export, so each needs a new version. The engine, the draw function, the tiredness rule and the net run rate sums can be shared. Its world is the one the named speeds were written for.
@@ -99,3 +160,7 @@ All four on 30 December 2026.
 2. **A new model version whose only change is that named speeds belong to one world?** Yes (item 393).
 3. **How tired is a bowler for the next match?** By balls bowled, as in careers today (item 394).
 4. **When a moment shortens a chase, what does the side that batted first get for net run rate?** The new target less one, over the shorter overs (item 395).
+5. **Is the lower scoring acceptable?** Yes, for new careers (item 398).
+6. **Which computer captain?** V3, with the existing review captain's answers (item 401).
+
+Items 396 to 401 are logged in the record on `feature/umpires-one-day` and arrive here when `main` is merged in.

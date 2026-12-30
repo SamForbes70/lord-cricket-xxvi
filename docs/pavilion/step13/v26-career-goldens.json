@@ -1,0 +1,158 @@
+{
+ "seed": "lcxxvi-careers-v26-golden-01",
+ "club": "team-06",
+ "v24": {
+  "opening": "99a18864db7717139b82d81a10848289585be83a06c9ef30dab98a9c8051a89e",
+  "day": [
+   "2027-03-01",
+   "da0b0b6c59e8db68b1d36fc84d3626f0db0d5e002476b3fdb4c61c7ae2a5e2b2",
+   "4010f0282b05f5e2d7f7962b0557c5d430002088bf0540694d413101cd3e2d9f"
+  ],
+  "export": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V25_WORLD_V24",
+   "bytes": 909280,
+   "sha256": "fc80d743ea8b0d8e56d386698c60c31a46687eea4b9ef85bc7a6aab0c4c15e3a"
+  }
+ },
+ "v25": {
+  "opening": "9cdc9559920701604189392cc15cfe793ad6b66234abd0e9a25b639664c70aa4",
+  "day": [
+   "2027-03-01",
+   "959db587d79c9183b40523fa144a73efc5b04212c39c0d4356b8956ac9b4a84f",
+   "7356cf3e6b98f828423f9427b4d2bb4e1de85b86ed8bb931983157be737b014b"
+  ],
+  "export": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V26_WORLD_V25",
+   "bytes": 905575,
+   "sha256": "5efc8e19b6ba85263376b86148b139312be3e429e2d4e57930edf29a762d1898"
+  }
+ },
+ "v26": {
+  "opening": "8a89d68d85efa97db5e8a8cd5686777c066e25d34a8f093d4d6c82d037d682a7",
+  "openingExport": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V27_WORLD_V26",
+   "bytes": 565795,
+   "sha256": "3b5ea05d32c906fea634e07835d8af42e3dcf478371ee913cb0ec3bebdd03842"
+  },
+  "firstDayExport": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V27_WORLD_V26",
+   "bytes": 921853,
+   "sha256": "b6e1f9511e6b7baeb15b63621eb8774e4079b196a5d238c969141d0cab49e1d8"
+  },
+  "ownMatch": "fx-14961cda68f1e2e7-t1-r01-m03",
+  "days": [
+   [
+    "2027-03-01",
+    "de373362794fb9800959279c5ce8c3c6b8f62ec057de4c9c6602c0d9366f924c",
+    "207467b48ed66584fea2c93ba65b430fe40ab83ddb91ec41e951a08346768f09"
+   ],
+   [
+    "2027-03-04",
+    "d1e18ee6d0b1d92cbefa7f8a6a8181aae2b2b5676ab7ace5304338f82065135d",
+    "59e6890d7c8813a2d208fc10ecb1dbc4ab21dec626f7eb18d32e8591d84a16c2"
+   ],
+   [
+    "2027-03-07",
+    "a1363f886c6599f7bc59fab2cf7a2aa47139d6395394dcd8865119868807dd52",
+    "3857f5119ba25f8da0a9ef21aa581a2159e23f5c0d2773c44f734f4442b70f47"
+   ],
+   [
+    "2027-03-10",
+    "7b9357e630e7dd7a6e60662b5933ff4c23222abb47ad9c5d2888aaffa1ad7697",
+    "016b0982e00b0b549f105ff0738a4214a80df272bcef4a4252f17cd7cec20257"
+   ],
+   [
+    "2027-03-13",
+    "635f1bcd089e03491c17995ac9f54283afa9e5185e22f6d9b3443cbd1edaba5b",
+    "073f474348a564a31fdc01a6f32d06556a7fa966034e6339b1bc33f26437a909"
+   ],
+   [
+    "2027-03-14",
+    "8b3a1804846b2612316a2c1413e2a98204cc1f590f19b9bba0d6cbb1903dc770",
+    "e0e82ee378832a05e742c248f017dc570b7e5a21ecd75cf8994bde4dd885f8bf"
+   ],
+   [
+    "2027-03-15",
+    "5aa59f189aaa9314aac0cd6cd521abf291660ebd27edfbe9d7e817fdff09f8ee",
+    "62bd1b2970adce8ebde84378dd7297c7eb6a1af6510861a3b1080253bc3a4b69"
+   ],
+   [
+    "2027-03-16",
+    "df672d289ac5a6c175abf43f4c1378415f1a91388c798988215d9821bd2541eb",
+    "80c4188db5d19c0830e75101c1bff3a6af723625f763fb12a077e1d536d111a1"
+   ],
+   [
+    "2027-03-17",
+    "8dcb7f35c2e0ab0a6908e8595c352ddda3d73256977dde3475889be578c54b81",
+    "0655f50633be5ad919520dcfba70dea1add4fe3adf5b94d2cfff039fc8b3e27d"
+   ],
+   [
+    "2027-03-19",
+    "3b578bccde889d475a9dc46dcb9235d693e49bb9944ee1164025b5c390ae1677",
+    "872377e5b2445ac9235d078246dbc14330a17e7c9c08396cdaf372f3ca3267b8"
+   ],
+   [
+    "2027-03-22",
+    "fa33c3bf02a577f8472d66c306da1ed9a8b793b0ee7baca9a07850aa43aa3230",
+    "3b603c05c5c5252fc7ab31c7eb1ead2085d8926860105486d3e249e113d0e872"
+   ],
+   [
+    "2027-03-25",
+    "ea5c6a57c0dad4cd5fbc299926123777e38a7c948be33a2adf176d44af332c46",
+    "681100e6f22d60902422148136ad3e0d30b17425c9c417b6e308dced52b11628"
+   ],
+   [
+    "2027-03-28",
+    "044fdbeeb88c8098ca18def5e3bf573b91831a7ef3ace727c0bc846b98d48703",
+    "c784affd35b1fbbfcda3f7a58a821a09e8ac334ca400af21f3e08c3fda2b4357"
+   ],
+   [
+    "2027-03-29",
+    "843aa3c8383f221bfdd1c1d0ac7a236796662e586992209c489aa2234fb04693",
+    "d7ddde9124c3d7b914a6c0de57a5aab9affccbba2a7dfc8df62d68812adab419"
+   ],
+   [
+    "2027-03-30",
+    "ad87a13149bd32e0a3da66efbd44a25b19fa56b655025afd9c78c79704e57fae",
+    "3e77de2150838f9d189e08e0953a85f7b25e9c5ddae0ef77641ac34c145e318f"
+   ],
+   [
+    "2027-03-31",
+    "e82081389bbea79e958484ef716830cb9db4548b064b14ddf9b755e9ca08081a",
+    "8273abcaa04ca42a28e9716f2dd98db59920750cea6dc9f1820a774ee3854d31"
+   ],
+   [
+    "2027-04-01",
+    "2e62c60aaf3228e6f44ed86c02d3feab3d25939e63490c65adf3e01efb53404a",
+    "a4b19596bc375ffc0408035464a97bebc9aea5fbcb0ed664b9bc410e37c19e39"
+   ],
+   [
+    "2027-04-03",
+    "e2c54d1551c508e86935cc53a4e70d62b4cfac7700a3e6f0a89a2f39468b5d9c",
+    "21c7bf72123cb1df3061d9c75fcee1c76663cfd357ce7e1ec9c8d87c36c07b24"
+   ],
+   [
+    "2027-04-06",
+    "b087b025634fe1206425cc858420a37b9c0b65e23f740a5bd7e558a04d46fd48",
+    "cb2f3f5a1f752878ff907ba4c5752e88ad19a39348900ab4b7c77fa7e2eaa048"
+   ],
+   [
+    "2027-04-09",
+    "4c98e65904d5adeb67caf8882b382f8adc553af5e7b174dd967fb4b23127368b",
+    "cd8e74b7b08e77d244c1c74b3d54e42b3b293d9d589f92d42ee8d97d8c6ffb94"
+   ]
+  ],
+  "finishedExport": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V27_WORLD_V26",
+   "bytes": 4319332,
+   "sha256": "0bfdbb765431682490b2feab936da03a314368f58b41bc77ba8ca29a275039d5"
+  },
+  "record": "463dee650993ec58971d3c21e2fe8d904722514ac85cf7f9bd5eaad171374111",
+  "nextOpening": "ed60afebc4067264b57a8230a4e4646d44e9bdb31b6a8feb852e95bef1fe92fa",
+  "nextOpeningExport": {
+   "version": "LC_PERSISTENT_WORLD_PORTABLE_V27_WORLD_V26",
+   "bytes": 4567067,
+   "sha256": "32594e452b5f5fa16fcc4eb64b5604531cc3284ee07645a3157fdfff33464cd5"
+  }
+ }
+}

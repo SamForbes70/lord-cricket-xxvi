@@ -1,7 +1,10 @@
 /**
  * Career fixture captain V4 (`LC_FIXTURE_CAPTAIN_V4`): the computer's captain for a match between computer clubs on
  * LC_T20_MATCH_ROSTER_V4, where bowlers have stamina, choose their own ball, and decisions can be reviewed. Owner item 392;
- * marks and result in docs/pavilion/step13/FIXTURE_CAPTAIN_V4.md. No career plays it yet.
+ * marks and result in docs/pavilion/step13/FIXTURE_CAPTAIN_V4.md.
+ *
+ * NOTHING USES IT. It failed its marks, and the owner chose V3 with the review captain's answers for careers (item 401). It is
+ * kept so that the measurement can be run again.
  *
  * V3 (fixture-policy-v3.ts) is unchanged and still plays every career match. V4 keeps V3's batting plans and the order in which
  * V3 prefers its bowlers, and changes what V3 gets wrong on this engine:

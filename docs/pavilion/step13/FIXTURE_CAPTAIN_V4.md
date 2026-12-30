@@ -1,5 +1,7 @@
 # The computer captain for career matches on the new engine
 
+**Closed, 30 December 2026: nothing uses V4.** It failed its marks (section 2). The owner accepted the lower scoring for new careers (item 398) and chose V3 with the existing review captain's answers (item 401). V4's files stay so that the measurement can be run again. The rest of this page is as it was written before those answers.
+
 `LC_FIXTURE_CAPTAIN_V4`, owner item 392: marks C1 and C2 of [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05.md) failed, so the computer captain is built before careers move. **Nothing in the game changes here.** No career or international match uses V4, there is no new save version, and the owner sees the result first.
 
 **Not settled by this test.** The new engine gives about 7% fewer runs a match than careers have today ([the result](CAREERS_OWN_MATCHES.md)). The owner has been asked about that and has not answered. No mark below accepts it. The level against today is reported beside the marks.
