@@ -196,6 +196,20 @@ describe("a world state V27 career", () => {
     await expect((async () => validateTieredCareerSaveState(mixed))()).rejects.toThrow();
   }, 300_000);
 
+  it("finds a finished season's record in every scope a career may keep it in, V4's too", async () => {
+    // A whole V27 season, closed, exported and imported, is played by scripts/step13/careers/v27-measure.ts: it takes minutes.
+    const store = new MemoryTieredWorldStore(), repo = new TieredWorldRepository(store), sha256 = "a".repeat(64), payload = JSON.stringify({ recordSha256: sha256 });
+    for (const version of ["V1", "V2", "V3", "V4"]) {
+      const scope = `COMPLETED_TIERED_SEASON_RECORD_${version}`;
+      await store.readWrite(["projections"], async (tx) => tx.put("projections", { saveId: version, scope, key: "season-1", payload, sha256 }));
+      // The row is found, and this one is then refused for what it holds.
+      const refused = await repo.loadCompletedSeason(version, "season-1", sha256).then(() => "", (error: unknown) => String(error));
+      expect(refused, version).not.toBe("");
+      expect(refused, version).not.toContain("RECORD_ROW_MISSING");
+    }
+    await expect(repo.loadCompletedSeason("none", "season-1", sha256)).rejects.toThrow(/RECORD_ROW_MISSING/);
+  });
+
   it("refuses a kept match whose stored limits are not its events'", async () => {
     const archive = first.archives[0]!, season = tieredSaveOpening(first.state).currentSeason;
     const completion = completionsOf(first.state).find((c) => "fixtureId" in archive && c.fixtureId === archive.fixtureId)!;

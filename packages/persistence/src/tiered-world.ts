@@ -1710,10 +1710,10 @@ export class TieredWorldRepository {
 
   /** A finished season's record, read from its row on demand and checked against the hash the state names. */
   async loadCompletedSeason(saveId: string, seasonId: string, recordSha256: string): Promise<CompletedTieredSeasonRecord> {
-    // A season's record is in one scope (V1 for world state V8, V2 from V9, stage 4C; V3 for V20, stage 9B); the hash binds the row.
+    // A season's record is in one scope (V1 for world state V8, V2 from V9, stage 4C; V3 for V20, stage 9B; V4 for V27); the hash binds the row.
     const row = await this.store.readOnly(["projections"], async (tx) => {
       const rows: (TieredProjectionRow | undefined)[] = [];
-      for (const r of [RECORD_ROWS_V3, RECORD_ROWS_V2, RECORD_ROWS_V1]) rows.push((await tx.get("projections", [saveId, r.scope, seasonId])) as TieredProjectionRow | undefined);
+      for (const r of [RECORD_ROWS_V4, RECORD_ROWS_V3, RECORD_ROWS_V2, RECORD_ROWS_V1]) rows.push((await tx.get("projections", [saveId, r.scope, seasonId])) as TieredProjectionRow | undefined);
       return recordRowNamed(rows, recordSha256);
     });
     assertTiered(row, `RECORD_ROW_MISSING:${seasonId}`);
