@@ -1,4 +1,5 @@
 import {
+  CALIBRATED_T20_05_MODEL_ID,
   CALIBRATED_T20_02_MODEL_ID,
   CALIBRATED_T20_03_MODEL_ID,
   CALIBRATED_T20_MODEL_ID,
@@ -220,7 +221,7 @@ function buildT20MatchSetup(
     // ADR 051 and 052: V4 and V5 name calibrated-t20-05 and nothing else; V2 and V3 never name it.
     assert(research === null, "a research set-up must use a V1 request");
     gameplay = registeredModel(request.setup.modelId, request.modelHash);
-    assert(isT20BallChoiceModel(gameplay), "unsupported gameplay model");
+    assert(isT20BallChoiceModel(gameplay) && gameplay.modelId === CALIBRATED_T20_05_MODEL_ID, "unsupported gameplay model");
   } else {
     assert(request.setup.modelId === manifest.modelId, "unsupported model ID");
   }

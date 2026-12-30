@@ -100,7 +100,7 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   Object.values(MODEL_REGISTRY)
     // ADR 048: calibrated-t20-04's exhibitions (archive V11) are standalone T20 matches too.
     // ADR 051: and calibrated-t20-05's (archive V15), which another engine plays.
-    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
+    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.modelId === CALIBRATED_T20_05_MODEL_ID) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
 /** ADR 052: the pins of a match with an LC_T20_SETUP_V5 set-up (archive V16): the same model, played by the next engine. */

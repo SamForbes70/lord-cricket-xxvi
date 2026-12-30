@@ -272,6 +272,13 @@
         "planned"
       ],
       "additionalProperties": false
+    },
+    "modelId": {
+      "type": "string",
+      "enum": [
+        "calibrated-t20-05",
+        "calibrated-t20-06"
+      ]
     }
   },
   "required": [
@@ -281,7 +288,8 @@
     "format",
     "selection",
     "setupVersion",
-    "moment"
+    "moment",
+    "modelId"
   ],
   "additionalProperties": false,
   "$id": "urn:lcxxvi:RosterT20MatchRequestV4:1",

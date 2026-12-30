@@ -19,7 +19,7 @@ const pack = worldRoster();
 const NONE: MatchMomentSetup = { version: "LC_MATCH_MOMENT_V1", draw: "LC_UNUSUAL_MOMENT_DRAW_V2", consequences: "LC_MOMENT_CONSEQUENCES_V2", exempt: null, planned: null };
 const planned = (id: "tent" | "dog" | "toast" | "car", innings: 0 | 1, over: number): MatchMomentSetup => ({ ...NONE, planned: { id, innings, over, consequence: consequenceOf(id, "T20") } });
 const ask = (index: number, repeat: number, name?: string, moment?: MatchMomentSetup) =>
-  ({ setupVersion: "LC_T20_ROSTER_SETUP_V4", ...rosterRequest(index, repeat, name), moment: moment ?? (request(index, repeat, name) as unknown as { moment: MatchMomentSetup }).moment });
+  ({ setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-05", ...rosterRequest(index, repeat, name), moment: moment ?? (request(index, repeat, name) as unknown as { moment: MatchMomentSetup }).moment });
 const start = (...a: Parameters<typeof ask>) => createRosterT20ReviewSession(pack, ask(...a));
 /** The same commands, given to the roster match. Both engines count revisions alike, so they are the same bytes. */
 const replayOn = (from: RosterT20SessionV4, commands: readonly T20CommandV6[]) => commands.reduce((s, c) => executeRosterT20ReviewCommand(s, c).session, from);
@@ -78,7 +78,7 @@ describe("the set-up", () => {
     const good = ask(4, 910), without: Partial<typeof good> = { ...good };
     delete without.moment;
     expect(() => createRosterT20ReviewSession(pack, without)).toThrow();
-    for (const bad of [{ ...good, format: "ODI" }, { ...good, setupVersion: "LC_T20_ROSTER_SETUP_V3" }, { ...good, umpires: matchUmpiresFor("another") }]) expect(RosterT20MatchRequestV4Schema.safeParse(bad).success).toBe(false);
+    for (const bad of [{ ...good, format: "ODI" }, { ...good, modelId: "calibrated-t20-03" }, { ...good, setupVersion: "LC_T20_ROSTER_SETUP_V3" }, { ...good, umpires: matchUmpiresFor("another") }]) expect(RosterT20MatchRequestV4Schema.safeParse(bad).success).toBe(false);
     const toast = planned("toast", 0, 6), strong = { ...toast, planned: { ...toast.planned!, consequence: { ...toast.planned!.consequence, oversLost: 5 } } };
     expect(() => start(4, 910, undefined, strong)).toThrow("MOMENT_NOT_IN_THE_TABLE");
     expect(() => start(4, 910, undefined, { ...toast, planned: { ...toast.planned!, innings: 2 } })).toThrow("MOMENT_NOT_IN_THE_TABLE");
@@ -131,7 +131,8 @@ describe("saving, replaying and refusing", () => {
     const otherMoment = s.setup.moment.planned ? NONE : planned("tent", 0, 6);
     expect(changed((c) => { (c.setup as { moment: unknown }).moment = otherMoment; })).toThrow();
     expect(changed((c) => { (c.setup as { umpires: unknown }).umpires = matchUmpiresFor("m-someone-elses"); })).toThrow("SAVE_SETUP_MISMATCH");
-    expect(changed((c) => { (c.setup.versions as { model: string }).model = "calibrated-t20-03"; })).toThrow("SAVE_SETUP_MISMATCH");
+    expect(changed((c) => { (c.setup.versions as { model: string }).model = "calibrated-t20-06"; })).toThrow("SAVE_SETUP_MISMATCH");
+    expect(changed((c) => { (c.setup.versions as { model: string }).model = "calibrated-t20-03"; })).toThrow();
     expect(changed((c) => { c.core.reviews.reviewsLeft[c.setup.teams[0].teamId] = 0; c.core.reviews.reviewsLeft[c.setup.teams[1].teamId] = 1; })).toThrow("SAVE_CORE");
     expect(changed((c) => { c.commands.pop(); })).toThrow("SAVE_REVISION");
     expect(changed((c) => { (c.executionManifest as { engine: string }).engine = "LC_T20_MATCH_V6"; })).toThrow("SAVE_EXECUTIONMANIFEST");
