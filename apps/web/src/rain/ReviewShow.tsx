@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { drawScene, HEIGHT, ASPECT, sceneMs, type Scene } from "../scenes/director.js";
 import { clamp } from "../scenes/paint.js";
 import type { Review, Step } from "../scenes/third-umpire.js";
-import type { Verdict } from "../scenes/review-words.js";
+import type { Missed, Verdict } from "../scenes/review-words.js";
 import { LEVELS, sharpness } from "../stadium/levels.js";
 import { useGraphicsQuality } from "../stadium/quality.js";
 import type { AppealView, DecidedView } from "./rain-runtime.js";
@@ -14,6 +14,8 @@ type Props = {
   decided: DecidedView | null;
   /** Null when only the choice is shown, without pictures. */
   review: Promise<Review> | null;
+  /** A wrong decision that nobody reviewed: only what the cameras saw is shown, and why nobody asked. */
+  after?: Missed;
   choose: (review: boolean) => void; onWait: (waiting: boolean) => void; onTold: () => void; onDone: () => void;
   /** The pictures cannot be made, so the choice is offered without them. */
   onFail: () => void;
@@ -53,7 +55,9 @@ export function ReviewShow(props: Props) {
 
   // The choice may be there already, and its own focus came before the box was open. Firefox would then start on Review, where a stray key could choose it.
   useEffect(() => { const box = dialog.current!; box.showModal(); (title.current ?? box.querySelector<HTMLElement>("#review-title"))?.focus({ preventScroll: true }); return () => { if (box.open) box.close(); }; }, []);
-  useEffect(() => { if (!coming) { on.current.onWait(false); return; } let gone = false; on.current.onWait(true); void coming.then((r) => { if (gone) return; state.current.steps = [...r.opening, mine ? r.choice : r.thinking]; setReview(r); }, () => { if (!gone) on.current.onFail(); }); return () => { gone = true; }; }, [coming, mine]);
+  useEffect(() => { if (!coming) { on.current.onWait(false); return; } let gone = false; on.current.onWait(true); void coming.then((r) => { if (gone) return; const s = state.current, { after, decided: known } = on.current;
+    if (after && known) { s.steps = r.afterwards(known, after); s.whole = true; } else s.steps = [...r.opening, mine ? r.choice : r.thinking];
+    setReview(r); }, () => { if (!gone) on.current.onFail(); }); return () => { gone = true; }; }, [coming, mine]);
   // The answer has come: the rest of the list can be made.
   useEffect(() => {
     const s = state.current; if (!decided || s.whole) return;
@@ -119,7 +123,7 @@ export function ReviewShow(props: Props) {
     <dialog ref={dialog} className={`${coming ? "scene-screen review-show" : "review-card"}${reduced ? " still" : ""}`} aria-labelledby="review-title" data-testid="review-show" onCancel={(e) => { e.preventDefault(); skip(); }}>
       {coming && <div ref={pane} className="review-picture"><canvas ref={canvas} aria-hidden="true" data-testid="review-canvas" data-detail={LEVELS[level].detail} /></div>}
       <div className={asking ? "review-panel asking" : "review-panel"}>
-        {asking ? <ReviewPrompt appeal={appeal} choose={choose} /> : <h2 ref={title} tabIndex={-1} id="review-title" className="review-title">Television review</h2>}
+        {asking ? <ReviewPrompt appeal={appeal} choose={choose} /> : <h2 ref={title} tabIndex={-1} id="review-title" className="review-title">{props.after ? "What the cameras saw" : "Television review"}</h2>}
         <ol className="review-steps" aria-live="polite" data-testid="review-steps" hidden={asking}>{said.map((line, i) => <li key={i}>{line}</li>)}</ol>
         {reduced && !asking && coming && <button type="button" className="primary review-next" disabled={!ready || !review} onClick={press}>Next</button>}
       </div>

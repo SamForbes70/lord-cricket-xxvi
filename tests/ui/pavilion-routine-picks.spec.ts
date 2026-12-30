@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** Project Pavilion B2: the computer makes routine batter and bowler picks; key moments stay with the player. */
 test("routine picks are made for the player, key moments are asked, and the switch is remembered", async ({ page }) => {

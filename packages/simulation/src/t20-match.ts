@@ -704,3 +704,5 @@ export function rehydrateT20Session(
   assert(stored.genesisHash === rebuilt.genesisHash && stored.lastEventHash === rebuilt.lastEventHash, "SAVE_CHAIN");
   return rebuilt;
 }
+/** For LC_T20_MATCH_V6 (t20-review-match.ts), which plays V5's rules with an umpire between the ball and its record. */
+export {reduceEvent as reduceT20Event,momentDue as t20MomentDue};

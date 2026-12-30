@@ -9,7 +9,8 @@ import { FLASH_GAP_MS, flashAt, flashTimes } from "../../apps/web/src/scenes/eff
 import { hashOf as matchHashOf, STREAKER_ONE_IN, streakerBall } from "@lcxxvi/data/moments";
 import { directionOf, hashOf, ONE_IN, REPLAY_GAP, replayFor, replayKind, type ReplayKind } from "../../apps/web/src/scenes/moments.js";
 import { leaderOf, partyWords } from "../../apps/web/src/scenes/party.js";
-import { FACTS, panelFor, standing, UMPIRE_IDS, type Panel } from "../../apps/web/src/scenes/umpire-list.js";
+import { umpirePanelFor as panelFor } from "@lcxxvi/data/umpire-draw";
+import { FACTS, standing, UMPIRE_IDS, type Panel } from "../../apps/web/src/scenes/umpire-list.js";
 import { DECIDED, drawBooth, drawUmpire, umpirePose, type Signal } from "../../apps/web/src/scenes/umpires.js";
 import { AIR } from "../../apps/web/src/scenes/set.js";
 import { makeReplay, replayWords } from "../../apps/web/src/scenes/replay.js";

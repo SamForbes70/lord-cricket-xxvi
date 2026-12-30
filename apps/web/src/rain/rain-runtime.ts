@@ -1,3 +1,4 @@
+import type { Places } from "../scenes/ball-path.js";
 import { AnyExhibitionRulesRecordSchema, ExtraRulesCommandSchema, exhibitionRulesRecordModel, type AnyExhibitionRulesRecord, type BallTracking } from "@lcxxvi/contracts";
 import {
   buildRainSetup,
@@ -97,6 +98,8 @@ export type DecidedView = {
   /** The recorded length of the ball; null when nobody reviewed. */
   length: "YORKER" | "FULL" | "GOOD" | "SHORT" | "FULL_TOSS" | null;
   left: number;
+  /** Where the ball went, in a match that records it (ADR 053). A rain match does not. */
+  places?: Places;
 };
 
 export type RainOpenMatch = { record: AnyExhibitionRulesRecord; view: RainView; decided?: DecidedView };

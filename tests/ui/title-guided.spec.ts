@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 // Owner order of 20 November 2026, step 2: a title screen, a one-click quick match and a guided first match.
 test("the title screen starts a quick match in one click and the career from its menu", async ({ page }) => {

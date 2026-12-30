@@ -3,6 +3,9 @@ import { test, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { measureTotalApplicationMemory } from "./memory-probe.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 type Probe = {
   commands: { label: string; ms: number; startedAtMs: number; completedAtMs: number }[];

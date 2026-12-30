@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("Stage 6 live 2D cricket field, handedness orientation, keyboard legal-placement feedback, highlight pacing, reduced motion, and 150% zoom work end-to-end", async ({
   page,

@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match exports and prints its scorecard`, async ({ page }) => {
   test.setTimeout(600_000);

@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { expectNoIdentifiers } from "../helpers/plain-words.js";
+import { acceptReviews, untilExplained } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * P1 item 3, stage 1: standing orders (docs/design/TACTICAL_DIRECTIVES.md, apps/web/src/match/StandingOrdersPanel.tsx).
@@ -96,6 +99,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.screenshot({ path: test.info().outputPath(`standing-orders-${reducedMotion}.png`), fullPage: false });
     await panel.screenshot({ path: test.info().outputPath(`standing-orders-panel-${reducedMotion}.png`) });
 
+    await untilExplained(page, () => bowl(page, 1));
     // The inspector names the order behind the last ball's plan.
     const why = page.getByTestId("why-button").first();
     await openMatchTab(page, "Commentary");
@@ -130,7 +134,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByRole("button", { name: "Export current" }).click();
     const exported = (await (await download).path())!;
     const manifest = await import("node:fs").then((fs) => fs.readFileSync(exported));
-    expect(Buffer.from(manifest).includes(Buffer.from("LC_ARCHIVE_V16_T20_MOMENTS"))).toBe(true);
+    expect(Buffer.from(manifest).includes(Buffer.from("LC_ARCHIVE_V19_T20_REVIEWS"))).toBe(true);
     expect(Buffer.from(manifest).includes(Buffer.from("directive-journal.json"))).toBe(true);
     const context = await page.context().browser()!.newContext();
     try {

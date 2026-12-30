@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * P1 item 1: the 2D match canvas (apps/web/src/match/MatchCanvas.tsx, docs/design/MATCH_CANVAS_2D.md). It appears on

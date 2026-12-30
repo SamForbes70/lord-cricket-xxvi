@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** Project Pavilion B9: the opposition watch says what the other side has done in this match and what it has left. */
 test("the opposition watch reports their bowling or batting from this match, in the tactics group", async ({ page }) => {

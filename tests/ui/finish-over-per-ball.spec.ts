@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Every advancement mode asks the computer captain before every ball (Directive 03, docs/pavilion/UNIFIED_ADVANCE.md).
@@ -11,7 +14,7 @@ import { expect, test, type Page } from "@playwright/test";
  * delivery per ADVANCE.
  */
 type Sent = { type: string; requestId?: string; kind?: string; scope?: string; aiTeamId?: string | null };
-type Reply = { requestId: string; revision: number; error: string | null; advance?: { scope: string; stop: string; balls: number; seats: string[]; consultedBeforeBall: number[]; settledRevision: number | null } };
+type Reply = { requestId: string; revision: number; error: string | null; asked: boolean; advance?: { scope: string; stop: string; balls: number; seats: string[]; consultedBeforeBall: number[]; settledRevision: number | null } };
 
 async function recordWorker(page: Page) {
   await page.addInitScript(() => {
@@ -22,8 +25,8 @@ async function recordWorker(page: Page) {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         this.addEventListener("message", event => {
-          const r = event.data as Reply;
-          if (r && typeof r.requestId === "string") target.__replies.push({ requestId: r.requestId, revision: r.revision, error: r.error, ...(r.advance ? { advance: r.advance } : {}) });
+          const r = event.data as Reply & { view?: { reviews?: { pending: unknown } } | null };
+          if (r && typeof r.requestId === "string") target.__replies.push({ requestId: r.requestId, revision: r.revision, error: r.error, asked: Boolean(r.view?.reviews?.pending), ...(r.advance ? { advance: r.advance } : {}) });
         });
       }
       override postMessage(message: unknown, transferOrOptions?: Transferable[] | StructuredSerializeOptions): void {
@@ -98,7 +101,8 @@ test("every advancement mode asks the computer captain before every ball", async
         expect(report.consultedBeforeBall, name).toHaveLength(report.balls);
         // ...and again after the last one, so its plans are in place for whatever comes next.
         expect(report.settledRevision, name).toBe(reply!.revision);
-        balls += report.balls;
+        // ADR 053: a ball that stops for the player's review is bowled, and saved, but counted only once it is answered.
+        balls += report.balls + (reply!.asked ? 1 : 0);
       }
       expect(balls, name).toBeGreaterThanOrEqual(1);
       ballsBowled += balls;

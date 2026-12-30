@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "pitching": {
+      "type": "string",
+      "enum": [
+        "IN_LINE",
+        "OUTSIDE_OFF",
+        "OUTSIDE_LEG",
+        "FULL_TOSS"
+      ]
+    },
+    "impact": {
+      "type": "string",
+      "enum": [
+        "IN_LINE",
+        "UMPIRES_CALL",
+        "OUTSIDE"
+      ]
+    },
+    "wickets": {
+      "type": "string",
+      "enum": [
+        "HITTING",
+        "UMPIRES_CALL",
+        "MISSING"
+      ]
+    }
+  },
+  "required": [
+    "pitching",
+    "impact",
+    "wickets"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:BallReadings:1",
+  "title": "BallReadings"
+}

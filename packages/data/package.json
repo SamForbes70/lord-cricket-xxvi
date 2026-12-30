@@ -27,6 +27,14 @@
     "./moments": {
       "types": "./dist/moments/index.d.ts",
       "default": "./dist/moments/index.js"
+    },
+    "./umpires": {
+      "types": "./dist/umpires/index.d.ts",
+      "default": "./dist/umpires/index.js"
+    },
+    "./umpire-draw": {
+      "types": "./dist/umpires/draw.d.ts",
+      "default": "./dist/umpires/draw.js"
     }
   },
   "dependencies": {

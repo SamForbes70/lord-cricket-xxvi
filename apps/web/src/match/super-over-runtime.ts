@@ -38,7 +38,7 @@ export function superOverEligible(session: unknown, careerBound: boolean): sessi
   return (
     !careerBound &&
     !!s &&
-    ((s.setup?.format === "T20" && (setupVersion === "LC_T20_SETUP_V1" || setupVersion === "LC_T20_SETUP_V5")) || (s.setup?.format === "ODI" && (setupVersion === "LC_ODI_SETUP_V1" || setupVersion === "LC_ODI_SETUP_V3"))) &&
+    ((s.setup?.format === "T20" && (setupVersion === "LC_T20_SETUP_V1" || setupVersion === "LC_T20_SETUP_V5" || setupVersion === "LC_T20_SETUP_V6")) || (s.setup?.format === "ODI" && (setupVersion === "LC_ODI_SETUP_V1" || setupVersion === "LC_ODI_SETUP_V3"))) &&
     isTiedLimitedOversMatch(s)
   );
 }

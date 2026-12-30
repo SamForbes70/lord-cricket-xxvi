@@ -11,6 +11,7 @@ import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { fnv1a32 } from "../commentary-phrases.js";
 import { OFFTRACK_LINES, SAGAS } from "./pool-offtrack.js";
 import { RUN_LINES } from "./pool-runs.js";
+import { REVIEW_LINES } from "./pool-reviews.js";
 import { SPOKEN_LINES } from "./pool-spoken.js";
 import { STORY_LINES } from "./pool-story.js";
 import { WICKET_LINES } from "./pool-wickets.js";
@@ -56,7 +57,7 @@ const CODE: Readonly<Record<string, Speaker>> = { D: "DOT", B: "BARNEY", H: "HOR
 /** Every line by section, as written. */
 export const COLOUR_POOL: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
   [
-    ...Object.entries({ ...WICKET_LINES, ...RUN_LINES, ...STORY_LINES, ...OFFTRACK_LINES }),
+    ...Object.entries({ ...WICKET_LINES, ...RUN_LINES, ...STORY_LINES, ...OFFTRACK_LINES, ...REVIEW_LINES }),
     ...Object.entries(SAGAS).map(([name, lines]) => [`saga.${name}`, lines] as const),
   ].map(([kind, lines]) => [kind, lines.trim().split("\n")]),
 );
@@ -294,6 +295,11 @@ export class LivelyCommentary {
         const limits = slotOf(entry, "ballLimits"), target = slotOf(entry, "targetToWin");
         if (limits) this.#ballLimits = limits.split(" ").map(Number);
         if (target && this.#innings) this.#innings.target = Number(target);
+        return;
+      }
+      case "REVIEW_DECIDED": {
+        const told = slotOf(entry, "told"), ump = slotOf(entry, "umpire")?.split(" ").at(-1) ?? null;
+        if (told && told !== "passed" && (told === "won" || told === "missed" || told === "none" || this.#chance("review", 0.75))) this.#say([`review.${told}`], "MOMENT", { ump, side: slotOf(entry, "reviewTeam") });
         return;
       }
       case "RAIN_DELAY": {

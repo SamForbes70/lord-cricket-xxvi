@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * E3: during an innings the score, the situation, the ball, the players and the decision fit one screen at

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /** E4: under the scoreboard, the situation is stated in words, and a chase shows its equation. */
 test("the situation strip states the innings state and then the chase equation", async ({ page }) => {

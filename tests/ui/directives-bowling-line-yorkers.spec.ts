@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews, untilExplained } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * ADR 049 (docs/decisions/ADR-049-DIRECTIVES-BOWLING-LINE-DEATH-YORKERS.md): the bowling-line (off stump) and
@@ -65,6 +68,14 @@ test("ADR 049: off line and death yorkers, applied, explained and exported", asy
   await expect(panel.getByTestId("orders-applied").locator("li").first())
     .toContainText("Bowling plan: Bowling line: Line off stump (would have been stumps): Bowl the off-stump line", { timeout: 30_000 });
 
+  await untilExplained(page, async () => {
+    for (let n = 0; n < 20 && !(await decision.getByRole("button", { name: "Next delivery", exact: true }).isEnabled().catch(() => false)); n += 1) {
+      await decision.locator("button[data-candidate]:enabled").first().click({ timeout: 2_000 }).catch(() => undefined);
+      await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+    }
+    await decision.getByRole("button", { name: "Next delivery", exact: true }).click();
+    await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
+  });
   // The inspector names the order behind the ball's plan.
   const why = page.getByTestId("why-button").first();
   await openMatchTab(page, "Commentary");
@@ -86,7 +97,7 @@ test("ADR 049: off line and death yorkers, applied, explained and exported", asy
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
   const bytes = readFileSync(exported);
-  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V16_T20_MOMENTS"))).toBe(true);
+  expect(bytes.includes(Buffer.from("LC_ARCHIVE_V19_T20_REVIEWS"))).toBe(true);
   expect(bytes.includes(Buffer.from("directive-journal.json"))).toBe(true);
   const context = await page.context().browser()!.newContext();
   try {

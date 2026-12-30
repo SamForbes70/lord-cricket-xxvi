@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "LC_MATCH_UMPIRES_V1"
+    },
+    "draw": {
+      "type": "string",
+      "const": "LC_UMPIRE_DRAW_V1"
+    },
+    "numbers": {
+      "type": "string",
+      "const": "LC_UMPIRE_NUMBERS_V1"
+    },
+    "ends": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "enum": [
+                "bettina",
+                "horace",
+                "nalini",
+                "tavita",
+                "osric",
+                "perpetua",
+                "magnus",
+                "hyacinth",
+                "cornelius",
+                "dulcie"
+              ]
+            },
+            "clearMistakesBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "form": {
+              "type": "string",
+              "enum": [
+                "SHARP",
+                "STEADY",
+                "BOLD"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "clearMistakesBp",
+            "form"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "enum": [
+                "bettina",
+                "horace",
+                "nalini",
+                "tavita",
+                "osric",
+                "perpetua",
+                "magnus",
+                "hyacinth",
+                "cornelius",
+                "dulcie"
+              ]
+            },
+            "clearMistakesBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "form": {
+              "type": "string",
+              "enum": [
+                "SHARP",
+                "STEADY",
+                "BOLD"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "clearMistakesBp",
+            "form"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "upstairs": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "bettina",
+            "horace",
+            "nalini",
+            "tavita",
+            "osric",
+            "perpetua",
+            "magnus",
+            "hyacinth",
+            "cornelius",
+            "dulcie"
+          ]
+        },
+        "clearMistakesBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "SHARP",
+            "STEADY",
+            "BOLD"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "clearMistakesBp",
+        "form"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "draw",
+    "numbers",
+    "ends",
+    "upstairs"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MatchUmpiresSetup:1",
+  "title": "MatchUmpiresSetup"
+}

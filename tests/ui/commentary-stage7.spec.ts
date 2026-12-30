@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("Stage 7 contextual text commentary supports Standard, Detailed, Brief, and Off verbosity modes, milestone badges, 150% zoom, and Career Settings persistence", async ({
   page,

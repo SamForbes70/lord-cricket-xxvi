@@ -4,6 +4,9 @@ import { MOMENTS, type MomentId } from "../../apps/web/src/scenes/unusual-list.j
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { BALLOON, bowl, LIGHTS, matchNamed } from "./match-name-helpers.js";
 import { playToTheEnd } from "./post-match-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * The unusual moments (apps/web/src/scenes/): one match in about 23 stops after an over for something that really

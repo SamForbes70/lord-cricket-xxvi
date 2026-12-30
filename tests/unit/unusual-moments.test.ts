@@ -12,7 +12,7 @@ import { streakerInput } from "../../apps/web/src/scenes/match-input.js";
 import {
   careerMatchNumber, careerOrder, careerPlace, stoppagesOf, UNUSUAL_ONE_IN, UNUSUAL_SLOTS, UNUSUAL_VERSION, unusualFor, type Notes, type Owed, type Plan,
 } from "../../apps/web/src/match/unusual-choice.js";
-import { panelFor } from "../../apps/web/src/scenes/umpire-list.js";
+import { umpirePanelFor as panelFor } from "@lcxxvi/data/umpire-draw";
 import { MOMENT_IDS, MOMENTS, reportLine, type MomentId } from "../../apps/web/src/scenes/unusual-list.js";
 import { makeUnusual } from "../../apps/web/src/scenes/unusual-scenes.js";
 import { BALLOON, LIGHTS, WITH, WITHOUT } from "../ui/match-name-helpers.js";

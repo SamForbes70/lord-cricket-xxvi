@@ -27,6 +27,10 @@
     "./ball-record": {
       "types": "./dist/ball-record.d.ts",
       "default": "./dist/ball-record.js"
+    },
+    "./t20-review": {
+      "types": "./dist/t20-review.d.ts",
+      "default": "./dist/t20-review.js"
     }
   },
   "dependencies": {

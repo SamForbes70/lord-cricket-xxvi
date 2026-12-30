@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * The player card in a match (owner's request 3): opened by pointing at the batter, by keyboard and by touch, from the

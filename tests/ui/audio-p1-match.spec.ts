@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * P1 item 4 (match audio): each ball's sound is chosen from its recorded facts (bat contact, dismissal kind), the

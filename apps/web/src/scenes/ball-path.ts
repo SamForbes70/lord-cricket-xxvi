@@ -2,8 +2,9 @@ import { hashOf } from "./moments.js";
 import { clamp, lerp } from "./paint.js";
 
 /**
- * Where to draw the ball in the review pictures. The match records three readings and no places, so the path here is
- * drawn to fit a verdict that has already been given. It is never used to decide one.
+ * Where to draw the ball in the review pictures. A rain match records three readings and no places, so its path is drawn
+ * to fit a verdict that has already been given. A match of ADR 053 records the places too, and its path goes through
+ * them. Neither is ever used to decide a verdict.
  *
  * Metres, seen from behind the bowler: x to the right, y up, z from the batter's stumps towards the bowler.
  */
@@ -11,6 +12,8 @@ export type Reading = "IN" | "UMPIRES_CALL" | "OUT";
 export type Tracking = { pitching: Reading; impact: Reading; wickets: Reading };
 export type Length = "YORKER" | "FULL" | "GOOD" | "SHORT" | "FULL_TOSS";
 export type V3 = readonly [x: number, y: number, z: number];
+/** The recorded places of a ball, in millimetres: how far from the stumps, how far off the middle line (leg side positive) and how high. */
+export type Places = { pitch: { distanceMm: number; lineMm: number } | null; impact: { distanceMm: number; lineMm: number; heightMm: number }; stumps: { lineMm: number; heightMm: number } };
 export type BallPath = { release: V3; /** Null for a full toss. */ pitch: V3 | null; impact: V3; stumps: V3; at(z: number): V3 };
 /** Half the width of the stumps, their height, and the radius of the ball. */
 export const STUMPS = { half: 0.1143, high: 0.711 } as const, BALL = 0.036;
@@ -23,10 +26,12 @@ const LENGTHS = { YORKER: [2.1, 1.15, 0.13, 0.2], FULL: [4.2, 1.7, 0.3, 0.36], G
  * The path for a set of readings, or null when none can be drawn: an old record can say that a full toss pitched
  * outside leg, and then the recorded words stand alone.
  */
-export function ballPath(t: Tracking, length: Length | null, leftHanded: boolean, seed: string): BallPath | null {
+export function ballPath(t: Tracking, length: Length | null, leftHanded: boolean, seed: string, places?: Places): BallPath | null {
+  const leg = leftHanded ? -1 : 1;
+  if (places) { const { pitch, impact, stumps } = places, x = (mm: number) => (leg * mm) / 1000; return through(leg, pitch && [x(pitch.lineMm), BALL, pitch.distanceMm / 1000], [x(impact.lineMm), impact.heightMm / 1000, impact.distanceMm / 1000], [x(stumps.lineMm), stumps.heightMm / 1000, 0]); }
   const toss = length === "FULL_TOSS";
   if (toss && t.pitching !== "IN") return null;
-  const leg = leftHanded ? -1 : 1, [zp, zi, yi, ys] = LENGTHS[length ?? "GOOD"], up = length !== "YORKER" && length !== "FULL";
+  const [zp, zi, yi, ys] = LENGTHS[length ?? "GOOD"], up = length !== "YORKER" && length !== "FULL";
   const pitch = t.pitching === "IN" ? ACROSS.in : t.pitching === "OUT" ? ACROSS.clear : [ACROSS.clip];
   const impact = t.impact === "IN" ? ACROSS.in : t.impact === "OUT" ? ACROSS.clear.map((v) => -v) : [-ACROSS.clip, ACROSS.clip];
   const at = (list: readonly number[], y: number) => list.map((x) => [x, y] as const);
@@ -37,7 +42,11 @@ export function ballPath(t: Tracking, length: Length | null, leftHanded: boolean
   const all: { p: number; i: number; w: readonly [number, number]; bend: number }[] = [];
   for (const p of toss ? [0] : pitch) for (const i of impact) for (const w of wickets) all.push({ p, i, w, bend: toss ? Math.abs(i - w[0]) : Math.abs(i - lerp(w[0], p, zi / zp)) });
   const least = Math.min(...all.map((q) => q.bend)), good = all.filter((q) => q.bend < Math.max(0.022, least + 0.006)), q = good[hashOf(`path|${seed}`) % good.length]!;
-  const from: V3 = [leg * -0.42, 2.1, 18.6], b: V3 | null = toss ? null : [leg * q.p, BALL, zp], hit: V3 = [leg * q.i, q.w[1] > 0.7 ? lerp(yi, q.w[1], 0.5) : yi, zi], end: V3 = [leg * q.w[0], q.w[1], 0];
+  return through(leg, toss ? null : [leg * q.p, BALL, zp], [leg * q.i, q.w[1] > 0.7 ? lerp(yi, q.w[1], 0.5) : yi, zi], [leg * q.w[0], q.w[1], 0]);
+}
+/** The path from the bowler's hand through three places. */
+function through(leg: number, b: V3 | null, hit: V3, end: V3): BallPath {
+  const from: V3 = [leg * -0.42, 2.1, 18.6], zp = b?.[2] ?? 0, zi = hit[2];
   /** The curve through three places. */
   const curve = (a: V3, m: V3, c: V3, z: number, k: 0 | 1) => a[k] * ((z - m[2]) * (z - c[2])) / ((a[2] - m[2]) * (a[2] - c[2])) + m[k] * ((z - a[2]) * (z - c[2])) / ((m[2] - a[2]) * (m[2] - c[2])) + c[k] * ((z - a[2]) * (z - m[2])) / ((c[2] - a[2]) * (c[2] - m[2]));
   return {

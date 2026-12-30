@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "bettina",
+        "horace",
+        "nalini",
+        "tavita",
+        "osric",
+        "perpetua",
+        "magnus",
+        "hyacinth",
+        "cornelius",
+        "dulcie"
+      ]
+    },
+    "clearMistakesBp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "form": {
+      "type": "string",
+      "enum": [
+        "SHARP",
+        "STEADY",
+        "BOLD"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "clearMistakesBp",
+    "form"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:MatchUmpire:1",
+  "title": "MatchUmpire"
+}

@@ -2,6 +2,9 @@ import { test, expect, type Page, type Locator } from "@playwright/test";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { closeSupport, openSupport } from "../helpers/support-page.js";
+import { acceptReviews, reviewsAccepted } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 const dir = process.env.LCXXVI_UI_EVIDENCE_DIR ?? "docs/verification-pass08";
 async function ready(page: Page) {
   await page.goto("/#exhibition");
@@ -62,8 +65,12 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} bounded advance
   for (const name of ["Next decision", "Finish innings", "Finish match"]) {
     while (await page.locator("#decision").getAttribute("data-phase") !== "READY") await advance(page);
     const before = Number(await page.locator("#decision").getAttribute("data-revision"));
-    await page.getByRole("button", { name, exact: true }).click();
-    await settle(page);
+    // ADR 053: a review the player's side is sure of is a stop too, and the player then presses again.
+    for (let stops = -1; (await reviewsAccepted(page)) > stops && (stops < 0 || (await page.locator("#decision").getAttribute("data-phase")) === "READY");) {
+      stops = await reviewsAccepted(page);
+      await page.getByRole("button", { name, exact: true }).click();
+      await settle(page);
+    }
     const phase = await page.locator("#decision").getAttribute("data-phase");
     const revision = Number(await page.locator("#decision").getAttribute("data-revision"));
     expect(revision).toBeGreaterThan(before);
@@ -93,10 +100,12 @@ test("cancellation waits for the current command to commit", async ({ page }) =>
   await settle(page);
   await expect(page.getByRole("button", { name: "Stop simulation" })).toHaveCount(0);
   await expect(page.getByText("Play is saved as it goes.")).toHaveAttribute("data-events", /^\d+-\d+$/);
-  await expect(page.locator("#decision")).toHaveAttribute("data-revision", String(before + 1));
+  // ADR 053: a ball with an appeal is two commands, the ball and the answer.
+  const oneBall = new RegExp(`^(${before + 1}|${before + 2})$`);
+  await expect(page.locator("#decision")).toHaveAttribute("data-revision", oneBall);
   await page.reload();
   await settle(page);
-  await expect(page.locator("#decision")).toHaveAttribute("data-revision", String(before + 1));
+  await expect(page.locator("#decision")).toHaveAttribute("data-revision", oneBall);
 });
 async function shot(page: Page, browser: string, name: string) {
   mkdirSync(dir, { recursive: true });

@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, type ReactNode } from "react";
 import type { HighlightMotionMode } from "@lcxxvi/contracts";
 import { useSystemReducedMotion } from "../match/MatchCanvas.js";
 import type { View } from "../match/protocol.js";
+import { umpiresOf } from "../match/umpire-choice.js";
 import { readReducedMotionSetting } from "../motion-setting.js";
 import { careerWorld } from "../career/world-state.js";
 import { useGraphicsQuality } from "./quality.js";
@@ -10,7 +11,7 @@ import type { Interruptions, StadiumProps } from "./StadiumView.js";
 /** Loaded with the first match. If it cannot be loaded the field map and every word on the screen still work. */
 type Drawn = { default: (props: StadiumProps) => ReactNode };
 const StadiumView = lazy((): Promise<Drawn> => Promise.all([import("./StadiumView.js"), import("../scenes/umpire-list.js").catch(() => null)])
-  .then(([{ default: Picture }, list]): Drawn => ({ default: (props) => <Picture {...props} umpires={list?.groundUmpires} /> })).catch((): Drawn => ({ default: () => null })));
+  .then(([{ default: Picture }, list]): Drawn => ({ default: (props) => <Picture {...props} umpires={list ? (match, over) => list.groundUmpires(umpiresOf(match), over) : undefined} /> })).catch((): Drawn => ({ default: () => null })));
 
 /** Hands the drawing what the match screen already shows: the field, the ball, the sides, the pitch and the forecast. */
 export function MatchStadium({ view, motionMode, quiet, bowled, Interruptions }: { view: View; Interruptions: Interruptions; motionMode: HighlightMotionMode; quiet: boolean; bowled: StadiumProps["bowled"] }) {

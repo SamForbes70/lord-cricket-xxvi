@@ -8,13 +8,14 @@ import { mayInterrupt, oversDone, type Interruption } from "./interrupt.js";
 import { replayFor } from "./moments.js";
 import type { ReplayBall } from "./ReplayPlayer.js";
 import { useScenes } from "./scene-setting.js";
+import type { Panel } from "./umpire-list.js";
 import type { MomentId, Stoppage } from "./unusual-list.js";
 
 type Player<T> = (props: T & { reduced: boolean; onDone: () => void }) => ReactNode;
 /** The drawings are fetched only once a ball has been chosen, while that ball is still being shown live. If they cannot be loaded the match goes on without them. */
 const loadReplay = (): Promise<{ default: Player<{ ball: ReplayBall }> }> => import("./ReplayPlayer.js").catch(() => ({ default: () => null }));
 const loadStreaker = (): Promise<{ default: Player<{ view: View }> }> => import("./StreakerPlayer.js").catch(() => ({ default: () => null }));
-const loadUnusual = (): Promise<{ default: Player<{ view: View; id: MomentId; after: string | undefined }> }> => import("./UnusualPlayer.js").catch(() => ({ default: () => null }));
+const loadUnusual = (): Promise<{ default: Player<{ view: View; umpires: Panel; id: MomentId; after: string | undefined }> }> => import("./UnusualPlayer.js").catch(() => ({ default: () => null }));
 const ReplayPlayer = lazy(loadReplay), StreakerPlayer = lazy(loadStreaker), UnusualPlayer = lazy(loadUnusual);
 type Playing = { sequence: number; view: View } & ({ ball: ReplayBall } | { ball: null; moment: Stoppage | null });
 
@@ -38,10 +39,10 @@ function watchPlan(view: View, plan: Stoppage | null, counts: boolean): void {
  * What the match has is chosen by the match (match/unusual-choice.ts): `runnerAt` is the runner's ball, and `counts` is true when
  * the moment is one that has happened in the match's own events.
  */
-export type ReplaysProps = { view: View; quiet: boolean; reduced: boolean; held?: { readonly current: number }; runnerAt: number | null; moment: Stoppage | null; counts: boolean };
-export default function MatchReplay({ view, quiet, reduced, held, runnerAt, moment: stop, counts }: ReplaysProps) {
+export type ReplaysProps = { view: View; quiet: boolean; reduced: boolean; held?: { readonly current: number }; runnerAt: number | null; moment: Stoppage | null; counts: boolean; umpires: Panel };
+export default function MatchReplay({ view, quiet, reduced, held, runnerAt, moment: stop, counts, umpires }: ReplaysProps) {
   const scenes = useScenes(), cue = view.fieldPresentation?.latestHighlight ?? null, last = useRef<{ match: string; sequence: number } | null>(null), due = useRef("");
-  const [playing, setPlaying] = useState<Playing | null>(null), latest = useRef({ view, reduced, runnerAt, stop, counts }); latest.current = { view, reduced, runnerAt, stop, counts };
+  const [playing, setPlaying] = useState<Playing | null>(null), latest = useRef({ view, reduced, runnerAt, stop, counts, umpires }); latest.current = { view, reduced, runnerAt, stop, counts, umpires };
   const match = view.matchId ?? "", sequence = cue?.sequence ?? 0, off = scenes !== "all" || quiet;
   useEffect(() => {
     const before = last.current; last.current = { match, sequence };
@@ -70,13 +71,13 @@ export default function MatchReplay({ view, quiet, reduced, held, runnerAt, mome
     // One that counts has just happened, so it is shown now and not after a replay.
     const counted = latest.current.counts ? moment() : null;
     if (counted) return counted;
-    if (kind) { void loadReplay(); return show("replay", { sequence, view: now, ball: { view: now, cue: ball, kind, hatTrick } }); }
+    if (kind) { void loadReplay(); return show("replay", { sequence, view: now, ball: { view: now, cue: ball, kind, hatTrick, umpires: latest.current.umpires } }); }
     // A ball worth another look keeps its replay, and the moment waits for the next over.
     return moment() ?? undefined;
   }, [match, sequence, off, scenes]);
   const done = useCallback(() => setPlaying(null), []), stage = document.querySelector(".match-stage");
   return playing && stage && createPortal(
     <Suspense fallback={null}>
-      {playing.ball ? <ReplayPlayer key={playing.sequence} ball={playing.ball} reduced={reduced} onDone={done} /> : playing.moment ? <UnusualPlayer key={playing.sequence} view={playing.view} id={playing.moment.id} after={playing.moment.after} reduced={reduced} onDone={done} /> : <StreakerPlayer key={playing.sequence} view={playing.view} reduced={reduced} onDone={done} />}
+      {playing.ball ? <ReplayPlayer key={playing.sequence} ball={playing.ball} reduced={reduced} onDone={done} /> : playing.moment ? <UnusualPlayer key={playing.sequence} umpires={umpires} view={playing.view} id={playing.moment.id} after={playing.moment.after} reduced={reduced} onDone={done} /> : <StreakerPlayer key={playing.sequence} view={playing.view} reduced={reduced} onDone={done} />}
     </Suspense>, stage);
 }

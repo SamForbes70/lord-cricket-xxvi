@@ -151,6 +151,12 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
+/** ADR 053: the television review and the umpires' card, for a match whose umpires can be wrong. Without them the choice is still two plain buttons. */
+type ReviewParts = typeof import("./rain/ReviewDesk.js");
+const reviewPart = <K extends "MatchReviews" | "ReviewsLeft" | "UmpiresToday", P = Parameters<ReviewParts[K]>[0]>(name: K, none: (props: P) => ReactNode) => lazy((): Promise<{ default: (props: P) => ReactNode }> => import("./rain/ReviewDesk.js").then((m) => ({ default: m[name] as (props: P) => ReactNode }), () => ({ default: none })));
+const MatchReviews = reviewPart("MatchReviews", ({ view, aiTeamId, busy, closed, answer }) => view.reviews?.pending && view.reviews.pending.reviewTeamId !== aiTeamId
+  ? <p className="review-words">{view.nextDecision}. <button type="button" disabled={busy || closed} onClick={() => answer(true)}>Review</button> <button type="button" disabled={busy || closed} onClick={() => answer(false)}>Accept</button></p> : null);
+const ReviewsLeft = reviewPart("ReviewsLeft", () => null), UmpiresToday = reviewPart("UmpiresToday", () => null);
 const MomentLine = lazy((): Promise<{ default: (props: { match: string | undefined; line: string | undefined }) => ReactNode }> => import("./scenes/MomentLine.js").catch(() => ({ default: () => null })));
 const TournamentsApp = lazy(() => import("./tournament/TournamentsApp.js").then((m) => ({ default: m.TournamentsApp })));
 const RainApp = lazy(() => import("./rain/RainApp.js").then((m) => ({ default: m.RainApp })));
@@ -361,6 +367,8 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
   const [paceOverride, setPaceOverride] = useState<boolean | null>(null);
   const [matchAware, setMatchAware] = useState(() => localStorage.getItem("lcxxvi-captain-challenge") === "match-aware");
   const passage = useRef<Passage | null>(null);
+  /** ADR 053: the television review may keep a reply back until it has been told, and whether it is doing so. */
+  const reviewHold = useRef<import("./match/MatchReviews.js").HoldReply | null>(null), replyHeld = useRef(false);
   const [finishReport, setFinishReport] = useState("");
   const [playingPassage, setPlayingPassage] = useState(false);
   // Directive 03 (docs/pavilion/UNIFIED_ADVANCE.md): every way of moving the match on is one ADVANCE_WITH_CAPTAINS
@@ -889,12 +897,9 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     };
     // A reply the page fails to process must not leave the match controls disabled with nothing said: the request has
     // been answered, so the page settles and says what went wrong (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md).
-    w.onmessage = (e: MessageEvent<Response | AnalyticsProgress>) => {
-      // P1 item 1: when the reply arrived, for the match canvas's latency evidence (display only).
-      noteWorkerReply(performance.now(), e.timeStamp);
+    const show = (e: MessageEvent<Response | AnalyticsProgress>) => {
       try {
-        const swap = displaySwap.current;
-        onReply(swap ? ({ data: swap(e.data), timeStamp: e.timeStamp } as MessageEvent<Response | AnalyticsProgress>) : e);
+        onReply(e);
       } catch (thrown) {
         advanceBatch.current = null;
         advanceInFlight.current = null;
@@ -903,6 +908,15 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         setBusy(inflight.current !== null);
         setError(`The match screen could not show the last reply. ${thrown instanceof Error ? thrown.message : ""} Reload the page, or use Leave and go to title.`.replace(/\s+/g, " ").trim());
       }
+    };
+    w.onmessage = (e: MessageEvent<Response | AnalyticsProgress>) => {
+      // P1 item 1: when the reply arrived, for the match canvas's latency evidence (display only).
+      noteWorkerReply(performance.now(), e.timeStamp);
+      const swap = displaySwap.current, reply = swap ? ({ data: swap(e.data), timeStamp: e.timeStamp } as MessageEvent<Response | AnalyticsProgress>) : e;
+      // ADR 053: a reply that says how a review ended waits, whole, until the film has told it. The match is already saved.
+      const r = reply.data;
+      if (!("type" in r) && r.requestId === inflight.current && reviewHold.current?.(r, () => { replyHeld.current = false; if (worker.current === w) show(reply); })) { replyHeld.current = true; return; }
+      show(reply);
     };
     const failed = () => {
       rebuildRequest.current = null;
@@ -920,7 +934,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     // Best effort: give the writer lease back when the page goes away so a reopened tab is not read-only
     // for the rest of the 12 s lease. Correctness does not depend on it; the lease still expires.
     const releaseLease = () => {
-      if (inflight.current) return;
+      if (inflight.current && !replyHeld.current) return;
       w.postMessage({ version: UI_VERSION, requestId: auxId(), expectedRevision: currentRevision.current, type: "RELEASE_WRITER" });
     };
     const reacquire = (event: PageTransitionEvent) => {
@@ -985,7 +999,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     let watched: string | null = null;
     let since = 0;
     const timer = window.setInterval(() => {
-      const current = inflight.current;
+      const current = replyHeld.current ? null : inflight.current;
       if (!current || current !== watched) {
         watched = current;
         since = Date.now();
@@ -1295,7 +1309,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     const ctx = captainContext.current;
     advanceInFlight.current = { requestId, finishOver: fromFinishOver, stampSuffix: `${ctx.delegationChanges}:${ctx.matchAware}:${ctx.highlights}` };
     w?.postMessage({ version: UI_VERSION, type: "ADVANCE_WITH_CAPTAINS", requestId, expectedRevision: revision, advanceVersion: ADVANCE_WITH_CAPTAINS_VERSION,
-      scope, aiTeamId: ctx.aiTeamId || null, matchAware: ctx.matchAware, clubStyle: ctx.highlights });
+      scope, aiTeamId: ctx.aiTeamId || null, matchAware: ctx.matchAware, clubStyle: ctx.highlights, ...(advanceBatch.current || passage.current ? { several: true } : {}) });
   }
   // Stage 14: the tactical captain makes its side's super-over choices.
   const lastSuperOverAi = useRef("");
@@ -1411,6 +1425,17 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         actorId: action.kind === "ADD_RAIN_DELAY" ? "SYSTEM" : `USER:${team}`,
       },
     });
+  }
+  /** ADR 053: the player's answer to an appeal. */
+  function answerReview(review: boolean) {
+    const teamId = view?.reviews?.pending?.reviewTeamId;
+    if (!view || !teamId || inflight.current || fatal) return;
+    const requestId = `ui-${++serial.current}`;
+    inflight.current = requestId;
+    audioBootSyncRef.current = false;
+    setBusy(true); setError(""); setVerification(null);
+    worker.current?.postMessage({ version: UI_VERSION, type: "COMMAND", requestId, expectedRevision: view.revision, origin: "HUMAN",
+      command: { kind: "REVIEW_DECISION", payload: { teamId, review }, commandId: requestId, expectedRevision: view.revision, actorId: `USER:${teamId}` } });
   }
   function stopPassage() {
     if (!passage.current || !view) return;
@@ -2107,6 +2132,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
           </div>
             <MatchTabPanel id="ground" tab={tab}>
               {graphicsQuality !== "map" && tab === "ground" && !(view.fieldPresentation && view.innings.length > 0) && <StillGround scene="empty" ground={view.ground} format={view.format} clubs={view.teams.map((t) => ({ teamId: t.id, name: t.name, colours: t.colours }))} />}
+              {view.reviews && tab === "ground" && view.innings.length === 0 && <Suspense fallback={null}><UmpiresToday view={view} reduced={highlightMotion === "REDUCED"} /></Suspense>}
               {inGround && tab === "ground" && <MatchStadium view={view} Interruptions={MatchReplay} motionMode={highlightMotion} quiet={momentBatching} bowled={stage?.picture} />}
               {stage && tab === "ground" && duelParts && <duelParts.BallReadout stage={stage} timed={timedCalls} quiet={momentBatching} />}
               {inGround && tab === "ground" && !view.resultText && <Suspense fallback={null}><GroundSpots view={view} camera={stadiumCamera} scouted={(id) => tieredScouted.current[id] ?? null} own={ownSideControls(i, aiTeamId)} /></Suspense>}
@@ -2402,6 +2428,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               inspection={inspector?.inspection ?? null}
               names={view.names}
               directives={inspector?.directives ?? null}
+              umpire={view.commentary[view.commentary.findIndex((e) => e.sequence === inspector?.sequence) - 1]?.eventType === "REVIEW_DECIDED" ? view.commentary[view.commentary.findIndex((e) => e.sequence === inspector?.sequence) - 1]!.text : null}
               scoutedText={(id) => tieredScouted.current[id] ?? null}
               onClose={() => setInspector(null)}
               returnFocus={() => {
@@ -2554,6 +2581,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
               <strong data-testid="situation-headline">{situation.headline}</strong>
               {situation.pressure && <span className="situation-pressure" data-testid="situation-pressure">{situation.pressure.label}</span>}
               {situation.facts.map((fact) => <span key={fact}>{fact}</span>)}
+              {view.reviews && !view.resultText && <Suspense fallback={null}><ReviewsLeft view={view} reduced={highlightMotion === "REDUCED"} /></Suspense>}
             </section>
           )}
           {/* Pavilion B9: a T20 chase's win chance, from the game's own simulated matches. Kept out of the situation
@@ -2668,6 +2696,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
                 {batchState === "stopping" ? "Stopping after this ball…" : busy || aiStepPending ? "Applying…" : "Up to date"}
               </span>
             </div>
+            {view.reviews && <Suspense fallback={null}><MatchReviews view={view} aiTeamId={aiTeamId} busy={busy} closed={fatal || Boolean(persistence?.readOnly)} quiet={momentBatching || playingPassage} onGround={inGround && tab === "ground"} reduced={highlightMotion === "REDUCED"} extraMs={stage?.extraMs ?? 0} hold={reviewHold} answer={answerReview} /></Suspense>}
             {batchState !== "idle" && <button type="button" disabled={batchState === "stopping"} onClick={stopAdvance}>Stop simulation</button>}
             {keyMoment && !batchState.startsWith("run") && <p role="status" className="key-moment" data-testid="key-moment">Key moment: {keyMoment}</p>}
             {/* CP13: progress during a run is shown, not announced: as a live region it spoke once per saved chunk. */}

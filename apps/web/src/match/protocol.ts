@@ -9,6 +9,7 @@ import type {
   MatchAwardRecord,
 } from "@lcxxvi/contracts";
 import type { SaveSummary } from "@lcxxvi/persistence";
+import type { MatchUmpireId, T20AppealEvent, T20ReviewEvent, T20ReviewEvidence, UmpireForm } from "@lcxxvi/contracts/t20-review";
 import {
   T20CommandSchema,
   ODICommandSchema,
@@ -106,10 +107,12 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
 export const T20_MOMENT_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4").map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V5" })),
 );
+/** ADR 053: the pins of a match with an LC_T20_SETUP_V6 set-up (archive V19), played by the engine after that. */
+export const T20_REVIEW_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(T20_MOMENT_ARCHIVE_PINS.map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V6" })));
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
 export function t20ArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): T20ArchivePinSet {
   if (versions.model === ARCHIVE_PINS.model && versions.modelHash === ARCHIVE_PINS.modelHash) return ARCHIVE_PINS;
-  const pins = (setupVersion === "LC_T20_SETUP_V5" ? T20_MOMENT_ARCHIVE_PINS : GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_T20_SETUP_V6" ? T20_REVIEW_ARCHIVE_PINS : setupVersion === "LC_T20_SETUP_V5" ? T20_MOMENT_ARCHIVE_PINS : GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -240,6 +243,14 @@ export function careerLaunchRoute(launch: CareerFixtureLaunch | null | undefined
   return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE ? "#tiered-career" : "#career";
 }
 
+/**
+ * ADR 053: the answer to a review, as the page sends it. The same shape as in T20CommandV6Schema, which the engine checks it with;
+ * written here so that the page need not carry that file.
+ */
+const ReviewAnswerSchema = z.strictObject({
+  kind: z.literal("REVIEW_DECISION"), payload: z.strictObject({ teamId: z.string().min(1).max(128), review: z.boolean() }),
+  commandId: z.string().min(1).max(128), expectedRevision: z.number().int().nonnegative(), actorId: z.string().min(1).max(160),
+});
 export const ADVANCE_WITH_CAPTAINS_VERSION = "LC_ADVANCE_WITH_CAPTAINS_V1" as const;
 export const RequestSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...base, type: z.literal("BOOT"), fresh: z.boolean().optional(), careerFixture: CareerFixtureLaunchSchema.nullable().optional() }),
@@ -264,6 +275,7 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * calibrated-t20-03.
      * ADR 051: and from then on calibrated-t20-05, through an LC_T20_SETUP_V4 request. The page no longer names calibrated-t20-04.
      * ADR 052: a new match on calibrated-t20-05 is set up through an LC_T20_SETUP_V5 request, which fixes its unusual moment.
+     * ADR 053: and from then on through an LC_T20_SETUP_V6 request, which fixes its umpires too.
      * So is a new one-day match between the world's clubs on calibrated-odi-01, through LC_ODI_SETUP_V3.
      */
     model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
@@ -276,7 +288,7 @@ export const RequestSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("COMMAND"),
     origin: z.enum(["HUMAN", "AI"]),
-    command: z.union([T20CommandSchema, ODICommandSchema, Red5CommandSchema]),
+    command: z.union([T20CommandSchema, ODICommandSchema, Red5CommandSchema, ReviewAnswerSchema]),
   }),
   z.strictObject({ ...base, type: z.literal("AI_STEP"), clubStyle: z.boolean().optional(), matchAware: z.boolean().optional(), teamId: z.string().min(1).max(128), delegated: z.boolean().optional(), redBallProfile: RedBallTacticalProfileSchema.optional() }),
   /**
@@ -292,6 +304,8 @@ export const RequestSchema = z.discriminatedUnion("type", [
     aiTeamId: z.string().min(1).max(128).nullable(),
     matchAware: z.boolean(),
     clubStyle: z.boolean(),
+    /** ADR 053: this is part of playing several overs at once, which stops for a review only when the player's side is sure (decision 377). */
+    several: z.literal(true).optional(),
   }),
   /** Asks a running ADVANCE_WITH_CAPTAINS to stop before its next ball. Handled at once, outside the request queue. */
   z.strictObject({ ...base, type: z.literal("STOP_ADVANCE"), targetRequestId: z.string().regex(/^ui-[0-9]+$/) }),
@@ -427,6 +441,20 @@ export type Catalog = {
 export type Candidate = { id: string; name: string; reason: string; batting?: { power:number; rotation:number; defence:number }; recommended?: true;
   /** The facts for the choice's card, and why the computer captain chose the recommended one (pick-cards.ts). Display only. */
   card?: import("./player-facts.js").PlayerCard; why?: string };
+/**
+ * ADR 053: what the page knows of a match's umpires and reviews. A finished appeal has its evidence only when somebody reviewed
+ * it or when the decision was a clear mistake; an umpire has a grade and never a number.
+ */
+export type SeenAppeal = Readonly<{ /** The place of the review in the match's events. The ball is the next one. */ sequence: number; appeal: T20AppealEvent; review: Omit<T20ReviewEvent, "evidence"> & Readonly<{ evidence: T20ReviewEvidence | null }> }>;
+export type UmpireCard = Readonly<{ id: MatchUmpireId; form: UmpireForm }>;
+export type MatchReviewsView = Readonly<{
+  umpires: Readonly<{ ends: readonly [UmpireCard, UmpireCard]; upstairs: UmpireCard }>;
+  /** Unsuccessful reviews each side has left in this innings. */
+  left: Readonly<Record<string, number>>;
+  /** The appeal the match waits for an answer to: only what everybody at the ground can see. */
+  pending: T20AppealEvent | null;
+  seen: readonly SeenAppeal[];
+}>;
 export type View = {
   /** The model the match's own setup records (`versions.model`). Display only. */
   modelId?: string;
@@ -471,6 +499,8 @@ export type View = {
   matchId?: string;
   /** ADR 052: the unusual moment the match's own events record, or null until there is one. Absent when the match's engine has none. */
   moment?: import("./moment-words.js").ToldMoment | null;
+  /** ADR 053: absent when the match's umpires are never wrong. */
+  reviews?: MatchReviewsView;
   advanceReason: string;
   commentary: CommentaryEntry[];
   audioCues?: AudioCue[];

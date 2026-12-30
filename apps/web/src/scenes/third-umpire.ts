@@ -5,10 +5,10 @@ import { FONT, type Caption, type SceneLook, type Shot, type View } from "./dire
 import { bokeh } from "./effects.js";
 import { clamp, easeIn, easeOut, glow, lerp, mix, ramp, rgba, settle, TAU, words, type Ctx, type P } from "./paint.js";
 import { blendFace, drawHand, drawPerson, FACES, limb, type Pose, type Wear } from "./people.js";
-import { appealWord, edged, given, KEPT, pitched, READ, reviewsLeft, speech, type Kind, type Verdict } from "./review-words.js";
+import { appealWord, edged, given, KEPT, MISSED, missedWords, pitched, READ, reviewsLeft, speech, type Kind, type Missed, type Verdict } from "./review-words.js";
 import { AIR, drawArena, drawBall, drawBat, drawDust, drawSoft, type Arena, type Hour } from "./set.js";
 import { LIGHT, LIGHTS_AT, trackingShot } from "./tracking.js";
-import { DECIDED, drawBooth, drawUmpire, FACTS, panelFor, SIGNAL_MS, standing, type Signal } from "./umpires.js";
+import { DECIDED, drawBooth, drawUmpire, FACTS, SIGNAL_MS, standing, type Panel, type Signal } from "./umpires.js";
 
 /**
  * The television review, from the appeal to the last signal. The verdict is always given to these pictures; nothing here
@@ -18,7 +18,7 @@ export type Side = { club: ClubRef; kit: Kit; crest: HTMLCanvasElement | null };
 export type Appeal = {
   kind: Kind; out: boolean; sure: boolean; batting: boolean; over: string;
   striker: Member; bowler: Member; keeper: Member; captain: Member; leftHanded: boolean;
-  bat: Side; field: Side; hour: Hour; matchId: string;
+  bat: Side; field: Side; hour: Hour; matchId: string; umpires: Panel;
 };
 /** A shot, with what is said in it and when. With movement off, each thing said has one still picture, at `still`. */
 export type Step = Shot & { say: readonly { at: number; still: number; text: string }[] };
@@ -43,7 +43,7 @@ const quote = (s: string) => `\u201c${s}\u201d`;
 
 /** `short` asks for the short cut: no shot of the umpire alone or of the television drawn in the air, and no long waits. */
 export function makeReview(o: Appeal, arena: Arena, short: boolean) {
-  const air = AIR[o.hour], L = air.light, panel = panelFor(o.matchId), here = FACTS[standing(panel, o.over).bowlers], up = FACTS[panel.upstairs], how = appealWord(o.kind), mine = o.batting ? o.bat : o.field;
+  const air = AIR[o.hour], L = air.light, panel = o.umpires, here = FACTS[standing(panel, o.over).bowlers], up = FACTS[panel.upstairs], how = appealWord(o.kind), mine = o.batting ? o.bat : o.field;
   const sideLook = (s: Side): SceneLook => ({ main: s.kit.palette.main, accent: s.kit.palette.trim, ink: s.kit.ink, crest: s.crest });
   const bat = playerPart(o.striker, o.bat.club, o.bat.kit, { hat: "helmet" }), wearBat: Wear = { ...bat.wear, crest: o.bat.crest, pads: "#f1f4f6", gloves: "#f1f4f6" };
   const fielder = (m: Member, gloves = false): Part => { const p = playerPart(m, o.field.club, o.field.kit, gloves ? { hat: "cap" } : {}); return { ...p, wear: { ...p.wear, crest: o.field.crest, ...(gloves ? { pads: "#f1f4f6", gloves: mix(o.field.kit.palette.trim, "#ffffff", 0.25) } : {}) } }; };
@@ -107,16 +107,13 @@ export function makeReview(o: Appeal, arena: Arena, short: boolean) {
 
   /** Everything after a review is asked for. The verdict is known here, and every picture follows it. */
   function upstairs(d: Verdict): Step[] {
-    const glad = d.outcome === "OVERTURNED", call = d.outcome === "UMPIRES_CALL", colour = d.out ? LIGHT.IN : LIGHT.OUT, t = d.tracking, at = LIGHTS_AT;
+    const glad = d.outcome === "OVERTURNED", call = d.outcome === "UMPIRES_CALL", colour = d.out ? LIGHT.IN : LIGHT.OUT, t = d.tracking;
     const steps: Step[] = [
       once("screen", 1400, `${here.name} draws a television in the air.`, 1000, { enter: "cut", cam: [[0, 0, 1], [0, 0, 1.08]], shake: 0.4, captions: [tag("DECISION REVIEW", 120)], draw: (v) => middle(v, "UPSTAIRS", clamp(v.t / SIGNAL_MS.UPSTAIRS), 0) }),
       once("booth", 1700, `Upstairs, the third umpire is ${up.name}.`, 1200, { enter: "wipe", cam: [[-10, 0, 1], [10, 0, 1.07]], shake: 0.3, captions: [tag("THIRD UMPIRE", 300)], draw: (v) => drawBooth(v, up.id, { light: "none", strip: "DECISION REVIEW", picture: (g, w, h) => board(g, w, h, up.name.toUpperCase(), "#2f6ab8", 0) }) }),
       foot(), trace(edged(o.kind, d)),
     ];
-    if (t) steps.push({
-      ...trackingShot({ tracking: t, length: d.length, leftHanded: o.leftHanded, seed: `${o.matchId}|${o.over}` }),
-      say: [{ at: at.pitching, still: at.pitching + 250, text: `Ball tracking. Pitching: ${pitched(t, d.length)}.` }, { at: at.impact, still: at.impact + 700, text: `Impact: ${READ.impact[t.impact].toLowerCase()}.` }, { at: at.wickets, still: at.wickets + 1100, text: `Wickets: ${READ.wickets[t.wickets].toLowerCase()}.` }],
-    });
+    if (t) steps.push(track(d, t));
     steps.push(once("verdict", 2700, `${up.name}: ${quote(speech(d))} ${given(d.out)}.`, 2000, {
       enter: "wipe", cam: [[0, 0, 1], [0, 0, 1.08]], shake: 0.3, captions: [tag(up.name.toUpperCase(), 200)],
       draw: (v) => { const told = v.t >= TOLD_AT; drawBooth(v, up.id, { light: !told ? "none" : d.out ? "red" : "green", talk: v.t < 2300, strip: told ? speech(d) : "DECISION PENDING", picture: (g, w, h) => board(g, w, h, told ? given(d.out) : null, colour, v.t) }); },
@@ -134,6 +131,39 @@ export function makeReview(o: Appeal, arena: Arena, short: boolean) {
       },
     }));
     return short ? [joined(steps[0]!, steps[1]!), ...steps.slice(2)].map(brisk) : steps;
+  }
+
+  function track(d: Pick<Verdict, "length" | "places">, t: NonNullable<Verdict["tracking"]>): Step {
+    const at = LIGHTS_AT;
+    return {
+      ...trackingShot({ tracking: t, length: d.length, leftHanded: o.leftHanded, seed: `${o.matchId}|${o.over}`, places: d.places }),
+      say: [{ at: at.pitching, still: at.pitching + 250, text: `Ball tracking. Pitching: ${pitched(t, d.length, d.places)}.` }, { at: at.impact, still: at.impact + 700, text: `Impact: ${READ.impact[t.impact].toLowerCase()}.` }, { at: at.wickets, still: at.wickets + 1100, text: `Wickets: ${READ.wickets[t.wickets].toLowerCase()}.` }],
+    };
+  }
+  /**
+   * A wrong decision that nobody reviewed, as the television shows it after the ball: the one check that matters, then a
+   * card. `d.out` is the truth, not the umpire's decision. Always the short cut, because the match goes on.
+   */
+  function afterwards(d: Pick<Verdict, "out" | "tracking" | "length" | "places">, why: Missed): Step[] {
+    const proof = d.tracking ? track(d, d.tracking) : trace(d.out);
+    return [brisk({ ...proof, captions: [...(proof.captions ?? []), tag("WHAT THE CAMERAS SAW", 80)].slice(-1) }), { ...wrong(d.out, why), ms: 3200 }];
+  }
+  function wrong(out: boolean, why: Missed): Step {
+    const c = out ? LIGHT.IN : LIGHT.OUT;
+    return once("wrong", 3200, missedWords(here.name, out, why), 1800, {
+      enter: "wipe", cam: [[0, 0, 1], [0, 0, 1.05]], shake: 0.3,
+      draw(v) {
+        const { g, t, w } = v, thin = w < 1000, k = settle(clamp((t - 250) / 620)), wide = Math.min(w - 50, thin ? 900 : 860), x = thin ? 0 : w * 0.17, y = thin ? 640 : 440;
+        soft(v, 120, 1.5, 0.3);
+        // The umpire, who has just seen it on the big screen.
+        v.layer(0.95, () => { drawUmpire(g, thin ? 0 : -w * 0.27, thin ? 330 : 470, thin ? 1.1 : 1.5, here.id, "THINK", 0.35 + 0.08 * Math.sin(t / 900), t, L); });
+        g.save(); g.translate(x, y); g.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); g.globalAlpha = ramp(t, 200, 420);
+        const f = g.createLinearGradient(0, -180, 0, 180); f.addColorStop(0, "#1a2f5a"); f.addColorStop(1, "#091630"); g.fillStyle = f; g.beginPath(); g.roundRect(-wide / 2, -180, wide, 360, 12); g.fill(); g.strokeStyle = c; g.lineWidth = 8; g.stroke();
+        g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#c9d6e8"; words(g, `Given ${given(o.out)}. It was`, 0, -96, 54, wide - 70, FONT, 600);
+        g.fillStyle = mix(c, "#ffffff", 0.3); words(g, given(out), 0, 52, 160, wide - 90, FONT, 800);
+        g.fillStyle = "#ffffff"; words(g, MISSED[why], 0, 134, 56, wide - 70, FONT, 600); g.restore();
+      },
+    }, 350);
   }
 
   /** The bowler's front foot and the line. Only a fair ball can be reviewed, so this always ends the same way. */
@@ -214,7 +244,7 @@ export function makeReview(o: Appeal, arena: Arena, short: boolean) {
   const cut = short ? brisk : (s: Step) => s;
   /** Up to the moment somebody has to choose. */
   const opening = short ? [appeal, joined(umpire, decision)].map(brisk) : [appeal, umpire, decision];
-  return { opening, choice, thinking: cut(thinking), calls: cut(calls), accepts: cut(accepts), upstairs, look: TV };
+  return { opening, choice, thinking: cut(thinking), calls: cut(calls), accepts: cut(accepts), upstairs, afterwards, look: TV };
 }
 export type Review = ReturnType<typeof makeReview>;
 

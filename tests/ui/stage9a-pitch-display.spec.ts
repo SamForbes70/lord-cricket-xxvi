@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { inventedNames } from "./tiered-career-helpers.js";
 import { readFileSync } from "node:fs";
 import { openMatchTab } from "../helpers/match-tabs.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 /**
  * Plan step 9, stage 9A (owner item 171; docs/pavilion/step9/STAGE9A_PITCH_DISPLAY.md): the pitch report and
