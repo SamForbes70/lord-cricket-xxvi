@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { emptyDirectiveJournalV5, type DirectiveJournal } from "@lcxxvi/contracts";
 import { singleMatchMoment } from "@lcxxvi/data/moments";
-import { createPortableArchive, type ArchivePins, type SaveSummary } from "@lcxxvi/persistence";
+import { createPortableArchive, readPortableArchive, type ArchivePins, type SaveSummary } from "@lcxxvi/persistence";
 import { canonicalStateBytes, runFixtureRed5, sha256Hex, validateRed5MatchSetup } from "@lcxxvi/simulation";
 import { odiArchivePinsFor, RED5_ARCHIVE_PINS, RED5_MOMENT_ARCHIVE_PINS, t20ArchivePinsFor } from "../../../apps/web/src/match/protocol.js";
 import { named, nameWith, playOut } from "../../../tests/helpers/odi-moments.js";
@@ -36,7 +36,10 @@ export const REVIEW_BASELINE: Readonly<Record<string, () => Made>> = {
 const AT = "2026-12-30T00:00:00.000Z";
 export async function reviewPrint({ s, pins, journal }: Made) {
   const summary = { saveId: "auto:golden", kind: "AUTO", title: "Golden", matchGameId: s.setup.gameId, matchId: s.setup.matchId, teams: [s.setup.teams[0]!.name, s.setup.teams[1]!.name], ground: s.setup.ground.name, phase: s.core.phase, revision: s.revision, eventCount: s.events.length, lastEventHash: s.lastEventHash, updatedAt: AT, completed: true } as SaveSummary;
-  return { engine: pins.engine, events: s.events.length, session: sha256Hex(canonicalStateBytes(s)), archive: sha256Hex(await createPortableArchive(s as never, summary, pins, AT, null, null, null, null, journal)) };
+  const file = await createPortableArchive(s as never, summary, pins, AT, null, null, null, null, journal), session = sha256Hex(canonicalStateBytes(s));
+  // The export is opened again as well: a reader that refuses an older file is as bad as a writer that changes it.
+  if (sha256Hex(canonicalStateBytes((await readPortableArchive(file, [pins])).session)) !== session) throw new Error("NOT_READ_BACK");
+  return { engine: pins.engine, events: s.events.length, session, archive: sha256Hex(file) };
 }
 if (process.argv[1]?.endsWith("odi-review-baseline.ts")) {
   const out: Record<string, unknown> = {};
