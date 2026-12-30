@@ -36,6 +36,18 @@ test("before the toss the umpires' form card shows three umpires, two with a gra
   await expect(card).not.toContainText(/\d\s?%|in 100|out of/);
 });
 
+test("a new one-day match has umpires who can be wrong, named before the toss", async ({ page }) => {
+  await page.goto("/#exhibition");
+  await page.getByLabel("Format", { exact: true }).selectOption("ODI", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Confirm XIs and start" }).click({ timeout: 60_000 });
+  const people = page.getByTestId("umpires-today").getByRole("listitem");
+  await expect(people).toHaveCount(3, { timeout: 60_000 });
+  for (const n of [0, 1]) await expect(people.nth(n)).toContainText(/Sharp\.|Steady\.|Bold\./);
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await page.getByRole("button", { name: "Bat first" }).or(decision(page).getByRole("button").first()).first().click();
+  await expect(left(page)).toBeVisible({ timeout: 60_000 });
+});
+
 test("a review won: nothing is given away before the verdict, the batter stays and the review is kept", async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
   const s = wrong();

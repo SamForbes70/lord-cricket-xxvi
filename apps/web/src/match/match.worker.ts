@@ -199,7 +199,7 @@ const hiddenSide = (session: AnySession): string | null => session.setup.format 
 const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, journal: J): J =>
   (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
-  if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.ODI ?? null, startWithReviews: false });
+  if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.ODI ?? null, startWithReviews: true });
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity, { moments: true });
   return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.T20 ?? null, shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
 }
