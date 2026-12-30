@@ -29,7 +29,7 @@ Written 30 December 2026. This is the one-day part of [ADR 053](../../decisions/
 - `odi-match.ts` exports two functions it already had. No other line changed.
 - `delivery-inspector.ts` exports the request it already built for a one-day ball. The engine's own copy is private, so a test compares every ball of a match with the ball V2's engine bowls from the same state.
 - `t20-review-appeal.ts` has one type made wider. The program it compiles to is the same.
-- `archive.ts` knows V20.
+- `archive.ts` knows V20. Its reader's list of which save schema each version may name is now one short rule with the same 20 answers. The match worker had 5 bytes of its size budget left, and V20 did not fit without this. No budget was changed. It now has 64.
 
 ## How it differs from T20
 
