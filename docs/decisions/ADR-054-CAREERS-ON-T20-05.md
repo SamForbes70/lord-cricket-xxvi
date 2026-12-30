@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 30 December 2026. **Built:** the lowest layer only, the roster match engine `LC_T20_MATCH_ROSTER_V4`, with its contracts and tests, and the model `calibrated-t20-06`. No career uses them. **Not built:** every other row of the version table below. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
+Proposed, 30 December 2026. **Built:** the roster match engine `LC_T20_MATCH_ROSTER_V4`, the model `calibrated-t20-06`, and the career itself: world state V27 with everything it stores, and its export. No career is started on it. **Not built:** the rows of the version table below marked so, the page, and the switch that starts new careers on V27. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
 
 The version table left out five saved formats that V27 cannot do without. They are listed under it. They are inner parts of the save version under item 390, built on this branch, and the owner approves the whole save version before it merges.
 
@@ -19,10 +19,10 @@ This is for the three-tier career. A career made before it plays on as it is, on
 | Roster set-up | `LC_T20_ROSTER_SETUP_V3` | `LC_T20_ROSTER_SETUP_V4` | Built |
 | Roster engine and manifest | `LC_T20_MATCH_ROSTER_V3` | `LC_T20_MATCH_ROSTER_V4` | Built |
 | Model for the three-tier world | `calibrated-t20-03` | `calibrated-t20-06` | Built |
-| World state, opening and match day | V26 | V27 | Not built |
-| Stored opening | V16 | V17 | Not built |
-| Career export | V27 | V28 | Not built |
-| Result of a league match | `LC_T20_TIER_MATCH_COMPLETION_V3` | V4, with each innings' ball limit and any reworked target | Not built |
+| World state, opening and match day | V26 | V27 | Built |
+| Stored opening | V16 | V17 | Built |
+| Career export | V27 | V28 | Built |
+| Result of a league match | `LC_T20_TIER_MATCH_COMPLETION_V3` | V4, with each innings' ball limit and any reworked target | Built |
 | Match launch, full and page | V6 and V7 | V8 and V9 | Not built |
 | Export of the player's own match | the V3 roster ones | `LC_ARCHIVE_V22_ROSTER_T20_REVIEWS` | Not built |
 

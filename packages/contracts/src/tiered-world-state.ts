@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CompletedTieredSeasonRecordV4 } from "./tiered-reviews.js";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
 import {
   MAX_PERSISTENT_SEASONS,
@@ -290,8 +291,8 @@ export type CompletedTieredSeasonRecordCore = z.infer<typeof CompletedTieredSeas
 export type CompletedTieredSeasonRecordV1 = z.infer<typeof CompletedTieredSeasonRecordSchema>;
 export type CompletedTieredSeasonRecordV2Core = z.infer<typeof CompletedTieredSeasonRecordV2CoreSchema>;
 export type CompletedTieredSeasonRecordV2 = z.infer<typeof CompletedTieredSeasonRecordV2Schema>;
-/** A finished season's record: V1 (world state V8), V2 (world state V9, stage 4C) or V3 (world state V20, stage 9B). */
-export type CompletedTieredSeasonRecord = CompletedTieredSeasonRecordV1 | CompletedTieredSeasonRecordV2 | CompletedTieredSeasonRecordV3;
+/** A finished season's record: V1 (world state V8), V2 (world state V9, stage 4C), V3 (world state V20, stage 9B) or V4 (world state V27). */
+export type CompletedTieredSeasonRecord = CompletedTieredSeasonRecordV1 | CompletedTieredSeasonRecordV2 | CompletedTieredSeasonRecordV3 | CompletedTieredSeasonRecordV4;
 export type PersistentWorldIdentityV2 = z.infer<typeof PersistentWorldIdentityV2Schema>;
 export type TieredRollOfHonourEntry = z.infer<typeof TieredRollOfHonourEntrySchema>;
 export type TieredTeamHistoryRow = z.infer<typeof TieredTeamHistoryRowSchema>;

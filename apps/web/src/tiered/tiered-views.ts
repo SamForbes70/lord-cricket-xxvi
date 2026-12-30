@@ -6,7 +6,7 @@
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredOpeningState, TieredSeasonCompletion, TieredSeasonProgressRecord, TieredSeasonProgressV2Record, TieredSeasonProgressV3Record,
+  TieredOpeningState, TieredSeasonCompletion, TieredSeasonProgressRecord, TieredSeasonProgressV2Record, TieredSeasonProgressV3Record, TieredSeasonProgressV4Record,
 } from "@lcxxvi/contracts/tiered";
 import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
@@ -229,7 +229,7 @@ export function statLine(label: string, s: Stats): StatLineView {
 
 export type ViewContext = {
   opening: TieredOpeningState;
-  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | TieredSeasonProgressV3Record | null;
+  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | TieredSeasonProgressV3Record | TieredSeasonProgressV4Record | null;
   nationPack: NationPack;
   finished: boolean;
 };

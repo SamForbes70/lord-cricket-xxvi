@@ -104,6 +104,7 @@ import { pressView, type PressView } from "./tiered-press-view.js";
 import { tieredDayReport, type TieredDayReportView } from "./tiered-day-report.js";
 import { listCharacterText, loyaltyNote, profileTraitsView, type ProfileTraitsView } from "./tiered-traits-view.js";
 import { displayNameSwapper, type DisplayNames } from "./display-names.js";
+import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { PRESS_OFFICER, clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
@@ -721,7 +722,7 @@ export function createTieredRuntime(input: {
     const record = await finishedRecord(saveId, ref).catch(() => null);
     const entry = opening.seasonArchiveIndex.find((e) => e.seasonId === ref.seasonId);
     if (!record || !entry) return null;
-    const completions = new Map((record.tiers.flatMap((t) => t.completedMatches) as readonly TieredSeasonCompletion[]).filter(tierFixturePlayed).map((c) => [c.fixtureId, c]));
+    const completions = new Map(record.tiers.flatMap((t) => t.completedMatches as readonly TieredSeasonCompletion[]).filter(tierFixturePlayed).map((c) => [c.fixtureId, c]));
     for (const fixtureId of entry.keptFixtureIds) {
       const completion = completions.get(fixtureId);
       if (!completion) continue;
@@ -747,7 +748,7 @@ export function createTieredRuntime(input: {
 
   /** Plays the next match day with the computer's elevens and saves it; `washedOut` is the eleven a rained-off match was started with. */
   async function playDay(saveId: string, saved: TieredCareerSaveState, title: string, onProgress: (progress: TieredProgress) => void, washedOut?: TieredWashedOutStart): Promise<TieredView> {
-    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, ...(washedOut ? { washedOut } : {}) }, async (p) => {
+    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, ...(washedOut ? { washedOut } : {}) }, async (p) => {
       onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
       await input.turn();
     });
@@ -1172,10 +1173,10 @@ export function createTieredRuntime(input: {
       const done = ((progress?.tierCompletions.flat() ?? []) as readonly TieredSeasonCompletion[]).find((c) => c.fixtureId === launch.fixtureId);
       const playable = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
       if (done || playable?.fixtureId !== launch.fixtureId) {
-        return { applied: done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V2", view: viewOf(saveId, saved, loaded.summary) };
+        return { applied: done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V2" || (done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V4" && done.source === "USER_MATCH"), view: viewOf(saveId, saved, loaded.summary) };
       }
       await lease(saveId);
-      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
+      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
         onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
         await input.turn();
       });

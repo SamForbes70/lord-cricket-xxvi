@@ -377,7 +377,12 @@ it("every generated schema file is there: the count and the names each stage add
   // ADR 054 (careers on calibrated-t20-05) adds 2 on its own entry, @lcxxvi/contracts/roster-t20-review: the roster match request
   // V4 and the roster manifest V4. Every earlier file is byte-identical. 850 + 2 = 852.
   for (const name of ["RosterT20MatchRequestV4Schema.json", "RosterT20ExecutionManifestV4Schema.json"]) expect(files).toContain(name);
-  expect(files.length).toBe(852);
+  // World state V27 (ADR 054, a career on calibrated-t20-06 with moments and reviews) adds 19: the completion, season progress, season
+  // state (core, sealed), record (core, sealed, tier) and tier block V4, the kept matches' archives V5 and V6 (core, sealed each),
+  // world state V27 (core, sealed), its match-day save (core, stored, in memory), the stored opening V17 and the export V28
+  // manifest. Every earlier file is byte-identical. 852 + 19 = 871.
+  for (const name of ["T20TierMatchCompletionV4Schema.json", "TieredSeasonProgressV4Schema.json", "TieredSeasonStateV4Schema.json", "CompletedTieredSeasonRecordV4Schema.json", "CompletedTieredReviewsMatchEventArchiveSchema.json", "CompletedInternationalReviewsMatchEventArchiveSchema.json", "PersistentWorldStateV27Schema.json", "PersistentWorldStateV27MatchDayStoredSchema.json", "TieredStoredOpeningV17Schema.json", "PersistentWorldPortableV28ManifestSchema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(871);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

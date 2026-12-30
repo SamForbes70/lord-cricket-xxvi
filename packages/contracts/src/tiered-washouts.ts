@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { T20TierMatchCompletionV4 } from "./tiered-reviews.js";
 import { HashSchema, IDSchema } from "./core.js";
 import { TieredSeasonProgressV2Schema } from "./tiered-match-day.js";
 import {
@@ -146,8 +147,8 @@ export type TieredForecastBand = z.infer<typeof TieredForecastBandSchema>;
 export type TieredWeatherConfig = z.infer<typeof TieredWeatherConfigSchema>;
 export type TieredWeatherRef = z.infer<typeof TieredWeatherRefSchema>;
 export type T20TierMatchCompletionV3 = z.infer<typeof T20TierMatchCompletionV3Schema>;
-/** Any tier completion a season may hold: V1 (computer-run), V2 (user-played) or V3 (washed out, no cricket). */
-export type TieredSeasonCompletion = z.infer<typeof AnySeasonCompletion>;
+/** Any tier completion a season may hold: V1 (computer-run), V2 (user-played), V3 (washed out, no cricket) or V4 (played, world state V27). */
+export type TieredSeasonCompletion = z.infer<typeof AnySeasonCompletion> | T20TierMatchCompletionV4;
 export type TieredSeasonProgressV3Record = z.infer<typeof TieredSeasonProgressV3Schema>;
 export type TieredSeasonStateV3Core = z.infer<typeof TieredSeasonStateV3CoreSchema>;
 export type TieredSeasonStateV3 = z.infer<typeof TieredSeasonStateV3Schema>;
