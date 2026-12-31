@@ -902,6 +902,11 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
 407. **Tiredness counts in new three-tier careers, and computer clubs rest tired players.** The owner's words: "yes, make tiredness count and have clubs rest players." A bowler with too much recent work starts a match short of stamina, at every club, the player's included. It goes into the career version not yet merged (V27), so older careers stay as they are. It changes results, so its marks are registered before the code and scoring is measured again. This settles item 403 and section 5 of [REST_TIRED_PLAYERS](../pavilion/step13/REST_TIRED_PLAYERS.md). Merging still needs the owner's word. Item 406 is recorded on the branch `feature/player-scores`.
 
+**The owner's answer on the remaining tiredness tests and pull request 430 (31 December 2026, UTC).** The words: "run the remaining tiredness tests, and merge 430 once checks pass". Items 409 to 415 are logged on other branches: 409 on `feature/commentary-variety`, 410 to 413 on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`.
+
+416. **The remaining tiredness marks are run, with the rule and the marks unchanged. The owner then decides.** Mark T5 stays recorded as FAILED ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A7).
+417. **Pull request 430 (browser tests that did not expect umpire reviews) merges** once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
