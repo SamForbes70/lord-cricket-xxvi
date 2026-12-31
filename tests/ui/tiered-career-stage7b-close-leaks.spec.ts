@@ -1,8 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Player } from "@lcxxvi/contracts";
+import type { MatchMomentSetup, Player } from "@lcxxvi/contracts";
+import { MOMENT_REPORT } from "@lcxxvi/data/moments";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { inEveryMatchTab } from "../helpers/match-tabs.js";
+import { LATER_MATCH, v27LaterFile } from "../helpers/tiered-v27-career.js";
+import { v27Leaks, type WatchedView } from "../helpers/v27-secrets.js";
+import { expectBowlerKept, watchedViews, watchViews } from "../helpers/v27-watch.js";
 
 /**
  * Plan step 7, stage 7B (docs/pavilion/step7/STAGE7B_CLOSE_LEAKS.md, owner items 61, 65, 85 and 86): the true skills
@@ -12,6 +17,14 @@ import { inEveryMatchTab } from "../helpers/match-tabs.js";
  * Throughout, every message a worker sends the page is checked for a roster pack, a player's skills or a completed
  * session; at the end session storage and the IndexedDB records the page reads (the career match links) are checked
  * for the same, and the page's text for the other eleven's true ratings.
+ *
+ * World state V27 (ADR 054): every message is also searched for the fields that hold tiredness, speeds and a planned
+ * moment, and every view for the other side's tiredness, effort, speeds and orders and a moment before it happens
+ * (tests/helpers/v27-secrets.ts). In round 1 everyone is fresh, so a second test plays a later match of a career, in which
+ * the other side's bowlers start tired and a moment is planned.
+ *
+ * Not covered, because it does not hold: the page's launch V9 itself names both sides' starting tiredness and the planned
+ * moment. That test therefore looks everywhere but in the launch.
  */
 
 /** Records, in the page, every place a worker message to the page holds a roster pack, skills or a whole session. */
@@ -23,11 +36,15 @@ async function watchWorkerMessages(page: Page) {
     w.__leaks = found;
     w.__counter = counter;
     const KEYS = new Set(["rosterPack", "skills", "completedSession"]);
+    // World state V27: what only the workers may hold. Nobody tired is an empty record, and no moment is null.
+    const V27 = new Set(["startingTiredness", "planned", "usualTenths", "topTenths", "staminaBp", "staminaPercent"]);
+    const holds = (v: unknown) => v !== undefined && v !== null && !(typeof v === "object" && Object.keys(v).length === 0);
     const scan = (value: unknown, path: string, depth: number) => {
       if (depth > 40 || value === null || typeof value !== "object" || ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return;
       if (Array.isArray(value)) { value.forEach((v, i) => scan(v, `${path}[${i}]`, depth + 1)); return; }
       for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
         if (KEYS.has(key) && v !== undefined && v !== null) found.push(`${path}.${key}`);
+        if (V27.has(key) && holds(v)) found.push(`${path}.${key}`);
         scan(v, `${path}.${key}`, depth + 1);
       }
     };
@@ -83,7 +100,7 @@ async function expectStoresClean(page: Page) {
   expect(stores.bindings.length).toBeGreaterThan(0);
   for (const row of stores.bindings) {
     expect(SECRET.test(JSON.stringify(row.value)), `binding ${row.key}`).toBe(false);
-    expect(row.value.launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE");
+    expect(row.value.launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
   }
   return stores;
 }
@@ -133,6 +150,8 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await watchWorkerMessages(page);
+  await watchViews(page);
+  await acceptReviews(page);
   await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
@@ -146,9 +165,9 @@ test("no roster pack, skills or session of the other club reaches the page, its 
 
   // Place 1: the launch the page holds (session storage, the durable link, the match worker's first message) is the copy.
   const launch = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as {
-    launchVersion: string; managedTeamId: string; matchGameId: string; rosterPackSha256: string; selections: { teamId: string; playerIds: string[] }[];
+    launchVersion: string; managedTeamId: string; matchGameId: string; rosterPackSha256: string; selections: { teamId: string; playerIds: string[] }[]; moment: MatchMomentSetup;
   };
-  expect(launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE");
+  expect(launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
   expect(launch.managedTeamId).toBe("team-17");
   const hidden = new Set(launch.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
   expect(hidden.size).toBe(11);
@@ -160,17 +179,26 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   });
   expect(truths).toHaveLength(11);
 
+  // The recorders start again with each load, so what they found is taken before it.
+  const secrets = { hidden, planned: launch.moment.planned }, views: WatchedView[] = [], found: string[] = [];
+  let messages = 0;
+  const take = async () => { views.push(...await watchedViews(page)); found.push(...await leaks(page)); messages += await messageCount(page); };
+
   for (let n = 0; n < 8; n += 1) await step(page, false);
+  await expectBowlerKept(page, hidden);
+  await take();
   // Places 2 and 6: reloaded with the link kept, then as a new tab would be (the link gone from session storage), the
   // match is restored from its save and bound again; the launch the worker hands back is the copy.
   await reloadMatch(page);
   for (let n = 0; n < 4; n += 1) await step(page, false);
+  await expectBowlerKept(page, hidden);
+  await take();
   await page.evaluate(() => sessionStorage.removeItem("lcxxvi-career-match-launch"));
   await reloadMatch(page);
   await expect.poll(async () => (await pageStores(page)).session["lcxxvi-career-match-launch"] ?? null, { timeout: 60_000 }).not.toBeNull();
   const restored = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as { matchGameId: string; launchVersion: string };
   expect(restored.matchGameId).toBe(launch.matchGameId);
-  expect(restored.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE");
+  expect(restored.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
   const words = await matchWords(page);
   for (const t of truths) expect(words).not.toContain(t);
 
@@ -187,6 +215,55 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   expect(settled.bindings.find((b) => b.key === `managed-binding:${launch.matchGameId}`)?.value).toMatchObject({ status: "APPLIED" });
 
   expect(await messageCount(page)).toBeGreaterThan(20);
-  expect(await leaks(page)).toEqual([]);
+  await take();
+  expect(messages).toBeGreaterThan(40);
+  expect(found).toEqual([]);
+  expect(views.filter((v) => v.phase !== "COMPLETE" && v.duel?.bowler && hidden.has(v.duel.bowler.playerId)).length).toBeGreaterThan(8);
+  expect(views.flatMap((v) => v27Leaks(v, secrets))).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("a later match: the other side's tiredness, effort and speeds, and the moment before it happens, stay with the workers", async ({ page }) => {
+  test.setTimeout(900_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  const { file, launch } = await v27LaterFile(LATER_MATCH);
+  const hidden = new Set(launch.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds)), planned = launch.moment.planned!;
+  expect(Object.keys(launch.startingTiredness).filter((id) => hidden.has(id)).length).toBeGreaterThan(0);
+  await watchWorkerMessages(page);
+  await watchViews(page);
+  await acceptReviews(page);
+  await page.addInitScript(() => localStorage.setItem("lcxxvi-scenes", "off"));
+  await page.goto("/#tiered-career");
+  await expect(page.getByTestId("tiered-club-team-17")).toBeEnabled({ timeout: 60_000 });
+  await page.getByTestId("tiered-import").setInputFiles({ name: "later.lcxxvi-world", mimeType: "application/zip", buffer: Buffer.from(file) });
+  await expect(page.getByTestId("tiered-status")).toContainText("Saved after the matches of", { timeout: 240_000 });
+  await page.getByTestId("tiered-play-match").click();
+  await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
+  await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  // The match is the one prepared above, so its secrets are known here.
+  const held = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as { matchId: string; moment: MatchMomentSetup; startingTiredness: Record<string, number> };
+  expect([held.matchId, held.moment.planned]).toEqual([launch.matchId, planned]);
+
+  const views: WatchedView[] = [], found: string[] = [];
+  const take = async () => { views.push(...await watchedViews(page)); found.push(...await leaks(page)); };
+  for (let n = 0; n < 10; n += 1) await step(page, false);
+  const before = await matchWords(page);
+  expect(before).not.toContain(MOMENT_REPORT[planned.id]);
+  expect((await watchedViews(page)).at(-1)!.moment).toBeNull();
+  await take();
+  await reloadMatch(page);
+  expect(await matchWords(page)).not.toContain(MOMENT_REPORT[planned.id]);
+  for (let n = 0; n < 600 && (await step(page, true)); n += 1) { /* play on */ }
+  await expect(page.locator("#decision")).toHaveAttribute("data-phase", "COMPLETE");
+  await expectStoresClean(page);
+  await take();
+  // It happened, and is told now.
+  expect(views.some((v) => v.moment?.id === planned.id)).toBe(true);
+  expect(await matchWords(page)).toContain(MOMENT_REPORT[planned.id]);
+  expect(views.filter((v) => v.phase !== "COMPLETE" && v.duel?.bowler && hidden.has(v.duel.bowler.playerId)).length).toBeGreaterThan(8);
+  expect(views.flatMap((v) => v27Leaks(v, { hidden, planned }))).toEqual([]);
+  // The launch names the starting tiredness and the planned moment (see the file comment). Nothing else may.
+  expect(found.filter((path) => !/\.(careerFixture|launch)\.(startingTiredness|moment\.planned)$/.test(path))).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

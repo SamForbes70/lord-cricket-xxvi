@@ -49,6 +49,16 @@ export async function nextLaunch(runtime: Runtime, eleven: readonly string[]): P
   return CareerFixtureLaunchSchema.parse(prepared.launch) as LaunchV8;
 }
 
+/** Three-tier careers whose own match after `played` others has a planned moment, against bowlers who start it tired. Found by trying seeds in order. */
+export const LATER_MATCH = { seed: "lcxxvi-close-leaks-73", played: 3 } as const;
+/** A career played on by the computer to the club's match after `played` others: its export, and that match's launch with the suggested eleven. */
+export async function v27LaterFile({ seed, played }: Readonly<{ seed: string; played: number }>): Promise<{ file: Uint8Array; launch: LaunchV8 }> {
+  const { runtime } = runtimeOn();
+  let view = await runtime.importCareer(await v27CareerFile({ seed }), () => undefined);
+  while (view.table.find((r) => r.isUser)!.played < played) view = await runtime.advance(() => undefined);
+  return { file: (await runtime.exportCareer(() => undefined)).bytes, launch: await nextLaunch(runtime, view.userMatch!.suggested) };
+}
+
 export const startLaunch = (l: LaunchV8, moment: MatchMomentSetup = l.moment): RosterT20SessionV4 => createRosterT20ReviewSession(l.rosterPack, {
   setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: l.modelId, gameId: l.matchGameId, matchId: l.matchId, seed: l.matchSeed, format: "T20", selection: { groundId: l.groundId, teams: l.selections }, moment, startingTiredness: l.startingTiredness,
 });

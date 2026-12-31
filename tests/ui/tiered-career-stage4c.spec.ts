@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expectCareerOpponentLocked } from "./computer-opponent-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { formatGameDate } from "../../apps/web/src/career/format.js";
 
 /**
@@ -65,7 +66,7 @@ async function picked(page: Page): Promise<string[]> {
 // Stage 9B: the career must meet no wash-out here (see tiered-career-helpers.ts).
 test.use({ serviceWorkers: "block" });
 
-/** Owner item 342: the computer captain each saved match names. */
+/** Owner item 342: the computer captain each saved match names. A world state V27 career's is V9, which knows bowlers who choose the ball (ADR 051 and 054). */
 const savedCaptains = (page: Page) => page.evaluate(async () => {
   const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open("lord-cricket-xxvi"); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
   const names = Array.from(db.objectStoreNames), tx = db.transaction(names, "readonly");
@@ -78,6 +79,7 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   test.setTimeout(900_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  await acceptReviews(page);
   await dryStart(page);
   await page.goto("/#tiered-career");
   const club = page.getByTestId("tiered-club-team-17");
@@ -140,7 +142,7 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   await expect(decision).not.toHaveAttribute("data-phase", "AWAITING_BATTER");
   await expectCareerOpponentLocked(page);
   await expect(page.getByRole("button", { name: "Inspect career" })).toHaveCount(0);
-  expect(await savedCaptains(page)).toEqual(["LC_T20_TACTICAL_CAPTAIN_V8"]);
+  expect(await savedCaptains(page)).toEqual(["LC_T20_TACTICAL_CAPTAIN_V9"]);
   await playToEnd(page);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });
@@ -205,6 +207,7 @@ test("the user picks an eleven, plays a tier match on the match screen, exports 
   // Import into a fresh profile, then continue there.
   const fresh = await browser.newContext();
   const other = await fresh.newPage();
+  await acceptReviews(other);
   const otherErrors: string[] = [];
   other.on("pageerror", (err) => otherErrors.push(err.message));
   await other.goto("/#tiered-career");
