@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { chromiumLocalPortsArgs } from "./scripts/chromium-local-ports-args.mjs";
 import { chromiumNetLogArgs } from "./scripts/chromium-netlog-args.mjs";
 const chromiumExecutable = process.env.LCXXVI_CHROMIUM_EXECUTABLE;
 // Diagnostic for the intermittent hosted Windows net::ERR_CONNECTION_FAILED
@@ -9,6 +10,7 @@ const chromiumExecutable = process.env.LCXXVI_CHROMIUM_EXECUTABLE;
 // managed-recovery.spec.ts); two browsers on one path overwrite each other's log.
 const chromiumArgs = [
   ...(chromiumExecutable ? ["--no-sandbox"] : []),
+  ...chromiumLocalPortsArgs(),
   ...chromiumNetLogArgs("worker"),
 ];
 export default defineConfig({
