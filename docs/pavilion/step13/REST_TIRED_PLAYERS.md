@@ -8,7 +8,7 @@ It is for new three-tier careers only (world state V27, which no player has yet)
 
 ## A1. What a player will notice
 
-- A bowler who has bowled a lot in the last twelve days starts the next match short of stamina, and stays short for the whole match. A normal amount of bowling costs nothing.
+- A bowler who has bowled a lot in the last twelve days starts the next match short of stamina, and stays short for the whole match. A spinner, or a pace bowler on three overs a match or fewer, pays little or nothing. A pace bowler on a full four overs every round starts about 30% tired. That is ordinary for them and costs little, so the game should not word it as a warning.
 - **What a very tired bowler loses:** they miss their length more often, beat the bat a little less, and get less movement. Below 40% stamina they also lose speed, up to 5 km/h at the most tired start. They have less in hand for a flat-out spell. Computer captains give them fewer overs.
 - **How much:** in the look below, a side whose whole attack started at 60% tired gave away about 8 more runs an innings. That is what 1.7 points of bowling skill are worth. The most anyone can start with is 80% tired, about 2 points.
 - So a tired star is still a better pick than most replacements. A tired bowler with a team-mate about as good is worth resting.
