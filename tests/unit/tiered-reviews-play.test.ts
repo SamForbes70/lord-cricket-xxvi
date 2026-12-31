@@ -38,12 +38,20 @@ const start = (c: Controller) => {
 
 let file: Uint8Array, launch: LaunchV8, mine: string, whole: RosterT20SessionV4, waiting: RosterT20SessionV4;
 beforeAll(async () => {
-  file = await v27CareerFile({ seed: "lcxxvi-v27-play-14" });
-  const { runtime } = runtimeOn(), view = await runtime.importCareer(file, none);
-  launch = await nextLaunch(runtime, view.userMatch!.suggested);
-  mine = launch.managedTeamId!;
-  const asked = (s: RosterT20SessionV4) => s.core.reviews.pending?.reviewTeamId === mine;
-  waiting = playLaunch(startLaunch(launch), { user: mine, until: asked });
+  // The first career whose own match asks the player when they are sure and when they are not, and asks the other club. The seed is
+  // looked for, not written down: a change to how V27 careers are played may move it.
+  for (let n = 14; n < 60; n += 1) {
+    file = await v27CareerFile({ seed: `lcxxvi-v27-play-${n}` });
+    const { runtime } = runtimeOn(), view = await runtime.importCareer(file, none), prepared = await runtime.prepareMatch(view.userMatch!.suggested);
+    if (!("launch" in prepared)) continue;
+    launch = await nextLaunch(runtime, view.userMatch!.suggested);
+    mine = launch.managedTeamId!;
+    const asked: string[] = [];
+    playLaunch(startLaunch(launch), { user: mine, until: (s) => { const a = s.core.reviews.pending; if (a) asked.push(a.reviewTeamId === mine ? a.feeling : "THEIRS"); return false; } });
+    if (["SURE", "UNSURE", "THEIRS"].every((x) => asked.includes(x))) break;
+    launch = null as never;
+  }
+  waiting = playLaunch(startLaunch(launch), { user: mine, until: (s) => s.core.reviews.pending?.reviewTeamId === mine });
   let n = 0;
   whole = playLaunch(startLaunch(launch), { user: mine, choose: () => (n += 1) % 2 === 1 });
 }, SLOW);
