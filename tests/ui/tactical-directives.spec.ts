@@ -252,6 +252,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
   const context = await browser.newContext();
   try {
     const imported = await context.newPage();
+    await acceptReviews(imported);
     await imported.goto("/#exhibition");
     await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
     await imported.getByLabel("Import saved game").setInputFiles(exported);
