@@ -186,4 +186,41 @@ A failed mark is reported as failed. If the table is changed after a failure, bo
 
 ## 8. Results
 
-Not measured yet.
+Two measurements of 1,500 simulated matches each, by `scripts/scores/measure-scores.ts 1500`. The second used a fresh match seed (`player-score-v2`) and a second five-season world.
+
+**What failed first, and what was changed.**
+
+- **S9 failed.** After five seasons 20.5% of players scored 90 or more, because careers make better players than the game ships with. A 90 has to stay rare, so the table's upper points were taken again from that five-season world.
+- **F1 failed for bowlers.** 68.9% of runs were "In form" and 3.6% "Out of form": the first rule called two wickets, or any spell under 6.5 an over, a good day, and a normal T20 spell here goes at about 6.2. The rule is now the one in section 4. With it, adding up both sides of an all-rounder's game put about half of them "Out of form", so an all-rounder is judged on the better side.
+
+**One mark still fails.** In five-day cricket the middle half of players is 25 points wide and the mark asks for 26. Five-day scores bunch a little more. The table was not changed again to get past it.
+
+| Mark | First | Second, as built |
+|---|---|---|
+| S1 | PASS 3.2% | PASS 1.9% |
+| S2 | PASS 6.4% | PASS 6.4% |
+| S3 | PASS 33 | PASS 28, exactly on the mark |
+| S4 | PASS, 52 for every role | PASS, 52 for every role |
+| S5 | PASS | PASS, 4 to 99 or 100 in every role |
+| S6 | PASS 61, 53, 45 | PASS 57, 52, 45 |
+| S7 | PASS 95 | PASS 96 |
+| S8 | PASS 10.0%, 5.0% | PASS 4.4%, 5.0% |
+| S9 | **FAIL** 20.5% at 90 or more | PASS 7.1%, 2.3%, 28 wide |
+| S10 one-day | PASS 3.2%, 7.6%, 32 wide | PASS 1.7%, 7.6%, 27 wide |
+| S10 five-day | PASS 3.3%, 3.6%, 31 wide | **FAIL** 1.7%, 3.6%, 25 wide |
+| R1 batters, top third against bottom | PASS average 35.2 v 30.4, strike rate 124 v 113 | PASS 35.1 v 30.0, 124 v 112 |
+| R1 keepers | PASS 30.5 v 23.9, 121 v 101 | PASS 29.9 v 23.4, 118 v 102 |
+| R2 bowlers | PASS average 25.0 v 34.2, economy 5.77 v 7.32 | PASS 24.4 v 35.5, 5.73 v 7.27 |
+| R3 all-rounders | PASS 4 of 4 | PASS 4 of 4 |
+| R4 | PASS 71.9% of 780 | PASS 71.2% of 721 |
+| P1 pace on the seam ground | PASS economy 6.79 v 6.82, average 30.75 v 31.48 | PASS economy 6.82 v 6.85, average 30.57 v 31.39 |
+| P2 spin on the spin ground | PASS economy 7.14 v 7.19, average 32.03 v 32.91 | PASS economy 7.20 v 7.25, average 32.81 v 33.82 |
+| F1 batters, in form and out of form | PASS 26.3%, 16.1% | PASS 24.8%, 17.9% |
+| F1 bowlers | **FAIL** 68.9%, 3.6% | PASS 33.9%, 15.4% |
+| F1 all-rounders | PASS 15.9%, 29.8% | PASS 14.5%, 19.4% |
+| F1 keepers | PASS 11.0%, 22.6% | PASS 11.5%, 26.3% |
+| L1, L2 | PASS, `tests/unit/player-score.test.ts` | PASS |
+
+**The pitch is real but small.** On the most seam-friendly ground against the most spin-friendly one, the right kind of bowler saves about 0.03 to 0.05 runs an over and 0.7 to 1.0 runs a wicket. The gap between a good and a weak bowler is far bigger (1.5 runs an over, 11 runs a wicket). So the selection list says it is a small help and to pick the better bowler first.
+
+**Scouted scores are wide.** With basic scouting a range can be as wide as 4 to 83. The scouts' ranges are 20 points wide on every skill, and most players sit close together, so a small difference in skill is a big difference in score. Showing anything narrower would claim to know more than the scouts do.
