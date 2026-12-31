@@ -880,6 +880,13 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
 401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
+**The owner's answers on the sound, the Hall of Fame, the playtest build and the badge (31 December 2026, UTC).** Five numbered questions. The words: "1. 16k, 2 yes, 3 yes, 4 yes, 5 yes". Items 402 to 405 are recorded on `feature/careers-new-cricket`, 406 on `feature/player-scores`, 407 on `feature/careers-rest-tired`, and 408 and 409 (the sound at 16 kbit/s) on `feature/commentary-variety`.
+
+410. **The three-tier Hall of Fame ratings are accepted as measured.** Marks F1, F4 and S2 stay recorded as FAILED; neither the marks nor the ratings change.
+411. **The Hall's tier adjustments are measured again for the new career version** (V27, model `calibrated-t20-06`, with tiredness) once it is ready.
+412. **The 2 January playtest build is `6fc44ba` with only the Hobart badge changed.** This replaces the build named in item 386. Nothing else merged since then goes into it.
+413. **Pull request 429 (the Hobart badge) merges** once every check passes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
