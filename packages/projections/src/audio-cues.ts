@@ -167,7 +167,7 @@ const PROVENANCE_ASSETS: readonly AudioAssetProvenance[] = ASSET_BLUEPRINTS.map(
 export const ORIGINAL_AUDIO_PROVENANCE_MANIFEST: AudioProvenanceManifest = {
   manifestVersion: AUDIO_PROVENANCE_VERSION,
   attributionNotice:
-    "All audio cues are synthesized in the browser from original oscillators and deterministic noise owned by Lord Penwright Cricket 2027 (MIT). No third-party sound recordings, voices, music or network audio streams are used.",
+    "All audio cues are synthesized in the browser from original oscillators and deterministic noise owned by the game (MIT). No third-party sound recordings, voices, music or network audio streams are used.",
   networkCallsAllowed: false,
   assets: [...PROVENANCE_ASSETS],
 };

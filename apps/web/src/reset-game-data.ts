@@ -116,7 +116,7 @@ export async function buildBrowserBackup(now = new Date()): Promise<Blob> {
     version: BROWSER_BACKUP_VERSION,
     createdAt: now.toISOString(),
     origin: typeof location === "undefined" ? null : location.origin,
-    note: "A plain copy of everything Lord Penwright Cricket 2027 stored in this browser, made before Reset game data. The game does not import this file.",
+    note: "A plain copy of everything the game stored in this browser, made before Reset game data. The game does not import this file.",
     databases,
     localStorage: storageCopy(typeof localStorage === "undefined" ? undefined : localStorage),
   };
@@ -199,7 +199,7 @@ async function clearGameData(blockedMs: number, wait: { over: boolean }): Promis
     await Promise.all(registrations.map((registration) => registration.unregister()));
   } catch { /* no service worker */ }
   if (outcomes.includes("BLOCKED"))
-    return "Game data is being reset, but another window of the game is still open. Close every other window of Lord Penwright Cricket 2027 and the reset finishes on its own.";
+    return "Game data is being reset, but another window of the game is still open. Close every other game window and the reset finishes on its own.";
   if (outcomes.includes("FAILED")) return "Some game data could not be cleared. Close every window of the game and try Reset game data again.";
   return "Game data has been reset. Your saves, careers and settings in this browser are cleared.";
 }
