@@ -12,6 +12,10 @@
       "types": "./dist/tiered.d.ts",
       "default": "./dist/tiered.js"
     },
+    "./tiered-quirks": {
+      "types": "./dist/tiered-quirks.d.ts",
+      "default": "./dist/tiered-quirks.js"
+    },
     "./bowling-speed": {
       "types": "./dist/bowling-speed.d.ts",
       "default": "./dist/bowling-speed.js"

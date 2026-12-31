@@ -65,7 +65,7 @@ import {
   TieredSeasonProgressV4Schema, TieredSeasonStateV4CoreSchema, TieredSeasonStateV4Schema, type CompletedInternationalReviewsMatchEventArchive, type CompletedTieredReviewsMatchEventArchive,
   type PersistentWorldStateV27, type PersistentWorldStateV27MatchDay, type TieredSeasonProgressV4Record, type TieredSeasonStateV4,
   PERSISTENT_WORLD_STATE_V25_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V25_VERSION, PersistentWorldStateV25CoreSchema, PersistentWorldStateV25MatchDayCoreSchema,
-  PersistentWorldStateV25Schema, type PersistentWorldStateV25, type PersistentWorldStateV25MatchDay, type TieredAbilitiesRef, type TieredFeaturedPlayersRefV2,
+  PersistentWorldStateV25Schema, type PersistentWorldStateV25, type PersistentWorldStateV25MatchDay, type TieredAbilitiesRef, type TieredFeaturedPlayersRefV2, type TieredFeaturedPlayersRefV3,
   PersistentWorldStateV22Schema, type PersistentWorldStateV22, type PersistentWorldStateV22MatchDay, type TieredAnyNameLayerRef, type TieredFeaturedPlayersRef,
 } from "@lcxxvi/contracts/tiered";
 import {
@@ -670,8 +670,8 @@ export type TieredOpeningCoreInput = Omit<PersistentWorldStateV8Lifecycle3Core, 
   morale?: TieredMoraleState;
   /** The optional name layer: world state V16 only; stage 8B: V17 too, the layer or null. */
   nameLayer?: TieredAnyNameLayerRef | null;
-  /** World state V22 and later only: the star players the career started with, or null (V25: from the second pack). */
-  featuredPlayers?: TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2 | null;
+  /** World state V22 and later only: the star players the career started with, or null (V25 and V26: from the second pack; V27: from the third). */
+  featuredPlayers?: TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2 | TieredFeaturedPlayersRefV3 | null;
   /** World state V25 and V26 only: the abilities list the career started with, or null. */
   abilities?: TieredAbilitiesRef | null;
   /** Stage 9B: world state V20 and V21: the weather rules the career plays by. */
@@ -703,7 +703,7 @@ export function sealTieredOpeningState(core: TieredOpeningCoreInput): TieredOpen
   // World state V24 has V22's fields (its internationals are captained by fixture captain V3).
   // World state V25 has V24's fields with the abilities list and the second star pack in place of the first.
   // World state V26 has V25's fields (its club fixtures are captained by fixture captain V3 too).
-  // World state V27 has V26's fields with season state V4 and the count behind the career's moments.
+  // World state V27 has V26's fields with season state V4, the third star pack and the count behind the career's moments.
   if (core.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION || core.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION || core.worldStateVersion === PERSISTENT_WORLD_STATE_V25_VERSION || core.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION || core.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION) {
     const v27 = core.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION;
     const v26 = core.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION;
@@ -1091,7 +1091,7 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
   // Stage 9B: a V20 career is a V19 career with wash-outs.
   const v22 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V22_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V25_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION;
   // World state V26 is a V25 career whose club fixtures are captained by fixture captain V3 too.
-  // World state V27 is a V26 career on the new bowling model, with reviews and moments.
+  // World state V27 is a V26 career on the new bowling model, with reviews, moments and the third star pack.
   const v27 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION;
   const v25 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V25_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION || v27;
   assertWorld(v25 ? !input.featuredPlayers && (input.abilities !== undefined) === (input.nameLayer === "V2") : input.abilities === undefined, "ABILITIES_WITH_THE_DEFAULT_NAMES_IN_WORLD_STATE_V25");
@@ -1109,6 +1109,8 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
   // World state V25: the abilities list, the star players and the guests, on the same terms.
   const likeness = input.abilities ? withTieredAbilities({
     base: input.world, effective: edit ? edit.world : input.world, editedTraitIds: new Set(edit?.traits.keys()), abilities: input.abilities, baseSeed: input.baseSeed,
+    // World state V27: the thirteen named cricketers too (owner request 20).
+    ...(v27 ? { cast: "DRAWN" as const } : {}),
   }) : null;
   const world = likeness ? likeness.world : featured ? featured.world : edit ? edit.world : input.world;
   const v1 = lifecycleIdentityOf(identity);

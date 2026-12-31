@@ -1060,6 +1060,13 @@ export function TieredCareerApp() {
           </dl>
         </section>
         {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
+        {p.quirk && (
+          <section className="career-panel" aria-labelledby="tiered-player-quirk-heading" data-testid="tiered-player-quirk">
+            <h3 id="tiered-player-quirk-heading">Quirk</h3>
+            <p>{p.quirk.quirk}</p>
+            {p.quirk.freak && <p data-testid="tiered-player-freak">{p.quirk.freak}</p>}
+          </section>
+        )}
         {p.traits && <Suspense fallback={null}><PlayerTraits traits={p.traits} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-player-club">
           <h3 id="tiered-player-club">Club statistics</h3>

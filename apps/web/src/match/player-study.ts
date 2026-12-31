@@ -21,6 +21,10 @@ export type PlayerStudy = {
   style?: string | null; ratings?: StudySkills; sectors?: readonly number[];
   /** A bowling speed in words, once the game has one. The card shows it beside the bowling type when it is here. */
   speed?: string;
+  /** Owner request 20: a habit in words, for any club's player. It names no rating. */
+  quirk?: string;
+  /** The rating the player is a freak at, in words. It gives a true rating away, so it goes wherever `ratings` goes. */
+  freak?: string;
 };
 
 export type Area = "off" | "leg" | "straight" | "behind";

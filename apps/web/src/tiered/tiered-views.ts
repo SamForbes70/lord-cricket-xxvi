@@ -11,6 +11,7 @@ import type {
 import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
 import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
+import { playerQuirk } from "@lcxxvi/data/tiered-quirks";
 import { formatGameDate } from "../career/format.js";
 import { pickSkills, type FactSkills } from "../match/player-facts.js";
 import {
@@ -83,6 +84,8 @@ export type PlayerProfileView = {
   listed?: { playerId: string; listedPlayerId: string; competition: string; gender: string; contractStatus: string; nameModified: boolean } | null;
   /** Stage 8B (items 160 and 162): his traits as the user's club knows them; absent or null without traits. */
   traits?: import("./tiered-traits-view.js").ProfileTraitsView | null;
+  /** Owner request 20: a named cricketer's quirk. `freak` tells of a true rating, so it is null for another club's player. */
+  quirk?: { quirk: string; freak: string | null } | null;
 };
 /** Stage 7A (items 58 to 61): the user's scouting. Every rating here is a range; no true value of another club's player. */
 export type ScoutingView = {
@@ -450,7 +453,9 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
   const intlCareer = addSeason(intlFinished, intlThis);
   const nation = h.nationOf(playerId);
   const club = h.clubOf.get(playerId) ?? "";
+  const about = playerQuirk(p, p.skills.T20);
   return {
+    quirk: about && { quirk: about.quirk, freak: h.ownSquad.has(playerId) ? about.freak : null },
     playerId, name: p.name, role: ROLE_LABEL[p.role] ?? p.role, batting: p.batHand === "L" ? "Left-hand batter" : "Right-hand batter",
     bowling: bowlingOf(p), position: tieredSavePositions(ctx.opening)?.positionOf(playerId) ?? null,
     age: ageOn(p.birthDate, h.season.careerState.startDate), club: h.teamName(club), nation: nation ? h.nationName(nation) : "none", caps: intlCareer.matches,

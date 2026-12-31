@@ -25,6 +25,7 @@
 .spot-pitch { fill: var(--text-strong); }
 .spot-guess { color: var(--text-muted); }
 .spot-card .spot-tip { margin: 6px 0 0; padding: 6px 8px; border-left: 3px solid var(--accent); background-color: var(--surface-2); }
+.spot-card .spot-tip + p { margin-top: 6px; }
 @media (max-width: 600px) {
   .spot-card { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-height: 72dvh; }
   .spot-card header button { min-height: 44px; }

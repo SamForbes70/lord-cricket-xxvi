@@ -901,6 +901,10 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 404. **Pull request 428 (every reset test names the unanswered request) merges** once every check passes.
 405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
 
+**The owner's answer on the thirteen named cricketers (31 December 2026, UTC),** as passed on by the lead. Items 421, 422 and 424 are logged on other branches.
+
+423. **The thirteen cricketers of request 20 keep the lead's casting:** the roles, the five freak abilities and the quirks, as listed in [section 15 of the likeness design](../pavilion/step13/PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

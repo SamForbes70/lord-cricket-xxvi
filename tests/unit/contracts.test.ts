@@ -385,7 +385,9 @@ it("every generated schema file is there: the count and the names each stage add
   // world state V27 (core, sealed), its match-day save (core, stored, in memory), the stored opening V17 and the export V28
   // manifest. Every earlier file is byte-identical. 859 + 19 = 878.
   for (const name of ["T20TierMatchCompletionV4Schema.json", "TieredSeasonProgressV4Schema.json", "TieredSeasonStateV4Schema.json", "CompletedTieredSeasonRecordV4Schema.json", "CompletedTieredReviewsMatchEventArchiveSchema.json", "CompletedInternationalReviewsMatchEventArchiveSchema.json", "PersistentWorldStateV27Schema.json", "PersistentWorldStateV27MatchDayStoredSchema.json", "TieredStoredOpeningV17Schema.json", "PersistentWorldPortableV28ManifestSchema.json"]) expect(files).toContain(name);
-  expect(files.length).toBe(878);
+  // The third star pack's reference (owner request 20), held only by world state V27. 878 + 1 = 879.
+  expect(files).toContain("TieredFeaturedPlayersRefV3Schema.json");
+  expect(files.length).toBe(879);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);
