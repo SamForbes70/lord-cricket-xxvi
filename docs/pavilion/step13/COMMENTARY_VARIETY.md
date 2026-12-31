@@ -66,6 +66,28 @@ The owner asked for more, so that repeats start later than the twelfth match. Th
 
 **How many lines that takes.** Each short section was filled with stand-in lines and the 20 matches played again. With 420 more, match 20 was at 39% heard before and 57% spoken. With 717 it was at 6% and 85%. So the job is about 650 lines to record and 70 score summaries to read. They go where the lines run out, in proportion: the remark after a quiet, middling or wicket over, sixes, the talk between balls, collapses and edged catches need the most. Sections with enough get none.
 
+**Result.** 649 lines to record are written (`pool-play.ts`) and 68 score summaries to read (in `pool-story.ts`). They are not recorded yet, so "can be heard" below means that a line can be recorded.
+
+| | Mark | Now | |
+| --- | --- | --- | --- |
+| W1 | T20, match 20: at most 25% heard before | 6% (6 of 109) | met |
+| W2 | T20: at least 85% can be heard in each of the first 20 matches | lowest 87%, in match 20 | met |
+| W3 | V1 to V11 still met | V1 0%, V2 0%, V3 2%, V4 2 of 12, V5 0%, V6 0, V7 0 and 1, V8 0, V9 1,239 and 634, V10 all, V11 91% or more | met |
+
+| T20 match | Heard before | Can be heard |
+| --- | --- | --- |
+| 1 to 10 | 0% | 91% to 93% |
+| 11 to 19 | 0% to 4% | 91% to 93% |
+| 20 | 6% | 87% |
+| 21 to 25 | 19% rising to 54% | 51% to 67% |
+| 26 to 30 | 68% to 80% | 80% to 89% |
+
+The lines still run out, eight matches later than before. From match 21 the same dip follows: for about five matches, a third to half of the talk is written only, and after that most of the talk about the play has been heard once.
+
+**Size, estimated before recording.** 1,014 new clips, 7.5 MB at 16 kbit/s, worked out from the bytes a character of each voice's present clips. All of them are fetched when wanted; the offline store does not grow. The words add about 25 KB compressed to the commentators' code (169 KB).
+
+**Quirks of the thirteen new cricketers (owner request 20).** `pool-quirks.ts` holds three exchanges for each, 39 in all. No match uses them yet, because the players are being built on another branch. Each says when it is true (on strike, bowling, keeping and so on) and speaks of the habit, never of the last ball. They are 64 more clips, 0.6 MB, and `npx tsx scripts/voices/lines.ts quirks` adds them to the list to record.
+
 ## Choosing
 
 1. A line never heard comes before any line heard. If all have been heard, the one unheard longest is next.
@@ -105,7 +127,7 @@ The owner asked for more, so that repeats start later than the twelfth match. Th
 
 ## How many lines
 
-The target was ten T20 matches before a section comes round, judged on lines that can be recorded: how often a match uses the section, times ten. `npx tsx scripts/commentary-variety.ts sections` prints it for each. 2,347 exchanges can now be recorded (670 before) and 699 have a name or a figure (621 before). Of those that can be recorded, 803 are yarns.
+The target was ten T20 matches before a section comes round, judged on lines that can be recorded: how often a match uses the section, times ten. `npx tsx scripts/commentary-variety.ts sections` prints it for each. 2,996 exchanges can now be recorded (670 before this work, 2,347 before item 419) and 767 have a name or a figure (621 and 699). Of those that can be recorded, 803 are yarns.
 
 The score summaries (`sum.*`, about eight a T20) are not practical: they are nothing without their figures, so they are read and not heard. They have more written lines instead.
 
