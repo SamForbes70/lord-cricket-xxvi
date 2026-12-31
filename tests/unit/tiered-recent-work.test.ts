@@ -1,4 +1,5 @@
 /** Owner item 407: tiredness between matches in world state V27 careers, and elevens that rest tired bowlers (docs/pavilion/step13/REST_TIRED_PLAYERS.md, U1 to U8). */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, type Player } from "@lcxxvi/contracts";
@@ -98,6 +99,9 @@ describe("a match that starts with a tired bowler", () => {
     expect(s.setup.startingTiredness).toEqual({ [quick]: 6000 });
     const fresh = finish(createRosterT20ReviewSession(pack, ask({})));
     expect(s.core.setupHash).not.toBe(fresh.core.setupHash);
+    // Recorded at 1a9f5db, before the field existed: with nobody tired, every event and the end of the match are as they were.
+    const { setup: _s, setupHash: _h, ...core } = fresh.core as unknown as Record<string, unknown>, sha = (v: unknown) => createHash("sha256").update(canonicalJson(v)).digest("hex"); void _s; void _h;
+    expect([sha(fresh.events.slice(1).map((e) => [e.type, e.payload])), sha(core)]).toEqual(["7c03bcb381de24231165399a5231b13ccb9e3a17097c463df5d76bf772a9c0bd", "c6988505db2ad67ad17a810c44846767636ade780bd9de9e5a5d1dd32c138f58"]);
     expect(story(s)).not.toBe(story(fresh));
     expect(canonicalJson(rehydrateRosterT20ReviewSession(json(s), pack))).toBe(canonicalJson(s));
     expect(canonicalJson(replayRosterT20ReviewEvents(s.setup, pack, json(s.events), rosterT20ReviewEventChainManifest(s)).core)).toBe(canonicalJson(s.core));
@@ -208,9 +212,9 @@ describe("a V27 career", () => {
     const held = a.archives.map((x) => (x.preparation as unknown as { startingTiredness: Record<string, number> }).startingTiredness);
     expect(held.length).toBeGreaterThan(0);
     expect(held.some((h) => Object.keys(h).length > 0)).toBe(true);
-    // Morale read back from the stored results is the morale the season picked by.
-    const again = sim.tieredSaveMorale(a.state as State, pressOfficer)!, twice = sim.tieredSaveMorale(json(a.state) as State, pressOfficer)!;
-    expect(world.players.map((p) => again.moraleOf(p.playerId))).toEqual(world.players.map((p) => twice.moraleOf(p.playerId)));
+    // The eleven worked out from the save alone, tiredness and morale both read back from the stored results, is the one the season picked.
+    const suggested = prepare(state)!, auto = completions(a.state as State).find((c) => c.fixtureId === suggested.fixtureId)!;
+    expect(auto.selectedTeams.find((t) => t.teamId === "team-17")).toEqual(suggested.suggested);
   }, 300_000);
 
   it("leaves a V26 career without any of it", () => {
