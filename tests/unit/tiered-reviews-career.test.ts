@@ -13,6 +13,7 @@ import {
 import { adviseTieredPressV1 as pressOfficer } from "@lcxxvi/ai";
 import { captainReviews as reviewCaptain } from "@lcxxvi/ai/review-captain";
 import { consequenceOf } from "@lcxxvi/data/moments";
+import { TIERED_ABILITIES } from "@lcxxvi/data/tiered";
 import { conditionDeltaFromCompletedT20Session, type T20Session } from "@lcxxvi/simulation";
 import { createRosterT20ReviewSession, executeRosterT20ReviewCommand } from "@lcxxvi/simulation/roster-t20-review";
 import * as sim from "@lcxxvi/simulation/tiered";
@@ -24,9 +25,9 @@ import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveV
 import { ABILITIES, NATIONS, TIERED_WORLD } from "../helpers/tiered-t20-06.js";
 
 const AT = "2027-03-01T00:00:00.000Z", OWNER = "owner-reviews-career";
-const make = (worldStateVersion: string) => sim.createNewTieredWorldState({
+const make = (worldStateVersion: string, names = true) => sim.createNewTieredWorldState({
   worldId: "world-reviews", careerId: "career-reviews", baseSeed: "lcxxvi-reviews-career-unit", startDate: "2027-03-01", world: TIERED_WORLD, nationPack: NATIONS, controlledTeamId: "team-03",
-  worldStateVersion, nameLayer: "V2", abilities: ABILITIES,
+  worldStateVersion, ...(names ? { nameLayer: "V2", abilities: ABILITIES } : {}),
 } as never);
 const drain = <T>(steps: Generator<unknown, T, void>): T => { for (let s = steps.next(); ; s = steps.next()) if (s.done) return s.value; };
 const day = (state: TieredCareerSaveState, more: object = {}) => drain(sim.playTieredWorldToNextMatchDaySteps({ state, nationPack: NATIONS, pressOfficer, reviewCaptain, ...more }));
@@ -154,7 +155,19 @@ describe("a world state V27 career", () => {
     expect(career.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V27_VERSION);
     const drop = new Set(["worldStateVersion", "stateSha256", "openingStateSha256", "matchesBefore", "owedBlock", "seasonStateVersion", "seasonStateSha256", "modelId", "modelHash"]);
     const body = (state: object) => JSON.stringify(state, (key, value: unknown) => (drop.has(key) ? undefined : value));
-    expect(body(career.state)).toBe(body(old.state));
+    // With invented names the two are the same career. With the default names V27 has the thirteen named cricketers as well
+    // (owner request 20), so only their thirteen places, and a reserve keeper Tone Baley relieves, may differ.
+    expect(body(make(PERSISTENT_WORLD_STATE_V27_VERSION, false).state)).toBe(body(make(PERSISTENT_WORLD_STATE_V26_VERSION, false).state));
+    const players = (c: typeof career) => (c.state as never as { lifecycle: { activeWorld: { players: { playerId: string }[] } } }).lifecycle.activeWorld.players;
+    const placed = (c: typeof career) => (c.state as never as { featuredPlayers: { players: { playerId: string }[] } }).featuredPlayers.players.map((p) => p.playerId);
+    expect(placed(career).slice(0, 9)).toEqual(placed(old));
+    // `provenance` names the hash of the whole starting world, so it is another one for everybody.
+    const self = (p: object) => canonicalJson({ ...p, provenance: null });
+    const others = new Map(players(old).map((p) => [p.playerId, self(p)]));
+    const differ = players(career).filter((p) => others.get(p.playerId) !== self(p)).map((p) => p.playerId);
+    expect(placed(career).slice(9).every((id) => differ.includes(id))).toBe(true);
+    const reserves = new Set<string>(TIERED_ABILITIES.reserveKeepers.map((k) => k.playerId));
+    expect(differ.filter((id) => !placed(career).includes(id) && !reserves.has(id))).toEqual([]);
     const matches = completionsOf(first.state);
     expect(matches.length).toBeGreaterThan(5);
     for (const c of matches) expect(c.completionVersion).toBe("LC_T20_TIER_MATCH_COMPLETION_V4");

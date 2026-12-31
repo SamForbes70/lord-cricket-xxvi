@@ -5,6 +5,7 @@ import { CALIBRATED_T20_06_MODEL_ID } from "./probability.js";
 import { RosterT20MatchRequestV4Schema } from "./roster-t20-review.js";
 import { MAX_PERSISTENT_SEASONS } from "./persistent-world.js";
 import { PersistentWorldPortableV27ManifestSchema, PersistentWorldStateV26CoreSchema, PersistentWorldStateV26MatchDayCoreSchema } from "./tiered-club-captain-v3.js";
+import { TieredFeaturedPlayersRefV3Schema } from "./tiered-featured-v3.js";
 import { CompletedTierRecordV3Schema, CompletedTieredSeasonRecordV3CoreSchema, T20TierMatchCompletionV3Schema, TieredSeasonProgressV3Schema, TieredSeasonStateV3CoreSchema } from "./tiered-washouts.js";
 import { CompletedInternationalMatchEventArchiveCoreSchema, FIXTURES_PER_TIER, T20TierMatchCompletionSchema, TierSeasonBlockSchema } from "./tiered-world.js";
 import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-world-edit.js";
@@ -13,8 +14,8 @@ import { tieredStoredOpeningState, tieredStoredSeasonHistory } from "./tiered-wo
  * Three-tier careers on the ball-choice bowling model with moments and umpire reviews (ADR 054; owner items 390, 392 to 395,
  * 398 and 401). New versions only; every earlier schema is unchanged and no career is upgraded.
  *
- * World state V27 (`LC_PERSISTENT_WORLD_STATE_V27_REVIEWS`) is V26 plus what the career's one-moment-in-23 rule must
- * remember. The version is the pin: every match, club or international, is played by `LC_T20_MATCH_ROSTER_V4` on
+ * World state V27 (`LC_PERSISTENT_WORLD_STATE_V27_REVIEWS`) is V26 on the third star pack, plus what the career's
+ * one-moment-in-23 rule must remember. The version is the pin: every match, club or international, is played by `LC_T20_MATCH_ROSTER_V4` on
  * `calibrated-t20-06`, computer sides are captained by `LC_FIXTURE_CAPTAIN_V3` and answer reviews by
  * `LC_T20_REVIEW_CAPTAIN_V1`, and players tire by the balls they bowl. The season state, progress, record and kept
  * archives inside it have new versions because the old ones name the old model or cannot hold completion V4.
@@ -88,6 +89,8 @@ export const CompletedInternationalReviewsMatchEventArchiveSchema = z.strictObje
 export const PersistentWorldStateV27CoreSchema = PersistentWorldStateV26CoreSchema.extend({
   worldStateVersion: z.literal(PERSISTENT_WORLD_STATE_V27_VERSION),
   currentSeason: TieredSeasonStateV4Schema,
+  /** The third star pack: the stars, the guests and the thirteen named cricketers (owner request 20). */
+  featuredPlayers: TieredFeaturedPlayersRefV3Schema.nullable(),
   /** The managed club's league matches played, wash-outs left out, before this season. */
   matchesBefore: CounterSchema.max(MAX_PERSISTENT_SEASONS * 14),
   /** The block of 23 whose moment was put off by the last match before this season, or null. */

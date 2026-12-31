@@ -39,6 +39,7 @@ The table names the outer versions. These sit inside them, and each refuses a V2
 | Finished season, with its own row name in the store | `LC_COMPLETED_TIERED_SEASON_RECORD_V3` | `V4` | The same |
 | Kept league match | `LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V3_LIFECYCLE_MODEL` | `V5` | Its models are `calibrated-t20-01` and `-03` |
 | Kept international | `LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V4_INTERNATIONAL` | `V6` | It names `calibrated-t20-03` as the only model |
+| The star players a career started with | The second star pack's reference, `featured-tiers-24-02`, at most 9 players | The third pack's, `featured-tiers-24-03`, at most 22 | Added on 31 December 2026 for owner request 20: the thirteen named cricketers do not fit in 9 |
 
 - They add nothing a player sees. They follow from "every match moves together" and from result V4.
 - An international's result can stay on `LC_T20_INTERNATIONAL_MATCH_COMPLETION_V1`: internationals have no moments, so an innings is always 120 balls.

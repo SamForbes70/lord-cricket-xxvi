@@ -413,6 +413,36 @@ As passed on by the coordinator on 26 December.
 - The three-tier browser tests on Firefox with this list: NOT RUN.
 - The "Opener" and "Finisher" tags in the squad picker come from skill numbers and can disagree with a player's usual place.
 
+## 15. The thirteen named cricketers
+
+**Status: the lead's casting, approved by the owner on 31 December 2026** (item 423): the roles, the freak abilities and the quirks. The names and their spellings are the owner's (request 20). The ages, the exact ratings, and the hands the casting left open (Thommo's left arm, Temple's left-hand batting) were chosen in the build and were not part of that approval.
+
+| Name | Age | Role | Main ratings | Freak ability | Quirk |
+|---|---|---|---|---|---|
+| Stan McDougal | 29 | Right-hand opening batter | Defence 74, timing 72, against pace 75 | | Taps the crease seven times before every ball, and starts again if interrupted. |
+| John Elias | 31 | Off spinner, bats 9 | Control 74, movement 66, variation 68 | | Hums while bowling; the tune gets faster when a wicket is close. |
+| Regenald Kemp | 27 | Fast-medium bowler | Control 70, movement 72, variation 62 | Stamina 95 | Jogs to the boundary and back between overs, to "stay loose". |
+| Drew Yodel | 24 | Left-hand middle-order batter | Timing 74, power 72, rotation 72 | | Yodels instead of calling for a run. |
+| Bobby Dazzler | 26 | Hitter, bats 6 | Timing 70, defence 48, against pace 70 | Power 95 | Polishes both boots before facing a ball, and wears sunglasses at night. |
+| Tone Baley | 28 | Wicketkeeper, bats 7 | Keeping 76, rotation 74, timing 68 | | Commentates on the match from behind the stumps. |
+| Callum Haggis | 30 | Medium-pace all-rounder | Timing 66, power 68, control 68 | | Has a hot haggis roll sent out at every drinks break. |
+| Craze Parnham | 22 | Leg spinner | Control 62, movement 70 | Variation 95 | Changes plan halfway through the run-up, every time. |
+| Scott Headbutt | 25 | Fast bowler | Control 66, movement 72, variation 67 | | Heads the ball back to mid-off instead of throwing it. |
+| Chris Thommo | 23 | Fast bowler, left arm | Control 72, movement 68, variation 64 | | Apologises to the stumps after hitting them. |
+| Neil Newton | 21 | Batter, bats 3, brilliant in the field | Timing 72, rotation 74, catching 78, ground fielding 78 | Throwing 95 | Explains gravity to the batter whenever a catch goes up. |
+| Gene Pahiry | 29 | Slow left-arm spinner | Control 75, movement 67, variation 65 | | Wears odd socks, and swaps feet after a wicketless over. |
+| Jimmy Temple | 28 | Left-hand patient batter, bats 4 | Defence 76, timing 70, rotation 74 | Against spin 95 | Meditates at the non-striker's end. |
+
+Ages are at the start of a career, 1 March 2027. Ratings are the same in all three formats. The game has no fast-medium type, so Kemp counts as fast, as other fast-medium bowlers do.
+
+**Where they play.** The career's seed sends four to each tier and a fifth to one of them, never two to a club. The club the user picks makes no difference. Each takes the place of a little-known player for whom no international match is recorded, and a place the user has edited is left alone. The six stars and three guests stay where they were.
+
+**Are they picked?** Nobody is forced into a side. Over 200 careers, each is in the club's first-choice T20 eleven in 93% to 100% of them: 98% to 100% of the time in tiers 2 and 3, and 76% to 100% in tier 1. In three careers played for 14 match days, each played 69% to 100% of their club's matches, against 67% to 100% for the stars and guests. Eleven of the thirteen, and eight of the nine stars and guests, also played for their countries in that time. Measured by `scripts/names/thirteen-cricketers.ts`.
+
+**Quirks change no result.** They show on the player's page and on the player card in a match, for any club's player. The words about a freak ability show only for the user's own player, because at another club they would give a true rating away. They stop once age takes that rating below 90.
+
+**In the code.** The pack `featured-tiers-24-03` is in `packages/data/src/tiered-featured-players-v3.ts` and the quirks in `packages/data/src/tiered-quirks.ts`. Only world state V27 refers to this pack. Careers on V26 and older keep the pack they started with.
+
 ## Appendix: the 45 spellings used
 
 Used only in new careers, for one record of each person who appears twice.

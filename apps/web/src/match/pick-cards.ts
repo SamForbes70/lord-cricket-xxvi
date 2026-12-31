@@ -1,5 +1,6 @@
 import { battingStyle } from "@lcxxvi/projections";
 import type { DeliveryRecorded, Player } from "@lcxxvi/contracts";
+import { playerQuirk } from "@lcxxvi/data/tiered-quirks";
 import { odiBallLimit, t20BowlerSummaries, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { recommendedPlayerId } from "./recommendation.js";
 import { bowlingKind, pickSkills, type Matchup, type PlayerCard } from "./player-facts.js";
@@ -65,7 +66,9 @@ export function onFieldStudies(s: Session, format: "T20" | "ODI" | "RED_BALL"): 
     const p = id ? players.get(id) : undefined;
     if (!p) continue;
     const { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, catching, groundFielding, throwing } = p.skills[format]!;
+    const about = playerQuirk(p, p.skills[format]!);
     out[p.playerId] = {
+      ...(about && { quirk: about.quirk, ...(about.freak && { freak: about.freak }) }),
       role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, style: battingStyle(p.skills[format]!)?.id ?? null, sectors: [...p.shotSectorWeights],
       ratings: { timing, power, defence, rotation, vsPace, vsSpin, control, movement, variation, stamina, keeping, fielding: Math.round((catching + groundFielding + throwing) / 3) },
       seen: { pace: { runs: 0, balls: 0 }, spin: { runs: 0, balls: 0 }, shots: [0, 0, 0, 0, 0, 0, 0, 0], runs: [0, 0, 0, 0, 0, 0, 0, 0] },

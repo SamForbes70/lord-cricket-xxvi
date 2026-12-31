@@ -27,7 +27,7 @@ export async function playOn(page: Page, press: string, o: { stop?: () => Promis
     const skip = page.getByTestId("review-skip");
     if (await asking(page).isVisible()) {
       if (await o.stop?.()) return "STOPPED";
-      await page.getByTestId("review-prompt").getByRole("button", { name: new RegExp(o.answer ?? "Accept") }).click();
+      await page.getByTestId("review-prompt").getByRole("button", { name: new RegExp(o.answer ?? "Accept") }).click({ timeout: 2_000 }).catch(() => undefined); // The question may still be drawn just after it was answered.
       continue;
     }
     if ((await decision.getAttribute("aria-busy")) !== "false") { if (await skip.isVisible()) await skip.click({ timeout: 2_000 }).catch(() => undefined); await page.waitForTimeout(50); continue; }

@@ -15193,7 +15193,7 @@
               "properties": {
                 "featuredPackId": {
                   "type": "string",
-                  "const": "featured-tiers-24-02"
+                  "const": "featured-tiers-24-03"
                 },
                 "featuredPackCanonicalSha256": {
                   "type": "string",
@@ -15201,7 +15201,7 @@
                 },
                 "players": {
                   "minItems": 1,
-                  "maxItems": 9,
+                  "maxItems": 22,
                   "type": "array",
                   "items": {
                     "type": "object",

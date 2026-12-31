@@ -113,3 +113,11 @@ Asked as two numbered questions after the first trial. The answer in full:
 
 302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
 303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
+
+## 20. Thirteen named cricketers
+
+Sent on 31 December 2026. Requests 18 and 19 are being added on other branches.
+
+> I need the following Cricketers to the Game, all of reasonable abilities, some with a freak ability, the list is: Stan McDougal, John Elias, Regenald Kemp, Drew Yodel, Bobby Dazzler, Tone Baley, Callum Haggis, Craze Parnham, Scott Headbutt, Chris Thommo, Neil Newton, Gene Pahiry, Jimmy Temple. Give each of them a random Quirk, and scatter them between the teams.
+
+Built for three-tier careers on world state V27, which the game does not start yet. The cast is in [section 15 of the likeness design](PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
