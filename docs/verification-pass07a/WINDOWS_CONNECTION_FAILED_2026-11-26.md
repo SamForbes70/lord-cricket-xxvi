@@ -1,6 +1,6 @@
 # Hosted Windows `net::ERR_CONNECTION_FAILED` on the browser suite (Directive 02, item E1)
 
-Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-system error captured on 30 November and again on 22 December (10055, `WSAENOBUFS`); [Inference] a transient resource shortage on the hosted runner; diagnostics added, not a fix.**
+Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **cause found and measured on 31 December 2026 (see The cause); the tests now avoid it.**
 
 ## Summary
 
