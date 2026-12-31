@@ -89,8 +89,9 @@ test("a Quick match T20 is played from the title to the result with the keyboard
     await page.keyboard.press("Enter");
     await page.waitForTimeout(100);
     await settled(page);
-    // Focus is kept: on the control just used, or on the decision heading when the decision changed.
-    expect(await focused(page), `focus after ${phase}`).not.toBe("BODY");
+    // Focus is kept: on the control just used, or on the decision heading when the decision changed. After an umpire's film
+    // the game hands it back 60 ms after the film closes (MatchReviews.tsx), so it is given two seconds to arrive.
+    await expect.poll(() => focused(page), { message: `focus after ${phase}`, timeout: 2_000 }).not.toBe("BODY");
   }
   await expect(decision).toHaveAttribute("data-phase", "COMPLETE");
   await expect(page.getByTestId("result-moment")).toBeVisible();
