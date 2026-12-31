@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import type { ColourExchange, LivelyCommentary } from "./lively-talk.js";
+import { heardBefore, markHeard } from "./heard-lines.js";
 import { voicesWanted, watchVoices } from "./voices-setting.js";
 
 type Lively = typeof import("./lively-talk.js");
@@ -22,13 +23,28 @@ export interface Talk {
   speakers: Lively["SPEAKERS"];
 }
 
+/**
+ * One playing of a match, for the memory of what has been heard: practice matches and tournaments use the same match ids
+ * again, and the feed's first entry tells them apart.
+ */
+const playing = ({ entries, format, matchKey }: TalkSource): string => `${format}|${matchKey}|${entries[0]?.presentationDigest ?? ""}`;
+
+/** Counts these exchanges as heard: call it only for what is on the screen or has been played aloud. */
+export function useHeard(source: TalkSource, exchanges: readonly (ColourExchange | null | undefined)[]): void {
+  const match = playing(source), lines = exchanges.flatMap((x) => (x ? [x.lineKey] : [])).join(" ");
+  useEffect(() => {
+    if (lines) markHeard(match, lines.split(" "));
+  }, [match, lines]);
+}
+export const heardAloud = (source: TalkSource, exchange: ColourExchange): void => markHeard(playing(source), [exchange.lineKey]);
+
 let loaded: Lively | null = null;
 let latest: { source: TalkSource; spoken: boolean; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
 
 function exchangesOf(lively: Lively, source: TalkSource, spoken: boolean): ReadonlyMap<number, ColourExchange> {
   const { entries, format, matchKey, names, drawn } = source, before = latest?.source;
   if (before && latest!.spoken === spoken && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
-  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn, spoken });
+  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn, spoken, ...(entries.length > 0 ? { heard: heardBefore(playing(source)) } : {}) });
   latest = { source, spoken, lively: talk, exchanges: new Map(talk.exchanges) };
   return latest.exchanges;
 }

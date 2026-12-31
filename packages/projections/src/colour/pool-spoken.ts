@@ -58,7 +58,7 @@ D: And that's the innings. Ten down, and the last one's still arguing with the p
 B: All out! They're running off! | D: Bowlers always run off. It's the first time all day we've had the energy.`,
   "wk.tail": `
 B: They're getting down towards the tail! | D: Be kind. I was a proud member of the tail. We had a badge.
-D: Not many left to come. The last few in that dressing room are hunting for their gloves.`,
+D: Not many left to come. That's a dressing room where somebody's still hunting for their gloves.`,
   "wk.any": `
 B: GOT ONE! That's a wicket! | D: Lovely. Never gets old. I do, that doesn't.
 B: Out! OUT! There goes another good day! | D: Not for the bowler, Barney. The bowler's day has just come up beautifully.
@@ -112,7 +112,7 @@ D: A century stand. The rest of the team have taken their pads off and found a c
 B: A hundred and fifty together! | D: I've known marriages with less in the bank.`,
   "ninety": `
 B: Into the nineties! | D: And everything's suddenly made of glass.
-D: The nineties. It's only ten more, and it's the longest ten there is.`,
+D: The nineties. It's the shortest bit of the hundred, and it takes the longest.`,
   "ninetynine": `
 B: Ninety-nine! NINETY-NINE! | D: Nobody breathe on it.
 D: Ninety-nine. The loneliest number in cricket, and it's got a crowd watching.`,
@@ -160,7 +160,7 @@ D: One less over to get them in. I always liked bowling to a scoreboard. It did 
 B: It's a proper run chase, this! | D: It is. Even the pie queue's facing this way.`,
   "chase.steep": `
 B: They need to get a move on, Dot! | D: They do. Preferably by motorbike.
-D: The rate's gone up like a cat at the vet's. Somebody has to swing.
+D: That's a rate that sits up there like a cat on a wardrobe. Somebody has to go and get it.
 B: Can they still do it? | D: They can. I wouldn't book the band.`,
   "chase.easy": `
 D: They're cruising. That's normally when somebody does something daft.
@@ -171,7 +171,7 @@ D: Finely balanced, this chase. One good over either way and somebody's grandad 
 B: Who's in front, Dot? | D: Whoever wants the ball next.`,
   "chase.red": `
 D: A fourth innings chase. The pitch has had days to think about what it's going to do.
-B: Runs to get, wickets in hand, what a game! | D: And it's taken us only the best part of a week.`,
+B: Runs to get, wickets to find, what a game! | D: And we've only been here for days.`,
   "tense": `
 B: I've stopped breathing, Dot! | D: I noticed. It's been lovely.
 D: Nobody go to the kitchen.
@@ -195,7 +195,7 @@ D: No boundaries for a good while now. The rope's gathering dust.
 B: They can't find the fence! | D: It's where they left it. It's all the people in front of it.`,
   "dots": `
 B: Dot ball after dot ball! They're playing your song, Dot! | D: And I know every word.
-D: They can't get it off the square. It's like watching a jar that won't open.
+D: Ball after ball, and no run. It's like watching a jar that won't open.
 B: Still no run! | D: Something will give. Usually it's the batter. Once it was my deckchair.
 D: I once bowled so many dots they tried to join me up and make a picture.`,
   "welcome": `
@@ -296,7 +296,7 @@ D: Run out. That camera has no friends and no favourites. I'd like it on the sel
   "wk.stumped": `
 B: Stumped, and upstairs agrees! | D: The keeper knew. Keepers always know. They're like cats.
 D: Stumped. There's a whole wall of screens upstairs, and every one of them says walk.
-B: The red light's on! | D: Down the pitch for an adventure, and somebody's locked the door behind you.
+B: The red light's on! | D: Out of the crease for an adventure, and somebody's locked the door behind you.
 D: Off go the bails, up goes the question, on comes the light. Goodnight.`,
   "wide": `
 B: The umpire's doing the aeroplane! | D: It's a wide, Barney. We're not going anywhere.

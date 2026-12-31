@@ -2,7 +2,7 @@
 export const STORY_LINES = {
   "over.maiden": `
 D: A maiden. Six balls, no runs, and I don't mind telling you I've gone a bit warm.
-B: Maiden over from {bowl}! | D: Frame it. They're an endangered species.
+B: Maiden over from {bowl}! | D: Frame it. You can never have too many on the wall.
 D: Not a run off the over. {score}. If you've ever wondered what a bowler dreams about, it's that, but with a chair.
 B: Six dots, Dot! | D: Six of the best. I'd send {bowl} a card.
 D: Maiden from {bowl}. The scorer draws a nice little M and somewhere an old bowler feels a breeze.
@@ -85,7 +85,7 @@ B: They've helped themselves there! | D: {overR} worth. He knows helping yoursel
 D: {overR} off {bowl}, and that's the sort of over that follows you home. {score}.
 B: Tidy sum! | D: {overR#run}. You'd pick that up if you saw it in the street.
 D: {team} {score}. {overR} from the over, and the ball has seen more of the ground than Horrie has.
-B: {team} are finding the gaps! | D: {overR} from it. They're finding the gaps, the ropes and my last nerve.
+B: {team} are finding the gaps! | D: {overR} from it. They're finding the gaps, the runs and my last nerve.
 D: {overR} off the over. When you bowl one like that the walk to fine leg takes about a week.
 B: That's shifted things! {score}! | D: Shifted them about {overR} to the left.
 D: {overR#run}. The batters will call that a good over. We'll call it a learning experience and never speak of it.
@@ -156,12 +156,35 @@ B: {score} from the powerplay! Is that good? | D: At {crr} an over it's either a
 D: No more powerplay. {score}. Everybody back, and mind the flower beds.
 B: That's the powerplay in the books! {score}! | D: {crr} an over. {bestBowl} has {bestW} for {bestR}. {topBat} has {topRuns}. Everybody's had a present.
 D: Six overs done, {score}. Those are the overs where batters feel ten feet tall. {topBat} got to {topRuns} feeling it.
-B: Powerplay done, Dot! | D: {team} {score}. Now comes the bit in the middle that nobody puts on a poster and everybody loses matches in.`,
+B: Powerplay done, Dot! | D: {team} {score}. Now comes the bit in the middle that nobody puts on a poster and everybody loses matches in.
+D: End of the powerplay. {score}. The fielders are off to the boundary like children let out of assembly.
+B: They can put the fielders back now! | D: They can, and they will. {team} {score}. The gaps that were free are about to start charging.
+D: That's your six overs of powerplay. {team} {score}, and {topBat} has {topRuns}. Now they have to do it with people in the way.
+B: {score}! How would you mark that powerplay? | D: In pencil. You never know what it's worth until the end.
+D: Powerplay finished, {crr} an over. The captain can stop hiding and start arranging.
+B: What did you think of the powerplay, Dot? | D: {score}. As a bowler, I think there should be one for us, with extra fielders.
+D: {team} have made {score} in the powerplay. {bestBowl} has {bestW} for {bestR}, so somebody enjoyed bowling in it. That's rare. I'd have it stuffed.
+B: That's the end of the fun part! | D: For you. {score}. My fun part starts when there's somebody at deep cover.
+D: The restrictions are off. {score} after six. It's like when the teacher comes back into the room.
+B: {crr} an over in the powerplay! | D: And {wkts#wicket} down. You've got to read both halves of the sentence, Barney.
+D: Six overs, {score}. The first bit of a short match is like the first bit of a party. You find out who's going to be trouble. So far, {topBat}, with {topRuns}.
+B: Powerplay's up! | D: So's the drawbridge. {team} {score}, and the fielders are heading for the walls.
+B: Six overs in, and the field can spread! | D: {team} {score}. It's a strange rule, really. "You can have your fielders back when we've finished hitting it."
+D: Powerplay's done, {wkts#wicket} gone, {runs#run} made. Whichever side thinks that's good news is on top.
+B: What happens after a powerplay, Dot? | D: Everyone calms down and pushes it for one. {score}. It's like the end of the sales.
+D: {score} when the powerplay ended. Write it on something. Somebody will bring it up later, and they'll get it wrong.
+B: No more free gaps! | D: {crr} an over with the field up. We'll see what they can do when somebody's guarding the silver.`,
   "sum.powerplay.od": `
 D: Ten overs gone and that's the first powerplay done. {team} {score}, at {crr} an over. {topBat} has {topRuns}. The field can stretch its legs.
 B: First powerplay over, Dot! {score}! | D: At {crr} an over. {topBat} {topRuns} from {topBalls}. That's the soup. There are several courses.
 D: That's the end of the first powerplay. {team} {score}. Fielders may now return to the shade in an orderly fashion.
-B: Ten overs down, {score}! | D: First powerplay finished. {topBat} {topRuns}, {crr} an over. Forty more, Barney. Pace your snacks.`,
+B: Ten overs down, {score}! | D: First powerplay finished. {topBat} {topRuns}, {crr} an over. There's a lot more to come, Barney. Pace your snacks.
+D: First powerplay done. {score}. More fielders can go out now, and the batters will miss the gaps like old friends.
+B: That's ten gone, Dot! | D: {team} {score}. In a one-day match that's the introduction. Nobody's even met the villain yet.
+D: End of the first powerplay, {crr} an over. The new ball's lost its shine, and so has Barney's shirt.
+B: Good start or bad start? | D: {score} from ten. {topBat} has {topRuns}. It's a start. You only find out what sort when it's far too late.
+D: Ten overs, {score}, and the first powerplay's finished. The captain's got more places to put people. Now for some ideas about where.
+B: First powerplay's over! | D: {team} {score}, {wkts#wicket} down. Settle in. This format's a roast, not a sausage.`,
   "sum.five": `
 D: Let's take stock. {overs} overs, {team} {score}, {crr} an over. {topBat} has {topRuns} from {topBalls}. That's the state of the nation.
 B: {overs} overs gone! Where are we, Dot? | D: {score}, Barney. {topBat} leads the way with {topRuns}. You're in the commentary box.
@@ -178,19 +201,63 @@ B: And the picture after {overs}? | D: {team} {score}. In the frame, {topBat}, {
 D: {overs} overs in. {team} {score}. {topBat} {topRuns}, {bestBowl} {bestW} for {bestR}. You may now go and check on the oven.
 B: It's {score}! {overs} overs! | D: That's {crr} an over. And that's your lot, unless you want to hear about my knee.
 D: A little recap for the late arrivals. {score} after {overs}. {topBat} is top scorer with {topRuns}. There's a chair by the door.
-B: {overs} overs, Dot! Doesn't time fly? | D: It does. {score}, {crr} an over, and I've still got my first cup.`,
+B: {overs} overs, Dot! Doesn't time fly? | D: It does. {score}, {crr} an over, and I've still got my first cup.
+D: The board says {team} {score}, {overs} overs gone. The board's never wrong. It's the only one of us you can say that about.
+B: Let's have the numbers! | D: {runs#run}, {wkts#wicket}, {overs} overs. If you add them together you get nothing useful, but Barney will try.
+D: {score} from {overs} overs. {bestBowl} has {bestW} for {bestR}, and has started walking like it.
+B: Where have we got to? | D: Page {overs}. {team} {score}, and {topBat} is the main character so far, with {topRuns}.
+D: Time for the news. {team} {score}, {crr} an over. In other headlines, {topBat} made {topRuns}, and somebody's found Barney's shoe.
+B: Quick, Dot, somebody's just switched on! | D: Hello. {team}, {score}, {overs} overs. Take your coat off, you're letting the cold in.
+D: Another five overs folded and put away. {score}, and the run rate's {crr}. You could set a slow watch by it.
+B: Sum it up in one word! | D: {score}. That's not a word, but it's quicker than one.
+D: Runs per over, {crr}. Wickets down, {wkts}. Top score, {topBat} with {topRuns}. Blood pressure, normal for the time of life.
+B: {team} are {score}! What does that tell you? | D: That it's {overs} overs in, and you can read. I'm pleased on both counts.
+D: If you drew this innings on a graph it'd say {score} after {overs}, and there'd be a tea ring on it.
+B: Who's having the best of it, Dot? | D: With the bat, {topBat}, {topRuns}. With the ball, {bestBowl}, {bestW} for {bestR}. With the cake, you.
+D: {overs} overs of it so far. {team} {score}. I've got it all in my notebook, next to a recipe for chutney.
+B: How would you describe the innings? | D: {runs#run} long and {wkts#wicket} deep. You could swim in it.
+D: A word from the scorer: {team} {score}, {crr} an over. And a second word from the scorer: could Barney stop leaning on the desk.
+B: {overs} overs, Dot! Sing it! | D: I won't. {team} {score}. That's as musical as it gets.
+D: If anybody asks, it's {score}. If they ask again, it's {crr} an over. If they ask a third time, it's Barney.
+B: Give me two facts and a rumour! | D: {team} are {score}. {topBat} has {topRuns}. Somebody's eaten the producer's lunch.
+D: {overs} overs, {wkts#wicket}, {runs#run}. I've put the kettle down as a talking point, in case we run out.
+B: Who's top of the list? | D: {topBat}, {topRuns} from {topBalls#ball}, the best of them so far. {team} {score}. They've had help, but not a lot.
+D: Mark your cards. {score}, {overs} overs, {crr} an over. I like marking cards. It's the nearest I get to art.`,
   "sum.chase": `
 D: {overs} overs gone in the chase. {team} {score}, needing {need} from {ballsLeft}. That's {rrr} an over, and they've been going at {crr}. You can hear the gears.
 B: Where's this chase, Dot? | D: {score} after {overs}. {need} more from {ballsLeft#ball}. Required rate {rrr}. It's a sum with a crowd watching.
 D: Stock check. Target {target}. {team} {score}. {need} still to find from {ballsLeft}. {topBat} has {topRuns}.
 B: The chase after {overs} overs! {score}! | D: {need} from {ballsLeft}, {left#wicket} left. Somebody hide the good cups.
 D: {need} to win from {ballsLeft}. They're scoring at {crr} and they need {rrr}. Put those two numbers in a room and see who comes out.
-B: Are {team} winning this? | D: They're {score} chasing {target}. {need} from {ballsLeft}. Nobody's winning. That's what makes it worth sitting down for.
-D: {team} {score}, target {target}, {need} needed at {rrr}. {topBat} is the one they'll be leaning on, with {topRuns}.
+B: Are {team} winning this? | D: They're {score} chasing {target}. {need} from {ballsLeft}. Ask me when it's finished. I'm very good at that bit.
+D: {team} {score}, target {target}, {need} needed at {rrr}. {topBat} has the most of them, with {topRuns}.
 B: {overs} overs into the chase! | D: {score}. {need} from {ballsLeft}, {rrr} needed. Best with the ball so far, {bestBowl}, {bestW} for {bestR}.
 D: Nearly there, or nowhere near? {score}, chasing {target}. {need} from {ballsLeft#ball}. You decide, I've got a crossword.
 B: State of the chase! | D: {score}. {topBat} {topRuns}. {need} to win from {ballsLeft}. Wake whoever's next to you.
-D: {team} {score} after {overs}. {need} more needed. The rate's {rrr}, and there's not a sandwich being eaten anywhere.`,
+D: {team} {score} after {overs}. {need} more needed. The rate's {rrr}, and there's not a sandwich being eaten anywhere.
+B: Do the sums for us, Dot! | D: {target} to win, {runs} made, {need} to go, {ballsLeft} balls. You could have done that yourself with a pencil and a quiet room.
+D: The chase, for those hiding behind the settee: {score}, and {need} wanted from {ballsLeft}.
+B: They want {need} more! | D: The target is {target}, and they have {runs}. You do the taking away. {ballsLeft#ball} left to do the rest.
+D: {overs} overs of the chase gone. {need} from {ballsLeft}. The asking rate's {rrr}, and it's not asking politely.
+B: How many do they need? | D: {need}. | B: How many balls? | D: {ballsLeft}, and {left#wicket}. It's like being interviewed by a parrot.
+D: The bowling side have {score} to look at and {need} to protect. {bestBowl} has {bestW} for {bestR}. They'll take more of that, please.
+B: {team} are {score}! | D: And the target's {target}. Between those two numbers there's {ballsLeft#ball} and a lot of swallowing.
+D: The equation: {need#run}, {ballsLeft#ball}, {left#wicket}. Barney's trying to solve it for biscuits.
+B: What's the word from the middle? | D: {need} from {ballsLeft}. It's not a word, but they're both saying it.
+D: Target {target}, score {score}. I've drawn a little picture of it for Barney, with a ladder and a snake.
+B: Give me the required rate! | D: {rrr}. | B: Give me something nicer! | D: {topBat} made {topRuns}.
+D: They've had {overs} overs at it. {team} {score}, {need} short. That's near enough to dream about and far enough to trip.
+B: Would you rather have the runs or the ball? | D: I'd rather have the ball. {need} to defend, {ballsLeft} to do it in, and {left#wicket} to find.
+D: Scoring at {crr}, needing {rrr}. Those two numbers have been looking at each other across the room all innings.
+B: So where does that leave us? | D: It leaves {team} on {score} and wanting {need}. It leaves me wanting a cushion.
+D: {need} more. {ballsLeft} balls. You could write that on a postage stamp, and somebody in there probably has.
+B: Read it out again, Dot! | D: {score}. {need} from {ballsLeft}. It hasn't changed since I said it to myself.
+D: {score} against a target of {target}. {need} to find, {ballsLeft#ball} to look for them in, and Barney's no help. He can't find his glasses.
+B: What are the numbers saying? | D: {need} from {ballsLeft}, at {rrr} an over. They're not saying it very loudly, but I can hear them.
+D: That's {overs} overs of this chase. {topBat} made {topRuns}, {bestBowl} took {bestW} for {bestR}, and the rest of the story needs {need#run} or {left#wicket}.
+B: Chalk it up, Dot! | D: {team} {score}. Still wanted, {need}. Still to come, {ballsLeft#ball}. Still in the tin, one.
+D: They need {need}, and they've {left#wicket} to spend on them. It depends how careful they are with money.
+B: {rrr} an over! Would you fancy it? | D: Bowling at it, yes. Batting at it, I'd have a sudden sore back.`,
   "sum.red": `
 D: {overs} overs in this innings now. {team} {score}, at {crr} an over. {topBat} has {topRuns}. Nobody's in a hurry, and quite right.
 B: Shall we do the score, Dot? | D: {team} {score} from {overs} overs. {bestBowl} has {bestW} for {bestR}. We've done the score. Have a biscuit.
@@ -205,17 +272,25 @@ D: Checking in on {team}: {score} from {overs}. {topBat} is top with {topRuns}. 
 B: Give us the headlines, Dot! | D: {team} {score} after {overs} overs. {topBat} {topRuns}. The weather's next, and Barney's got the map upside down.
 D: {overs} overs in the book, {score}. {bestBowl} has {bestW} for {bestR}. If this were a novel we'd have just found out who owns the house.
 B: {score}! Where does the time go? | D: Into the {overs} overs, Barney. That's exactly where it goes.
-D: {team}, {score}, {overs} overs. {topBat} has {topRuns} of those and looks in no rush. I've had lodgers like that.`,
+D: {team}, {score}, {overs} overs. {topBat} made {topRuns} of those, and nobody was in a rush. I've had lodgers like that.
+B: Update, please, Dot! | D: {team} {score}, {overs} overs. It's changed since the last time you asked, but not so you'd need to sit down.
+D: {overs} overs. {team} {score}. {topBat} has the most with {topRuns}. Water the plants, feed the cat, we'll still be here.
+B: {crr} an over! Is that quick? | D: It's as quick as it needs to be. {score}. There's no prize in this game for getting there early.
+D: The state of the innings is {score}, after {overs}. The state of Barney is much the same as it was.
+B: I've lost count, Dot! | D: {score}. {overs} overs. {bestBowl} has {bestW} for {bestR}. I've written it on your hand, for next time.
+D: {team} {score}. In five-day cricket you don't read the score, you visit it, like a relation.
+B: {overs} overs! How do the bowlers keep going? | D: Stubbornness and liniment. {score}. {bestBowl}, {bestW} for {bestR}.
+D: {runs#run} on the board, {wkts#wicket} down, {overs} overs bowled. It's like a jigsaw. You do the edges first, and somebody's always sat on a piece.`,
   "chase.red": `
 D: {need} more to win for {team}, {left#wicket} left. In a five-day match that can take an hour or a lifetime.
 B: {need} needed in the last innings! | D: Fourth-innings runs weigh double. Ask anyone who's tried to carry some.
-D: {team} want {need} more. {score}. It's an old pitch, an old ball and an old story, and I never know how it ends.
+D: {team} want {need} more. {score}. It's an old pitch and an old story, and I never know how it ends.
 B: {need} to get! Who's your money on? | D: My money's in the tea urn fund, where it's safe.
 D: Fourth innings, {need} wanted. This is where the pitch starts answering back.`,
   "chase.steep": `
 D: {need} from {ballsLeft}, that's {rrr} an over. They'll need a following wind and possibly a map.
 B: {rrr} an over, Dot! Is it on? | D: Mathematically. So is me winning the pole vault.
-D: The rate's up to {rrr}. There's a time for sensible cricket, and it was about an hour ago.
+D: The rate's {rrr}. There's a time for sensible cricket, and it was about an hour ago.
 B: {need} from {ballsLeft}! | D: You don't need a plan now, you need a tail wind and a short boundary.
 D: They want {rrr} an over. I've seen it done. I've also seen a dog drive a tractor. Neither ended well for me.`,
   "chase.easy": `
@@ -248,7 +323,7 @@ D: Here we are then. {need#run}, {ballsLeft#ball}, {left#wicket}. That's the who
 B: {need} off {ballsLeft}! My tie's come undone! | D: It was never done, Barney. Watch the ball.
 D: {need} wanted, {ballsLeft} to get them. I once bowled in a finish like this and I can still taste the glove I was chewing.`,
   "tense.wkt": `
-B: {need} to win, {left#wicket} left! | D: Plenty of time, Barney. It's courage they're counting now.
+B: {need} to win, {left#wicket} left! | D: It's not the time, Barney. It's courage they're counting now.
 D: {need} wanted, {left#wicket} standing. One good ball does it for one lot, a couple of good hits for the other.
 B: How do you bat at a time like this, Dot? | D: One ball at a time, and never look at whoever's padded up. Or used to be.
 D: {score}, chasing {target}. Down to the last few, the rest of them pacing, and nobody in that dressing room allowed to change seats.
@@ -268,7 +343,7 @@ B: It's come down to the very last ball! {need} needed! | D: Hold my hand, Barne
   "tense.one": `
 B: {need#run} to win, Dot! | D: One good push, and everyone can have their fingernails back.
 D: {need} needed. {ballsLeft#ball} to get it. Don't be clever. Nobody be clever.
-B: {need}! Just {need}! | D: Hardest one of the day. It always is.`,
+B: {need}! Just {need}! | D: Hardest bit of the day. It always is.`,
   "drought": `
 D: {dry} balls since the last boundary. The rope's getting lonely.
 B: No boundary for {dry} balls! | D: The ball boys have started a card game.
@@ -311,6 +386,11 @@ D: {team} go in first. Somewhere in that room someone's putting their left pad o
 B: {team} to bat first! Butterflies, Dot? | D: Moths, at my age.
 D: Here come {team} to start us off. Always look like you know what you're doing for the first over. After that people have made up their minds.
 B: First ball coming up, and I've never been readier! | D: Your headphones aren't plugged in, Barney.`,
+  "open.fourth": `
+D: Last innings. {team} need {target}, and the pitch has had days to think about it.
+B: {target} to win, Dot! | D: It's only a number. It gets bigger every time you look round at it.
+B: {team} need {target} in the last innings! | D: It'll be on the big board, on the small board, and on the inside of their eyelids.
+D: {target} for {team} to win it. Bowlers have been scuffing up this pitch since the first morning, and now they'd like their money back.`,
   "open.chase": `
 B: So it's {target} to win for {team}! | D: It's a simple game, a chase. You want one more than they did. The trouble's all in the getting.
 D: {team} need {target}. Everyone in that dressing room has done the division by now, and at least one has got it wrong.
@@ -321,10 +401,10 @@ D: {target} to win. The first lot had all the fun of not knowing. This lot know.
 B: Round two! {team} want {target}! | D: Tighten your laces and loosen your collar, Barney.`,
   "open.red": `
 D: New innings. {team} to bat. Take the roller off, chase the birds away, and we go again.
-B: {team} are in, Dot! | D: Long day in the field ahead for somebody. I hope they've got good socks.
+B: {team} are in, Dot! | D: A long stand in the field ahead for somebody. I hope they've got good socks.
 D: {team} with the bat. In a match this long the first hour's for the bowlers, or so the bowlers tell each other.
 B: Fresh innings, fresh legs! | D: Speak for yourself.
-B: Here we go again! {team} batting! | D: Two more openers, two more pairs of clean gloves. It won't last.
+B: Here we go again! {team} batting! | D: Openers in, gloves clean, not a run on the board. It won't last.
 D: Innings underway for {team}. Plenty of time. That's what you say at the start. Later on you say other things.
 B: A new innings is like a new notebook, Dot! | D: And by lunch somebody's spilled tea on it, and it's you.`,
   "break.big": `
@@ -394,7 +474,7 @@ B: Home! {team} are home! | D: {score}. Somebody hug somebody. Not me, I've got 
 D: {newBat} to open. You need good eyes, quick feet and a very poor imagination.
 B: Here's {newBat}! | D: Opening the batting. It's like answering the door when you know who's knocking.
 B: {newBat}'s going in first! Brave, Dot? | D: Opening batters aren't brave. They've just never been told what else there is.
-D: {newBat} opens up. Shiny ball, fresh bowlers, and not a mark on the pitch to blame.`,
+D: {newBat} opens up. Shiny ball, fresh bowlers, and nobody in before you to blame.`,
   "bat.new": `
 D: {newBat} in now. Left, right, middle, look around the field like you've bought it.
 B: In comes {newBat}! What are you thinking on that walk, Dot? | D: "Don't trip." It's ninety per cent of it.

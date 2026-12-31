@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import type { CricketAudioManager } from "./audio-manager.js";
 import type { ColourExchange } from "./lively-talk.js";
 import { exchangeToShow } from "./GroundTalk.js";
-import { useLively, type TalkSource } from "./use-lively.js";
+import { heardAloud, useLively, type TalkSource } from "./use-lively.js";
 import { clipsFor } from "./voice-clips.js";
 
 /** The breath between two people talking, and between hearing the ball and talking about it. */
@@ -60,10 +60,10 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
       if (exchange.weight !== "MOMENT") return;
       playing.current.stop();
     }
-    playing.current = say(exchange);
+    playing.current = say(exchange, () => heardAloud(source, exchange));
   }, [talk, exchange, quiet, silent, source.entries, source.matchKey]);
 
-  function say(what: ColourExchange): Playing {
+  function say(what: ColourExchange, begun: () => void): Playing {
     const sources: AudioBufferSourceNode[] = [];
     let stopped = false;
     const me: Playing = {
@@ -97,6 +97,7 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
         sources.push(node);
       }
       mark(what.sequence);
+      begun();
       setTimeout(() => { if (!stopped) manager.holdCrowd(at - begins); }, (begins - ctx.currentTime) * 1000);
       sources.at(-1)!.onended = me.stop;
     })().catch((error: unknown) => {

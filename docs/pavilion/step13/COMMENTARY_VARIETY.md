@@ -9,7 +9,7 @@ Written down and pushed before the choosing was changed, and not to be moved. `n
 | | Mark | At `cfd45e2` |
 | --- | --- | --- |
 | V1 | T20, twelfth match: at most 25% of the match talk heard before | 90% |
-| V2 | T20, matches 2 to 10 together: at most 12% of the match talk heard before | 71% |
+| V2 | T20, matches 2 to 10 together: at most 12% of the match talk heard before | 69% (first written here as 71%, a slip in the sum; the mark is unchanged) |
 | V3 | T20, twelfth match, chat included: at most 25% heard before. Chat needs the other branch's lines, so this is judged after the merge | 85% |
 | V4 | No line heard in more than 2 of the 12 T20 matches | one in all 12 |
 | V5 | One-day, fourth match: at most 25% heard before | 64% |
