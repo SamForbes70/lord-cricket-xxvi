@@ -14,13 +14,13 @@ const first = (runs: number, innings: number, balls: number, conceded: number, b
 
 /** The clubs' three tiers. */
 export const PAVILION_CLUB_LEVELS: Readonly<Record<string, PavilionLevel>> = {
-  "tier-1": { factors: factors(1000, 1000, 1000, 1000), firstPar: first(16836, 922, 12761, 17049, 12698, 666, 4039, 14080) },
-  "tier-2": { factors: factors(920, 920, 920, 920), firstPar: first(16836, 922, 12761, 17049, 12698, 666, 4039, 14080) },
-  "tier-3": { factors: factors(850, 850, 850, 850), firstPar: first(16836, 922, 12761, 17049, 12698, 666, 4039, 14080) },
+  "tier-1": { factors: factors(1000, 1000, 1000, 1000), firstPar: first(16016, 906, 12644, 16226, 12583, 650, 4462, 9876) },
+  "tier-2": { factors: factors(1000, 900, 950, 1000), firstPar: first(16373, 902, 12459, 16577, 12404, 645, 4221, 11285) },
+  "tier-3": { factors: factors(910, 830, 900, 1000), firstPar: first(16751, 902, 12506, 16953, 12454, 656, 4131, 12435) },
 };
 /** The internationals, a board of their own. */
 export const PAVILION_INTERNATIONAL_LEVELS: Readonly<Record<string, PavilionLevel>> = {
-  international: { factors: factors(1080, 1080, 1080, 1080), firstPar: first(16836, 922, 12761, 17049, 12698, 666, 4039, 14080) },
+  international: { factors: factors(1090, 1110, 1080, 1000), firstPar: first(6726, 412, 5436, 6809, 5416, 306, 4993, 7993) },
 };
 /** A nation plays six matches a season, so its board asks for half as much. */
 export const PAVILION_INTERNATIONAL_NEEDED: Readonly<Record<PavilionDiscipline, number>> = {

@@ -12,7 +12,7 @@ const rows = readFileSync(process.argv[2]!, "utf8").trim().split("\n").map((l) =
 const mean = (xs: readonly number[]) => xs.reduce((n, x) => n + x, 0) / xs.length;
 const error = (xs: readonly number[]) => Math.sqrt(xs.reduce((n, x) => n + (x - mean(xs)) ** 2, 0) / (xs.length - 1) / xs.length);
 const others: readonly Level[] = ["tier-2", "tier-3", "international"], main: readonly PavilionDiscipline[] = ["BATTING", "BOWLING"];
-const read = (r: WorldRow, l: Level, d: PavilionDiscipline) => { const a = (1000 * r.a[l][d].points) / r.a[l][d].weight, b = (1000 * 1000 * r.b[l][d].weight) / r.b[l][d].points; return { a, b, f: Math.sqrt(a * b) }; };
+const read = (r: WorldRow, l: Level, d: PavilionDiscipline) => { const a = (1000 * r.a[l][d].points) / r.a[l][d].weight, b = (1000 * r.b[l][d].weight) / r.b[l][d].points; return { a, b, f: Math.sqrt(a * b) }; };
 const mark = (name: string, ok: boolean, text: string) => console.log(`${name} ${ok ? "PASS" : "FAIL"} ${text}`);
 console.log(`${rows.length} worlds: ${rows.map((r) => `${r.career}:${r.season}`).join(" ")}`);
 const got = new Map<string, { mean: number; error: number; frozen: number }>();
