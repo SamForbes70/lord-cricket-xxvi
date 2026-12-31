@@ -193,7 +193,7 @@ function initialSession(s: AnySession, format: Format, oneDay: OneDayEngine | nu
  * only T20 balls (`inspectT20Delivery`) does not carry the one-day engine's replay (owner item 67 of 13 December 2026).
  */
 type OneDayEngine = { replay: typeof replayODIEventsFromInitial; setupModel: typeof odiSetupModel; momentCore: typeof odiMomentCore; conditions: typeof odiBallConditions };
-const ONE_DAY_ENGINE: OneDayEngine = { replay: replayODIEventsFromInitial, setupModel: odiSetupModel, momentCore: odiMomentCore, conditions: odiBallConditions };
+export const ONE_DAY_ENGINE: OneDayEngine = { replay: replayODIEventsFromInitial, setupModel: odiSetupModel, momentCore: odiMomentCore, conditions: odiBallConditions };
 
 /** The generator request the engine built for the next ball of a replayed state (mirror of each engine's `generate`). */
 function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null): { req: GenerateDeliveryRequest; model: RegisteredModel } {
@@ -258,6 +258,9 @@ function requestFor(s: AnySession, format: Format, oneDay: OneDayEngine | null):
   } as GenerateDeliveryRequest;
   return { req, model };
 }
+
+/** ADR 053: the request of a one-day match's next ball, for LC_ODI_MATCH_V3, whose umpires must know what the generator decided. Its tests compare every ball with the one-day engine's own. */
+export const odiGeneratorRequest = (s: ODISession): GenerateDeliveryRequest => requestFor(s, "ODI", ONE_DAY_ENGINE).req;
 
 function factorsOf(req: GenerateDeliveryRequest, model: RegisteredModel, format: Format): InspectorFactors {
   const c = req.context, pace = ["FAST", "MEDIUM"].includes(req.bowling.bowlingStyle);

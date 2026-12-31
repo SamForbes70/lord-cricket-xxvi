@@ -2,21 +2,23 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { readPortableArchive } from "@lcxxvi/persistence";
 import { singleMatchMoment } from "@lcxxvi/data/moments";
-import { ODI_MOMENT_ARCHIVE_PINS } from "../../apps/web/src/match/protocol.js";
+import { ODI_REVIEW_ARCHIVE_PINS } from "../../apps/web/src/match/protocol.js";
 import { MOMENTS } from "../../apps/web/src/scenes/unusual-list.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { bowl, matchNamed, ODI_TOAST } from "./match-name-helpers.js";
 import { playToTheEnd } from "./post-match-helpers.js";
 
 /** ADR 052: a one-day match whose moment costs both sides one over, played, reloaded, exported, opened again and finished. */
 test.use({ serviceWorkers: "block" });
+test.beforeEach(({ page }) => acceptReviews(page));
 const TOLD = "Burnt toast stopped play. One over lost for each side.", line = (page: Page) => page.locator(".over").first();
 async function exported(page: Page) {
   await openMatchTab(page, "Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const path = (await (await download).path())!;
-  return { path, read: await readPortableArchive(new Uint8Array(readFileSync(path)), ODI_MOMENT_ARCHIVE_PINS) };
+  return { path, read: await readPortableArchive(new Uint8Array(readFileSync(path)), ODI_REVIEW_ARCHIVE_PINS) };
 }
 const told = async (page: Page) => { await openMatchTab(page, "Commentary"); await expect(page.getByText(TOLD).first()).toBeVisible(); await openMatchTab(page, "Ground"); };
 
@@ -32,7 +34,7 @@ test("a one-day match loses one over to burnt toast, and keeps it lost when relo
   expect(due).toBe(false);
   await expect(line(page)).toContainText("/ 50 overs");
   const before = await exported(page);
-  expect(before.read.manifest).toMatchObject({ archiveVersion: "LC_ARCHIVE_V17_ODI_MOMENTS", pins: { engine: "LC_ODI_MATCH_V2" } });
+  expect(before.read.manifest).toMatchObject({ archiveVersion: "LC_ARCHIVE_V20_ODI_REVIEWS", pins: { engine: "LC_ODI_MATCH_V3" } });
   await openMatchTab(page, "Ground");
   await bowl(page, 40, () => due);
   const scene = page.locator(`[data-testid="scene"][aria-label="${MOMENTS.toast.label}"]`);
@@ -48,10 +50,11 @@ test("a one-day match loses one over to burnt toast, and keeps it lost when relo
   await expect(line(page)).toContainText("/ 49 overs", { timeout: 60_000 });
   await told(page);
   const { path, read } = await exported(page);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V17_ODI_MOMENTS");
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V20_ODI_REVIEWS");
   const context = await browser.newContext({ serviceWorkers: "block" });
   try {
     const again = await context.newPage();
+    await acceptReviews(again);
     again.on("pageerror", (e) => errors.push(String(e)));
     await again.goto("/#exhibition");
     await expect(again.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
