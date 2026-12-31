@@ -5,7 +5,7 @@
  *   node --expose-gc --import tsx scripts/step13/hall/hall-open.ts <out dir> <work dir> <source>...
  *
  * A source is a career folder play-careers.ts made, or an exported career (.lcxxvi-world), which is read into a store
- * in the work folder first and removed after. Writes `<out dir>/<name>.json`. The source is never changed: the save's
+ * in the work folder first and removed after (kept, for the other scripts, with KEEP_STORE=1). Writes `<out dir>/<name>.json`. The source is never changed: the save's
  * fingerprint is compared before and after.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -48,5 +48,5 @@ for (const source of sources) {
   const row = { name, loadMs: load, firstMs, secondMs, matchesOpened: total, progressMessages: steps, readAgain: again, heldMb: Math.round(held * 10) / 10, peakMb: Math.round(peak - start), viewKb: Math.round(JSON.stringify(first).length / 1024), same, unchanged };
   console.log(JSON.stringify(row));
   writeFileSync(`${out}/${name}.json`, JSON.stringify({ ...row, view: first }));
-  if (!folder) rmSync(root, { recursive: true, force: true });
+  if (!folder && !process.env.KEEP_STORE) rmSync(root, { recursive: true, force: true });
 }
