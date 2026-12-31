@@ -1,8 +1,126 @@
-# Computer clubs resting tired players (item 403)
+# Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Not built.** Tiredness between matches does nothing in a career today, so resting a player would only make a club weaker. The work stopped before any code of a rest rule, and the owner has a choice to make (section 5).
+31 December 2026. **Designed, not built.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
-## 1. What was found
+# Part A. The design for item 407
+
+It is for new three-tier careers only (world state V27, which no player has yet). Every career, match and save that exists now stays as it is.
+
+## A1. What a player will notice
+
+- A bowler who has bowled a lot in the last twelve days starts the next match short of stamina, and stays short for the whole match. A normal amount of bowling costs nothing.
+- **What a very tired bowler loses:** they miss their length more often, beat the bat a little less, and get less movement. Below 40% stamina they also lose speed, up to 5 km/h at the most tired start. They have less in hand for a flat-out spell. Computer captains give them fewer overs.
+- **How much:** in the look below, a side whose whole attack started at 60% tired gave away about 8 more runs an innings. That is what 1.7 points of bowling skill are worth. The most anyone can start with is 80% tired, about 2 points.
+- So a tired star is still a better pick than most replacements. A tired bowler with a team-mate about as good is worth resting.
+- It is the same for every club, the player's included, and for national sides. Only bowling tires a player between matches.
+
+## A2. How work builds and fades
+
+`LC_T20_RECENT_WORK_V1`, worked out from the results of the season under way:
+
+1. Take each match the player bowled in, club or international, in the twelve days before.
+2. Count the legal balls. A spinner's ball counts six tenths of a pace bowler's.
+3. A match counts less as it gets older: all of it on the day, none of it after twelve days, in a straight line.
+4. The first 24 balls of the total are free. Each ball over that is 2.5% tired. The most is 80%.
+
+| Work before today's match | Starts at |
+| --- | --- |
+| Four overs of pace in each of the last three matches, three days apart | 30% tired |
+| The same, with four overs in an international two days ago as well | 80% tired, the most |
+| Three overs of pace in each of the last three matches | 7.5% tired |
+| Four overs of spin in each of the last three matches | fresh |
+| First match of a season | fresh |
+
+- **No new career state is saved.** The balls and the dates are already in the stored results. A new season has no results yet, so everyone starts it fresh.
+- The old number in the career (`condition.fatigueBp`, item 394) stays as it was. It is still always zero at selection, and nothing reads it for this.
+
+## A3. How it enters a match
+
+- The match request and set-up `LC_T20_ROSTER_SETUP_V4` get one field, `startingTiredness`: the picked players who do not start fresh, each with a whole number from 1 to 8,000. A player outside the two elevens, or a number out of range, is refused.
+- **These formats are not on `main` and no player has them.** That is why the field can go in without a new version. The set-up's hash, the match's own save, the kept matches (V5 and V6), the export (V22) and the launch (V8 and V9) all carry it.
+- The engine `LC_T20_MATCH_ROSTER_V4` starts those players on that much tiredness. Rest during the match never takes a player above the stamina they came in with. Without that, one rest between innings would wipe it out.
+- Everything else is the stamina the match model already has. The scoring kernel, delivery generator, random stream, probability tables, the V5 and V6 match engines and all older engines are not edited.
+- When the player's own match comes back, the career works the numbers out again and refuses a match that holds others.
+- With nobody tired, a match is ball for ball what it was.
+
+## A4. How clubs rest bowlers
+
+`LC_SEASON_XI_RESTED_V5` is `LC_SEASON_XI_POSITIONS_V4` with one change: a bowler's bowling score goes down by 0.4 points a skill for each 10% tired. The rest of V4 then does the weighing. A replacement comes in only when the replacement is the better bowler today.
+
+- **0.4 is a judgement between two looks.** A whole tired attack cost 0.28 points a skill for each 10%. One tired bowler a side seemed to cost more, about 0.6, because captains then use lesser bowlers; that figure is very uncertain.
+- The club's captain and a player who always plays are never rested.
+- **Public information only:** scorecards, and the club's own squad.
+- **National sides use the same rule** when they pick an eleven. They do not use it to name a squad.
+- **The player's club:** the suggested eleven and auto use the same rule. An eleven the player sets is played as set, tired players and all.
+- **Morale:** a regular who is fit, not fresh and left out has been rested, and loses no "dropped" points, at any club. This is worked out from the stored results. A fresh regular left out loses 3 as before.
+- Clubs look at today's match only. They do not save a bowler for next week.
+
+## A5. The looks behind the numbers
+
+They are looks, not tests of a mark. The program is `scripts/step13/careers/tiredness-cost.ts`, which put the tiredness in from outside the game.
+
+| Every bowler of both sides, 130 matches each played every way | Runs a match, both sides | Runs off 24 balls, pace / spin |
+| --- | --- | --- |
+| Fresh | | 30.7 / 28.6 |
+| 20% tired | +4.7 (3.9 either way) | 31.1 / 28.9 |
+| 40% tired | +9.8 (4.5) | 31.7 / 29.6 |
+| 60% tired | +15.9 (5.1) | 32.1 / 29.9 |
+| 80% tired | +18.1 (5.8) | 32.5 / 30.3 |
+| Fresh, 5 points a skill worse | +46.9 (5.6) | 35.6 / 33.3 |
+
+| Only the best pace bowler of each side, 188 matches | Runs a match, both sides |
+| --- | --- |
+| 60% tired | +5.9 (5.0 either way) |
+| 2 points a skill worse | +0.7 (4.1) |
+| 5 points a skill worse | +8.6 (4.7) |
+
+Counted on the four seasons of part B, not played: 37% of club bowlers' places would start tired, 5% at 50% or more, none at the start of a season. Clubs would rest about 2 to 4 bowlers a season. Once clubs rest players, fewer will be tired.
+
+## A6. Pass marks
+
+**Registered on 31 December 2026, before any code of the rule.** A failed mark is reported as failed, the work stops there, and no mark is moved.
+
+*Played:* careers of 4 seasons on V27, all on auto. Seeds `lcxxvi-tired-01` to `-04`, managed clubs `team-03`, `team-09`, `team-15`, `team-21`. Each is played with tiredness and without (every player always fresh, which is V27 as it was). Seed `lcxxvi-tired-smoke` is for trying the program only.
+
+| | What | Pass |
+| --- | --- | --- |
+| T1 | Places of bowlers in club elevens that start tired | 20 to 45% above zero; 1 to 8% at 50% tired or more; none for a player who has not bowled |
+| T2 | A tired bowler does worse than the same bowler fresh: 400 new matches, every bowler at 60%, against the same seeds fresh | 8 to 26 more runs a match, and the 95% interval is above zero |
+| T3 | It is modest: the same 400 seeds, every bowler 5 points a skill worse | the tired runs in T2 are less than 60% of this |
+| T4 | Resting beats not resting: every club match with a rested bowler (up to 600, spread evenly), played again on 10 seeds with the eleven V4 would pick, everyone's tiredness as it was | the resting side gives away fewer runs on average, and the 95% interval does not reach a loss of 1 run |
+| T5 | Bowlers rested, a club a season | mean 1 to 5 in each tier; no club over 12; at least 60% of clubs rest somebody |
+| T6 | A much better tired player still plays | nobody rested who was more than 3.2 points a skill better than their replacement; no captain or always-picked player rested |
+| T7 | League scoring, with against without | runs a match from 1% fewer to 3% more; all out batting second at most 3 points either way |
+| T8 | Against the level accepted in item 398 | the change in T7 on top of the recorded 6.0% fewer runs and 27.5% all out stays inside 4 to 9% fewer and 25 to 31% |
+| T9 | Tiers | runs a match in each tier from 2% fewer to 4% more than without |
+| T10 | Home and away | the home side's share of wins within 4 points of without |
+| T11 | Internationals | 24 a season; runs a match from 2% fewer to 5% more than without |
+| T12 | Processor time for a season | at most 1.10 times without |
+| T13 | Save size | the export after season 4 at most 2% larger than without. (W6 stays FAILED and accepted; this is only the increase.) |
+| T14 | Legal | every eleven has 11 available players, a keeper and five other bowlers; no break of the laws in any match |
+| T15 | Same seed, same career | season 1 twice gives the same bytes; exported and imported at every match day of season 1, it gives the same bytes at the next |
+| T16 | Season start | nobody tired in the first round of any of the four seasons |
+
+*Held by unit tests, all of which must pass:*
+
+| | What |
+| --- | --- |
+| U1 | A match with nobody tired has the same events as before; a tired start is in the set-up, its hash, the saved match and the replay; a changed number is refused |
+| U2 | Rest in a match never takes a player above the stamina they came in with |
+| U3 | A bad field is refused: a player not picked, zero, over 8,000, a part number, or no field at all |
+| U4 | The player's own match starts with the career's numbers through launches V8 and V9, is refused with others, and reopens part-way with the same state |
+| U5 | The eleven the player sets is played as set, tired players included |
+| U6 | A rested regular loses no "dropped" points, and the season's end works out the same morale from the stored results |
+| U7 | Balls bowled in internationals count for the club match after, and the old season's do not count in the new one |
+| U8 | `scripts/step13/careers/v26-goldens.ts` gives the same bytes, and V26 never calls V5 |
+
+**What these marks can and cannot show.** T4 has the least room: one bowler a match is changed, and the gain expected is well under 1 run, so it can fail by chance even if the rule is right. T10 rests on about 2,600 matches each way, where chance alone moves it by up to 3 points. Nothing here shows that the game is more fun.
+
+# Part B. The first look and the design it replaced (item 403)
+
+**Superseded on 31 December 2026 by item 407.** The decision changed. The design in B3 and the marks in B4 were not built and not tested: every one is NOT RUN, and none failed. They are kept as they were written.
+
+## B1. What was found
 
 **No player is ever tired when an eleven is picked.** Not "rarely", and not only in ties: the number is zero for everyone, every time.
 
@@ -44,14 +162,14 @@ A club plays every three days, and internationals fall between rounds. The middl
 
 These figures come from `scripts/step13/careers/tiredness-look.ts` at `e8dc8da`: careers 1 and 2, two seasons each, everything on auto, seeds `lcxxvi-rest-look-01` and `-02`. They are a look and not a test of any mark.
 
-## 2. Is another save version needed?
+## B2. Is another save version needed?
 
 **Not for the design below.** Who bowled how many balls on which day is already in the stored results of the season under way. The name of the selection rule is saved only inside a hash. No field and no format changes.
 
 - It must go in **before** new careers start on V27. After that, a changed rule would pick different elevens in careers already under way, so it would need a new world state.
 - **Making tired players play worse would need new formats.** A match request has a fixed list of fields and none is for tiredness. It would take a new roster set-up and engine version at least, with the launch and archive that carry them. That was not started.
 
-## 3. The design, if the owner wants resting anyway
+## B3. The design, if the owner wants resting anyway
 
 `LC_SEASON_XI_RESTED_V5`, for V27 careers only. It picks V4's eleven, then may leave out one bowler.
 
@@ -70,7 +188,7 @@ The settings were chosen from the look. Counted on its rows and not played, this
 
 **Changed after the marks were registered, before any code.** The four days in rule 1 were added because the first draft could rest a bowler twice running when internationals fell between rounds. The count above is for the rule as it now stands. No mark changed.
 
-## 4. Pass marks
+## B4. Pass marks
 
 **Registered on 31 December 2026, before any code of the rule.** They bind only if the owner chooses to build it. All must hold. A failed mark is reported as failed, the work stops there, and no mark is moved.
 
@@ -95,10 +213,10 @@ The settings were chosen from the look. Counted on its rows and not played, this
 
 R5c rests on about 220 matches each way, so chance alone could move it by about 5 points. It would catch only a large gain. The limits are judgement: nothing has been played with the rule.
 
-## 5. What the owner decides
+## B5. What the owner decides
 
 1. **Leave it out of V27 (recommended).** Resting has no benefit to the club that does it, and a player who never rests anyone gains a little from every rival that does. The owner's "yes" to item 403 was given before this was known.
-2. **Build section 3 as it stands.** Computer clubs would visibly rotate their bowlers. It is for appearance only, and it has to be ready before new careers start on V27.
+2. **Build B3 as it stands.** Computer clubs would visibly rotate their bowlers. It is for appearance only, and it has to be ready before new careers start on V27.
 3. **Make tiredness matter first, then rest players.** A bowler with too much recent work would start a match short of stamina, for the player's club too. Then resting is a real choice for both sides. It needs its own save version and its own scoring marks, and changes match results.
 
 If the owner wants resting in the game, the recommendation is option 3 after the January playtest, with option 1 for now.
