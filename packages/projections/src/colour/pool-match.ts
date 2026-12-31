@@ -375,7 +375,7 @@ D: Another one gone by with nothing on it. The batter's got plenty of time. That
 B: I can hear a clock ticking! | D: That's your indicator. You've left the car on again.
 D: The bowler's found a spot on that pitch and moved in. There's curtains up.
 B: Who blinks first? | D: Not the bowler. I once didn't blink for a fortnight.
-D: Now the captain's bringing a fielder closer. It's not for the catch. It's so there's somebody to stare.
+D: A captain likes a fielder in close at a time like this. It's not for the catch. It's so there's somebody to stare.
 B: They must be itching for a run! | D: They are. And the more you scratch at this game, the worse it gets.
 D: It's like waiting for a bus, except that the bus is a half-volley, and this driver isn't stopping.
 B: They've dried up, Dot! | D: Like a felt pen with the lid off.
@@ -761,7 +761,7 @@ D: Watch a good bowler between balls. It looks like walking. It's thinking, with
 B: Do you ever want to go down there and have a bowl? | D: Every ball. Then I stand up, and the feeling goes.
 D: Batters have all got a little routine. Glove, helmet, tap, tap. If you interrupt it they have to go back to the start, like somebody saying the alphabet.
 B: This is a good contest, Dot! | D: It is. Sixty-odd feet apart, and neither of them would lend the other a pencil.
-D: Somebody's just moved a fielder three steps. That's either genius, or the captain had an itch and waved.
+D: You'll see a captain move a fielder three steps. That's either genius, or the captain had an itch and waved.
 B: Who'd you rather be, the batter or the bowler? | D: The one with the ball. At least you know when it's coming.
 D: Nobody teaches you what to do with your face out there. I used to look at the bowler's mark and think about soup.
 B: Look at that concentration! | D: That, or they've forgotten how many balls are left. The two look identical.
