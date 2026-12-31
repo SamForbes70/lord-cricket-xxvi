@@ -441,6 +441,20 @@ Ages are at the start of a career, 1 March 2027. Ratings are the same in all thr
 
 **Quirks change no result.** They show on the player's page and on the player card in a match, for any club's player. The words about a freak ability show only for the user's own player, because at another club they would give a true rating away. They stop once age takes that rating below 90.
 
+### Do they change the scoring?
+
+**Registered on 31 December 2026, before any season was played with tiredness and the thirteen together.** Sixteen seasons, four careers of four, on the seeds and clubs of A6 in [REST_TIRED_PLAYERS.md](REST_TIRED_PLAYERS.md), against the 16 seasons with tiredness measured there at `acf2ee8` without the thirteen. The program and the rules are the same on both sides.
+
+| Mark | Passes if |
+|---|---|
+| N1 | Runs in a club match are within 3% of the seasons without them |
+| N2 | In each tier, within 4% |
+| N3 | Sides all out batting second stay inside 25% to 31% |
+| N4 | Runs in an international are within 5% |
+| N5 | No broken rule in any match |
+
+The change against V26 careers (mark T8 there, which already failed) is given beside them and is not a mark here.
+
 **In the code.** The pack `featured-tiers-24-03` is in `packages/data/src/tiered-featured-players-v3.ts` and the quirks in `packages/data/src/tiered-quirks.ts`. Only world state V27 refers to this pack. Careers on V26 and older keep the pack they started with.
 
 ## Appendix: the 45 spellings used
