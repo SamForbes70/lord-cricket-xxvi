@@ -893,6 +893,7 @@ Items 396 to 401 are recorded on the branch of pull request 427.
 403. **Computer clubs rest tired players in new careers.** The question asked whether they should, and recommended leaving it until after the January playtest. "Yes" is read as yes, they should; the owner was told of the reading. It is built as a separate step, measured against marks registered first, and does not merge without the owner's word.
 404. **Pull request 428 (every reset test names the unanswered request) merges** once every check passes.
 405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
+407. **Tiredness counts in new three-tier careers, and computer clubs rest tired players.** The owner's words: "yes, make tiredness count and have clubs rest players." A bowler with too much recent work starts a match short of stamina, at every club, the player's included. It goes into the career version not yet merged (V27), so older careers stay as they are. It changes results, so its marks are registered before the code and scoring is measured again. This settles item 403 and section 5 of [REST_TIRED_PLAYERS](../pavilion/step13/REST_TIRED_PLAYERS.md). Merging still needs the owner's word. Item 406 is recorded on the branch `feature/player-scores`.
 
 ## Still with the owner
 
