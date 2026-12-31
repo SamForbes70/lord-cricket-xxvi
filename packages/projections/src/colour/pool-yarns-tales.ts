@@ -7,13 +7,11 @@ export const YARN_TALES = {
 #first-boots D: My first bowling boots were my brother's football boots with the front studs pulled out by my father. | B: Did they work? | D: I bowled uphill in them for two years. When I finally got a proper pair I fell over.
 #paddock-coach D: I learned to bowl at a water tank. If you hit the tap, you'd get wet and you'd get told off. | B: So you stopped hitting the tap? | D: I got so I could hit it whenever my brother was standing next to it.
 #wanted-to-bat B: Did you always want to bowl? | D: No, I wanted to bat. But there were four of us and one bat, and I was the youngest. By the time my turn came, I was the leading wicket-taker.
-#trial-day D: I went to my first state trial on the wrong day. Nobody there but a man painting the fence. | B: What did you do? | D: Bowled at the fence for an hour. He rang the selectors.
-#trial-paint B: And did the painter get any credit for discovering you? | D: He got four new palings.
+#trial-day D: I went to my first state trial on the wrong day. Nobody there but a man painting the fence. | B: What did you do? | D: Bowled at the fence for an hour. He rang the selectors. | B: Did he get any credit? | D: He got four new palings.
 #team-photo D: In my first team photo I'm the only one looking the wrong way. There was a plane going over. | B: Lovely, a keen young mind. | D: It's been on the wall for thirty-five years. People think I'm looking to the future.
 #first-wicket D: My first wicket was the captain's mother. | B: She opened? | D: She kept wicket, she opened, and she drove the bus. We walked home.
 #slower-ball D: I spent a whole winter learning a slower ball. First time I used it in a match, it was hit so far they stopped for a drink. | B: Did you ever bowl it again? | D: Every week. I just told people it was coming, and then I didn't.
 #hands-warm D: You keep your fingers warm in cold weather with a boiled potato in each pocket. | B: That's brilliant. | D: It is, until you dive.
-#potato-dive B: What happened when you dived with the potatoes? | D: Mash, Barney. The umpire asked if the condition of the ball had been altered, and I said, not as much as the condition of my trousers.
 #landlady D: On my first tour we stayed with a landlady who locked the door at nine. I got back at ten past with five wickets and a trophy. | B: Did she let you in? | D: She let the trophy in.
 #overnight-train D: We went to a match once on the overnight train, sitting up. I shared a seat with the drinks cart. | B: Did you get any sleep? | D: No, but I sold eleven teas.
 #wrong-hotel D: I once gave a team talk to the wrong team. Same hotel, the next room along. | B: Did they say anything? | D: They won. They sent me a card. They were a bowls club.
@@ -23,7 +21,6 @@ export const YARN_TALES = {
 #argument-with-self D: I used to talk to myself at the top of my run. | B: What about? | D: Whether to bowl the outswinger. There were times I lost the argument and bowled it anyway.
 #appeal-echo D: There was a ground in the hills where your appeal came back off the rocks. | B: An echo! | D: You'd shout, and three seconds later it would shout. The umpire said no to both of us.
 #cow-corner-real D: I played at a place where cow corner had a cow in it. Tied to a post. She was the vice-president's. | B: Was she any good? | D: Very safe on the ground. She never came in off the rope, you had to go to her.
-#nightwatch-dream D: The night before a big match I used to dream I was running in and the pitch kept getting longer. | B: What does it mean? | D: That I'd eaten late.
 #borrowed-whites D: My bag got lost on the way to a match and I had to bowl in the tea lady's cardigan. | B: How did you go? | D: Best figures of the season. I tried to buy it from her. She wouldn't sell. She'd seen the ball swing.
 #opponent-letter D: A batter I got out for nought four times in one summer wrote to me when I retired. | B: What did it say? | D: Thank you. That was all. I've got it in a frame.
 #old-enemy D: There was one batter I couldn't stand for ten years. We finished up on the same charity committee. | B: And? | D: We couldn't stand it together. Best friends now. It turned out we'd both been frightened.
@@ -31,8 +28,7 @@ export const YARN_TALES = {
 #last-over-nerves B: Were you ever nervous, Dot? | D: Every single time. I used to count the buttons on the umpire's coat. | B: Did it help? | D: It helped the umpire. I told him once that he'd got one missing.
 #autograph D: A child asked me for my autograph and I signed the bat, the hat and the cast on their arm. Then the mother said, sorry, who are you? | B: Oh dear. | D: The child said, she's the lady from the tuckshop. I'd been in a queue.
 #statue D: They were going to put up a statue of me in my home town. | B: Were they? | D: Then somebody asked for a drinking fountain. | B: Which did they get? | D: It's a very good fountain. I use it.
-#sponsored-tractor D: I was player of the series once and the prize was a load of gravel. | B: Gravel! | D: Three tonnes, delivered. I lived in a second-floor flat.
-#gravel-later B: What did you ever do with three tonnes of gravel? | D: There's a car park in my old street that nobody can account for.
+#sponsored-tractor D: I was player of the series once and the prize was a load of gravel. | B: Gravel! | D: Three tonnes, delivered. I lived in a second-floor flat. | B: What did you do with it? | D: There's a car park in my old street that nobody can account for.
 #pub-team D: After I retired I played one season for a village side under another name. | B: Why? | D: For fun. They dropped me after three games. The captain said I'd need to do something about my length.
 #net-bowler D: I bowled in the nets at a visiting batter when I was sixteen, and got them out five times. Do you know what they said to me? | B: Well bowled? | D: Mind the bags.
 #mother-watching D: My mother came to one match in my entire career, and I didn't take a wicket. | B: What did she say? | D: She said it looked very tiring and had I thought about teaching.
@@ -60,7 +56,6 @@ export const YARN_TALES = {
 #barney-hook B: A quick bowler told me I couldn't hook. So I hooked the next one for six. | D: And the one after that? | B: I woke up and somebody was asking me who the prime minister was.
 #barney-gloves B: I played one whole innings with two left-hand gloves on. | D: Why? | B: The other fellow had both the right ones. We put on ninety.
 #barney-superstition B: I wore the same socks for a whole season, because we kept winning. | D: By August you'd have been able to stand them up at short leg. | B: They did have a presence.
-#barney-tour-song B: I was in charge of the tour song. | D: I remember. Nine verses and only one of them had words.
 #barney-speech B: My wedding speech went for forty minutes. Cricket stories, start to finish. | D: How did your wife take it? | B: She went out to bat after the first half hour.
 #barney-coaching B: I coached the under twelves for a year. | D: How did they go? | B: Lost every match. But could they hit a ball! They all got caught in the same tree.
 #barney-coaching-note D: A parent wrote in about your coaching, as I recall. | B: Praised me! | D: They said their child had learned three new shots, and four new words, and please could they go back to the piano.
@@ -72,12 +67,11 @@ export const YARN_TALES = {
 #barney-paint B: Our dressing room was so small we had to get changed one at a time, in batting order. | D: Number eleven never saw an innings.
 #barney-pitch-read B: I could read a pitch from the balcony. | D: He'd look at it for ten minutes, very serious, and then he'd say, it's green. | B: I was never wrong! | D: It was grass.
 #barney-lost-coin B: I once lost the coin at the toss. It went down a crack in the pitch! | D: How did you decide? | B: We could see it. It was heads, but we couldn't agree on whose heads it was.
-#barney-tea-urn-tour B: I missed the start of play once because I got locked in the pavilion pantry. | D: For how long? | B: It wasn't actually locked. I only found that out when I'd finished.
+#barney-pantry B: I missed the start of play once because I got locked in the pavilion pantry. | D: For how long? | B: It wasn't actually locked. I only found that out when I'd finished.
 #barney-mascot B: We had a goat for a mascot. | D: What was it called? | B: Extras. Every week somebody'd say Extras top scored, and we'd all laugh, and the goat would eat the scorebook.
 #barney-fast-hundred B: Fastest hundred of my life, nobody saw it. It was a practice match, in fog, and the scorer had gone home. | D: So how do you know you made a hundred? | B: I counted. | D: Now there's a thing I'd have had checked.
 #barney-big-crowd B: The noise when I walked out to bat used to make the hairs stand up on my neck. | D: That was the bar closing.
 #barney-signature B: I signed a contract without reading it once, and I had to open a fete in a place I couldn't find on a map. | D: Did you get there? | B: I opened a fete. It may not have been theirs. They seemed very surprised.
-#barney-fitness B: The fitness test in my day was two laps of the ground. | D: You did one. | B: I did one, and I said it was the second.
 #barney-catch-hat B: I once caught a ball in the pocket of my trousers. | D: On purpose? | B: I'd like to tell you yes. I limped for a fortnight and they gave me the fielding award.
 #barney-old-friend B: My opening partner rings me every New Year's Eve and says one word. | D: What is it? | B: Yes! And then he hangs up. | D: That's nearly touching. | B: I was at the wrong end, Dot. I'm still at the wrong end.
 #barney-scared B: I'll tell you something I've never told anybody. In that cup final, I had my eyes shut. | D: When you hit it? | B: I heard it. I opened them and everyone was running at me and I thought I must be out. | D: That's the best version you've ever told.
@@ -94,10 +88,8 @@ export const YARN_TALES = {
 #tale-late-batter B: Number seven for us was a doctor. Got called away in the middle of an over, still in pads. | D: And? | B: Delivered twins. Came back, and was out next ball. We put down that they'd made a pair.
 #tale-violin D: We'd a wicket-keeper who played the violin in an orchestra, and wouldn't let anybody throw the ball in hard. | B: What use is that? | D: You'd lob it in, underarm, and get a little nod. But I never heard hands like them.
 #tale-farmer-roller B: There was a farmer at Gumboot Flat who'd lend us his tractor to roll the pitch. Forgot to take the plough off one time. | D: What was the pitch like? | B: It turned from the first over. It was still turning when they put the barley in.
-#tale-left-right D: I knew a pair of twins, one left-handed and one right-handed. They batted together for years, and the bowlers thought it was one person who couldn't make up their mind.
 #tale-gentle-quick D: The fastest bowler I ever faced was a librarian. | B: Quick? | D: Terrifying. And if you made a noise about it, you got looked at.
-#tale-ferry D: There was an island team that could only play when the ferry was running. | B: What if it was late? | D: Then they batted first, and hoped.
-#tale-ferry-return B: And what if they were winning when the ferry left? | D: Somebody rowed.
+#tale-ferry D: There was an island team that could only play when the ferry was running. | B: What if they were winning when the ferry left? | D: Somebody rowed.
 #tale-sunday-roast B: A player in our second eleven used to put a roast in before the start, and he had to be home by four. | D: That's cutting it fine. | B: We won every match he played in. Nobody wanted to be the one who told his mother it was dry.
 #tale-deep-fielder D: Somebody left a fielder at deep square leg once after a match. Everybody went home. | B: How long was he there? | D: He says he heard clapping, and thought it was a good sign.
 #tale-lost-ball D: We lost a ball in long grass at Shelley Point, and eleven of us went in to look for it. | B: Did you find it? | D: We found four balls, a boot, and the ball from the match the year before. They'd given that one up as a six.
@@ -105,7 +97,6 @@ export const YARN_TALES = {
 #tale-bell B: One of our grounds had a school beside it, and every time the bell went, our opening bowler walked off. | D: Twenty years since he'd left school! | B: You can't fight training like that.
 #tale-tuba B: We once had a brass band beside the sightscreen, and the bowler ran in to the beat. | D: That explains something. The day they played a waltz, she sent down eighteen no balls. | B: One, two, three, over the line.
 #tale-lift-home D: I had to get a lift home from the player I'd just hit on the helmet. | B: What did you talk about? | D: Forty miles, and he said one thing. Is that your bag on my foot?
-#tale-new-rule-book D: One umpire we had, Hilda Quill, knew the entire law book by heart. | B: Impressive! | D: It was the wrong edition. We had to run a five for a while there.
 #tale-trophy-lost B: We won a shield so big that no one had a car to fit it. | D: So where did it go? | B: We gave it to the runners-up. They had a van.
 #tale-curtain D: The visitors' dressing room at Lower Wattlebury was a shed with a curtain down the middle. The other half was a barber's. | B: Handy! | D: You'd go in at number five, and get called in off the wrong side. We'd a very neat middle order.
 #tale-oldest-player D: I played against a man of eighty-one. Bowled slow, off two steps, and got me out. | B: What did he say? | D: He said, don't fret, I did your grandmother the same way.
