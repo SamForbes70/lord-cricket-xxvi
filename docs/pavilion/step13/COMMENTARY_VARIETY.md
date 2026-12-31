@@ -42,6 +42,18 @@ The same script, all marks unmoved. Every mark is met. "Can be heard" means that
 
 No big moment went silent and the commentators talk as often as before, so the rule against repeats has cost no silence yet. It can: when every line that is true of a quiet ball has been used, nobody speaks.
 
+**Beyond twelve matches.** The marks stop at the twelfth T20 match, so 30 in a row were played as well (31 December 2026, the same script with the count changed, `6d4f1c3`). The new lines last about twelve matches, and then they come round again:
+
+| T20 match | Heard before | Can be heard |
+| --- | --- | --- |
+| 1 to 11 | 0% or 1% | 72% to 93% |
+| 12 | 5% | 64% |
+| 13 to 16 | 20% rising to 53% | 58% to 74% |
+| 17 to 21 | 63% to 72% | 80% to 87% |
+| 22 to 30 | 69% to 85% | 71% to 85% |
+
+A line that comes round was last heard a middle figure of 12 to 13 matches before, one in ten of them within 10 matches, and 7 of 1,308 within five. Stories and jokes stay fresher than the talk about the play: from match 13 on, no more than a third of a match's had been heard before. Someone who plays a long career will hear lines again. More lines about the play would move that point further out; no big moment went silent in any of the 30.
+
 ## Choosing
 
 1. A line never heard comes before any line heard. If all have been heard, the one unheard longest is next.
