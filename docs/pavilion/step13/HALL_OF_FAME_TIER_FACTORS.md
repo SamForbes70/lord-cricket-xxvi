@@ -47,7 +47,7 @@ F5 uses only players with at least 8 innings or 120 balls in both seasons. It re
 
 ## 4. The marks for the ratings
 
-Judged on careers the factors never saw: `lcxxvi-hof3-check-01` (a new career, eight seasons) and four older 20-season careers kept from the wash-out trial (world states V19 and V20, invented names, the older captain).
+Judged on careers the factors never saw: `lcxxvi-hof3-check-01` (a new career, eight seasons) and four older 20-season careers kept from the wash-out trial: `pair-a-v19-pair`, `pair-b-v20`, `pair-c-v19-pair` and `pair-d-v20` (world states V19 and V20, invented names, the older captain).
 
 | | What | Pass |
 | --- | --- | --- |
