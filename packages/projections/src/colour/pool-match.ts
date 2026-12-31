@@ -36,7 +36,27 @@ D: That bowler's put a fence round the pitch, and hung a sign on it.
 B: How do you bowl an over like that? | D: You bowl one ball you like, and then you bowl it five more times.
 D: Hardly worth the scorer picking the pencil up. Have a stretch, love.
 B: Those batters look cross! | D: They're not cross. They're adding up.
-D: Lean pickings. If that over were a chicken you'd send it back to be fed.`,
+D: Lean pickings. If that over were a chicken you'd send it back to be fed.
+D: You could put that over on a diet sheet, and people would complain to the doctor.
+B: Was that an over or a tea break? | D: For the scoreboard, a bit of both.
+D: The batters are looking for a gap. The bowler's gone round and locked them all.
+B: I've seen more action in a library! | D: You were asked to leave that library.
+D: Somebody's bowled that over with the handbrake on, and I mean it kindly.
+B: What's the batter thinking now, Dot? | D: That it looked a lot easier from the chair.
+D: That over was all vegetables. It's very good for you, and no child ever asked for it.
+B: They want to get a move on! | D: Wanting's free. It's the runs that cost.
+D: Thin gruel. The bowler will be asking if anybody would like some more, and not meaning it.
+B: They hit it hard enough! | D: Straight to people, mostly. You can hit a door hard. It's still shut.
+D: An over like that is a letter from the bank. There's not much in it, and you read it twice.
+B: Nobody's taking any risks! | D: No. It's like watching two people carry a wardrobe downstairs.
+D: The bowler gets the cap back, says nothing, and walks off slowly. That's showing off, that is. That's how we do it.
+B: Give us a big one, somebody! | D: He says that to the cake trolley as well.
+D: I like an over that shuts the door quietly after itself.
+B: I didn't take a single note, Dot! | D: Then the match and your notebook have a lot in common.
+D: That was a grandmother's purse of an over. You could hear it snap shut.
+B: If I were out there I'd charge down the pitch! | D: You did, and I remember you having to walk all the way back past me.
+D: Crumbs. That's all they've left on the table, and the bowler's come back with a cloth.
+B: How would you describe that one? | D: Like a good shoe. It's plain, it's firm, and it pinches somebody.`,
   "over.mid": `
 D: Not much to frame, not much to hide. You'd put that over in a drawer with the batteries.
 B: They're going along all right! | D: "All right" is how most matches are won. It just never gets a statue.
@@ -59,7 +79,25 @@ B: Are you happy with that, Dot? | D: I'm a bowler. I'm never happy. I'm sometim
 D: That's an over with one eye on the clock. Nobody's gambling yet.
 B: That one had a bit of rhythm to it! | D: It did. Slow, slow, quick, slow, mind the umpire.
 D: They'll neither of them write home about that. A postcard, at most, with a picture of a pier.
-B: The board keeps moving! | D: So does a glacier, Barney. You just have to bring a chair.`,
+B: The board keeps moving! | D: So does a glacier, Barney. You just have to bring a chair.
+D: That over was a cheese sandwich. Nobody writes songs about it, but you'd miss it if it wasn't there.
+B: They've kept the wheels turning! | D: They have. One of them squeaks, but they're all going round.
+D: You could swap that over with a dozen others and nobody would notice. There's a comfort in that.
+B: Fair's fair, that was a fair over! | D: You've worn that word right through, Barney.
+D: The bowler won't lose any sleep, and the batters won't lose any wickets. Call it a draw, and pass the salt.
+B: What's the plan out there, do you think? | D: The same one as last over, said in a more confident voice.
+D: It's a bit like doing the dishes, that sort of over. There's always another lot, but you feel better for it.
+B: Bowler's over or batter's over? | D: Umpire's over. They got to six and they didn't drop a pebble.
+D: Runs like rain on a tin roof. Not a storm. Just enough so you know it's there.
+B: That one had a beginning, a middle and an end! | D: Most of them do, Barney. It's the law.
+D: Neither side's blinked. I had a cat like that, and a neighbour's cat like that, and we were late for everything.
+B: I liked that over! | D: What did you like about it? | B: I saw all of it! | D: Well, that's new.
+D: That over's gone to the shops, got what it needed and come home. No adventures.
+B: They're not hanging about! | D: They're not rushing, either. They've found the pace you walk at when you've got soup.
+D: Nothing in that over you'd ring your mother about. You'd ring her anyway. You should.
+B: Somebody's got to take charge of this! | D: They will. For now they're both holding the door for each other.
+D: An honest over. It's got a clean collar and it pays on time.
+B: I'd have hit more than that! | D: You'd have hit the first one, Barney, and we'd be talking about somebody else.`,
   "over.any": `
 D: That's the over. Everybody up, everybody shuffle, everybody pretend to know where they're going.
 B: Over! And they all swap ends! | D: It's the only sport where the furniture stays put and the people move round it.
@@ -142,7 +180,7 @@ B: That's cheered them up in the field! | D: You can tell. Somebody at cover jus
 D: A wicket and not much damage. If I could order overs from a catalogue, I'd tick that one.
 B: They'll want another one quickly! | D: You always do. It's like crisps.
 D: The batting side will say it was a good ball. The batter will say it kept low. The bowler won't say anything, and that's how you know.
-B: Now they're talking to each other! | D: Fielders go very quiet or very noisy. Noisy's cheaper than a psychologist.
+B: Now they're talking to each other! | D: Fielders go very quiet or very noisy. Noisy usually means they've run out of ideas.
 D: Well, that livened up the paperwork.
 B: What's the best thing about a wicket, Dot? | D: The sit down afterwards. Everyone runs to you, and you don't have to go anywhere.
 D: You remember the ball that got it. Nobody remembers the ones before that did the persuading.
@@ -166,7 +204,15 @@ B: Nice work with the ball! | D: He's learning. He used to say "bad luck" to the
 D: The scorer's had to use the other column. It's good for the wrist.
 B: They look twice the size now, the fielders! | D: It's posture, Barney. You should try it.
 D: An over like that travels. They'll have heard about it in the car park already, and got it slightly wrong.
-B: Is the captain a genius? | D: For about five minutes. It's how long it lasts. I'd use it to ask for a pay rise.`,
+B: Is the captain a genius? | D: For about five minutes. It's how long it lasts. I'd use it to ask for a pay rise.
+D: That's put a full stop in somebody's sentence.
+B: What will the captain say now? | D: "Same again." It's what they always say, as if we'd been keeping it in a cupboard.
+D: You can feel the field lean in. A minute ago they were a queue. Now they're a crowd.
+B: That'll sting in the dressing room! | D: There'll be somebody in there holding a towel out, and somebody not taking it.
+D: Bowlers have short memories, except for overs like that. They'll be boring their grandchildren with it.
+B: There's a spring in their step! | D: It's a wonder what a wicket does for the knees. I've had less help from a doctor.
+D: Whatever they'd written on the whiteboard, they'll be wanting the cloth.
+B: I bet the bowler wants to go again right now! | D: They always do. It's the only time you can't get the ball off them.`,
   "over.dear": `
 B: A wicket AND a pile of runs! | D: That's not an over, that's a jumble sale.
 D: Runs all over the shop, and a wicket at the back of it. The bowler doesn't know whether to wave or hide.
@@ -480,7 +526,7 @@ B: What a moment! Replay it! | D: They will. The batter will be replaying it as 
 D: Gone. You only ever need one good ball. The trouble is they don't tell you which one it's going to be.
 B: They needed that! | D: You always need one, Barney. I've never met a captain who said "no thanks, we're full".
 D: Bat, pads, helmet, gloves, all that effort to get dressed. And now you've to take it all off again.
-B: High fives everywhere! | D: In my day it was a nod. If it was a really good one, two nods, and you had to buy the drinks.
+B: High fives everywhere! | D: There's always one with a hand up that nobody's seen. Look away, Barney. Let them have their dignity.
 D: That's the wicket. The new one will come out looking calm. It's acting. We all did it.
 B: That's the one they were after! | D: They're all the one they were after, Barney. Nobody's ever sent one back.
 D: You put the ball in the right place often enough, and one day somebody makes a mistake near it. That's bowling. There's nothing else in the tin.
@@ -811,7 +857,7 @@ D: A target in the fourth innings. It's the oldest trap in the game, and people 
   "open.red": `
 D: Another innings gets going. The bowlers are stretching, and pretending it helps.
 B: Here come the openers! | D: Out they walk. The board goes back to nothing, and so do all the excuses.
-D: We start again. That's what I love about the long game. If you've made a mess of it, wait a bit, and you can make another.
+D: We start again. It's a forgiving sort of game, this one. If you've made a mess of it, wait a bit, and you can make another.
 B: How do you get yourself up for another innings, Dot? | D: One sock at a time.`,
   "break.big": `
 B: Look at that total! It needs its own seat! | D: The bowlers would like it known that some of those came off the edge.
@@ -910,4 +956,31 @@ D: They could have made them follow on, and they haven't. The bowlers just sent 
 B: Ooh, a new ball! | D: It's like a new pair of shoes. It looks lovely, and somebody's going to get hurt.
 D: The new ball's out of its box. The bowlers were all worn out a minute ago. Now they're standing in a queue.
 B: What's so good about a new ball, Dot? | D: It's hard, it's shiny, and it hasn't heard any of your stories.`,
+  "review.won": `
+B: Overturned! They had to ask twice! | D: Most good things in my life, I've had to ask for twice.
+D: The decision's changed. The umpire has to go back on it out loud, with everybody looking. I've known people move house sooner.
+B: So the review was right! | D: It was. And the umpire's still a good umpire. You're allowed one of those, and then a biscuit.
+D: That's a review well spent. Whoever asked for it has earned the right to be unbearable for a week.
+B: I'd have reviewed that! | D: You'd have reviewed the toss, Barney.
+D: The replay said otherwise. I bowled for twenty years with no replay, and I was robbed every week. Ask any batter and so were they.`,
+  "review.lost": `
+B: No good! The umpire was right! | D: They very often are. It's the least reported thing in cricket.
+D: The decision stands, and the review's gone. That's the price of an opinion.
+B: Oh, that's one down the drain! | D: The drain's full of them. If you listen, you can hear them all saying "I thought it was close".
+D: They asked, and they've been told. I like it when a machine and an umpire agree. It saves a scene.
+B: What made them review it? | D: Hope. It's a lovely thing, hope, but it can't see round corners.`,
+  "review.call": `
+B: Umpire's call! | D: It's the only part of the game where you can be nearly right and be thanked for coming.
+D: Umpire's call. The computer's had a good look, and it's decided that it doesn't want to get involved.
+B: So who won that one? | D: Nobody. The decision stands, they keep the review, and everybody goes home with something to moan about.
+D: That's umpire's call. It's too close to change and too close to forget.`,
+  "review.missed": `
+B: Oh no! The replay says they should have asked! | D: And they didn't. There's a special sort of quiet for that. You can hear it from here.
+D: That decision was wrong, and nobody queried it. Somebody had a chance to put a hand up, and put it in a pocket.
+B: I'd have reviewed it! | D: You would now. Everybody's a genius with a replay and a hot drink.
+D: They've let a wrong one go. By tonight every one of them will have wanted to review it, and will have said so at the time.`,
+  "review.none": `
+B: The replay says that's wrong! | D: It does, and there are no reviews left to say it with. That's a cold feeling.
+D: It's a wrong decision, and there's nothing they can do about it. They spent the reviews earlier. It's always the day after the sales you need a coat.
+B: Can't they ask nicely? | D: They've no reviews left, Barney. Nicely was a different century.`,
 } as const satisfies Readonly<Record<string, string>>;

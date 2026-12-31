@@ -17,7 +17,16 @@ import { REVIEW_LINES } from "./pool-reviews.js";
 import { SPOKEN_LINES } from "./pool-spoken.js";
 import { STORY_LINES } from "./pool-story.js";
 import { WICKET_LINES } from "./pool-wickets.js";
+import { YARN_BANTER } from "./pool-yarns-banter.js";
+import { YARN_BOX } from "./pool-yarns-box.js";
+import { yarnLines } from "./pool-yarns-format.js";
+import { YARN_LAWS } from "./pool-yarns-laws.js";
+import { YARN_SAGAS } from "./pool-yarns-sagas.js";
+import { YARN_TALES } from "./pool-yarns-tales.js";
+import { YARN_TRUE } from "./pool-yarns-true.js";
+import { YARN_WHEN } from "./pool-yarns-when.js";
 import { lineKey, sameJokes } from "./variety.js";
+import { ONLY_AFTER, SOON_AFTER, linked, sameSubject } from "./yarn-links.js";
 
 export { lineKey } from "./variety.js";
 
@@ -73,28 +82,64 @@ export const COLOUR_POOL: Readonly<Record<string, readonly string[]>> = Object.f
     ...Object.entries(SAGAS).map(([name, lines]) => [`saga.${name}`, lines] as const),
   ].map(([kind, lines]) => [kind, lines.trim().split("\n")]),
 );
-interface PoolLine { readonly id: string; readonly line: string }
+interface PoolLine { readonly id: string; readonly line: string; /** What a yarn is about. */ readonly topic?: string }
+/**
+ * The yarns for after the match are left out: an entry has one exchange, and on the last entry of every match it is the
+ * result, so there is nowhere yet to say them.
+ */
+const YARNS: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
+  [YARN_TRUE, YARN_TALES, YARN_BANTER, YARN_LAWS, YARN_BOX, YARN_SAGAS, YARN_WHEN].flatMap((pool) => Object.entries<string>(pool)).filter(([kind]) => kind !== "yarn.if.over")
+    .map(([kind, text]) => [kind, yarnLines(text).map(({ topic, line }, at) => ({ id: `${kind}.${kind.startsWith("yarn.saga.") ? "" : "y"}${at}`, line, topic }))]),
+);
+/** The first line, or for a gag the first chapter, on each topic, and the topic of each line. */
+const FIRST_ON = new Map<string, string>(), TOPIC_OF = new Map<string, string>();
+for (const { line, topic } of Object.values(YARNS).flat()) {
+  TOPIC_OF.set(line, topic!);
+  if (!FIRST_ON.has(topic!)) FIRST_ON.set(topic!, line);
+}
+/** What is chosen from together: the older lines and the yarns of one kind. No two chats in a row are of one kind. */
+const FAMILIES: Readonly<Record<string, readonly string[]>> = {
+  tale: ["tale", "yarn.tale.dot", "yarn.tale.barney", "yarn.tale.others"],
+  true: Object.keys(YARN_TRUE),
+  laws: ["yarn.laws"],
+  joke: ["joke"],
+  wise: ["wise", "yarn.banter.wise"],
+  slip: ["slip", "yarn.banter.blooper"],
+  banter: ["banter", "yarn.banter.quick", "yarn.banter.long", "yarn.banter.argue", "yarn.banter.barney"],
+  horrie: ["horrie", "yarn.box.horrie"],
+  box: ["yarn.box.mishap", "yarn.box.letters", "yarn.box.food", "yarn.box.weather"],
+};
+const familyOf = (kind: string): string | null => Object.keys(FAMILIES).find((name) => FAMILIES[name]!.includes(kind)) ?? null;
 const heardLines = (pool: Readonly<Record<string, string>>, kind: string, mark: string): PoolLine[] =>
   (pool[kind] ?? "").trim().split("\n").filter(Boolean).map((line, index) => ({ id: `${kind}.${mark}${index}`, line }));
 const written = (kind: string): PoolLine[] => (COLOUR_POOL[kind] ?? []).map((line, index) => ({ id: `${kind}.${index}`, line }));
 /** The lines that are the same every time, so they can be recorded: those above without a slot, and those written to be heard. */
-export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
-  [...new Set([COLOUR_POOL, SPOKEN_LINES, MATCH_LINES].flatMap((pool) => Object.keys(pool)))].map((kind) => [kind, [
+export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries([
+  ...[...new Set([COLOUR_POOL, SPOKEN_LINES, MATCH_LINES].flatMap((pool) => Object.keys(pool)))].map((kind) => [kind, [
     ...written(kind).filter(({ line }) => !line.includes("{")),
     ...heardLines(SPOKEN_LINES, kind, "s"),
     ...heardLines(MATCH_LINES, kind, "m"),
-  ]]),
-);
+  ]] as const),
+  ...Object.entries(YARNS),
+]);
 /** The lines with a name or a figure in them, which can only be read. */
 const READ_POOL: typeof SPOKEN_POOL = Object.fromEntries(Object.keys(COLOUR_POOL).map((kind) => [kind, written(kind).filter(({ line }) => line.includes("{"))]));
-const SAGA_NAMES = Object.keys(SAGAS);
+/**
+ * Gags whose story takes days and not hours go on from match to match, a chapter at a time: all of the newer ones, and three
+ * of the older. The other older ones (a cake going down, a car with its lights on) belong to one afternoon and stay in one match.
+ */
+const LONG_GAGS: readonly { kind: string; topic: string }[] = [
+  ...["choir", "book", "auntie"].map((name) => ({ kind: `saga.${name}`, topic: `old-${name}` })),
+  ...Object.keys(YARN_SAGAS).map((kind) => ({ kind, topic: YARNS[kind]![0]!.topic! })),
+];
+const SAGA_NAMES = Object.keys(SAGAS).filter((name) => !LONG_GAGS.some(({ kind }) => kind === `saga.${name}`));
 
 let jokes: ReadonlyMap<string, readonly string[]> | null = null;
 /** The other lines with the same joke as this one. The chapters of the running gags are left out: they are told in order. */
 const cousins = (line: string): readonly string[] =>
-  (jokes ??= sameJokes(jokeLines())).get(line) ?? [];
+  (jokes ??= sameJokes(jokeLines(), (a, b) => linked(TOPIC_OF.get(a) ?? "", TOPIC_OF.get(b) ?? ""))).get(line) ?? [];
 function jokeLines(): string[] {
-  return [...new Set([SPOKEN_POOL, READ_POOL].flatMap((pool) => Object.entries(pool)).filter(([kind]) => !kind.startsWith("saga.")).flatMap(([, lines]) => lines.map(({ line }) => line)))];
+  return [...new Set([SPOKEN_POOL, READ_POOL].flatMap((pool) => Object.entries(pool)).filter(([kind]) => !/^(?:yarn\.)?saga\./.test(kind)).flatMap(([, lines]) => lines.map(({ line }) => line)))];
 }
 /** Whether two lines are the same joke, by the rule in variety.ts. */
 export const alike = (a: string, b: string): boolean => cousins(a).includes(b);
@@ -219,7 +264,10 @@ const ALLOCATION: Readonly<Record<Format, number | null>> = { T20: 120, ODI: 300
 const GAPS: Readonly<Record<Format, readonly number[]>> = { T20: [3, 3, 4, 4], ODI: [3, 3, 4, 4], RED_BALL: [4, 5, 6, 7] };
 /** Balls between chapters of the running gags, and how many gags a match follows. */
 const SAGA_GAP: Readonly<Record<Format, number>> = { T20: 13, ODI: 16, RED_BALL: 34 };
-const SAGA_COUNT: Readonly<Record<Format, number>> = { T20: 3, ODI: 6, RED_BALL: SAGA_NAMES.length };
+const SAGA_COUNT: Readonly<Record<Format, number>> = { T20: 1, ODI: 2, RED_BALL: 3 };
+/** Gags that go on from match to match: how many a match has a chapter of, and how many may be part way through at a time. */
+const LONG_GAG_COUNT: Readonly<Record<Format, number>> = { T20: 2, ODI: 3, RED_BALL: 5 };
+const LONG_GAGS_LIVE = 5;
 /**
  * Five-day matches only: sections that may come round again once every line has been used, longest unused first. In a
  * shorter match nothing does; a neighbouring section that is just as true is asked instead, and failing that nobody speaks.
@@ -260,6 +308,13 @@ export class LivelyCommentary {
   #opening = false;
   #sinceWicket = 99;
   #sinceSaga = 0;
+  /** The gags with a chapter in this match, in the order they will be told, and which chapter. */
+  readonly #longGags: { kind: string; topic: string; chapter: number }[];
+  /** What the yarns of this match have been about, and the kind of the last chat. */
+  readonly #topics: string[] = [];
+  #lastChat: string | null = null;
+  /** No wicket, dropped catch, misfield, wide or no ball yet in the match. */
+  #spotless = true;
   #sagaTurn = 0;
   #gap = 2;
   #entry: CommentaryEntry | null = null;
@@ -279,6 +334,47 @@ export class LivelyCommentary {
       .sort((a, b) => a.last - b.last || a.order - b.order || better(a.name, b.name))
       .slice(0, SAGA_COUNT[context.format])
       .map(({ name }) => ({ name, next: 0 }));
+    this.#longGags = this.#chaptersDue();
+  }
+
+  /**
+   * One chapter each of a few gags, the one after the last this listener heard. Those part way through come first, longest
+   * unheard first; a new one starts only while few are. With no memory it is always a first chapter.
+   */
+  #chaptersDue(): { kind: string; topic: string; chapter: number }[] {
+    const heard = this.context.heard;
+    const gags = LONG_GAGS.map((gag) => {
+      const lines = SPOKEN_POOL[gag.kind]!, at = lines.map(({ line }) => heard?.get(lineKey(line)) ?? 0);
+      const last = Math.max(...at), chapter = last === 0 ? 0 : (at.lastIndexOf(last) + 1) % lines.length;
+      return { ...gag, last, chapter, order: fnv1a32(`${this.#key}|gag|${gag.kind}`) };
+    }).filter(({ topic, chapter }) => chapter > 0 || this.#readyFor(topic))
+      .sort((a, b) => a.last - b.last || a.order - b.order || better(a.kind, b.kind));
+    const going = gags.filter(({ chapter }) => chapter > 0), fresh = gags.filter(({ chapter }) => chapter === 0);
+    const chosen: typeof gags = [];
+    // A place is kept for a new gag while there is room for one, so that the first few do not all start together.
+    const starts = Math.max(0, Math.min(1, LONG_GAGS_LIVE - going.length)), wanted = LONG_GAG_COUNT[this.#format];
+    for (const gag of [...going.slice(0, wanted - starts), ...fresh, ...going.slice(wanted - starts)])
+      if (chosen.length < wanted && !chosen.some(({ topic }) => sameSubject(topic, gag.topic))) chosen.push(gag);
+    return chosen.map(({ kind, topic, chapter }) => ({ kind, topic, chapter }));
+  }
+  /** Whether everything a yarn leans on was heard in an earlier match. */
+  #readyFor(topic: string): boolean {
+    return (ONLY_AFTER[topic] ?? []).every((first) => this.context.heard?.has(lineKey(FIRST_ON.get(first)!)) === true);
+  }
+  /** Whether a yarn may be told now: its first half heard, nothing else on its subject in this match, and Horrie introduced. */
+  #mayTell(line: string, topic: string | undefined): boolean {
+    if (topic === undefined) return true;
+    if (/(?:^| \| )H: /.test(line) && !this.#metHorrie()) return false;
+    const before = SOON_AFTER[topic];
+    if (before !== undefined) return !this.#topics.includes(topic) && this.#topics.some((told) => told.startsWith(before));
+    if (topic === "early-hope" && !this.#spotless) return false;
+    if (topic === "wkt-next-in" && (this.#innings?.wickets ?? 0) >= 9) return false;
+    return this.#readyFor(topic) && !this.#topics.some((told) => sameSubject(told, topic))
+      // The gags of this match have spoken for their subjects, whether or not they have been told yet.
+      && !this.#longGags.some((gag) => sameSubject(gag.topic, topic));
+  }
+  #metHorrie(): boolean {
+    return this.#used.has(HORRIE_KNOCKS) || this.#lastHeard(HORRIE_KNOCKS) > 0;
   }
 
   /** The exchanges so far, by the sequence of the entry each belongs to. */
@@ -324,7 +420,7 @@ export class LivelyCommentary {
           // The wicket has just been talked about; the new batter usually walks out in peace.
           if (!this.#chance("bat", 0.25)) return;
         }
-        if (this.#chance("bat-line", opening ? 0.3 : 0.8)) this.#say([opening ? "bat.open" : "bat.new"], "CHAT", { ...this.#score(inn), newBat: this.#short(name) });
+        if (this.#chance("bat-line", opening ? 0.3 : 0.8)) this.#say([opening ? "bat.open" : this.#sinceWicket > 0 ? "bat.new" : this.#chance("huddle", 0.2) ? ["yarn.if.wicket", "bat.new"] : ["bat.new", "yarn.if.wicket"]], "CHAT", { ...this.#score(inn), newBat: this.#short(name) });
         return;
       }
       case "BOWLER_SELECTED": {
@@ -401,9 +497,9 @@ export class LivelyCommentary {
   }
   #pick(kinds: readonly string[], weight: ColourWeight, facts: Facts): boolean {
     const spoken = this.context.spoken === true;
-    const ready = kinds.flatMap((kind, place) => [SPOKEN_POOL, READ_POOL].flatMap((pool) => (pool[kind] ?? [])
-      .filter(({ line }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined))
-      .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL }))));
+    const ready = kinds.flatMap((name, place) => (FAMILIES[name] ?? [name]).flatMap((kind) => [SPOKEN_POOL, READ_POOL].flatMap((pool) => (pool[kind] ?? [])
+      .filter(({ line, topic }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined) && this.#mayTell(line, topic))
+      .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL })))));
     let choices = ready.filter(({ line }) => !this.#used.has(line)).map((x) => ({ ...x, last: this.#lastHeard(x.line) }));
     if (choices.length > 0) {
       const fresh = choices.filter(({ last }) => last === 0), aloud = choices.filter((x) => x.aloud);
@@ -424,13 +520,15 @@ export class LivelyCommentary {
     }
     if (choices.length === 0) return false;
     // Horrie knocks before he talks, until he has been introduced.
-    const knock = this.#used.has(HORRIE_KNOCKS) || this.#lastHeard(HORRIE_KNOCKS) > 0 ? undefined : choices.find(({ line }) => line === HORRIE_KNOCKS);
+    const knock = this.#metHorrie() ? undefined : choices.find(({ line }) => line === HORRIE_KNOCKS);
     const chosen = knock ?? choices[this.#hash(`line:${kinds[0]}`) % choices.length]!;
     this.#commit(chosen.kind, chosen.id, chosen.line, weight, facts);
     return true;
   }
   #commit(kind: string, lineId: string, line: string, weight: ColourWeight, facts: Facts): void {
-    const sequence = this.#entry!.sequence;
+    const sequence = this.#entry!.sequence, topic = TOPIC_OF.get(line);
+    if (topic !== undefined) this.#topics.push(topic);
+    if (familyOf(kind) !== null || kind.includes("saga.")) this.#lastChat = familyOf(kind);
     for (const said of [line, ...cousins(line)]) this.#used.set(said, this.#balls);
     this.#exchanges.set(sequence, {
       sequence, kind, lineId, lineKey: lineKey(line), weight,
@@ -442,8 +540,15 @@ export class LivelyCommentary {
     const gaps = GAPS[this.#format];
     this.#gap = gaps[this.#hash("gap") % gaps.length]!;
   }
-  /** The next chapter of the next running gag, taking them in turn. */
+  /** The next chapter of the next running gag, taking them in turn, those that go on from match to match first. */
   #saga(): boolean {
+    const due = this.#longGags.findIndex(({ kind, chapter }) => !/(?:^| \| )H: /.test(SPOKEN_POOL[kind]![chapter]!.line) || this.#metHorrie());
+    if (due >= 0) {
+      const { kind, chapter } = this.#longGags.splice(due, 1)[0]!, { id, line } = SPOKEN_POOL[kind]![chapter]!;
+      this.#commit(kind, id, line, "CHAT", {});
+      this.#sinceSaga = 0;
+      return true;
+    }
     for (let i = 0; i < this.#sagas.length; i += 1) {
       const saga = this.#sagas[(this.#sagaTurn + i) % this.#sagas.length]!;
       const line = COLOUR_POOL[`saga.${saga.name}`]![saga.next];
@@ -627,6 +732,7 @@ export class LivelyCommentary {
       wrongRuns: misread(inn.runs),
     };
 
+    if (wicket || !legal || DROPPED.test(entry.text) || MISFIELDED.test(entry.text)) this.#spotless = false;
     if (this.#settled(inn)) return void (this.#reviewed = null);
     if (wicket) this.#wicket(entry, inn, bowl, credited, overDone, facts);
     else if (!this.#moment(entry, inn, tags, { family, facts, boundary, again, legal, ballRuns, batBefore, batNow: bat.runs, streakBefore, overDone }))
@@ -747,7 +853,11 @@ export class LivelyCommentary {
     // The over has its own remark straight after its last ball.
     if (b.overDone) return;
     const dotsEvery = b.limited ? 6 : 12;
-    if (inn.dots >= dotsEvery && inn.dots % dotsEvery === 0 && this.#say(["dots"], "CHAT", b.facts)) return;
+    if (inn.dots >= dotsEvery && inn.dots % dotsEvery === 0) {
+      // A wicket among them, and nobody could say that nothing is happening.
+      const still = this.#sinceWicket >= inn.dots;
+      if (this.#say([!still ? "dots" : this.#chance("still", 0.25) ? ["yarn.if.quiet", "dots"] : ["dots", "yarn.if.quiet"]], "CHAT", b.facts)) return;
+    }
     if (this.#sinceTalk < this.#gap || this.#sinceWicket < 2) return;
 
     const options: [string, number][] = [];
@@ -772,7 +882,15 @@ export class LivelyCommentary {
     const falling = inn.falls.filter((f) => inn.legal - f.legal <= 18).length >= 2;
     if (!falling) {
       if (this.#sinceSaga >= SAGA_GAP[this.#format]) options.push(["saga", 9]);
-      options.push(["tale", 3], ["joke", 2.4], ["wise", 2.4], ["slip", 2.8], ["banter", 3.2], ["horrie", 2]);
+      if (inn.index === 0 && inn.legal <= 12) options.push(["yarn.if.early", 4]);
+      options.push([b.limited ? "yarn.if.limited" : "yarn.if.redball", 0.6]);
+      const chat: [string, number][] = [["tale", 3], ["true", 3.2], ["laws", 1.2], ["joke", 1.2], ["wise", 1.8], ["slip", 1.4], ["banter", 3], ["horrie", 1.6], ["box", 2.6]];
+      options.push(...chat.filter(([name]) => name !== this.#lastChat));
+      // The second half of something that began in the box comes before any other chat.
+      const second = Object.keys(SOON_AFTER).filter((topic) => topic.startsWith("box-") || topic.startsWith("blooper-")).map((topic) => FIRST_ON.get(topic)!)
+        .find((line) => !this.#used.has(line) && this.#mayTell(line, TOPIC_OF.get(line)));
+      const place = second && Object.entries(YARNS).flatMap(([kind, lines]) => lines.map((x) => ({ kind, ...x }))).find(({ line }) => line === second);
+      if (place) return this.#commit(place.kind, place.id, place.line, "CHAT", {});
     }
     // A bye just after two wickets, say: nothing here is true of it, so nothing is said.
     if (options.length === 0) return;
@@ -820,6 +938,8 @@ export class LivelyCommentary {
       else if (live && overs > 2 && inn.overWickets === 0 && this.#chance("over-chase", 0.45)) this.#say([["over.chase", "over.any"]], "CHAT", facts);
       else this.#overRemark(inn, chase?.facts ?? {});
     }
+    // The last over of a first innings: the talk on the way to the break, before the innings is summed up.
+    if (this.#finished(inn) && inn.index === 0 && this.#format !== "RED_BALL" && !this.#said && this.#chance("break", 0.6)) this.#say(["yarn.if.break"], "CHAT", {});
     this.#resetOver(inn);
   }
 

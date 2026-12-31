@@ -23,15 +23,15 @@ const KNOWN: readonly RegExp[] = [
 
 /**
  * For each line, the others with the same joke in them: a run of five words in common, or two or more rare words. It is a
- * rule and not a reader, so it misses the same thought in other words and catches a few pairs that only sound alike.
+ * rule and not a reader (`apart` names pairs that are meant to go together, a story and its second half), so it misses the same thought in other words and catches a few pairs that only sound alike.
  */
-export function sameJokes(lines: readonly string[]): ReadonlyMap<string, readonly string[]> {
+export function sameJokes(lines: readonly string[], apart: (a: string, b: string) => boolean = () => false): ReadonlyMap<string, readonly string[]> {
   const words = new Map(lines.map((line) => [line, wordsOf(line)]));
   const count = new Map<string, number>();
   for (const list of words.values()) for (const word of new Set(list)) count.set(word, (count.get(word) ?? 0) + 1);
   const found = new Map<string, Set<string>>();
   const pair = (a: string, b: string) => {
-    if (a === b) return;
+    if (a === b || apart(a, b)) return;
     for (const [x, y] of [[a, b], [b, a]] as const) found.set(x, (found.get(x) ?? new Set()).add(y));
   };
   const everyday = Math.max(40, lines.length / 40);

@@ -248,7 +248,7 @@ D: Target {target}, score {score}. I've drawn a little picture of it for Barney,
 B: Give me the required rate! | D: {rrr}. | B: Give me something nicer! | D: {topBat} made {topRuns}.
 D: They've had {overs} overs at it. {team} {score}, {need} short. That's near enough to dream about and far enough to trip.
 B: Would you rather have the runs or the ball? | D: I'd rather have the ball. {need} to defend, {ballsLeft} to do it in, and {left#wicket} to find.
-D: Scoring at {crr}, needing {rrr}. Those two numbers have been looking at each other across the room all innings.
+D: Scoring at {crr}, needing {rrr}. Those two numbers ought to be introduced.
 B: So where does that leave us? | D: It leaves {team} on {score} and wanting {need}. It leaves me wanting a cushion.
 D: {need} more. {ballsLeft} balls. You could write that on a postage stamp, and somebody in there probably has.
 B: Read it out again, Dot! | D: {score}. {need} from {ballsLeft}. It hasn't changed since I said it to myself.

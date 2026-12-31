@@ -1,6 +1,6 @@
 /**
  * The yarn pools (packages/projections/src/colour/pool-yarns-*.ts): how they are written, what they keep off, and that no
- * exchange repeats another, here or in the older pools. They are read from their own files because nothing uses them yet.
+ * exchange repeats another, here or in the older pools. How they are used is held in commentary-yarn-use.test.ts.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";

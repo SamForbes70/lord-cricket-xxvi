@@ -10,7 +10,7 @@ import * as colour from "../packages/projections/dist/colour/projector.js";
 import { contextFor, feedFor, playMatch } from "../tests/helpers/lively-matches.js";
 
 const { COLOUR_POOL, SPOKEN_POOL, projectLivelyCommentary } = colour;
-const CHAT = /^(?:tale|joke|wise|slip|banter|horrie|saga|box)\b/;
+const CHAT = /^(?:tale|joke|wise|slip|banter|horrie|saga|box|yarn)\b/;
 const RUNS: [Format, number][] = [["T20", 12], ["ODI", 4], ["RED_BALL", 2]];
 
 const lineOf = new Map<string, string>();
@@ -20,6 +20,7 @@ const recordable = new Set(Object.values(SPOKEN_POOL).flat().map(({ id }) => id)
 const lineKey = (colour as { lineKey?: (line: string) => string }).lineKey ?? ((line: string) => line);
 const alike = (colour as { alike?: (a: string, b: string) => boolean }).alike;
 
+const groupOf = (kind: string) => (/^(?:yarn\.)?saga\./.test(kind) ? "saga" : kind);
 const percent = (n: number, of: number) => `${Math.round((100 * n) / Math.max(1, of))}%`;
 const used: Record<string, Record<string, number>> = {};
 const started = performance.now();
@@ -41,7 +42,7 @@ for (const [format, count] of RUNS) {
       `${all - chatBefore} ${percent(all - chatBefore, talk.length - chats)}`.padStart(23), String(lines.length - new Set(lines).size).padStart(8), String(alike ? pairs : "-").padStart(6),
       percent(tally((at) => recordable.has(talk[at]!.lineId)), talk.length).padStart(13), String(tally((at) => isMoment[at]! && !recordable.has(talk[at]!.lineId))).padStart(15),
     ].join(" "));
-    talk.forEach((x) => (perKind[x.kind.startsWith("saga.") ? "saga" : x.kind] = (perKind[x.kind.startsWith("saga.") ? "saga" : x.kind] ?? 0) + 1 / count));
+    talk.forEach((x) => (perKind[groupOf(x.kind)] = (perKind[groupOf(x.kind)] ?? 0) + 1 / count));
     for (const line of new Set(lines)) {
       heard.set(lineKey(line), i + 1);
       times.set(line, (times.get(line) ?? 0) + 1);
@@ -52,7 +53,7 @@ for (const [format, count] of RUNS) {
 }
 if (process.argv[2] === "sections") {
   console.log("\nsection              T20/match  ODI/match  five-day  recordable  written with facts  T20 matches before a recordable line comes round");
-  const kinds = [...new Set([...Object.keys(COLOUR_POOL), ...Object.keys(SPOKEN_POOL)])].filter((k) => !k.startsWith("saga."));
+  const kinds = [...new Set([...Object.keys(COLOUR_POOL), ...Object.keys(SPOKEN_POOL)])].filter((k) => !/^(?:yarn\.)?saga\./.test(k));
   for (const kind of kinds.sort((a, b) => (used.T20![b] ?? 0) - (used.T20![a] ?? 0))) {
     const spoken = SPOKEN_POOL[kind]?.length ?? 0, t20 = used.T20![kind] ?? 0;
     console.log(kind.padEnd(20), ...["T20", "ODI", "RED_BALL"].map((f) => (used[f]![kind] ?? 0).toFixed(1).padStart(10)), String(spoken).padStart(10), String((COLOUR_POOL[kind] ?? []).filter((l) => l.includes("{")).length).padStart(12), (t20 ? (spoken / t20).toFixed(1) : "-").padStart(12));

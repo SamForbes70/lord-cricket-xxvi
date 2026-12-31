@@ -276,7 +276,7 @@ function check({ match, feed, talk }: Told): number {
       for (const part of [full, short(full)]) expect(rest.includes(part), `${id} in ${where}`).toBe(false);
 
     // ---- what the words claim, against the scorebook ----
-    if (book && !/^(?:tale|joke|wise|slip|banter|horrie|saga|box|end|umps|review|moment|fixname|fixscore)\b/.test(x.kind)) {
+    if (book && !/^(?:tale|joke|wise|slip|banter|horrie|saga|box|yarn\.(?!if)|end|umps|review|moment|fixname|fixscore)/.test(x.kind)) {
       const need = book.target === null ? null : book.target - book.runs, left = allocation === null ? null : limitOf(book.index) - book.legal;
       const now: Moment = { format: match.format, book, ball: d, over: overNow, allocation: allocation && limitOf(book.index), need, left, asking: need !== null && left ? (need * 6) / left : null, doubted };
       for (const [claim, words, holds] of CLAIMS) if (words.test(text)) {
@@ -451,7 +451,8 @@ describe("lively commentary: the edges", () => {
       const last = talk.get(feed.at(-1)!.sequence)!;
       expect(last.kind).toMatch(/^tense/);
       expect(last.facts.need ?? "1").toBe("1");
-      for (const x of talk.values()) said.push(speechText(x));
+      // The yarns have figures of their own, always written the same way.
+      for (const x of talk.values()) if (!x.kind.startsWith("yarn.")) said.push(speechText(x));
       // The last ball passes with no run: a tie, and no more sums.
       const done = story(first, [...second, {}], key);
       const over = done.feed.at(-1)!;
