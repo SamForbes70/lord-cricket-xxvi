@@ -40,12 +40,15 @@ function offlineAssetsPlugin(): Plugin {
         hash.update(readFileSync(join(targetDir, f.slice(1))));
       }
       const buildId = hash.digest("hex").slice(0, 16);
+      // Most of the commentators' recordings are fetched when they are wanted, not stored with the game
+      // (docs/pavilion/step13/SPOKEN_COMMENTARY.md). They count towards the build id like every other file.
+      const stored = files.filter(f => !/^\/assets\/voices-more-\d+-[^/]+\.bin$/.test(f));
       const manifest = {
         manifestVersion: "LC_OFFLINE_ASSET_MANIFEST_V1",
         buildId,
         supportedEngines: ["LC_T20_MATCH_V1", "LC_T20_MATCH_V4", "LC_T20_MATCH_V5", "LC_T20_MATCH_V6", "LC_ODI_MATCH_V1", "LC_ODI_MATCH_V2", "LC_RED5_MATCH_V1", "LC_RED5_MATCH_V2"],
         recoveryBuildPath: "/engineering.html",
-        assets: ["/", ...files],
+        assets: ["/", ...stored],
       };
       writeFileSync(
         join(targetDir, "offline-manifest.json"),
@@ -55,7 +58,9 @@ function offlineAssetsPlugin(): Plugin {
       // build's page kept being served after an update and the player never got the new build
       // (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). ignoreVary: each path is kept once, for every request, so a
       // server's Vary header (vite preview sends "Vary: Origin") must not hide the copy. These notes are here and not in
-      // the worker because its comments are downloaded with the game.
+      // the worker because its comments are downloaded with the game. A request for part of a file goes straight to the
+      // server: a cache cannot keep a part, and the page keeps those itself (src/match/voice-clips.ts). A file there is no
+      // room to keep is still served.
       const swSource = `// Auto-generated deterministic offline shell for Lord Cricket XXVI (${buildId})
 const CACHE_PREFIX = "lcxxvi-offline-";
 const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(buildId)};
@@ -92,7 +97,7 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || req.headers.has("range")) return;
   event.respondWith((
     async () => {
       // This build's own copy first; older retained copies are only an offline fallback.
@@ -103,7 +108,7 @@ self.addEventListener("fetch", event => {
       try {
         const net = await fetch(req);
         if (net && net.ok && url.pathname.startsWith("/assets/")) {
-          own.put(req, net.clone());
+          own.put(req, net.clone()).catch(() => undefined);
         }
         return net;
       } catch (err) {

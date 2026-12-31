@@ -1,6 +1,6 @@
 /**
- * Lively commentary, player reviews (ADR 053). Format as in pool-wickets.ts. Every line has a name in it, so it is read and
- * never recorded. {ump} is the umpire at the bowler's end, {side} the side that chose. No line says which way a
+ * Lively commentary, player reviews (ADR 053). Format as in pool-wickets.ts. Every line here has a name in it, so it is
+ * read and never recorded; those to be heard are in pool-match.ts. {ump} is the umpire at the bowler's end, {side} the side that chose. No line says which way a
  * decision went unless its section does.
  */
 export const REVIEW_LINES = {
