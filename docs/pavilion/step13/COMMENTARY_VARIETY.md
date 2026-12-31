@@ -66,7 +66,7 @@ The owner asked for more, so that repeats start later than the twelfth match. Th
 
 **How many lines that takes.** Each short section was filled with stand-in lines and the 20 matches played again. With 420 more, match 20 was at 39% heard before and 57% spoken. With 717 it was at 6% and 85%. So the job is about 650 lines to record and 70 score summaries to read. They go where the lines run out, in proportion: the remark after a quiet, middling or wicket over, sixes, the talk between balls, collapses and edged catches need the most. Sections with enough get none.
 
-**Result.** 649 lines to record are written (`pool-play.ts`) and 68 score summaries to read (in `pool-story.ts`). They are not recorded yet, so "can be heard" below means that a line can be recorded.
+**Result.** 649 lines to record are written (`pool-play.ts`) and 68 score summaries to read (in `pool-story.ts`). The 649 are recorded, so "can be heard" below means heard.
 
 | | Mark | Now | |
 | --- | --- | --- | --- |
@@ -88,9 +88,9 @@ The lines still run out, eight matches later than before. From match 21 the same
 
 **One test looks at more matches than before.** "Uses the full name of players who share a surname" plays one six in many short stories, and wants more than five of them to name the batter. More lines without a name now follow a six, so fewer of its stories name anybody. With 120 stories seven named the batter before these lines and four do now; with 240 it was 17 and is 14. So it plays 240. The threshold is still "more than five", and the check on the name itself is made on every story.
 
-**Size, estimated before recording.** 1,014 new clips, 7.5 MB at 16 kbit/s, worked out from the bytes a character of each voice's present clips. All of them are fetched when wanted; the offline store does not grow. The words add about 25 KB compressed to the commentators' code (169 KB).
+**Size.** 1,014 new clips, 7.2 MB at 16 kbit/s. All of them are fetched when wanted; the offline store is the same, byte for byte, and no earlier clip has moved. The words add 25 KB compressed to the commentators' code (169 KB). How the clips were checked is in [Spoken commentary](SPOKEN_COMMENTARY.md#measured).
 
-**Quirks of the thirteen new cricketers (owner request 20).** `pool-quirks.ts` holds three exchanges for each, 39 in all. No match uses them yet, because the players are being built on another branch. Each says when it is true (on strike, bowling, keeping and so on) and speaks of the habit, never of the last ball. They are 64 more clips, 0.6 MB, and `npx tsx scripts/voices/lines.ts quirks` adds them to the list to record.
+**Quirks of the thirteen new cricketers (owner request 20).** `pool-quirks.ts` holds three exchanges for each, 39 in all. No match uses them yet, because the players are being built on another branch. Each says when it is true (on strike, bowling, keeping and so on) and speaks of the habit, never of the last ball. They are 64 more clips, about 0.6 MB. They have been recorded but are not in the game: `pack.ts` leaves them out until a match uses them. `npx tsx scripts/voices/lines.ts quirks` adds them to the list to record. The owner approved how four names are said: Pahiry "pa-HEE-ree", Regenald "REJ-en-ald", Parnham "PARN-um", Baley "BAY-lee". The voice is given those sounds (`RESPELLED` and `RESOUNDED` in `record.py`); the screen keeps the owner's spelling. **No person has heard them yet.**
 
 ## Choosing
 
@@ -152,6 +152,6 @@ Wrong, and reworded or moved:
 
 ## Recording: size and choices
 
-All 5,264 clips are recorded, at 16 kbit/s, which the owner chose after hearing 22, 16 and 12 (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)). The 1,238 recorded before this work stay stored for offline play, 7.3 MB where they were 9.9 MB. The other 4,026, 24.7 MB, are fetched one clip at a time when wanted and then kept. A T20 fetches about 0.8 MB the first time. How that works, and what happens without a connection, is in [Spoken commentary](SPOKEN_COMMENTARY.md#stored-or-fetched-when-wanted).
+All 6,278 clips are recorded, at 16 kbit/s, which the owner chose after hearing 22, 16 and 12 (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)). The 1,238 recorded before this work stay stored for offline play, 7.3 MB where they were 9.9 MB. The other 5,040, 31.9 MB, are fetched one clip at a time when wanted and then kept. A T20 fetches about 0.9 MB the first time. How that works, and what happens without a connection, is in [Spoken commentary](SPOKEN_COMMENTARY.md#stored-or-fetched-when-wanted).
 
-The words are a cost too. The commentators' code and lines load with the first match and are now 144 KB compressed (budget 55 KB). `npm run budgets:check` fails on 35 figures, 20 of them new sound files that have no limit yet. The limits have not been changed; that is the owner's decision.
+The words are a cost too. The commentators' code and lines load with the first match and are now 169 KB compressed (limit 144.5 KB). `npm run budgets:check` fails on 17 figures, six of them new sound files that have no limit yet. The limits have not been changed; that is the owner's decision.

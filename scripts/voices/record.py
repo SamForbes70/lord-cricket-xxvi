@@ -28,7 +28,19 @@ RESPELLED = {
     "What've you read?": "What've you red?",
     "Sion Mills": "Sighon Mills",
     "calamari": "callamahry",
+    "BZZZT!": "Buzzz!",
+    "He-e-e-ere": "Heeere",
+    "WHOOOOSH!": "Whoosh!",
+    "Mmmf!": "Mumph!",
+    "OW!": "Ouw!",
+    "Shh! Here": "Shush! Here",
+    "Is that a tear?": "Is that a teer?",
+    # The owner's names for new cricketers: REJ-en-ald and pa-HEE-ree. Parnham (PARN-um) and Baley (BAY-lee) come out right.
+    "Regenald": "Rejjenald",
+    "Pahiry": "Pahiri",
 }
+# Where no spelling gives the sound, the sounds themselves: as the voice has them, and as they should be.
+RESOUNDED = {"pahˈiəɹi": "pahˈiːɹi"}
 
 
 def said(text):
@@ -50,7 +62,12 @@ def main():
         if at % int(parts) != int(part) or os.path.exists(path):
             continue
         voice, speed, loud = CAST[speech["speaker"]]
-        audio, rate = kokoro.create(said(speech["text"]), voice=voice, speed=speed, lang="en-gb")
+        text, sounds = said(speech["text"]), None
+        if "Pahiry" in speech["text"]:
+            sounds = kokoro.tokenizer.phonemize(text, "en-gb")
+            for wrong, right in RESOUNDED.items():
+                sounds = sounds.replace(wrong, right)
+        audio, rate = kokoro.create(sounds or text, voice=voice, speed=speed, lang="en-gb", is_phonemes=sounds is not None)
         heard = np.flatnonzero(np.abs(audio) > 0.01)
         audio = audio[max(0, heard[0] - rate // 50): heard[-1] + rate // 12]
         level = np.sqrt(np.mean(audio[np.abs(audio) > 0.01] ** 2))
