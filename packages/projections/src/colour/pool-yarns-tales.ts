@@ -53,7 +53,6 @@ export const YARN_TALES = {
 #barney-runouts D: Barney's been involved in more run outs than any captain in our history. | B: Involved! | D: Always the survivor. The police would call it a pattern.
 #barney-slip B: I fielded at slip for eleven years. | D: You stood at slip for eleven years. | B: I took some screamers. | D: You took one, and it was going down your shirt.
 #barney-bowling B: I've got a Test bowling average, you know. | D: He bowled two overs. It's been rounded down out of sympathy.
-#barney-hook B: A quick bowler told me I couldn't hook. So I hooked the next one for six. | D: And the one after that? | B: I woke up and somebody was asking me who the prime minister was.
 #barney-gloves B: I played one whole innings with two left-hand gloves on. | D: Why? | B: The other fellow had both the right ones. We put on ninety.
 #barney-superstition B: I wore the same socks for a whole season, because we kept winning. | D: By August you'd have been able to stand them up at short leg. | B: They did have a presence.
 #barney-speech B: My wedding speech went for forty minutes. Cricket stories, start to finish. | D: How did your wife take it? | B: She went out to bat after the first half hour.

@@ -24,7 +24,6 @@ export const YARN_BANTER = {
 #allotment D: I've put some beans in. | B: In the soup? | D: In the ground, Barney. | B: How does that taste?
 #best-dressed B: I was voted best dressed at the club dinner. | D: Who else was there? | B: It was fancy dress. I hadn't known.
 #library-fine B: I had to pay a library fine. Sixteen years. | D: What was the book? | B: How to Get Organised.
-#telescope B: Bought a telescope. | D: What have you seen? | B: Next door's bathroom ceiling needs doing. | D: Point it up, Barney. | B: I did. They've got a skylight.
 #alarm-clock B: I've three alarm clocks, and I sleep through every one. | D: I know. You brought one in with you once. We all aged.
 #good-listener B: Do you think I'm a good listener? | D: Hm? | B: I said, do you think I'm a good listener? | D: You see how it feels.
 #tattoo B: I nearly had the date of the cup final tattooed on my arm. | D: What stopped you? | B: Couldn't remember it.
@@ -60,7 +59,7 @@ export const YARN_BANTER = {
 #clapping-types D: There are five kinds of applause. | B: Go on. | D: Well played, bad luck, thank goodness that's over, I wasn't looking, and it's cold and I'm warming my hands. | B: I've had them all in one innings.
 #what-did-you-miss B: What do you miss about playing? | D: The walk off at the end, when it's gone well, and nobody's said anything yet. | B: I miss the lunches. | D: I know you do. They miss you.
 #old-kit B: I found my old whites in the loft. | D: Do they fit? | B: They fit the dog.
-#family-watching B: Does your family watch you on this? | D: My sister does. She turns it on for the dog when she goes out. | B: Does the dog like it? | D: It's learned to open the door.
+#family-watching B: Does your family listen to you on this? | D: My sister does. She turns it on for the dog when she goes out. | B: Does the dog like it? | D: It's learned to open the door.
 #first-impression D: Do you remember the first thing you ever said to me? | B: Something charming! | D: You said, are you with the catering? | B: What did you say? | D: I didn't say anything. I bowled you a bouncer.`,
   "yarn.banter.argue": `
 #argue-hot-dog B: Is a sausage roll a sandwich? | D: No. | B: It's meat, with something round it. | D: So's a wicket-keeper.
