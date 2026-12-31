@@ -6,10 +6,11 @@ import * as tieredContracts from "../packages/contracts/src/tiered.js";
 import * as saveBundleContracts from "../packages/contracts/src/save-bundle.js";
 import * as t20ReviewContracts from "../packages/contracts/src/t20-review.js";
 import * as rosterT20ReviewContracts from "../packages/contracts/src/roster-t20-review.js";
+import * as odiReviewContracts from "../packages/contracts/src/odi-review.js";
 // Owner decision 198: the slim saved match reply, on its own entry (@lcxxvi/contracts/match-saved-reply) so only the match
 // worker carries it.
 import * as matchSavedReplyContracts from "../packages/contracts/src/match-saved-reply.js";
-const contracts = {...coreContracts, ...m7jResearchContracts, ...tieredContracts, ...matchSavedReplyContracts, ...saveBundleContracts, ...t20ReviewContracts, ...rosterT20ReviewContracts};
+const contracts = {...coreContracts, ...m7jResearchContracts, ...tieredContracts, ...matchSavedReplyContracts, ...saveBundleContracts, ...t20ReviewContracts, ...odiReviewContracts, ...rosterT20ReviewContracts};
 const dir = "packages/contracts/schemas";
 await mkdir(dir, { recursive: true });
 const names: string[] = [];

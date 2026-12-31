@@ -35,6 +35,10 @@
     "./roster-t20-review": {
       "types": "./dist/roster-t20-review.d.ts",
       "default": "./dist/roster-t20-review.js"
+    },
+    "./odi-review": {
+      "types": "./dist/odi-review.d.ts",
+      "default": "./dist/odi-review.js"
     }
   },
   "dependencies": {

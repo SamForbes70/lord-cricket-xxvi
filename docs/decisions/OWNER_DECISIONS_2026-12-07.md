@@ -885,7 +885,14 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 394. **Tiredness between matches stays by balls bowled,** as in careers today.
 395. **When a moment shortens a chase, the side that batted first is credited with the new target less one, over the shorter overs,** for net run rate.
 
-Items 396 to 401 are recorded on the branch of pull request 427.
+**The owner's answers on one-day umpires and careers (30 December 2026, UTC).** Six numbered questions. The words: "1 yes 2 yes 3 yes 4 yes to all 5 yes 6 yes".
+
+396. **A review changes a decision about once in every one-day match,** as built and measured (0.97).
+397. **One-day leg before replays may show the ball going nearly straight on for now.**
+398. **New careers may score about 7% fewer runs, with more sides bowled out.** The question gave the measured figures: 6 to 7% fewer runs, and sides batting second bowled out in 26 to 30% of matches, against 21 to 22% today.
+399. **Pull request 427 (one-day umpires): four size limits are raised, for this pull request only.** `assets/review-runtime.js` raw 24,900 to 39,500 and gzip 10,300 to 12,000; `total:script` raw 3,259,300 to 3,272,800 and gzip 982,300 to 983,700.
+400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
+401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
 **The owner's answers on save size, tired players and pull request 428 (31 December 2026, UTC).** Three numbered questions; the words: "1 yes, 2 yes, 3, yes 4, keep building until told to stop. keep going".
 

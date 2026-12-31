@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 test("ODI tactical captain and field delegation execute and persist across reload", async ({ page }) => {
   await page.goto("/#exhibition");

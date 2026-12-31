@@ -174,30 +174,33 @@ test("a stuck career match can be abandoned through the way out, and its fixture
 });
 
 /**
- * Windows Firefox has twice left the reset without an answer, and which request it was is not known. This writes each storage
- * request and its answer to the console, and so to the trace of a failed run. It changes no request.
+ * Windows Firefox has three times left the reset without an answer, and which request it was is not known. This writes each storage
+ * request and its answer to the console, and so to the trace of a failed run, and returns the list. It changes no request.
  */
-const tellStorageRequests = (page: Page) => page.addInitScript(() => {
-  const say = (words: string) => console.info(`[reset ${sessionStorage.getItem("lcxxvi-reset-pending") ?? "-"}] ${Math.round(performance.now())} ms: ${words}`);
-  const follow = <T,>(name: string, answer: Promise<T>) => { say(`${name} asked`); answer.then(() => say(`${name} answered`), (e) => say(`${name} refused: ${e}`)); return answer; };
-  const names = indexedDB.databases.bind(indexedDB), remove = indexedDB.deleteDatabase.bind(indexedDB);
-  indexedDB.databases = () => follow("list of databases", names());
-  indexedDB.deleteDatabase = (name: string) => {
-    const request = remove(name);
-    say(`delete ${name} asked`);
-    for (const kind of ["success", "error", "blocked"]) request.addEventListener(kind, () => say(`delete ${name}: ${kind}`));
-    return request;
-  };
-  const keys = caches.keys.bind(caches), workers = navigator.serviceWorker.getRegistrations.bind(navigator.serviceWorker);
-  caches.keys = () => follow("list of caches", keys());
-  navigator.serviceWorker.getRegistrations = () => follow("list of service workers", workers());
-});
+async function tellStorageRequests(page: Page): Promise<string[]> {
+  const told: string[] = [];
+  page.on("console", (m) => { if (m.text().startsWith("[reset ")) told.push(m.text()); });
+  await page.addInitScript(() => {
+    const say = (words: string) => console.info(`[reset ${sessionStorage.getItem("lcxxvi-reset-pending") ?? "-"}] ${Math.round(performance.now())} ms: ${words}`);
+    const follow = <T,>(name: string, answer: Promise<T>) => { say(`${name} asked`); answer.then(() => say(`${name} answered`), (e) => say(`${name} refused: ${e}`)); return answer; };
+    const names = indexedDB.databases.bind(indexedDB), remove = indexedDB.deleteDatabase.bind(indexedDB);
+    indexedDB.databases = () => follow("list of databases", names());
+    indexedDB.deleteDatabase = (name: string) => {
+      const request = remove(name);
+      say(`delete ${name} asked`);
+      for (const kind of ["success", "error", "blocked"]) request.addEventListener(kind, () => say(`delete ${name}: ${kind}`));
+      return request;
+    };
+    const keys = caches.keys.bind(caches), workers = navigator.serviceWorker.getRegistrations.bind(navigator.serviceWorker);
+    caches.keys = () => follow("list of caches", keys());
+    navigator.serviceWorker.getRegistrations = () => follow("list of service workers", workers());
+  });
+  return told;
+}
 
 test("Reset game data needs the typed word, downloads a backup first and clears this game's data", async ({ page }) => {
   test.setTimeout(240_000);
-  const told: string[] = [];
-  page.on("console", (m) => { if (m.text().startsWith("[reset ")) told.push(m.text()); });
-  await tellStorageRequests(page);
+  const told = await tellStorageRequests(page);
   await startExhibition(page);
   await page.evaluate(() => localStorage.setItem("lcxxvi-match-scale", "125"));
   await page.goto("/#settings");
@@ -245,6 +248,7 @@ const leaveUnanswered = (page: Page, times: number) => page.addInitScript((limit
 
 for (const [times, notice] of [[1, "Game data has been reset"], [2, "The browser did not finish clearing the game data"]] as const) {
   test(`a reset the browser leaves unanswered ${times === 1 ? "once is tried again" : "twice still opens the game"}`, async ({ page }) => {
+    const told = await tellStorageRequests(page);
     await leaveUnanswered(page, times);
     await startExhibition(page);
     await page.evaluate(() => localStorage.setItem("lcxxvi-match-scale", "125"));
@@ -254,7 +258,8 @@ for (const [times, notice] of [[1, "Game data has been reset"], [2, "The browser
     await section.getByLabel("Type RESET to confirm").fill("RESET");
     await section.getByRole("button", { name: "Reset game data" }).click();
     await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId("leave-notice")).toContainText(notice);
+    await expect(page.getByTestId("leave-notice"), told.join("\n")).toContainText(notice);
+    if (times === 1) expect(told.join("\n")).toMatch(/delete lord-cricket-xxvi: success/);
     expect(await page.evaluate(() => window.name)).toBe(String(times));
     // Cleared, or left as it was: never half done, and not tried again behind the player's back.
     expect(await page.evaluate(() => localStorage.getItem("lcxxvi-match-scale"))).toBe(times === 1 ? null : "125");

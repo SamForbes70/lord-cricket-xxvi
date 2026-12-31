@@ -9,7 +9,7 @@ import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type AdvanceP
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { createDiagnostic } from "../../apps/web/src/match/diagnostic-export.js";
 import { ARCHIVE_PINS, GAMEPLAY_ARCHIVE_PINS, RequestSchema, T20_MOMENT_ARCHIVE_PINS, T20_REVIEW_ARCHIVE_PINS, t20ArchivePinsFor, UI_VERSION, type Request, type View } from "../../apps/web/src/match/protocol.js";
-import { answerFor, isReviewMatch, playedMatch, waitingAppeal } from "../../apps/web/src/match/review-match.js";
+import { isReviewMatch, playedMatch, waitingAppeal } from "../../apps/web/src/match/review-match.js";
 import { REVIEW_ENGINE } from "../../apps/web/src/match/review-runtime.js";
 import { superOverEligible } from "../../apps/web/src/match/super-over-runtime.js";
 import { RETAINED_SUPPORTED_ENGINES } from "../../apps/web/src/offline-update.js";
@@ -110,8 +110,7 @@ async function advance(from: T20SessionV6, computer: string | null, scope: "DELI
   const port: AdvancePort = {
     session: () => ctl.peek()! as T20Session,
     review(s) {
-      const a = answerFor(s, computer, several, REVIEW_ENGINE);
-      return a ? { origin: a.by === "AI" ? "AI" : "HUMAN", command: { kind: "REVIEW_DECISION", payload: { teamId: a.teamId, review: a.review }, actorId: a.by === "AI" ? `AI:${a.teamId}` : "SYSTEM" } } : waitingAppeal(s) ? "ASK" : null;
+      return waitingAppeal(s) ? REVIEW_ENGINE.answer(s as never, computer, several) ?? "ASK" : null;
     },
     propose: (s, seat) => proposeCaptainCommand(playedMatch(s, REVIEW_ENGINE), seat, {}, { version: "LC_DELEGATION_JOURNAL_V1", changes: [] }),
     async commit(origin, unplaced) {

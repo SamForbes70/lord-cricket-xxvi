@@ -66,6 +66,9 @@ import {
   type Verification,
   type Request,
 } from "./protocol.js";
+import { isReviewMatch, isSkippedReview, loadedEngine, playedMatch, waitingAppeal } from "./review-match.js";
+import type { ODIReviewEngine } from "./review-runtime.js";
+import type { ODISessionV3 } from "@lcxxvi/simulation/odi-review";
 
 /** Owned by one production worker. Seed injection exists for Node tests only; it is never a wire message. */
 export function createODIMatchController(
@@ -83,8 +86,15 @@ export function createODIMatchController(
    * generated roster, on that model. A START that names its own `model` or an edited world is refused. Without it
    * nothing changes.
    */
-  options: { tournamentModel?: { modelId: string; modelHash: string } | null } = {},
+  options: {
+    tournamentModel?: { modelId: string; modelHash: string } | null;
+    /** ADR 053: the engine of a one-day match with umpires who can be wrong, once the worker has fetched it (null until then). */
+    reviews?: () => ODIReviewEngine | null;
+    /** With this, a START that would be an LC_ODI_SETUP_V3 match is an LC_ODI_SETUP_V4 one. Without it nothing changes. */
+    startWithReviews?: boolean;
+  } = {},
 ) {
+  const reviewEngine = () => loadedEngine(options.reviews);
   const tournamentGameplay = options.tournamentModel ? registeredModel(options.tournamentModel.modelId, options.tournamentModel.modelHash) : null;
   if (options.tournamentModel && !isOneDayGameplayModel(tournamentGameplay)) throw new Error("TOURNAMENT_MODEL_UNSUPPORTED");
   const { world } = verifyFrozenWorldBytes(worldBytes, manifest);
@@ -135,13 +145,15 @@ export function createODIMatchController(
   let cachedAudioCues: AudioCue[] = [];
   function view(): View | null {
     if (!session) return null;
-    const s = session,
+    // ADR 053: everything below reads a match with reviews as the match that was played. Its reviews come from the engine's `view`.
+    const live = session, umpired = isReviewMatch<ODISessionV3>(live) ? live : null, waiting = waitingAppeal(live), s = umpired ? playedMatch<ODISession>(live, reviewEngine()) : live,
       c = s.core,
       l = c.innings[c.activeInningsIndex],
       i = l?.innings;
     // ADR 052: the ledger always says 300 balls; the page shows how many the innings really has.
     const innings = c.innings.map((x) => ({ ...x, innings: { ...x.innings, allocatedBalls: odiBallLimit(s, x.innings.index) } }));
-    analyticsCache.update(s.events);
+    // It checks that no entry is missing, so it is given every entry; it reads the balls and passes over the rest.
+    analyticsCache.update(live.events);
     const scorecard = c.phase === "COMPLETE" ? projectODIScorecard(s) : null;
     const names = Object.fromEntries(
       s.setup.teams.flatMap((t) => t.xi.map((p) => [p.playerId, displayWorld.players.find(player => player.playerId === p.playerId)?.name ?? p.name])),
@@ -220,6 +232,7 @@ export function createODIMatchController(
           "Field is invalid for this striker. Apply a legal named field before advancing.";
       }
     }
+    if (waiting) advanceReason = "Answer the review first";
     const r = c.result;
     const hands = Object.fromEntries(
       s.setup.teams.flatMap((team) => team.xi.map((player) => [player.playerId, player.batHand])),
@@ -237,7 +250,8 @@ export function createODIMatchController(
       );
       cachedCommentary = projectMatchCommentary({
         format: "ODI",
-        events: s.events,
+        // ADR 053: each appeal that is over has a line of its own, just before its ball.
+        ...(umpired ? reviewEngine().lines(umpired, s.events, (id) => names[id] ?? id, tn) : { events: s.events }),
         playerNames: names,
         teamNames,
         teamIds: [s.setup.teams[0].teamId, s.setup.teams[1].teamId],
@@ -295,7 +309,7 @@ export function createODIMatchController(
       modelId: s.setup.versions.model,
       revision: s.revision,
       phase: c.phase,
-      nextDecision: decision[c.phase as keyof typeof decision] ?? c.phase,
+      nextDecision: waiting ? `${tn(waiting.reviewTeamId)}: review or accept the decision` : decision[c.phase as keyof typeof decision] ?? c.phase,
       decisionTeamId,
       teams: s.setup.teams.map((t) => ({
         id: t.teamId,
@@ -350,7 +364,8 @@ export function createODIMatchController(
               }))
           : null,
       resultText,
-      eventCount: s.events.length,
+      ...(umpired ? { reviews: reviewEngine().view(umpired) } : {}),
+      eventCount: live.events.length,
       lastEventHash: s.lastEventHash,
     };
   }
@@ -359,12 +374,13 @@ export function createODIMatchController(
       throw new Error(
         "Complete the match before verifying its final scorecard.",
       );
-    const replay = rosterPack ? replayRosterODISession(session as unknown as RosterODISession, rosterPack)
+    const umpired = isReviewMatch<ODISessionV3>(session) ? session as ODISessionV3 : null;
+    const replay = umpired ? reviewEngine().check(umpired, worldBytes, manifest) as unknown as ODISession : rosterPack ? replayRosterODISession(session as unknown as RosterODISession, rosterPack)
       : replayODIEvents(session.setup, session.events, odiEventChainManifest(session));
     const score = projectODIScorecard(session);
     if (hash(projectODIScorecard(replay)) !== hash(score))
       throw new Error("Replay scorecard mismatch.");
-    if (!rosterPack) resimulateODICommands(session);
+    if (!umpired && !rosterPack) resimulateODICommands(session);
     return {
       revision: session.revision,
       eventsSha256: hash(session.events),
@@ -395,19 +411,13 @@ export function createODIMatchController(
         : cmd.kind === "SET_BATTING_PLAN"
           ? l?.innings.battingTeamId
           : l?.innings.bowlingTeamId;
-    const expectedActor =
-      request.origin === "AI"
-        ? cmd.kind === "ADVANCE"
-          ? "SYSTEM"
-          : `AI:${teamId}`
-        : cmd.kind === "ADVANCE"
-          ? "SYSTEM"
-          : `USER:${teamId}`;
-    if (cmd.actorId !== expectedActor)
+    const expectedActor = cmd.kind === "ADVANCE" ? "SYSTEM" : `${request.origin === "AI" ? "AI" : "USER"}:${teamId}`;
+    // The program itself may only say no to a review, for the player's side, when several overs are played at once (ADR 053).
+    if (!isSkippedReview(cmd, request.origin) && cmd.actorId !== expectedActor)
       throw new Error(
         "Only valid human or tactical-captain commands are accepted by this match interface.",
       );
-    session = rosterPack ? executeRosterODICommand(session as unknown as RosterODISession, cmd).session as unknown as ODISession : executeODICommand(session, cmd).session;
+    session = isReviewMatch<ODISessionV3>(session) ? reviewEngine().execute(session, cmd).session as unknown as ODISession : rosterPack ? executeRosterODICommand(session as unknown as RosterODISession, cmd).session as unknown as ODISession : executeODICommand(session, cmd).session;
     audit.push({
       requestId: request.requestId,
       origin: request.origin,
@@ -417,7 +427,7 @@ export function createODIMatchController(
   }
   function restore(raw: unknown, rawRosterPack: StagedRosterPack | null = null): void {
     rosterPack = rawRosterPack;
-    session = rosterPack ? rehydrateRosterODISession(raw, rosterPack) as unknown as ODISession : rehydrateODISession(raw, worldBytes, manifest);
+    session = !rosterPack && isReviewMatch(raw) ? reviewEngine().rehydrate(raw, worldBytes, manifest) as unknown as ODISession : rosterPack ? rehydrateRosterODISession(raw, rosterPack) as unknown as ODISession : rehydrateODISession(raw, worldBytes, manifest);
     setWorldCopy(null);
     seen.clear();
     audit.splice(
@@ -510,8 +520,9 @@ export function createODIMatchController(
           // V1 names synthetic-alpha-01, as before. V2 (ADR 045) names the one-day gameplay model. V3 (ADR 052) is a new match
           // on it with an unusual moment that counts, or none: not a tournament fixture, nor a scenario challenge.
           const identity = privateIdentity(), counts = !!request.model && !request.scenario;
-          const setup = validateODIMatchSetup(
-            {
+          // ADR 053: V4 is that match with umpires who can be wrong.
+          const umpires = counts && options.startWithReviews ? reviewEngine() : null;
+          const setupRequest = {
               setupVersion: counts ? "LC_ODI_SETUP_V3" : gameplay ? "LC_ODI_SETUP_V2" : "LC_ODI_SETUP_V1",
               setup: {
                 schemaVersion: "1.0.0",
@@ -538,13 +549,10 @@ export function createODIMatchController(
               stagePackHash: DELIVERY_STAGE_PACK_SHA256,
               selectedTeams: request.selections,
               ...(counts ? { moment: singleMatchMoment({ matchId: identity.matchId, format: "ODI", ground: request.groundId, teams: request.selections.map((t) => ({ id: t.teamId })) }, request.guided ? "GUIDED_FIRST_MATCH" : null) } : {}),
-            },
-            worldBytes,
-            manifest,
-          );
-          const draft = createODISession(setup);
+            };
+          const draft = umpires ? umpires.begin(setupRequest, worldBytes, manifest) as unknown as ODISession : createODISession(validateODIMatchSetup(setupRequest, worldBytes, manifest));
           // The build identity, with the model hash the request named in place of synthetic-alpha-01's for V2.
-          const expected = gameplay ? { ...ODI_PINS, ...(counts ? { engine: "LC_ODI_MATCH_V2" } : {}), modelHash: gameplay.modelHash } : ODI_PINS;
+          const expected = gameplay ? { ...ODI_PINS, ...(counts ? { engine: umpires?.engine ?? "LC_ODI_MATCH_V2" } : {}), modelHash: gameplay.modelHash } : ODI_PINS;
           for (const [key, value] of Object.entries(expected))
             if (
               draft.executionManifest[
@@ -559,7 +567,7 @@ export function createODIMatchController(
             commandId: id,
             expectedRevision: 0,
           };
-          session = executeODICommand(draft, cmd).session;
+          session = umpires ? umpires.execute(draft as unknown as ODISessionV3, cmd).session as unknown as ODISession : executeODICommand(draft, cmd).session;
           audit.push({
             requestId: id,
             origin: "HUMAN",
@@ -576,16 +584,7 @@ export function createODIMatchController(
             ? e.message
             : "Invalid request. Check selections, required fields and supported settings.";
       }
-      const response: Response = {
-        version: UI_VERSION,
-        requestId: id,
-        revision: session?.revision ?? 0,
-        pins: PINS,
-        catalog: session ? null : structuredClone(catalog),
-        view: view(),
-        error,
-        verification,
-      };
+      const response: Response = { ...currentResponse(id, error), verification };
       if (request && !error)
         seen.remember(id, JSON.stringify(request), response);
       return response;

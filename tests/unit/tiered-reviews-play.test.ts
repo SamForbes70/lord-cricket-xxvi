@@ -15,7 +15,7 @@ import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { newMatchJournal, newMatchPlace } from "../../apps/web/src/match/directive-runtime.js";
 import { regenerateManagedResult } from "../../apps/web/src/match/managed-result.js";
 import { RequestSchema, UI_VERSION, type Request, type View } from "../../apps/web/src/match/protocol.js";
-import { answerFor, isReviewMatch, isRosterReviewMatch, playedMatch, waitingAppeal } from "../../apps/web/src/match/review-match.js";
+import { isReviewMatch, isRosterReviewMatch, playedMatch, waitingAppeal } from "../../apps/web/src/match/review-match.js";
 import { REVIEW_ENGINE } from "../../apps/web/src/match/review-runtime.js";
 import { ROSTER_REVIEW_ENGINE } from "../../apps/web/src/match/roster-review-runtime.js";
 import { nextLaunch, playLaunch, runtimeOn, startLaunch, v22Of, v27CareerFile, type LaunchV8 } from "../helpers/tiered-v27-career.js";
@@ -88,10 +88,7 @@ describe("a V27 career's own match on the match screen", () => {
       const c = opened(from), sent: EngineCommand[] = [];
       const port: AdvancePort = {
         session: () => c.peek()! as T20Session,
-        review(s) {
-          const a = answerFor(s, other, several, ROSTER_REVIEW_ENGINE);
-          return a ? { origin: a.by === "AI" ? "AI" : "HUMAN", command: { kind: "REVIEW_DECISION", payload: { teamId: a.teamId, review: a.review }, actorId: a.by === "AI" ? `AI:${a.teamId}` : "SYSTEM" } } : waitingAppeal(s) ? "ASK" : null;
-        },
+        review: (s) => (waitingAppeal(s) ? ROSTER_REVIEW_ENGINE.answer(s as never, other, several) ?? "ASK" : null),
         propose: (s, seat) => proposeCaptainCommand(playedMatch(s, ROSTER_REVIEW_ENGINE), seat, {}, { version: "LC_DELEGATION_JOURNAL_V1", changes: [] }),
         async commit(origin, unplaced) {
           const revision = c.peek()!.revision, commandId = `ui-${9000 + revision}`, command = { ...unplaced, commandId, expectedRevision: revision } as EngineCommand;

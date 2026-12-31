@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closeSeason, playOnWithoutRenewing } from "./contract-warning-helpers.js";
 import { matchNamed, pressNextDelivery, WITHOUT } from "./match-name-helpers.js";
+import type { View } from "../../apps/web/src/match/protocol.js";
+import { lastBallAppeal } from "../../apps/web/src/match/umpire-choice.js";
 import { replayFor } from "../../apps/web/src/scenes/moments.js";
 import { dryStart } from "./tiered-career-helpers.js";
 import { acceptReviews } from "../helpers/accept-reviews.js";
@@ -33,16 +35,15 @@ async function ready(page: Page): Promise<void> {
     window.Worker = class extends Real {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
-        this.addEventListener("message", (e: MessageEvent<{ view?: { fieldPresentation?: { recentHighlights: Balls } } } | null>) => {
-          const sent = e.data?.view?.fieldPresentation; if (sent) (window as Sent).__balls = sent.recentHighlights;
+        this.addEventListener("message", (e: MessageEvent<{ view?: View | null } | null>) => {
+          const sent = e.data?.view; if (sent?.fieldPresentation) (window as Sent).__sent = { fieldPresentation: sent.fieldPresentation, ...(sent.reviews ? { reviews: sent.reviews } : {}) };
         });
       }
     } as typeof Worker;
   });
   await matchNamed(page, WITHOUT);
 }
-type Balls = Parameters<typeof replayFor>[1];
-type Sent = Window & typeof globalThis & { __balls?: Balls };
+type Sent = Window & typeof globalThis & { __sent?: Pick<View, "fieldPresentation" | "reviews"> };
 /** Throws the finished match away, which would otherwise open again. Done from a plain file, where the game is not running and holds nothing open. */
 async function forgetMatch(page: Page): Promise<void> {
   await page.goto("/offline-manifest.json");
@@ -58,7 +59,7 @@ async function forgetMatch(page: Page): Promise<void> {
 const OPENS_MS = 12_000;
 /** Bowls until a replay plays. Only a ball the game's own rule picks is waited on, and its replay must open. `lost`: nothing on the page has the keyboard when it opens. */
 async function untilReplay(page: Page, lost = false): Promise<void> {
-  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), played = () => page.evaluate(() => (window as Sent).__balls ?? []);
+  const decision = page.locator("#decision"), next = decision.getByRole("button", { name: "Next delivery", exact: true }), played = () => page.evaluate(() => (window as Sent).__sent ?? null);
   // About one wicket or six in four is shown again, so a whole match can have none. A match is about 280 steps: there is room for a second and most of a third.
   for (let step = 0; step < 780; step += 1) {
     await expect(decision).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
@@ -66,8 +67,10 @@ async function untilReplay(page: Page, lost = false): Promise<void> {
     if ((await decision.getAttribute("data-phase")) === "COMPLETE") { await forgetMatch(page); await ready(page); continue; }
     if (!(await next.isEnabled({ timeout: 1_000 }).catch(() => false))) { await decision.locator("button:not([disabled])").first().click(); continue; }
     await pressNextDelivery(page);
-    const balls = await played(), ball = balls.at(-1);
+    const sent = await played(), balls = sent?.fieldPresentation?.recentHighlights ?? [], ball = balls.at(-1);
     if (!ball || !replayFor(ball, balls)) continue;
+    // The television shows a reviewed ball, or a mistake that nobody reviewed, in place of the replay (match/MatchReplay.tsx).
+    if (lastBallAppeal(sent as View)?.review.evidence) continue;
     if (lost) await page.evaluate((ms) => {
       const until = performance.now() + ms, drop = () => {
         if (document.querySelector("[data-testid=scene]") || performance.now() > until) return;
