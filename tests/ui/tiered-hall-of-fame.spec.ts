@@ -6,7 +6,7 @@ import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js
 /**
  * The three-tier career's Hall of Fame (owner item 294, phase 2; docs/pavilion/step13/HALL_OF_FAME_DESIGN.md). Two
  * seasons are played in Node with the page's own runtime, exported and imported in the page, because nobody has played
- * enough to be ranked in one. About five minutes a browser, nearly all of it the two seasons.
+ * enough to be ranked in one. Five to ten minutes a browser, nearly all of it the two seasons.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
 
