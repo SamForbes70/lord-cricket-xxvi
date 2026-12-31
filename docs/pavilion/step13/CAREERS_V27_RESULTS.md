@@ -1,6 +1,6 @@
 # New careers on world state V27: the measured marks
 
-The marks were registered in [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05.md) before any V27 code. They were measured once, on 30 and 31 December 2026, at `baad56e`, and none was moved. **One failed: W6, save size.** The work stopped there until the owner accepted the size (item 402, 31 December 2026); W6 stays recorded as FAILED. The page has since been built. No new career starts on V27.
+The marks were registered in [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05.md) before any V27 code. They were measured once, on 30 and 31 December 2026, at `baad56e`, and none was moved. **One failed: W6, save size.** The work stopped there until the owner accepted the size (item 402, 31 December 2026); W6 stays recorded as FAILED. The page has since been built. On the branch `feature/careers-v27-on` new three-tier careers start on V27; the main game still starts them on V26 until the owner approves the save version.
 
 | | Result | Limit | |
 | --- | --- | --- | --- |
@@ -39,3 +39,16 @@ A V27 career could not be exported once its first season had closed: the reader 
 ## How it was run
 
 `scripts/step13/careers/v27-measure.ts` played the careers and `v27-summary.ts` judged them; the output is in [careers-v27-summary.txt](careers-v27-summary.txt). Two careers ran at a time throughout. Matches a career does not keep were played again from what it stored, and every one gave the stored scorecard. Everything was on auto. Nothing here shows whether the careers are more fun to play.
+
+## Switched on, on a branch (31 December 2026)
+
+On `feature/careers-v27-on` a new three-tier career starts on V27, with starting tiredness (item 407, as changed by item 422), the thirteen named cricketers (request 20), bowling choices, moments and umpire reviews. Careers already started stay on the version they have.
+
+**Two leaks were found while the browser tests were made right for V27.** Both are closed on the branch, each with a test.
+
+- *The diagnostic file* could hold the computer captain's coming plans, and how hard and by whose choice its bowlers bowled, before the match was over. Those entries are now marked `withheld` or left empty until the match is complete, or unless the seed is asked for. The main game has this leak today for its newest matches.
+- *The page's copy of a career match* named the planned unusual moment and listed the other side's starting tiredness. The page now gets neither. It gets its own eleven's tiredness and a SHA-256 of what was kept back, so the worker can check that it rebuilt the same match.
+
+**Known limit.** The page still holds the match seed, as in earlier versions. A determined person with developer tools could play the match ahead from it.
+
+**Checks at `e326a9a`, on Linux:** `tests/ui/tiered-*.spec.ts` with the diagnostic specs in Chromium, 42 passed; the scouting, hidden information, stage 4C and umpire review specs in Firefox, 10 passed; the whole unit suite, 3,565 passed; the first load test in Chromium, passed. `npm run budgets:check` FAILS until the owner approves the size limits. Windows and a real phone: NOT RUN.

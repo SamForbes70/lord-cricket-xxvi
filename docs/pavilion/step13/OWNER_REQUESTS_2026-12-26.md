@@ -130,4 +130,4 @@ Sent on 31 December 2026. Requests 18 and 19 are being added on other branches.
 
 > I need the following Cricketers to the Game, all of reasonable abilities, some with a freak ability, the list is: Stan McDougal, John Elias, Regenald Kemp, Drew Yodel, Bobby Dazzler, Tone Baley, Callum Haggis, Craze Parnham, Scott Headbutt, Chris Thommo, Neil Newton, Gene Pahiry, Jimmy Temple. Give each of them a random Quirk, and scatter them between the teams.
 
-Built for three-tier careers on world state V27, which the game does not start yet. The cast is in [section 15 of the likeness design](PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
+Built for three-tier careers on world state V27, which new careers start on `feature/careers-v27-on` once the owner approves the save version. The cast is in [section 15 of the likeness design](PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
