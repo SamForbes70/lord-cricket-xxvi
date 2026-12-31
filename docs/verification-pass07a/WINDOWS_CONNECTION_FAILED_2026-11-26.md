@@ -6,6 +6,25 @@ Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-
 
 The `windows-browser-acceptance` job sometimes fails one Chromium test with `net::ERR_CONNECTION_FAILED` on `http://127.0.0.1:4180`, the `vite preview` server that `playwright.ui.config.ts` starts. The evidence below rules out the preview server dying, being restarted or being replaced, and rules out a link with run length or memory. What is left is a single TCP connection from Chromium that failed within a few milliseconds while the server was serving other connections. Chromium's error name does not say why, and the retained traces do not keep the operating-system error. This change records that error, and the server's own life, so that the next occurrence names its cause. It does not retry, skip or otherwise hide a failure.
 
+## The cause (31 December 2026)
+
+Chromium's feature `TcpPortRandomizationWin` asks Windows for a random local port on every connection. Windows Server 2025, which the hosted runner uses, now and then refuses such a connection with error 10055 (`WSAENOBUFS`), however few ports are in use. Chromium shows that as `net::ERR_CONNECTION_FAILED`. Earlier notes below that call it a passing shortage of resources on the runner are wrong.
+
+Measured on `windows-latest` with the same Chromium as the tests (141.0.7390.37), three machines each way, ten minutes each, every request on a connection of its own (run 52954435318, from the temporary branch `probe/windows-local-ports`):
+
+| Random local ports | Connections | `ERR_CONNECTION_FAILED` |
+| --- | --- | --- |
+| On, Chromium's default | 1,094,253 | 55 (19, 17 and 19) |
+| Off | 1,087,309 | 0 |
+
+Both ways also show `ERR_CONNECTION_RESET` (345 on, 397 off). [Inference] That is the measurement's own server closing connections while they are being used again; it does not depend on the setting. At most 6 ports were waiting to be freed at the end of any run.
+
+Other projects report the same cause: https://github.com/clast-dev/browser/pull/703 and https://github.com/mippbipp/axonometric/pull/319. The latter says that Playwright turns the feature off itself from version 1.65; this project uses 1.56.
+
+The browser tests now turn it off on Windows (`scripts/chromium-local-ports-args.mjs`). Chromium obeys only the last `--disable-features` it is given, so the argument repeats Playwright's own list with this one added. It is not a retry, and any other connection error still fails the test. The diagnostics stay on.
+
+Not covered: a player's own Chrome or Edge on Windows 11 may do the same. That was not measured. A file that fails to load leaves a broken page, and reloading loads it again.
+
 ## Occurrences
 
 All `verify` workflow runs listed by the REST API from 10 to 26 November 2026 (389 runs, main and pull request branches) were checked. 107 concluded `failure`, with 136 failed jobs (105 `windows-browser-acceptance`, 31 `pass07a`). The logs of all 136 were fetched and searched for `ERR_CONNECTION`, `ERR_ADDRESS`, `ERR_NO_BUFFER`, `ERR_FAILED`, `ECONNRESET` and `ERR_EMPTY_RESPONSE`. Three jobs match, all `windows-browser-acceptance`, all Chromium, all on `main`:
