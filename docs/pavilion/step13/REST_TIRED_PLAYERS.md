@@ -1,6 +1,6 @@
 # Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Built, not yet measured.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
+31 December 2026. **Built. Mark T5 FAILED and the measuring stopped there (A7).** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
 # Part A. The design for item 407
 
@@ -117,6 +117,33 @@ Counted on the four seasons of part B, not played: 37% of club bowlers' places w
 | U8 | `scripts/step13/careers/v26-goldens.ts` gives the same bytes, and V26 never calls V5 |
 
 **What these marks can and cannot show.** T4 has the least room: one bowler a match is changed, and the gain expected is well under 1 run, so it can fail by chance even if the rule is right. T10 rests on about 2,600 matches each way, where chance alone moves it by up to 3 points. Nothing here shows that the game is more fun.
+
+## A7. Results, 31 December 2026
+
+**T5 FAILED: clubs rest far too few bowlers.** The rule and the marks are as registered. Measuring stopped once T5 could no longer pass, after 10 of the 16 seasons with tiredness (careers 1 and 2 to season 2, careers 3 and 4 to season 3). Even if every club rested somebody in all six seasons left, only 52% would have. Code `688191c`.
+
+| | Result | Figure |
+| --- | --- | --- |
+| T5 | **FAIL** | 0.72 / 0.51 / 0.57 bowlers a club a season (tiers 1, 2, 3; mark 1 to 5); 24% of clubs rested somebody (mark 60%); most 6 |
+| T2 | PASS | a whole attack at 60% tired gives away 19.2 more runs a match (3.2 either way), 400 matches |
+| T3 | PASS | that is 39% of what 5 points a skill costs (49.2 runs, 3.6 either way) |
+| T1, T6, T14, T16 | Inside the mark so far, NOT COMPLETE | 31% of places start tired and 1.3% at 50% or more; dearest rest 2.0 points a skill; no breaks in 1,826 matches; nobody tired in a first round |
+| T4, T7 to T13, T15 | NOT RUN | T4, and so what never resting anyone costs a player, is not known. The seasons without tiredness were not played. |
+
+Unit marks U1 to U8 PASS: `tests/unit/tiered-recent-work.test.ts` 14 of 14 at `688191c`, the five affected older files 48 of 48 and `v26-goldens.ts` at `a826114`.
+
+**Why clubs rest so few.** Most clubs have no spare bowler close enough to the tired one. One season on the try-out seed, where each eleven was also picked with a heavier weight (the weight was not played, so these are only a guide):
+
+| Points a skill taken off a bowler who is all tired | Rested, a club a season | Clubs of 24 that rested somebody | Most by one club |
+| --- | --- | --- | --- |
+| 4 (as built) | 0.71 | 4 | 6 |
+| 6 | 1.33 | 6 | 8 |
+| 8 | 2.33 | 10 | 12 |
+| 12 | 4.08 | 14 | 15 |
+
+- The check added to V5 is not the cause: without it the first three rows are the same.
+- A heavier weight alone does not pass T5. At 12 it is still short of 60% of clubs and is over 12 rests by one club. It would also rest bowlers well past T6's 3.2 points.
+- The forecast in A5 of 2 to 4 rests a season was too high.
 
 # Part B. The first look and the design it replaced (item 403)
 

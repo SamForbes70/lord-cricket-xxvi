@@ -88,6 +88,8 @@ Six places take 120 balls for granted: `tiered-tables.ts` and `tiered-world-stat
 
 As careers today, by balls bowled (item 394), worked out from the match's own events and not from its stamina. Each ball adds 20 for a pace bowler or 12 for a spinner, times the factor for the effort asked, and the end of each over takes 15 off everyone in the fielding side but its bowler, never below nothing. These are `calibrated-t20-03`'s own sums, so on a match of today's engine the rule must give the number careers use today.
 
+**Corrected on 31 December 2026 (item 407).** That number is always zero when an eleven is picked, so it does nothing. It stays in the save unchanged. On the branch for item 407, V27 instead works out a starting tiredness from the balls bowled in the last twelve days (`LC_T20_RECENT_WORK_V1`), starts the match with it, and picks elevens with `LC_SEASON_XI_RESTED_V5`. Its mark T5 FAILED, so it is not accepted: see [REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A7.
+
 ## Three faults a simple switch would cause
 
 1. **Tiredness.** A career copies the match's tiredness number. On `-05` that number is spent stamina, on another scale. In the look below, the middle value among tired players rose from about 200 to 1,644 and the highest from 410 to 8,094. A day's recovery is 1,400 to 2,000, so some bowlers would still be tired days later, and selection counts tiredness against them. V27 needs its own rule.
