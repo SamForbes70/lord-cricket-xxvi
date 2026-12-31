@@ -32,7 +32,6 @@ export * from "./tiered-featured-players.js";
 /** World state V25: the abilities list, its star players and guests, and the eleven policy with usual batting positions. */
 export * from "./tiered-abilities.js";
 export * from "./tiered-selection-v4.js";
-export * from "./tiered-selection-v5.js";
 /** Stage 8B: personality traits (draws, scales, changes, bond flips and the reveal). */
 export * from "./tiered-traits.js";
 /** Stage 8C: press conferences (topics, answers, events, caps and the press record). */

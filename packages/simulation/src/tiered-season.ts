@@ -243,7 +243,7 @@ function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   const managedTierIndex = input.managedTeamId === null ? -1 : input.tiers.findIndex((t) => t.includes(input.managedTeamId!));
   assertSeason(input.managedTeamId === null || managedTierIndex >= 0, "MANAGED_CLUB_NOT_IN_A_TIER");
   const managedTierId: TierId | null = managedTierIndex < 0 ? null : TIER_IDS[managedTierIndex]!;
-  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}), restsTheTired: input.reviews !== undefined }) : null;
+  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}), restingClubId: input.reviews ? input.managedTeamId : null }) : null;
   const press = input.press && tracker && input.morale
     ? createTieredPressSeason(input.press(), tracker, { schedules, calendar, teams: pack.world.teams, players: pack.world.players, morale: input.morale.state, manual })
     : null;

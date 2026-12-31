@@ -351,8 +351,11 @@ export type TieredMoraleTracker = Readonly<{
 }>;
 
 export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number; positions?: TieredSelectionPositions;
-  /** World state V27 (owner item 407): a fit regular left out who is not fresh that day has been rested, and is not "dropped". */
-  restsTheTired?: boolean;
+  /**
+   * World state V27: the player's club. A fit regular it leaves out who is not fresh that day has been rested, and is not "dropped".
+   * No other club ever rests a player (owner item 422), so there a regular left out has been dropped, tired or not. Null: nobody rests.
+   */
+  restingClubId?: string | null;
 }>;
 
 /** The tracker of a season from its opening morale state. Stage 8B: a state V2 is played by rules V2 (its traits). */
@@ -377,10 +380,10 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
   const played = new Map<string, number>();
   const together = new Map<string, number>();
   const age = (id: string) => ageOf(byId.get(id)!, world.calendarYear);
-  // The season's own results, as they come: the same sum the day's elevens were picked by.
+  // The season's own results, as they come: the same sum the day's matches start their players by.
   const work: RecentWorkMatch[] = [];
   let tiredOn: Readonly<{ date: string; tired: ReadonlyMap<string, number> }> | null = null;
-  const bowled = (date: string | undefined, innings: T20Scorecard["innings"] | undefined) => { if (world.restsTheTired && date && innings) work.push(recentWorkMatch(date, { innings })); };
+  const bowled = (date: string | undefined, innings: T20Scorecard["innings"] | undefined) => { if (world.restingClubId && date && innings) work.push(recentWorkMatch(date, { innings })); };
   const tiredAt = (date: string) => {
     if (tiredOn?.date !== date) tiredOn = { date, tired: startingTirednessOn(date, work, world.players) };
     return tiredOn.tired;
@@ -391,9 +394,9 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
     reasonOf: (id) => topReason(book.sums.get(id)),
     selection: { points: (id) => tieredSelectionPoints(book.get(id)), captainOf: (teamId) => captains.get(teamId) ?? null },
     club: (match, unavailable) => {
-      const r = match.scorecard.result, tired = world.restsTheTired ? tiredAt(match.matchDayDate) : null;
+      const r = match.scorecard.result;
       for (const sel of match.selectedTeams) {
-        const picked = new Set(sel.playerIds);
+        const picked = new Set(sel.playerIds), tired = sel.teamId === world.restingClubId ? tiredAt(match.matchDayDate) : null;
         const result = r && r.kind === "WIN" ? (r.winnerTeamId === sel.teamId ? R.win : R.loss) : 0;
         for (const id of squadOf.get(sel.teamId) ?? []) {
           const before = book.get(id);

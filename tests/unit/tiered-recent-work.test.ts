@@ -1,4 +1,4 @@
-/** Owner item 407: tiredness between matches in world state V27 careers, and elevens that rest tired bowlers (docs/pavilion/step13/REST_TIRED_PLAYERS.md, U1 to U8). */
+/** Owner item 407: tiredness between matches in world state V27 careers, and item 422: no computer-picked eleven rests anybody (docs/pavilion/step13/REST_TIRED_PLAYERS.md, U1 to U8). */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -58,32 +58,6 @@ const world = (V27 as unknown as { lifecycle: { activeWorld: { players: Player[]
 const byId = new Map(world.players.map((p) => [p.playerId, p])), at = sim.tieredSavePositions(V27)!;
 const squadOf = (teamId: string) => world.teams.find((t) => t.teamId === teamId)!.squadIds;
 const fit = (teamId: string) => squadOf(teamId).map((id) => ({ player: byId.get(id)!, condition: { fatigueBp: 0, availability: "AVAILABLE" as const, battingReadiness: 0, bowlingReadiness: 0 } }));
-const bowling = (id: string) => { const k = byId.get(id)!.skills.T20; return (k.control + k.movement + k.variation) / 3; };
-
-describe("LC_SEASON_XI_RESTED_V5", () => {
-  it("is V4 with nobody tired, for every club", () => {
-    for (const { teamId } of world.teams) expect(sim.selectSeasonXIV5(teamId, fit(teamId), new Map(), at)).toEqual(sim.selectSeasonXIV4(teamId, fit(teamId), at));
-  });
-  it("rests a tired bowler only for one who is about as good, and never the captain or a player who always plays", () => {
-    let rested = 0, kept = 0;
-    for (const { teamId } of world.teams) {
-      const usual = sim.selectSeasonXIV4(teamId, fit(teamId), at);
-      for (const id of usual.playerIds.filter((x) => x !== usual.keeperId && isBowlingCapable(byId.get(x)!))) {
-        const tired = new Map([[id, 8000]]), now = sim.selectSeasonXIV5(teamId, fit(teamId), tired, at);
-        if (now.playerIds.includes(id)) { kept += 1; continue; }
-        rested += 1;
-        expect(at.alwaysPlays(id), id).toBe(false);
-        // Best against best, whoever else the change moves: nobody left out bowls more than 3.2 points a skill better than who came in.
-        const order = (ids: readonly string[]) => [...ids].sort((a, b) => bowling(b) - bowling(a)), came = order(now.playerIds.filter((x) => !usual.playerIds.includes(x)));
-        order(usual.playerIds.filter((x) => !now.playerIds.includes(x))).forEach((out, i) => expect(bowling(out) - bowling(came[i]!), `${out} for ${id}`).toBeLessThanOrEqual(3.2 + 1e-9));
-        const morale = { points: () => 0, captainOf: () => id };
-        expect(sim.selectSeasonXIV5(teamId, fit(teamId), tired, at, morale)).toEqual(sim.selectSeasonXIV4(teamId, fit(teamId), at, morale));
-      }
-    }
-    expect(rested).toBeGreaterThan(5);
-    expect(kept).toBeGreaterThan(rested);
-  });
-});
 
 const pack = buildLifecycleRosterPack(world as never, "world-t20-06", 1, 0), teams = ["team-01", "team-02"].map((id) => sim.selectSeasonXIV4(id, fit(id), at));
 const quick = teams[0]!.playerIds.find((id) => byId.get(id)!.bowlingStyle === "FAST")!, NONE = sim.computerMatchMoment("unit", "recent-work");
@@ -121,26 +95,27 @@ describe("a match that starts with a tired bowler", () => {
 
 describe("morale after a rest", () => {
   const morale = (V27 as unknown as { morale: never }).morale, calendarYear = 2027;
-  const tracker = (restsTheTired: boolean) => sim.createTieredMoraleTracker(morale, { teams: world.teams as never, players: world.players, calendarYear, positions: at, restsTheTired });
+  const tracker = (restingClubId: string | null) => sim.createTieredMoraleTracker(morale, { teams: world.teams as never, players: world.players, calendarYear, positions: at, restingClubId });
   const usual = sim.selectSeasonXIV4("team-01", fit("team-01"), at), other = sim.selectSeasonXIV4("team-02", fit("team-02"), at);
   const card = (balls: Record<string, number>) => ({ result: { kind: "TIE" }, innings: [{ bowling: Object.fromEntries(Object.entries(balls).map(([id, legalBalls]) => [id, { legalBalls }])) }] }) as never;
   const without = { ...usual, playerIds: usual.playerIds.map((id) => (id === quick ? squadOf("team-01").find((x) => !usual.playerIds.includes(x))! : id)) };
   /** Morale the bowler loses for being left out on the 10th. */
-  const loss = (restsTheTired: boolean, before: Record<string, number>, international = false) => {
-    const t = tracker(restsTheTired), nobody = new Set<string>();
+  const loss = (restingClubId: string | null, before: Record<string, number>, international = false) => {
+    const t = tracker(restingClubId), nobody = new Set<string>();
     if (international) t.international({ matchDate: "2027-03-09", selectedTeams: [], scorecard: card(before) });
     else t.club({ matchDayDate: "2027-03-07", selectedTeams: [usual, other], scorecard: card(before) }, nobody);
     const was = t.moraleOf(quick);
     t.club({ matchDayDate: "2027-03-10", selectedTeams: [without, other], scorecard: card({}) }, nobody);
     return was - t.moraleOf(quick);
   };
-  it("a tired regular left out was rested, and a fresh one was dropped", () => {
-    expect(tracker(true).regulars.has(quick)).toBe(true);
-    const dropped = loss(true, { [quick]: 24 }), rested = loss(true, { [quick]: 60 });
+  it("a tired regular the player's club leaves out was rested; a fresh one, or one at any other club, was dropped", () => {
+    expect(tracker("team-01").regulars.has(quick)).toBe(true);
+    const dropped = loss("team-01", { [quick]: 24 }), rested = loss("team-01", { [quick]: 60 });
     expect(dropped - rested).toBeGreaterThan(0);
-    expect(loss(true, { [quick]: 60 }, true)).toBeLessThanOrEqual(rested);
-    // Every career before world state V27.
-    expect(loss(false, { [quick]: 60 })).toBe(dropped);
+    expect(loss("team-01", { [quick]: 60 }, true)).toBeLessThanOrEqual(rested);
+    // A computer club, and every career before world state V27.
+    expect(loss("team-02", { [quick]: 60 })).toBe(dropped);
+    expect(loss(null, { [quick]: 60 })).toBe(dropped);
   });
 });
 
@@ -216,6 +191,14 @@ describe("a V27 career", () => {
     const suggested = prepare(state)!, auto = completions(a.state as State).find((c) => c.fixtureId === suggested.fixtureId)!;
     expect(auto.selectedTeams.find((t) => t.teamId === "team-17")).toEqual(suggested.suggested);
   }, 300_000);
+
+  it("suggests the eleven the club would pick if nobody were tired (item 422)", () => {
+    // Worked out here with V4 alone, which is never told who is tired, from a day on which a bowler of the club is.
+    const ready = new Map((state as unknown as { progress: { careerState: { playerReadiness: { playerId: string; batting: number; bowling: number }[] } } }).progress.careerState.playerReadiness.map((r) => [r.playerId, r]));
+    const squad = squadOf("team-17").map((id) => ({ player: byId.get(id)!, condition: { fatigueBp: 0, availability: setup.unavailableIds.includes(id) ? "UNAVAILABLE" as const : "AVAILABLE" as const, battingReadiness: ready.get(id)!.batting, bowlingReadiness: ready.get(id)!.bowling } }));
+    expect(setup.suggested).toEqual(sim.selectSeasonXIV4("team-17", squad as never, at, sim.tieredSaveMorale(state, pressOfficer)!.selection));
+    expect(squadOf("team-17").some((id) => sim.tieredSaveFreshness(state, [id])![0]!.tiredPercent >= 10)).toBe(true);
+  });
 
   it("leaves a V26 career without any of it", () => {
     const old = tieredCareer({ version: PERSISTENT_WORLD_STATE_V26_VERSION, names: true, seed: "lcxxvi-recent-work-unit", controlledTeamId: "team-17" }) as unknown as State;

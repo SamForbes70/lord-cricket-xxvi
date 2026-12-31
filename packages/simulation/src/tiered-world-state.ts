@@ -1403,7 +1403,7 @@ function finishTieredWorldSeason(
   const seasonSeen = scoutingIn ? matchesSeenInSeason(season.tiers, season.tierCompletions) : null;
   // Stage 8A: a V15 career's morale at the season's end (titles, moves, friends and rivals), before the renewals.
   const moraleCarry = hasMorale(state) ? (() => {
-    const tracker = createTieredMoraleTracker(state.morale, { teams: lifecycleDuring.activeWorld.teams, players: lifecycleDuring.activeWorld.players, calendarYear, ...positionsOf(state), restsTheTired: hasReviews(state) });
+    const tracker = createTieredMoraleTracker(state.morale, { teams: lifecycleDuring.activeWorld.teams, players: lifecycleDuring.activeWorld.players, calendarYear, ...positionsOf(state), restingClubId: hasReviews(state) ? state.controlledTeamId : null });
     // Stage 8C: a V18 season's press is replayed with its matches (every conference answered by now).
     const press = plan.press ? createTieredPressSeason(plan.press.setup(), tracker, {
       schedules: opening.tiers.map((t) => t.schedule), calendar: opening.calendar, teams: lifecycleDuring.activeWorld.teams, players: lifecycleDuring.activeWorld.players,
@@ -2021,10 +2021,10 @@ export function prepareTieredUserLineUp(input: TieredUserMatchInput): Readonly<{
   const resume = isTieredMatchDayState(input.state) ? tieredSeasonCursorOf(input.state.progress) : null;
   const onDayStart: TieredSeasonInput["onDayStart"] = (day) => {
     if (day.date !== f.matchDayDate) return;
-    const base = tierUserFixtureSetup({ pack: day.pack, fixture: f, careerState: day.careerState, manualEntries: day.manualEntries, callUpEntries: day.callUps.entries, managedTeamId, morale: day.morale, positions: day.positions, tired: day.tired });
-    const suggested = selectTieredEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, morale: day.morale, positions: day.positions, tired: day.tired }).selection;
+    const base = tierUserFixtureSetup({ pack: day.pack, fixture: f, careerState: day.careerState, manualEntries: day.manualEntries, callUpEntries: day.callUps.entries, managedTeamId, morale: day.morale, positions: day.positions });
+    const suggested = selectTieredEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, morale: day.morale, positions: day.positions }).selection;
     const picked = (order?: TieredUserOrder) => input.playerIds
-      ? tieredUserEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, playerIds: input.playerIds, morale: day.morale, positions: day.positions, tired: day.tired, order })
+      ? tieredUserEleven({ teamId: managedTeamId, squadIds: base.squadIds, pack: day.pack, careerState: day.careerState, unavailable: base.unavailable, playerIds: input.playerIds, morale: day.morale, positions: day.positions, order })
       : suggested;
     const computer = picked();
     const mine = input.order ? picked(input.order) : computer;
@@ -2502,7 +2502,7 @@ export function tieredSavePress(state: TieredCareerSaveState, pressOfficer?: Tie
   const opening = openingOfTieredSave(state);
   if (!hasMorale(opening)) return null;
   const world = opening.lifecycle.activeWorld;
-  const tracker = createTieredMoraleTracker(opening.morale, { teams: world.teams, players: world.players, calendarYear: opening.currentCalendarYear, ...positionsOf(opening), restsTheTired: hasReviews(opening) });
+  const tracker = createTieredMoraleTracker(opening.morale, { teams: world.teams, players: world.players, calendarYear: opening.currentCalendarYear, ...positionsOf(opening), restingClubId: hasReviews(opening) ? opening.controlledTeamId : null });
   const play = pressPlayOf(state, pressOfficer, "NONE");
   const run = play && hasPress(opening) ? tieredPressRun(opening, play) : null;
   const press = run ? createTieredPressSeason(run.setup(), tracker, {
