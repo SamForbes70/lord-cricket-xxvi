@@ -102,7 +102,7 @@ describe("form", () => {
 });
 
 const normal: Freshness = { tiredPercent: 20, level: "NORMAL_WORK", label: "Match fit", text: "A normal amount of bowling." };
-const spent: Freshness = { tiredPercent: 64, level: "NEEDS_REST", label: "Needs a rest", text: "A lot of bowling lately." };
+const spent: Freshness = { tiredPercent: 64, level: "NEEDS_REST", label: "Very tired", text: "A lot of bowling lately." };
 const row = (id: string, over: Partial<SelectionRow> = {}): SelectionRow => ({
   id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, lately: null,
   skills: { timing: 60, power: 60, defence: 60, rotation: 60, vsPace: 60, vsSpin: 60, control: 20, movement: 20, variation: 20, stamina: 20 }, ...over,
@@ -132,7 +132,7 @@ describe("the selection list", () => {
     const attack = ["a", "b", "c", "d", "e"].map((id) => bowler(id, "FAST", { freshness: normal })), keeper = row("k", { role: "KEEPER", freshness: normal });
     expect(sideWarnings([...attack, keeper], ["a", "b", "c", "d", "e", "k"], true)).toEqual([]);
     expect(sideWarnings([...attack, keeper], ["a"], true)).toEqual(["No wicketkeeper is picked.", "Only 1 bowler is picked. You need 5 to get through the overs."]);
-    expect(sideWarnings([...attack, { ...keeper, freshness: spent }], ["a", "b", "c", "d", "e", "k"], true)).toEqual(["Needs a rest: k."]);
+    expect(sideWarnings([...attack, { ...keeper, freshness: spent }], ["a", "b", "c", "d", "e", "k"], true)).toEqual(["Very tired: k."]);
   });
   it("compares two players fact by fact, and marks the better only where there is one", () => {
     const lines = comparePlayers(row("a", { score: 70 }), bowler("b", "FAST"), seam);
@@ -147,8 +147,8 @@ describe("tiredness, workload and stamina", () => {
   it("shows no freshness where no figure is given, so nothing warns of a tired player or sorts by it", () => {
     const known = row("a"), tired = row("b", { freshness: spent });
     expect(comparePlayers(known, known, null).some((l) => l.label === "Fresh")).toBe(false);
-    expect(sideWarnings([known], ["a"], true).some((w) => w.startsWith("Needs"))).toBe(false);
-    expect(sideWarnings([tired], ["b"], true)).toContain("Needs a rest: b.");
+    expect(sideWarnings([known], ["a"], true).some((w) => w.startsWith("Very tired"))).toBe(false);
+    expect(sideWarnings([tired], ["b"], true)).toContain("Very tired: b.");
     // Ordinary work is not a warning, and the tired player sorts last and is filtered out.
     const busy = row("c", { freshness: normal });
     expect([isTired(normal), isTired(spent), isTired(undefined)]).toEqual([false, true, false]);
@@ -169,7 +169,7 @@ describe("tiredness, workload and stamina", () => {
     expect([42, 6, 20, 0].map(oversText)).toEqual(["7 overs", "1 over", "3.2 overs", "0 overs"]);
   });
   it("offers stamina only for a match on the engine that uses it", () => {
-    expect([staminaCounts("calibrated-t20-05"), staminaCounts(CAREER_MODEL_ID), staminaCounts(null)]).toEqual([true, false, false]);
+    expect(["calibrated-t20-05", "calibrated-t20-06", CAREER_MODEL_ID, null].map(staminaCounts)).toEqual([true, true, false, false]);
     expect(sortsFor({ records: false, ground: true })).not.toContain("stamina");
     const lines = (on: boolean) => comparePlayers(bowler("a", "FAST"), bowler("b", "FAST"), null, on).map((l) => l.label);
     expect([lines(true).includes("Stamina"), lines(false).includes("Stamina")]).toEqual([true, false]);
