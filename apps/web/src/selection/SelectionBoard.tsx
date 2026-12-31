@@ -8,7 +8,7 @@ import { ROLE_LABEL } from "../world/player-visuals.js";
 import { batterSuits, bowlingKind, bowlingTypeText, handText } from "../match/player-facts.js";
 import { JOBS_NOTE, canBowl, jobTags, suggestJobs } from "../match/squad-numbers.js";
 import {
-  PITCH_WORDS, SHOWS, SORTS, TIRED_BELOW, comparePlayers, filterRows, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type SelectionGround, type SelectionRow, type Show, type Sort,
+  PITCH_WORDS, SHOWS, SORTS, comparePlayers, filterRows, isTired, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type SelectionGround, type SelectionRow, type Show, type Sort,
 } from "./selection-rows.js";
 import "./selection-board.css";
 
@@ -41,7 +41,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
   const [open, setOpen] = useState<readonly string[]>([]);
   const [comparing, setComparing] = useState(false);
   const ground = match?.ground ?? null;
-  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.fresh !== undefined), ground: ground !== null, fresh: rows.some((r) => r.fresh !== undefined), stamina };
+  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.freshness !== undefined), ground: ground !== null, fresh: rows.some((r) => r.freshness !== undefined), stamina };
   const shown = useMemo(() => sortRows(filterRows(rows, role, show, picked, ground), sort, order ?? picked, ground), [rows, role, show, sort, picked, order, ground?.seamBp, ground?.turnBp]);
   // Jobs among the eleven once it is picked, and among the whole squad until then.
   const jobs = useMemo(() => suggestJobs(rows.filter((r) => picked.length !== 11 || picked.includes(r.id)).map((r) => ({ playerId: r.id, role: r.role, bowlingStyle: r.bowlingStyle, skills: r.skills })), format), [rows, picked, format]);
@@ -134,7 +134,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
                   : <span className="player-rates"><span><em>Batting</em> <b>{r.batting}</b></span>{bowls && <span><em>Bowling</em> <b>{r.bowling}</b></span>}{r.role === "KEEPER" && <span><em>Keeping</em> <b>{r.keeping}</b></span>}</span>}
                 <div className="pick-now">
                   {r.days && <FormMarks role={r.role} days={r.days} />}
-                  {r.fresh !== undefined && <span data-tired={r.fresh < TIRED_BELOW || undefined}>Fresh <b>{r.fresh}%</b>{r.fresh < TIRED_BELOW && ", tired"}</span>}
+                  {r.freshness && <span data-tired={isTired(r.freshness) || undefined}><b>{r.freshness.label}</b></span>}
                   {bowls && stamina && <span>Stamina <b>{r.skills.stamina}</b></span>}
                   {bowls && r.lately !== null && <span><b>{oversText(r.lately)}</b> in {WORKLOAD_DAYS} days</span>}
                   {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}
@@ -143,6 +143,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
               <button type="button" className="pick-open" aria-expanded={open.includes(r.id)} aria-label={`More about ${r.name}`} onClick={() => setOpen(open.includes(r.id) ? open.filter((id) => id !== r.id) : [...open, r.id])}>{open.includes(r.id) ? "Less" : "More"}</button>
               <div className="pick-more" hidden={!open.includes(r.id)}>
                   {x.detail}
+                  {r.freshness && <p><b>{r.freshness.label}.</b> {r.freshness.text}</p>}
                   <p><b>Batting.</b> {handText(r.batHand)} {r.batting}: v pace {r.skills.vsPace}, v spin {r.skills.vsSpin}, power {r.skills.power}, defence {r.skills.defence}. {batterSuits(r.skills, null)}.
                     {match?.opponent && (() => { const pace = match.opponent.pace >= match.opponent.spin; return ` ${match.opponent.name} have more ${pace ? "pace" : "spin"}, and this player rates ${pace ? r.skills.vsPace : r.skills.vsSpin} against it.`; })()}
                   </p>

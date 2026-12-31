@@ -3,8 +3,8 @@
  *
  * In every career that exists today tiredness carried between matches does nothing: every match starts every player at
  * none (docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md, 4.1). So no screen that picks a side shows a freshness
- * figure, warns of a tired player or suggests a rest. A career where it counts sets `SelectionRow.fresh`, one optional
- * value; without it nothing about freshness is shown.
+ * figure, warns of a tired player or suggests a rest. A career where it counts sets `SelectionRow.freshness`, one
+ * optional value; without it nothing about freshness is shown.
  */
 
 /** The bowler's stamina rating changes a ball only on the engine with bowling speeds (ADR 051). No career plays on it yet. */

@@ -4,7 +4,7 @@ import { careerWorld } from "../../apps/web/src/career/world-state.js";
 import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
 import { battingDay, bowlingDay, formWord, recentDays } from "../../apps/web/src/world/player-form.js";
 import { CAREER_MODEL_ID, ballsLately, oversText, staminaCounts } from "../../apps/web/src/world/freshness.js";
-import { comparePlayers, filterRows, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
+import { comparePlayers, filterRows, isTired, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type Freshness, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
 import { clubPlayersView, internationalsView, playerProfileView, scoutingView, type ViewContext } from "../../apps/web/src/tiered/tiered-views.js";
 import { PERSISTENT_WORLD_STATE_V26_VERSION } from "@lcxxvi/contracts/tiered";
 import { createNewTieredWorldState, trueScoutedRatings, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
@@ -80,6 +80,8 @@ describe("form", () => {
   });
 });
 
+const normal: Freshness = { tiredPercent: 20, level: "NORMAL_WORK", label: "Match fit", text: "A normal amount of bowling." };
+const spent: Freshness = { tiredPercent: 64, level: "NEEDS_REST", label: "Needs a rest", text: "A lot of bowling lately." };
 const row = (id: string, over: Partial<SelectionRow> = {}): SelectionRow => ({
   id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, lately: null,
   skills: { timing: 60, power: 60, defence: 60, rotation: 60, vsPace: 60, vsSpin: 60, control: 20, movement: 20, variation: 20, stamina: 20 }, ...over,
@@ -106,10 +108,10 @@ describe("the selection list", () => {
     expect(filterRows(rows, null, "out", ["b"], seam).map((r) => r.id)).toEqual(["a", "c"]);
   });
   it("warns of no keeper, too few bowlers and a tired player, and is quiet about a sound side", () => {
-    const attack = ["a", "b", "c", "d", "e"].map((id) => bowler(id, "FAST", { fresh: 95 })), keeper = row("k", { role: "KEEPER", fresh: 95 });
+    const attack = ["a", "b", "c", "d", "e"].map((id) => bowler(id, "FAST", { freshness: normal })), keeper = row("k", { role: "KEEPER", freshness: normal });
     expect(sideWarnings([...attack, keeper], ["a", "b", "c", "d", "e", "k"], true)).toEqual([]);
     expect(sideWarnings([...attack, keeper], ["a"], true)).toEqual(["No wicketkeeper is picked.", "Only 1 bowler is picked. You need 5 to get through the overs."]);
-    expect(sideWarnings([...attack, { ...keeper, fresh: 60 }], ["a", "b", "c", "d", "e", "k"], true)).toEqual(["Tired: k (60% fresh)."]);
+    expect(sideWarnings([...attack, { ...keeper, freshness: spent }], ["a", "b", "c", "d", "e", "k"], true)).toEqual(["Needs a rest: k."]);
   });
   it("compares two players fact by fact, and marks the better only where there is one", () => {
     const lines = comparePlayers(row("a", { score: 70 }), bowler("b", "FAST"), seam);
@@ -122,10 +124,16 @@ describe("the selection list", () => {
 
 describe("tiredness, workload and stamina", () => {
   it("shows no freshness where no figure is given, so nothing warns of a tired player or sorts by it", () => {
-    const known = row("a"), tired = row("b", { fresh: 40 });
+    const known = row("a"), tired = row("b", { freshness: spent });
     expect(comparePlayers(known, known, null).some((l) => l.label === "Fresh")).toBe(false);
-    expect(sideWarnings([known], ["a"], true).some((w) => w.startsWith("Tired"))).toBe(false);
-    expect(sideWarnings([tired], ["b"], true)).toContain("Tired: b (40% fresh).");
+    expect(sideWarnings([known], ["a"], true).some((w) => w.startsWith("Needs"))).toBe(false);
+    expect(sideWarnings([tired], ["b"], true)).toContain("Needs a rest: b.");
+    // Ordinary work is not a warning, and the tired player sorts last and is filtered out.
+    const busy = row("c", { freshness: normal });
+    expect([isTired(normal), isTired(spent), isTired(undefined)]).toEqual([false, true, false]);
+    expect(sortRows([tired, busy], "fresh", [], null).map((r) => r.id)).toEqual(["c", "b"]);
+    expect(filterRows([tired, busy, known], null, "fresh", [], null).map((r) => r.id)).toEqual(["c"]);
+    expect(comparePlayers(tired, busy, null).find((l) => l.label === "Tiredness")).toEqual({ label: "Tiredness", a: "64%", b: "20%", better: "b" });
     expect(sortsFor({ records: true, ground: true })).not.toContain("fresh");
     expect(showsFor({ records: true, ground: true })).not.toContain("fresh");
     // Ready for the day it counts: the same row then sorts, filters and warns.
