@@ -437,7 +437,7 @@ Ages are at the start of a career, 1 March 2027. Ratings are the same in all thr
 
 **Where they play.** The career's seed sends four to each tier and a fifth to one of them, never two to a club. The club the user picks makes no difference. Each takes the place of a little-known player for whom no international match is recorded, and a place the user has edited is left alone. The six stars and three guests stay where they were.
 
-**Are they picked?** Nobody is forced into a side. Over 200 careers, each is in the club's first-choice T20 eleven in 93% to 100% of them: 98% to 100% of the time in tiers 2 and 3, and 76% to 100% in tier 1. In three careers played for 14 match days, each played 69% to 100% of their club's matches, against 67% to 100% for the stars and guests. Ten of the thirteen, like eight of the nine stars and guests, also played for their countries in that time. Measured by `scripts/names/thirteen-cricketers.ts`.
+**Are they picked?** Nobody is forced into a side. Over 200 careers, each is in the club's first-choice T20 eleven in 93% to 100% of them: 98% to 100% of the time in tiers 2 and 3, and 76% to 100% in tier 1. In three careers played for 14 match days, each played 69% to 100% of their club's matches, against 67% to 100% for the stars and guests. Eleven of the thirteen, and eight of the nine stars and guests, also played for their countries in that time. Measured by `scripts/names/thirteen-cricketers.ts`.
 
 **Quirks change no result.** They show on the player's page and on the player card in a match, for any club's player. The words about a freak ability show only for the user's own player, because at another club they would give a true rating away. They stop once age takes that rating below 90.
 
