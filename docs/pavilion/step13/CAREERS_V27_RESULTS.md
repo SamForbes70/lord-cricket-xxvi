@@ -30,7 +30,7 @@ An export may be at most 160 MiB. After season 1 of the trial career it was 6.5 
 
 In today's careers tiredness only separates two players whose scores are exactly equal, so it decided no place in either version. The mark holds because both numbers are zero. The rule the owner chose (item 394) is built and C5b shows it is right, but it has almost no effect on a career. That was already so on V26, and nobody had measured it.
 
-**Added on 31 December 2026 (item 407).** These results are V27 before starting tiredness. On the branch for item 407 recent bowling does make a player start tired. Its mark T5 FAILED, so the figures here have not been replaced: see [REST_TIRED_PLAYERS.md](REST_TIRED_PLAYERS.md), A7.
+**Added on 31 December 2026 (item 407).** These results are V27 before starting tiredness. On the branch for item 407 recent bowling does make a player start tired. Its marks T4, T5, T8 and T9 FAILED, so the figures here have not been replaced: see [REST_TIRED_PLAYERS.md](REST_TIRED_PLAYERS.md), A7.
 
 ## A defect the trial found
 

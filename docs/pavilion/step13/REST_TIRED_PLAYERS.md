@@ -1,6 +1,6 @@
 # Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Built. Mark T5 FAILED and the measuring stopped there (A7).** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
+31 December 2026. **Built and measured. Marks T4, T5, T8 and T9 FAILED (A7). Not accepted; the owner decides (item 416).** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
 # Part A. The design for item 407
 
@@ -120,17 +120,36 @@ Counted on the four seasons of part B, not played: 37% of club bowlers' places w
 
 ## A7. Results, 31 December 2026
 
-**T5 FAILED: clubs rest far too few bowlers.** The rule and the marks are as registered. Measuring stopped once T5 could no longer pass, after 10 of the 16 seasons with tiredness (careers 1 and 2 to season 2, careers 3 and 4 to season 3). Even if every club rested somebody in all six seasons left, only 52% would have. Code `688191c`.
+**Four of the 16 marks FAILED: T4, T5, T8 and T9.** Tiredness counts in a match (T2, T3), but resting a tired bowler does not pay (T4) and clubs seldom do it (T5). The rule and the marks are as registered. T5 failed first and the measuring stopped; the owner then asked for the rest to be run (item 416). Rule code `63ff22b`; seasons played at `313446b`, T2 and T3 at `a826114`.
 
 | | Result | Figure |
 | --- | --- | --- |
-| T5 | **FAIL** | 0.72 / 0.51 / 0.57 bowlers a club a season (tiers 1, 2, 3; mark 1 to 5); 24% of clubs rested somebody (mark 60%); most 6 |
+| T4 | **FAIL** | the resting side gives away 0.24 more runs (0.81 either way; the mark needed fewer on average, and no loss of 1 run in the interval). All 193 cases of the 16 seasons, 10 seeds each |
+| T5 | **FAIL** | 0.59 / 0.44 / 0.49 bowlers a club a season (tiers 1, 2, 3; mark 1 to 5); 21% of clubs rested somebody (mark 60%); most 6 |
+| T8 | **FAIL**, by 0.02 of a point | all out batting second 24.98% (mark 25 to 31%); runs 4.28% fewer than V26 (mark 4 to 9%), inside |
+| T9 | **FAIL** | tier 1 4.47% more runs (2.1 either way; mark at most 4%); tiers 2 and 3 0.85% and 0.30% more, inside |
+| T1 | PASS | 30.2% of places start tired, 1.3% at 50% or more, none without having bowled |
 | T2 | PASS | a whole attack at 60% tired gives away 19.2 more runs a match (3.2 either way), 400 matches |
 | T3 | PASS | that is 39% of what 5 points a skill costs (49.2 runs, 3.6 either way) |
-| T1, T6, T14, T16 | Inside the mark so far, NOT COMPLETE | 31% of places start tired and 1.3% at 50% or more; dearest rest 2.0 points a skill; no breaks in 1,826 matches; nobody tired in a first round |
-| T4, T7 to T13, T15 | NOT RUN | T4, and so what never resting anyone costs a player, is not known. The seasons without tiredness were not played. |
+| T6 | PASS | dearest rest 2.0 points a skill; no captain or always-picked player rested |
+| T7 | PASS | runs 287.1 without, 292.4 with, 1.84% more (1.2 either way); all out batting second 29.2% without, 26.6% with |
+| T10 | PASS | the home side wins 50.2% without, 51.6% with |
+| T11 | PASS | 24 internationals a season, 4.76% more runs (mark at most 5%) |
+| T12 | PASS | 212 s of processor time a season without, 202 s with (load about 5 to 6 on 4 cores both times, so not a claim that it is faster) |
+| T13 | PASS | the export after season 4 is 0.70% larger |
+| T14 | PASS | no breaks in 5,843 matches |
+| T15 | PASS | season 1 twice: 22 of 22 points the same; moved at every match day: 20 of 20 |
+| T16 | PASS | nobody tired of 2,220 places in first rounds |
 
 Unit marks U1 to U8 PASS: `tests/unit/tiered-recent-work.test.ts` 14 of 14 at `688191c`, the five affected older files 48 of 48 and `v26-goldens.ts` at `a826114`.
+
+**What never resting anyone costs a player: no cost was found.**
+
+- In the matches where a club would rest somebody, the side that did not rest gave away 0.24 fewer runs (0.81 either way). That cannot be told from zero.
+- Its share of wins was 2.3 points higher (1.9 either way). That can be told from zero, but it is a side figure and not a mark.
+- A club meets such a match about once in two seasons, so it comes to about 0.01 of a win a season.
+- The two parts: being tired costs 0.54 runs (0.64 either way), and the replacement is 0.78 runs worse than the same bowler fresh (0.84 either way). Neither can be told from zero alone.
+- This plays single matches again. It does not measure the tiredness that would build up if a club rested nobody for a whole season.
 
 **Why clubs rest so few.** Most clubs have no spare bowler close enough to the tired one. One season on the try-out seed, where each eleven was also picked with a heavier weight (the weight was not played, so these are only a guide):
 
