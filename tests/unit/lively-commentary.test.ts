@@ -12,6 +12,8 @@ import { projectMatchCommentary, type CommittedCommentarySourceEvent } from "@lc
 import {
   COLOUR_POOL, SPEAKERS, SPOKEN_POOL, alike, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, shortNames, type ColourExchange,
 } from "@lcxxvi/projections/colour";
+import { QUIRK_LINES } from "../../packages/projections/src/colour/pool-quirks.js";
+import { sameJokes } from "../../packages/projections/src/colour/variety.js";
 import { contextFor, feedFor, playMatch, type PlayedMatch } from "../helpers/lively-matches.js";
 
 // LCXXVI_LIVELY_MATCHES="100,40,20" reads more matches of each format than the everyday run does.
@@ -44,6 +46,9 @@ beforeAll(async () => {
 }, 600_000);
 
 const poolText = [...new Set([...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().map(({ line }) => line)])];
+/** The exchanges about the quirks of single players, which no match uses yet. */
+const quirkLines = Object.entries(QUIRK_LINES).flatMap(([name, { lines }]) => lines.trim().split("\n").map((line) => ({ name, line })));
+const everyLine = [...poolText, ...quirkLines.map(({ line }) => line)];
 const lineById = new Map([...Object.entries(COLOUR_POOL).flatMap(([kind, lines]) => lines.map((line, i): [string, string] => [`${kind}.${i}`, line])), ...Object.values(SPOKEN_POOL).flat().map(({ id, line }): [string, string] => [id, line])]);
 const speechText = (x: ColourExchange) => x.speeches.map((s) => s.text).join(" ");
 
@@ -88,26 +93,27 @@ const CLAIMS: [string, RegExp, (m: Moment) => boolean][] = [
   ["the chase is all but lost", /need a miracle|has got away from them|sums have stopped being sums|is there still a way/i, (m) => m.asking !== null && m.asking >= 15],
   ["the chase can still be won", /can they still do it|nobody's told them that they can't|big ask/i, (m) => m.asking !== null && m.asking < 20 && m.left! * 6 >= m.need!],
   ["the last innings of a five-day match", /fourth.innings|last innings of the match|the last innings, dot/i, (m) => m.format === "RED_BALL" && m.book.index === 3],
-  ["it is a chase in the shorter game", /second time round|time for the chase|second half! here's/i, (m) => m.format !== "RED_BALL" && m.book.index === 1],
+  ["it is a chase in the shorter game", /second time round|time for the chase|second half! here's|honest half of a match|nice thing about batting second/i, (m) => m.format !== "RED_BALL" && m.book.index === 1],
   ["half way", /halfway house|that's the first half|bat or bowl now/i, (m) => m.format !== "RED_BALL" && m.book.index === 0],
-  ["the powerplay is over", /powerplay (?:done|finished|is over|ended)|end of the (?:first )?powerplay|powerplay's (?:done|up|over)|restrictions are off/i, (m) => m.book.legal === (m.format === "T20" ? 36 : 60)],
-  ["nothing off the over", /no runs from the over|nothing at all, dot|maiden over|a clean sheet, hospital/i, (m) => m.over.every((b) => runsOf(b) === 0)],
-  ["next to nothing off the over", /next to nothing off that|barely a ripple|they've barely moved|hardly a dent|miser's over/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) <= 3],
-  ["a dear over", /that one got away from the bowler|costly\.|turned the tap on|run out of hands to count/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) >= 9],
+  ["the powerplay is over", /powerplay (?:done|finished|is over|ended)|end of the (?:first )?powerplay|powerplay's (?:done|up|over)|restrictions are off|that's the powerplay\b|now the powerplay's done|powerplay's (?:gone|finished)|one powerplay,/i, (m) => m.book.legal === (m.format === "T20" ? 36 : 60)],
+  ["nothing off the over", /no runs from the over|nothing at all, dot|maiden over|a clean sheet, hospital|nought off it|six up, six down|not one run, dot|scored absolutely nothing/i, (m) => m.over.every((b) => runsOf(b) === 0)],
+  ["next to nothing off the over", /next to nothing off that|barely a ripple|they've barely moved|hardly a dent|miser's over|hardly left them a crust|hardly troubled the scorers|they got the odd run|blood out of a stone/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) <= 3],
+  ["a dear over", /that one got away from the bowler|costly\.|turned the tap on|run out of hands to count|worn a bowler down|on the bowler's bill/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) >= 9],
   ["a wicket without much damage", /not much damage|no harm done to the figures|keep it tight, hand the ball back/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) <= 8],
-  ["a wicket and a lot of runs", /a wicket and a pile of runs|wicket for all those runs|expensive, but there's a wicket/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) > 8],
+  ["a wicket and a lot of runs", /a wicket and a pile of runs|wicket for all those runs|expensive, but there's a wicket|a wicket and they got the bill/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) > 8],
   ["three boundaries in the over", /three to the rope already/i, (m) => hits(m.over) >= 3],
-  ["two boundaries in a row", /back to back!|two on the trot to the rope|two in a row to the boundary/i, (m) => hits(m.book.deliveries.slice(-2)) === 2],
+  ["two boundaries in a row", /back to back!|two on the trot to the rope|two in a row to the boundary|two in two hits|two of those running/i, (m) => hits(m.book.deliveries.slice(-2)) === 2],
   ["out first ball", /out first ball|gone first ball|^first ball\./i, (m) => m.ball?.dismissal != null && m.book.bat.get(m.ball.dismissal.playerId)!.balls === 1],
   ["the umpire had no doubt", /plumb!|up goes the finger|umpire says out|finger's up|that's the finger|umpire has made the tea/i, (m) => m.ball?.dismissal?.kind === "LBW" && !m.doubted],
   ["there was doubt", /some doubt about it|nobody could call that one straightforward|after all that!/i, (m) => m.ball?.dismissal?.kind === "LBW" && m.doubted],
   ["the last batters", /borrowed gloves|most of the good ones have gone|not got much batting left/i, (m) => m.book.wickets >= 7],
-  ["ten wickets", /all out|no more batters|and that's ten/i, (m) => m.book.wickets === 10],
+  ["ten wickets", /all out|no more batters|and that's ten|that's the tenth|that's all ten/i, (m) => m.book.wickets === 10],
   ["the last over of the match", /one over left|last over(?: of the match)?\.|the last over of the match/i, (m) => m.left === 6],
   ["the last ball of the match", /one ball left|last ball!|last ball of the match|very last ball/i, (m) => m.left === 1],
   ["the closing overs", /late on now|closing stages/i, (m) => m.allocation !== null && m.book.legal >= m.allocation * 0.75],
   ["three or five for the bowler", /three wickets now for this bowler|that's another one! they've got three|that's the fifth|five! the whole side/i, (m) => m.ball !== null && m.book.bowl.get(m.ball.bowlerId)!.wickets >= 3],
-  ["it came off the edge", /come off the edge|off the edge, and|took the edge|edged, and caught/i, (m) => m.ball?.trajectory === "EDGE"],
+  ["it came off the edge", /come off the edge|off the edge, and|took the edge|edged, and caught|edged it, and it stuck|found the edge!/i, (m) => m.ball?.trajectory === "EDGE"],
+  ["two wickets in two balls", /two in two! everybody hold|that's two in two\.|two down and the next one in your hand|that's a pair of them, and/i, (m) => m.book.deliveries.filter((b) => b.bowlerId === m.ball?.bowlerId).slice(-2).every((b) => b.dismissal?.creditedBowlerId === b.bowlerId)],
   ["it was in the air", /in the air, and safely held|went up like a pigeon/i, (m) => m.ball?.trajectory === "AERIAL"],
 ];
 const claimsMade = new Map<string, number>();
@@ -421,7 +427,7 @@ describe("lively commentary: the edges", () => {
     expect(shortNames(["Rilan Jorfield 1", "Tom Hill", "Hill Barton"])("Rilan Jorfield 1")).toBe("Rilan Jorfield 1");
     expect(shortNames(["Tom Hill", "Hill Barton"])("Tom Hill")).toBe("Tom Hill");
     let named = 0;
-    for (const key of [...keys, ...keys.map((k) => `${k}-more`)]) for (const x of story([{ runs: 6, boundary: "SIX", trajectory: "AERIAL" }], null, key).talk.values()) {
+    for (const key of [...keys, ...["more", "again", "still"].flatMap((word) => keys.map((k) => `${k}-${word}`))]) for (const x of story([{ runs: 6, boundary: "SIX", trajectory: "AERIAL" }], null, key).talk.values()) {
       if (x.facts.bat) named += 1;
       expect(speechText(x).replaceAll("Ava Marsh", "")).not.toContain("Marsh");
     }
@@ -688,11 +694,27 @@ describe("lively commentary: how often, and how often again", () => {
 });
 
 describe("lively commentary: the lines", () => {
+  it("has three exchanges for each quirk, about that player and no other, kept out of every match for now", () => {
+    const names = Object.keys(QUIRK_LINES);
+    expect(names).toHaveLength(13);
+    for (const name of names) expect(quirkLines.filter((x) => x.name === name), name).toHaveLength(3);
+    for (const { name, line } of quirkLines) {
+      expect(names.filter((other) => line.includes(other))).toEqual([name]);
+      // The player is always called by name, never by a pronoun; "he" is allowed to nobody here.
+      expect(line).not.toMatch(/\b(?:he|him|his|she|her|hers)\b/i);
+      expect(poolText).not.toContain(line);
+      expect(line).not.toContain("{");
+    }
+    // None shares its joke with a line already in use, or with another of these.
+    const same = sameJokes(everyLine);
+    expect(quirkLines.map(({ line }) => [line, (same.get(line) ?? []).filter((other) => !quirkLines.some((x) => x.line === other && x.name === quirkLines.find((y) => y.line === line)!.name))]).filter(([, others]) => others!.length > 0)).toEqual([]);
+  });
+
   it("has at least 600 different exchanges, each well formed", () => {
-    const written = [...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().filter(({ id }) => /\.[sm]\d+$/.test(id)).map(({ line }) => line)];
+    const written = [...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().filter(({ id }) => /\.[smp]\d+$/.test(id)).map(({ line }) => line)];
     expect(new Set(written).size).toBe(written.length);
     expect(poolText.length).toBeGreaterThanOrEqual(600);
-    for (const line of poolText) {
+    for (const line of everyLine) {
       expect(line).toMatch(/^[DBH]: \S/);
       const parts = line.split(" | ");
       expect(parts.length, line).toBeLessThanOrEqual(5);
@@ -704,11 +726,11 @@ describe("lively commentary: the lines", () => {
   });
 
   it("has no en or em dashes, curly quotes or characters off a plain keyboard", () => {
-    for (const line of poolText) expect(line).toMatch(/^[\x20-\x7e]+$/);
+    for (const line of everyLine) expect(line).toMatch(/^[\x20-\x7e]+$/);
   });
 
   it("spells the Australian way", () => {
-    for (const line of poolText) expect(line).not.toMatch(/\b(?:(?:color|favor|honor|humor|neighbor|center|gray|realize|apologize|organize|recognize|jewelry|defense)\w*|moms?)\b/i);
+    for (const line of everyLine) expect(line).not.toMatch(/\b(?:(?:color|favor|honor|humor|neighbor|center|gray|realize|apologize|organize|recognize|jewelry|defense)\w*|moms?)\b/i);
   });
 
   it("keeps off the subjects it must keep off", () => {
@@ -726,7 +748,7 @@ describe("lively commentary: the lines", () => {
       "suicid\\w*", "murder(?:ed|er|ers)", "kill\\w*", "cancer\\w*", "bomb\\w*", "terror\\w*", "war", "funeral\\w*", "died", "dead(?! (?:pan|bat))", "earthquake\\w*", "massacre\\w*", "slaughter\\w*", "drown\\w*",
     ].join("|")})\\b`, "i");
     const allowed = new Set(["Oh that's stone dead.", "Best finger in cricket, that one. I used to send it a card at Christmas.", "Never mind. Two in two's still a very good story, and it'll be three by Christmas."]);
-    for (const line of poolText) for (const part of line.split(" | ")) {
+    for (const line of everyLine) for (const part of line.split(" | ")) {
       if (allowed.has(part.slice(3))) continue;
       expect(part).not.toMatch(off);
     }
@@ -734,7 +756,7 @@ describe("lively commentary: the lines", () => {
 
   it("borrows no famous commentator's signature phrase", () => {
     const signature = /corridor of uncertainty|ball of the century|remember the name|tracer bullet|oh,? i say|dear old thing|leg over|stick of rhubarb|cut the (?:atmosphere|tension|air)|goodnight,? charlie|say good ?night|absolute scenes|marvellous|super ?cat|rubbish, that|got (?:him|'im),? yes|he'll be disappointed|into the confectionery|like a rolls.royce/i;
-    for (const line of poolText) expect(line).not.toMatch(signature);
+    for (const line of everyLine) expect(line).not.toMatch(signature);
   });
 
   it("never calls a player he or she", () => {
