@@ -148,3 +148,7 @@ Both are on `main`, in job `windows-acceptance (chromium-2)`, with 154 passed an
 | `ea15d3e` (the merge of #418) | 52419300272 | `tests\ui\tiered-career-stage7a-scouting.spec.ts:150` | `/assets/reviews-DJtfArCR.js`, 01:57:54 UTC; the page never rendered |
 
 On `ea15d3e` the server's own record shows no failed probe. The failed jobs of that run were run again once. Nothing in the game or the tests was changed.
+
+## Occurrence of 31 December 2026
+
+Run 52925360984 (job 163855074165, `windows-acceptance (chromium-1)`) on pull request 429 at `4495bec`: 168 passed, 1 failed. `super-over-stage14.spec.ts:74` stopped at 08:31:03 UTC with `page.goto: net::ERR_CONNECTION_FAILED` on the first request of a new browser context. That browser's NetLog has exactly one `TCP_CONNECT_ATTEMPT` failure, `os_error=10055`, and one failed page load; no stretch of the step was uncovered. The preview server answered all 259 liveness probes. The pull request redraws one badge. The error is the same as on 30 November and 22 December; nothing here fixes it.
