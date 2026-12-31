@@ -12,7 +12,7 @@ const rowOf = (p: ClubPlayerView): SelectionRow[] => {
   const f = p.facts, score = scoreOfLine(p.role, p.ratings);
   return f && typeof score === "number" ? [{
     id: p.playerId, name: p.name, role: roleOfLabel(p.role), score, batHand: f.batHand, bowlHand: f.bowlHand, bowlingStyle: f.bowlingStyle, skills: f,
-    batting: f.bat, bowling: f.bowl, fielding: f.fielding, keeping: f.keeping, rates: f.figures, days: f.days, fresh: f.fresh, lately: f.lately,
+    batting: f.bat, bowling: f.bowl, fielding: f.fielding, keeping: f.keeping, rates: f.figures, days: f.days, lately: f.lately,
   }] : [];
 };
 

@@ -3,7 +3,7 @@
  * worker from what the save already holds. Read only: nothing here changes the career, the simulation or a persisted
  * format. The page gets plain text and numbers and only lays them out.
  */
-import { ballsLately, freshnessShown } from "../world/freshness.js";
+import { ballsLately } from "../world/freshness.js";
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
@@ -53,8 +53,8 @@ export type ClubPlayerView = {
 };
 export type PlayerFactsView = FactSkills & PlayerFactsBase;
 type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; days: RecentDays;
-  /** `freshnessShown`: null while tiredness does nothing. `lately`: balls bowled for the club in the seven days before the next match. */
-  fresh: number | null; lately: number | null;
+  /** Balls bowled for the club in the seven days before the next match. */
+  lately: number | null;
   variation: number; stamina: number;
   /** The four ratings of the line above the facts (`ratingsText`), so that every screen shows one number for each. */
   bat: number; bowl: number; fielding: number; keeping: number;
@@ -374,14 +374,13 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
   const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
   const played = completions.filter(tierFixturePlayed);
   const figuresOf = clubFigures(ctx);
-  const tired = new Map((ctx.progress?.careerState ?? h.season.careerState).playerConditions.map((c) => [c.playerId, c.fatigueBp]));
   const factsOf = (p: Player): PlayerFactsView | null => {
     if (!h.ownSquad.has(p.playerId)) return null;
     const skills = p.skills.T20!, known = exactScoutedPlayer(p).ratings;
     return {
       ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing,
       variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId), 
-      days: recentClubDays(completions, p.playerId), fresh: freshnessShown(tired.get(p.playerId)), lately: ballsLately(played, p.playerId, nextDate),
+      days: recentClubDays(completions, p.playerId), lately: ballsLately(played, p.playerId, nextDate),
     };
   };
   const positions = tieredSavePositions(ctx.opening);

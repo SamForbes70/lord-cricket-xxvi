@@ -15,13 +15,13 @@ export type SelectionRow = {
   /** Recorded matches; null when none are kept for this kind of match. */
   rates: { label: string; sums: Totals } | null;
   days: RecentDays | null;
-  /** From `freshnessShown`: null while tiredness does nothing, and then no word about it is shown. */
-  fresh: number | null;
+  /** Freshness, 0 to 100, only in a career where tiredness counts. Absent, no figure, sort, filter, warning or comparison about it is shown. */
+  fresh?: number | undefined;
   /** Balls bowled for the club in the seven days before this match; null where a match has no season around it. */
   lately: number | null;
 };
 export type SelectionGround = { seamBp: number; turnBp: number };
-/** Under this a player would be called tired, if tiredness counted (`freshnessShown`). */
+/** Under this a player would be called tired, where tiredness counts (`SelectionRow.fresh`). */
 export const TIRED_BELOW = 80;
 
 export type PitchFit = "Suits" | "Fair" | "Little help";
@@ -61,7 +61,7 @@ export function sortRows<R extends SelectionRow>(rows: readonly R[], sort: Sort,
     if (sort === "order") return order.includes(r.id) ? -order.indexOf(r.id) : null;
     if (sort === "role") return 10_000 - 1000 * ROLE_ORDER.indexOf(r.role) + r.score;
     if (sort === "form") return r.days ? FORM_ORDER[formWord(r.role, r.days)] : null;
-    if (sort === "fresh") return r.fresh;
+    if (sort === "fresh") return r.fresh ?? null;
     if (sort === "pitch") { const fit = pitchFit(r, ground); return fit ? 1000 * FIT_ORDER[fit] + r.bowling : null; }
     if (sort === "runs" || sort === "wickets") return r.rates ? r.rates.sums[sort] : null;
     if (["battingAverage", "strikeRate", "bowlingAverage", "economy"].includes(sort)) {
@@ -83,7 +83,7 @@ export const showsFor = (has: { records: boolean; ground: boolean; fresh?: boole
 export function filterRows<R extends SelectionRow>(rows: readonly R[], role: string | null, show: Show, picked: readonly string[], ground: SelectionGround | null): R[] {
   return rows.filter((r) => (role === null || r.role === role) && (
     show === "all" ? true : show === "picked" ? picked.includes(r.id) : show === "out" ? !picked.includes(r.id) : show === "form" ? !!r.days && formWord(r.role, r.days) === "In form"
-      : show === "fresh" ? r.fresh !== null && r.fresh >= TIRED_BELOW : show === "pitch" ? pitchFit(r, ground) === "Suits" : r.score >= 50));
+      : show === "fresh" ? r.fresh !== undefined && r.fresh >= TIRED_BELOW : show === "pitch" ? pitchFit(r, ground) === "Suits" : r.score >= 50));
 }
 
 /** What is wrong with the side so far, in plain words, the most serious first. Advice: the match's own rules still decide. */
@@ -94,7 +94,7 @@ export function sideWarnings(rows: readonly SelectionRow[], picked: readonly str
   // Only the specialist gloves are taken off the attack: a second keeper does not bowl either.
   const bowlers = side.filter(canBowl).length;
   if (bowlers < 5) out.push(limitedOvers ? `Only ${bowlers} ${bowlers === 1 ? "bowler is" : "bowlers are"} picked. You need 5 to get through the overs.` : `Only ${bowlers} ${bowlers === 1 ? "bowler is" : "bowlers are"} picked. Five days is a lot of bowling.`);
-  const tired = side.filter((r) => r.fresh !== null && r.fresh < TIRED_BELOW);
+  const tired = side.filter((r) => r.fresh !== undefined && r.fresh < TIRED_BELOW);
   if (tired.length > 0) out.push(`Tired: ${tired.map((r) => `${r.name} (${r.fresh}% fresh)`).join(", ")}.`);
   return out;
 }
@@ -113,7 +113,7 @@ export function comparePlayers(a: SelectionRow, b: SelectionRow, ground: Selecti
   const bowls = (of: (r: SelectionRow) => number) => (r: SelectionRow) => (r.bowlingStyle ? of(r) : null);
   add("Score", (r) => r.score);
   if (a.days || b.days) { const w = (r: SelectionRow) => (r.days ? formWord(r.role, r.days) : "none"); const [x, y] = [w(a), w(b)]; out.push({ label: "Form", a: x, b: y, better: null }); }
-  add("Fresh", (r) => r.fresh, (n) => `${n}%`);
+  add("Fresh", (r) => r.fresh ?? null, (n) => `${n}%`);
   add("Batting average", rate("battingAverage"), (n) => n.toFixed(1));
   add("Strike rate", rate("strikeRate"), (n) => n.toFixed(0));
   add("Bowling average", rate("bowlingAverage"), (n) => n.toFixed(1), true);

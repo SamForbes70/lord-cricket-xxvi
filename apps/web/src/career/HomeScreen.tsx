@@ -504,7 +504,7 @@ export function HomeScreen(props: HomeScreenProps) {
                             {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
                           <SelectionNumbers player={player} others={call.xi.filter((p) => p.playerId !== call.incumbent.playerId && p.playerId !== call.reserve.playerId)}
-                            state={state} ground={preview ? displayWorld.grounds.find((g) => g.groundId === nextFixture.groundId)?.pitchPrior ?? null : null} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} matchDate={nextFixture.matchDayDate} />
+                            state={state} ground={preview ? displayWorld.grounds.find((g) => g.groundId === nextFixture.groundId)?.pitchPrior ?? null : null} matchDate={nextFixture.matchDayDate} />
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}

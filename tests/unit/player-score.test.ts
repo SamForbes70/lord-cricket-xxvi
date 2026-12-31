@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { careerWorld } from "../../apps/web/src/career/world-state.js";
 import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
 import { battingDay, bowlingDay, formWord, recentDays } from "../../apps/web/src/world/player-form.js";
-import { CAREER_MODEL_ID, ballsLately, freshnessShown, oversText, staminaCounts } from "../../apps/web/src/world/freshness.js";
+import { CAREER_MODEL_ID, ballsLately, oversText, staminaCounts } from "../../apps/web/src/world/freshness.js";
 import { comparePlayers, filterRows, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
 import { clubPlayersView, internationalsView, playerProfileView, scoutingView, type ViewContext } from "../../apps/web/src/tiered/tiered-views.js";
 import { PERSISTENT_WORLD_STATE_V26_VERSION } from "@lcxxvi/contracts/tiered";
@@ -81,7 +81,7 @@ describe("form", () => {
 });
 
 const row = (id: string, over: Partial<SelectionRow> = {}): SelectionRow => ({
-  id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, fresh: null, lately: null,
+  id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, lately: null,
   skills: { timing: 60, power: 60, defence: 60, rotation: 60, vsPace: 60, vsSpin: 60, control: 20, movement: 20, variation: 20, stamina: 20 }, ...over,
 });
 const bowler = (id: string, bowlingStyle: string, over: Partial<SelectionRow> = {}) => row(id, { role: "BOWLER", bowlingStyle, ...over });
@@ -121,8 +121,11 @@ describe("the selection list", () => {
 });
 
 describe("tiredness, workload and stamina", () => {
-  it("shows no freshness while it does nothing, so nothing warns of a tired player or sorts by it", () => {
-    for (const bp of [undefined, 0, 500, 9000]) expect(freshnessShown(bp)).toBeNull();
+  it("shows no freshness where no figure is given, so nothing warns of a tired player or sorts by it", () => {
+    const known = row("a"), tired = row("b", { fresh: 40 });
+    expect(comparePlayers(known, known, null).some((l) => l.label === "Fresh")).toBe(false);
+    expect(sideWarnings([known], ["a"], true).some((w) => w.startsWith("Tired"))).toBe(false);
+    expect(sideWarnings([tired], ["b"], true)).toContain("Tired: b (40% fresh).");
     expect(sortsFor({ records: true, ground: true })).not.toContain("fresh");
     expect(showsFor({ records: true, ground: true })).not.toContain("fresh");
     // Ready for the day it counts: the same row then sorts, filters and warns.

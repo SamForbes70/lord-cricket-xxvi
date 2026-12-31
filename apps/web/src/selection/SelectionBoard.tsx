@@ -41,7 +41,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
   const [open, setOpen] = useState<readonly string[]>([]);
   const [comparing, setComparing] = useState(false);
   const ground = match?.ground ?? null;
-  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.fresh !== null), ground: ground !== null, fresh: rows.some((r) => r.fresh !== null), stamina };
+  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.fresh !== undefined), ground: ground !== null, fresh: rows.some((r) => r.fresh !== undefined), stamina };
   const shown = useMemo(() => sortRows(filterRows(rows, role, show, picked, ground), sort, order ?? picked, ground), [rows, role, show, sort, picked, order, ground?.seamBp, ground?.turnBp]);
   // Jobs among the eleven once it is picked, and among the whole squad until then.
   const jobs = useMemo(() => suggestJobs(rows.filter((r) => picked.length !== 11 || picked.includes(r.id)).map((r) => ({ playerId: r.id, role: r.role, bowlingStyle: r.bowlingStyle, skills: r.skills })), format), [rows, picked, format]);
@@ -134,7 +134,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
                   : <span className="player-rates"><span><em>Batting</em> <b>{r.batting}</b></span>{bowls && <span><em>Bowling</em> <b>{r.bowling}</b></span>}{r.role === "KEEPER" && <span><em>Keeping</em> <b>{r.keeping}</b></span>}</span>}
                 <div className="pick-now">
                   {r.days && <FormMarks role={r.role} days={r.days} />}
-                  {r.fresh !== null && <span data-tired={r.fresh < TIRED_BELOW || undefined}>Fresh <b>{r.fresh}%</b>{r.fresh < TIRED_BELOW && ", tired"}</span>}
+                  {r.fresh !== undefined && <span data-tired={r.fresh < TIRED_BELOW || undefined}>Fresh <b>{r.fresh}%</b>{r.fresh < TIRED_BELOW && ", tired"}</span>}
                   {bowls && stamina && <span>Stamina <b>{r.skills.stamina}</b></span>}
                   {bowls && r.lately !== null && <span><b>{oversText(r.lately)}</b> in {WORKLOAD_DAYS} days</span>}
                   {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}

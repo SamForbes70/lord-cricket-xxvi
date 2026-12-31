@@ -7,9 +7,9 @@ import { playerForm } from "@lcxxvi/projections";
 import { bowlingTypeText } from "../match/player-facts.js";
 import { JOBS_NOTE, averagesOf, battingRating, bowlingRating, jobsText, oneDecimal, sortByNumber, suggestJobs, type Jobs, type Totals } from "../match/squad-numbers.js";
 import { playerStrengths } from "../world/player-visuals.js";
-import { PITCH_WORDS, TIRED_BELOW, pitchFit, type SelectionGround } from "../selection/selection-rows.js";
+import { PITCH_WORDS, pitchFit, type SelectionGround } from "../selection/selection-rows.js";
 import "../selection/selection-board.css";
-import { CAREER_MODEL_ID, WORKLOAD_DAYS, ballsLately, freshnessShown, oversText, staminaCounts } from "../world/freshness.js";
+import { CAREER_MODEL_ID, WORKLOAD_DAYS, ballsLately, oversText, staminaCounts } from "../world/freshness.js";
 import { recentDays } from "../world/player-form.js";
 import type { CareerApplicationService } from "./service.js";
 
@@ -103,16 +103,15 @@ export const clubDays = (completed: CareerState["completedMatches"], playerId: s
   recentDays([...completed].sort((a, b) => a.roundNumber - b.roundNumber || a.fixtureOrdinal - b.fixtureOrdinal).map((c) => c.scorecard), playerId);
 
 /** The two players of a selection call: rates, form, recent work, the pitch, and the numbers the facts line above leaves out. */
-export function SelectionNumbers({ player, others, state, ground, fatigueBp, matchDate }: { player: Player; others: readonly Player[]; state: CareerState; ground: SelectionGround | null; fatigueBp: number | undefined; matchDate: string }) {
+export function SelectionNumbers({ player, others, state, ground, matchDate }: { player: Player; others: readonly Player[]; state: CareerState; ground: SelectionGround | null; matchDate: string }) {
   const s = player.skills.T20, strengths = playerStrengths(player, "T20"), bowler = isBowlingCapable(player), fit = pitchFit(player, ground);
   const eleven = [player, ...others].map((p) => ({ playerId: p.playerId, role: p.role, bowlingStyle: p.bowlingStyle, skills: p.skills.T20 }));
-  const fresh = freshnessShown(fatigueBp), lately = bowler ? ballsLately(state.completedMatches, player.playerId, matchDate) : null;
+  const lately = bowler ? ballsLately(state.completedMatches, player.playerId, matchDate) : null;
   return (
     <div className="muted selection-numbers" data-testid={`selection-numbers-${player.playerId}`}>
       <p><PlayerRates sums={totalsOf(state.projection.players.find((x) => x.playerId === player.playerId))} label="This season" bowls={bowler} bowler={player.role === "BOWLER"} /></p>
       <p className="pick-now">
         <FormMarks role={player.role} days={clubDays(state.completedMatches, player.playerId)} />
-        {fresh !== null && <span data-tired={fresh < TIRED_BELOW || undefined}>Fresh <b>{fresh}%</b>{fresh < TIRED_BELOW && ", tired"}</span>}
         {bowler && staminaCounts(CAREER_MODEL_ID) && <span>Stamina <b>{s.stamina}</b></span>}
         {lately !== null && <span>Bowled <b>{oversText(lately)}</b> in the last {WORKLOAD_DAYS} days</span>}
         {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}

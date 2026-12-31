@@ -1,14 +1,11 @@
 /**
- * Freshness and stamina on the selection screens: the one place that says whether they count (owner items 403 and 406).
+ * Workload and stamina on the selection screens, and why there is no freshness figure yet (owner items 403, 406 and 407).
  *
- * Tiredness carried between matches does nothing today. Every match starts every player at none, and in both careers
- * everybody has recovered by the time an eleven is picked (docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md, 4.1).
- * So no screen that picks a side shows a freshness figure, warns of a tired player or suggests a rest. If tiredness
- * starts to count, turn TIREDNESS_COUNTS on: the row, the sort, the filter, the warning and the comparison follow.
+ * In every career that exists today tiredness carried between matches does nothing: every match starts every player at
+ * none (docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md, 4.1). So no screen that picks a side shows a freshness
+ * figure, warns of a tired player or suggests a rest. A career where it counts sets `SelectionRow.fresh`, one optional
+ * value; without it nothing about freshness is shown.
  */
-const TIREDNESS_COUNTS: boolean = false;
-export const freshnessShown = (fatigueBp: number | undefined): number | null =>
-  TIREDNESS_COUNTS && fatigueBp !== undefined ? 100 - Math.round(fatigueBp / 100) : null;
 
 /** The bowler's stamina rating changes a ball only on the engine with bowling speeds (ADR 051). No career plays on it yet. */
 export const staminaCounts = (modelId: string | null): boolean => modelId === "calibrated-t20-05";

@@ -86,7 +86,7 @@ The first design showed freshness and warned of tired players. Both were taken o
 
 The three-tier figures are from `docs/pavilion/step13/REST_TIRED_PLAYERS.md` on `origin/feature/careers-rest-tired`. The eight-team figures are from `scripts/scores/eight-team-tiredness.ts 2`.
 
-**If tiredness starts to count,** `freshnessShown` in `apps/web/src/world/freshness.ts` is the one place to turn on. The row, the sort, the filter, the tired warning and the comparison are built and follow it.
+**Where tiredness counts.** The owner has decided it will count in new three-tier careers (item 407), in a later world version that is built on another branch. A career like that sets one optional value on each row, `SelectionRow.fresh` (0 to 100, `apps/web/src/selection/selection-rows.ts`), filled in `rowOf` in `apps/web/src/tiered/TieredSquad.tsx`. The figure, the sort, the filter, the tired warning and the comparison are built and follow it. With no value, nothing about freshness is shown, which is every career today.
 
 **Words already in the game that suggest tiredness matters between matches.** Listed for the owner; none was changed here.
 

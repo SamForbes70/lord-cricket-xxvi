@@ -21,7 +21,7 @@ export function SetupSquad({ squad, selection, other, groundId, world, format, m
     const p = known.get(c.id), skills = p?.skills[format];
     return p && skills ? [{
       id: p.playerId, name: c.name, role: p.role, score: playerScore(p, format), batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, skills,
-      ...fourRatings(skills), rates: null, days: null, fresh: null, lately: null,
+      ...fourRatings(skills), rates: null, days: null, lately: null,
     }] : [];
   }), [squad, known, format]);
   const picked = selection.playerIds;
