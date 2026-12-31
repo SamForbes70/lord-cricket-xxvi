@@ -146,7 +146,7 @@ test("Stage 5 career fixture briefing lists who is available, says nothing of ti
   await careerBriefing.locator("> summary").click();
   await expect(careerBriefing).toContainText(": the side and the opposition");
   await careerBriefing.getByText(/^Who is available/).first().click();
-  await expect(careerBriefing.getByRole("columnheader", { name: "Player" }).first()).toBeVisible();
+  await expect(careerBriefing.locator("th", { hasText: /^Player$/ }).first()).toBeVisible();
   await expect(careerBriefing).not.toContainText(/fatigue|tired|fresh/i);
 
   // Toggle off in Career Settings and confirm Home & Fixtures respect the preference

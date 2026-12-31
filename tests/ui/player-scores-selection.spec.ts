@@ -9,7 +9,7 @@ import { dryStart } from "./tiered-career-helpers.js";
 const SHOTS = process.env.LCXXVI_SPOT_SHOTS;
 const SIZES = [{ width: 1366, height: 768 }, { width: 390, height: 844 }] as const;
 const EXACT = /^(One-day match\. |Five-day match\. )?Score \d+ out of 100, (gun|very good|good|handy|raw)$/;
-const RANGE = /^Scouted score, somewhere from \d+ to \d+ out of 100$/;
+const RANGE = /^Scouted score out of 100, about \d+, could be \d+ to \d+$/;
 const fits = async (page: Page) => expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const shot = async (page: Page, name: string, at?: string) => {
   if (!SHOTS) return;
@@ -70,7 +70,7 @@ for (const size of SIZES) {
       await expect(side.getByTestId("score-help")).toContainText("100 is the best and 1 is the worst");
     });
 
-    test("three-tier career: the selection room, and scouted players only as ranges", async ({ page }) => {
+    test("three-tier career: the selection room, and scouted players as a best guess with its range", async ({ page }) => {
       test.setTimeout(600_000);
       await dryStart(page);
       await page.goto("/#tiered-career");
@@ -111,7 +111,7 @@ for (const size of SIZES) {
       await expect(page.getByRole("heading", { level: 2, name: /^Player: / })).toBeVisible();
       await shot(page, "tiered-player");
 
-      // Everyone else is a range, never one number.
+      // Everyone else is a best guess with its range, never one number alone.
       await page.getByTestId("tiered-nav-scouting").click();
       await expect(page.getByTestId("player-score").first()).toBeVisible({ timeout: 60_000 });
       const others = await names(page, "main");
