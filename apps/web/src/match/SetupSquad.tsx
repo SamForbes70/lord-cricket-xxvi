@@ -28,7 +28,7 @@ export function SetupSquad({ squad, selection, other, groundId, world, format, m
   const kinds = other.playerIds.flatMap((id) => { const p = known.get(id); return p && canBowl(p) ? [bowlingKind(p.bowlingStyle!)] : []; });
   return (
     <SelectionBoard
-      rows={rows} picked={picked} order={picked} format={format} label={label} testId="setup-squad" stamina={staminaCounts(modelId)}
+      rows={rows} picked={picked} order={picked} format={format} label={label} testId="setup-squad" narrow stamina={staminaCounts(modelId)}
       toggle={(id) => onChange(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])}
       match={{
         title: null, groundName: ground?.name ?? null, ground: ground ? { seamBp: ground.pitchPrior.seamBp, turnBp: ground.pitchPrior.turnBp } : null,

@@ -28,11 +28,11 @@ const list = (days: readonly Day[], none: string) => (days.length > 0 ? days.map
  * short row for each player with the facts a pick turns on, and the rest one tap away. It reads and shows; the screen
  * around it owns the picked side, and nothing here reaches the engine, a captain or a save.
  */
-export function SelectionBoard({ rows, picked, order, picking = true, disabled = false, format, match, label, toggle, extra, stamina = false, testId, sortTestId, rowTestId, pickTestId }: {
+export function SelectionBoard({ rows, picked, order, picking = true, disabled = false, format, match, label, toggle, extra, stamina = false, narrow = false, testId, sortTestId, rowTestId, pickTestId }: {
   rows: readonly SelectionRow[]; picked: readonly string[]; /** The batting order, where it is known. */ order: readonly string[] | null;
   picking?: boolean; disabled?: boolean; format: ScoreFormat; match: SelectionMatch | null; label: string;
   toggle: (id: string) => void; extra?: (row: SelectionRow) => Extra;
-  /** Whether this match's engine uses the stamina rating. */ stamina?: boolean; testId: string; sortTestId?: string; rowTestId?: (id: string) => string; pickTestId?: (id: string) => string;
+  /** Whether this match's engine uses the stamina rating. */ stamina?: boolean; /** Two lines a player on any screen, where two boards stand side by side. */ narrow?: boolean; testId: string; sortTestId?: string; rowTestId?: (id: string) => string; pickTestId?: (id: string) => string;
 }) {
   const [sort, setSort] = useState<Sort>("score");
   const [role, setRole] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
   const compare = (id: string) => { setPair(([a, b]) => (a === id || b === id ? [a, b] : a === "" ? [id, b] : [a, id])); setComparing(true); };
   const [a, b] = pair.map((id) => rows.find((r) => r.id === id));
   return (
-    <div className="pick-board" data-records={has.records || undefined}>
+    <div className="pick-board" data-records={has.records || undefined} data-narrow={narrow || undefined}>
       {match && (match.title || verdict || match.opponent) && (
         <div className="pick-match" data-testid="selection-match">
           {match.title && <p><small>Match</small><b>{match.title}</b></p>}
@@ -156,7 +156,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
         })}
       </ul>
       {shown.length === 0 && <p role="status">No players match. <button type="button" onClick={() => { setRole(null); setShow("all"); }}>Show everyone</button></p>}
-      <p className="muted">{JOBS_NOTE}{ground && " A pitch helps bowlers of one kind more than the other. It does not favour one batter over another."}{rows.some((r) => r.lately !== null) && ` Overs bowled count this club's matches in the last ${WORKLOAD_DAYS} days. They are a record of the work done. Every player starts every match at full strength.`}</p>
+      <p className="muted">{JOBS_NOTE}{ground && " The pitch gives bowlers of one kind a little more help. It is a small help, so pick the better bowler first. It does not favour one batter over another."}{rows.some((r) => r.lately !== null) && ` Overs bowled count this club's matches in the last ${WORKLOAD_DAYS} days. They are a record of the work done. Every player starts every match at full strength.`}</p>
     </div>
   );
 }
