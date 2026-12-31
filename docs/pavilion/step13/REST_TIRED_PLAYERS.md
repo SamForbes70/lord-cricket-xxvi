@@ -1,6 +1,6 @@
 # Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Built and measured. Marks T4, T5, T8 and T9 FAILED (A7). Not accepted; the owner decides (item 416).** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
+31 December 2026. **Built and measured. Marks T4, T5, T8 and T9 FAILED (A7). The owner then kept tiredness and stopped clubs resting players for it (item 422). A8 is the rule now and its re-check. A4 is history.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
 # Part A. The design for item 407
 
@@ -44,6 +44,8 @@ It is for new three-tier careers only (world state V27, which no player has yet)
 - With nobody tired, a match is ball for ball what it was.
 
 ## A4. How clubs rest bowlers
+
+**Removed on 31 December 2026 (item 422, A8).** It was never released. The code is at `3c4eb0c`. The rest of this section is as it was built.
 
 `LC_SEASON_XI_RESTED_V5` is `LC_SEASON_XI_POSITIONS_V4` with one change: a bowler's bowling score goes down by 0.4 points a skill for each 10% tired. The rest of V4 then does the weighing. A replacement comes in only when the replacement is the better bowler today.
 
@@ -163,6 +165,27 @@ Unit marks U1 to U8 PASS: `tests/unit/tiered-recent-work.test.ts` 14 of 14 at `6
 - The check added to V5 is not the cause: without it the first three rows are the same.
 - A heavier weight alone does not pass T5. At 12 it is still short of 60% of clubs and is over 12 rests by one club. It would also rest bowlers well past T6's 3.2 points.
 - The forecast in A5 of 2 to 4 rests a season was too high.
+
+## A8. Item 422: tiredness stays, and no club rests anybody for it
+
+The owner was asked: "Shall I keep tiredness but stop computer clubs resting players for it?" The answer was "1 yes and no", read as: yes, keep tiredness; no resting by clubs.
+
+- **Every eleven the computer picks is V4's**: computer clubs, national sides, and the player's suggested or automatic eleven. V4 is never told who is tired. `LC_SEASON_XI_RESTED_V5` is removed.
+- **Unchanged:** how work builds and fades (A2), the start of a match (A3), and the words that show the player who is tired.
+- **Morale at the player's club:** a fit regular who is left out while tired still loses no "dropped" points.
+- **Morale at every other club:** a regular left out loses them, tired or not. No other club ever rests anybody, so the player really was dropped. This is the rule all older careers have.
+
+### The marks for the re-check
+
+**Registered on 31 December 2026, after the change was built and before any season was played on it.** The thresholds are those of A6, unchanged. Nothing is tuned to make a mark pass, and the failures in A7 stay as recorded.
+
+- **Still apply:** T1, T2, T3 and T7 to T16.
+- **No longer apply:** T4, T5 and T6, because nobody is rested.
+- **With tiredness:** 16 new seasons under the changed rule, on the seeds and clubs of A6. No row from A7 is used.
+- **Without tiredness:** with nobody tired, V5 gave V4's eleven and no regular was ever "rested", so the change cannot alter these seasons. To show it, career 1 is played again for all four seasons. If every figure but the time is the same, the 16 seasons of A7 are used. If any differs, all 16 are played again.
+- **T2, T3 and T15** are run again in full.
+- **T12** is judged against the seasons used for "without". The time of career 1 played again is given beside it, because the load on the machine differs.
+- **Unit marks:** U1 to U8 still apply. U6 is now for the player's club only, and in U8 there is no V5 left to call.
 
 # Part B. The first look and the design it replaced (item 403)
 

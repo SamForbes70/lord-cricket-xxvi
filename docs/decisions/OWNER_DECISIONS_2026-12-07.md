@@ -907,6 +907,10 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 416. **The remaining tiredness marks are run, with the rule and the marks unchanged. The owner then decides.** Mark T5 stays recorded as FAILED ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A7).
 417. **Pull request 430 (browser tests that did not expect umpire reviews) merges** once every check passes.
 
+**The owner's answer on resting tired players (31 December 2026, UTC).** The question: "Shall I keep tiredness but stop computer clubs resting players for it?" The words: "1 yes and no". They are read as: yes, keep tiredness; no resting by clubs. The owner was told of the reading. Numbers between 417 and 422 are not on this branch.
+
+422. **Tiredness stays in new three-tier careers, and no computer-picked side rests anybody for it.** This replaces the half of item 407 about clubs resting players, and item 403. Computer clubs, national sides and the player's suggested or automatic eleven are picked as if nobody were tired. A tired player still starts the match short of stamina, and the player still sees who is tired when picking a side. The marks that still apply are run again on the changed rule ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A8).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

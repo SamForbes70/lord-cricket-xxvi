@@ -3,6 +3,7 @@
  *
  *   npx vite-node scripts/step13/careers/tiredness-summary.ts list <list.json> <rows.jsonl>...     the club matches T4 plays again
  *   npx vite-node scripts/step13/careers/tiredness-summary.ts judge <rows.jsonl>...
+ *   npx vite-node scripts/step13/careers/tiredness-summary.ts recheck <rows.jsonl>...              item 422: no club rests anybody, so not T4 to T6
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Arm, CheckLine, ClubMatch, EffectLine, RestLine, RestMatch, RunLine } from "./tiredness-measure.js";
@@ -22,10 +23,10 @@ if (mode === "list") {
   const list = all.length <= most ? all : Array.from({ length: most }, (_, i) => all[Math.floor((i * all.length) / most)]!);
   writeFileSync(rest[0]!, JSON.stringify(list));
   console.log(`${list.length} of ${all.length} sides that rested a bowler`);
-} else if (mode === "judge") {
+} else if (mode === "judge" || mode === "recheck") {
   const tired = runs("tired"), fresh = runs("fresh");
   let failed = 0;
-  const judge = (mark: string, pass: boolean, text: string) => { if (!pass) failed += 1; console.log(`${pass ? "PASS" : "FAIL"}    ${mark}: ${text}`); };
+  const judge = (mark: string, pass: boolean, text: string) => { if (mode === "recheck" && /^T[456] /.test(mark)) return; if (!pass) failed += 1; console.log(`${pass ? "PASS" : "FAIL"}    ${mark}: ${text}`); };
   const clubs = (l: readonly RunLine[]) => l.flatMap((x) => x.clubs), runsOf = (m: { innings: ClubMatch["innings"] }) => m.innings.reduce((n, i) => n + i[0], 0);
   const perMatch = (l: readonly { innings: ClubMatch["innings"] }[]) => mean(l.map(runsOf)), out = (l: readonly ClubMatch[]) => mean(l.map((m) => Number(m.innings[1]![1] === 10)));
   if (tired.length !== 16 || fresh.length !== 16) console.log(`NOT COMPLETE: ${tired.length} and ${fresh.length} of 16 seasons`);
@@ -46,7 +47,7 @@ if (mode === "list") {
   const runsGap = gap("rested", "unrested", (l) => l.conceded), wins = gap("rested", "unrested", (l) => l.won), tiredness = gap("unrested", "unrested fresh", (l) => l.conceded), swap = gap("rested", "unrested fresh", (l) => l.conceded);
   judge("T4 resting beats not resting", runsGap[0] < 0 && runsGap[0] + runsGap[1] < 1,
     `the resting side gives away ${signed(runsGap[0], 2)} runs (${runsGap[1].toFixed(2)} either way) over ${cases.length} cases and ${again.length / 3} pairs; its share of wins ${signed(wins[0] * 100, 2)} points (${(wins[1] * 100).toFixed(2)}). ${runsGap[0] + runsGap[1] < 0 ? "Resting was shown to help." : runsGap[0] - runsGap[1] > 0 ? "Resting was shown to cost runs." : "In runs, resting was not shown to help or to cost."}`);
-  console.log(`        apart: tiredness itself costs the unrested side ${signed(tiredness[0], 2)} runs (${tiredness[1].toFixed(2)}); the replacement costs ${signed(swap[0], 2)} against the same bowler fresh (${swap[1].toFixed(2)})`);
+  if (mode === "judge") console.log(`        apart: tiredness itself costs the unrested side ${signed(tiredness[0], 2)} runs (${tiredness[1].toFixed(2)}); the replacement costs ${signed(swap[0], 2)} against the same bowler fresh (${swap[1].toFixed(2)})`);
 
   const names = [...new Set(clubs(tired).flatMap((m) => m.teams))], rested: { tier: number; n: number; team: string }[] = [];
   for (const l of tired) for (const team of names) { const mine = l.clubs.filter((m) => m.teams.includes(team)); rested.push({ team, tier: mine[0]!.tier, n: mine.reduce((n, m) => n + m.rests[m.teams.indexOf(team) as 0 | 1].filter((r) => r.tired > 0).length, 0) }); }
