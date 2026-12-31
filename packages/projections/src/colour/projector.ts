@@ -289,7 +289,7 @@ export class LivelyCommentary {
   /** Lines used in this match, and the ball they were used on; a line with the same joke counts as used. */
   readonly #used = new Map<string, number>();
   readonly #exchanges = new Map<number, ColourExchange>();
-  readonly #sagas: { name: string; next: number }[];
+  #sagas: { name: string; next: number }[] = [];
   #teams: [string, string] | null = null;
   #innings: Innings | null = null;
   /** ADR 052: both innings' balls once a moment has said so. */
@@ -309,7 +309,7 @@ export class LivelyCommentary {
   #sinceWicket = 99;
   #sinceSaga = 0;
   /** The gags with a chapter in this match, in the order they will be told, and which chapter. */
-  readonly #longGags: { kind: string; topic: string; chapter: number }[];
+  #longGags: { kind: string; topic: string; chapter: number }[] = [];
   /** What the yarns of this match have been about, and the kind of the last chat. */
   readonly #topics: string[] = [];
   #lastChat: string | null = null;
@@ -329,10 +329,14 @@ export class LivelyCommentary {
     this.#key = `lcxxvi-colour:${context.format}:${context.matchKey}`;
     this.#short = shortNames(context.playerNames);
     this.#sharedNames = new Set(context.playerNames.filter((name, at) => context.playerNames.indexOf(name) !== at));
+  }
+
+  /** The gags of this match. Settled on its first entry, because practice matches share a match id. */
+  #chooseGags(): void {
     this.#sagas = SAGA_NAMES
-      .map((name) => ({ name, last: this.#lastHeard(COLOUR_POOL[`saga.${name}`]![0]!), order: fnv1a32(`${this.#key}|saga|${name}`) }))
+      .map((name) => ({ name, last: this.#lastHeard(COLOUR_POOL[`saga.${name}`]![0]!), order: this.#hash(`saga:${name}`) }))
       .sort((a, b) => a.last - b.last || a.order - b.order || better(a.name, b.name))
-      .slice(0, SAGA_COUNT[context.format])
+      .slice(0, SAGA_COUNT[this.#format])
       .map(({ name }) => ({ name, next: 0 }));
     this.#longGags = this.#chaptersDue();
   }
@@ -346,7 +350,7 @@ export class LivelyCommentary {
     const gags = LONG_GAGS.map((gag) => {
       const lines = SPOKEN_POOL[gag.kind]!, at = lines.map(({ line }) => heard?.get(lineKey(line)) ?? 0);
       const last = Math.max(...at), chapter = last === 0 ? 0 : (at.lastIndexOf(last) + 1) % lines.length;
-      return { ...gag, last, chapter, order: fnv1a32(`${this.#key}|gag|${gag.kind}`) };
+      return { ...gag, last, chapter, order: this.#hash(`gag:${gag.kind}`) };
     }).filter(({ topic, chapter }) => chapter > 0 || this.#readyFor(topic))
       .sort((a, b) => a.last - b.last || a.order - b.order || better(a.kind, b.kind));
     const going = gags.filter(({ chapter }) => chapter > 0), fresh = gags.filter(({ chapter }) => chapter === 0);
@@ -391,6 +395,7 @@ export class LivelyCommentary {
 
   push(entry: CommentaryEntry): void {
     this.#entry = entry;
+    if (this.#consumed === 0) this.#chooseGags();
     this.#consumed += 1;
     switch (entry.eventType) {
       case "DELIVERY_RECORDED": return this.#delivery(entry);

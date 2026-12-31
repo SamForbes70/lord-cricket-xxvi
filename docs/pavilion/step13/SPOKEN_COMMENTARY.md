@@ -12,8 +12,8 @@ Owner request 17, items 362 and 363. Dot Hathersedge and Barney Trundlewick, now
 
 ## How it works
 
-- A recording is the same every time, so a line with a name or a score in it cannot be recorded once. With the voices on, `packages/projections/src/colour/projector.ts` first chooses from lines without either: the fixed lines there already were, and those in `pool-spoken.ts`, written for this. If a section has none left it falls back to a written line, which is read and not heard. The words on the screen are always the words spoken.
-- With the voices off, the choice of lines is exactly what it was, apart from three jokes rewritten because Barney is now a former champion.
+- A recording is the same every time, so a line with a name or a score in it cannot be recorded once. With the voices on, `packages/projections/src/colour/projector.ts` first chooses from lines without either: the fixed lines there already were, and those in `pool-spoken.ts`, `pool-match.ts` and the `pool-yarns-*.ts` files, written for this. If a section has none left it falls back to a written line, which is read and not heard. The words on the screen are always the words spoken.
+- Voices on or off, lines not heard before come first ([how](COMMENTARY_VARIETY.md)).
 - It is display only. No engine, result, save or random draw is involved.
 - The recordings are in `apps/web/src/voices`: files of many short clips, and an index. Each file is fetched the first time one of its clips is wanted. They are stored for offline play with the rest of the game. Nothing is sent anywhere.
 
@@ -33,6 +33,8 @@ They were made with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), who
 Only new or changed lines are recorded again. New clips go at the end of the last file, so the files a player already has stay the same. The unit test fails if a line has no recording, or a recording has no line.
 
 ## Measured
+
+Before the lines of owner request 19, which are **not recorded yet**: until they are, most exchanges are read and not heard, and four unit tests fail for want of the recordings.
 
 `npx tsx scripts/voices/measure.ts`, computer-played matches:
 

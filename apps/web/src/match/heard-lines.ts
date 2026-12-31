@@ -1,7 +1,7 @@
 /**
  * Which of the commentators' lines this browser has already shown or played, so the next match can choose others
- * (docs/pavilion/step13/COMMENTARY_VARIETY.md). It is kept in the browser beside the commentary settings, in no save and no
- * export, and "Reset game data" clears it with them. If it is missing, damaged or blocked, everything counts as new.
+ * (docs/pavilion/step13/COMMENTARY_VARIETY.md). It is kept in the browser beside the commentary settings, in no saved
+ * match or career, and "Reset game data" clears it with them (the backup taken first copies it, as it copies every setting). If it is missing, damaged or blocked, everything counts as new.
  *
  * The words of a match must not change once said, so a match never sees what is heard after it was first opened: it keeps the
  * number the counter stood at then, and only what was heard up to that number counts for it, whenever it is opened again.

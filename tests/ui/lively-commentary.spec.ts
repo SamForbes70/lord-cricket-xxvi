@@ -106,6 +106,33 @@ test("the commentators talk by default, stay out of the way of the feed, and Cla
   await expect(panel).toContainText("Commentary hidden.");
 });
 
+test("the words of a match survive a reload, and the next match has others", async ({ page }) => {
+  const words = async () => { await openMatchTab(page, "Commentary"); await expect(panelOf(page).getByTestId("commentary-talk").first()).toBeVisible(); return panelOf(page).getByTestId("commentary-talk").allTextContents(); };
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("lcxxvi-commentary-heard") ?? "null") as { m: unknown[]; l: object } | null);
+  await startMatch(page);
+  await openMatchTab(page, "Commentary");
+  await playOvers(page, 3);
+  const first = await words();
+  expect(first.length).toBeGreaterThan(5);
+  const memory = (await kept())!;
+  expect(memory.m).toHaveLength(1);
+  expect(Object.keys(memory.l).length).toBeGreaterThan(5);
+  await page.reload();
+  await settled(page);
+  expect(await words()).toEqual(first);
+  expect((await kept())!.m).toHaveLength(1);
+
+  await page.getByRole("button", { name: "Leave and go to title" }).click();
+  await page.getByRole("button", { name: "Leave now" }).click();
+  await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
+  await openMatchTab(page, "Commentary");
+  await playOvers(page, 3);
+  const second = await words();
+  expect((await kept())!.m).toHaveLength(2);
+  expect(second.filter((x) => first.includes(x))).toEqual([]);
+});
+
 test("the talk fits a phone, and a phone with 150% text", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startMatch(page);

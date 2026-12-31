@@ -229,7 +229,7 @@ B: THAT'S IT! They've WON it! | D: And they'll say they knew all along.
 B: They've done it! They've done it! Oh, somebody hug me! | D: Shake hands, Barney. We're professionals.
 D: That's the match won. Off you go, Barney. | B: WAAAAHEY! | D: There it is.`,
   "end.close": `
-B: What a FINISH! I've nothing left, Dot! | D: Nor have I, and I was sitting down. That's as close as you'll see.
+B: What a FINISH! I've nothing left, Dot! | D: Nor have I, and I was sitting down. I like a match that lets you breathe out at the end.
 D: You can't write that. If you did, they'd send it back. What a game.`,
   "end.runs": `
 B: That's the match! They defended it! | D: The bowlers won that. I'd like it in writing.
