@@ -32,5 +32,7 @@ mark("F2", main.every((d) => g("tier-3", d).mean < g("tier-2", d).mean && g("tie
 const at = (n: number, l: Level, d: PavilionDiscipline) => mean(rows.filter((r) => r.season === n).map((r) => read(r, l, d).f));
 const drift = others.flatMap((l) => main.map((d) => ({ l, d, by: at(8, l, d) - at(1, l, d) })));
 mark("F3", drift.every((x) => Math.abs(x.by) <= 60), drift.map((x) => `${x.l} ${x.d} ${x.by.toFixed(0)}`).join(", "));
-const gap = others.flatMap((l) => main.map((d) => ({ l, d, by: mean(rows.map((r) => read(r, l, d).a)) - mean(rows.map((r) => read(r, l, d).b)) })));
+// Section 6: for V27 each reading is taken against what the average player of that par's own level scores.
+const own = (r: WorldRow, l: Level, d: PavilionDiscipline) => (r.own ? r.own[l][d].points / r.own[l][d].weight : 1);
+const gap = others.flatMap((l) => main.map((d) => ({ l, d, by: mean(rows.map((r) => read(r, l, d).a / own(r, "tier-1", d))) - mean(rows.map((r) => read(r, l, d).b * own(r, l, d))) })));
 mark("F4", gap.every((x) => Math.abs(x.by) <= 80), gap.map((x) => `${x.l} ${x.d} ${x.by.toFixed(0)}`).join(", "));

@@ -5,10 +5,12 @@
  *
  * Reads the finished states play-careers.ts kept. For each world: 224 matches inside the four levels give each level's
  * par, and 384 across levels give the two readings of each factor. One row a world, with the points and weights behind it.
+ * A world state V27 career is played on its own engine, three times over (section 6).
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { compareCodePoints, type Player, type T20TeamSelection, type WorldPack } from "@lcxxvi/contracts";
-import type { TieredMatchDayState } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V27_VERSION, type TieredMatchDayState } from "@lcxxvi/contracts/tiered";
+import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { PAVILION_DISCIPLINES, PAVILION_FIRST_SEASON_PAR, pavilionFeats, pavilionMeasure, pavilionPar, type PavilionDiscipline, type PavilionFeat, type PavilionMatch, type PavilionPar } from "@lcxxvi/projections";
 import { buildLifecycleRosterPack, createRosterT20Session, executeRosterT20Command, fixtureAutopilotStepV3, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, projectT20Scorecard, type T20Session } from "@lcxxvi/simulation";
 import * as sim from "@lcxxvi/simulation/tiered";
@@ -16,7 +18,7 @@ import * as sim from "@lcxxvi/simulation/tiered";
 export const LEVELS = ["tier-1", "tier-2", "tier-3", "international"] as const;
 export type Level = (typeof LEVELS)[number];
 type Reading = Record<PavilionDiscipline, { points: number; weight: number }>;
-export type WorldRow = { career: string; season: number; pars: Record<Level, PavilionPar>; /** The lower side against tier 1's par. */ a: Record<Level, Reading>; /** Tier 1 against the other level's par. */ b: Record<Level, Reading>; seconds: number };
+export type WorldRow = { career: string; season: number; pars: Record<Level, PavilionPar>; /** The lower side against tier 1's par. */ a: Record<Level, Reading>; /** Tier 1 against the other level's par. */ b: Record<Level, Reading>; /** V27: each level against its own par, which is a little over 1,000 for batting. */ own?: Record<Level, Reading>; seconds: number };
 
 const COPY = "copy-";
 function measureWorld(career: string, season: number, state: TieredMatchDayState): WorldRow {
@@ -43,9 +45,16 @@ function measureWorld(career: string, season: number, state: TieredMatchDayState
   const groundOf = (teamId: string) => { const home = `ground-${teamId.slice("team-".length)}`; return grounds.includes(home) ? home : grounds[teams.international.indexOf(teamId)]!; };
 
   let n = 0;
-  function play(home: string, away: string): PavilionFeat[] {
-    const nations = teams.international.includes(home) || teams.international.includes(away), seed = `lcxxvi-hof3-factors:${career}:${season}:${home}:${away}`;
+  const newest = opening.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION, times = newest ? [1, 2, 3] : [0];
+  const play = (home: string, away: string): PavilionFeat[] => times.flatMap((time) => playOnce(home, away, time));
+  function playOnce(home: string, away: string, time: number): PavilionFeat[] {
+    const nations = teams.international.includes(home) || teams.international.includes(away), seed = `lcxxvi-hof3-factors:${career}:${season}:${home}:${away}${time ? `:${time}` : ""}`;
     const selectedTeams = [eleven.get(home)!, eleven.get(away)!] as const;
+    if (newest) {
+      const matchId = `hof3-${(n += 1)}`;
+      const s = sim.playTieredReviewsMatch(nations ? packs.mixed : packs.clubs, { gameId: "hof3", matchId, seed, groundId: groundOf(home), teams: selectedTeams }, { captain: captainReviews, moment: sim.computerMatchMoment("hof3", matchId), tired: new Map() });
+      return pavilionFeats({ fixtureId: seed, fixtureOrdinal: n, matchDayDate: "2027-01-01", selectedTeams, scorecard: projectT20Scorecard(sim.tieredMatchView(s)) } as unknown as PavilionMatch, sim.matchDigestFromSession(seed, s, selectedTeams));
+    }
     let session = createRosterT20Session(nations ? packs.mixed : packs.clubs, { gameId: "hof3", matchId: `hof3-${(n += 1)}`, seed, format: "T20", selection: { groundId: groundOf(home), teams: selectedTeams } }, { modelId: GAMEPLAY_T20_MODEL_ID, modelHash: GAMEPLAY_T20_MODEL_HASH });
     for (let steps = 0; session.core.phase !== "COMPLETE"; steps += 1) {
       if (steps > 1400) throw new Error("COMMAND_LIMIT");
@@ -56,7 +65,7 @@ function measureWorld(career: string, season: number, state: TieredMatchDayState
   }
   const pairs = (xs: readonly string[], ys: readonly string[]) => xs.flatMap((x) => ys.filter((y) => y !== x).map((y) => [x, y] as const));
   const levels = <T>(make: (level: Level) => T) => Object.fromEntries(LEVELS.map((l) => [l, make(l)])) as Record<Level, T>;
-  const pars = levels((l) => pavilionPar(pairs(teams[l], teams[l]).flatMap(([h, a]) => play(h, a)), PAVILION_FIRST_SEASON_PAR));
+  const inside = levels((l) => pairs(teams[l], teams[l]).flatMap(([h, a]) => play(h, a))), pars = levels((l) => pavilionPar(inside[l], PAVILION_FIRST_SEASON_PAR));
   const reading = (feats: readonly PavilionFeat[], par: PavilionPar): Reading => Object.fromEntries(PAVILION_DISCIPLINES.map((d) => {
     let points = 0, weight = 0;
     for (const f of feats) if (f.discipline === d) { const [p, w] = pavilionMeasure(f, par); points += Number(p); weight += Number(w); }
@@ -68,7 +77,7 @@ function measureWorld(career: string, season: number, state: TieredMatchDayState
     a[l] = reading(feats.filter((f) => !one.has(f.teamId)), pars["tier-1"]);
     b[l] = reading(feats.filter((f) => one.has(f.teamId)), pars[l]);
   }
-  return { career, season, pars, a, b, seconds: Math.round((Date.now() - began) / 1000) };
+  return { career, season, pars, a, b, ...(newest ? { own: levels((l) => reading(inside[l], pars[l])) } : {}), seconds: Math.round((Date.now() - began) / 1000) };
 }
 
 if (process.argv[1]?.endsWith("tier-factors-measure.ts")) {
