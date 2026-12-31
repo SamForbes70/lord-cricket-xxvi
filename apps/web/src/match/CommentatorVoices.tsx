@@ -6,13 +6,21 @@ import { useEffect, useRef } from "react";
 import type { CricketAudioManager } from "./audio-manager.js";
 import type { ColourExchange } from "./lively-talk.js";
 import { exchangeToShow } from "./GroundTalk.js";
-import { useLively, type TalkSource } from "./use-lively.js";
+import { heardAloud, useLively, type TalkSource } from "./use-lively.js";
 import { clipsFor } from "./voice-clips.js";
 
 /** The breath between two people talking, and between hearing the ball and talking about it. */
 const BREATH_SEC = 0.22;
+/** A line that is not ready this long after its moment is left to be read. */
+const TOO_LATE_MS = 4000;
 
-interface Playing { sequence: number; stop: () => void }
+interface Playing {
+  /** The last entry of the match when it was asked for: once there is a later one, a line not yet ready is too late. */
+  asOf: number;
+  /** Its recordings are at hand and it has its place in time. */
+  ready: boolean;
+  stop: () => void;
+}
 
 export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }: TalkSource & {
   manager: CricketAudioManager;
@@ -53,6 +61,8 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
       // A match picked up part way through starts from now. A new one starts with the welcome.
       heard.current = { match: source.matchKey, sequence: source.entries.some((entry) => entry.eventType === "DELIVERY_RECORDED") ? last : -1 };
     }
+    // Still being fetched when the next ball came: it is not spoken over it.
+    if (playing.current && !playing.current.ready && playing.current.asOf !== last) playing.current.stop();
     // With the sound off nothing is fetched; switched on, it starts with the remark on the screen.
     if (quiet || silent || !exchange || exchange.sequence <= heard.current.sequence) return;
     heard.current.sequence = exchange.sequence;
@@ -60,22 +70,24 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
       if (exchange.weight !== "MOMENT") return;
       playing.current.stop();
     }
-    playing.current = say(exchange);
+    playing.current = say(exchange, last, () => heardAloud(source, exchange));
   }, [talk, exchange, quiet, silent, source.entries, source.matchKey]);
 
-  function say(what: ColourExchange): Playing {
+  function say(what: ColourExchange, asOf: number, begun: () => void): Playing {
     const sources: AudioBufferSourceNode[] = [];
     let stopped = false;
     const me: Playing = {
-      sequence: what.sequence,
+      asOf,
+      ready: false,
       stop: () => {
         stopped = true;
+        clearTimeout(late);
         for (const node of sources) try { node.stop(); } catch { /* it had not started */ }
         if (playing.current === me) playing.current = null;
         mark(null);
       },
     };
-    const asked = performance.now();
+    const asked = performance.now(), late = setTimeout(() => me.stop(), delayMs + TOO_LATE_MS);
     void (async () => {
       const clips = await clipsFor(what.speeches);
       const output = clips && !stopped ? manager.voiceOutput() : null;
@@ -83,6 +95,8 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
       const ctx = output.ctx as unknown as AudioContext;
       const buffers = await Promise.all(clips.map((clip) => ctx.decodeAudioData(clip)));
       if (stopped) return;
+      clearTimeout(late);
+      me.ready = true;
       const gain = (volume.current = ctx.createGain());
       gain.gain.value = output.level;
       gain.connect(output.input as AudioNode);
@@ -97,6 +111,7 @@ export function CommentatorVoices({ manager, quiet, delayMs, level, ...source }:
         sources.push(node);
       }
       mark(what.sequence);
+      begun();
       setTimeout(() => { if (!stopped) manager.holdCrowd(at - begins); }, (begins - ctx.currentTime) * 1000);
       sources.at(-1)!.onended = me.stop;
     })().catch((error: unknown) => {

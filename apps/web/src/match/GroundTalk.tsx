@@ -5,10 +5,10 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ColourExchange } from "./lively-talk.js";
-import { useLively, type TalkSource } from "./use-lively.js";
+import { useHeard, useLively, type TalkSource } from "./use-lively.js";
 
 /** Stories and jokes are as good a ball later; anything about the play goes when the next ball is bowled. */
-const KEEPS = /^(?:tale|joke|wise|banter|horrie|saga\..*)$/;
+const KEEPS = /^(?:tale|joke|wise|banter|horrie|saga\..*|yarn\.(?!if\.).*)$/;
 
 /** The newest exchange since the last ball was bowled, that ball included, or a story from the ball before it. */
 export function exchangeToShow(entries: TalkSource["entries"], exchanges: ReadonlyMap<number, ColourExchange>): ColourExchange | null {
@@ -32,6 +32,7 @@ function cutTo(speeches: ColourExchange["speeches"], step: number): ColourExchan
 export function GroundTalk(source: TalkSource) {
   const talk = useLively(true, source);
   const exchange = talk && exchangeToShow(source.entries, talk.exchanges);
+  useHeard(source, [exchange]);
   const box = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState("");
   const key = `${exchange?.sequence ?? "none"}|${size}`;

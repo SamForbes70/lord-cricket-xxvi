@@ -2,7 +2,7 @@
  * Spoken commentary (docs/pavilion/step13/SPOKEN_COMMENTARY.md): what is said aloud was recorded, word for word, and
  * hearing it changes only which lines the commentators choose.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Format } from "@lcxxvi/contracts";
 import { SPOKEN_POOL, continueLivelyCommentary, projectLivelyCommentary, renderColourLine, voiceKey } from "@lcxxvi/projections/colour";
@@ -25,18 +25,18 @@ describe("the recordings", () => {
   });
 
   it("finds each clip whole inside its file, one straight after another", () => {
-    const packs = readdirSync(FOLDER).filter((name) => name.endsWith(".bin"));
-    const bytes = packs.map((_, at) => readFileSync(`${FOLDER}voices-${at}.bin`));
-    const ends = bytes.map(() => 0);
+    const source = readFileSync(`${FOLDER}packs.ts`, "utf8"), listed = source.match(/voices-(?:more-)?\d+\.bin/g)!;
+    expect([...listed].sort()).toEqual(readdirSync(FOLDER).filter((name) => name.endsWith(".bin")).sort());
+    // Those stored with the game come first; the offline copy tells them from the rest by name (apps/web/vite.config.ts).
+    const stored = Number(/STORED_PACKS = (\d+)/.exec(source)![1]);
+    expect(listed).toEqual(listed.map((_, at) => (at < stored ? `voices-${at}.bin` : `voices-more-${at - stored}.bin`)));
+    const bytes = listed.map((name) => readFileSync(FOLDER + name)), ends = bytes.map(() => 0);
     for (const [pack, from, length] of Object.values(index).sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
       expect(from).toBe(ends[pack]);
       expect(bytes[pack]!.subarray(from, from + 4).toString("latin1")).toBe("OggS");
       ends[pack] = from + length;
     }
-    expect(ends).toEqual(packs.map((_, at) => statSync(`${FOLDER}voices-${at}.bin`).size));
-    const listed = readFileSync(`${FOLDER}packs.ts`, "utf8").match(/voices-\d+\.bin/g)!;
-    expect(listed).toEqual(packs.map((_, at) => `voices-${at}.bin`));
-    for (const name of listed) expect(existsSync(FOLDER + name)).toBe(true);
+    expect(ends).toEqual(bytes.map(({ length }) => length));
   });
 });
 

@@ -113,3 +113,13 @@ Asked as two numbered questions after the first trial. The answer in full:
 
 302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
 303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
+
+## Request 19, 31 December: commentary that does not repeat itself
+
+In full:
+
+> When the commentators are chatting, they make the same jokes over and over again. We need to add a lot more content there so it doesn't become monotonous. So I want them to, can we dig in and find other stories, other things which commentators have talked about, cricket stories, yarns, whatever it might take, but we don't want a monotonous soundtrack. So when you're watching a game, you don't want to hear the two commentators saying the same things over and over again, because that's just dull. We still want jokes, we want amusement, we want colour, we want whatever you could imagine could happen in a commentary box, but we just don't want it to be repeated. And of course, we want it to be accurate when it comes to describing the game.
+
+This is owner item 408. Request 18 (item 406) is recorded on the branch `feature/player-scores` and item 407 on `feature/careers-rest-tired`.
+
+Measured on main at `ece1b05`, with the voices on, 12 computer-played T20 matches in a row: nothing repeats inside one T20 match, but by the twelfth match 77% of the exchanges had been heard in an earlier one, and one line was in all twelve. In four one-day matches the share reached 59%, with 1 to 10 repeats inside three of the four. Causes: with the voices on, 670 recorded exchanges are used before the 1,053 written ones, many sections hold only 2 to 6, and what has been used is forgotten when a match ends.
