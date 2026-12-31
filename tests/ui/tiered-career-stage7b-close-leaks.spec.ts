@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { MatchMomentSetup, Player } from "@lcxxvi/contracts";
+import type { Player } from "@lcxxvi/contracts";
 import { MOMENT_REPORT } from "@lcxxvi/data/moments";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
@@ -7,7 +7,7 @@ import { acceptReviews } from "../helpers/accept-reviews.js";
 import { inEveryMatchTab } from "../helpers/match-tabs.js";
 import { LATER_MATCH, v27LaterFile } from "../helpers/tiered-v27-career.js";
 import { v27Leaks, type WatchedView } from "../helpers/v27-secrets.js";
-import { expectBowlerKept, watchedViews, watchViews } from "../helpers/v27-watch.js";
+import { expectBowlerKept, savedMoment, watchedViews, watchViews } from "../helpers/v27-watch.js";
 
 /**
  * Plan step 7, stage 7B (docs/pavilion/step7/STAGE7B_CLOSE_LEAKS.md, owner items 61, 65, 85 and 86): the true skills
@@ -23,8 +23,7 @@ import { expectBowlerKept, watchedViews, watchViews } from "../helpers/v27-watch
  * (tests/helpers/v27-secrets.ts). In round 1 everyone is fresh, so a second test plays a later match of a career, in which
  * the other side's bowlers start tired and a moment is planned.
  *
- * Not covered, because it does not hold: the page's launch V9 itself names both sides' starting tiredness and the planned
- * moment. That test therefore looks everywhere but in the launch.
+ * The page's launch V9 lists the player's own side's starting tiredness, and nothing of the other side's or the moment.
  */
 
 /** Records, in the page, every place a worker message to the page holds a roster pack, skills or a whole session. */
@@ -92,15 +91,25 @@ function savedRosterPack(page: Page, sha256: string): Promise<{ world: { players
   }), sha256);
 }
 
-const SECRET = /"(rosterPack|skills|completedSession)"\s*:/;
+const SECRET = /"(rosterPack|skills|completedSession|moment|planned)"\s*:/;
+
+/** The page's launch may say how tired the player's own side starts, and nobody else. */
+function ownTirednessOnly(value: unknown) {
+  const launch = value as { managedTeamId: string; selections: { teamId: string; playerIds: string[] }[]; startingTiredness: Record<string, number> };
+  const own = launch.selections.find((s) => s.teamId === launch.managedTeamId)!.playerIds;
+  expect(Object.keys(launch.startingTiredness).filter((id) => !own.includes(id))).toEqual([]);
+}
 
 async function expectStoresClean(page: Page) {
   const stores = await pageStores(page);
   for (const [key, value] of Object.entries(stores.session)) expect(SECRET.test(value), `session storage ${key}`).toBe(false);
   expect(stores.bindings.length).toBeGreaterThan(0);
+  const held = stores.session["lcxxvi-career-match-launch"];
+  if (held) ownTirednessOnly(JSON.parse(held));
   for (const row of stores.bindings) {
     expect(SECRET.test(JSON.stringify(row.value)), `binding ${row.key}`).toBe(false);
     expect(row.value.launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
+    ownTirednessOnly(row.value.launch);
   }
   return stores;
 }
@@ -165,7 +174,7 @@ test("no roster pack, skills or session of the other club reaches the page, its 
 
   // Place 1: the launch the page holds (session storage, the durable link, the match worker's first message) is the copy.
   const launch = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as {
-    launchVersion: string; managedTeamId: string; matchGameId: string; rosterPackSha256: string; selections: { teamId: string; playerIds: string[] }[]; moment: MatchMomentSetup;
+    launchVersion: string; managedTeamId: string; matchGameId: string; rosterPackSha256: string; selections: { teamId: string; playerIds: string[] }[];
   };
   expect(launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
   expect(launch.managedTeamId).toBe("team-17");
@@ -180,7 +189,7 @@ test("no roster pack, skills or session of the other club reaches the page, its 
   expect(truths).toHaveLength(11);
 
   // The recorders start again with each load, so what they found is taken before it.
-  const secrets = { hidden, planned: launch.moment.planned }, views: WatchedView[] = [], found: string[] = [];
+  const secrets = { hidden, planned: (await savedMoment(page, launch.matchGameId)).planned }, views: WatchedView[] = [], found: string[] = [];
   let messages = 0;
   const take = async () => { views.push(...await watchedViews(page)); found.push(...await leaks(page)); messages += await messageCount(page); };
 
@@ -242,8 +251,10 @@ test("a later match: the other side's tiredness, effort and speeds, and the mome
   await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
   // The match is the one prepared above, so its secrets are known here.
-  const held = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as { matchId: string; moment: MatchMomentSetup; startingTiredness: Record<string, number> };
-  expect([held.matchId, held.moment.planned]).toEqual([launch.matchId, planned]);
+  const held = JSON.parse((await expectStoresClean(page)).session["lcxxvi-career-match-launch"]!) as { matchId: string; matchGameId: string; startingTiredness: Record<string, number> };
+  expect(held.matchId).toBe(launch.matchId);
+  expect(held.startingTiredness).toEqual(Object.fromEntries(Object.entries(launch.startingTiredness).filter(([id]) => !hidden.has(id))));
+  expect((await savedMoment(page, held.matchGameId)).planned).toEqual(planned);
 
   const views: WatchedView[] = [], found: string[] = [];
   const take = async () => { views.push(...await watchedViews(page)); found.push(...await leaks(page)); };
@@ -263,7 +274,7 @@ test("a later match: the other side's tiredness, effort and speeds, and the mome
   expect(await matchWords(page)).toContain(MOMENT_REPORT[planned.id]);
   expect(views.filter((v) => v.phase !== "COMPLETE" && v.duel?.bowler && hidden.has(v.duel.bowler.playerId)).length).toBeGreaterThan(8);
   expect(views.flatMap((v) => v27Leaks(v, { hidden, planned }))).toEqual([]);
-  // The launch names the starting tiredness and the planned moment (see the file comment). Nothing else may.
-  expect(found.filter((path) => !/\.(careerFixture|launch)\.(startingTiredness|moment\.planned)$/.test(path))).toEqual([]);
+  // The launch names the player's own side's starting tiredness (checked in `expectStoresClean`). Nothing else may.
+  expect(found.filter((path) => !/\.(careerFixture|launch)\.startingTiredness$/.test(path))).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

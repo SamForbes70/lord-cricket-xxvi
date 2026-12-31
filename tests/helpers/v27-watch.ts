@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { MatchMomentSetup } from "@lcxxvi/contracts";
 import type { WatchedView } from "./v27-secrets.js";
 
 /**
@@ -26,6 +27,23 @@ export async function watchViews(page: Page): Promise<void> {
 /** What was kept since the page was last loaded, oldest first. */
 export async function watchedViews(page: Page): Promise<WatchedView[]> {
   return (await page.evaluate(() => (window as unknown as { __watchedViews: string[] }).__watchedViews)).map((text) => JSON.parse(text) as WatchedView);
+}
+
+/** Test side only: the moment planned for a match, from the match's own save (the page's launch does not name it). */
+export function savedMoment(page: Page, matchGameId: string): Promise<MatchMomentSetup> {
+  return page.evaluate((saveId) => new Promise((resolve, reject) => {
+    const open = indexedDB.open("lord-cricket-xxvi");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const get = open.result.transaction("snapshots", "readonly").objectStore("snapshots").getAll(IDBKeyRange.bound([saveId, 0], [saveId, Number.MAX_SAFE_INTEGER]));
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        open.result.close();
+        const moments = (get.result as { payload: string }[]).map((row) => (JSON.parse(row.payload) as { setup?: { moment?: never } }).setup?.moment);
+        if (moments.length > 0 && moments[0]) resolve(moments[0]); else reject(new Error(`no saved set-up for ${saveId}`));
+      };
+    };
+  }), `auto:${matchGameId}`);
 }
 
 /** Opens the card of the other side's bowler who is on: one of three words for their stamina and the fastest ball seen, never a figure for either. */

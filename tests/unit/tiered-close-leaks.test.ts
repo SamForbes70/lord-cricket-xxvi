@@ -8,8 +8,7 @@
  * autopilot. Then a later match of a V27 career is played on the match worker's controller, and every reply is searched for
  * what only that engine has: the other side's tiredness, effort, speeds and orders, and a moment before it happens.
  *
- * Not covered, because it does not hold: the page's launch V9 itself names both sides' starting tiredness and the planned
- * moment. `v27Leaks` reads the view, not the launch.
+ * The page's launch V9 names the player's own side's starting tiredness only, and no moment.
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -114,10 +113,12 @@ describe("stage 7B: the page's copy of a three-tier launch", () => {
     expect([full.launchVersion, page.launchVersion]).toEqual(versions);
     expect(keyPaths(page, SECRET_KEYS)).toEqual([]);
     expect(canonicalJson(page)).not.toContain("\"skills\"");
-    const { rosterPack, launchVersion: _full, ...rest } = full;
-    const { rosterPackSha256, launchVersion: _page, ...pageRest } = page;
-    void _full; void _page;
+    const { rosterPack, launchVersion: _full, moment: _moment, ...rest } = full as LaunchV8;
+    const { rosterPackSha256, launchVersion: _page, keptSha256, ...pageRest } = page as Page & { keptSha256?: string };
+    void _full; void _page; void _moment;
     expect(canonicalJson(pageRest)).toBe(canonicalJson(rest));
+    // V9 has a hash where V8 has its moment and the other side's tiredness (nobody is tired before this first match).
+    expect(keptSha256 !== undefined).toBe(!old);
     const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(rosterPack)))), (b) => b.toString(16).padStart(2, "0")).join("");
     expect(rosterPackSha256).toBe(sha);
     // The page's copy goes back to the three-tier career, on the season's model, and carries no roster for the page.
@@ -133,11 +134,12 @@ describe("stage 7B: the page's copy of a three-tier launch", () => {
   });
 
   it("is turned back into the full launch only with the pack it names, or a sent launch that matches it", async () => {
-    expect(canonicalJson(await fullLaunch(page, full.rosterPack))).toBe(canonicalJson(full));
+    expect(canonicalJson(await fullLaunch(page, full.rosterPack, full))).toBe(canonicalJson(full));
+    expect((await fullLaunch(page, full.rosterPack)) !== null).toBe(old);
     const other = structuredClone(full.rosterPack) as StagedRosterPack;
     other.world.players[0]!.name = `${other.world.players[0]!.name} II`;
-    expect(await fullLaunch(page, other)).toBeNull();
-    expect(await fullLaunch(page, null)).toBeNull();
+    expect(await fullLaunch(page, other, full)).toBeNull();
+    expect(await fullLaunch(page, null, full)).toBeNull();
     expect(canonicalJson(await checkedFullLaunch(full, page))).toBe(canonicalJson(full));
     // A reopened binding keeps its game id: the sent launch is taken on the copy's game.
     const reopened = { ...page, matchGameId: "older-game-id" };
@@ -161,7 +163,7 @@ describe("stage 7B: the page's copy of a three-tier launch", () => {
 
 describe("stage 7B: the finished match", () => {
   it("is rebuilt from its save with the copy's pack; the reply and the cached result hold no skills or session", async () => {
-    const launch = await fullLaunch(page, full.rosterPack);
+    const launch = await fullLaunch(page, full.rosterPack, (session as T20Session).setup);
     const result = regenerateManagedResult({ session, rosterPack: full.rosterPack }, launch, new Uint8Array(eightWorld), eightManifest, ROSTER_REVIEW_ENGINE);
     expect(result.complete).toBe(true);
     if (!result.complete) return;
@@ -223,6 +225,24 @@ describe("ADR 054: what a V27 match keeps from the page while it is played", () 
     expect(replies.at(-1)!.reply.view!.phase).toBe("COMPLETE");
   });
 
+  it("the page's launch lists the player's own tired players only and no moment, and only the true facts make it whole again", async () => {
+    const page = await pageLaunch(launch as never) as unknown as Extract<Page, { launchVersion: typeof CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE }>, tired = Object.entries(launch.startingTiredness);
+    expect(page.startingTiredness).toEqual(Object.fromEntries(tired.filter(([id]) => !hidden.has(id))));
+    expect(Object.keys(page.startingTiredness).length).toBeGreaterThan(0);
+    expect(keyPaths(page, new Set([...SECRET_KEYS, "moment", "planned"]))).toEqual([]);
+    expect(CareerFixtureLaunchSchema.safeParse(page).success).toBe(true);
+    expect(CareerFixtureLaunchSchema.safeParse({ ...page, moment: launch.moment }).success).toBe(false);
+    const whole = (kept: unknown) => fullLaunch(page, launch.rosterPack, kept);
+    for (const kept of [launch, replies.at(-1)!.match.setup]) expect(canonicalJson(await whole(kept))).toBe(canonicalJson(launch));
+    const [theirTired, bp] = tired.find(([id]) => hidden.has(id))!, without = Object.fromEntries(tired.filter(([id]) => id !== theirTired));
+    expect(await whole({ ...launch, startingTiredness: without })).toBeNull();
+    expect(await whole({ ...launch, startingTiredness: { ...without, [theirTired]: bp - 1 } })).toBeNull();
+    expect(await whole({ ...launch, moment: { ...launch.moment, planned: null } })).toBeNull();
+    expect(await whole(null)).toBeNull();
+    // A link left by an earlier "Play match" may name another eleven of the player's: the copy's own side stands, theirs comes from what was sent.
+    const swapped = { ...page, startingTiredness: {} };
+    expect((await fullLaunch(swapped, launch.rosterPack, launch) as LaunchV8).startingTiredness).toEqual({ [theirTired]: bp });
+  });
   it("no reply tells the other side's tiredness, effort, speeds or orders, or a moment before it happens", () => {
     const secrets = { hidden, planned: launch.moment.planned };
     expect(replies.flatMap(({ reply }) => v27Leaks(reply.view!, secrets))).toEqual([]);

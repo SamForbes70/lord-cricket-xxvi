@@ -65,8 +65,11 @@ describe("the launch of a V27 career's own match", () => {
     expect([full.launchVersion, page.launchVersion]).toEqual([CAREER_LAUNCH_V8_TIERED_REVIEWS, CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE]);
     expect(full.moment).toEqual(sim.tieredOwnMatchMoment("career-launch", { matchesBefore: 0, owedBlock: null }, full.matchId));
     expect(canonicalJson(page)).not.toMatch(/"skills"|"rosterPack"/);
-    const { rosterPack: _p, launchVersion: _v8, ...rest } = full, { rosterPackSha256: _h, launchVersion: _v9, ...pageRest } = page as PageLaunch & { rosterPackSha256: string };
-    void _p; void _v8; void _h; void _v9;
+    expect(canonicalJson(page)).not.toMatch(/"moment"|"planned"/);
+    const { rosterPack: _p, launchVersion: _v8, moment: _m, ...rest } = full, { rosterPackSha256: _h, keptSha256: _k, launchVersion: _v9, ...pageRest } = page as Extract<PageLaunch, { launchVersion: typeof CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE }>;
+    void _p; void _v8; void _m; void _h; void _k; void _v9;
+    // Nobody is tired before the first match, so that field is the same in both.
+    expect(full.startingTiredness).toEqual({});
     expect(canonicalJson(pageRest)).toBe(canonicalJson(rest));
     for (const launch of [full, page]) {
       expect(careerLaunchRoute(launch)).toBe("#tiered-career");
@@ -77,13 +80,16 @@ describe("the launch of a V27 career's own match", () => {
   });
 
   it("is turned back into the full launch only with its own pack or a sent launch that matches it", async () => {
-    expect(canonicalJson(await fullLaunch(page, full.rosterPack))).toBe(canonicalJson(full));
+    // With the pack and the facts the copy leaves out, from the launch that was sent or the saved match's own set-up.
+    for (const kept of [full, played.setup]) expect(canonicalJson(await fullLaunch(page, full.rosterPack, kept))).toBe(canonicalJson(full));
+    expect(await fullLaunch(page, full.rosterPack)).toBeNull();
     const other = structuredClone(full.rosterPack);
     other.world.players[0]!.name = `${other.world.players[0]!.name} II`;
-    expect(await fullLaunch(page, other)).toBeNull();
+    expect(await fullLaunch(page, other, full)).toBeNull();
     expect(canonicalJson(await checkedFullLaunch(full, page))).toBe(canonicalJson(full));
     const moment = { ...full.moment, exempt: full.moment.exempt ? null : "COMPUTER_CLUBS" as const };
     expect(await checkedFullLaunch({ ...full, moment }, page)).toBeNull();
+    expect(await fullLaunch(page, full.rosterPack, { ...full, moment })).toBeNull();
   });
 
   it("is no other version's launch, and no other version is it", () => {

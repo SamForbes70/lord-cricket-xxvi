@@ -162,8 +162,10 @@ describe("a V27 career", () => {
     expect(Math.round(made.startingTiredness![tired]! / 100)).toBe(freshness.tiredPercent);
     expect(freshness.recentBalls).toBeGreaterThan(24);
     const page = await pageLaunch(launch as never) as never;
-    expect((page as { startingTiredness: unknown }).startingTiredness).toEqual(made.startingTiredness);
-    expect(canonicalJson(await fullLaunch(page, made.rosterPack))).toBe(canonicalJson(launch));
+    // The page is told of the player's own side only; the match itself has everybody's.
+    const own = new Set(made.selections.find((t) => t.teamId === "team-17")!.playerIds);
+    expect((page as { startingTiredness: unknown }).startingTiredness).toEqual(Object.fromEntries(Object.entries(made.startingTiredness!).filter(([id]) => own.has(id))));
+    expect(canonicalJson(await fullLaunch(page, made.rosterPack, launch))).toBe(canonicalJson(launch));
     const c = createMatchController(new Uint8Array(readFileSync("packages/data/worlds/fictional-eight-01.json")), JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8")), () => "never-used", undefined, { reviews: () => REVIEW_ENGINE, rosterReviews: () => ROSTER_REVIEW_ENGINE });
     const base = { version: UI_VERSION, expectedRevision: 0 } as const;
     c.handle({ ...base, requestId: "ui-1", type: "BOOT", careerFixture: launch } as never);

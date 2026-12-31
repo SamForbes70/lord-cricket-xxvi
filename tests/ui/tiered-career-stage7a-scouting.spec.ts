@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { MatchMomentSetup, Player } from "@lcxxvi/contracts";
+import type { Player } from "@lcxxvi/contracts";
 import { trueScoutedRatings } from "@lcxxvi/simulation/tiered";
 import { dryStart } from "./tiered-career-helpers.js";
 import { acceptReviews, untilExplained } from "../helpers/accept-reviews.js";
 import { inEveryMatchTab, openMatchTab } from "../helpers/match-tabs.js";
 import { v27Leaks } from "../helpers/v27-secrets.js";
-import { expectBowlerKept, watchedViews, watchViews } from "../helpers/v27-watch.js";
+import { expectBowlerKept, savedMoment, watchedViews, watchViews } from "../helpers/v27-watch.js";
 
 /**
  * Plan step 7, stage 7A (docs/pavilion/step7/STAGE7A_SCOUTED_ESTIMATES.md, owner item 65): in a three-tier career the
@@ -223,10 +223,11 @@ test("the match screen and the replay show the other club's players as scouted r
 
   // The other eleven, and how the career would write their true ratings (test side only: read from the match's save).
   const launch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("lcxxvi-career-match-launch")!)) as {
-    launchVersion: string; managedTeamId: string; selections: { teamId: string; playerIds: string[] }[]; rosterPackSha256: string; moment: MatchMomentSetup;
+    launchVersion: string; managedTeamId: string; selections: { teamId: string; playerIds: string[] }[]; rosterPackSha256: string; matchGameId: string;
   };
   expect(launch.launchVersion).toBe("LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE");
   expect(launch.managedTeamId).toBe("team-17");
+  const { planned } = await savedMoment(page, launch.matchGameId);
   const hidden = new Set(launch.selections.filter((s) => s.teamId !== launch.managedTeamId).flatMap((s) => s.playerIds));
   expect(hidden.size).toBe(11);
   const rosterPack = await savedRosterPack(page, launch.rosterPackSha256);
@@ -308,7 +309,7 @@ test("the match screen and the replay show the other club's players as scouted r
   expect(answers.filter(theirBowling).map((m) => m.phase)).toContain("COMPLETE");
   expect(leaksIn(messages, hidden)).toEqual([]);
   // World state V27: their tiredness, effort, speeds and orders, and a moment before it happens, in every view of the match.
-  const views = await watchedViews(page), secrets = { hidden, planned: launch.moment.planned };
+  const views = await watchedViews(page), secrets = { hidden, planned };
   expect(views.filter((v) => v.phase !== "COMPLETE" && v.duel?.bowler && hidden.has(v.duel.bowler.playerId)).length).toBeGreaterThan(4);
   expect(views.flatMap((v) => v27Leaks(v, secrets))).toEqual([]);
   expect(pageErrors).toEqual([]);

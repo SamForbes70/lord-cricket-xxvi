@@ -10,7 +10,11 @@ import type { CareerFixtureLaunch } from "./protocol.js";
  * - The page's copy, `LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE`: the same fields without the pack, and the SHA-256 of
  *   the pack's canonical JSON in its place. The page, session storage and the durable binding hold only this.
  *
- * ADR 054: a world state V27 career's match has the same two forms with its moment, V8 (full) and V9 (page).
+ * ADR 054: a world state V27 career's match has the same two forms, V8 (full) and V9 (page). V8 also holds the unusual moment
+ * planned for the match and how tired both elevens start it. The page may know neither the moment before it happens nor
+ * the other side's exact stamina, so V9 names no moment, lists only the player's own side in `startingTiredness`, and has
+ * the SHA-256 of what is missing in its place. The pack's text goes into that hash first, so it cannot be guessed from the
+ * few values a moment or a bowler's tiredness can have.
  *
  * This module imports no schema, so the career worker can use it without growing (its bundle budget is tight).
  */
@@ -24,6 +28,14 @@ const PAGE_OF: Readonly<Record<string, string>> = { [V6]: V7, [V8]: V9 };
 type FullLaunch = Extract<CareerFixtureLaunch, { launchVersion: typeof V6 | typeof V8 }>;
 export type PageLaunch = Extract<CareerFixtureLaunch, { launchVersion: typeof V7 | typeof V9 }>;
 
+type FullReviews = Extract<CareerFixtureLaunch, { launchVersion: typeof V8 }>;
+/** What V9 leaves out of V8. A match on the reviews engine has the same two fields in its own set-up. */
+export type KeptFacts = Pick<FullReviews, "moment" | "startingTiredness">;
+
+const sideOf = (launch: Pick<FullReviews, "selections" | "managedTeamId">, own: boolean) => new Set(launch.selections.filter((s) => (s.teamId === launch.managedTeamId) === own).flatMap((s) => s.playerIds));
+const only = (tired: FullReviews["startingTiredness"], ids: ReadonlySet<string>) => Object.fromEntries(Object.entries(tired).filter(([id]) => ids.has(id)));
+const keptSha256 = (packText: string, moment: unknown, theirs: unknown) => sha256Hex(`${packText}${canonicalJson({ moment, theirs })}`);
+
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -33,16 +45,35 @@ async function sha256Hex(text: string): Promise<string> {
 export async function pageLaunch<L extends Record<string, unknown>>(launch: L): Promise<L> {
   const page = PAGE_OF[String(launch.launchVersion)];
   if (!page) return launch;
-  const { rosterPack, ...rest } = launch;
-  return { ...rest, launchVersion: page, rosterPackSha256: await sha256Hex(canonicalJson(rosterPack)) } as unknown as L;
+  const { rosterPack, ...rest } = launch, packText = canonicalJson(rosterPack), rosterPackSha256 = await sha256Hex(packText);
+  if (page !== V9) return { ...rest, launchVersion: page, rosterPackSha256 } as unknown as L;
+  const full = launch as unknown as FullReviews, { moment, ...told } = rest as Record<string, unknown>;
+  return {
+    ...told, launchVersion: page, rosterPackSha256, startingTiredness: only(full.startingTiredness, sideOf(full, true)),
+    keptSha256: await keptSha256(packText, moment, only(full.startingTiredness, sideOf(full, false))),
+  } as unknown as L;
 }
 
-/** The full launch of a page copy with its roster pack, or null when the pack is not the one the copy names. */
-export async function fullLaunch(launch: PageLaunch, rosterPack: unknown): Promise<FullLaunch | null> {
-  if (!rosterPack || (await sha256Hex(canonicalJson(rosterPack))) !== launch.rosterPackSha256) return null;
-  const { rosterPackSha256: _sha, ...rest } = launch;
+/**
+ * The full launch of a page copy with its roster pack, or null when the pack is not the one the copy names. A V9 copy also
+ * needs `kept`: the facts it leaves out, from the launch the career sent or the saved match's own set-up. They are checked too.
+ */
+export async function fullLaunch(launch: PageLaunch, rosterPack: unknown, kept: unknown = null): Promise<FullLaunch | null> {
+  if (!rosterPack) return null;
+  const packText = canonicalJson(rosterPack);
+  if ((await sha256Hex(packText)) !== launch.rosterPackSha256) return null;
+  if (launch.launchVersion === V7) {
+    const { rosterPackSha256: _sha, ...rest } = launch;
+    void _sha;
+    return { ...rest, launchVersion: V6, rosterPack } as FullLaunch;
+  }
+  const { rosterPackSha256: _sha, keptSha256: sealed, ...rest } = launch;
   void _sha;
-  return { ...rest, launchVersion: launch.launchVersion === V9 ? V8 : V6, rosterPack } as FullLaunch;
+  const { moment, startingTiredness } = (kept ?? {}) as Partial<KeptFacts>;
+  if (!moment || !startingTiredness) return null;
+  const theirs = only(startingTiredness, sideOf(launch, false));
+  if ((await keptSha256(packText, moment, theirs)) !== sealed) return null;
+  return { ...rest, launchVersion: V8, rosterPack, moment, startingTiredness: { ...launch.startingTiredness, ...theirs } } as FullLaunch;
 }
 
 /**

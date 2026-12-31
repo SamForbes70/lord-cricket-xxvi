@@ -515,7 +515,7 @@ async function rebindManaged(): Promise<string | null> {
   const parsed = CareerFixtureLaunchSchema.safeParse(binding.launch);
   if (!parsed.success) return "The saved career binding is not a valid launch and was preserved.";
   // Stage 7B: a three-tier binding holds the page's copy; the roster pack is the match's own, checked by its hash.
-  const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, activeRosterPack) : parsed.data;
+  const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, activeRosterPack, session.setup) : parsed.data;
   if (!launch) return "The saved match belongs to a different roster.";
   if (
     launch.matchGameId !== binding.matchGameId || launch.matchId !== binding.matchId || launch.fixtureId !== binding.fixtureId ||
@@ -1711,18 +1711,20 @@ async function resolveTieredLaunch(launch: PageLaunch): Promise<CareerFixtureLau
     // A binding still pending from an earlier "Play match" wins, as it always has (the same match is resumed): its copy
     // may name another eleven than the launch just sent, on the same roster pack, which the hash then checks.
     const sent = await readPort(port);
-    const full = (await checkedFullLaunch(sent, launch)) ?? (await fullLaunch(launch, (sent as { rosterPack?: unknown } | null)?.rosterPack));
+    const full = (await checkedFullLaunch(sent, launch)) ?? (await fullLaunch(launch, (sent as { rosterPack?: unknown } | null)?.rosterPack, sent));
     if (full) fullLaunches.set(launch.matchGameId, full);
   }
   const sent = fullLaunches.get(launch.matchGameId);
   if (sent && canonicalJson(await pageLaunch(sent)) === canonicalJson(launch)) return sent;
   const open = controller.snapshot();
-  let pack: unknown = open && String(open.setup.gameId) === launch.matchGameId ? activeRosterPack : null;
+  let pack: unknown = open && String(open.setup.gameId) === launch.matchGameId ? activeRosterPack : null, kept: unknown = open?.setup;
   if (!pack) {
     const saveId = resumableSaveFor(await repository.list(), launch.matchGameId);
-    if (saveId) pack = (await repository.load(saveId))?.rosterPack ?? null;
+    const saved = saveId ? await repository.load(saveId) : null;
+    pack = saved?.rosterPack ?? null;
+    kept = (saved?.session as AnySession | undefined)?.setup;
   }
-  return fullLaunch(launch, pack);
+  return fullLaunch(launch, pack, kept);
 }
 
 /** The durable match for a binding: a completed or active recovered copy first, then the managed autosave. */
@@ -1761,7 +1763,7 @@ async function settleTiered(request: Extract<Request, { type: "TIERED_SETTLE" }>
     if (!parsed.success || !isTieredLaunch(parsed.data)) return answer(false, `The career link for ${binding.fixtureId} is not a valid launch. It was kept and not used.`);
     const loaded = await loadMatchFor(binding);
     if (!loaded) return answer(false);
-    const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, loaded.rosterPack) : parsed.data;
+    const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, loaded.rosterPack, (loaded.session as AnySession).setup) : parsed.data;
     if (!launch) return answer(false, "The saved match belongs to a different roster.");
     const result = regenerateManagedResult(loaded, launch, worldBytes, manifest, isRosterReviewMatch(loaded.session) ? await loadRosterReviewEngine() : null);
     if (!result.complete) return answer(false);

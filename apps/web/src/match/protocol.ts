@@ -182,7 +182,7 @@ export const CAREER_LAUNCH_V6_TIERED = "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" a
 export const CAREER_LAUNCH_V7_TIERED_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" as const;
 /**
  * ADR 054: a tier fixture of a world state V27 career, on the ball-choice model with umpires and reviews. V8 is V6 with the
- * moment and the starting tiredness the career gave the match, and V9 is V7 with the same. V6 and V7 name no such model and have no place for a moment.
+ * moment and the starting tiredness the career gave the match, and V9 is V7 with the player's own side's tiredness and a hash of the rest (tiered-launch.ts). V6 and V7 name no such model and have no place for a moment.
  */
 export const CAREER_LAUNCH_V8_TIERED_REVIEWS = "LC_CAREER_USER_MATCH_LAUNCH_V8_TIERED_REVIEWS" as const;
 export const CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE" as const;
@@ -191,6 +191,8 @@ const tieredReviewsShape = {
   /** Owner item 407: who starts it tired, and how tired, from the season's own results. */
   startingTiredness: StartingTirednessSchema,
 };
+const { moment: _kept, ...tieredReviewsPageShape } = tieredReviewsShape;
+void _kept;
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V2"), worldCopy: NewGameWorldCopySchema }),
@@ -238,7 +240,7 @@ export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
     tierId: z.enum(["tier-1", "tier-2", "tier-3"]),
   }),
   z.strictObject({ ...careerFixtureShape, ...tieredReviewsShape, launchVersion: z.literal(CAREER_LAUNCH_V8_TIERED_REVIEWS), rosterPack: StagedRosterPackSchema }),
-  z.strictObject({ ...careerFixtureShape, ...tieredReviewsShape, launchVersion: z.literal(CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE), rosterPackSha256: z.string().regex(/^[a-f0-9]{64}$/) }),
+  z.strictObject({ ...careerFixtureShape, ...tieredReviewsPageShape, launchVersion: z.literal(CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE), rosterPackSha256: z.string().regex(/^[a-f0-9]{64}$/), keptSha256: z.string().regex(/^[a-f0-9]{64}$/) }),
 ]);
 /** A launch whose match is a roster match (an imported-roster career V3, a lifecycle career V4 or V5). */
 export function careerLaunchRosterPack(launch: CareerFixtureLaunch | null | undefined): StagedRosterPack | null {
