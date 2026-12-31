@@ -880,6 +880,11 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
 401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
+**The owner's answers on scouted scores and the five-day mark (31 December 2026, UTC).** The words: "yes to both, show the best guess and accept the miss". Item 409 is recorded on `feature/commentary-variety`, and items 410 to 413 on `feature/hall-of-fame-three-tier`.
+
+414. **A player known only through scouting shows a best guess with its range,** such as "about 62, could be 20 to 96". It uses only what the scouts know. The club's own players stay exact.
+415. **The one-point miss on the spread of five-day scores is accepted** (25 against a mark of 26, [the measurements](../pavilion/step13/PLAYER_SCORES_AND_SELECTION.md), mark S10). The mark stays recorded as FAILED; neither the mark nor the formula changes.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
