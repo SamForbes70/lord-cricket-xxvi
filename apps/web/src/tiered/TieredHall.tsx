@@ -47,8 +47,8 @@ export default function TieredHall({ at, run, openPlayer }: { at: string; run: (
         </div>
       )}
       how={club
-        ? <li>Each tier has its own average player. A good day in tier 2 or tier 3 is then worth a little less than the same day in tier 1.</li>
-        : <li>Only internationals count here, measured against the average international player.</li>}
+        ? <li>Each tier has its own average player. A good day lower down then counts for less wherever the cricket there is weaker, up to 17% less for a tier 3 bowler.</li>
+        : <li>Only internationals count here, measured against the average international player. A good day then counts for up to 11% more than one in tier 1.</li>}
     />
   );
 }

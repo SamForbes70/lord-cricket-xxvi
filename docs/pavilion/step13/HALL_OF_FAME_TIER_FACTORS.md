@@ -66,3 +66,46 @@ Judged on careers the factors never saw: `lcxxvi-hof3-check-01` (a new career, e
 | **P3** | Opening it again in the same session | at most 100 ms more than loading the save, which every command does |
 
 International boards ask for half of the club numbers: 10 innings, 200 balls, 20 matches in the field or 13 with the gloves. A nation plays six matches a season.
+
+## 5. Results
+
+Measured on 31 December 2026 at revisions `aea37a8` (matches) and `43d79fc` (checks), with the scripts in `scripts/step13/hall/`. The summary script was corrected once while the matches were running: it printed the second reading 1,000 times too large. The method and marks did not change.
+
+**The frozen factors,** `LC_PAVILION_TIER_FACTORS_V1` in `packages/projections/src/pavilion-tiers.ts`, in thousandths. Measured value and standard error in brackets.
+
+| | Batting | Bowling | Fielding | Keeping |
+| --- | --- | --- | --- | --- |
+| Tier 1 | 1,000 | 1,000 | 1,000 | 1,000 |
+| Tier 2 | 1,000 (963, 23) | 900 (896, 22) | 950 (951, 16) | 1,000 (874, 73) |
+| Tier 3 | 910 (911, 17) | 830 (829, 33) | 900 (896, 9) | 1,000 (935, 93) |
+| Internationals | 1,090 (1,089, 15) | 1,110 (1,109, 29) | 1,080 (1,082, 17) | 1,000 (1,089, 52) |
+
+The guesses were 920, 850 and 1,080 for everything. Tiers differ more in bowling than in batting. Tier 2 batting and all keeping are 1,000 because of rule 1 in section 2: the difference is smaller than two standard errors.
+
+| Mark | Result | What was found |
+| --- | --- | --- |
+| **F1** | **FAIL** | Tier 3 bowling 33 against 30. Keeping 73, 93 and 52 against 50. The other eight pass |
+| **F2** | PASS | Batting 911, 963, 1,000, 1,089. Bowling 829, 896, 1,000, 1,109 |
+| **F3** | PASS | Largest change by season 8 is 51, internationals batting |
+| **F4** | **FAIL** | Batting readings are 119, 142 and 177 apart against 80. Bowling 14, 43 and 47 |
+| **F5** | PASS | Batting 964 with factors, 917 without (3,731 moves). Bowling 966 and 877 (3,452 moves) |
+| **S1** | PASS | Best club peaks 800 to 906 |
+| **S2** | **FAIL** | Four middle values under 420: fielding 404, 413 and 417, bowling 414. The other 16 pass |
+| **S3** | PASS | Top ten by tier: batting 25, 18, 7; bowling 32, 13, 5. Tiers 2 and 3 are in both top 50s |
+| **S4** | PASS | 74 batters and 44 bowlers ranked. Best peaks 869 and 844 |
+| **S5** | PASS | Highest anywhere 907 |
+| **P1** | PASS | 6.0 s after eight seasons, 533 matches opened |
+| **P2** | PASS | 5.7 MB held |
+| **P3** | PASS | 2.4 s, against 3.2 s to load the save. No match read again |
+
+**What the three failures mean.**
+
+- **F1, keeping.** One keeper a side gives too few chances to measure. Rule 1 leaves keeping alone. Tier 3 bowling just missed.
+- **F4.** The average batter scores 1,077 to 1,082 against their own level's par, not 1,000, because quick scoring adds a little extra (`own-level-check.ts`). That lifts both readings alike and cancels in their mean, so it does not move the factor. Taking it out leaves gaps of 29 or less. The mark was written without knowing this and still counts as failed.
+- **S2.** The middle ranked fielder, and in one career the middle bowler, is a little lower than wanted. Many part-timers are ranked. The top of each list is not affected.
+
+**The spread.** Lowest, lower quarter, middle, upper quarter and top of today's club lists in `check-01`: batting 111, 325, 482, 584, 851; bowling 66, 310, 455, 568, 848; fielding 134, 304, 429, 584, 873; keeping 338, 424, 464, 542, 709.
+
+**Longer careers.** Twenty finished seasons (1,318 to 1,423 matches opened) took 8.9 to 12.4 s, held 7 MB or less, and used up to about 510 MB of short-lived memory in Node on a busy machine.
+
+**Limits.** The factors belong to the model `calibrated-t20-03`. A career on another model needs them measured again under a new version, or the owner's agreement to keep these.
