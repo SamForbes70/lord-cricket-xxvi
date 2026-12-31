@@ -9,10 +9,13 @@
  *   $P effect <matches> <first> <rows.jsonl>                   T2 and T3
  *   $P rests <list.json> <part> <parts> <rows.jsonl>           T4: the list tiredness-summary.ts makes, each played again on ten seeds
  *
+ * Each season's row is written as it finishes, and with a folder the career is kept there too: the same command goes on from the last
+ * finished season after a stop. T4's part leaves out the cases already in its rows.
+ *
  * Judged by tiredness-summary.ts. MEASUREMENT ONLY: nothing in the game imports this file, and its output is not committed.
  */
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { setImmediate } from "node:timers";
 import { canonicalJson, type Player, type StagedRosterPack, type T20TeamSelection } from "@lcxxvi/contracts";
 import { PERSISTENT_WORLD_STATE_V27_VERSION, type TieredAuctionDecision, type TieredMatchDayState } from "@lcxxvi/contracts/tiered";
@@ -66,7 +69,7 @@ function closing(state: TieredMatchDayState) {
   const began = cpu(), closed = sim.closeTieredWorldSeason({ ...close, auction: { run: runTieredAuction, decisions } });
   return { closed, ms: cpu() - began };
 }
-async function store(first: State, rosterPacks: readonly unknown[]) {
+async function store(first: State, rosterPacks: readonly unknown[], kept?: Uint8Array) {
   const repo = new TieredWorldRepository(new MemoryTieredWorldStore());
   if (!(await repo.acquireLease("s", OWNER, 1_000))) throw new Error("LEASE");
   let revision: number | null = null, now = 1_000;
@@ -74,7 +77,10 @@ async function store(first: State, rosterPacks: readonly unknown[]) {
     await repo.commit({ saveId: "s", kind: "AUTO", title: "Measure", ownerId: OWNER, updatedAt: AT, expectedRevision: revision, state, now: (now += 1), ...rest } as never);
     revision = state.revision;
   };
-  await commit(first, { rosterPacks });
+  if (kept) {
+    await importPortableStreamed(repo, kept, { saveId: "s", title: "Measure", ownerId: OWNER, updatedAt: AT, now, checkWashouts: { record: sim.assertTieredRecordWashouts, state: sim.assertTieredSaveWashouts } });
+    revision = first.revision;
+  } else await commit(first, { rosterPacks });
   return { commit, exported: () => exportPortableCurrentStreamed(repo, "s", AT) };
 }
 /** An export imported into an empty store, and the career read back from there. */
@@ -114,10 +120,12 @@ const cards = (s: RosterT20SessionV4) => projectT20Scorecard(sim.tieredMatchView
 
 async function run(arm: Arm, career: number, seasons: number, out: string, folder: string | undefined) {
   hooks.measureFresh = arm === "fresh";
-  const made = start(career);
-  let opening = made.state as unknown as State;
-  const saved = await store(opening, [made.seasonPack]);
-  for (let season = 1; season <= seasons; season += 1) {
+  const made = start(career), keptFile = folder && `${folder}/career-${arm}-${career}.save`, kept = keptFile && existsSync(keptFile) ? new Uint8Array(readFileSync(keptFile)) : undefined;
+  let opening = kept ? await moved(kept) : made.state as unknown as State;
+  const saved = await store(opening, [made.seasonPack], kept), from = (opening as unknown as { currentSeasonNumber: number }).currentSeasonNumber;
+  const done = new Set(existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as RunLine).season) : []);
+  if (kept) console.error(`${arm} career ${career}: going on from the opening of season ${from}`);
+  for (let season = from; season <= seasons; season += 1) {
     const clubs: ClubMatch[] = [], nations: RunLine["nations"][number][] = [], wrong: string[] = [], restMatches: RestMatch[] = [], worked = new Set<string>();
     const packFile = `${folder ?? "."}/roster-${career}-${season}.json`;
     let hookMs = 0, packKept = false;
@@ -169,13 +177,14 @@ async function run(arm: Arm, career: number, seasons: number, out: string, folde
     const { closed, ms: closeMs } = closing(state as TieredMatchDayState);
     await saved.commit(closed.state as unknown as State, { completedRecords: [closed.completedRecord], digestSets: [closed.digestSet] });
     let exportBytes = 0;
-    if (season === 4 || (career === 0 && season === seasons)) {
-      const file = await saved.exported();
+    const file = season === 4 || season === seasons || keptFile ? await saved.exported() : null;
+    if (file && (season === 4 || (career === 0 && season === seasons))) {
       exportBytes = file.byteLength;
       if (canonicalJson(await moved(file)) !== canonicalJson(closed.state)) throw new Error("NOT_THE_SAME_CAREER_AFTER_IMPORT");
     }
     const line: RunLine = { mode: "run", arm, career, season, managed: career === 0 ? "team-05" : CLUBS[career - 1]!, clubs, nations, broken: wrong, seasonMs: ms - hookMs + closeMs, exportBytes, restMatches };
-    appendFileSync(out, `${JSON.stringify(line)}\n`);
+    if (!done.has(season)) appendFileSync(out, `${JSON.stringify(line)}\n`);
+    if (file && keptFile) { writeFileSync(`${keptFile}.new`, file); renameSync(`${keptFile}.new`, keptFile); }
     console.error(`${arm} career ${career} season ${season}: ${Math.round(line.seasonMs / 1000)} s of its own processor time, ${restMatches.length} sides rested somebody`);
     opening = closed.state as unknown as State;
   }
@@ -227,8 +236,11 @@ function effect(matches: number, first: number, out: string) {
 export const REST_SEEDS = 10;
 function rests(listFile: string, part: number, parts: number, out: string) {
   const list = JSON.parse(readFileSync(listFile, "utf8")) as RestMatch[], packs = new Map<string, StagedRosterPack>();
+  const done = new Map<string, number>(), key = (m: Readonly<{ career: number; season: number; matchId: string; side: number }>) => `${m.career}:${m.season}:${m.matchId}:${m.side}`;
+  if (existsSync(out)) for (const l of readFileSync(out, "utf8").split("\n").filter(Boolean)) { const k = key(JSON.parse(l) as RestLine); done.set(k, (done.get(k) ?? 0) + 1); }
   for (const [n, m] of list.entries()) {
-    if (n % parts !== part) continue;
+    // A case stopped part-way is played again from its first seed: the same rows, counted once by the summary.
+    if (n % parts !== part || (done.get(key(m)) ?? 0) >= 3 * REST_SEEDS) continue;
     if (!packs.has(m.pack)) { packs.clear(); packs.set(m.pack, JSON.parse(readFileSync(m.pack, "utf8")) as StagedRosterPack); }
     const pack = packs.get(m.pack)!, tired = new Map(Object.entries(m.tired)), restored = new Map([...tired].filter(([id]) => !m.rested.includes(id)));
     const without = m.played.map((t, i) => (i === m.side ? m.unrested : t)) as [T20TeamSelection, T20TeamSelection];
