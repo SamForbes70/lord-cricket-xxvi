@@ -65,7 +65,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
       {picking && (
         <div className="pick-side">
           <p data-testid="tiered-attack">Bowlers in this eleven: {count("pace")} pace, {count("spin")} spin.</p>
-          {side.length > 0 && <p data-testid="selection-average">Average score of your {side.length} picked: <b>{Math.round(side.reduce((n, r) => n + r.score, 0) / side.length)}</b></p>}
+          {side.length > 0 && <p data-testid="selection-average">Average score of the {side.length} picked: <b>{Math.round(side.reduce((n, r) => n + r.score, 0) / side.length)}</b></p>}
           <ul role="status" data-testid="selection-warnings">{warnings.map((w) => <li key={w}><span aria-hidden="true">!</span> {w}</li>)}</ul>
         </div>
       )}
