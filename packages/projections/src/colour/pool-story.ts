@@ -178,7 +178,7 @@ D: Powerplay over. {score}. That's the free samples finished, and now the batter
 B: What's the damage, Dot? | D: {score} from the powerplay, and {wkts#wicket} gone. I'd want a second opinion, but it's not fatal for anybody yet.
 D: That's six overs, and the powerplay's done. {team} {score}. Some fielders have got a long walk to the rope, and they're taking their own sweet time.
 B: The field's going back! | D: It is. {team} {score}, {crr} an over. It's like the last guests leaving, and finding out what they've broken.
-D: Powerplay finished. {topBat} has {topRuns} from {topBalls#ball}. {team} {score}. Whatever {topBat} had for breakfast, I'd order it.
+D: Powerplay finished. {topBat} has {topRuns} from {topBalls#ball}. {team} {score}. That's the most of anybody so far, and I'd like to know what {topBat} had for breakfast.
 B: Powerplay report, please! | D: Runs, {runs}. Wickets, {wkts}. Conduct, fair. Barney's conduct, see over.
 D: {score}, and that's the powerplay put to bed. Nobody's cleaned their teeth.
 B: Is {score} a good powerplay? | D: It's a powerplay with {crr} an over in it. I'd not hang it in the hall, but I'd not hide it from the neighbours.
@@ -305,7 +305,7 @@ D: Target {target}. {team} {score}. That leaves {need#run}, and {ballsLeft#ball}
 B: How far now, Dot? | D: {need}. You sound like the back seat of a car.
 D: {score} after {overs} overs. {need} to go at {rrr} an over. It's like packing a case. It'll all go in, or somebody's leaving their boots behind.
 B: What's left in the cupboard? | D: {left#wicket}, {ballsLeft#ball}, and {need#run} to make out of it. I've cooked with less.
-D: {team} need {need} from {ballsLeft}. {topBat} has made {topRuns}, and the bowlers would like that to be the end of the matter.
+D: {team} need {need} from {ballsLeft}. {topBat} has made {topRuns}, and the bowlers have got every one of them written down.
 B: Quick update! | D: {score}, needing {target}. {rrr} an over. I'd have been quicker, but you were in the way of the board.
 D: {need} still wanted. {ballsLeft} balls to get them. It's not a riddle, but there's people out there frowning at it like one.
 B: {score}! Are they on time? | D: They've been going at {crr}, and they need {rrr}. If it was a train, there'd be an announcement by now, one way or the other.
@@ -315,13 +315,13 @@ D: They came out wanting {target}. They've got {runs}. So that's {need} on the s
 B: Break it to me gently! | D: {need}, from {ballsLeft}, at {rrr}. There. It didn't hurt, did it? It might later.
 D: {ballsLeft#ball} left, {need#run} wanted, {left#wicket} standing. If you say it like a nursery rhyme, it's quite soothing.
 B: Tell me about the chase! | D: Once upon a time there was a target of {target}. {team} got to {score}. The next page is stuck together.
-D: {overs} overs into this chase, {score}. {rrr} an over from here. It's a hill, but I've seen people picnic on steeper.
+D: {overs} overs into this chase, {score}. {rrr} an over from here. It's a hill of some sort. I've seen people picnic on hills, and I've seen people roll down them.
 B: And what's the other lot after? | D: {left#wicket}, or for {ballsLeft#ball} to go by with something left over from {need}. They're not fussy which.
 D: {need} to get. When there's a chase on, you say that number so often it stops being a number. It's more like the name of a relative.
 B: How are we doing? | D: "We" are eating a flan. {team} are {score}, chasing {target}, with {ballsLeft#ball} left.
 D: At the moment it's {score}, and they want {target}. {bestBowl} has {bestW} for {bestR}, and is standing there like somebody guarding a bridge.
 B: Is {rrr} an over a lot? | D: It's nothing, if you're sitting down. {need} from {ballsLeft}. Out there it's got a bit more weight in it.
-D: {score}. {need} away. You can see it from here, and that's when you start walking faster, and that's when you tread in something.
+D: {score}. {need} away. You don't look at all of it at once. You look at the next bit, and hope there's nothing on the path.
 B: Shout it out, Dot! | D: I've never shouted a score in my life. {need} from {ballsLeft}. You can do the shouting. You've brought your own.
 D: Chasing {target}, {team} have reached {score}. {left#wicket} left in the box. You'd want to go easy with them. They don't do refills.
 B: Can I have it as a postcard? | D: "{score}. Need {need}. {ballsLeft} balls. Food good. Wish they'd bowl a yorker."

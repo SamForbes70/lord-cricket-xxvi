@@ -40,15 +40,15 @@ D: That's an over that says "no thank you", and says it very politely, and doesn
 B: The batters are having a chat about it! | D: One's saying "it's not doing much", and the other one's nodding, and neither of them believes it.
 D: There's a tax on batting at that end, and the bowler's come round to collect it.
 B: I've seen a faster scoring rate at a chess club! | D: They threw you out of that as well.
-D: No fuss in that one. You run up, you put it there, you go back. It's like posting letters, if the letters were unpleasant.
+D: You run up, you put it there, you go back. It's like posting letters, if the letters were unpleasant.
 B: They'll have to do something about that bowler! | D: You could try flattery. It never worked on me, but I did enjoy it.
 D: I used to bowl overs like that in bed, fast asleep. The dog woke up when I appealed.
 B: Small change, Dot! | D: Small change, and they had to bend down for it.
 D: Somebody in the dressing room's just said "we're all right". You only say that when you've started to wonder.
 B: How cheap was that over? | D: You could put it in a cracker.
-D: It takes a lot of nerve to be that plain. Anybody can bowl a fancy ball. Putting it on the same old spot, with the crowd yawning at you, that's character.
+D: It takes a lot of nerve to be that plain. Anybody can bowl a fancy ball. Being dull on purpose, with the crowd yawning at you, that's character.
 B: My gran could've scored more off that! | D: Your gran's got better footwork.
-D: They poked at it and prodded it, like somebody who's been given a present by an aunt they don't trust.
+D: They looked at that over like a present from an aunt they don't trust.
 B: I was up on my toes for all of that! | D: Then you've had some exercise and seen some bowling. It's been a good over for you.
 D: You squeeze a side like that, and it doesn't always hurt straight away. Sometimes it hurts two overs later, off somebody else's bowling, and they get the credit. I'm not bitter.
 B: Not a lot to put in the highlights! | D: They'll show the umpire's hat.
@@ -67,7 +67,7 @@ B: They're saving themselves! | D: They're saving themselves the way I save stri
 D: That was an over with its collar buttoned right up to the chin.
 B: I've got a good feeling about the next one! | D: You had a good feeling about that one. | B: And I was nearly nearly right!
 D: Whoever's bowling at the other end should send a card and a small plant. An over like that does half their work for them.
-B: It was all a bit careful, that! | D: So's crossing the road, and look how many people have got to the other side.
+B: That was like crossing a busy road! | D: It was. Everybody looked both ways, and hardly anybody got to the other side.
 D: That's one of those overs that doesn't look like anything, until you're a few short at the end and you go back to find out where you left them.
 B: They'll be fed up! | D: Fed up's exactly right. It's the only thing they've been given plenty of.
 `,
@@ -78,27 +78,27 @@ B: Even Stevens, Dot! | D: Even Stevens. I went to school with him. He never fin
 D: If that over were a hotel, there'd be a trouser press, and a small kettle, and a picture of a boat.
 B: I'll take that! | D: Which side are you on? | B: Whichever one's pleased!
 D: You could bring that over home for Sunday lunch. It wouldn't say a lot, but it'd help clear the table.
-B: A bit of push, a bit of shove! | D: That's what my retirement was supposed to be.
+B: Steady as she goes, Dot! | D: That's what my retirement was supposed to be.
 D: They've put a few more in the jar. You don't look at the jar. You just look up one day, and it's heavy.
 B: How do you feel after an over like that, as a bowler? | D: You feel you could've had it cheaper somewhere else.
 D: That over was the drive to the seaside. It's not the bit you'll tell people about, but you don't get there without it.
-B: Who's on top, Dot? | D: Nobody. They're both on a ladder, and it's the same ladder.
+B: Who won that over, Dot? | D: Nobody. They're both on a ladder, and it's the same ladder.
 D: There's nothing wrong with that. It's what I say about most hats.
 B: A handy little over! | D: Handy for what? | B: I'll let you know!
 D: The bowler will say "that'll do". The batters will say "that'll do". When everybody says that, somebody's wrong, and we'll find out who soon enough.
-B: They're keeping it simple! | D: You'd be surprised how clever you have to be to keep it simple. I've seen you try with a deckchair.
+B: It's a simple game, Dot! | D: You'd be surprised how clever you have to be to keep it simple. I've seen you try with a deckchair.
 D: You'd not cross the street for that over, but if it was sitting next to you on a train, you'd have a nice chat.
 B: Shall I say well bowled, or well batted? | D: Say what you like. Neither of them's going to turn round.
 D: A bit of this and a bit of that. It's how I cook, and people have mostly lived.
-B: Six balls, no nonsense! | D: I'd not go that far. I heard you all through it.
+B: Now that was a no-nonsense over! | D: I'd not go that far. I heard you all through it.
 D: That's a wallpaper over. You need it there, and you'll never be able to say what the pattern was.
-B: The run rate's taken that quite well! | D: It hardly looked up from its paper.
-D: Neither of them's shown their hand yet. They've both just looked at their cards, and put on the same face.
+B: What did the crowd make of that? | D: One of them nearly looked up from the paper.
+D: Nobody showed their hand in that one. They've both just looked at their cards, and put on the same face.
 B: Anything you'd do to improve that over, Dot? | D: I'd have less of the runs in it. It's a general rule of mine.
 D: That one paid the rent. There's nothing left over for a holiday, but nobody's knocking at the door.
 B: I'd like a big one in the next over! | D: You'd like a big one in every over. It's why you're not allowed near a tombola.
-D: It's going along like a canal boat. There's no hurry, there's no drama, and somebody's thinking about lunch.
-B: Would you bowl the same bowler again? | D: I would. You don't change your dentist because it went all right.
+D: That was a canal boat of an over. You wave at it, and it waves back, and you go on with your sandwich.
+B: Would you have settled for that one? | D: I'd have been all right. You don't send flowers to your dentist just because it didn't hurt.
 D: A tidy enough swap, that. Some runs one way, and some balls the other. It's market day.
 B: They're picking and choosing! | D: That's batting. The bowler does the cooking, and they send some of it back.
 D: That's an over that's been ironed. There's one crease in it, and nobody will see it with a jacket on.
@@ -109,29 +109,29 @@ D: The scorer's not had to press hard. The scorer's not had to sit down, either.
 B: I reckon the batters shaded it! | D: I reckon the bowler did. That's why they put two of us in here. One would've been cheaper.
 D: Plain bread, that over. It's fresh enough, and there's a crust at both ends.
 B: They'd be happy with that every over! | D: They'd say so. And by the third one they'd want jam.
-D: A few runs, and nobody hurt. I've been to weddings that didn't manage that.
+D: A few runs, and they're all still speaking. I've been to weddings that didn't manage that.
 B: Would you remember that over, Dot? | D: I'm forgetting it now. It's going very peacefully.
 D: You can hear both coaches breathing out from here. It's not relief. It's just been a while.
-B: No alarms! | D: That's when you should go and check the alarm.
+B: Was that the smoke alarm? | D: No, Barney. That was the sort of over where you go and check it's still got a battery.
 D: There goes an over with its hands in its pockets, whistling, not getting in anybody's way.
 B: What do they talk about after one like that? | D: "You all right?" "Yeah. You?" "Yeah." You'd get more out of two pigeons.
 D: They've watered the garden. It's nothing to look at now. Ask me again when something's come up.
 B: That's a bit like my golf! | D: It is. A long think, a small wiggle, and then a surprise when it goes forward.
 D: Not cheap, not dear. It's an over you'd take down off the shelf, and look at the label, and put back where it was.
-B: The captain didn't move anybody! | D: No. It's either great confidence, or something's caught in the captain's eye.
+B: What's that look on the captain's face? | D: It's either great confidence, or something's caught in the captain's eye.
 D: That's how an innings gets built. It's one shelf at a time, and there's always a bracket left over.
 B: I'd like a bit of spice in the next one! | D: You said that about the curry, and I had to fetch you the milk.
 D: That over's what you'd call medium. Nobody's ever fallen in love with medium, but it does fit nearly everybody.
-B: A fair day's work, that! | D: It was four minutes, Barney.
+B: A fair day's work, that! | D: It was one over, Barney.
 D: Nothing broken, nothing mended. Next.
 B: Are the bowling side happy? | D: They're bowling side happy. It's a bit like ordinary happy, but with more frowning.
 D: Bowlers don't mind an over like that. They mind you saying they don't mind.
-B: They've got into a nice little groove! | D: It's a groove or it's a rut. You can't tell until you try to turn left.
+B: Are they in a groove, Dot? | D: It's a groove or it's a rut. You can't tell until you try to turn left.
 D: I'd give that one a stamp, and send it on its way.
 B: Tell me something interesting about that over! | D: It's finished.
 D: It's a bit of a shrug, that over. I've got a cat who can do one just like it.
 B: The crowd are happy! | D: The crowd are unwrapping something. It's the same noise.
-D: You can't win a match with one of those, and you can't lose one. It's the only over with no guilt in it.
+D: Nobody ever framed one of those, and nobody ever hid one in a drawer. It's the only over with no guilt in it.
 B: I counted every ball of that! | D: You counted on your fingers, Barney, and you've got jam on two of them.
 `,
   // A wicket or more to the bowler, and eight runs or fewer.
@@ -178,24 +178,24 @@ D: It's only one over. But that's what they said about the first drip.
 B: Would you celebrate, Dot, or keep it all inside? | D: I kept it inside until I got to the car. Then I'd honk.
 D: There's a very particular walk back to fine leg after an over like that. It takes twice as long, and you make sure you go past the members.
 B: That'll have them rattled! | D: Somebody's rattling. It might be your lozenges.
-D: The bowler's earned a rest and won't take one. You couldn't get that ball back with a crowbar and a court order.
+D: That bowler won't want to give the ball up now. You couldn't get it back with a crowbar and a court order.
 B: Did that turn on one ball? | D: It always does. Nobody'll tell you which, so you've got to bowl them all as if they've got their good clothes on.
 D: Take a wicket and the sun comes out. It's not really the sun. It's eleven people all standing up straight.
 B: That is a CAPTAIN'S dream! | D: Captains don't dream. They lie awake and move people to deep square leg.
 D: The batting side came out of that over lighter than they went in, and it wasn't exercise.
 B: I nearly fell off my chair! | D: You did fall off your chair. You've been doing the last bit from the floor.
-D: A nice bit of trade, that. Not many runs, for a whole batter. You'd be back at that stall tomorrow.
+D: A nice bit of trade, that. You put in an over, and you get out a whole batter. You'd be back at that stall tomorrow.
 B: What's the bowler thinking, right this second? | D: "I hope somebody at home had it switched on."
 D: That's knocked a tooth out of the comb. It still works. It just pulls a bit.
 B: Somebody get that bowler a drink! | D: They're bringing one. When you take a wicket there's four people with a bottle. Any other time you could be on fire.
 D: It's a funny thing. The balls that get you a wicket aren't any heavier, but your arm knows.
-B: Now we've got a game! | D: We had a game. Now we've got a side with something to say about it.
+B: Listen to that lot now! | D: They were very quiet before. A wicket gives a side something to say.
 D: If wickets were easy, they'd not all run at you like that, with their arms out, and their caps falling off.
-B: They've broken through! | D: They have. Now they've got to remember what it was they wanted on the other side.
+B: That's opened a door! | D: It has. Now they've got to remember what it was they wanted on the other side.
 D: The scoreboard's moved over to the right a bit. I always did like that side of it. It's got better manners.
 B: Another chapter, Dot! | D: And somebody's been written out of it.
 D: An hour of leather and grumbling, that's bowling. And then an over like that comes along, and you'd do it all for nothing. Don't tell them that.
-B: I'd put that bowler on again! | D: You'd have to. You'd need to chase them off with a rake.
+B: Would you take the ball off that bowler? | D: I wouldn't like to be the one who tried. I'd send you, with a rake.
 `,
   // A six, held by nobody and dropped by nobody.
   "six": `
@@ -211,15 +211,15 @@ B: You could hang your washing on that one! | D: You'd never get it dry. It'd be
 D: That one didn't want fielding. It wanted a passport.
 B: He-e-e-ere we GO! | D: It's gone, Barney. You've missed it. We're at the bit where they send it back.
 D: You learn a lot about a bowler by what they do with their hands after a six. That's a hair tidy. Hair tidy's a good sign.
-B: SIX! Straight off the good bit! | D: They all say there's a good bit. I had bats for years, and never found it on any of them.
+B: SIX! How do they DO that? | D: They say there's a good bit on every bat. I had bats for years, and never found it on any of them.
 D: The ball's having a better day out than any of us.
 B: That's got snow on it! | D: Wipe it off before you give it back. The bowler's upset enough.
-D: What a horrible, beautiful shot.
+D: What a horrible, beautiful sight.
 B: Oh, I LOVE it when they do that! | D: I'd noticed. You've got jam on the ceiling.
 D: When I started, a six was a scandal. People wrote to the paper. Now they've got a song for it.
 B: Bang! Up! Over! OUT of here! | D: It's like being read to by a firework.
-D: There's a fielder just inside the rope with both hands up, the way you'd wave at a train you'd missed.
-B: The bat's still ringing! | D: So are my ears, and only one of those is the bat's fault.
+D: There's nothing a fielder can do about one of those. You just look up at it, the way you'd look at a train you'd missed.
+B: My ears are ringing! | D: So are mine, Barney, and it isn't the bat that's doing it.
 D: Six. It's the shortest word in cricket with the longest walk back to your mark.
 B: That's one for the grandchildren! | D: Whose? | B: I'm not fussy!
 D: I'll say this for a six. Nobody's ever had to ask the scorer to explain it.
@@ -229,8 +229,8 @@ B: That's disappeared! | D: It's not disappeared. It's just working from home.
 D: The keeper's gone up to the bowler to say something kind. There isn't anything. I've looked.
 B: What did that sound like to you, Dot? | D: Money. Somebody else's.
 D: The people in the good seats are pleased. The people in the cheap seats have just been sent a present.
-B: That was SMOKED! | D: Like a kipper. And I daresay it'll hang about just as long.
-D: That's the full swing, that is. It starts somewhere behind their own ear, and it finishes in tomorrow's papers.
+B: Up like SMOKE! | D: Like a kipper shed. And I daresay we'll be smelling it just as long.
+D: It's only one hit. It's over in two seconds, and it'll be in tomorrow's papers.
 B: SIX! Stop the clocks! | D: Leave them going, Barney. I'd like to get this over with.
 D: You can always tell the ones that are going all the way. The batter stops running, and the bowler stops believing.
 B: If that had a tail it'd be a comet! | D: If it had a bell on it we'd have a chance of finding it.
@@ -239,7 +239,7 @@ B: Did you SEE that? | D: I'm sat right next to you, Barney. We've got the same 
 D: It's a lovely sight from up here. I only ever saw it from down there, and I can tell you the view's not a patch on it.
 B: Crikey! Blimey! And whatever comes after blimey! | D: Quiet, usually. We could try it.
 D: There ought to be a form to fill in when you hit one like that. I'd make it a long form.
-B: Oh, what a WALLOP! | D: It's a good word. It's a pity about the ball.
+B: SIX! I love that WORD! | D: It's a good word. It's a pity about the ball.
 D: Somebody bought that bat for its lovely grain. It turns out it's also quite good at violence.
 B: I'm out of my seat! | D: You've not been in your seat since breakfast.
 D: That's the thing about bowling. Do it right and nobody notices. Do it wrong and somebody two streets away gets a new ball.
@@ -247,8 +247,8 @@ B: Wave it off, everybody! | D: It never writes, you know. They never do, once t
 D: Six. I've gone right off batters. I'll be back on them later, I expect, when one of them's out.
 B: Now THAT is why I got out of bed! | D: And there was me thinking it was the bacon.
 D: They tell you to keep your head still when you hit it. The bowler's keeping theirs still as well. I think it's shock.
-B: That was the size of a HOUSE! | D: It was the size of a cricket ball. It's just that we can't see it any more to check.
-D: Up it went, and nobody even called for it. That's not a catch, that's an aeroplane.
+B: That was the size of a HOUSE! | D: It was the size of a cricket ball. I've got one in my bag, if you'd like to check.
+D: You don't shout "mine" for one of those. That's not a catch, that's an aeroplane.
 `,
   // Before the next ball. The same batter is on strike, and the last ball was nothing much.
   "between": `
@@ -259,12 +259,12 @@ B: I wonder what the batter's thinking! | D: You hope it's nothing. The minute a
 D: I like to see how somebody holds a bat between balls. That one's being held like a baby. Good. You'd not want to hold it like a grudge.
 B: They're moving the field again! | D: They're moving some of it. The grass is staying where it is.
 D: There's a fielder out there doing stretches. It's either very professional, or they've lost something.
-B: Would you say it's a good pitch? | D: I'd say it's flat, and it's quiet, and it's lying. I've known pitches all my life.
+B: What's the pitch telling you, Dot? | D: Nothing I'd believe. I've known pitches all my life, and it's all they do. Lie.
 D: The keeper crouches down for every ball, all day. I once tried to work out how many that was, and my knees asked me to stop.
 B: Shall I tell the one about the captain and the wheelbarrow? | D: There's a ball coming. | B: It's a short one! | D: So's the ball.
-D: The bowler's stopped and started again. I used to do that. You tell people it's the run-up. It's usually a fly.
+D: When a bowler stops halfway in and goes back, they'll tell you it's the run-up. It's usually a fly.
 B: It's a funny old job, umpiring! | D: You hold everybody's things and nobody likes you. It's like being the sensible one on holiday.
-D: The batter's gone for a wander down the pitch, to flatten something. There's nothing there. There never is. It's just nice to get out.
+D: Batters do like a wander down the pitch, to flatten something. There's nothing there. There never is. It's just nice to get out.
 B: Everybody's creeping in! | D: That's called walking in with the bowler. Creeping's what you do when you get in at two in the morning.
 D: What you don't hear from up here is how loud it is down there. They never stop. "Come on now, come on now." It's like working in a henhouse.
 B: What would you be bowling next? | D: The same one. You'd be surprised how long it takes people to get used to the same one.
@@ -300,7 +300,7 @@ D: There's a shower still running up there. I hope someone's banged on the door.
 B: It's a landslide! | D: It started with one little stone. It's always one little stone, and he always says it wasn't him.
 D: There's a word the batting side don't want to hear just now, and everybody up here's thinking it.
 B: Quick! Has anybody got a plan? | D: They had one. I think it was the last one in who had it with them.
-D: They're padding up in pairs now. It's like getting children ready for school when the bus is outside.
+D: That dressing room will be like a house full of children when the school bus is outside. Everybody's got one shoe.
 B: What's it like in there when this happens, Dot? | D: Very quiet, and there's always one person laughing who can't stop.
 D: Wickets are like buses, except that when three buses come at once somebody gets home.
 B: They can't get off the hill! | D: They've stopped looking for the brake. They're just steering.
@@ -309,7 +309,7 @@ B: The bowlers are having a PARTY! | D: And nobody's asked them to bring a thing
 D: You always tell the next one to have a look first. The last few have had a look. They've had a look all the way back.
 B: Another one down! | D: They've gone from "no rush" to "whose pads are these?" in about the time you'd need to butter some toast.
 D: You can't coach that. You can only stand at the back with your hands on your head.
-B: Is it the pitch? | D: It's not the pitch. The pitch hasn't moved. It's the only thing out there that's stayed in.
+B: Is it the pitch? | D: They'll say so. But the pitch has been out there all along, and nobody's got that out.
 D: The poor soul with the scorebook's run out of one colour, and started on another.
 B: Somebody STAY IN! | D: That's coaching. He used to charge money for that.
 D: A bad patch is like getting a jumper caught on a nail. The more you hurry, the less jumper you've got.
@@ -324,7 +324,7 @@ D: That's more wickets than they'd budgeted for this side of the biscuits.
 B: They need a hero! | D: They need a bore. They've had plenty of the other sort, and they're all in the shower.
 D: You'll see the coach take the cap off now, look inside it, and put it back on. There's never anything written in there.
 B: Oh, they're coming apart! | D: Like a wet paper bag. And all the oranges are going down the hill.
-D: This is when the last few batters find out if the top order meant it when they said "well done in the nets".
+D: Somewhere down the order there's somebody who bats for a joke, and they've just stopped laughing.
 B: I've not even finished writing the last one down! | D: Leave a gap. I'd leave several.
 D: Every one that comes back tells the rest what's out there. I think that's what's causing it.
 B: It's like watching somebody fall down the stairs! | D: With a tray. And at every step they say, "I've got it."
@@ -332,40 +332,40 @@ D: The fielding side can't believe it. Nobody wants to say anything, in case it 
 `,
   // Caught off the edge of the bat, by anybody but the bowler.
   "wk.caught.edge": `
-B: Got a nick, and GONE! | D: A nick's all you need. I've had a whole summer off the back of a nick.
+B: Off the edge, and GONE! | D: That's all you need. I had whole summers off the edges of other people's bats.
 D: That edge is no wider than a biscuit, and they've gone and found the ball with it.
-B: That's the thin end of the bat! | D: And the sharp end of the business.
+B: That's the thin side of the bat! | D: And the sharp end of the business.
 D: They'll say it moved. They'll say it moved for the rest of their life, and each year it'll move a bit further.
-B: Feathered it! | D: He's quite right. That's what it's called when it's quiet. When it's loud it's called a swear word.
-D: You know when you brush past a cobweb? That's all it takes, and then you're out, and you're still wiping your face.
+B: Found the EDGE! | D: You can always tell. It goes quiet, and then you hear the batter's word for it.
+D: You know when you catch your sleeve on a door handle? That's an edge. You were on your way somewhere, and then you weren't.
 B: Edge! Catch! YES! | D: That's my whole career, that is, in the right order.
 D: A batter would sooner miss it by a yard than touch it by a whisker. It's the only trade I know where being worse at it keeps you in a job.
 B: Was that good bowling or bad batting? | D: It was a date, Barney. They both turned up.
 D: The middle of the bat's going to have some questions for the edge tonight.
 B: I'd have left that alone! | D: You'd not have. You couldn't leave a plate alone.
 D: You can put a whole summer of practice into that shot, and it's all settled by the paint on the side of the wood.
-B: Just a TOUCH! | D: It's like that game with the wire and the buzzer. They had a very good go at it.
+B: BZZZT! | D: It's like that game with the wire and the buzzer. You can steer it any way you please, so long as you don't touch the sides.
 D: What you want as a bowler is for them to be not quite sure. "Not quite sure" has got a lovely sound off the bat.
-B: It was that close to missing it! | D: So was the iceberg.
-D: That's a ball that asked a very polite question, and got a very silly answer.
+B: That was nearly a lovely shot! | D: "Nearly" is a very big word to have on the side of your bat.
+D: You ring for the manager, and you get the cleaner. That's what it's like when it comes off the edge.
 B: The batter's not happy with that! | D: No. They're having a look at the edge, as though it came with the house and nobody mentioned it.
 D: I used to dream about edges. My sister dreamed about yachts. We shared a room, and neither of us got much rest.
-B: Snipped it! | D: Just a trim, that's all it was. Mind you, that's what they said to me, and I wore a hat till March.
-D: You hang it just outside where they want it. It's the same way you get a cat into a basket.
-B: How fine was that? | D: You could've read the paper through it.
+B: The edge! The EDGE! | D: He's pointing at the edge of the desk, everybody. He's just walked into it.
+D: You never ask for the edge. You leave the ball lying about near it, the same way you get a cat into a basket.
+B: How much bat was on that? | D: Not enough for the batter, and plenty for me.
 D: Wrong bit of the bat, right pair of hands. It's a lovely arrangement if you're not the one with the bat.
-B: Off the outside of nothing! | D: I don't know what that means, but I bowled for years hoping for it.
-D: There's a noise goes with that. It's just a tick. It's the smallest noise in the game, and everybody in the field knows it by its first name.
-B: They went looking for it! | D: And it was in. It's a pity, when you've gone all that way.
+B: Off the wrong side of everything! | D: I don't know what that means, but I bowled for years hoping for it.
+D: There's a noise goes with an edge. Everybody in the field knows it by its first name.
+B: That's not where they aimed it! | D: No. I've had parcels like that.
 D: That's what we call drawing the edge. I can't draw anything else.
-B: Didn't quite get there! | D: They got there. It's how much of them got there that's the trouble.
-D: You wouldn't think that much could go wrong in the width of a pencil.
-B: It's kissed the edge! | D: And told everybody.
+B: That was nearly off the middle! | D: That's what I say about my parking.
+D: You wouldn't think that much could go wrong on one side of a bit of wood.
+B: The edge has given them away! | D: It always does. You can't tell an edge a secret.
 D: I've always said the edge of the bat should have a buzzer in it. It'd save the umpires, and it'd wake everybody up.
 B: Out! What's the lesson there? | D: Don't touch things that don't belong to you. My mother told me that in a china shop.
 D: It's no use having a good eye if your hands have already made up their mind.
-B: Edged it, and it stuck! | D: Everything the bowler wanted, in three words, and none of them were "sorry".
-D: The bat came down nice and straight, and the ball had moved house.
+B: Edged it, and it stuck! | D: Everything a bowler ever wanted, and he's got it out in one breath.
+D: The bat was at home to visitors, and the ball had gone round to the side door.
 B: That's a cruel way to go! | D: It's cruel at that end. At the other end it's a nice warm glow.
 `,
   // Six legal balls in a row without a run (twelve in a five-day match). There may have been a wicket among them.
@@ -381,22 +381,22 @@ B: That's another nothing! | D: It's not another nothing. It's the same nothing.
 D: That's six months of nagging in the nets, that. Nobody comes and watches that bit.
 B: What breaks first, Dot? | D: Manners.
 D: I'd like to thank everybody who made this possible. The bowlers, the fielders, and whoever told the batters it'd be easy.
-B: The board's not moved! | D: Leave it be. It's having a lovely rest, and it's got a big day.
+B: The runs haven't moved! | D: Leave them be. They're having a lovely rest, and it's been a big day.
 D: You could put a fence round this spell and charge people to walk round it.
 B: Does it feel as good as it looks? | D: It feels like walking past a parked car and finding it's got your name on it.
 D: There's no way of hurrying a run. It's like a cat. The more you call it, the further under the bed it goes.
 B: I need a run, Dot! | D: You need a hobby.
 D: Still nought from it. You can tell who's enjoying this by who's asking for the ball back quickly.
-B: They've shut up shop out there! | D: No, they've got the shop open. It's just that nobody can reach the counter.
-D: I do love the sound of nothing happening on purpose.
+B: Is nobody being served out there? | D: They've got the shop open. It's just that nobody can reach the counter.
+D: I do love the sound of nobody scoring.
 B: Well, somebody's got to do something! | D: Somebody is. They're bowling. You've just not got the ear for it.
 D: The bowlers have got a lid on it now. All you do is sit on the lid. I had the figure for that.
 B: It's like watching paint! | D: It's like watching very good paint go on, by somebody who knows about edges.
-D: They've had all those balls, and spent nothing. That's what you call living within your means.
+D: All those balls, and the total's still got the same shirt on. It's what you'd call living within your means.
 B: I'm chewing my tie! | D: That's my scarf, Barney.
 D: You know that feeling when you can't get the key in the door, and it starts to rain? That's batting, just at present.
 B: Can I shout something helpful? | D: I'd like to hear what it is first. | B: "Hit it!" | D: No.
-D: It's gone past a quiet patch. It's more of a neighbourhood.
+D: It's gone past a dry patch. It's more of a neighbourhood.
 B: Any second now, Dot! | D: You've been saying that so long, I was younger when you started.
 D: That's a proper drought. You'd see people out there with a forked stick, looking for a single.
 B: Look at the fielders creeping in! | D: They're like cats round a fishmonger's. They've not been given anything, but they can smell it.
@@ -416,20 +416,20 @@ B: Do you look at the scoreboard, in a chase? | D: You try not to. It's like not
 D: Every over in a chase is like stepping on the bathroom scales. It's sometimes quite good news. But you do always breathe in first.
 B: Is it time to panic yet? | D: There's no set time. You're generally the first to go, so we use you as an alarm.
 D: What the bowling side want is for somebody to get bored, or get brave. Either one will do.
-B: One big over would do it! | D: That's what every gambler says about a horse.
+B: What they want is one big over! | D: That's what every gambler says about a horse.
 D: I never minded somebody chasing. They've got to come to you. You just leave the light off and wait behind the door.
 B: They've got to keep going! | D: He's got a gift for tactics. It's a small gift. You'd take it back if you had the receipt.
 D: Chasing's like carrying soup. It's all fine, so long as nobody makes you hurry.
 B: The scorers are doing the sum again! | D: They'll get the same answer. It's the batters who get a different one every over.
 D: A chase will find out who's done their homework, and who's just copied it on the bus.
 B: What's the captain fiddling with now? | D: The field. It's a chase. You move somebody two steps, so you can say later that you did something.
-D: They'll be saying "wickets in hand" in one dressing room, and "one good over" in the other, and they'll both be holding their mugs a bit too tight.
+D: They'll be saying "no rush" on one side, and "one more wicket" on the other, and they'll both be holding their mugs a bit too tight.
 B: It's like a treasure hunt! | D: It is. Everybody can see the cross on the map. It's just that there's people standing on it.
 D: A run saved is worth the same as a run made, and nobody's ever been carried off on anybody's shoulders for one. I'd like to see that changed.
 B: So who's winning, Dot? | D: It's a chase, Barney. You don't get told who's winning. You get told who's won.
 D: It's the running-between-the-wickets part of the match, this. It's not the hitting that does it. It's who's still got breath to argue with.
 B: If you had to put your house on it? | D: I'd not. I've just had the gutters done.
-D: That's another over they'll never get back. You'd think they'd look sadder about it.
+D: That's one more over gone, and you can't have it back afterwards. I've written to them about it.
 B: Just keep swinging! | D: That's why your lot always needed twelve an over by the end.
 `,
   // A close finish: few balls and few runs left, or few wickets.
@@ -489,16 +489,16 @@ D: It's like starting at a new school, halfway through a lesson, with everyone t
   // Four off the bat, and not off the edge.
   "four": `
 B: Four! Somebody ring a bell! | D: We had a bell. You wore it out.
-D: That's gone to the rope like it had left something on the stove.
-B: Oh, that's got a lovely bottom on it! | D: He means the sound of the bat, everybody. He's going to let me tell you that.
-D: Four. Now there's a long hard stare at the spot where it landed. It's the pitch's fault, then. That's settled.
+D: That's gone to the rope, and it never said goodbye to anybody.
+B: Oh, I could listen to that all day! | D: He means the clapping, everybody. He used to have it played to him at bedtime.
+D: Four. Now there's a long hard stare at the pitch. It's the pitch's fault, then. That's settled.
 B: They didn't even need to run! | D: Batters like that best. It's money for standing still.
-D: That's what you get for giving somebody room. I never gave anyone room. I'd not even budge up on a bench.
-B: Hit like it owed them money! | D: And it's paid up. In full, and in public.
+D: I never liked giving anybody four. I never liked giving anybody anything. I'd not even budge up on a bench.
+B: That's four more in the till! | D: And it's the bowler who's paid. In full, and in public.
 D: There's a kid on the boundary who's going to throw that back, and still be talking about it when they've got grandkids.
 B: That's my sort of cricket! | D: Loud, and over quickly.
 D: Four. You'll hear people say the fielder should've had it. You'll notice they're all sitting down.
-B: Look at that go! It's got a head of steam up! | D: You could've run a small railway off it.
+B: FOUR! Toot toot! | D: He does a train when he's happy. It's better than the owl.
 D: That's gone past everybody like a rumour.
 B: Wahey! Do it again! | D: You'll notice he never says that when I drop something.
 D: Bowlers don't watch it all the way. You know from the noise. You just turn round and start thinking of who to blame.
@@ -536,15 +536,15 @@ B: One more for the pot! | D: It's a big pot, and that's a small carrot. But tha
 D: One run. Nobody'll write a song about it. There's nothing rhymes with it that you can say on air.
 B: There they go, the pair of them! | D: One's running and one's being polite about it.
 D: A single's like holding a door for somebody. It's over in a second, and now it's their turn.
-B: Good call, that! | D: "Yes" is a good call. "Yes, no, sorry" is the one that ends friendships.
+B: What's a good call, Dot? | D: "Yes" is a good call. "Yes, no, sorry" is the one that ends friendships.
 D: They've swapped ends. The view's no better, but at least it's somebody else's problem.
 B: Could they have had two? | D: You could've had two. You'd have been at the wrong end for one of them.
 D: One off that. The bowler's happy, the batter's happy, and the captain's got the face of somebody who's found a slow puncture.
 B: Tip and run! | D: I played that in the garden with my brothers. I'm still not out.
-D: Just a stroll up the shops, that one. You'll note they both remembered to bring their bats.
+D: A single's like popping up to the shops. You think you've got everything, and then you've left your bat behind.
 B: One's better than none, Dot! | D: One's worse than none. It depends which chair you're in, and I've got the good one.
-D: One. It's not much, but it's paid for, and nobody got hurt.
-B: They made that look easy! | D: Running's easy. It's agreeing about it that takes the training.
+D: One. It's not much, but it's all paid for, and there's no upkeep.
+B: Is it hard, running a single? | D: The running's easy. It's agreeing about it that takes the training.
 D: A small run, nicely wrapped. The bowler's got a new pair of pads to aim at.
 B: Off the mark for that ball! | D: That's not a thing, Barney. | B: I thought I'd start it! | D: And I've thought I'd stop it.
 `,
@@ -555,7 +555,7 @@ D: The fielder's got it, and now they don't know what to do with it. You just wa
 B: That's OUT, and I want to kiss somebody! | D: Kiss the monitor, Barney. It's used to it.
 D: That's not where the batter thought that was going. You can tell, because they're still looking at where it was going.
 B: Never in doubt! | D: You had both hands over your eyes. | B: I was resting them!
-D: Hit it well, hit it clean, and hit it to somebody. Two out of three's a lovely mark in anything but this.
+D: You've got to hit it well, hit it hard, and miss everybody. Two out of three's a lovely mark in anything but this.
 B: Pouched it! | D: Like a kangaroo with a day's shopping.
 D: I've always thought the bowler should get to keep half of a catch. I'd have settled for the seam.
 B: Snapped up! | D: Like the last bun on the plate. And with about the same look on their face.
@@ -565,7 +565,7 @@ D: You can do a lot of clever things with a bat, but you can't get somebody to u
 B: That fielder's a hero! | D: That fielder was picking a daisy a minute ago. It's always the ones with a daisy.
 D: Gone, caught. The bowler will say that was the plan. We always say it's the plan. It's a very loose plan.
 B: Give that catcher a medal! | D: Give them a towel. I know what those hands are like just now.
-D: Up it went and down it came, and there's a rule about that, and the rule's very old.
+D: It was off the bat, and then it was in somebody's hands, and there's a rule about that, and the rule's very old.
 B: Straight in, and shut the door! | D: And turned the key, and put the cat out.
 `,
   // No run, and the bat was somewhere near it.
@@ -576,7 +576,7 @@ D: If that ball had a story, you'd get it on a stamp, and nobody would have to l
 B: No run, Dot. You must be thrilled. | D: I'm wearing it lightly.
 D: Dot ball. It doesn't make a noise, but it leaves a mark, like a cup on a table.
 B: Shall we forget that one? | D: You can. The bowler's having it engraved.
-D: No run. They looked for one, mind. They looked for it the way you look for your glasses, when they're on your head.
+D: No run. It's like looking for your glasses. It'll turn up when they've stopped wanting it.
 B: I blinked! What happened? | D: Nothing. Well done. You can blink again.
 D: That's a ball that'll sleep well tonight.
 B: A bit of a stalemate, there! | D: I don't know what's stale about it. That was fresh this minute.
@@ -603,7 +603,7 @@ B: They look like they've slept well! | D: Openers don't sleep. They lie there, 
 B: That's put some gravy on it! | D: And some on the bowler's tie.
 D: That's an over you'd like to return, but you've already taken the labels off.
 B: That's worn a pencil down! | D: It's worn a bowler down as well.
-D: It was going along so nicely, and then somebody let the dog in.
+D: That's an over with the dog let in. You'll be finding paw prints on it for days.
 B: Oh, I enjoyed that! | D: I could tell. You were conducting.
 D: Runs like that come out of a bowler like teeth. And there's nobody giving you a coin for them after.
 B: That's livened things up! | D: So does a wasp.
@@ -661,7 +661,7 @@ D: Dot Hathersedge and Barney Trundlewick with you. We've been asked to keep it 
   // The innings break of a one-day or T20 match, after a low score.
   "break.small": `
 B: It's a bit thin, that score, Dot! | D: It's thin, but you can make a coat out of thin if everybody holds their sleeves.
-D: They've left their bowlers with a doormat to hide under, and it's looking like rain.
+D: They've left their bowlers with a doormat to hide under. It's a nice doormat, but there's eleven of them.
 B: Would you sit down to defend that? | D: I'd not sit down at all. That's a total you defend standing up, with your sleeves rolled, and in a mood.
 D: Nobody's going to brag about that score. But I've seen people come unstuck chasing less, because they'd already ordered.
 B: It's not many, is it? | D: It's not. You'd put a tablecloth over that when there's visitors.
@@ -703,11 +703,11 @@ D: A wide. The bowler's rubbing the ball. There, there. It's not the ball's faul
 B: Whoops! Where was that going? | D: Second slip knew. Second slip's lying down.
 D: Wide. You get those when you try too hard. You get those when you don't try, too. It's a very fair-minded sort of mistake.
 B: I couldn't have reached that with a rake! | D: You couldn't have reached it with a bus.
-D: That's a free one, with the bowler's compliments, and they've not even had a thank you card.
+D: That's a present, with the bowler's compliments, and they've not even had a thank you card.
 `,
   // Byes or leg byes.
   "byes": `
-B: Off the body, off the grass, who cares! They're running! | D: That's how my family leaves a restaurant.
+B: They've not paid for those! | D: That's how my family leaves a restaurant.
 D: Extras. They've not been earned, they've just been found, like a coin in a coat.
 B: That still goes on the total! | D: It does. The total never asks where anything's been.
 D: The bat wasn't in on that at all. It'll read about it later, and be hurt.
@@ -719,7 +719,7 @@ B: OUT! I've thrown my pen! | D: He has. If you're sitting below us, it's a blue
 D: That's a wicket, and there's a lot of people running about who said their hamstrings were sore.
 B: That's a scalp! That's a beauty! That's OUT! | D: Three goes at it, and he got there in the end.
 D: Out. The bat goes under the arm, the head goes down, and the whole place looks at you. I'd rather have had it raining.
-B: Send the next one! | D: He'd make a good dentist's receptionist.
+B: That's OUT! Mind the step on your way! | D: He'd make a good dentist's receptionist.
 `,
   // The same batter has hit the last two balls to the rope or over it.
   "six.run": `
@@ -742,19 +742,19 @@ D: You could play those two again tomorrow, and it might go the other way, and I
 `,
   // Dropped, and it went for six.
   "six.drop": `
-B: It's in the hands! It's over the ROPE! It's SIX! | D: That's the worst present I've ever seen anybody unwrap.
+B: Catch it! CATCH it! It's over the ROPE! | D: That's the worst present I've ever seen anybody unwrap.
 D: That's like catching a vase as it falls, and then throwing it through the window.
 B: They nearly had it! | D: And the batter nearly had an early bath. Instead it's six, and somebody's staring at their own hands like they've been swapped.
 `,
   // The tenth wicket.
   "wk.last": `
 B: All out! Last one out, turn off the lights! | D: They have been, Barney. That's what that was.
-D: That's the tenth, and that's the innings. They can all stop pretending they were ever going to bat for long down there.
-B: That's all ten! Off they come! | D: One of them's the not out batter, and they'll mention it at supper, and nobody will ask how many.
+D: That's the tenth, and that's the innings. The last one in always looks as if they'd only just found somewhere to park.
+B: That's all ten! Off they come! | D: One of them's the not out batter. You can tell. They're walking very slowly, so that everybody notices.
 `,
   // A wicket, and nine runs or more.
   "over.dear": `
-B: They got a wicket and they got a hiding! | D: It's like finding a coin while your house is on fire.
+B: They got a wicket and they got the bill! | D: It's like finding a coin while your house is on fire.
 D: You'll see the bowler tell people about the wicket, and just sort of cough over the rest.
 B: Was that a good over, or a bad one? | D: It was both. It's like a cream cake. It's lovely, and then you have to have a word with yourself.
 `,

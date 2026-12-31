@@ -100,7 +100,7 @@ const CLAIMS: [string, RegExp, (m: Moment) => boolean][] = [
   ["next to nothing off the over", /next to nothing off that|barely a ripple|they've barely moved|hardly a dent|miser's over|hardly left them a crust|hardly troubled the scorers|they got the odd run|blood out of a stone/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) <= 3],
   ["a dear over", /that one got away from the bowler|costly\.|turned the tap on|run out of hands to count|worn a bowler down|on the bowler's bill/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) >= 9],
   ["a wicket without much damage", /not much damage|no harm done to the figures|keep it tight, hand the ball back/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) <= 8],
-  ["a wicket and a lot of runs", /a wicket and a pile of runs|wicket for all those runs|expensive, but there's a wicket|a wicket and they got a hiding/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) > 8],
+  ["a wicket and a lot of runs", /a wicket and a pile of runs|wicket for all those runs|expensive, but there's a wicket|a wicket and they got the bill/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) > 8],
   ["three boundaries in the over", /three to the rope already/i, (m) => hits(m.over) >= 3],
   ["two boundaries in a row", /back to back!|two on the trot to the rope|two in a row to the boundary|two in two hits|two of those running/i, (m) => hits(m.book.deliveries.slice(-2)) === 2],
   ["out first ball", /out first ball|gone first ball|^first ball\./i, (m) => m.ball?.dismissal != null && m.book.bat.get(m.ball.dismissal.playerId)!.balls === 1],
@@ -112,7 +112,7 @@ const CLAIMS: [string, RegExp, (m: Moment) => boolean][] = [
   ["the last ball of the match", /one ball left|last ball!|last ball of the match|very last ball/i, (m) => m.left === 1],
   ["the closing overs", /late on now|closing stages/i, (m) => m.allocation !== null && m.book.legal >= m.allocation * 0.75],
   ["three or five for the bowler", /three wickets now for this bowler|that's another one! they've got three|that's the fifth|five! the whole side/i, (m) => m.ball !== null && m.book.bowl.get(m.ball.bowlerId)!.wickets >= 3],
-  ["it came off the edge", /come off the edge|off the edge, and|took the edge|edged, and caught/i, (m) => m.ball?.trajectory === "EDGE"],
+  ["it came off the edge", /come off the edge|off the edge, and|took the edge|edged, and caught|edged it, and it stuck|found the edge!/i, (m) => m.ball?.trajectory === "EDGE"],
   ["two wickets in two balls", /two in two! everybody hold|that's two in two\.|two down and the next one in your hand|that's a pair of them, and/i, (m) => m.book.deliveries.filter((b) => b.bowlerId === m.ball?.bowlerId).slice(-2).every((b) => b.dismissal?.creditedBowlerId === b.bowlerId)],
   ["it was in the air", /in the air, and safely held|went up like a pigeon/i, (m) => m.ball?.trajectory === "AERIAL"],
 ];
