@@ -116,6 +116,30 @@ test("a file of the match alone, made while it waits for a review, opens on the 
   await expect(decision(page)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
 });
 
+test("an unusual moment stops a career match, counts, and is told in the match report and the career's replay", async ({ page }, info) => {
+  test.setTimeout(900_000);
+  await openV27Career(page, "lcxxvi-v27-moment-45", { storage: { "lcxxvi-review-time": "none" } });
+  await playOwnMatch(page);
+  // Ball by ball, because play that runs on does not stop for a picture. The page asks for the drawings only when one is due.
+  let due = false;
+  page.on("request", (r) => { if (/UnusualPlayer/.test(r.url())) due = true; });
+  expect(await playOn(page, "Next delivery", { stop: async () => due })).toBe("STOPPED");
+  await expect(page.getByTestId("scene-canvas")).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: info.outputPath("moment.png") });
+  await page.getByTestId("scene-skip").click();
+  await expect(page.getByTestId("scene")).toHaveCount(0);
+  expect(await playOn(page, "Finish match")).toBe("COMPLETE");
+  const told = /^The sprinklers stopped play\. It was after the \d+th over of the first innings\./;
+  await openMatchTab(page, "Report");
+  await expect(page.getByTestId("moment-line")).toHaveText(told);
+  await decision(page).getByRole("button", { name: "Continue to career" }).click();
+  await expect(page.getByText("You played this match.").first()).toBeVisible({ timeout: 240_000 });
+  await page.getByTestId("tiered-nav-results").click();
+  await page.locator("tr.managed-fixture").getByRole("button", { name: /View replay/ }).click();
+  await expect(page.getByText(told)).toBeVisible({ timeout: 60_000 });
+});
+
 test("the career goes on: the computer's match of the next day, the tables and the season's figures", async ({ page }) => {
   test.setTimeout(600_000);
   const errors = problems(page);

@@ -11,6 +11,8 @@ import type { T20Session } from "@lcxxvi/simulation";
 import type { RosterT20SessionV4 } from "@lcxxvi/simulation/roster-t20-review";
 import type { T20SessionV6 } from "@lcxxvi/simulation/t20-review";
 import { advanceWithCaptains, captainSeats, proposeCaptainCommand, type AdvancePort, type EngineCommand } from "../../apps/web/src/match/advance-with-captains.js";
+import { buildMatchReport } from "@lcxxvi/projections/report";
+import { shortenedText, tierResultText } from "../../apps/web/src/tiered/tiered-views.js";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { newMatchJournal, newMatchPlace } from "../../apps/web/src/match/directive-runtime.js";
 import { regenerateManagedResult } from "../../apps/web/src/match/managed-result.js";
@@ -179,4 +181,19 @@ describe("the finished match in its career", () => {
     const computer = done.view.results.flat().filter((r) => r.kept && r.fixtureId !== launch.fixtureId);
     if (computer.length) expect((await runtime.replay(computer[0]!.fixtureId)).lines).toContain("The computer played this match.");
   }, SLOW);
+
+  it("a match a moment cut short says so beside its result, and its last over is judged by the new length", () => {
+    const [first, second] = launch.selections.map((x) => x.teamId) as [string, string];
+    const innings = (battingTeamId: string, runs: number, legalBalls: number) => ({ battingTeamId, runs, wickets: 4, overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`, legalBalls, batting: {}, bowling: {}, fallOfWickets: [] });
+    const cut = { completionVersion: "LC_T20_TIER_MATCH_COMPLETION_V4", homeTeamId: first, awayTeamId: second, ballLimits: [120, 108], reworkedTarget: 150,
+      scorecard: { innings: [innings(first, 160, 120), innings(second, 151, 106)], result: { kind: "WIN", winnerTeamId: second, marginType: "WICKETS", marginRuns: null, marginWickets: 6 } } } as never;
+    expect(shortenedText(cut)).toBe("The chase was cut to 18 overs, with a target of 150.");
+    expect(tierResultText(cut, (id) => (id === first ? "A" : "B"))).toBe("B 151/4 (17.4) beat A 160/4 (20.0) by 6 wickets. The chase was cut to 18 overs, with a target of 150");
+    expect(shortenedText({ ...(cut as object), ballLimits: [114, 114], reworkedTarget: null } as never)).toBe("The match was cut to 19 overs a side.");
+    expect(shortenedText({ ...(cut as object), ballLimits: [120, 120], reworkedTarget: null } as never)).toBeNull();
+    expect(shortenedText({ ...(cut as object), completionVersion: "LC_T20_TIER_MATCH_COMPLETION_V3" } as never)).toBeNull();
+    // Two balls to spare is a close finish; by the old length it looked like fourteen.
+    const report = (chase: object) => buildMatchReport({ completion: { fixtureId: "f", ...(cut as object) } as never, focusTeamId: second, appliedMatches: [], teamIds: [], teamName: (id) => id, playerName: (id) => id, chase }).headlineKind;
+    expect([report({ balls: 108, target: 150 }), report({})]).toEqual(["THRILLER", "PLAIN"]);
+  });
 });

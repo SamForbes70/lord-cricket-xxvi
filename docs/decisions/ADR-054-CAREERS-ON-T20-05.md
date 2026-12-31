@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 30 December 2026. **Built:** the roster match engine `LC_T20_MATCH_ROSTER_V4`, the model `calibrated-t20-06`, and every format in the version table below. No career is started on them. **Not built:** the page, and the switch that starts new careers on V27. Until the page is built, the match worker does not play launch V8 or open archive V22. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
+Proposed, 30 December 2026. **Built:** the roster match engine `LC_T20_MATCH_ROSTER_V4`, the model `calibrated-t20-06`, every format in the version table below, and the page: the match worker plays launches V8 and V9 and opens archive V22, and the career's own pages read a V27 career. Win chance and likely total read `calibrated-t20-05`'s table, by the measurement in [T20_06_WIN_CHANCE.md](../pavilion/step13/T20_06_WIN_CHANCE.md). **Not built:** the switch that starts new careers on V27, so no player has one. The owner answered the four questions at the end on the same day (items 392 to 395), and then accepted the lower scoring for new careers (item 398) and chose the computer captain (item 401). The decision as a whole stays proposed until the owner approves the save version.
 
 The version table left out five saved formats that V27 cannot do without. They are listed under it. They are inner parts of the save version under item 390, built on this branch, and the owner approves the whole save version before it merges.
 
@@ -123,7 +123,7 @@ The new engine gave 5.6% fewer runs than today's computer fixtures. Mark C1 may 
 
 ### Marks for V27 as a whole
 
-**Measured on 31 December 2026: W6, save size, FAILED (1.48 times V26's, limit 1.25). The others held.** The work stopped there, as the marks say. Results: [CAREERS_V27_RESULTS.md](../pavilion/step13/CAREERS_V27_RESULTS.md).
+**Measured on 31 December 2026: W6, save size, FAILED (1.48 times V26's, limit 1.25). The others held.** The work stopped there, as the marks say. On 31 December 2026 the owner accepted the size (item 402) and the work went on; W6 stays recorded as FAILED. Results: [CAREERS_V27_RESULTS.md](../pavilion/step13/CAREERS_V27_RESULTS.md).
 
 **Registered on 30 December 2026, before any V27 code or result.** C3 and C5 to C8 keep the limits above; this says how each is read now that every match moves. All must hold. A failed mark is reported as failed and the work stops there.
 
@@ -146,7 +146,7 @@ The new engine gave 5.6% fewer runs than today's computer fixtures. Mark C1 may 
 | W3 | Internationals in the main run | all 24 a season finish; runs a match between 10% fewer and 2% more than V26's; 0.35 to 0.65 decisions changed a match |
 | W4 | League matches are as the owner accepted (item 398) | 4 to 9% fewer runs a match than V26; 25 to 31% all out batting second, all tiers together |
 | W5 | Processor time for a whole season, match days and close | V27's mean at most 1.8 times V26's |
-| W6 | Save size, as the career export after season 4 | V27 at most 1.25 times V26; every kept match within the present limit of 1,000,000 bytes |
+| W6 | Save size, as the career export after season 4 | V27 at most 1.25 times V26; every kept match within the present limit of 1,000,000 bytes. FAILED at 1.48; the owner accepts the size (item 402) |
 | W7 | Same seed, same career | season 1 of career `01` played twice gives the same bytes |
 
 W3 to W6 have limits chosen from the captain test's figures (6.1% fewer runs, 26.8 to 29.6% all out, 1.62 times the time for club matches). Nothing is known yet about internationals or save size, so those limits are judgement.

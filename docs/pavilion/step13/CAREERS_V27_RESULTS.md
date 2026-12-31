@@ -1,6 +1,6 @@
 # New careers on world state V27: the measured marks
 
-The marks were registered in [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05.md) before any V27 code. They were measured once, on 30 and 31 December 2026, at `baad56e`, and none was moved. **One failed: W6, save size.** The work stopped there. The page is not built and no new career starts on V27.
+The marks were registered in [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05.md) before any V27 code. They were measured once, on 30 and 31 December 2026, at `baad56e`, and none was moved. **One failed: W6, save size.** The work stopped there until the owner accepted the size (item 402, 31 December 2026); W6 stays recorded as FAILED. The page has since been built. No new career starts on V27.
 
 | | Result | Limit | |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ The marks were registered in [ADR 054](../../decisions/ADR-054-CAREERS-ON-T20-05
 | W3 internationals | 24 every season; 5.3% fewer runs; 0.495 decisions changed a match | 10% fewer to 2% more; 0.35 to 0.65 | PASS |
 | W4 league | 6.0% fewer runs; 27.5% all out batting second (V26: 23.0%) | 4 to 9% fewer; 25 to 31% | PASS |
 | W5 processor time, a season | 183 s against 120 s, 1.53 times | 1.8 times | PASS |
-| **W6 save size** | **export after season 4: 22.3 MB against 15.1 MB, 1.48 times.** Largest kept match 506,080 bytes | 1.25 times; 1,000,000 bytes | **FAIL** |
+| **W6 save size** | **export after season 4: 22.3 MB against 15.1 MB, 1.48 times.** Largest kept match 506,080 bytes | 1.25 times; 1,000,000 bytes | **FAIL** (owner accepts the size, item 402) |
 | W7 same seed, same career | the same bytes | the same | PASS |
 
 C1 and C2 stay failed and C4 passed, as ADR 054 records.
