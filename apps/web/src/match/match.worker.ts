@@ -1421,7 +1421,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();
-    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false, openAppeals());
+    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false, openAppeals(), session ? hiddenSide(session as AnySession) : null);
     diagnostic = { ...result, gameId: session?.setup.gameId ?? null, eventHash: session?.lastEventHash ?? null };
     return { ...await decorate(controller.currentResponse(request.requestId)), diagnosticPreview: result.preview };
   }
