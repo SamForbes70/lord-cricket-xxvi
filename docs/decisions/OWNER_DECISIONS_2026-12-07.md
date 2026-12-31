@@ -884,6 +884,13 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 
 409. **The commentators' recordings are packed at 16 kbit/s.** The lines recorded before owner request 19 stay stored for offline play, and the new ones are fetched when wanted ([how](../pavilion/step13/SPOKEN_COMMENTARY.md)).
 
+**The owner's answers on the sound, the Hall of Fame, the playtest build and the badge (31 December 2026, UTC).** Five numbered questions. The words: "1. 16k, 2 yes, 3 yes, 4 yes, 5 yes". Items 402 to 405 are recorded on `feature/careers-new-cricket`, 406 on `feature/player-scores`, 407 on `feature/careers-rest-tired`, and 408 and 409 (the sound at 16 kbit/s) on `feature/commentary-variety`.
+
+410. **The three-tier Hall of Fame ratings are accepted as measured.** Marks F1, F4 and S2 stay recorded as FAILED; neither the marks nor the ratings change.
+411. **The Hall's tier adjustments are measured again for the new career version** (V27, model `calibrated-t20-06`, with tiredness) once it is ready.
+412. **The 2 January playtest build is `6fc44ba` with only the Hobart badge changed.** This replaces the build named in item 386. Nothing else merged since then goes into it.
+413. **Pull request 429 (the Hobart badge) merges** once every check passes.
+
 **The owner's answers on scouted scores and the five-day mark (31 December 2026, UTC).** The words: "yes to both, show the best guess and accept the miss". Item 409 is recorded on `feature/commentary-variety`, and items 410 to 413 on `feature/hall-of-fame-three-tier`.
 
 414. **A player known only through scouting shows a best guess with its range,** such as "about 62, could be 20 to 96". It uses only what the scouts know. The club's own players stay exact.

@@ -3,6 +3,8 @@
 > **Owner decision, 26 December:** approved (items 294 and 295): T20 first with no new save version, then a new version for the other formats and a lasting board.
 >
 > **Built, 28 December:** phase 1, the rating and the eight-team page. Two numbers below changed once measured: [the scale](HALL_OF_FAME_SCALE.md).
+>
+> **Built, 31 December:** phase 2, the three-tier career, with an International Twenty20 board and a look back through the years. The tier factors guessed below were [measured and replaced](HALL_OF_FAME_TIER_FACTORS.md).
 
 26 December 2026. Request 2 in [the owner's requests](OWNER_REQUESTS_2026-12-26.md). **Design only. Nothing is built.** Code was read at `0b6f422`. No test, build or season run was done for this page: NOT RUN.
 

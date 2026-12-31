@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CareerMatchDigest } from "@lcxxvi/contracts";
-import { battingPoints, bowlingPoints, buildPavilionHall, pavilionRating, type PavilionMatch, type PavilionPar, type PavilionSeason } from "@lcxxvi/projections";
+import { battingPoints, bowlingPoints, buildPavilionHall, createPavilionBuilder, PAVILION_NEEDED, pavilionRating, type PavilionMatch, type PavilionPar, type PavilionSeason } from "@lcxxvi/projections";
 
 // The test build reads no JSX, so the page is loaded at run time and typed here by what this test gives it.
 type HallPage = (props: { seasons: PavilionSeason[]; digests: Map<string, CareerMatchDigest>; ready: boolean; retired: Set<string>; person: (id: string) => { name: string; role: string } | null; club: (id: string) => { teamId: string; name: string; colours: string[] }; ownTeamId: string; openPlayer: () => void; linkId: (id: string) => string }) => null;
@@ -75,6 +75,45 @@ describe("the Pavilion Rating", () => {
     const before = hall([season(list, 1, true)]);
     expect(hall([season([...list].reverse(), 1, true)])).toEqual(before);
     expect(hall([season([next], 2), season(list, 1, true)]).boards.BATTING.greatestEver[0]!.seasons[0]).toEqual(before.boards.BATTING.greatestEver[0]!.seasons[0]);
+  });
+
+  it("keeps the ten best of each season's last day, for looking back", () => {
+    const list = Array.from({ length: 20 }, (_, i) => match(i, 60, 30, true)), h = hall([season(list, 1, true), season([match(0, 0, 9, true, 2028)], 2, true)]).boards.BATTING;
+    expect(h.seasonLeaders.map((s) => s.top.map((p) => p.playerId))).toEqual([["a01"], ["a01"]]);
+    expect(h.seasonLeaders[1]!.top[0]!.rating).toBe(h.greatestNow[0]!.rating);
+    expect(h.seasonLeaders[1]!.rating).toBeLessThan(h.seasonLeaders[0]!.rating);
+  });
+
+  describe("with more than one level of cricket", () => {
+    const factors = (n: number) => ({ BATTING: n, BOWLING: n, FIELDING: n, KEEPING: n });
+    const levels = { top: { firstPar: PAR, factors: factors(1000) }, low: { firstPar: PAR, factors: factors(800) } };
+    const at = (level: string, m: PavilionMatch) => ({ ...m, level });
+    const rated = (matches: PavilionMatch[]) => { const b = createPavilionBuilder({ levels }); b.addSeason(season(matches), new Map()); return b.hall().boards.BATTING.provisional.find((p) => p.playerId === "a01")!; };
+
+    it("makes a good day lower down worth less, and a bad day no better", () => {
+      const good = match(0, 72, 41, true), bad = match(0, 0, 3, true);
+      expect(rated([at("top", good)]).rating).toBe(hall([season([good])]).boards.BATTING.provisional.find((p) => p.playerId === "a01")!.rating);
+      expect(rated([at("low", good)]).rating).toBeLessThan(rated([at("top", good)]).rating);
+      expect(rated([at("low", good)]).rating).toBeGreaterThan(500);
+      expect(rated([at("low", bad)]).rating).toBe(rated([at("top", bad)]).rating);
+      expect(rated([at("low", good)])).toMatchObject({ level: "low", seasons: [{ level: "low" }] });
+    });
+
+    it("judges each level against its own last season", () => {
+      const b = createPavilionBuilder({ levels });
+      b.addSeason(season([at("top", match(0, 100, 40, true)), at("low", match(1, 10, 40, true))], 1, true), new Map());
+      const { top, low } = b.hall().nextPars;
+      expect(top!.batting.runs / top!.batting.balls).toBeGreaterThan(low!.batting.runs / low!.batting.balls);
+    });
+
+    it("goes on from a copy without changing what was held", () => {
+      const b = createPavilionBuilder({ levels, needed: { ...PAVILION_NEEDED, BATTING: 1 } });
+      b.addSeason(season([at("top", match(0, 60, 30, true))], 1, true), new Map());
+      const before = structuredClone(b.hall()), copy = b.copy();
+      copy.addSeason(season([at("top", match(0, 99, 30, true, 2028))], 2, true), new Map());
+      expect(copy.hall()).not.toEqual(before);
+      expect(b.hall()).toEqual(before);
+    });
   });
 
   it("shows a retired player on the wall, and one whose name is gone as a former player without a page", () => {

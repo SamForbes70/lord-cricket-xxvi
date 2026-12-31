@@ -55,5 +55,5 @@ for (const file of process.argv.slice(2)) {
 
 /** One season's own par. Fielding and keeping are points a match for each fielder and each keeper, in thousandths. */
 function seasonPar(season: PavilionSeason, digests: ReadonlyMap<string, CareerMatchDigest>) {
-  return buildPavilionHall({ seasons: [season], digests, firstPar: PAVILION_FIRST_SEASON_PAR }).nextPar;
+  return buildPavilionHall({ seasons: [season], digests, firstPar: PAVILION_FIRST_SEASON_PAR }).nextPars[""];
 }

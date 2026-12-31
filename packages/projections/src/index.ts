@@ -23,6 +23,7 @@ export { SECTOR_NAMES, countWord, fieldedStroke, scoringStroke, sixStroke, type 
 export * from "./audio-cues.js";
 export * from "./historical-stats.js";
 export * from "./pavilion-rating.js";
+export * from "./pavilion-tiers.js";
 export * from "./awards.js";
 export * from "./career-stories.js";
 export * from "./scenario-mode.js";
