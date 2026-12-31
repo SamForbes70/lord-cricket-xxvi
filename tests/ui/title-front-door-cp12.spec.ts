@@ -44,7 +44,12 @@ test("the game's name fits a laptop, a large screen and a phone held either way,
         const { left, right, top, bottom } = range.getBoundingClientRect();
         return { left, right, top, bottom };
       };
-      return { page: document.documentElement.scrollWidth, lord: box(".title-lord"), cricket: box(".title-cricket"), actions: box(".title-actions") };
+      // The capitals only. The font's text box is 1.2em high: capitals reach 0.7em up from a baseline 0.2em above its foot.
+      const capitals = (selector: string) => {
+        const { left, right, top, bottom } = box(selector), em = parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
+        return { left, right, top: top + 0.3 * em, bottom: bottom - 0.2 * em };
+      };
+      return { page: document.documentElement.scrollWidth, lord: capitals(".title-lord"), cricket: capitals(".title-cricket"), actions: box(".title-actions") };
     });
     const at = `${width}x${height} ${JSON.stringify(seen)}`;
     expect(seen.page, at).toBeLessThanOrEqual(width);
@@ -53,8 +58,8 @@ test("the game's name fits a laptop, a large screen and a phone held either way,
       expect(part.right, at).toBeLessThanOrEqual(width);
       expect(part.top, at).toBeGreaterThanOrEqual(0);
     }
-    // The parts sit side by side, or one above the other on a narrow phone (line boxes touch by a few pixels; letters do not).
-    expect(seen.lord.right <= seen.cricket.left || seen.lord.bottom <= seen.cricket.top + 12, at).toBe(true);
+    // The parts sit side by side, or one above the other on a narrow phone.
+    expect(seen.lord.right <= seen.cricket.left || seen.lord.bottom <= seen.cricket.top, at).toBe(true);
     // Quick match and Guided first match are on the first screen.
     expect(seen.actions.bottom, at).toBeLessThanOrEqual(height);
   }
