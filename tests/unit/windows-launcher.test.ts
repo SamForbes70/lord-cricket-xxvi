@@ -211,7 +211,7 @@ describe("Windows double-click launcher and portable game package", () => {
       ]);
       expect(old, old.join("\n")).toEqual([]);
       const text = (name: string) => files.get(`lord-penwright-cricket-2027-game/${name}`)!.toString("utf8");
-      expect(text("VERSION.txt")).toMatch(/^Lord Penwright Cricket 2027 playable build\nBefore     : called Lord Cricket XXVI until December 2026\n/);
+      expect(text("VERSION.txt")).toMatch(/^Lord Penwright Cricket 2027 playable build\nBefore {5}: called Lord Cricket XXVI until December 2026\n/);
       for (const name of ["README.txt", "HOW-TO-PLAY.md"]) expect(text(name)).toContain("called Lord Cricket XXVI until December 2026");
       expect(text("index.html")).toContain("<title>Lord Penwright Cricket 2027 | Management Career</title>");
     } finally {

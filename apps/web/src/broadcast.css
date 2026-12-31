@@ -127,8 +127,8 @@ main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 
 .title-screen .title-crests { justify-content: flex-start; gap: 4px; margin: 0 0 14px -4px; }
 .title-screen .title-crests svg { width: clamp(30px, 3.4vw, 54px); filter: none; }
 .title-screen .title-eyebrow { letter-spacing: 0.06em; text-transform: none; font-weight: 600; font-size: 1.1em; color: var(--fl-muted); }
-.title-screen .title-wordmark { display: grid; grid-template-columns: auto auto; column-gap: 0.13em; align-items: center; width: max-content; margin: 0; font-size: min(9.4vw, 9rem); line-height: 0.86; letter-spacing: -0.012em; text-shadow: none; }
-.title-screen .title-wordmark span { color: #fff; }
+.title-screen .title-wordmark { display: grid; grid-template-columns: auto auto; column-gap: 0.13em; align-items: center; width: max-content; margin: 0; font: 700 min(9.4vw, 9rem)/0.86 var(--fl-display); letter-spacing: -0.012em; text-transform: uppercase; }
+.title-wordmark.title-wordmark span { color: #fff; }
 .title-lord { position: relative; top: 0.05em; width: min-content; font-size: 0.47em; line-height: 0.815; }
 .title-cricket { white-space: nowrap; }
 .title-cricket b { color: var(--fl-gold); }

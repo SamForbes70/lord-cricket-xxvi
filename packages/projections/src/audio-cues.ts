@@ -29,6 +29,9 @@ export const DEFAULT_AUDIO_PREFERENCES: AudioPreferences = Object.freeze({
 export const DEFAULT_CUE_TTL_MS = 4_500;
 export const DEFAULT_FAST_FORWARD_BATCH_THRESHOLD = 2;
 
+/** Shown on the About page. Not part of an asset's SHA-256, so the game's new name leaves the hashes as they were. */
+const AUTHOR = "Lord Penwright Cricket 2027 Original Synth";
+
 type AssetBlueprint = Omit<AudioAssetProvenance, "sha256">;
 
 const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
@@ -37,7 +40,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "BAT_BALL_DOT",
     channel: "EFFECTS",
     title: "Dot ball: dead bat, edge or keeper's gloves (by recorded contact)",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04 variants: defence bp-noise-1.4kHz+tri-700Hz+sine-190Hz 50ms | edge bp-noise-4.2kHz+gloves | gloves lp-noise-650Hz; dropped catch adds crowd ooh bp-430Hz",
@@ -48,7 +51,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "BAT_BALL_SINGLE",
     channel: "EFFECTS",
     title: "Bat on ball for runs: push, middled or lofted (by recorded contact)",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04 variants: push bp-noise-2kHz+sine-1050Hz+sine-220Hz | middled bp-noise-2.6kHz+sine-1250/2480/240Hz | lofted bp-noise-2.4kHz+sine-1150/2300/230Hz 50-120ms",
@@ -59,7 +62,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "BOUNDARY_FOUR",
     channel: "CROWD",
     title: "Middled drive and boundary crowd swell with applause",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: middled crack + crowd swell bp-noise-700Hz/1.6kHz + lp-rumble-320Hz + 8 fixed claps bp-1.8-2.5kHz; bed ducks to 50%",
@@ -70,7 +73,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "BOUNDARY_SIX",
     channel: "CROWD",
     title: "Lofted strike and full crowd roar with applause",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: lofted crack + crowd swell x1.45 length bp-noise-700Hz/1.6kHz + lp-rumble-320Hz + 12 fixed claps; bed ducks to 50%",
@@ -81,7 +84,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "WICKET_FALL",
     channel: "EFFECTS",
     title: "Wicket: stumps, pad and appeal, catch or bails (by dismissal kind)",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04 variants: stumps wood-640/1320Hz+bails bp-3.8kHz | lbw pad lp-450Hz+appeal bp-720->1080Hz | catch crack | run out bails; then crowd swell; bed ducks to 30%",
@@ -92,7 +95,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "MILESTONE_CHIME",
     channel: "CROWD",
     title: "Milestone chime with applause",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: sine-triad-523Hz-659Hz-784Hz + crowd swell + 10 fixed claps; bed ducks to 50%",
@@ -103,7 +106,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "OVER_BELL",
     channel: "EFFECTS",
     title: "End-of-over brass chime",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: sine-bell-660Hz-880Hz with 12ms attack, 240ms",
@@ -114,7 +117,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "INNINGS_CHANGE",
     channel: "CROWD",
     title: "Innings interval pavilion chime",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: sine-chord-392Hz-494Hz-587Hz + 10 fixed claps, 540ms",
@@ -125,7 +128,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "MATCH_COMPLETE",
     channel: "CROWD",
     title: "Full-time pavilion fanfare & crowd ovation",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "P1-04: sine-arpeggio-523Hz-659Hz-784Hz-1046Hz + crowd swell x1.6 + 16 fixed claps; bed ducks to 35% then stops",
@@ -136,7 +139,7 @@ const ASSET_BLUEPRINTS: readonly AssetBlueprint[] = [
     cueKind: "UI_CLICK",
     channel: "INTERFACE",
     title: "Subtle tactile slate click",
-    author: "Lord Penwright Cricket 2027 Original Synth",
+    author: AUTHOR,
     license: "MIT_ORIGINAL_LORD_CRICKET_XXVI",
     origin: "ORIGINAL_PROCEDURAL_SYNTH",
     synthesisProfile: "sine-tick-740Hz->420Hz-35ms",

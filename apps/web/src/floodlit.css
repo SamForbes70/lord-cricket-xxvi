@@ -439,25 +439,10 @@ body .captain-station .field-read { color: var(--fl-muted); }
 
 /* Title screen (owner order, step 2): the front door in the night-match menu style. */
 .title-screen { max-width: 1180px; margin: 0 auto; padding: 18px 16px 32px; }
-.title-hero {
-  position: relative; overflow: hidden; isolation: isolate; text-align: center;
-  padding: clamp(28px, 6vw, 70px) 20px clamp(26px, 5vw, 56px); border-radius: 18px;
-  background-color: #091018;
-  background-image:
-    radial-gradient(circle at 12% 0%, rgba(255, 246, 216, 0.28), transparent 32%),
-    radial-gradient(circle at 88% 0%, rgba(255, 246, 216, 0.28), transparent 32%),
-    linear-gradient(180deg, rgba(7, 13, 20, 0.55), rgba(7, 13, 20, 0.92) 70%),
-    url("./art/aster-quay.webp");
-  background-size: cover; background-position: center 60%;
-  border: 1px solid rgba(217, 180, 101, 0.45); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-}
-.title-crests { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
-.title-crests svg { max-width: 20%; height: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
-.title-eyebrow { margin: 0; font: 700 0.85em var(--fl-display); letter-spacing: 0.32em; text-transform: uppercase; color: var(--fl-gold-hi); }
-.title-wordmark {
-  margin: 6px 0 4px; font: 700 clamp(2.8em, 9vw, 6em)/0.95 var(--fl-display); text-transform: uppercase; letter-spacing: 0.01em;
-  color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
-}
+.title-hero { position: relative; overflow: hidden; isolation: isolate; }
+.title-crests { display: flex; flex-wrap: wrap; }
+.title-crests svg { max-width: 20%; height: auto; }
+.title-eyebrow { margin: 0; font: 700 0.85em var(--fl-display); }
 .title-tagline { margin: 0 auto 26px; max-width: 34rem; color: #d8e6df; font-size: 1.08em; }
 .title-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .title-actions button { display: grid; gap: 2px; min-width: 15rem; padding: 14px 26px; font-size: 1.35em; text-transform: uppercase; }
