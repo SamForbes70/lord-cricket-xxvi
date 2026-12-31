@@ -255,9 +255,11 @@ describe("Windows double-click launcher and portable game package", () => {
   });
 
   it("the rename: the new installer finds, updates and closes a copy installed under the old name", () => {
-    const now = readFileSync(join(repoRoot, "tools", "windows", "install-windows.ps1"), "utf8");
+    // A Windows checkout gives these files Windows line endings.
+    const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+    const now = read(join(repoRoot, "tools", "windows", "install-windows.ps1"));
     // The installer as it was on main at ece1b05, the last commit before the rename.
-    const before = readFileSync(join(repoRoot, "tests", "fixtures", "windows", "install-windows-lord-cricket-xxvi.ps1"), "utf8");
+    const before = read(join(repoRoot, "tests", "fixtures", "windows", "install-windows-lord-cricket-xxvi.ps1"));
     // The same program folder (so it is replaced), the same Apps key (so there is one entry) and the same saves folder.
     const parameters = (script: string) => script.slice(script.indexOf("param("), script.indexOf("\n)\n"));
     expect(parameters(before)).toContain("Uninstall\\LordCricketXXVI'");
@@ -279,11 +281,11 @@ describe("Windows double-click launcher and portable game package", () => {
     expect(now).toContain("  Remove-Shortcuts @($ShortcutName, $OldShortcutName)");
 
     // The launcher keeps the address, the app id and the saves folder that old and new copies share.
-    const cs = readFileSync(join(repoRoot, "tools", "windows", "LordPenwrightCricketLauncher.cs"), "utf8");
+    const cs = read(join(repoRoot, "tools", "windows", "LordPenwrightCricketLauncher.cs"));
     expect(cs).toContain('body.IndexOf("lord-cricket-xxvi", StringComparison.Ordinal) >= 0');
     expect(cs).toContain('{\\"app\\":\\"lord-cricket-xxvi\\"');
     for (const script of ["start-windows.ps1", "launch-repo.ps1"]) {
-      const text = readFileSync(join(repoRoot, "tools", "windows", script), "utf8");
+      const text = read(join(repoRoot, "tools", "windows", script));
       expect(text).toContain("$resp.app -eq 'lord-cricket-xxvi'");
       expect(text).toContain("Join-Path $env:LOCALAPPDATA 'LordCricketXXVI'");
     }

@@ -3,8 +3,7 @@
  * screen-reader focus to that screen's heading when focus would otherwise be lost. Presentation only: it reads the
  * route the page already uses and changes nothing that is stored.
  */
-
-const GAME = "Lord Penwright Cricket 2027";
+import { GAME_NAME } from "./game-name.js";
 
 /** The document title for a route (the URL hash). The title screen is the game's name alone. */
 export function screenTitle(hash: string): string {
@@ -22,7 +21,7 @@ export function screenTitle(hash: string): string {
     "#world-editor": "World editor",
   };
   const name = hash in screen ? screen[hash] : "Career";
-  return name ? `${name} | ${GAME}` : GAME;
+  return name ? `${name} | ${GAME_NAME}` : GAME_NAME;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { GAME_NAME } from "./game-name.js";
 import { createContext, useContext, type ReactNode } from "react";
 import { LeaveToTitle } from "./LeaveToTitle.js";
 import "./masthead.css";
@@ -17,7 +18,7 @@ export type MastheadBack = { label: string; href: string } | { label: string; on
  */
 export function ModeMasthead({
   title,
-  eyebrow = "Lord Penwright Cricket 2027",
+  eyebrow = GAME_NAME,
   back,
   titleId,
   compact = false,

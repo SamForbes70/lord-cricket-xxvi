@@ -1,3 +1,4 @@
+import { GAME_NAME } from "../game-name.js";
 import React from "react";
 import { createPortal } from "react-dom";
 import type { View } from "./protocol.js";
@@ -15,6 +16,6 @@ export function ScorecardExport({ view }: { view: View }) {
   }
   return <>
     <div className="scorecard-export-actions"><button type="button" onClick={download}>Download scorecard CSV</button><button type="button" onClick={() => window.print()}>Print scorecard</button></div>
-    {createPortal(<section className="print-scorecard" aria-label="Printable scorecard"><h1>Lord Penwright Cricket 2027 scorecard</h1><table><tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody></table></section>, document.body)}
+    {createPortal(<section className="print-scorecard" aria-label="Printable scorecard"><h1>{GAME_NAME} scorecard</h1><table><tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody></table></section>, document.body)}
   </>;
 }
