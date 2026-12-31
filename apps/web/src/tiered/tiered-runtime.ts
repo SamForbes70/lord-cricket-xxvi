@@ -82,7 +82,7 @@ import {
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
 } from "@lcxxvi/contracts/tiered";
-import type { CompletedTieredSeasonRecord, NationPack, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletionV4, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
@@ -97,7 +97,7 @@ import {
   answerTieredPress, migrateTieredWorldStateV17ToV18,
   assertTieredRecordWashouts, assertTieredSaveWashouts, migrateTieredWorldStateV18ToV19, migrateTieredWorldStateV19ToV20, tieredUserMatchWashedOut,
   fillTieredUserOrder, prepareTieredUserLineUp, migrateTieredWorldStateV20ToV21, tieredSaveClubCaptain, tieredSaveHasMorale, tieredSaveHasTargets, tieredSaveHasUserOrder, tieredSaveUserOrder, type TieredWashedOutStart,
-  applyWorldEditSet, checkWorldEditSet, ratingEditedPlayerIds, verifyWorldEditCareer, worldEditDevelopmentNote, wrapPlayerEditSet,
+  isTieredReviewsArchive, replayTieredReviewsMatchEventArchive, applyWorldEditSet, checkWorldEditSet, ratingEditedPlayerIds, verifyWorldEditCareer, worldEditDevelopmentNote, wrapPlayerEditSet,
 } from "@lcxxvi/simulation/tiered";
 import { RECOVERY_READ_ONLY, isRecoveredCopyOf } from "./tiered-recovery.js";
 import { pressView, type PressView } from "./tiered-press-view.js";
@@ -108,8 +108,10 @@ import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { PRESS_OFFICER, clubMoraleView, moraleReasonText, profileMoraleView, type ClubMoraleView, type ProfileMoraleView } from "./tiered-morale-view.js";
 import type { TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { AuctionRoomView } from "./tiered-auction.js";
-import type { SeasonPlayerStats, T20TeamSelection } from "@lcxxvi/contracts";
+import type { SeasonPlayerStats, StagedRosterPack, T20TeamSelection } from "@lcxxvi/contracts";
 import { replayCompletedLifecycleMatchEventArchive, type T20Session } from "@lcxxvi/simulation";
+import type { RosterT20SessionV4 } from "@lcxxvi/simulation/roster-t20-review";
+import { replayReviews } from "./replay-reviews.js";
 import type { ShownInspection } from "../match/scouted-inspection.js";
 import { tieredPitchView, type TieredPitchView } from "./tiered-pitch-view.js";
 import { tieredWeatherView, type TieredWeatherView } from "./tiered-weather-view.js";
@@ -843,7 +845,7 @@ export function createTieredRuntime(input: {
    * checked replay. Read only: no lease is taken and nothing is written. Stage 7A (owner item 65): the verified session
    * stays here, in the worker; the page gets the replay as text and asks `why` for each ball it wants explained.
    */
-  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; hidden: ReadonlySet<string>; swap: (<T>(value: T) => T) | null } | null = null;
+  let lastReplay: { saveId: string; stateSha256: string; fixtureId: string; session: T20Session; umpired: { session: RosterT20SessionV4; pack: StagedRosterPack } | null; hidden: ReadonlySet<string>; swap: (<T>(value: T) => T) | null } | null = null;
 
   async function replayedMatch(fixtureId: string) {
     const { saveId, saved } = await openSave();
@@ -855,15 +857,17 @@ export function createTieredRuntime(input: {
     const archive = await repo.loadMatchEventArchive(saveId, fixtureId, completion, ctx.opening.currentSeason.modelHash);
     const pack = archive && "rosterPackSha256" in archive ? await repo.loadRosterPack(saveId, archive.rosterPackSha256) : null;
     if (!archive || !pack) throw new Error("The ball-by-ball record of this match could not be read from the save.");
-    const summary = replayCompletedLifecycleMatchEventArchive(archive, pack, completion as unknown as Parameters<typeof replayCompletedLifecycleMatchEventArchive>[2]);
+    // ADR 054: a V27 career's matches have umpires and reviews, and so a replay of their own.
+    const umpired = isTieredReviewsArchive(archive) ? replayTieredReviewsMatchEventArchive(archive, pack, completion as T20TierMatchCompletionV4) : null;
+    const summary = umpired ?? replayCompletedLifecycleMatchEventArchive(archive, pack, completion as unknown as Parameters<typeof replayCompletedLifecycleMatchEventArchive>[2]);
     const names: Record<string, string> = {};
     const packWorld = usesLayer(saved) ? renamed(pack.world) : pack.world;
     for (const p of [...packWorld.players, ...packWorld.teams]) names["playerId" in p ? p.playerId : p.teamId] = p.name;
     const inMatch = new Set(summary.session.setup.teams.flatMap((t) => t.xi.map((p) => p.playerId)));
     const scouted = scoutedRatingsText(ctx, pack.world.players.filter((p) => inMatch.has(p.playerId)));
     const swap = usesLayer(saved) ? displayNameSwapper(displayNamesOf(pack.world, inMatch), new Set(["scouted", "fixtureId"])) : null;
-    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, hidden: new Set(Object.keys(scouted)), swap };
-    const view = replayView(completion, summary, names, scouted);
+    lastReplay = { saveId, stateSha256: saved.stateSha256, fixtureId, session: summary.session, umpired: umpired && { session: umpired.umpired, pack: umpired.pack }, hidden: new Set(Object.keys(scouted)), swap };
+    const view = replayView(completion, summary, names, scouted, umpired && replayReviews(umpired.umpired));
     return { view: swap ? swap(view) : view, replayed: lastReplay };
   }
 
@@ -882,7 +886,7 @@ export function createTieredRuntime(input: {
     // Owner item 67: the explainer is its own chunk, loaded the first time a player opens "Why?". It runs here, in the
     // worker, so the ratings are removed before the answer leaves it.
     const { explainTieredDelivery } = await import("./tiered-explainer.js");
-    const inspection = explainTieredDelivery(replayed.session, sequence, (id) => replayed.hidden.has(id));
+    const inspection = explainTieredDelivery(replayed.umpired ?? replayed.session, sequence, (id) => replayed.hidden.has(id));
     return replayed.swap ? replayed.swap(inspection) : inspection;
   }
 

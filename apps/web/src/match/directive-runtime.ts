@@ -49,7 +49,7 @@ import {
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, isT20BallChoiceModel, odiBallLimit, registeredModelById, t20CalledBallFor, t20PlanningBalls, GAMEPLAY_T20_MODEL_ID, type ODISession, type T20Session } from "@lcxxvi/simulation";
 import { bowlingPlanFields } from "./bowling-plan.js";
-import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, CAREER_LAUNCH_V6_TIERED, type Request } from "./protocol.js";
+import { CAREER_LAUNCH_V5_LIFECYCLE_MODEL, CAREER_LAUNCH_V6_TIERED, CAREER_LAUNCH_V8_TIERED_REVIEWS, type Request } from "./protocol.js";
 
 /** The refusal for a bowling-line or death-yorker order outside a calibrated-t20-04 match (ADR 049). */
 export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker orders are available only in T20 exhibitions on calibrated-t20-04 or calibrated-t20-05.";
@@ -66,12 +66,14 @@ export const BOWLING_ORDERS_MODEL_REFUSAL = "Bowling-line and death-yorker order
 export type NewMatchPlace = "EXHIBITION" | "EDITED_EXHIBITION" | "CAREER" | "OTHER";
 export function newMatchPlace(start: Pick<Extract<Request, { type: "START" }>, "careerFixture" | "rosterPack" | "worldCopy">): NewMatchPlace {
   const launch = start.careerFixture;
-  // The worker has already put the full V6 launch in place of the page's V7 copy.
-  if (launch?.launchVersion === CAREER_LAUNCH_V6_TIERED) return "CAREER";
+  // The worker has already put the full V6 or V8 launch in place of the page's V7 or V9 copy.
+  if (launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V8_TIERED_REVIEWS) return "CAREER";
   if (launch) return launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL && !launch.worldCopy ? "CAREER" : "OTHER";
   return start.rosterPack ? "OTHER" : start.worldCopy ? "EDITED_EXHIBITION" : "EXHIBITION";
 }
 export function newMatchJournal(format: string, model: string, place: NewMatchPlace): DirectiveJournal | null {
+  // ADR 054: a career on the ball-choice model has captain V9 too. Its player gives no standing orders (match.worker.ts).
+  if (place === "CAREER" && format === "T20" && isT20BallChoiceModel(registeredModelById(model))) return emptyDirectiveJournalV5();
   if (place === "CAREER") return format === "T20" && model === GAMEPLAY_T20_MODEL_ID ? emptyDirectiveJournalV4(false) : null;
   if (place === "OTHER") return null;
   // ADR 051: every calibrated-t20-05 match is captained by V9, from its first command.

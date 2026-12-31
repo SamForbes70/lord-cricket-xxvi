@@ -51,6 +51,8 @@ describe("its likely total and win chance", () => {
     expect(t20ExpectationTableFor("calibrated-t20-05")).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_05);
     expect(t20LikelyTotalTableFor("calibrated-t20-05")).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN);
     expect(t20WinChanceTableFor("calibrated-t20-05")).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN);
+    // ADR 054: measured to serve calibrated-t20-06 too (docs/pavilion/step13/T20_06_WIN_CHANCE.md).
+    for (const table of [t20LikelyTotalTableFor, t20WinChanceTableFor]) expect(table("calibrated-t20-06")).toBe(T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN);
     const situation = matchSituation({ format: "T20", runs: 45, wickets: 1, legalBalls: 36, targetToWin: null, lastWicket: null, partnershipKnown: false, matchComplete: false, modelId: "calibrated-t20-05" })!;
     expect(situation.projectedTotal).toBe(likelyT20Total(45, 1, 36, T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN));
   });

@@ -55,6 +55,9 @@ for (const name of names) {
             // ADR 054: the roster match on the same rules, for careers. Its contracts sit on their own entry too.
             !(name === "simulation" && mod === "@lcxxvi/contracts/roster-t20-review") &&
             !(name === "simulation" && mod === "@lcxxvi/data/umpires") &&
+            // The same for LC_ODI_MATCH_V3's contracts and figures.
+            !(["data", "simulation", "ai"].includes(name) && mod === "@lcxxvi/contracts/odi-review") &&
+            !(name === "simulation" && mod === "@lcxxvi/data/odi-umpires") &&
             !(name === "simulation" && mod === "@lcxxvi/data/tiered") &&
             // ADR 051: calibrated-t20-05's pack and ball functions sit on their own entry, off the pages that never bowl one.
             !(name === "simulation" && mod === "@lcxxvi/data/t20-05") &&

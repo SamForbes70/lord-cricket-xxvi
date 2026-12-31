@@ -718,7 +718,7 @@ export function TieredCareerApp() {
                   {lines.map((r) => (
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
                       <td className="num">{r.round}</td><td>{day(r.date)}</td><td>{r.text}</td>
-                      <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
+                      <td>{r.kept ? <button type="button" style={{ whiteSpace: "nowrap" }} id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
                       <td>{r.kept ? "Kept in this save" : r.washedOut ? "No ball bowled" : NOT_KEPT}</td>
                     </tr>
                   ))}

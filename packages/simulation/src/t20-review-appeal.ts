@@ -30,7 +30,7 @@ export function appealGroupOf(c: Pick<ScoringContext, "freeHitPending" | "keeper
 }
 
 /** How likely this umpire is to give it out. The same number for every club and every player. */
-export function givenOutBp(kind: T20Appeal["kind"], verdict: Verdict, clearMistakesBp: number, policy: T20ReviewPolicy = T20_REVIEW_POLICY): number {
+export function givenOutBp(kind: T20Appeal["kind"], verdict: Verdict, clearMistakesBp: number, policy: Pick<T20ReviewPolicy, "umpiresCallGivenOutBp" | "tunable"> = T20_REVIEW_POLICY): number {
   if (verdict === "UMPIRES_CALL") return policy.umpiresCallGivenOutBp;
   const t = policy.tunable, share = kind === "LBW" ? (verdict === "OUT" ? t.lbwOutMissed : t.lbwNotOutGiven) : verdict === "OUT" ? t.edgeMissed : t.noEdgeGiven;
   const mistakeBp = Math.min(10000, Math.round((clearMistakesBp * share) / 10000));
