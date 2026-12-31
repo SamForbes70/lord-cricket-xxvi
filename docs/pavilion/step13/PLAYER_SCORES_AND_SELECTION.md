@@ -94,14 +94,14 @@ The three-tier figures are from `docs/pavilion/step13/REST_TIRED_PLAYERS.md` on 
 | Where | Before | Now |
 |---|---|---|
 | Squad (`SquadScreen.tsx`) | "Training changes how fresh a player is from day to day, and how their skills move in the off-season." In older careers: "..., and nothing else." | "Practice builds a player's readiness with the bat, with the ball or in the field, which counts when an eleven is suggested." Newer careers add: "It also steers how their skills move in the off-season." |
-| Squad training plans (`training-presets.ts`) | "Freshen up: Tired players rest; the others work on their main discipline." | "The same as Balanced: each player works on their main discipline." The plan itself is unchanged |
+| Squad training plans (`training-presets.ts`) | "Freshen up: Tired players rest; the others work on their main discipline." | Removed (owner item 420): it was always the same plan as "Balanced". Each plan now says how many players it would change |
 | Squad table and player page (`SquadScreen.tsx`, `PlayerPage.tsx`) | A "Fatigue" figure | Removed |
 | Skills and averages (`SquadNumbers.tsx`) | The "Fielding and freshness" tab with a "Fresh" column | The "Fielding" tab, without the column |
 | Clubhouse (`HomeScreen.tsx`, `clubhouse-front-page.ts`) | "nobody tired" or "3 tired"; "Tired, 25% fatigue" | Removed. "No form, availability or milestone news yet" replaces "No form, fitness or milestone news yet" |
 | Before a match, every format (`tactical-briefing.ts`, `TacticalBriefingPanels.tsx`) | "2 of the players picked are tired, which costs movement and accuracy with the ball."; "9 of the 11 picked are fresh or ready."; "Fatigue" and "Condition" columns | Sentences and "Fatigue" removed. "Condition" is now "Batting readiness", which is the number it held, and shows only when a player has some |
 
 - **What the training choices do.** A day of batting, bowling or fielding practice raises that readiness and lets the others fall. Readiness counts in the suggested eleven and in the computer's elevens. It does not change a ball. In newer careers the days of each practice also steer skills in the off-season, and for players past their prime at least 6 days of rest with at least 10 of practice can soften the decline.
-- **"Freshen up" is always the same as "Balanced".** It rests a player at 20% tired and the most measured is 1.7%, so it rests nobody. Whether to keep it is for the owner.
+- **"Freshen up" was always the same as "Balanced".** It rested a player at 20% tired and the most measured is 1.7%, so it rested nobody. The owner had it removed on 31 December 2026 (item 420, logged on `feature/commentary-variety`). A plan was never saved, so no career changes.
 
 **Words left alone, because they are true.** During a match the briefing, the bowler's workload line and the bowling plans speak of a fresh, tiring or tired bowler. They read the tiredness of that match, which the generator takes from the bowler's movement and accuracy on every ball.
 

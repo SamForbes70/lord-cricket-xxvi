@@ -52,7 +52,7 @@ The career masthead and the two navigation rows are compacted for every career p
 | Form guide | `state.projection.appliedMatches` through `clubFormGuide` (new pure function, the same rule as the opponent form in E7) |
 | Board objective | `seasonObjective` and `seasonObjectiveStatus` (E2, unchanged) |
 | Squad availability and fatigue | `service.squadView()` (availability pack and recorded fatigue) |
-| Tired | fatigue at or above `FRESHEN_UP_FATIGUE_BP` (20%), the existing "Freshen up" line; never before the club's first match |
+| Tired | Removed on 31 December 2026: no player came near the 20% it needed ([figures](../step13/PLAYER_SCORES_AND_SELECTION.md)) |
 | Form rising or falling | `playerForm` (E6) trend over the last five innings or spells |
 | Milestones in reach | `playerMilestones` (E6) over career totals from `service.historicalStatistics()`, as the Squad screen does |
 | Contract ends this season | `service.playerContract().expiresAfterSeasonNumber` equals the current season (economy careers only) |

@@ -61,7 +61,7 @@ export function SquadScreen(props: SquadScreenProps) {
     const strengths = playerStrengths(player, "T20");
     return [{
       playerId: condition.playerId, role: player.role, bowlingCapable: isBowlingCapable(player),
-      battingStrength: strengths.batting, bowlingStrength: strengths.bowling, fatigueBp: condition.fatigueBp, directive: condition.directive,
+      battingStrength: strengths.batting, bowlingStrength: strengths.bowling, directive: condition.directive,
     }];
   });
   const activePreset = matchingPreset(presetPlayers);
