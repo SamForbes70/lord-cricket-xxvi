@@ -109,3 +109,21 @@ The guesses were 920, 850 and 1,080 for everything. Tiers differ more in bowling
 **Longer careers.** Twenty finished seasons (1,318 to 1,423 matches opened) took 8.9 to 12.4 s, held 7 MB or less, and used up to about 510 MB of short-lived memory in Node on a busy machine.
 
 **Limits.** The factors belong to the model `calibrated-t20-03`. A career on another model needs them measured again under a new version, or the owner's agreement to keep these.
+
+## 6. New careers on world state V27: the method and marks (owner item 411)
+
+Written and committed on 31 December 2026 (UTC) **before anything was measured on V27**. The marks do not change afterwards.
+
+A V27 career plays every match on `calibrated-t20-06`, with bowling speeds, umpires, reviews and tiredness between matches. The numbers in section 5 were measured on another model, so V27 careers get their own, `LC_PAVILION_TIER_FACTORS_V2`. Careers on V26 and earlier keep V1, and their ratings do not change.
+
+**The same as before:** the worlds, the pairs of sides, the two readings, the factor, both freezing rules, the first seasons and the time and memory marks. Nobody is tired, nobody is away and no match has an unusual moment.
+
+**Different, and why:**
+
+- Matches are played as a V27 career plays them (`playTieredReviewsMatch`: captain V3 and the review captain).
+- Each match is played **three times** with different seeds, adding `:1`, `:2` or `:3`. Mark F1 failed on V1 because there were too few balls. That makes 12,768 matches.
+- **F4** compares A and 1 divided by B after dividing each by what the average player of that par's own level scores against it. Section 5 found that this value is not 1,000 for batting, which failed the old mark without showing anything about the factor. The factor itself is worked out as before.
+- **The careers:** seeds `lcxxvi-hof3-v27-measure-01`, `-02` and `-03` set the factors. Marks S1 to S5 and P1 to P3 are judged on `lcxxvi-hof3-v27-check-01` and `-02`, which the factors never saw. All have eight seasons. S4 is judged on `check-01`. There are no 20-season V27 careers, so nothing is said about ratings that late.
+- **F5** reads all five careers.
+
+All other marks are those of sections 3 and 4, with the same limits. S2 failed on V1 and was accepted by the owner (item 410). It is judged again with the same limits.
