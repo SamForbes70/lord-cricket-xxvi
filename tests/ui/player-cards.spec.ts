@@ -134,10 +134,10 @@ test.describe("three-tier career", () => {
       // Who bowls pace is on the row and counted above; every row has the batting facts, and no scores before a match.
       await expect(page.getByTestId("tiered-attack")).toContainText(/^Bowlers in this eleven: \d pace, \d spin\.$/);
       for (const text of await rows.allTextContents()) {
-        expect(text).toMatch(/(Left|Right)-hand bat, /);
+        expect(text).toMatch(/(Left|Right)-hand bat \d+: /);
         expect(text).toMatch(/v pace \d+, v spin \d+, power \d+, defence \d+\./);
         expect(text).toContain("Scores: none this season");
-        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)|Spin: .+) \d+: control \d+, movement \d+, variation \d+\.|Does not bowl/);
+        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)(, part-time)?|Spin: .+) \d+: control \d+, movement \d+, variation \d+\.|Does not bowl/);
       }
       expect(await rows.filter({ hasText: "Pace: " }).count()).toBeGreaterThan(0);
 

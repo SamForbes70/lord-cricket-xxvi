@@ -33,7 +33,7 @@ export function ScoreHelp({ scouted = false, form = false }: { scouted?: boolean
   return (
     <details className="score-help" data-testid="score-help">
       <summary>What the score means</summary>
-      <p>Every player has a score from 1 to 100 for how good they are at their job. 100 is the best and 1 is the worst. About half of all players score between 35 and 70.</p>
+      <p>Every player has a score from 1 to 100 for how good they are at their job. 100 is the best and 1 is the worst. When a career starts, about half of all players score between 35 and 65.</p>
       <ul className="score-bands">
         {([["gun", "85 and over"], ["very-good", "70 to 84"], ["good", "50 to 69"], ["handy", "30 to 49"], ["raw", "under 30"]] as const).map(([band, range]) => <li key={band} data-band={band}><b>{BAND_WORD[band]}</b> {range}</li>)}
       </ul>
