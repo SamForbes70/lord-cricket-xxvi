@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { careerWorld } from "../../apps/web/src/career/world-state.js";
-import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
+import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreOrder, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
 import { battingDay, bowlingDay, formWord, recentDays } from "../../apps/web/src/world/player-form.js";
 import { CAREER_MODEL_ID, ballsLately, oversText, staminaCounts } from "../../apps/web/src/world/freshness.js";
 import { comparePlayers, filterRows, isTired, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type Freshness, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
@@ -44,7 +44,7 @@ describe("LC_PLAYER_SCORE_V1", () => {
   it("is given in words, with its band, for a screen reader", () => {
     expect(scoreText(91)).toBe("Score 91 out of 100, gun");
     expect(scoreText(12)).toBe("Score 12 out of 100, raw");
-    expect(scoreText([41, 78])).toBe("Scouted score, somewhere from 41 to 78 out of 100");
+    expect(scoreText({ guess: 60, low: 41, high: 78 })).toBe("Scouted score out of 100, about 60, could be 41 to 78");
     expect(scoreText(null)).toBe("Not scouted");
     expect([85, 84, 69, 49, 29].map(scoreBand)).toEqual(["gun", "very-good", "good", "handy", "raw"]);
   });
@@ -53,10 +53,31 @@ describe("LC_PLAYER_SCORE_V1", () => {
 describe("the score of a player a club has only scouted", () => {
   it("is exact from an exact line, a range from a range, and nothing from any other line", () => {
     expect(scoreOfLine("Batter", "Batting 64, bowling 28, fielding 50, keeping 24")).toBe(scoreOf("BATTER", { batting: 64, bowling: 28, fielding: 50, keeping: 24 }));
-    expect(scoreOfLine("Wicketkeeper", "Batting 40 to 60, bowling 20 to 40, fielding 40 to 60, keeping 50 to 70")).toEqual([
-      scoreOf("KEEPER", { batting: 40, bowling: 20, fielding: 40, keeping: 50 }), scoreOf("KEEPER", { batting: 60, bowling: 40, fielding: 60, keeping: 70 }),
-    ]);
+    expect(scoreOfLine("Wicketkeeper", "Batting 40 to 60, bowling 20 to 40, fielding 40 to 60, keeping 50 to 70")).toEqual({
+      low: scoreOf("KEEPER", { batting: 40, bowling: 20, fielding: 40, keeping: 50 }), guess: 40, high: scoreOf("KEEPER", { batting: 60, bowling: 40, fielding: 60, keeping: 70 }),
+    });
     for (const line of ["Not known to your club", "Not scouted", "", null, undefined]) expect(scoreOfLine("Batter", line)).toBeNull();
+  });
+
+  it("guesses inside the range, the same every time, and more tightly as the ranges narrow (item 414)", () => {
+    const seen = (role: string, half: number) => {
+      const r = (mid: number) => `${mid - half} to ${mid + half}`, line = `Batting ${r(60)}, bowling ${r(57)}, fielding ${r(58)}, keeping ${r(55)}`;
+      const s = scoreOfLine(role, line);
+      expect(scoreOfLine(role, line)).toEqual(s);
+      if (s === null || typeof s === "number") throw new Error("not a scouted score");
+      expect(s.low <= s.guess && s.guess <= s.high).toBe(true);
+      return s;
+    };
+    for (const role of SCORE_ROLES) {
+      const [wide, closer, close] = [10, 4, 1].map((half) => seen(role, half)) as [ReturnType<typeof seen>, ReturnType<typeof seen>, ReturnType<typeof seen>];
+      expect(wide.low <= closer.low && closer.low <= close.low && close.high <= closer.high && closer.high <= wide.high).toBe(true);
+      expect(wide.high - wide.low).toBeGreaterThan(close.high - close.low);
+    }
+  });
+
+  it("sorts a scouted player by the best guess, beside exact scores, with unknown players last", () => {
+    const scores = [{ guess: 62, low: 28, high: 96 }, 70, null, { guess: 48, low: 5, high: 91 }, 55];
+    expect([...scores].sort((a, b) => scoreOrder(b) - scoreOrder(a)).map(scoreOrder)).toEqual([70, 62, 55, 48, -1]);
   });
 });
 
@@ -196,11 +217,12 @@ describe("hidden ratings (owner items 54 to 66 and 85)", () => {
     let atMiddle = 0;
     for (const v of others) {
       const s = scoreOfLine(v.role, v.ratings);
-      if (!Array.isArray(s)) throw new Error(`${v.name}: a hidden player's score must be a range, not ${String(s)}`);
-      const [low, high] = s as [number, number], t = truth.get(v.playerId)!;
+      if (s === null || typeof s === "number") throw new Error(`${v.name}: a hidden player's score must be a range, not ${String(s)}`);
+      const { guess, low, high } = s, t = truth.get(v.playerId)!;
+      expect(low <= guess && guess <= high).toBe(true);
       expect(low <= t && t <= high).toBe(true);
       expect(high - low).toBeGreaterThanOrEqual(10);
-      if (Math.round((low + high) / 2) === t) atMiddle += 1;
+      if (guess === t) atMiddle += 1;
     }
     expect(atMiddle / others.length).toBeLessThan(0.1);
     for (const v of before.clubs.flat().filter((x) => own.has(x.playerId))) expect(scoreOfLine(v.role, v.ratings)).toBe(truth.get(v.playerId));

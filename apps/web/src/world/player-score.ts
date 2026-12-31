@@ -55,19 +55,25 @@ export type ScoreFormat = "T20" | "ODI" | "RED_BALL";
 /** A player whose skills the page may know: the exact score for a format. */
 export const playerScore = (p: { role: string; skills: Readonly<Record<ScoreFormat, ScoreSkills>> }, format: ScoreFormat = "T20"): number => scoreOf(p.role, fourRatings(p.skills[format]));
 
-/** What a screen may show: the score, the lowest and highest a scouted player could have, or nothing known. */
-export type ShownScore = number | readonly [low: number, high: number] | null;
+/** What a scouted player's score could be: the lowest and highest, and the best guess between them (owner item 414). */
+export type ScoutedScore = Readonly<{ guess: number; low: number; high: number }>;
+/** What a screen may show: the score, what scouts make of it, or nothing known. */
+export type ShownScore = number | ScoutedScore | null;
 const LINE = /^Batting (\d+)(?: to (\d+))?, bowling (\d+)(?: to (\d+))?, fielding (\d+)(?: to (\d+))?, keeping (\d+)(?: to (\d+))?$/;
 /**
  * The score a club may see in a three-tier career, worked out from the ratings line the page already shows (`ratingsText`:
  * "Batting 45, bowling 22, ..." for its own player, "Batting 40 to 60, ..." for a scouted one) and the public role. It is
- * given nothing else, so it cannot say more than the line does. Any other line ("Not known to your club") is not scouted.
+ * given nothing else, so it cannot say more than the line does. The best guess is halfway between the two scores shown,
+ * so it adds nothing they do not say; it came closest of the ways measured (scripts/scores/scouted-guess.ts). Any other
+ * line ("Not known to your club") is not scouted.
  */
 export function scoreOfLine(role: string, line: string | null | undefined): ShownScore {
   const m = LINE.exec(line ?? "")?.slice(1);
   if (!m) return null;
   const end = (hi: 0 | 1) => { const at = (i: number) => Number((hi && m[2 * i + 1]) || m[2 * i]); return scoreOf(roleOfLabel(role), { batting: at(0), bowling: at(1), fielding: at(2), keeping: at(3) }); };
-  return m[1] === undefined ? end(0) : [end(0), end(1)];
+  if (m[1] === undefined) return end(0);
+  const low = end(0), high = end(1);
+  return { guess: Math.round((low + high) / 2), low, high };
 }
 const ROLES: Readonly<Record<string, ScoreRole>> = { Batter: "BATTER", Bowler: "BOWLER", "All-rounder": "ALLROUNDER", Wicketkeeper: "KEEPER", Keeper: "KEEPER" };
 /** A role as the pages name it, or already as the game stores it. */
@@ -77,9 +83,12 @@ export type ScoreBand = "gun" | "very-good" | "good" | "handy" | "raw";
 export const scoreBand = (score: number): ScoreBand => (score >= 85 ? "gun" : score >= 70 ? "very-good" : score >= 50 ? "good" : score >= 30 ? "handy" : "raw");
 export const BAND_WORD: Readonly<Record<ScoreBand, string>> = { gun: "Gun", "very-good": "Very good", good: "Good", handy: "Handy", raw: "Raw" };
 export const FORMAT_WORD: Readonly<Record<ScoreFormat, string>> = { T20: "T20", ODI: "One-day", RED_BALL: "Five-day" };
+/** A scouted score's two parts, the same words on the badge and for a screen reader: "about 62", "could be 20 to 96". */
+export const guessText = (s: ScoutedScore): string => `about ${s.guess}`;
+export const couldBeText = (s: ScoutedScore): string => `could be ${s.low} to ${s.high}`;
 /** The score in words, for a screen reader, a sort or a sentence. */
 export const scoreText = (score: ShownScore): string =>
   score === null ? "Not scouted" : typeof score === "number" ? `Score ${score} out of 100, ${BAND_WORD[scoreBand(score)].toLowerCase()}`
-    : `Scouted score, somewhere from ${score[0]} to ${score[1]} out of 100`;
-/** A number to sort by: a range goes by the middle of what is shown, and an unknown player last. */
-export const scoreOrder = (score: ShownScore): number => (score === null ? -1 : typeof score === "number" ? score : (score[0] + score[1]) / 2);
+    : `Scouted score out of 100, ${guessText(score)}, ${couldBeText(score)}`;
+/** A number to sort by: a scouted player goes by the best guess, and an unknown player last. */
+export const scoreOrder = (score: ShownScore): number => (score === null ? -1 : typeof score === "number" ? score : score.guess);

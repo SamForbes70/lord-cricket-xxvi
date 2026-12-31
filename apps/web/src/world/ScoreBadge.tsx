@@ -1,23 +1,23 @@
-import { BAND_WORD, FORMAT_WORD, playerScore, scoreBand, scoreText, type ScoreFormat, type ShownScore } from "./player-score.js";
+import { BAND_WORD, FORMAT_WORD, couldBeText, guessText, playerScore, scoreBand, scoreText, type ScoreFormat, type ShownScore } from "./player-score.js";
 import { averagesOf, oneDecimal, type Totals } from "../match/squad-numbers.js";
 import { formDays, formWord, type RecentDays } from "./player-form.js";
 import "./player-score.css";
 
 /**
  * Owner item 406: a player's score out of 100, the same badge on every screen. Its band is a colour, a bar and, for a
- * screen reader, a word. A scouted player's is dashed and shows the lowest and highest it could be. `format` names a
+ * screen reader, a word. A scouted player's is dashed and shows the best guess and the lowest and highest it could be (item 414). `format` names a
  * one-day or five-day score; a T20 one is only "Score". The figure is drawn by the style sheet, as the career's ratings
  * line is, so a name beside it still reads as the name alone.
  */
 export function ScoreBadge({ score, format = "T20", size, name }: { score: ShownScore; format?: ScoreFormat | undefined; size?: "small" | "large"; name?: string }) {
-  const range = Array.isArray(score) ? (score as readonly [number, number]) : null;
+  const scouted = typeof score === "object" ? score : null;
   const one = typeof score === "number" ? score : null;
   const words = `${name ? `${name}: ` : ""}${format === "T20" ? "" : `${FORMAT_WORD[format]} match. `}${scoreText(score)}`;
   return (
     <span className="score-badge" role="img" aria-label={words} title={words} data-testid="player-score" data-size={size}
-      data-band={one === null ? "unknown" : scoreBand(one)} data-kind={range ? "range" : one === null ? "none" : "exact"}>
-      <b data-text={range ? (range[0] === range[1] ? range[0] : `${range[0]}-${range[1]}`) : one ?? "?"} />
-      <small data-text={range ? "Scouted" : one === null ? "Unknown" : format === "T20" ? "Score" : FORMAT_WORD[format]} />
+      data-band={one === null ? "unknown" : scoreBand(one)} data-kind={scouted ? "range" : one === null ? "none" : "exact"}>
+      <b data-text={scouted ? guessText(scouted) : one ?? "?"} />
+      <small data-text={scouted ? couldBeText(scouted) : one === null ? "Unknown" : format === "T20" ? "Score" : FORMAT_WORD[format]} />
       {one !== null && <i style={{ width: `${one}%` }} />}
     </span>
   );
@@ -38,7 +38,7 @@ export function ScoreHelp({ scouted = false, form = false }: { scouted?: boolean
         {([["gun", "85 and over"], ["very-good", "70 to 84"], ["good", "50 to 69"], ["handy", "30 to 49"], ["raw", "under 30"]] as const).map(([band, range]) => <li key={band} data-band={band}><b>{BAND_WORD[band]}</b> {range}</li>)}
       </ul>
       <p>It adds up the skills that matter for a batter, bowler, all-rounder or keeper, so an 80 means the same in every role. It does not count form, the pitch or who you are playing, so use it as a first look and not a forecast.</p>
-      {scouted && <p>You know your own players exactly. For anyone else, your scouts give a range, and the score is the lowest and highest that range allows.</p>}
+      {scouted && <p>You know your own players exactly. For anyone else your scouts give a range for each skill. The score is a best guess, halfway between the lowest and highest those ranges allow, and both are shown. A wide range means the guess can be well off. Better scouting narrows it.</p>}
       {form && <p>Form looks at the last five innings or spells this season. A batter has a good day with 30 runs or a quick 20, and a bowler with two wickets at under 8 an over, or a spell at under 5 an over. Two more good days than poor ones is in form. An all-rounder is judged on whichever of batting and bowling has gone better. It is a record of what happened. It does not make anyone play better.</p>}
     </details>
   );

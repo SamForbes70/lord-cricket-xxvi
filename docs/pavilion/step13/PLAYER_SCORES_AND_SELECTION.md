@@ -44,10 +44,11 @@ One scale for everything. The same table serves every tier, competition and form
 
 ## 3. Hidden ratings (items 54 to 66 and 85)
 
-In a three-tier career the club knows its own players exactly and everybody else only as ranges. Each step of the score rises (never falls) when any of the four ratings rises. So the lowest score a scouted player could have is the score of the low ends of their ranges, and the highest is the score of the high ends. The page shows that: "41-78", with a dashed badge and the word "Scouted".
+In a three-tier career the club knows its own players exactly and everybody else only as ranges. Each step of the score rises (never falls) when any of the four ratings rises. So the lowest score a scouted player could have is the score of the low ends of their ranges, and the highest is the score of the high ends. The page shows a best guess between them (item 414): "about 60, could be 41 to 78", in a dashed badge. A screen reader hears "Scouted score out of 100, about 60, could be 41 to 78".
 
 - The page works the score out from the ratings line it already shows ("Batting 40 to 60, bowling 22 to 30, ...") and the public role (`scoreOfLine`). The worker sends nothing new for it, so the score cannot tell more than the line beside it does. For the club's own players the same line is exact.
-- No middle number is shown, because a middle of the range is not knowledge.
+- The guess is halfway between the lowest and the highest score shown. The page works it out from those two numbers, so it gives nothing away: anyone could do the sum.
+- It is the same every time for the same ranges, and the range around it narrows as scouting improves. Sorting by score uses the guess (`scoreOrder`). No screen sorts scouted players by score today.
 - A player the club holds no range for shows "Not scouted" and no number.
 - In a career saved before scouting, other clubs' players show no score.
 - Averages, strike rates and economy rates are public match records, so they are shown for everybody.
@@ -125,7 +126,7 @@ So pitch fit is shown for bowlers only, by type and by the ground's number for t
 
 ## 6. Every place a player appears
 
-"Exact" is the score. "Range" is the scouted score. "Rates" means batting average and strike rate, and for bowlers average and economy rate.
+"Exact" is the score. "Range" is the scouted score: a best guess with the lowest and highest it could be. "Rates" means batting average and strike rate, and for bowlers average and economy rate.
 
 | Place | Shows now | Will show |
 |---|---|---|
@@ -206,7 +207,7 @@ Two measurements of 1,500 simulated matches each, by `scripts/scores/measure-sco
 - **S9 failed.** After five seasons 20.5% of players scored 90 or more, because careers make better players than the game ships with. A 90 has to stay rare, so the table's upper points were taken again from that five-season world.
 - **F1 failed for bowlers.** 68.9% of runs were "In form" and 3.6% "Out of form": the first rule called two wickets, or any spell under 6.5 an over, a good day, and a normal T20 spell here goes at about 6.2. The rule is now the one in section 4. With it, adding up both sides of an all-rounder's game put about half of them "Out of form", so an all-rounder is judged on the better side.
 
-**One mark still fails.** In five-day cricket the middle half of players is 25 points wide and the mark asks for 26. Five-day scores bunch a little more. The table was not changed again to get past it.
+**One mark still fails.** In five-day cricket the middle half of players is 25 points wide and the mark asks for 26. Five-day scores bunch a little more. The table was not changed again to get past it. The owner accepted the miss on 31 December 2026 (item 415), and the mark stays FAILED.
 
 | Mark | First | Second, as built |
 |---|---|---|
@@ -236,4 +237,16 @@ Two measurements of 1,500 simulated matches each, by `scripts/scores/measure-sco
 
 **The pitch is real but small.** On the most seam-friendly ground against the most spin-friendly one, the right kind of bowler saves about 0.03 to 0.05 runs an over and 0.7 to 1.0 runs a wicket. The gap between a good and a weak bowler is far bigger (1.5 runs an over, 11 runs a wicket). So the selection list says it is a small help and to pick the better bowler first.
 
-**Scouted scores are wide.** With basic scouting a range can be as wide as 4 to 83. The scouts' ranges are 20 points wide on every skill, and most players sit close together, so a small difference in skill is a big difference in score. Showing anything narrower would claim to know more than the scouts do.
+**Scouted scores are wide.** With basic scouting a range can be as wide as 4 to 83. The scouts' ranges are 20 points wide on every skill, and most players sit close together, so a small difference in skill is a big difference in score. That is why the range is always shown beside the guess.
+
+**The guess, measured** (`scripts/scores/scouted-guess.ts`). Every player of the shipped three-tier world was scouted 20 times at each width by the game's own rule. The middle of a rating's range does not give the rating away: the true rating is drawn evenly along the range, below the middle about as often as above it. Three guesses were compared by how far they miss the true score on average.
+
+| Scouting | Rating range | Halfway between the two scores, as built | Score at the middle of each rating | 52 for everybody | Exactly right, as built | Score range, average |
+|---|---|---|---|---|---|---|
+| Basic, unseen | 20 wide | 13.1 | 19.7 | 16.6 | 2.6% | 72 |
+| Good, unseen | 14 | 11.8 | 15.2 | 16.6 | 2.3% | 60 |
+| Elite, unseen, or Basic at its narrowest | 8 | 8.6 | 9.4 | 16.6 | 3.4% | 40 |
+| Elite at its narrowest | 4 | 5.2 | 5.3 | 16.6 | 5.4% | 22 |
+| Elite target at its narrowest | 2 | 3.1 | 3.1 | 16.6 | 10.3% | 11 |
+
+With basic scouting the guess is only a little better than calling everybody average. It is worth more as scouting improves.
