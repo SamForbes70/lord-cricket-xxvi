@@ -111,7 +111,7 @@ The three-tier figures are from `docs/pavilion/step13/REST_TIRED_PLAYERS.md` on 
 | One-day (`odi-match.ts`) | By balls bowled and effort | Yes |
 | Red ball (`red-ball-match.ts`) | By balls bowled and effort | Yes |
 
-**The player editor** said stamina is "Not read in a match". It now says that a quick T20 match with the game's own players reads it (`calibrated-t20-05`). A set with edited ratings plays as a roster on `calibrated-t20-03`, which does not, so the help says that too.
+**The player editor** said stamina is "Not read in a match". It now says that only a quick T20 match reads it (`calibrated-t20-05`). A set with edited ratings plays as a roster on `calibrated-t20-03`, which does not, so the help says that too.
 
 ## 5. What the pitch really does
 
