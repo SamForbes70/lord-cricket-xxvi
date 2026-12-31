@@ -14,7 +14,7 @@ The game was called Lord Cricket XXVI before this change.
 | Page titles | `index.html`, `engineering.html`, `route-focus.ts` | Lord Cricket XXVI | Lord Penwright Cricket 2027 | Shown on browser tabs and in the Windows window's title bar |
 | Mastheads | `ModeMasthead.tsx`, the three career apps | Lord Cricket XXVI | Lord Penwright Cricket 2027 | Shown on every screen |
 | Loading, reset and restore text | `CareerBootStatus.tsx`, `reset-game-data.ts`, `SaveSafety.tsx`, `season.ts` (advice for a file that fails its checks) | Lord Cricket XXVI | Lord Penwright Cricket 2027 | Advice only: none of it is stored in a save |
-| Ground pictures | `GroundPicture.tsx`, `StadiumView.tsx` | Boards and big screen | Boards and big screen with the new name | Drawn on the canvas each time |
+| Ground pictures | `GroundPicture.tsx`, `StadiumView.tsx` | Boards round the ground, and the title's big screen | The same boards and screen with the new name | Drawn on the canvas each time. The one stored picture (`aster-quay.webp`) has no words in it, and the filmed scenes' boards carry the clubs' names only |
 | About page and sound credits | `AboutPage.tsx`, `audio-cues.ts` | Author and notice | Author and notice | Neither is in the sounds' SHA-256, which covers the licence literal and the synthesis settings |
 | Statistics label | `historical-stats.ts` | Lord Cricket T20 League | Lord Penwright T20 League | A label worked out for the screen, not saved. The competition's id stays |
 | Printed scorecard | `ScorecardExport.tsx` | Heading | Heading | The player prints it |
@@ -70,4 +70,5 @@ A game run from an unzipped folder keeps its saves too, because the browser's ar
 - `tools/windows/test-launcher-scripts.ps1` (Windows CI): installs with the old script, then updates with the new one, and checks the saves, the Apps entry, the shortcuts and the leftovers.
 - `.github/workflows/verify.yml` (Windows CI): the same update with the packaged zip and the built EXE.
 - `tests/unit/game-name.test.ts`: fails with the file and line if the old name comes back in anything a player reads. Its short list of allowed uses is the second table above.
+- `tests/ui/title-front-door-cp12.spec.ts`: the name fits at five screen sizes, with the first two buttons still on the first screen.
 - `tests/ui/save-safety.spec.ts`: a backup with an old file name still restores.
