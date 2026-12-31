@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, emptyDirectiveJournalV4, emptyDirectiveJournalV5 } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_PORTABLE_V27_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V28_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V27_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V27_VERSION } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_PORTABLE_V28_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V27_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V27_VERSION } from "@lcxxvi/contracts/tiered";
 import { captainReviews as reviewCaptain } from "@lcxxvi/ai/review-captain";
 import { createPortableArchive, readPortableArchive, ROSTER_T20_REVIEWS_ARCHIVE_VERSION, type SaveSummary } from "@lcxxvi/persistence";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
@@ -127,10 +127,10 @@ describe("the V27 career in the runtime", () => {
     expect((await again.advance(none)).results.flat().length).toBeGreaterThan(0);
   }, 300_000);
 
-  it("is not what the game starts: a new career is still V26", async () => {
+  it("is what the game starts: a new career is V27 and exports as V28", async () => {
     const { runtime } = runtimeOn();
     await runtime.create("team-17");
-    expect(portableArchiveVersion((await runtime.exportCareer(none)).bytes)).toBe(PERSISTENT_WORLD_PORTABLE_V27_ARCHIVE_VERSION);
+    expect(portableArchiveVersion((await runtime.exportCareer(none)).bytes)).toBe(PERSISTENT_WORLD_PORTABLE_V28_ARCHIVE_VERSION);
   }, 300_000);
 });
 

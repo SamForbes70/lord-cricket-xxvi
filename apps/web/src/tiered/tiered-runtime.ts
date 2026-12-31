@@ -73,10 +73,14 @@
  * With that captain in the club matches the computer plays alone too (docs/pavilion/step13/TIERED_CAPTAIN_SEASONS.md;
  * owner item 351) a new career is a world state V26 career that exports as V27: V25's fields. No earlier career is
  * upgraded to it: each keeps the captain it was started with.
+ *
+ * On the newest match engine, `calibrated-t20-06` (docs/decisions/ADR-054-CAREERS-ON-T20-05.md; owner items 390 to 407, 422 and 423), a new
+ * career is a world state V27 career that exports as V28: V26's fields with umpires and reviews, unusual moments and
+ * tiredness between matches in every match, and the thirteen named cricketers. No earlier career is upgraded to it.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V26_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
@@ -1065,9 +1069,9 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V26 career (the better chasing captain in internationals and in the club matches the computer plays; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
+     * Starts a new career with the club: a world state V27 career (the newest match engine with reviews, moments and tiredness; the better chasing captain in internationals and in the club matches the computer plays; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
-     * has the abilities list, the six star players and the three guests (owner items 242 to 248, 272, 310 and 311); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
+     * has the abilities list, the six star players, the three guests and the thirteen named cricketers (owner items 242 to 248, 272, 310, 311 and 423); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
      */
     async create(teamId: string, names?: "DEFAULT", editSetId?: string): Promise<TieredView> {
@@ -1080,7 +1084,7 @@ export function createTieredRuntime(input: {
       const abilities = withLayer ? verifyTieredAbilitiesBytes(await input.abilitiesBytes!(), world) : null;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V26_VERSION, ...(abilities ? { nameLayer: "V2", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V27_VERSION, ...(abilities ? { nameLayer: "V2", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
