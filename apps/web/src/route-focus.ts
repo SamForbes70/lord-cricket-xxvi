@@ -4,7 +4,7 @@
  * route the page already uses and changes nothing that is stored.
  */
 
-const GAME = "Lord Cricket XXVI";
+const GAME = "Lord Penwright Cricket 2027";
 
 /** The document title for a route (the URL hash). The title screen is the game's name alone. */
 export function screenTitle(hash: string): string {

@@ -45,7 +45,7 @@ export function saveSafetyErrorText(error: unknown): string {
     case "BACKUP_VALUE_UNSUPPORTED":
       return "A save holds data this backup cannot copy exactly, so no file was made. Export that save from its own screen instead.";
     case "BUNDLE_NOT_RECOGNISED":
-      return `This is not a Lord Cricket XXVI backup file (${SAVE_BUNDLE_FILE_EXTENSION}). Single saves (.lcxxvi) are imported from their own screens.`;
+      return `This is not a Lord Penwright Cricket 2027 backup file (${SAVE_BUNDLE_FILE_EXTENSION}). Single saves (.lcxxvi) are imported from their own screens.`;
     case "BUNDLE_VERSION_UNSUPPORTED":
       return "This backup was made by a newer version of the game. Restore it with that version or a later one.";
     case "BUNDLE_MANIFEST_INVALID":

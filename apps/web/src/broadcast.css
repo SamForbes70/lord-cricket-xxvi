@@ -127,13 +127,18 @@ main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 
 .title-screen .title-crests { justify-content: flex-start; gap: 4px; margin: 0 0 14px -4px; }
 .title-screen .title-crests svg { width: clamp(30px, 3.4vw, 54px); filter: none; }
 .title-screen .title-eyebrow { letter-spacing: 0.06em; text-transform: none; font-weight: 600; font-size: 1.1em; color: var(--fl-muted); }
-.title-screen .title-wordmark { margin: 0; font-size: clamp(3.4rem, 9.4vw, 9rem); line-height: 0.86; letter-spacing: -0.012em; text-shadow: none; max-width: 7em; }
-.title-screen .title-wordmark span { color: var(--fl-gold); }
-.title-screen .title-wordmark::after {
-  content: ""; display: block; width: min(100%, 4.1em); height: 9px; margin: 0.16em 0 0;
+.title-screen .title-wordmark { display: grid; grid-template-columns: auto auto; column-gap: 0.13em; align-items: center; width: max-content; margin: 0; font-size: min(9.4vw, 9rem); line-height: 0.86; letter-spacing: -0.012em; text-shadow: none; }
+.title-screen .title-wordmark span { color: #fff; }
+.title-lord { position: relative; top: 0.05em; width: min-content; font-size: 0.47em; line-height: 0.815; }
+.title-cricket { white-space: nowrap; }
+.title-cricket b { color: var(--fl-gold); }
+.title-lord::after, .title-wordmark::after {
+  content: ""; grid-column: 1 / -1; width: min(100%, 5.05em); height: 9px; margin: 0.16em 0 0;
   background-image: repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 6px 13px), linear-gradient(var(--crimson), var(--crimson)), repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 6px 13px);
   background-size: 100% 1px, 100% 4px, 100% 1px; background-position: 0 0, 0 50%, 6px 100%; background-repeat: no-repeat;
 }
+/* The ball's seam runs on from LORD to the end of PENWRIGHT below it. */
+.title-lord::after { position: absolute; top: 0.35em; left: 1.86em; right: 0.04em; width: auto; margin: -4px 0 0; }
 .title-screen .title-tagline { margin: 16px 0 22px; font-size: 1.15em; color: var(--fl-text); }
 .title-screen .title-actions { justify-content: flex-start; gap: 10px; }
 .title-screen .title-actions button { min-width: 13.5rem; justify-items: start; text-align: left; text-transform: none; padding: 13px 20px; font-size: 1.45em; line-height: 1.15; }
@@ -160,6 +165,12 @@ main.title-screen { max-width: none; min-height: 100vh; margin: 0; padding: 0 0 
   .title-hero::before { background: linear-gradient(0deg, #091421 0, rgba(7, 14, 25, 0.86) 52%, rgba(7, 14, 25, 0.1) 82%); }
   .title-screen .title-actions { width: 100%; }
   .title-screen .title-actions button { flex: 1 1 9rem; min-width: 0; font-size: 1.25em; padding: 12px 14px; }
+}
+/* The name's three parts in two lines of equal length, where one line would be too small to read. */
+@media (max-width: 600px) {
+  .title-screen .title-wordmark { grid-template-columns: auto; font-size: min((100vw - 41px) / 4.9, 6.5rem); }
+  .title-lord { width: auto; white-space: nowrap; top: 0; font-size: 0.8em; line-height: inherit; }
+  .title-lord::after { display: none; }
 }
 
 .leave-title .leave-title-open { white-space: nowrap; }

@@ -59,7 +59,7 @@ test("a Quick match T20 is played from the title to the result with the keyboard
   await recordPointer(page);
 
   await page.goto("/");
-  await expect(page).toHaveTitle("Lord Cricket XXVI");
+  await expect(page).toHaveTitle("Lord Penwright Cricket 2027");
   await expect(page.getByRole("button", { name: "Keep sound off" })).toBeVisible();
   await tabTo(page, () => document.activeElement?.textContent?.trim() === "Keep sound off", "Keep sound off");
   await page.keyboard.press("Enter");
@@ -69,7 +69,7 @@ test("a Quick match T20 is played from the title to the result with the keyboard
 
   const decision = page.locator("#decision");
   await expect(decision).toHaveAttribute("data-phase", /.+/, { timeout: 60_000 });
-  await expect(page).toHaveTitle("Match | Lord Cricket XXVI");
+  await expect(page).toHaveTitle("Match | Lord Penwright Cricket 2027");
   await settled(page);
 
   const tabs: number[] = [];
@@ -178,23 +178,23 @@ test("Next delivery keeps keyboard focus, and only settled news is announced", a
 
 test("moving between screens names the screen in the tab and puts focus on its heading", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Lord Cricket XXVI");
+  await expect(page).toHaveTitle("Lord Penwright Cricket 2027");
   await page.getByRole("button", { name: "Keep sound off" }).press("Enter");
   // Follow the Tournaments card with the keyboard: the old screen goes, so focus would otherwise fall to the page.
   await tabTo(page, () => document.activeElement?.getAttribute("href") === "#tournaments", "Tournaments");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveTitle("Tournaments | Lord Cricket XXVI");
+  await expect(page).toHaveTitle("Tournaments | Lord Penwright Cricket 2027");
   await expect(page.getByRole("heading", { level: 1, name: "Tournaments" })).toBeFocused();
   // The masthead's back link returns to the title, whose heading then has focus.
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByRole("link", { name: "Title screen" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveTitle("Lord Cricket XXVI");
-  await expect(page.getByRole("heading", { level: 1, name: /Lord Cricket/ })).toBeFocused();
+  await expect(page).toHaveTitle("Lord Penwright Cricket 2027");
+  await expect(page.getByRole("heading", { level: 1, name: "Lord Penwright Cricket 2027" })).toBeFocused();
   // One more screen by keyboard, then Tab moves on from the heading into the screen.
   await tabTo(page, () => document.activeElement?.getAttribute("href") === "#scenarios", "Scenarios");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveTitle("Scenario challenges | Lord Cricket XXVI");
+  await expect(page).toHaveTitle("Scenario challenges | Lord Penwright Cricket 2027");
   await expect(page.getByRole("heading", { level: 1, name: "Scenario challenges" })).toBeFocused();
   await page.keyboard.press("Tab");
   expect(await focused(page)).not.toBe("BODY");

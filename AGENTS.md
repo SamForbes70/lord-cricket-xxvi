@@ -1,4 +1,6 @@
-# Lord Cricket XXVI: Codex project instructions
+# Lord Penwright Cricket 2027: Codex project instructions
+
+The game was called Lord Cricket XXVI until December 2026. Never rename the internal uses that saves depend on ([the list](docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md)); `tests/unit/game-name.test.ts` fails if the old name returns where a player reads it.
 
 ## Role and primary goal
 Act as lead TypeScript engineer, independent QA engineer and cricket simulation data scientist. Build an evidence-based statistical cricket management game rather than a physics/action game. Treat this checked-out repository and its Git history as executable truth. Use `docs/codex-migration/RECOVERY_AUDIT.md` before making changes.

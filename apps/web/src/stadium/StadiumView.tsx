@@ -90,7 +90,7 @@ export default function StadiumView(props: StadiumProps) {
     if (W < 40 || H < 40 || !fontReady) return null;
     const a = kits.get(home.teamId)!, b = kits.get(away.teamId)!;
     const input: PlateInput = { venue: venueFor(ground), light, weather, colours: [a.base, a.second, b.base, b.second], wear, green, detail: q.detail };
-    const words = `LORD CRICKET XXVI   \u2022   ${ground.toUpperCase()}`;
+    const words = `LORD PENWRIGHT CRICKET 2027   \u2022   ${ground.toUpperCase()}`;
     let wide: Plate | null = null;
     return { close: paintPlate(stadiumCamera("close", W, H), input, words, FONT), get wide() { return (wide ??= paintPlate(stadiumCamera("wide", W, H), input, words, FONT)); } };
   }, [W, H, fontReady, kits, ground, light, weather, wear, green, q.detail, home.teamId, away.teamId]);

@@ -17,7 +17,7 @@ export type MastheadBack = { label: string; href: string } | { label: string; on
  */
 export function ModeMasthead({
   title,
-  eyebrow = "Lord Cricket XXVI",
+  eyebrow = "Lord Penwright Cricket 2027",
   back,
   titleId,
   compact = false,

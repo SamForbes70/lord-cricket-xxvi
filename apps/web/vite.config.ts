@@ -56,7 +56,7 @@ function offlineAssetsPlugin(): Plugin {
       // (docs/pavilion/STUCK_MATCH_AND_BREAK_GLASS.md). ignoreVary: each path is kept once, for every request, so a
       // server's Vary header (vite preview sends "Vary: Origin") must not hide the copy. These notes are here and not in
       // the worker because its comments are downloaded with the game.
-      const swSource = `// Auto-generated deterministic offline shell for Lord Cricket XXVI (${buildId})
+      const swSource = `// Auto-generated deterministic offline shell for Lord Penwright Cricket 2027 (${buildId})
 const CACHE_PREFIX = "lcxxvi-offline-";
 const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(buildId)};
 const MAX_RETAINED_ENGINE_CACHES = 2;
