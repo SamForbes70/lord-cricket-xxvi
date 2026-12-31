@@ -64,7 +64,7 @@ There are 6,278 clips at 16 kbit/s (item 409 of the [decision log](../../decisio
 
 The 4,086 clips recorded for request 19 were measured and played to a speech recogniser. None is clipped, too quiet, or of an implausible length, and none has a pause of a second. No clip was found with a missing or wrong sentence. It is a rough check: the recogniser writes figures as digits, spells names its own way ("Heathersedge", "Trundalwick", "Syon Mills") and mishears single short words. It cannot say whether a line sounds natural. In the first set it missed the name in 35 of the 77 lines where Barney ends on "Dot", so he may say it too softly. The listening review is the owner's.
 
-The 1,078 clips recorded for item 419 and the new cricketers were checked the same way, with the same result. The sounds the voice is given were also searched for words it spells out letter by letter. Three clips had such a fault or a wrong vowel ("Mmmf!", "Shh!", "OW!") and were recorded again. One earlier clip still has it: Dot's "Hm?", which is said as the letters H and M.
+The 1,078 clips recorded for item 419 and the new cricketers were checked the same way, with the same result. The sounds the voice is given were also searched for words it spells out letter by letter. Three of them had such a fault or a wrong vowel ("Mmmf!", "Shh!", "OW!") and were recorded again. So was one earlier clip, Dot's "Hm?", which was said as the letters H and M.
 
 ## Not done
 

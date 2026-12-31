@@ -33,6 +33,7 @@ RESPELLED = {
     "WHOOOOSH!": "Whoosh!",
     "Mmmf!": "Mumph!",
     "OW!": "Ouw!",
+    "Hm?": "Hmmm?",
     "Shh! Here": "Shush! Here",
     "Is that a tear?": "Is that a teer?",
     # The owner's names for new cricketers: REJ-en-ald and pa-HEE-ree. Parnham (PARN-um) and Baley (BAY-lee) come out right.
