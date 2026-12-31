@@ -885,6 +885,15 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 394. **Tiredness between matches stays by balls bowled,** as in careers today.
 395. **When a moment shortens a chase, the side that batted first is credited with the new target less one, over the shorter overs,** for net run rate.
 
+Items 396 to 401 are recorded on the branch of pull request 427.
+
+**The owner's answers on save size, tired players and pull request 428 (31 December 2026, UTC).** Three numbered questions; the words: "1 yes, 2 yes, 3, yes 4, keep building until told to stop. keep going".
+
+402. **New careers may have larger save files.** Mark W6 of ADR 054 measured 1.48 times today's size against a limit of 1.25. It stays recorded as failed; the owner accepts the size.
+403. **Computer clubs rest tired players in new careers.** The question asked whether they should, and recommended leaving it until after the January playtest. "Yes" is read as yes, they should; the owner was told of the reading. It is built as a separate step, measured against marks registered first, and does not merge without the owner's word.
+404. **Pull request 428 (every reset test names the unanswered request) merges** once every check passes.
+405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
