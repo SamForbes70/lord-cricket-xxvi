@@ -173,7 +173,9 @@ The owner was asked: "Shall I keep tiredness but stop computer clubs resting pla
 - **Every eleven the computer picks is V4's**: computer clubs, national sides, and the player's suggested or automatic eleven. V4 is never told who is tired. `LC_SEASON_XI_RESTED_V5` is removed.
 - **Unchanged:** how work builds and fades (A2), the start of a match (A3), and the words that show the player who is tired.
 - **Morale at the player's club:** a fit regular who is left out while tired still loses no "dropped" points.
+- **On auto too:** the player's club keeps that exemption when its eleven is picked automatically, although the computer did not mean to rest anybody.
 - **Morale at every other club:** a regular left out loses them, tired or not. No other club ever rests anybody, so the player really was dropped. This is the rule all older careers have.
+- **Words the player sees:** at 60% tired or more the label is "Very tired", not "Needs a rest", because T4 did not show that a rest helps. The level's name in the code stays `NEEDS_REST`. The branch `feature/player-scores` uses that level and must show the same words when the two branches join.
 
 ### The marks for the re-check
 
