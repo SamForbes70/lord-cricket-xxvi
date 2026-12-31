@@ -24,7 +24,7 @@ Written down and pushed before the choosing was changed, and not to be moved. `n
 
 ## Result
 
-The same script, all marks unmoved. Every mark is met. No audio is recorded yet, so "can be heard" means that the line has no name or figure in it, not that it has a recording.
+The same script, all marks unmoved. Every mark is met. "Can be heard" means that the line has no name or figure in it; every such line now has a recording.
 
 | | Before | Now | |
 | --- | --- | --- | --- |
@@ -102,17 +102,6 @@ Wrong, and reworded or moved:
 
 ## Recording: size and choices
 
-Not recorded yet. **Until they are, 1,695 of the 2,347 exchanges are read and not heard**, so this must not go to players first. The lines are already in the spoken pool, so that the words chosen are the words that will be spoken.
+All 5,264 clips are recorded, at 16 kbit/s, which the owner chose after hearing 22, 16 and 12 (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)). The 1,238 recorded before this work stay stored for offline play, 7.3 MB where they were 9.9 MB. The other 4,026, 24.7 MB, are fetched one clip at a time when wanted and then kept. A T20 fetches about 0.8 MB the first time. How that works, and what happens without a connection, is in [Spoken commentary](SPOKEN_COMMENTARY.md#stored-or-fetched-when-wanted).
 
-Today: 1,262 clips, 9.9 MB, at 22 kbit/s, all stored for offline play. The new total is 5,264 clips, of which 4,025 are new. At today's 165 bytes a letter that is about **43 MB**. Fifty-one of today's clips were encoded again to see what a lower rate saves:
-
-| | All lines | Added to the offline store |
-| --- | --- | --- |
-| 22 kbit/s, as now | 43 MB | 33 MB |
-| 16 kbit/s | 33 MB | 23 MB |
-| 12 kbit/s | 22 MB | 12 MB |
-| 16 kbit/s, today's lines stored and the rest fetched when wanted | 33 MB on the server | none, then about 1.5 MB a T20 as it is played |
-
-**Recommended: the last one.** Keep a set the size of today's for offline play. Fetch the others one exchange at a time, a ball ahead, and keep what has been fetched. Large files of mixed clips would not do: a match draws on every section, so it would soon fetch them all. Offline, a line that has not been fetched is read and not heard. Somebody has to listen to 16 kbit/s before it is chosen; no lower rate has been listened to either.
-
-The words are a cost too. The commentators' code and lines load with the first match and are now 144 KB compressed (budget 55 KB). `npm run budgets:check` fails on eight figures. The limits have not been changed; that is the owner's decision.
+The words are a cost too. The commentators' code and lines load with the first match and are now 144 KB compressed (budget 55 KB). `npm run budgets:check` fails on 35 figures, 20 of them new sound files that have no limit yet. The limits have not been changed; that is the owner's decision.

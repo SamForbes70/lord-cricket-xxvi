@@ -60,6 +60,34 @@ test("switched off, nothing is fetched and nobody speaks, and the choice is reme
   await expect(page.getByLabel("Commentators' voices")).not.toBeChecked();
 });
 
+test("a newer line is fetched on its own, a few kilobytes at a time, and kept once it has been", async ({ page }) => {
+  const parts: { status: number; length: number }[] = [];
+  // The welcome may be a line stored with the game. For this test the index gives every line the place of some newer clip.
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = async (...asked) => {
+      const response = await real(...asked);
+      if (!/\/index-[^/]*\.json$/.test(response.url)) return response;
+      const index = (await response.json()) as Record<string, [number, number, number]>, newest = Object.values(index).reduce((a, b) => (b[0] > a[0] ? b : a));
+      return new Response(JSON.stringify(Object.fromEntries(Object.keys(index).map((key) => [key, newest]))));
+    };
+  });
+  page.on("response", (response) => { if (/\/voices-more-/.test(response.url())) parts.push({ status: response.status(), length: Number(response.headers()["content-length"]) }); });
+  await start(page);
+  await openMatchTab(page, "Settings");
+  await page.getByRole("button", { name: "Sound: Muted" }).click();
+  await openMatchTab(page, "Ground");
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await expect(decision(page)).toHaveAttribute("data-phase", "AWAITING_INNINGS", { timeout: 30_000 });
+  await settled(page);
+  await expect.poll(() => parts.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  for (const { status, length } of parts) {
+    expect(status).toBe(206);
+    expect(length).toBeLessThan(60_000);
+  }
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open("lcxxvi-voices-kept")).keys()).length), { timeout: 10_000 }).toBeGreaterThan(0);
+});
+
 /** Every exchange spoken from now on, by the sequence of its entry. */
 const listen = (page: Page) => page.evaluate(() => {
   const said: string[] = ((window as unknown as { said: string[] }).said = []);
@@ -72,6 +100,10 @@ const complaints = (page: Page): string[] => {
   page.on("console", (message) => { if (/commentators could not be heard/.test(message.text())) all.push(message.text()); });
   return all;
 };
+
+test.describe("with the recordings out of reach", () => {
+// The offline copy would answer for the stored recordings itself, and these tests are about what the server does not send.
+test.use({ serviceWorkers: "block" });
 
 test("a line whose recording cannot be fetched is read and not heard, and nothing goes wrong", async ({ page }) => {
   const wrong = complaints(page), refused: string[] = [];
@@ -111,4 +143,5 @@ test("a line still being fetched when the match moves on is never spoken late", 
   await page.waitForTimeout(3000);
   expect(await said(page)).not.toContain(welcome);
   expect(wrong).toEqual([]);
+});
 });

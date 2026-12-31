@@ -880,6 +880,10 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
 401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
+**The owner's answer on the commentators' recordings (31 December 2026, UTC),** passed on by the coordinating session after a listening sample at 22, 16 and 12 kbit/s. Items 402 to 408 are not recorded on this branch.
+
+409. **The commentators' recordings are packed at 16 kbit/s.** The lines recorded before owner request 19 stay stored for offline play, and the new ones are fetched when wanted ([how](../pavilion/step13/SPOKEN_COMMENTARY.md)).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
