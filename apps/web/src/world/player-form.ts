@@ -17,10 +17,10 @@ export const battingDay = (l: BatLine): Day => ({
   text: `${l.runs}${l.dismissed ? "" : "*"}`,
   mark: l.runs >= 30 || (l.runs >= 20 && l.runs >= 1.5 * l.ballsFaced) ? 1 : l.dismissed && l.runs < 10 ? -1 : 0,
 });
-/** Two wickets is a good day with the ball, and so is a tight spell of two overs or more. No wicket at 9 an over is a poor one. */
+/** Two wickets at under 8 an over is a good day with the ball, and so are two overs or more at under 5 an over. No wicket at 7 an over or more is a poor one. */
 export const bowlingDay = (l: BowlLine): Day => ({
   text: `${l.wickets}/${l.runsConceded}`,
-  mark: l.wickets >= 2 || (l.legalBalls >= 12 && 6 * l.runsConceded < 6.5 * l.legalBalls) ? 1 : l.wickets === 0 && 6 * l.runsConceded >= 9 * l.legalBalls ? -1 : 0,
+  mark: (l.wickets >= 2 && 6 * l.runsConceded < 8 * l.legalBalls) || (l.legalBalls >= 12 && 6 * l.runsConceded < 5 * l.legalBalls) ? 1 : l.wickets === 0 && 6 * l.runsConceded >= 7 * l.legalBalls ? -1 : 0,
 });
 
 /** The latest innings and spells in the scorecards given, oldest first in and out. */
@@ -31,13 +31,17 @@ export function recentDays(cards: readonly Card[], playerId: string): RecentDays
   return { batting: bat.slice(-FORM_MATCHES).map(battingDay), bowling: bowl.slice(-FORM_MATCHES).map(bowlingDay) };
 }
 
-/** The days that count for a role: batting for a batter or keeper, bowling for a bowler, both for an all-rounder. */
-export const formDays = (role: string, days: RecentDays): Day[] => (role === "BOWLER" ? days.bowling : role === "ALLROUNDER" ? [...days.batting, ...days.bowling] : days.batting);
+const net = (days: readonly Day[]) => days.reduce((sum, d) => sum + d.mark, 0);
+/** The days that count for a role: batting for a batter or keeper, bowling for a bowler, and for an all-rounder the side of the game that has gone better. */
+export function formDays(role: string, { batting, bowling }: RecentDays): Day[] {
+  if (role === "BOWLER") return bowling;
+  if (role !== "ALLROUNDER" || bowling.length < NEEDED) return batting;
+  return batting.length < NEEDED || net(bowling) > net(batting) ? bowling : batting;
+}
 /** At least two more good days than poor ones is in form, two more poor than good is out of form. */
 export function formWord(role: string, days: RecentDays): FormWord {
   const used = formDays(role, days);
   if (used.length < NEEDED) return "Too early";
-  const net = used.reduce((sum, d) => sum + d.mark, 0);
-  return net >= 2 ? "In form" : net <= -2 ? "Out of form" : "Steady";
+  return net(used) >= 2 ? "In form" : net(used) <= -2 ? "Out of form" : "Steady";
 }
 export const FORM_ORDER: Readonly<Record<FormWord, number>> = { "In form": 3, Steady: 2, "Too early": 1, "Out of form": 0 };

@@ -487,7 +487,7 @@ export function HomeScreen(props: HomeScreenProps) {
                           : "Selected last match. Did not face a ball.";
                       return (
                         <div key={player.playerId}>
-                          <strong>{player.name}</strong>
+                          <span className="score-name"><PlayerScore player={player} /><strong>{player.name}</strong></span>
                           {" "}
                           <span className="style-tag" data-testid={`selection-style-${player.playerId}`} title="Playing style, from T20 ratings">
                             {playingStyle({ playerId: player.playerId, role: player.role, bowlingStyle: player.bowlingStyle, skills: player.skills.T20 }).primary.label}
@@ -504,7 +504,7 @@ export function HomeScreen(props: HomeScreenProps) {
                             {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
                           <SelectionNumbers player={player} others={call.xi.filter((p) => p.playerId !== call.incumbent.playerId && p.playerId !== call.reserve.playerId)}
-                            state={state} ground={preview ? displayWorld.grounds.find((g) => g.groundId === nextFixture.groundId)?.pitchPrior ?? null : null} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} />
+                            state={state} ground={preview ? displayWorld.grounds.find((g) => g.groundId === nextFixture.groundId)?.pitchPrior ?? null : null} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} matchDate={nextFixture.matchDayDate} />
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}

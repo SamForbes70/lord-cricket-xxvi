@@ -346,8 +346,6 @@ body .captain-station .field-read { color: var(--fl-muted); }
   background-size: cover; background-position: center 34%; box-shadow: var(--fl-shadow);
 }
 .setup-hero svg { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
-.player-choice { display: flex; align-items: center; gap: 8px; }
-.player-choice .player-portrait { flex: none; }
 
 /* League table: a narrow position column, the team with its crest, numbers in the display face. */
 .league-table th:first-child, .league-table td:first-child { width: 3.5em; text-align: center; font: 700 1.15em var(--fl-display); color: var(--fl-gold-hi); }

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { pitchVerdict } from "@lcxxvi/projections";
+import { WORKLOAD_DAYS, oversText } from "../world/freshness.js";
 import { FormMarks, PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
 import type { Day } from "../world/player-form.js";
 import type { ScoreFormat } from "../world/player-score.js";
@@ -27,11 +28,11 @@ const list = (days: readonly Day[], none: string) => (days.length > 0 ? days.map
  * short row for each player with the facts a pick turns on, and the rest one tap away. It reads and shows; the screen
  * around it owns the picked side, and nothing here reaches the engine, a captain or a save.
  */
-export function SelectionBoard({ rows, picked, order, picking = true, disabled = false, format, match, label, toggle, extra, testId, sortTestId, rowTestId, pickTestId }: {
+export function SelectionBoard({ rows, picked, order, picking = true, disabled = false, format, match, label, toggle, extra, stamina = false, testId, sortTestId, rowTestId, pickTestId }: {
   rows: readonly SelectionRow[]; picked: readonly string[]; /** The batting order, where it is known. */ order: readonly string[] | null;
   picking?: boolean; disabled?: boolean; format: ScoreFormat; match: SelectionMatch | null; label: string;
   toggle: (id: string) => void; extra?: (row: SelectionRow) => Extra;
-  testId: string; sortTestId?: string; rowTestId?: (id: string) => string; pickTestId?: (id: string) => string;
+  /** Whether this match's engine uses the stamina rating. */ stamina?: boolean; testId: string; sortTestId?: string; rowTestId?: (id: string) => string; pickTestId?: (id: string) => string;
 }) {
   const [sort, setSort] = useState<Sort>("score");
   const [role, setRole] = useState<string | null>(null);
@@ -40,13 +41,15 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
   const [open, setOpen] = useState<readonly string[]>([]);
   const [comparing, setComparing] = useState(false);
   const ground = match?.ground ?? null;
-  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.fresh !== null), ground: ground !== null };
+  const has = { records: rows.some((r) => r.days !== null || r.rates !== null || r.fresh !== null), ground: ground !== null, fresh: rows.some((r) => r.fresh !== null), stamina };
   const shown = useMemo(() => sortRows(filterRows(rows, role, show, picked, ground), sort, order ?? picked, ground), [rows, role, show, sort, picked, order, ground?.seamBp, ground?.turnBp]);
   // Jobs among the eleven once it is picked, and among the whole squad until then.
   const jobs = useMemo(() => suggestJobs(rows.filter((r) => picked.length !== 11 || picked.includes(r.id)).map((r) => ({ playerId: r.id, role: r.role, bowlingStyle: r.bowlingStyle, skills: r.skills })), format), [rows, picked, format]);
   const side = rows.filter((r) => picked.includes(r.id));
   const count = (kind: "pace" | "spin") => side.filter((r) => canBowl(r) && bowlingKind(r.bowlingStyle!) === kind).length;
   const warnings = picking ? sideWarnings(rows, picked, format !== "RED_BALL") : [];
+  /** Which matches the averages come from: said once above the list, and on a row only where it differs. */
+  const from = rows.find((r) => r.rates !== null)?.rates?.label;
   const verdict = ground && pitchVerdict(ground.seamBp, ground.turnBp);
   const compare = (id: string) => { setPair(([a, b]) => (a === id || b === id ? [a, b] : a === "" ? [id, b] : [a, id])); setComparing(true); };
   const [a, b] = pair.map((id) => rows.find((r) => r.id === id));
@@ -98,7 +101,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
             <table>
               <thead><tr><th scope="col"><span className="sr-label">Fact</span></th><th scope="col">{a.name}</th><th scope="col">{b.name}</th></tr></thead>
               <tbody>
-                {comparePlayers(a, b, ground).map((c) => (
+                {comparePlayers(a, b, ground, stamina).map((c) => (
                   <tr key={c.label}><th scope="row">{c.label}</th>{(["a", "b"] as const).map((k) => <td key={k} data-better={c.better === k || undefined}>{c[k]}{c.better === k && <><span aria-hidden="true"> {"\u2713"}</span><span className="sr-label"> better</span></>}</td>)}</tr>
                 ))}
               </tbody>
@@ -107,7 +110,8 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
         </section>
       )}
       <ScoreHelp form={has.records} />
-      {!has.records && <p className="muted">No matches are recorded for this side, so there are no averages, form or freshness to show.</p>}
+      {from && <p className="muted">Averages and rates: {from === "Career" ? "career so far, until this season has a match" : "this season"}.</p>}
+      {!has.records && <p className="muted">No matches are recorded for this side, so there are no averages or form to show.</p>}
       <ul data-testid={testId} className="pick-rows">
         {shown.map((r) => {
           const x = extra?.(r) ?? {}, on = picked.includes(r.id), place = on && order ? order.indexOf(r.id) + 1 : 0, fit = pitchFit(r, ground), bowls = canBowl(r);
@@ -126,12 +130,13 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
                 </div>
               </div>
               <div className="pick-facts">
-                {r.rates || has.records ? <PlayerRates sums={r.rates?.sums} label={r.rates?.label ?? "This season"} bowls={bowls || (r.rates?.sums.wickets ?? 0) > 0} />
+                {r.rates || has.records ? <PlayerRates sums={r.rates?.sums} label={r.rates && r.rates.label !== from ? r.rates.label : undefined} bowler={r.role === "BOWLER"} bowls={bowls || (r.rates?.sums.wickets ?? 0) > 0} />
                   : <span className="player-rates"><span><em>Batting</em> <b>{r.batting}</b></span>{bowls && <span><em>Bowling</em> <b>{r.bowling}</b></span>}{r.role === "KEEPER" && <span><em>Keeping</em> <b>{r.keeping}</b></span>}</span>}
                 <div className="pick-now">
                   {r.days && <FormMarks role={r.role} days={r.days} />}
                   {r.fresh !== null && <span data-tired={r.fresh < TIRED_BELOW || undefined}>Fresh <b>{r.fresh}%</b>{r.fresh < TIRED_BELOW && ", tired"}</span>}
-                  {bowls && <span>Stamina <b>{r.skills.stamina}</b></span>}
+                  {bowls && stamina && <span>Stamina <b>{r.skills.stamina}</b></span>}
+                  {bowls && r.lately !== null && <span>Bowled <b>{oversText(r.lately)}</b> in {WORKLOAD_DAYS} days</span>}
                   {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}
                 </div>
               </div>
@@ -141,7 +146,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
                   <p><b>Batting.</b> {handText(r.batHand)} {r.batting}: v pace {r.skills.vsPace}, v spin {r.skills.vsSpin}, power {r.skills.power}, defence {r.skills.defence}. {batterSuits(r.skills, null)}.
                     {match?.opponent && (() => { const pace = match.opponent.pace >= match.opponent.spin; return ` ${match.opponent.name} have more ${pace ? "pace" : "spin"}, and this player rates ${pace ? r.skills.vsPace : r.skills.vsSpin} against it.`; })()}
                   </p>
-                  {r.bowlingStyle ? <p><b>Bowling.</b> {bowlingTypeText(r.bowlingStyle, r.bowlHand)}{!bowls && ", part-time"} {r.bowling}: control {r.skills.control}, movement {r.skills.movement}, variation {r.skills.variation}, stamina {r.skills.stamina}.</p> : <p>Does not bowl.</p>}
+                  {r.bowlingStyle ? <p><b>Bowling.</b> {bowlingTypeText(r.bowlingStyle, r.bowlHand)}{!bowls && ", part-time"} {r.bowling}: control {r.skills.control}, movement {r.skills.movement}, variation {r.skills.variation}{stamina && `, stamina ${r.skills.stamina}`}.</p> : <p>Does not bowl.</p>}
                   <p>{r.role === "KEEPER" ? `Keeping ${r.keeping}, fielding ${r.fielding}` : `Fielding ${r.fielding}`}.</p>
                   {r.days && <p><b>Recent results.</b> Scores: {list(r.days.batting, "none this season")}. {r.bowlingStyle && <>Figures: {list(r.days.bowling, "none this season")}.</>}</p>}
                   <div className="action-row"><button type="button" onClick={() => compare(r.id)}>Compare {r.name}</button>{x.action}</div>
@@ -151,7 +156,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
         })}
       </ul>
       {shown.length === 0 && <p role="status">No players match. <button type="button" onClick={() => { setRole(null); setShow("all"); }}>Show everyone</button></p>}
-      <p className="muted">{JOBS_NOTE}{ground && " A pitch helps bowlers of one kind more than the other. It does not favour one batter over another."}{rows.some((r) => r.fresh !== null) && " Being tired does not weaken a player once the match starts. The computer uses it to choose between equals."}</p>
+      <p className="muted">{JOBS_NOTE}{ground && " A pitch helps bowlers of one kind more than the other. It does not favour one batter over another."}{rows.some((r) => r.lately !== null) && ` Overs bowled count this club's matches in the last ${WORKLOAD_DAYS} days. They are a record of the work done. Every player starts every match at full strength.`}</p>
     </div>
   );
 }

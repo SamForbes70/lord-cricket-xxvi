@@ -940,7 +940,6 @@ function AuctionPanel(props: {
                   <span><strong>{strengths.batting}</strong>BAT</span>
                   <span><strong>{strengths.bowling || <NoValue />}</strong>BOWL</span>
                   <span><strong>{strengths.fielding}</strong>FIELD</span>
-                  <span><strong>{strengths.bowling ? lotPlayer.skills[state.format].stamina : <NoValue />}</strong>STAMINA</span>
                 </div>
               </div>
               <p className="auction-lot-name">{lotPlayer.name}</p>

@@ -3156,7 +3156,7 @@ function Setup({
                 <h3>
                   Playing XI <span>{s.playerIds.length}/11</span>
                 </h3>
-                <React.Suspense fallback={<p role="status">Loading the squad...</p>}><SetupSquad squad={t} selection={s} other={teams[1 - index]!} groundId={ground} world={world} format={format} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} /></React.Suspense>
+                <React.Suspense fallback={<p role="status">Loading the squad...</p>}><SetupSquad squad={t} selection={s} other={teams[1 - index]!} groundId={ground} world={world} format={format} modelId={exhibitionModel(format, rosterStaged)} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} /></React.Suspense>
                 <div className="roles">
                   <label>
                     Captain, side {index + 1}

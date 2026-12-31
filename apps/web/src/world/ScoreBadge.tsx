@@ -37,9 +37,9 @@ export function ScoreHelp({ scouted = false, form = false }: { scouted?: boolean
       <ul className="score-bands">
         {([["gun", "85 and over"], ["very-good", "70 to 84"], ["good", "50 to 69"], ["handy", "30 to 49"], ["raw", "under 30"]] as const).map(([band, range]) => <li key={band} data-band={band}><b>{BAND_WORD[band]}</b> {range}</li>)}
       </ul>
-      <p>It adds up the skills that matter for a batter, bowler, all-rounder or keeper, so an 80 means the same in every role. It does not count form, freshness, the pitch or who you are playing, so use it as a first look and not a forecast.</p>
+      <p>It adds up the skills that matter for a batter, bowler, all-rounder or keeper, so an 80 means the same in every role. It does not count form, the pitch or who you are playing, so use it as a first look and not a forecast.</p>
       {scouted && <p>You know your own players exactly. For anyone else, your scouts give a range, and the score is the lowest and highest that range allows.</p>}
-      {form && <p>Form looks at the last five innings or spells this season. A batter has a good day with 30 runs or a quick 20, and a bowler with two wickets or a tight spell. Two more good days than poor ones is in form. It is a record of what happened. It does not make anyone play better.</p>}
+      {form && <p>Form looks at the last five innings or spells this season. A batter has a good day with 30 runs or a quick 20, and a bowler with two wickets at under 8 an over, or a spell at under 5 an over. Two more good days than poor ones is in form. An all-rounder is judged on whichever of batting and bowling has gone better. It is a record of what happened. It does not make anyone play better.</p>}
     </details>
   );
 }
@@ -48,15 +48,16 @@ export function ScoreHelp({ scouted = false, form = false }: { scouted?: boolean
  * Batting average and strike rate, and for anyone who has bowled, average and economy rate: the shared line of rates.
  * `label` says which matches they come from. Nothing recorded is said in words, never as a nought.
  */
-export function PlayerRates({ sums, label, bowls = true }: { sums: Totals | null | undefined; label?: string; bowls?: boolean }) {
+export function PlayerRates({ sums, label, bowls = true, bowler = false }: { sums: Totals | null | undefined; label?: string | undefined; bowls?: boolean; /** A bowler's bowling comes first. */ bowler?: boolean }) {
   const a = sums ? averagesOf(sums) : null;
   const batted = !!sums && (sums.ballsFaced > 0 || sums.dismissals > 0), bowled = bowls && !!sums && sums.legalBalls > 0;
-  if (!a || (!batted && !bowled)) return <span className="player-rates" data-testid="player-rates"><small>{label && `${label}: `}no matches recorded</small></span>;
+  if (!a || (!batted && !bowled)) return <span className="player-rates" data-testid="player-rates"><small>{label ? `${label}: no` : "No"} matches recorded</small></span>;
+  const bat = batted && <span key="bat"><em>Bat</em> average <b>{a.battingAverage === null ? "not out" : oneDecimal(a.battingAverage)}</b>, strike rate <b>{a.strikeRate === null ? "none" : Math.round(a.strikeRate)}</b></span>;
+  const bowl = bowled && <span key="bowl"><em>Bowl</em> average <b>{a.bowlingAverage === null ? "no wicket" : oneDecimal(a.bowlingAverage)}</b>, economy rate <b>{oneDecimal(a.economy)}</b></span>;
   return (
     <span className="player-rates" data-testid="player-rates">
       {label && <small>{label}</small>}
-      {batted && <span><em>Bat</em> average <b>{a.battingAverage === null ? "not out" : oneDecimal(a.battingAverage)}</b>, strike rate <b>{a.strikeRate === null ? "none" : Math.round(a.strikeRate)}</b></span>}
-      {bowled && <span><em>Bowl</em> average <b>{a.bowlingAverage === null ? "no wicket" : oneDecimal(a.bowlingAverage)}</b>, economy rate <b>{oneDecimal(a.economy)}</b></span>}
+      {bowler ? [bowl, bat] : [bat, bowl]}
     </span>
   );
 }

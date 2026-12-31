@@ -830,12 +830,12 @@ export function TieredCareerApp() {
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th><th scope="col">Usually bats</th><th scope="col">Bowling</th><th scope="col">Averages and rates</th></tr></thead>
+            <thead><tr><th scope="col">Player</th><th scope="col">Averages and rates</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th><th scope="col">Usually bats</th><th scope="col">Bowling</th></tr></thead>
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row"><Scored role={p.role} line={p.ratings}>{playerLink(p.playerId, p.name, "squad")}</Scored></th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td><td>{p.position === null ? "Not set" : `At ${p.position}`}</td><td>{p.bowling}</td>
-                  <td><PlayerRates sums={p.facts?.figures?.sums} label={p.facts?.figures?.label ?? "Club"} /></td>
+                  <th scope="row"><Scored role={p.role} line={p.ratings}>{playerLink(p.playerId, p.name, "squad")}</Scored></th>
+                  <td><PlayerRates sums={p.facts?.figures?.sums} label={p.facts?.figures?.label ?? "Club"} bowler={p.role === "Bowler"} /></td><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td><td>{p.position === null ? "Not set" : `At ${p.position}`}</td><td>{p.bowling}</td>
                 </tr>
               ))}
             </tbody>

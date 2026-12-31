@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { T20TeamSelection } from "@lcxxvi/contracts";
 import { SelectionBoard } from "../selection/SelectionBoard.js";
 import type { SelectionRow } from "../selection/selection-rows.js";
+import { CAREER_MODEL_ID, staminaCounts } from "../world/freshness.js";
 import { roleOfLabel, scoreOfLine } from "../world/player-score.js";
 import type { TieredPitchView } from "./tiered-pitch-view.js";
 import type { ClubPlayerView, DutyView } from "./tiered-views.js";
@@ -11,7 +12,7 @@ const rowOf = (p: ClubPlayerView): SelectionRow[] => {
   const f = p.facts, score = scoreOfLine(p.role, p.ratings);
   return f && typeof score === "number" ? [{
     id: p.playerId, name: p.name, role: roleOfLabel(p.role), score, batHand: f.batHand, bowlHand: f.bowlHand, bowlingStyle: f.bowlingStyle, skills: f,
-    batting: f.bat, bowling: f.bowl, fielding: f.fielding, keeping: f.keeping, rates: f.figures, days: f.days, fresh: f.fresh,
+    batting: f.bat, bowling: f.bowl, fielding: f.fielding, keeping: f.keeping, rates: f.figures, days: f.days, fresh: f.fresh, lately: f.lately,
   }] : [];
 };
 
@@ -43,7 +44,7 @@ export function SquadPicker({ players, xi, picking, order, fixtureId, disabled, 
         title: `Round ${next.roundNumber}, ${next.home ? "home to" : "away to"} ${next.opponent}`, groundName: next.ground.groundName, ground: next.ground,
         opponent: { name: next.opponent, ...next.opponentBowlers, of: "squad" },
       } : null}
-      testId="tiered-squad" sortTestId="tiered-squad-sort" rowTestId={(id) => `tiered-squad-${id}`} pickTestId={(id) => `tiered-pick-${id}`}
+      stamina={staminaCounts(CAREER_MODEL_ID)} testId="tiered-squad" sortTestId="tiered-squad-sort" rowTestId={(id) => `tiered-squad-${id}`} pickTestId={(id) => `tiered-pick-${id}`}
       extra={({ id }) => {
         const p = known.get(id)!;
         return {

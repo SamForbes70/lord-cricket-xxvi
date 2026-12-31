@@ -23,19 +23,19 @@ for (const size of SIZES) {
 
     test("quick match: numbers, jobs and batting places beside each player, in any order", async ({ page }) => {
       await page.goto("/#exhibition");
-      const side = page.locator(".team-grid .panel").first(), rows = side.locator(".player-choice");
+      const side = page.locator(".team-grid .panel").first(), rows = side.getByTestId("setup-squad").locator(":scope > li");
       await expect(rows.first()).toBeVisible({ timeout: 60_000 });
       const count = await rows.count(), picked = await side.locator("input:checked").count();
       for (const text of await rows.allTextContents()) {
-        expect(text).toMatch(/(Left|Right)-hand bat \d+: v pace \d+, v spin \d+, power \d+/);
+        expect(text).toMatch(/(Left|Right)-hand bat.* \d+: v pace \d+, v spin \d+, power \d+/);
         expect(text).toMatch(/[Ff]ielding \d+/);
       }
-      expect((await side.getByTestId("setup-jobs").allTextContents()).filter((t) => t.includes("Opener"))).toHaveLength(2);
+      expect((await side.getByTestId("tiered-jobs").allTextContents()).filter((t) => t.includes("Opener"))).toHaveLength(2);
       const sort = side.getByRole("combobox", { name: "Sort players, side 1" });
       await sort.selectOption("vsSpin");
       falling((await rows.allTextContents()).map((t) => Number(/v spin (\d+)/.exec(t)![1])));
       await sort.selectOption("order");
-      expect((await side.getByTestId("setup-jobs").allTextContents()).map((t) => Number(/Bats (\d+)/.exec(t)![1]))).toEqual(Array.from({ length: 11 }, (_, i) => i + 1));
+      expect((await side.getByTestId("tiered-bats").allTextContents()).map((t) => Number(/Bats (\d+)/.exec(t)![1]))).toEqual(Array.from({ length: 11 }, (_, i) => i + 1));
       // Sorting picks nobody and drops nobody.
       expect(await rows.count()).toBe(count);
       expect(await side.locator("input:checked").count()).toBe(picked);
@@ -58,7 +58,7 @@ for (const size of SIZES) {
       await expect(room).toBeVisible({ timeout: 60_000 });
       const lines = room.locator("[data-testid^='selection-numbers-']");
       await expect(lines).toHaveCount(2);
-      for (const text of await lines.allTextContents()) expect(text).toMatch(/Batting \d+.*fielding \d+.*This season: .+ \d+% fresh\./);
+      for (const text of await lines.allTextContents()) expect(text).toMatch(/This season.*Bowled \d+(\.\d)? overs? in the last 7 days.*Batting|This season.*Batting \d+.*fielding \d+/);
       await shot(page, "picker-eight-selection", "[data-testid^='selection-numbers-']");
 
       await page.getByRole("button", { name: "Squad", exact: true }).first().click();
@@ -99,9 +99,9 @@ for (const size of SIZES) {
         const jobs = page.getByTestId("tiered-jobs");
         await expect(jobs).toHaveCount(11);
         for (const t of await jobs.allTextContents()) expect(t).toMatch(JOB);
-        const rows = page.getByTestId("tiered-squad").locator("li");
+        const rows = page.getByTestId("tiered-squad").locator(":scope > li");
         await page.getByTestId("tiered-squad-sort").selectOption("fielding");
-        falling((await rows.allTextContents()).map((t) => Number(/fielding (\d+)/.exec(t)![1])));
+        falling((await rows.allTextContents()).map((t) => Number(/[Ff]ielding (\d+)/.exec(t)![1])));
         await page.getByTestId("tiered-squad-sort").selectOption("order");
         await fits(page);
         await shot(page, "picker-tiered-squad", "[data-testid=tiered-squad]");

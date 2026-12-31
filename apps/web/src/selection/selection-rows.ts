@@ -1,5 +1,6 @@
 import { assistanceBand } from "@lcxxvi/projections";
 import { FORM_ORDER, formWord, type RecentDays } from "../world/player-form.js";
+import { WORKLOAD_DAYS, oversText } from "../world/freshness.js";
 import { bowlingKind } from "../match/player-facts.js";
 import { averagesOf, canBowl, type Averages, type SquadSkills, type Totals } from "../match/squad-numbers.js";
 
@@ -14,11 +15,13 @@ export type SelectionRow = {
   /** Recorded matches; null when none are kept for this kind of match. */
   rates: { label: string; sums: Totals } | null;
   days: RecentDays | null;
-  /** 100 less the carried tiredness, in per cent; null where a match has no season around it. */
+  /** From `freshnessShown`: null while tiredness does nothing, and then no word about it is shown. */
   fresh: number | null;
+  /** Balls bowled for the club in the seven days before this match; null where a match has no season around it. */
+  lately: number | null;
 };
 export type SelectionGround = { seamBp: number; turnBp: number };
-/** Under this a player is called tired, as on the clubhouse page (`FRESHEN_UP_FATIGUE_BP`). */
+/** Under this a player would be called tired, if tiredness counted (`freshnessShown`). */
 export const TIRED_BELOW = 80;
 
 export type PitchFit = "Suits" | "Fair" | "Little help";
@@ -43,8 +46,8 @@ export const SORTS = {
 export type Sort = keyof typeof SORTS;
 const RECORDS: readonly Sort[] = ["form", "fresh", "battingAverage", "strikeRate", "bowlingAverage", "economy", "runs", "wickets"];
 /** The orders that mean something here: no form or average in a match with no season, no pitch without a ground. */
-export const sortsFor = (has: { records: boolean; ground: boolean }): Sort[] =>
-  (Object.keys(SORTS) as Sort[]).filter((s) => (has.records || !RECORDS.includes(s)) && (has.ground || s !== "pitch"));
+export const sortsFor = (has: { records: boolean; ground: boolean; fresh?: boolean; stamina?: boolean }): Sort[] =>
+  (Object.keys(SORTS) as Sort[]).filter((s) => (has.records || !RECORDS.includes(s)) && (has.ground || s !== "pitch") && (has.fresh || s !== "fresh") && (has.stamina || s !== "stamina"));
 
 const ROLE_ORDER = ["KEEPER", "BATTER", "ALLROUNDER", "BOWLER"];
 const FIT_ORDER: Record<PitchFit, number> = { Suits: 2, Fair: 1, "Little help": 0 };
@@ -76,7 +79,7 @@ export function sortRows<R extends SelectionRow>(rows: readonly R[], sort: Sort,
 
 export const SHOWS = { all: "Everyone", picked: "Picked", out: "Not picked", form: "In form", fresh: "Fresh, 80% or more", pitch: "Suits the pitch", good: "Score 50 or more" } as const;
 export type Show = keyof typeof SHOWS;
-export const showsFor = (has: { records: boolean; ground: boolean }): Show[] => (Object.keys(SHOWS) as Show[]).filter((s) => (has.records || (s !== "form" && s !== "fresh")) && (has.ground || s !== "pitch"));
+export const showsFor = (has: { records: boolean; ground: boolean; fresh?: boolean }): Show[] => (Object.keys(SHOWS) as Show[]).filter((s) => (has.records || s !== "form") && (has.ground || s !== "pitch") && (has.fresh || s !== "fresh"));
 export function filterRows<R extends SelectionRow>(rows: readonly R[], role: string | null, show: Show, picked: readonly string[], ground: SelectionGround | null): R[] {
   return rows.filter((r) => (role === null || r.role === role) && (
     show === "all" ? true : show === "picked" ? picked.includes(r.id) : show === "out" ? !picked.includes(r.id) : show === "form" ? !!r.days && formWord(r.role, r.days) === "In form"
@@ -98,7 +101,7 @@ export function sideWarnings(rows: readonly SelectionRow[], picked: readonly str
 
 export type Compared = { label: string; a: string; b: string; better: "a" | "b" | null };
 /** Two players side by side, a line for each fact a pick turns on. */
-export function comparePlayers(a: SelectionRow, b: SelectionRow, ground: SelectionGround | null): Compared[] {
+export function comparePlayers(a: SelectionRow, b: SelectionRow, ground: SelectionGround | null, stamina = false): Compared[] {
   const out: Compared[] = [];
   const add = (label: string, of: (r: SelectionRow) => number | null, text: (n: number) => string = String, lowFirst = false) => {
     const [x, y] = [of(a), of(b)];
@@ -115,13 +118,14 @@ export function comparePlayers(a: SelectionRow, b: SelectionRow, ground: Selecti
   add("Strike rate", rate("strikeRate"), (n) => n.toFixed(0));
   add("Bowling average", rate("bowlingAverage"), (n) => n.toFixed(1), true);
   add("Economy rate", rate("economy"), (n) => n.toFixed(1), true);
+  if (a.lately !== null || b.lately !== null) out.push({ label: `Bowled in ${WORKLOAD_DAYS} days`, a: oversText(a.lately ?? 0), b: oversText(b.lately ?? 0), better: null });
   if (ground) { const [x, y] = [pitchFit(a, ground), pitchFit(b, ground)]; if (x || y) out.push({ label: "Pitch", a: x ?? "does not bowl", b: y ?? "does not bowl", better: x && y && x !== y ? (FIT_ORDER[x] > FIT_ORDER[y] ? "a" : "b") : null }); }
   add("Batting", (r) => r.batting);
   add("Against pace", (r) => r.skills.vsPace);
   add("Against spin", (r) => r.skills.vsSpin);
   add("Power", (r) => r.skills.power);
   add("Bowling", bowls((r) => r.bowling));
-  add("Stamina", bowls((r) => r.skills.stamina));
+  if (stamina) add("Stamina", bowls((r) => r.skills.stamina));
   add("Fielding", (r) => r.fielding);
   add("Keeping", (r) => (r.role === "KEEPER" ? r.keeping : null));
   return out;

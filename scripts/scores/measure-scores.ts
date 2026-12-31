@@ -2,7 +2,7 @@
  * Measures LC_PLAYER_SCORE_V1 against the pass marks of docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md, section 7.
  * Read only: matches are played in memory on the career's own model, with random legal elevens, so that weak players are
  * seen as often as strong ones. The seeds are fixed, so the same command gives the same numbers.
- * Run: node --import tsx scripts/scores/measure-scores.ts [matches=1200] [--later <world after five seasons>.json] [--output <file>]
+ * Run: node --import tsx scripts/scores/measure-scores.ts [matches=1200] [--later <world after five seasons>.json] [--seed <word>] [--output <file>]
  */
 import { writeFileSync } from "node:fs";
 import type { WorldPack } from "@lcxxvi/contracts";
@@ -15,7 +15,7 @@ import { formWord, recentDays } from "../../apps/web/src/world/player-form.js";
 import { abilitiesWorld, populations, tieredManifest, type Player, type Population } from "./populations.js";
 
 const arg = (flag: string) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined; };
-const matches = Number(process.argv[2] ?? 1200), later = arg("--later"), output = arg("--output");
+const matches = Number(process.argv[2] ?? 1200), later = arg("--later"), output = arg("--output"), seed = arg("--seed") ?? "player-score-v1";
 const marks: [string, boolean, string][] = [];
 const mark = (id: string, ok: boolean, found: string) => { marks.push([id, ok, found]); console.log(`${id} ${ok ? "PASS" : "FAIL"}  ${found}`); };
 const at = (xs: readonly number[], q: number) => [...xs].sort((a, b) => a - b)[Math.round(q * (xs.length - 1))]!;
@@ -74,8 +74,8 @@ function eleven(teamId: string) {
   return { teamId, playerIds: order.map((p) => p.playerId), captainId: keeper.playerId, keeperId: keeper.playerId };
 }
 type Line = { runs: number; outs: number; faced: number; conceded: number; balls: number; wickets: number };
-function play(seed: string, groundId: string, teams: ReturnType<typeof eleven>[], onPack = pack) {
-  let s = createRosterT20Session(onPack, { gameId: "player-score", matchId: seed, seed, format: "T20", selection: { groundId, teams } } as never, model);
+function play(matchId: string, groundId: string, teams: ReturnType<typeof eleven>[], onPack = pack) {
+  let s = createRosterT20Session(onPack, { gameId: "player-score", matchId, seed: matchId, format: "T20", selection: { groundId, teams } } as never, model);
   while (s.core.phase !== "COMPLETE") s = executeRosterT20Command(s, fixtureAutopilotStepV2(s as unknown as T20Session)).session;
   return { card: projectT20Scorecard(s as unknown as T20Session), result: s.core.result! };
 }
@@ -91,7 +91,7 @@ const cards: ReturnType<typeof projectT20Scorecard>[] = [];
 const gaps: { gap: number; won: boolean }[] = [];
 for (let n = 0; n < matches; n += 1) {
   const [home, away] = shuffled(clubs).slice(0, 2) as [string, string], sides = [eleven(home), eleven(away)];
-  const { card, result } = play(`player-score-v1:${n}`, tieredManifest.homeGroundIds[home]!, sides);
+  const { card, result } = play(`${seed}:${n}`, tieredManifest.homeGroundIds[home]!, sides);
   add(lines, card);
   cards.push(card);
   if (result.kind === "WIN") {
@@ -138,7 +138,7 @@ const per: Record<"pace" | "spin", { seam: Tally[]; spin: Tally[] }> = { pace: {
 for (let n = 0; n < matches / 2; n += 1) {
   const sides = (shuffled(clubs).slice(0, 2) as [string, string]).map(eleven);
   for (const [where, ground] of [["seam", seamGround], ["spin", spinGround]] as const) {
-    const { card } = play(`player-score-pitch-v1:${n}`, ground.groundId, sides);
+    const { card } = play(`${seed}-pitch:${n}`, ground.groundId, sides);
     const t = { pace: { conceded: 0, wickets: 0, balls: 0 }, spin: { conceded: 0, wickets: 0, balls: 0 } };
     for (const inn of card.innings) for (const [id, b] of Object.entries(inn.bowling)) { const k = ["FAST", "MEDIUM"].includes(known.get(id)!.bowlingStyle!) ? t.pace : t.spin; k.conceded += b.runsConceded; k.wickets += b.wickets; k.balls += b.legalBalls; }
     per.pace[where].push(t.pace); per.spin[where].push(t.spin);

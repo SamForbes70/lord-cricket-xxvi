@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { careerWorld } from "../../apps/web/src/career/world-state.js";
 import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
 import { battingDay, bowlingDay, formWord, recentDays } from "../../apps/web/src/world/player-form.js";
-import { comparePlayers, filterRows, pitchFit, sideWarnings, sortRows, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
+import { CAREER_MODEL_ID, ballsLately, freshnessShown, oversText, staminaCounts } from "../../apps/web/src/world/freshness.js";
+import { comparePlayers, filterRows, pitchFit, showsFor, sideWarnings, sortRows, sortsFor, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
 import { clubPlayersView, internationalsView, playerProfileView, scoutingView, type ViewContext } from "../../apps/web/src/tiered/tiered-views.js";
 import { PERSISTENT_WORLD_STATE_V26_VERSION } from "@lcxxvi/contracts/tiered";
 import { createNewTieredWorldState, trueScoutedRatings, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
@@ -64,23 +65,23 @@ describe("form", () => {
   it("calls good, fair and poor days by the stated rules", () => {
     expect([day(30), day(20, true, 13), day(20, true, 14), day(9), day(9, false)].map((d) => battingDay(d).mark)).toEqual([1, 1, 0, -1, 0]);
     const spell = (wickets: number, runsConceded: number, legalBalls: number) => bowlingDay({ wickets, runsConceded, legalBalls }).mark;
-    expect([spell(2, 50, 24), spell(0, 12, 12), spell(0, 6, 6), spell(0, 36, 24), spell(1, 40, 24)]).toEqual([1, 1, 0, -1, 0]);
+    expect([spell(2, 31, 24), spell(2, 32, 24), spell(0, 9, 12), spell(0, 4, 6), spell(0, 28, 24), spell(0, 27, 24), spell(1, 40, 24)]).toEqual([1, 0, 1, 0, -1, 0, 0]);
   });
-  it("reads the last five, needs three, and counts both sides of the game for an all-rounder", () => {
-    const card = (runs: number, wickets: number) => ({ innings: [{ batting: { p: day(runs) }, bowling: { p: { wickets, runsConceded: 40, legalBalls: 24 } } }] });
+  it("reads the last five, needs three, and judges an all-rounder on the side that has gone better", () => {
+    const card = (runs: number, wickets: number) => ({ innings: [{ batting: { p: day(runs) }, bowling: { p: { wickets, runsConceded: 30, legalBalls: 24 } } }] });
     const cards = [card(99, 5), card(5, 0), card(5, 0), card(12, 3), card(5, 2), card(5, 3)];
     const days = recentDays(cards, "p");
     expect(days.batting.map((d) => d.text)).toEqual(["5", "5", "12", "5", "5"]);
     expect(formWord("BATTER", days)).toBe("Out of form");
     expect(formWord("BOWLER", days)).toBe("Steady");
-    expect(formWord("ALLROUNDER", days)).toBe("Out of form");
+    expect(formWord("ALLROUNDER", days)).toBe("Steady");
     expect(formWord("BATTER", recentDays(cards.slice(0, 2), "p"))).toBe("Too early");
     expect(recentDays(cards, "nobody")).toEqual({ batting: [], bowling: [] });
   });
 });
 
 const row = (id: string, over: Partial<SelectionRow> = {}): SelectionRow => ({
-  id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, fresh: null,
+  id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, fresh: null, lately: null,
   skills: { timing: 60, power: 60, defence: 60, rotation: 60, vsPace: 60, vsSpin: 60, control: 20, movement: 20, variation: 20, stamina: 20 }, ...over,
 });
 const bowler = (id: string, bowlingStyle: string, over: Partial<SelectionRow> = {}) => row(id, { role: "BOWLER", bowlingStyle, ...over });
@@ -116,6 +117,30 @@ describe("the selection list", () => {
     expect(lines.find((l) => l.label === "Pitch")).toEqual({ label: "Pitch", a: "does not bowl", b: "Suits", better: null });
     expect(lines.find((l) => l.label === "Batting")!.better).toBeNull();
     expect(lines.some((l) => l.label === "Economy rate")).toBe(false);
+  });
+});
+
+describe("tiredness, workload and stamina", () => {
+  it("shows no freshness while it does nothing, so nothing warns of a tired player or sorts by it", () => {
+    for (const bp of [undefined, 0, 500, 9000]) expect(freshnessShown(bp)).toBeNull();
+    expect(sortsFor({ records: true, ground: true })).not.toContain("fresh");
+    expect(showsFor({ records: true, ground: true })).not.toContain("fresh");
+    // Ready for the day it counts: the same row then sorts, filters and warns.
+    expect(sortsFor({ records: true, ground: true, fresh: true })).toContain("fresh");
+  });
+  it("counts the balls bowled in the seven days before a match, and not the match day itself", () => {
+    const on = (matchDayDate: string, legalBalls: number) => ({ matchDayDate, scorecard: { innings: [{ bowling: { p: { legalBalls } } }, { bowling: {} }] } });
+    const all = [on("2027-03-01", 24), on("2027-03-04", 24), on("2027-03-07", 18), on("2027-03-10", 6)];
+    expect(ballsLately(all, "p", "2027-03-10")).toBe(42);
+    expect(ballsLately(all, "q", "2027-03-10")).toBe(0);
+    expect(ballsLately(all, "p", null)).toBeNull();
+    expect([42, 6, 20, 0].map(oversText)).toEqual(["7 overs", "1 over", "3.2 overs", "0 overs"]);
+  });
+  it("offers stamina only for a match on the engine that uses it", () => {
+    expect([staminaCounts("calibrated-t20-05"), staminaCounts(CAREER_MODEL_ID), staminaCounts(null)]).toEqual([true, false, false]);
+    expect(sortsFor({ records: false, ground: true })).not.toContain("stamina");
+    const lines = (on: boolean) => comparePlayers(bowler("a", "FAST"), bowler("b", "FAST"), null, on).map((l) => l.label);
+    expect([lines(true).includes("Stamina"), lines(false).includes("Stamina")]).toEqual([true, false]);
   });
 });
 
