@@ -20,3 +20,5 @@ export const REVIEW_ENGINE = Object.freeze({
   answers: (session: Parameters<typeof t20ReviewNoteFor>[0]): boolean | null => { const note = t20ReviewNoteFor(session); return note && captainReviews(note); },
 });
 export type ReviewEngine = typeof REVIEW_ENGINE;
+/** What reading and playing an open match needs: the same for a career's match (roster-review-runtime.ts). */
+export type ReviewReader = Pick<ReviewEngine, "execute" | "asV5" | "seen" | "line" | "answers">;

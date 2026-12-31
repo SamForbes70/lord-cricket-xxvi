@@ -1,6 +1,6 @@
 # Likely total and win chance on `calibrated-t20-06`
 
-**Status:** marks registered on 31 December 2026, before any match of this measurement was played. Nothing below "The result" existed when the rest was written.
+**Status:** measured on 31 December 2026. **Both marks hold: `calibrated-t20-06` reads `-05`'s table.** The marks were committed at `1f32c50`, before any match of this measurement was played; only this status and "The result" were written afterwards.
 
 ## The question
 
@@ -32,4 +32,15 @@ In the own-match test of [CAREERS_OWN_MATCHES.md](CAREERS_OWN_MATCHES.md) the fi
 
 ## The result
 
-Not run yet.
+157 `table` matches and 159 `chase` matches, both with the program of `1f32c50`. The `chase` half started after the page work of layer 4 had begun in the same folder; no engine, captain or probability file differs from `1f32c50`. In the `chase` matches the first innings averaged 151.1 and 51.6% of chases were won.
+
+| | Measured | Limit | |
+| --- | --- | --- | --- |
+| S1 | 0.1500 with `-05`'s table, 0.1496 with `-06`'s own: 0.0004 worse. Always saying 51.6% scores 0.2495 | 0.005 | PASS |
+| S2 | 1.9, 0.7, -2.3 and -0.6 runs after 0, 5, 10 and 15 overs | 5 each | PASS |
+
+- `-06`'s own table is not used and is not in the repository. It would have failed S2 itself: 6.1, 5.2, 4.1 and 2.3 runs, because the `table` season happened to score 157.2.
+- How often the forecasts came true, with `-05`'s table (2,920 points): 3% came true 8% of the time, 20% 25%, 41% 49%, 60% 63%, 81% 74%, 97% 94%. So the table is a little too sure at both ends, most at 41% (8 points too low) and 81% (7 points too high). `-06`'s own table: 3% 6%, 20% 23%, 40% 41%, 60% 56%, 81% 72%, 97% 92%.
+- Not tested: a match shortened by a moment (none was played here), and an eleven the player picks badly.
+
+To run it again: `npx vite-node scripts/step13/careers/t20-06-win-chance.ts play table <file>`, the same with `chase`, then `judge <table file> <chase file>`.

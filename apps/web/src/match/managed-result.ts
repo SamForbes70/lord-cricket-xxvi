@@ -1,6 +1,7 @@
 import { canonicalJson, type NewGameWorldCopy, type StagedRosterPack } from "@lcxxvi/contracts";
 import type { T20Session } from "@lcxxvi/simulation";
 import { createMatchController } from "./controller.js";
+import type { RosterReviewEngine } from "./roster-review-runtime.js";
 import { CareerFixtureLaunchSchema, UI_VERSION, careerLaunchGameplayModel, careerLaunchRosterPack, type CareerFixtureLaunch, type CareerMatchResult } from "./protocol.js";
 
 export type SavedManagedMatch = {
@@ -24,6 +25,8 @@ export function regenerateManagedResult(
   rawLaunch: unknown,
   worldBytes: Uint8Array,
   manifest: unknown,
+  /** The engine of a match with umpires and reviews (ADR 054), which the caller fetches when the saved match is one. */
+  rosterReviews: RosterReviewEngine | null = null,
 ): RegeneratedManagedResult {
   const launch: CareerFixtureLaunch = CareerFixtureLaunchSchema.parse(rawLaunch);
   const roster = saved.rosterPack ?? null;
@@ -42,7 +45,7 @@ export function regenerateManagedResult(
   const expectedCopy = roster ? null : launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V2" ? launch.worldCopy : null;
   if (canonicalJson(copy) !== canonicalJson(expectedCopy)) throw new Error("The saved match belongs to a different world copy.");
 
-  const controller = createMatchController(worldBytes, manifest, () => "regeneration-never-draws");
+  const controller = createMatchController(worldBytes, manifest, () => "regeneration-never-draws", undefined, { rosterReviews: () => rosterReviews });
   if (roster) controller.restore(saved.session, roster);
   else controller.restore(saved.session);
   const bound = controller.handle({

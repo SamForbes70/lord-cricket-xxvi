@@ -17,6 +17,7 @@ import {
   exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, tieredSavePositions, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
+import type { replayReviews } from "./replay-reviews.js";
 
 export type MovementPlace = "PROMOTION" | "RELEGATION" | null;
 export type TableRowView = {
@@ -178,9 +179,20 @@ export function resultText(scorecard: T20Scorecard, homeId: string, awayId: stri
   return `${name(homeId)} ${score(homeId)} and ${name(awayId)} ${score(awayId)}: no result`;
 }
 
+/**
+ * ADR 054: what a moment did to the length of a V27 career's match, as a sentence, or null when it did nothing. A result reads
+ * strangely without it: a side can win with fewer runs than the other made.
+ */
+export function shortenedText(c: TieredSeasonCompletion): string | null {
+  if (c.completionVersion !== "LC_T20_TIER_MATCH_COMPLETION_V4") return null;
+  const [first, second] = c.ballLimits.map((balls) => balls / 6) as [number, number], overs = (n: number) => `${n} over${n === 1 ? "" : "s"}`;
+  if (c.reworkedTarget !== null) return `The chase was cut to ${overs(second)}, with a target of ${c.reworkedTarget}.`;
+  return first === 20 && second === 20 ? null : first === second ? `The match was cut to ${overs(first)} a side.` : `The match was cut to ${overs(first)} and ${overs(second)}.`;
+}
+
 /** Stage 9B (plan section 6.1): a tier fixture's one-line result; a wash-out has its own line, for it has no scorecard. */
 export function tierResultText(c: TieredSeasonCompletion, name: (id: string) => string): string {
-  return tierFixturePlayed(c) ? resultText(c.scorecard, c.homeTeamId, c.awayTeamId, name)
+  return tierFixturePlayed(c) ? [resultText(c.scorecard, c.homeTeamId, c.awayTeamId, name), shortenedText(c)?.replace(/\.$/, "")].filter(Boolean).join(". ")
     : `${name(c.homeTeamId)} v ${name(c.awayTeamId)}: abandoned without a ball (rain). No result, 1 point each.`;
 }
 
@@ -544,6 +556,7 @@ export function replayView(
   replay: { session: T20Session; scorecard: T20Scorecard; eventCount: number; finalEventHash: string; deliveries: readonly { sequence: number; inningsIndex: number; over: number; ballInOver: number; bowlerId: string; strikerId: string; totalRuns: number; wicketKind: string | null }[] },
   names: Record<string, string>,
   scouted: Record<string, string>,
+  reviews: ReturnType<typeof replayReviews> | null = null,
 ): ReplayView {
   const name = (id: string) => names[id] ?? id;
   return {
@@ -553,12 +566,13 @@ export function replayView(
       `${formatGameDate(completion.matchDayDate)}. ${resultText(replay.scorecard, completion.homeTeamId, completion.awayTeamId, name)}.`,
       completion.source === "USER_MATCH" ? "You played this match." : "The computer played this match.",
       `Replayed from this save: ${replay.deliveries.length} balls. Viewing it changes nothing in the career.`,
+      ...(reviews?.lines ?? []),
     ],
     record: `${replay.eventCount} events, ${replay.deliveries.length} deliveries, final event hash ${replay.finalEventHash.slice(0, 16)}.`,
     innings: replay.scorecard.innings.map((inn, i) => ({
       caption: `Innings ${i + 1}: ${name(inn.battingTeamId)} ${inn.runs}/${inn.wickets} (${inn.overs} overs)`,
       balls: replay.deliveries.filter((d) => d.inningsIndex === i).map((d): ReplayBall => [
-        d.sequence, `${d.over}.${d.ballInOver}`, name(d.strikerId), name(d.bowlerId), d.totalRuns, d.wicketKind === null ? "" : d.wicketKind.toLowerCase().replaceAll("_", " "),
+        d.sequence, `${d.over}.${d.ballInOver}`, name(d.strikerId), name(d.bowlerId), d.totalRuns, [...(d.wicketKind === null ? [] : [d.wicketKind.toLowerCase().replaceAll("_", " ")]), ...(reviews?.changed.has(d.sequence) ? [reviews.changed.get(d.sequence)!] : [])].join(", "),
       ]),
     })),
     names,

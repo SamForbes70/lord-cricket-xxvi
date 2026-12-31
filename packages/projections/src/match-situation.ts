@@ -24,6 +24,13 @@ import { T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN } from "./t20-expectati
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_05 } from "./t20-expectation-table-calibrated-t20-05.js";
 import { T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN } from "./t20-expectation-table-calibrated-t20-05-captain.js";
 
+/**
+ * ADR 051 and 054: the models whose likely total and win chance both read calibrated-t20-05's captain table. calibrated-t20-06 is
+ * the same engine with the three-tier world's own named speeds; that it may share the table was measured on 159 career matches
+ * (docs/pavilion/step13/T20_06_WIN_CHANCE.md).
+ */
+const CAPTAIN_T05_MODELS: ReadonlySet<string> = new Set([T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN.modelId, "calibrated-t20-06"]);
+
 /** Cells with fewer innings than this fall back to every wicket band at that over. */
 const MIN_CELL_INNINGS = 5;
 
@@ -59,7 +66,7 @@ export function t20LikelyTotalTableFor(modelId: string | null | undefined): T20E
   // ADR 048: calibrated-t20-04 by the same rule, from its own captain table (LC_T20_EXPECTATION_TABLE_C04_CAPTAIN_V1).
   if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_04_CAPTAIN;
   // ADR 051: and calibrated-t20-05, from first innings under captain V9 (LC_T20_EXPECTATION_TABLE_C05_CAPTAIN_V1).
-  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
+  if (modelId && CAPTAIN_T05_MODELS.has(modelId)) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
   return t20ExpectationTableFor(modelId);
 }
 
@@ -74,7 +81,7 @@ export function t20LikelyTotalTableFor(modelId: string | null | undefined): T20E
  * docs/pavilion/step13/T20_05_BUILD.md). On chases the autopilot played it scored worse (0.150 against 0.086).
  */
 export function t20WinChanceTableFor(modelId: string | null | undefined): T20ExpectationTable | null {
-  if (modelId === T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN.modelId) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
+  if (modelId && CAPTAIN_T05_MODELS.has(modelId)) return T20_EXPECTATION_TABLE_CALIBRATED_T20_05_CAPTAIN;
   return t20ExpectationTableFor(modelId);
 }
 

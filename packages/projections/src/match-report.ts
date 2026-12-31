@@ -69,6 +69,7 @@ export interface MatchReportInput {
   appliedMatches: readonly AppliedSeasonMatch[];
   teamIds: readonly string[];
   award?: MatchAwardRecord | null;
+  chase?: MatchReportChase;
   teamName: (teamId: string) => string;
   playerName: (playerId: string) => string;
 }
@@ -146,13 +147,15 @@ export const TURNING_POINT_RULES = {
   stand: 50, bigStand: 100,
 } as const;
 
+/** The balls and the target of a chase that a moment changed (ADR 054). Without them it was 120 balls and one run more than the first innings. */
+export type MatchReportChase = Readonly<{ balls?: number; target?: number }>;
 /**
  * Where the match turned, or null when nothing in the scorecard says so. Only the fall of wickets is read: the losers'
  * worst collapse while the match was still open, or the winners' big stand. A late slog, the tail folding or wickets
  * in a chase already gone are not turning points, so they are never offered as one. One rule for the eight-team
  * career's report and the three-tier report of the day (owner decision 264).
  */
-export function matchTurningPoint(scorecard: T20SeasonMatchCompletion["scorecard"], teamName: (id: string) => string): MatchReportTurningPoint | null {
+export function matchTurningPoint(scorecard: T20SeasonMatchCompletion["scorecard"], teamName: (id: string) => string, limits: MatchReportChase = {}): MatchReportTurningPoint | null {
   const rules = TURNING_POINT_RULES;
   const result = scorecard.result;
   if (result.kind !== "WIN") return null;
@@ -162,8 +165,8 @@ export function matchTurningPoint(scorecard: T20SeasonMatchCompletion["scorecard
   let worst: { wickets: number; runs: number; from: number; to: number; needed: number | null } | null = null;
   for (let start = 0; start < Math.min(falls.length, rules.tailWickets); start += 1) {
     const first = falls[start]!;
-    const needed = index === 1 ? scorecard.innings[0]!.runs + 1 - first.runs : null;
-    const ballsLeft = MATCH_REPORT_RULES.inningsBalls - first.legalBalls;
+    const needed = index === 1 ? (limits.target ?? scorecard.innings[0]!.runs + 1) - first.runs : null;
+    const ballsLeft = (limits.balls ?? MATCH_REPORT_RULES.inningsBalls) - first.legalBalls;
     if (needed === null ? first.legalBalls > rules.firstInningsBalls : ballsLeft <= 0 || needed * 6 > rules.aliveRate * ballsLeft) continue;
     for (let end = start + rules.minWickets - 1; end < falls.length && falls[end]!.legalBalls - first.legalBalls <= rules.windowBalls; end += 1) {
       const wickets = end - start + 1;
@@ -186,7 +189,7 @@ export function matchTurningPoint(scorecard: T20SeasonMatchCompletion["scorecard
   const fromOver = overOfLegalBall(worst.from), toOver = overOfLegalBall(worst.to);
   const span = fromOver === toOver ? `at ${fromOver} overs` : `between ${fromOver} and ${toOver} overs`;
   const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-  const chase = worst.needed === null ? "" : `, with ${worst.needed} needed from ${count(MATCH_REPORT_RULES.inningsBalls - worst.from, "ball")} when it began`;
+  const chase = worst.needed === null ? "" : `, with ${worst.needed} needed from ${count((limits.balls ?? MATCH_REPORT_RULES.inningsBalls) - worst.from, "ball")} when it began`;
   return {
     kind: "COLLAPSE", inningsIndex: index, battingTeamId: lost.battingTeamId, wickets: worst.wickets, runs: worst.runs, fromOver, toOver,
     text: `${teamName(lost.battingTeamId)} lost ${worst.wickets} wickets for ${worst.runs === 0 ? "no runs" : count(worst.runs, "run")} ${span}${chase}.`,
@@ -246,7 +249,7 @@ export function buildMatchReport(input: MatchReportInput): MatchReport {
   if (result.kind === "NO_RESULT") headlineKind = "NO_RESULT";
   else if (result.kind !== "WIN") headlineKind = "TIE";
   else {
-    const ballsLeft = MATCH_REPORT_RULES.inningsBalls - second.legalBalls;
+    const ballsLeft = (input.chase?.balls ?? MATCH_REPORT_RULES.inningsBalls) - second.legalBalls;
     const thriller = result.marginType === "RUNS"
       ? result.marginRuns <= MATCH_REPORT_RULES.thrillerRuns
       : result.marginType === "WICKETS" && (result.marginWickets <= MATCH_REPORT_RULES.thrillerWickets || ballsLeft <= MATCH_REPORT_RULES.lastOverBallsLeft);
@@ -270,7 +273,7 @@ export function buildMatchReport(input: MatchReportInput): MatchReport {
   const bestOf = (items: MatchReportPartnership[]) => items.reduce<MatchReportPartnership | null>(
     (best, stand) => (!best || stand.runs > best.runs ? stand : best), null);
   const bestPartnership = bestOf(stands);
-  const turningPoint = matchTurningPoint(scorecard, teamName);
+  const turningPoint = matchTurningPoint(scorecard, teamName, input.chase);
 
   let playerOfTheMatch: MatchReport["playerOfTheMatch"] = null;
   const award = input.award ?? null;
