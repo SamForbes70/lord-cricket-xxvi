@@ -1,16 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HallPage } from "../hall/HallPage.js";
+import type { TieredWorkerDone } from "./tiered-career.worker.js";
 import type { TieredHallView } from "./tiered-hall.js";
 
 const LEVELS: Readonly<Record<string, string>> = { "tier-1": "Tier 1", "tier-2": "Tier 2", "tier-3": "Tier 3" };
 const GONE = { RETIRED: "retired", LEFT: "left the game" } as const;
 /** The competition last looked at, so coming back from a player's page finds it again. */
 let last: "club" | "international" = "club";
+/** The hall of the save it was worked out from, so coming back to it asks for nothing. */
+let held: { at: string; view: TieredHallView } | null = null;
 
 /** The three-tier career's Hall of Fame: the clubs' Twenty20 and the internationals', each with its own boards. */
-export default function TieredHall({ view, openPlayer }: { view: TieredHallView; openPlayer: (playerId: string, linkId: string) => void }) {
+export default function TieredHall({ at, run, openPlayer }: { at: string; run: (command: { type: "HALL" }) => Promise<TieredWorkerDone | null>; openPlayer: (playerId: string, linkId: string) => Promise<void> }) {
   const [which, setWhich] = useState(last);
+  const [failed, setFailed] = useState(false);
+  const [, redraw] = useState(0);
   last = which;
+  useEffect(() => {
+    if (held?.at === at) return;
+    void run({ type: "HALL" }).then((r) => {
+      if (r?.hall) held = { at, view: r.hall };
+      setFailed(!r?.hall);
+      redraw((n) => n + 1);
+    });
+  }, [at]);
+  if (held?.at !== at) return <p>{failed ? "The Hall of Fame could not be opened." : "Opening the old scorebooks..."}</p>;
+  const { view } = held;
   const club = which === "club", linkId = (id: string) => `tiered-player-link-hall-${id}`;
   return (
     <HallPage
@@ -23,7 +38,7 @@ export default function TieredHall({ view, openPlayer }: { view: TieredHallView;
       club={(id) => view.teams[id] ?? { teamId: id, name: "Former club", colours: [] }}
       own={(p) => view.people[p.playerId]?.own ?? false}
       {...(club ? { level: (level: string) => LEVELS[level] ?? level } : {})}
-      openPlayer={(id) => openPlayer(id, linkId(id))}
+      openPlayer={(id) => void openPlayer(id, linkId(id))}
       linkId={linkId}
       choice={(
         <div className="hall-choice" role="group" aria-label="Competition">

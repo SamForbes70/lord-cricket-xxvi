@@ -53,7 +53,7 @@ const done = (discipline: PavilionDiscipline, p: PavilionPlayer) => (discipline 
 const years = (p: PavilionPlayer) => (p.firstYear === p.lastYear ? String(p.firstYear) : `${p.firstYear} to ${p.lastYear}`);
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-/** The board and player last looked at, so coming back from a player's page finds them again. */
+/** The board, player (with the list they were opened in) and year last looked at, so coming back from a player's page finds them again. */
 const last: { tab: PavilionDiscipline; chosen: string | null; season: number | null } = { tab: "BATTING", chosen: null, season: null };
 
 /** Hall of Fame (owner request 2, item 294): the best of a career's Twenty20 players, out of 1,000, from public scorecards only. */
@@ -68,7 +68,6 @@ export function HallPage(props: HallPageProps) {
   const hands = tab === "FIELDING" || tab === "KEEPING";
   const name = (id: string) => props.person(id)?.name ?? "Former player";
   const players = new Map([...(board.others ?? []), ...board.greatestNow, ...board.greatestEver].map((p) => [p.playerId, p]));
-  const picked = chosen === null ? undefined : players.get(chosen);
   // The list as it stood when a season ended, or today's.
   const then = board.seasonLeaders.find((s) => s.seasonNumber === season);
   const show = all ? 50 : 10, longest = Math.max(board.greatestEver.length, then ? 0 : board.greatestNow.length);
@@ -84,10 +83,10 @@ export function HallPage(props: HallPageProps) {
       {rows.length === 0 ? <p className="hall-none">Nobody yet.</p> : (
         <ol>
           {rows.slice(0, show).map((row) => {
-            const p = players.get(row.playerId), out = gone(row.playerId), own = props.own(row);
+            const p = players.get(row.playerId), out = gone(row.playerId), own = props.own(row), key = `${id} ${row.playerId}`, open = chosen === key;
             return (
               <li key={row.playerId} data-own={own || undefined}>
-                <button type="button" aria-pressed={chosen === row.playerId} onClick={() => setChosen(chosen === row.playerId ? null : row.playerId)}>
+                <button type="button" aria-expanded={open} onClick={() => setChosen(open ? null : key)}>
                   {portrait(row, 40)}
                   <span className="hall-who">
                     <strong>{name(row.playerId)}</strong>
@@ -96,6 +95,7 @@ export function HallPage(props: HallPageProps) {
                   </span>
                   <b className="hall-score">{row.rating}</b>
                 </button>
+                {open && p && <Card player={p} discipline={tab} name={name(p.playerId)} now={props.now?.(p.playerId) ?? null} level={props.level} known={props.hasPage(p.playerId)} linkId={props.linkId(p.playerId)} open={() => props.openPlayer(p.playerId)} />}
               </li>
             );
           })}
@@ -115,14 +115,6 @@ export function HallPage(props: HallPageProps) {
       {props.choice}
       <div className="hall-tabs" role="group" aria-label="Hall of Fame boards">
         {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => { setTab(t.id); setChosen(null); }}>{t.label}</button>)}
-        {board.seasonLeaders.length > 0 && (
-          <label className="hall-when">Look back to{" "}
-            <select value={then ? season! : ""} onChange={(e) => { setSeason(e.target.value === "" ? null : Number(e.target.value)); setChosen(null); }}>
-              <option value="">Today</option>
-              {[...board.seasonLeaders].reverse().map((s) => <option key={s.seasonNumber} value={s.seasonNumber}>End of {s.calendarYear}</option>)}
-            </select>
-          </label>
-        )}
         <small>One-day and five-day: not kept yet.</small>
       </div>
       {hands && !props.ready ? <p role="status">Counting the catches...</p> : (
@@ -140,14 +132,28 @@ export function HallPage(props: HallPageProps) {
                   </li>
                 ))}
               </ol>}
-          {picked && <Card player={picked} discipline={tab} name={name(picked.playerId)} now={props.now?.(picked.playerId) ?? null} level={props.level} known={props.hasPage(picked.playerId)} linkId={props.linkId(picked.playerId)} open={() => props.openPlayer(picked.playerId)} />}
+          {board.seasonLeaders.length > 0 && (
+            <fieldset className="hall-years" data-testid="hall-years">
+              <legend>Look back through the years</legend>
+              <div>
+                {[null, ...[...board.seasonLeaders].reverse()].map((s) => (
+                  <label key={s?.seasonNumber ?? 0}>
+                    <input type="radio" className="sr-only" name="hall-year" checked={s === (then ?? null)} onChange={() => { setSeason(s?.seasonNumber ?? null); setChosen(null); }} />
+                    <span>{s ? s.calendarYear : "All time"}</span>
+                    <b>{s ? s.rating : board.greatestEver[0]!.peak!.rating}</b>
+                    <small>{name(s ? s.playerId : board.greatestEver[0]!.playerId)}</small>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {board.greatestEver.length > 0 && (
             <div className="hall-boards">
               {list("Greatest ever", "By the highest rating they ever reached.", ever, "hall-ever")}
               {then
                 ? list(`The best of ${then.calendarYear}`, "As the list stood when that season ended.", then.top, "hall-now")
                 : list("Greatest now", "By today's rating. Retired players drop off this list.", board.greatestNow, "hall-now")}
-              <Records board={board} name={name} place={place} />
+              <Records board={board} name={name} />
             </div>
           )}
           {longest > 10 && <button type="button" className="secondary" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show the top 10" : "Show the top 50"}</button>}
@@ -194,9 +200,9 @@ function Race(props: { board: PavilionBoard; needed: number; unit: string; name:
   );
 }
 
-/** Every player who has held the all-time record, newest first, and the best at the end of each season. */
-function Records(props: { board: PavilionBoard; name: (id: string) => string; place: (p: PavilionPlace) => string }) {
-  const { records, seasonLeaders } = props.board;
+/** Every player who has held the all-time record, newest first. */
+function Records(props: { board: PavilionBoard; name: (id: string) => string }) {
+  const { records } = props.board;
   return (
     <section className="hall-records" aria-labelledby="hall-records">
       <h3 id="hall-records">The record through time</h3>
@@ -208,23 +214,13 @@ function Records(props: { board: PavilionBoard; name: (id: string) => string; pl
           </li>
         ))}
       </ol>
-      {seasonLeaders.length > 0 && (
-        <>
-          <h4>Best at the end of each season</h4>
-          <ol>
-            {[...seasonLeaders].reverse().map((r) => (
-              <li key={r.seasonNumber}><b className="hall-score">{r.rating}</b><span><strong>{props.name(r.playerId)}</strong><small>{r.calendarYear}, {props.place(r)}</small></span></li>
-            ))}
-          </ol>
-        </>
-      )}
     </section>
   );
 }
 
 /** One player's rating, season by season: a line, and the same numbers in a table. */
 function Card(props: { player: PavilionPlayer; discipline: PavilionDiscipline; name: string; now: string | null; level: ((level: string) => string) | undefined; known: boolean; linkId: string; open: () => void }) {
-  const { player: p } = props, points = p.seasons.map((s, i) => ({ ...s, x: p.seasons.length === 1 ? 150 : 14 + (i * 272) / (p.seasons.length - 1), y: 100 - s.rating / 10 }));
+  const { player: p } = props, points = p.seasons.map((s, i) => ({ ...s, x: p.seasons.length === 1 ? 150 : 14 + (i * 272) / (p.seasons.length - 1), y: 4 + (1000 - Math.max(200, s.rating)) / 10 }));
   return (
     <section className="hall-card" aria-label={`${props.name}'s rating`} data-testid="hall-card">
       <div>
@@ -233,8 +229,8 @@ function Card(props: { player: PavilionPlayer; discipline: PavilionDiscipline; n
         {props.now && <p>{props.now}</p>}
         {props.known && <button type="button" id={props.linkId} onClick={props.open}>Open player page</button>}
       </div>
-      <svg viewBox="0 0 300 108" aria-hidden="true" focusable="false">
-        <path d="M0 50H300" className="hall-average" /><text x="2" y="47">500 is average</text>
+      <svg viewBox="0 0 300 88" aria-hidden="true" focusable="false">
+        <path d="M0 54H300" className="hall-average" /><text x="298" y="65" textAnchor="end">500 is average</text>
         <polyline points={points.map((s) => `${s.x},${s.y}`).join(" ")} />
         {points.map((s) => <circle key={s.seasonNumber} cx={s.x} cy={s.y} r="3.5" />)}
       </svg>
