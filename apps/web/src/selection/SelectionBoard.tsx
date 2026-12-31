@@ -136,7 +136,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
                   {r.days && <FormMarks role={r.role} days={r.days} />}
                   {r.fresh !== null && <span data-tired={r.fresh < TIRED_BELOW || undefined}>Fresh <b>{r.fresh}%</b>{r.fresh < TIRED_BELOW && ", tired"}</span>}
                   {bowls && stamina && <span>Stamina <b>{r.skills.stamina}</b></span>}
-                  {bowls && r.lately !== null && <span>Bowled <b>{oversText(r.lately)}</b> in {WORKLOAD_DAYS} days</span>}
+                  {bowls && r.lately !== null && <span><b>{oversText(r.lately)}</b> in {WORKLOAD_DAYS} days</span>}
                   {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}
                 </div>
               </div>

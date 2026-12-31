@@ -90,7 +90,7 @@ for (const size of SIZES) {
       const squad = page.getByTestId("tiered-squad");
       await expect(squad.getByText(/strike rate \d+/).first()).toBeVisible();
       await expect(squad.getByText(/economy rate \d+\.\d/).first()).toBeVisible();
-      await expect(squad.getByText(/Bowled \d+(\.\d)? overs? in 7 days/).first()).toBeVisible();
+      await expect(squad.getByText(/^\d+(\.\d)? overs? in 7 days$/).first()).toBeVisible();
       // Tiredness does nothing in a career, and the stamina rating is not used by a career's match engine.
       await expect(squad.getByText(/fresh|tired|stamina/i)).toHaveCount(0);
       await expect(squad.getByTestId("player-form-word").filter({ hasText: /In form|Steady|Out of form/ }).first()).toBeVisible();
@@ -137,8 +137,9 @@ for (const size of SIZES) {
       await expect(room.getByTestId("player-form-word").first()).toBeVisible();
       await fits(page);
       await shot(page, "eight-call", ".selection-call");
-      for (const [screen, at] of [["Squad", "[data-testid^=player-form-]"], ["Contracts", "[data-testid=contracts-screen]"], ["Statistics", "#statistics-heading"]] as const) {
+      for (const [screen, at] of [["Squad", "[data-testid^=player-form-]"], ["Office", "[data-testid=contracts-screen]"], ["Season", "#statistics-heading"]] as const) {
         await page.getByRole("button", { name: screen, exact: true }).first().click();
+        if (screen === "Season") await page.getByRole("button", { name: "Statistics", exact: true }).click();
         await expect(page.getByTestId("player-score").first()).toHaveAccessibleName(EXACT);
         await fits(page);
         await shot(page, `eight-${screen.toLowerCase()}`, at);

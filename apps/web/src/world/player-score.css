@@ -30,7 +30,12 @@
 .player-rates { display: inline-flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: var(--type-sm); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .player-rates > span { white-space: nowrap; }
 td .player-rates { display: grid; }
-.selection-options .player-rates > span { white-space: normal; }
+.selection-options > div { min-width: 0; }
+.selection-numbers { max-width: 100%; }
+.selection-options :is(.player-rates, .pick-now) > span { white-space: normal; }
+button + .score-badge { margin-left: var(--space-2); }
+p.score-name { display: flex; flex-wrap: wrap; }
+@media (max-width: 600px) { td .player-rates { min-width: 9.5rem; } td .player-rates > span { white-space: normal; } }
 .player-rates em { font-style: normal; font-weight: 600; color: var(--fl-muted); }
 .player-rates small, .career-shell td .player-rates small { display: inline; color: var(--fl-muted); }
 .form-marks { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; white-space: nowrap; }
