@@ -30,7 +30,7 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
     page.on("pageerror", (e) => errors.push(e.message));
     await openV27Career(page, SEED, { names: true, storage: { "lcxxvi-scenes": "off", "lcxxvi-review-time": "none" } });
 
-    await page.getByTestId(`tiered-squad-${TEMPLE}`).getByRole("button", { name: "Jimmy Temple" }).click();
+    await page.getByTestId(`tiered-squad-${TEMPLE}`).getByRole("button", { name: "Jimmy Temple", exact: true }).click();
     await expect(page.getByTestId("tiered-player-quirk")).toContainText("Meditates at the non-striker's end.");
     await expect(page.getByTestId("tiered-player-freak")).toHaveText("Freak player of spin: reads it better than almost anyone.");
     await page.getByTestId("tiered-player-quirk").scrollIntoViewIfNeeded();

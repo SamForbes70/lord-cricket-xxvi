@@ -143,7 +143,7 @@ export function SelectionBoard({ rows, picked, order, picking = true, disabled =
               <button type="button" className="pick-open" aria-expanded={open.includes(r.id)} aria-label={`More about ${r.name}`} onClick={() => setOpen(open.includes(r.id) ? open.filter((id) => id !== r.id) : [...open, r.id])}>{open.includes(r.id) ? "Less" : "More"}</button>
               <div className="pick-more" hidden={!open.includes(r.id)}>
                   {x.detail}
-                  {r.freshness && <p><b>{r.freshness.label}.</b> {r.freshness.text}</p>}
+                  {r.freshness && <p><b>Freshness.</b> {r.freshness.text}</p>}
                   <p><b>Batting.</b> {handText(r.batHand)} {r.batting}: v pace {r.skills.vsPace}, v spin {r.skills.vsSpin}, power {r.skills.power}, defence {r.skills.defence}. {batterSuits(r.skills, null)}.
                     {match?.opponent && (() => { const pace = match.opponent.pace >= match.opponent.spin; return ` ${match.opponent.name} have more ${pace ? "pace" : "spin"}, and this player rates ${pace ? r.skills.vsPace : r.skills.vsSpin} against it.`; })()}
                   </p>
