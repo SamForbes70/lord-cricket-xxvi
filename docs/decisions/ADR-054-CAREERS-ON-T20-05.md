@@ -123,6 +123,8 @@ The new engine gave 5.6% fewer runs than today's computer fixtures. Mark C1 may 
 
 ### Marks for V27 as a whole
 
+**Measured on 31 December 2026: W6, save size, FAILED (1.48 times V26's, limit 1.25). The others held.** The work stopped there, as the marks say. Results: [CAREERS_V27_RESULTS.md](../pavilion/step13/CAREERS_V27_RESULTS.md).
+
 **Registered on 30 December 2026, before any V27 code or result.** C3 and C5 to C8 keep the limits above; this says how each is read now that every match moves. All must hold. A failed mark is reported as failed and the work stops there.
 
 **What is played.** Everything on auto, as the game starts a new career (abilities list, names, stars, weather, morale, press, internationals).

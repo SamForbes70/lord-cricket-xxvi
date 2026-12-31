@@ -1,0 +1,12 @@
+PASS    C3 one moment a block: moments in each full block: 1 1 1 1 1 | 1 1 1 1 1; 0 in other matches
+PASS    C5 kept out by tiredness: V26 0.0 a season, V27 0.0, so tiredness decides no place and the mark shows nothing; 0 of 11722 elevens not picked again as they were
+PASS    C5b the rule on V26 matches: 0 of 1024 differ
+PASS    C6 net run rate: 0 of 672 table rows differ; 16 matches with a moment, 4 with a shortened innings, 2 with a reworked target
+PASS    C7 export, import, play on: career 1: 20 of 20 the same
+PASS    W1 seasons finish: main run 16 of 16, long run 20 of 20 (28 different seasons)
+PASS    W2 legal: 0 breaks in 5130 matches 
+PASS    W3 internationals: 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24; runs V26 290.1, V27 274.7, -5.28%; wickets 5.83%; decisions changed 0.495 a match
+PASS    W4 league: runs V26 306.9, V27 288.4, -6.01%; wickets 4.95%; all out batting second V26 23.0%, V27 27.5%
+PASS    W5 time: V26 120 s, V27 183 s, 1.53 times
+FAIL    W6 size: export after season 4: V26 15.1 MB, V27 22.3 MB, 1.48 times; largest kept match 506080 bytes
+PASS    W7 same again: career 1, 20 match days: true
