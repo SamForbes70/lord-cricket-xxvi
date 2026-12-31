@@ -1,0 +1,155 @@
+# Player scores and easier team selection
+
+Owner's request 18 (item 406), with request 3. A standing rule for every screen: what is shown changes, never how a match is played, who the computer picks, or a save.
+
+This document was written before the build. Sections 1 to 6 are the design. Section 7 holds the pass marks, set before anything was measured. Results are added in section 8 only after the marks were committed.
+
+## 1. What was wrong
+
+The old rating (`overallRating`) shows the raw skill number. Measured on the shipped players in T20:
+
+| Players | Lowest | 5% | Middle | 95% | Highest |
+|---|---|---|---|---|---|
+| Three tiers, default names, tier 1 | 47 | 52 | 62 | 74 | 92 |
+| Three tiers, default names, tier 3 | 44 | 51 | 62 | 69 | 80 |
+| Eight teams | 51 | 55 | 64 | 73 | 79 |
+| Greats | 62 | 69 | 76 | 87 | 89 |
+
+Half of all players sit between 58 and 67, so the number says almost nothing. It also favours specialists: an all-rounder can never beat a batter with the same skill, because it takes only the better discipline.
+
+Strike and economy rates show on the player pages, the statistics pages and the three-tier selection list. They are missing from most other places.
+
+## 2. The score
+
+`LC_PLAYER_SCORE_V1`, a display function in `apps/web/src/world/player-score.ts`. Nothing that plays or picks a match reads it. `overallRating`, `playerRating` (tournament auctions) and `publicPlayerRoleRating` (wages) keep their formulas. `overallRating` has no caller in game logic, but the front page's "leading players" order reads the same numbers, so it is left alone.
+
+**Step 1, the four ratings.** The score reads only the player's role and the four ratings the game already shows and scouts already estimate: batting, bowling, fielding and keeping (`summarizeT20SkillAverages`, on the skills of the format shown). It reads nothing else, so no hidden number can be in it.
+
+**Step 2, one number for the job.** The same weights the game has always used for wages and signings:
+
+- batter: 80% batting, 20% fielding
+- bowler: 80% bowling, 20% fielding
+- all-rounder: 65% the better of batting and bowling, 25% the other, 10% fielding
+- keeper: 55% batting, 35% keeping, 10% fielding
+
+**Step 3, spread onto 1 to 100.** A fixed table for each role turns that number into the score with straight lines between fixed points. The points are the same places in each role (the lowest player, the middle player, the top few), taken once from the three-tier worlds as shipped and then frozen. That makes it fair: 80 means "as good at his job as an 80 in any other role".
+
+One scale for everything. The same table serves every tier, competition and format, so a tier 3 side does look weaker than a tier 1 side, and the greats sit at the top. The table never moves with the squad on the page.
+
+**What it is not.** A generalisation from skills. It does not know form, fitness, the pitch or the opposition, and it is not a forecast. The page says so one tap away.
+
+**Formats.** The score is for the format being picked. Careers are T20, so a career's score is a T20 score and is labelled only "Score". Where a one-day or five-day side is picked, the badge carries the words "One-day" or "Five-day".
+
+**Bands**, always with a word so colour is never alone: 85 and over "Gun", 70 to 84 "Very good", 50 to 69 "Good", 30 to 49 "Handy", under 30 "Raw".
+
+## 3. Hidden ratings (items 54 to 66 and 85)
+
+In a three-tier career the club knows its own players exactly and everybody else only as ranges. Each step of the score rises (never falls) when any of the four ratings rises. So the lowest score a scouted player could have is the score of the low ends of his ranges, and the highest is the score of the high ends. The page shows that: "about 41 to 78", with a dashed badge and the word "Scouted".
+
+- The worker works it out from the ranges alone (`scoreOfScouted`), which cannot see the player. The true rating is never passed to it.
+- No middle number is shown, because a middle of the range is not knowledge.
+- A player the club holds no range for shows "Not scouted" and no number.
+- In a career saved before scouting, other clubs' players show no score.
+- Averages, strike rates and economy rates are public match records, so they are shown for everybody.
+- A test changes a hidden player's true skills inside his ranges and checks that every byte sent to the page is the same.
+
+## 4. Plain meanings of the selection facts
+
+| Fact | What it is | Where it comes from |
+|---|---|---|
+| Batting average, strike rate | Runs per dismissal; runs per 100 balls | This season's recorded club matches, or the finished seasons before the first match of a new one |
+| Bowling average, economy rate | Runs per wicket; runs per over | The same |
+| Form | What the last five innings or spells of this season look like: "In form", "Steady" or "Out of form", with the scores themselves. "Too early" with fewer than three | Saved scorecards. It is a record. The match engine gives nobody a bonus for form, and the page says so |
+| Fresh | 100% less the tiredness carried from recent matches | The career's saved condition. Every match starts everybody fresh in the engine, so being tired does not weaken a player in the match itself today. The computer uses it to choose between equals. The page must not claim more |
+| Stamina | The skill rating for lasting through a spell, 0 to 100, bowlers only | The player's skills. It has a real effect only in matches with bowling speeds; in the others it counts in the bowling rating |
+| Pitch | How much this ground helps the kind of ball he bowls: "Suits him", "Fair" or "Little help". For a batter: no claim | Section 5 |
+| Opposition | How many pace and spin bowlers their squad has, and whether a batter is better against pace or spin | Bowling types are public. Their ratings are not used |
+
+Custom matches and tournaments built from the shipped worlds have no past matches, so there are no averages, form or freshness to show. The page says "No matches recorded" once, not a made-up figure.
+
+## 5. What the pitch really does
+
+Read from `packages/simulation/src/generator.ts`:
+
+- `effectiveMovementBp`: a pace bowler's movement gains from the ground's seam number and a spinner's from its spin number. The gain is 25% of twice the distance from 50, so 74 instead of 50 is worth about 12 movement points. This is a real edge by bowling type, and it is the only one.
+- `calibratedPitchBp`: seam plus spin together moves every ball a little, for all bowlers and batters alike. It favours nobody over another player in the same side.
+- A batter's rating against pace or spin is used by the type of bowler, not by the pitch.
+
+So pitch fit is shown for bowlers only, by type and by the ground's number for that type, using the existing bands (`assistanceBand`). For batters the page says who they will face, not that the pitch suits them. The size is measured in section 8 before the words go on the page. If a difference cannot be measured, the words are dropped.
+
+## 6. Every place a player appears
+
+"Exact" is the score. "Range" is the scouted score. "Rates" means batting average and strike rate, and for bowlers average and economy rate.
+
+| Place | Shows now | Will show |
+|---|---|---|
+| **Three-tier career** | | |
+| Selection room | Ratings, skills, averages in a sentence | New selection list: exact score, rates, form, fresh, stamina, pitch, details on tap, comparison |
+| Batting order editor | Batting numbers, averages in a sentence | Exact score added |
+| Squad screen | Ratings with bars | Exact score, rates |
+| Contracts | Name, wage | Exact score, rates |
+| Renewals | Ratings, runs, wickets | Exact score, last season's rates |
+| Auction room, lot | Scouted ranges, estimate | Range |
+| Auction room, settled lots | Name, outcome | No score: a list of up to 100 finished sales, and the lot showed it |
+| Scouting: free agents and targets | Scouted ranges | Range |
+| Player page | Ratings, both rate tables | Exact or range, large |
+| Named international squads | Name, club | Range for others, exact for own |
+| Match report on Home | Names inside sentences | No score: running text |
+| Morale and press | Names in a table or a story | Exact in the morale table; no score inside a news story |
+| Replay table | Striker and bowler on each ball | No score: one row for every ball |
+| **Eight-team career** | | |
+| Clubhouse: selection call | Style, facts, figures | Exact score, rates, form, fresh, pitch, side by side |
+| Clubhouse: squad strip, players to watch | Name, one note | Exact score |
+| Squad table | Raw rating, form | Exact score, rates |
+| Skills and averages table | One side of the game at a time | Score as a sortable column |
+| Academy and retired players | Key skills | Exact score |
+| Contracts and free agents | Role and wage | Exact score, rates |
+| Contract warning | Name, age, wage | Exact score |
+| Player page | Raw rating | Exact score with the format, rates near the top |
+| Statistics and leaders | Rates | Exact score beside each name |
+| Season review, awards | Name and figures | Exact score in the squad table |
+| Match reports, stories | Names in sentences | No score: running text |
+| **Imported roster career** | Runs, wickets | Exact score, rates, fresh |
+| **Custom match set-up** | Skill numbers | The new selection list, score for the chosen format |
+| **Greats** | Name, country, years | Exact score for the format |
+| **Tournaments and tours** | Team names; players in awards | Exact score beside named players |
+| **Tournament auction** | Raw rating, three numbers | Exact score, stamina; the auction's own rating stays as "auction rating", since the reserve price uses it |
+| **Player editor** | Fourteen skills, radar | Exact score that moves as skills are edited |
+| **Rain and super over choices** | Name, facts | Exact score |
+| **Scenarios** | Team names | No player is named |
+| **Title screen, continue cards** | Team crests | No player is named |
+| **Last, once the branches that own them are in** | | |
+| Match screen: batter, bowler and study cards, choices | Skills, today's figures | Exact, or range for a hidden player. `feature/careers-new-cricket` owns these files |
+| Match scorecards and analysis | Figures, strike and economy rates | Rates are there already; score with the above |
+| Hall of Fame | Pavilion Rating | Its own rating from matches played, on a 0 to 999 scale. `feature/hall-of-fame-three-tier` owns it |
+
+## 7. Pass marks, set before measuring
+
+Measured by `scripts/scores/measure-scores.ts`. The fixed points are taken from the two shipped three-tier worlds only. The eight-team world, the world after five simulated seasons and the greats are checks, and did not shape the table.
+
+| Mark | Test | Pass |
+|---|---|---|
+| S1 | Three-tier worlds: players scoring 90 or more | 1% to 6% |
+| S2 | Three-tier worlds: players scoring under 15 | 3% to 12% |
+| S3 | Three-tier worlds: width of the middle half | 28 points or more |
+| S4 | Each role's middle player, both worlds together | Within 6 points of each other |
+| S5 | Each role: best player and worst player | 85 or more, and 15 or less |
+| S6 | Tiers: middle score falls from tier 1 to 2 to 3 | At least 2 points each step |
+| S7 | Greats: middle score | 88 or more |
+| S8 | Eight-team world: scores 85 or more, and under 20 | At least 3% of each |
+| S9 | After five seasons: still spread | S1 0.5% to 12%, S2 1% to 20%, S3 24 or more |
+| S10 | One-day and five-day, three-tier worlds | S1 0.5% to 10%, S2 2% to 20%, S3 26 or more |
+| R1 | Batters and keepers, top third by score against bottom third, over simulated T20 matches with random legal elevens | Higher batting average and higher strike rate |
+| R2 | Bowlers, the same | Lower economy rate and lower bowling average |
+| R3 | All-rounders, the same | Better in at least three of the four figures |
+| R4 | The side with the higher average score, when the gap is 8 or more | Wins at least 60% of decided matches |
+| P1 | Pace bowlers on the seam ground against the spin ground, all else equal | Lower economy rate or lower average, by more than twice its standard error |
+| P2 | Spinners on the spin ground against the seam ground | The same |
+| L1 | A hidden player's true skills changed inside his ranges | The data sent to the page is identical |
+| L2 | The true score lies inside the shown range | Always |
+
+A failed mark is reported as failed. If the table is changed after a failure, both the failure and the change are written down.
+
+## 8. Results
+
+Not measured yet.
