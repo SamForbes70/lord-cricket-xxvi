@@ -416,10 +416,10 @@ export function PlayerEditorApp() {
         <section className="career-panel pe-detail" aria-labelledby="pe-player-heading">
           <div className="pe-player-head">
             <PlayerPortrait playerId={player.playerId} role={player.role} kit={team?.colours ?? []} club={team} size={72} />
-            {(["T20", "ODI", "RED_BALL"] as const).map((f) => <PlayerScore key={f} player={player} format={f} />)}
             <div>
               <h2 id="pe-player-heading" ref={heading} tabIndex={-1}>{player.name} {editedIds.has(player.playerId) && <span className="pe-marker">{isCreated ? "Created" : "Edited"}</span>}</h2>
               <p className="muted">Player id <code>{player.playerId}</code> (never changes) · {team?.name ?? "No squad"} · {ROLE_LABELS[player.role]} · age {ageOf(player)} in {PLAYER_EDIT_REALISM_AGE_REFERENCE_YEAR}</p>
+              <p className="score-name">{(["T20", "ODI", "RED_BALL"] as const).map((f) => <PlayerScore key={f} player={player} format={f} />)}</p>
             </div>
           </div>
           <div className="action-row">
