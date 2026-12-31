@@ -52,7 +52,7 @@ export function PlayerRates({ sums, label, bowls = true, bowler = false }: { sum
   const a = sums ? averagesOf(sums) : null;
   const batted = !!sums && (sums.ballsFaced > 0 || sums.dismissals > 0), bowled = bowls && !!sums && sums.legalBalls > 0;
   if (!a || (!batted && !bowled)) return <span className="player-rates" data-testid="player-rates"><small>{label ? `${label}: no` : "No"} matches recorded</small></span>;
-  const bat = batted && <span key="bat"><em>Bat</em> average <b>{a.battingAverage === null ? "not out" : oneDecimal(a.battingAverage)}</b>, strike rate <b>{a.strikeRate === null ? "none" : Math.round(a.strikeRate)}</b></span>;
+  const bat = batted && <span key="bat"><em>Bat</em> {a.battingAverage === null ? <b>no average yet, not out</b> : <>average <b>{oneDecimal(a.battingAverage)}</b></>}, strike rate <b>{a.strikeRate === null ? "none" : Math.round(a.strikeRate)}</b></span>;
   const bowl = bowled && <span key="bowl"><em>Bowl</em> average <b>{a.bowlingAverage === null ? "no wicket" : oneDecimal(a.bowlingAverage)}</b>, economy rate <b>{oneDecimal(a.economy)}</b></span>;
   return (
     <span className="player-rates" data-testid="player-rates">

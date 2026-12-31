@@ -62,7 +62,7 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function battingFigures(t: Totals): string | null {
   if (t.ballsFaced === 0 && t.dismissals === 0) return null;
   const a = averagesOf(t);
-  return `${count(t.runs, "run")}, average ${a.battingAverage === null ? "none (not out)" : oneDecimal(a.battingAverage)}${a.strikeRate === null ? "" : `, strike rate ${Math.round(a.strikeRate)}`}`;
+  return `${count(t.runs, "run")}, ${a.battingAverage === null ? "no average yet, not out" : `average ${oneDecimal(a.battingAverage)}`}${a.strikeRate === null ? "" : `, strike rate ${Math.round(a.strikeRate)}`}`;
 }
 /** "9 wickets, average 21.3, economy 7.4", or null when the player has not bowled. */
 export function bowlingFigures(t: Totals): string | null {
