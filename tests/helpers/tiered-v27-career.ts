@@ -3,15 +3,15 @@
  * would, and imports the file as a player would. Nothing in the app knows about this file.
  */
 import { readFileSync } from "node:fs";
-import type { MatchMomentSetup, T20Command } from "@lcxxvi/contracts";
+import { emptyDirectiveJournalV5, type MatchMomentSetup, type StagedRosterPack, type T20Command } from "@lcxxvi/contracts";
 import { PERSISTENT_WORLD_STATE_V27_VERSION } from "@lcxxvi/contracts/tiered";
 import type { T20CommandV6 } from "@lcxxvi/contracts/t20-review";
 import { captainReviews } from "@lcxxvi/ai/review-captain";
+import { createPortableArchive, type SaveSummary } from "@lcxxvi/persistence";
 import { MemoryTieredWorldStore, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed } from "@lcxxvi/persistence/tiered-portable";
 import { buildLifecycleRosterPack, fixtureAutopilotStep, type T20Session } from "@lcxxvi/simulation";
 import { createRosterT20ReviewSession, executeRosterT20ReviewCommand, rosterT20ReviewMatchAsV5, rosterT20ReviewNoteFor, type RosterT20SessionV4 } from "@lcxxvi/simulation/roster-t20-review";
-import * as sim from "@lcxxvi/simulation/tiered";
 import { proposeOpponentT20Command } from "../../apps/web/src/match/ai-opponent.js";
 import { CAREER_LAUNCH_V8_TIERED_REVIEWS, CareerFixtureLaunchSchema, type CareerFixtureLaunch } from "../../apps/web/src/match/protocol.js";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
@@ -78,4 +78,10 @@ export function playLaunch(from: RosterT20SessionV4, { until = () => false, user
   }
   return s;
 }
-export { sim };
+/** The pins and the export file (LC_ARCHIVE_V22_ROSTER_T20_REVIEWS) of a match, as the match worker writes one. */
+export function v22Of(s: RosterT20SessionV4) {
+  const v = s.setup.versions, pins = { engine: s.executionManifest.engine, eventChain: s.executionManifest.eventChain, random: v.random, model: v.model, modelHash: v.modelHash, rules: v.rules, rulesHash: v.rulesHash, worldHash: v.worldHash };
+  const summary: SaveSummary = { saveId: `auto:${s.setup.gameId}`, kind: "AUTO", title: "Own match", matchGameId: s.setup.gameId, matchId: s.setup.matchId, teams: [s.setup.teams[0].name, s.setup.teams[1].name], ground: s.setup.ground.name,
+    phase: s.core.phase, revision: s.revision, eventCount: s.events.length, lastEventHash: s.lastEventHash, updatedAt: AT, completed: s.core.phase === "COMPLETE" };
+  return { pins, file: (pack: StagedRosterPack) => createPortableArchive(s as never, summary, pins as never, AT, null, pack, null, null, emptyDirectiveJournalV5()) };
+}

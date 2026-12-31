@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson, emptyDirectiveJournalV5 } from "@lcxxvi/contracts";
 import { verdictOf, type T20ReviewEvent } from "@lcxxvi/contracts/t20-review";
-import { createPortableArchive, readPortableArchive, type SaveSummary } from "@lcxxvi/persistence";
+import { readPortableArchive } from "@lcxxvi/persistence";
 import type { T20Session } from "@lcxxvi/simulation";
 import type { RosterT20SessionV4 } from "@lcxxvi/simulation/roster-t20-review";
 import type { T20SessionV6 } from "@lcxxvi/simulation/t20-review";
@@ -18,7 +18,7 @@ import { RequestSchema, UI_VERSION, type Request, type View } from "../../apps/w
 import { answerFor, isReviewMatch, isRosterReviewMatch, playedMatch, waitingAppeal } from "../../apps/web/src/match/review-match.js";
 import { REVIEW_ENGINE } from "../../apps/web/src/match/review-runtime.js";
 import { ROSTER_REVIEW_ENGINE } from "../../apps/web/src/match/roster-review-runtime.js";
-import { AT, nextLaunch, playLaunch, runtimeOn, startLaunch, v27CareerFile, type LaunchV8 } from "../helpers/tiered-v27-career.js";
+import { nextLaunch, playLaunch, runtimeOn, startLaunch, v22Of, v27CareerFile, type LaunchV8 } from "../helpers/tiered-v27-career.js";
 
 const SLOW = 300_000, none = () => undefined;
 const worldBytes = new Uint8Array(readFileSync("packages/data/worlds/fictional-eight-01.json")), manifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8")) as unknown;
@@ -146,10 +146,7 @@ describe("a V27 career's own match on the match screen", () => {
 
   it("travels while it waits for a review, and reopens on the same question", async () => {
     for (const s of [waiting, whole]) {
-      const v = s.setup.versions, pins = { engine: s.executionManifest.engine, eventChain: s.executionManifest.eventChain, random: v.random, model: v.model, modelHash: v.modelHash, rules: v.rules, rulesHash: v.rulesHash, worldHash: v.worldHash };
-      const summary: SaveSummary = { saveId: `auto:${s.setup.gameId}`, kind: "AUTO", title: "Own match", matchGameId: s.setup.gameId, matchId: s.setup.matchId, teams: [s.setup.teams[0].name, s.setup.teams[1].name], ground: s.setup.ground.name,
-        phase: s.core.phase, revision: s.revision, eventCount: s.events.length, lastEventHash: s.lastEventHash, updatedAt: AT, completed: s.core.phase === "COMPLETE" };
-      const back = await readPortableArchive(await createPortableArchive(s as never, summary, pins as never, AT, null, launch.rosterPack, null, null, emptyDirectiveJournalV5()), pins as never), c = make();
+      const { pins, file } = v22Of(s), back = await readPortableArchive(await file(launch.rosterPack), pins as never), c = make();
       c.restore(back.session, back.rosterPack);
       expect(canonicalJson(live(c))).toBe(canonicalJson(s));
       expect(viewOf(c).reviews).toEqual(viewOf(opened(s)).reviews);

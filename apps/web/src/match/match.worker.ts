@@ -206,13 +206,22 @@ function makeScenarioController(format: "T20" | "ODI" | "RED_BALL", seed: string
 /** ADR 051: the side the page last said the computer captains (null: neither), for this match, or undefined before it has said. */
 let toldComputerSide: Readonly<{ gameId: string; teamId: string | null }> | undefined;
 const toldFor = (session: AnySession): string | null | undefined => (toldComputerSide?.gameId === String(session.setup.gameId) ? toldComputerSide.teamId : undefined);
-const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSideOf(session as T20Session, delegation, toldFor(session)) : null;
+/** The other club of a career's own match. The computer always captains it, whatever the page has said so far. */
+function managedOpponentOf(session: AnySession): string | null {
+  const fixture = boundFixture() ?? tieredGuard.fixture;
+  return fixture?.managedTeamId && fixture.matchGameId === String(session.setup.gameId) ? session.setup.teams.find((t) => t.teamId !== fixture.managedTeamId)?.teamId ?? null : null;
+}
+/** A declaration, not a constant: the first controller is made above, before a constant here would exist. */
+function computerSide(session: T20Session): string | null {
+  return managedOpponentOf(session) ?? computerSideOf(session, delegation, toldFor(session));
+}
+const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSide(session as T20Session) : null;
 const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, journal: J): J =>
   (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity);
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity, { moments: true });
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngine, rosterReviews: () => rosterReviewEngine, shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngine, rosterReviews: () => rosterReviewEngine, shownNames: shownNamesOf, computerTeamId: computerSide });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };
