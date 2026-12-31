@@ -1,9 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { chromiumLocalPortsArgs } from "./scripts/chromium-local-ports-args.mjs";
 import { chromiumNetLogArgs } from "./scripts/chromium-netlog-args.mjs";
 // Diagnostic for the intermittent hosted Windows net::ERR_CONNECTION_FAILED
 // (docs/verification-pass07a/WINDOWS_CONNECTION_FAILED_2026-11-26.md): when the acceptance runner sets
 // LCXXVI_CHROMIUM_NETLOG_DIR (hosted Windows only), Chromium writes a NetLog there. Unset, nothing changes.
-const chromiumArgs = chromiumNetLogArgs("career-worker");
+const chromiumArgs = [...chromiumLocalPortsArgs(), ...chromiumNetLogArgs("career-worker")];
 // Run only on an approved host where Playwright can launch its own browser and visit localhost.
 export default defineConfig({
   testDir: "tests/m6g", timeout: 120_000, retries: 0, workers: 1,

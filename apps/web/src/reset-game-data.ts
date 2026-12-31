@@ -18,6 +18,8 @@ export const BROWSER_BACKUP_VERSION = "LC_BROWSER_DATA_BACKUP_V1" as const;
 export const GAME_DATABASES = ["lord-cricket-xxvi"] as const;
 const RESET_PENDING_KEY = "lcxxvi-reset-pending";
 const CACHE_PREFIX = "lcxxvi-offline-";
+/** The commentators' recordings kept once heard (match/voice-clips.ts). */
+const VOICES_CACHE = "lcxxvi-voices-kept";
 
 /** Typed arrays, buffers and dates are written as tagged objects so the copy stays exact. */
 type Encoded = null | boolean | number | string | Encoded[] | { [key: string]: Encoded };
@@ -190,7 +192,7 @@ async function clearGameData(blockedMs: number, wait: { over: boolean }): Promis
   try { localStorage.clear(); } catch { /* nothing kept */ }
   try { sessionStorage.clear(); } catch { /* nothing kept */ }
   try {
-    if (typeof caches !== "undefined") for (const key of await caches.keys()) if (key.startsWith(CACHE_PREFIX)) await caches.delete(key);
+    if (typeof caches !== "undefined") for (const key of await caches.keys()) if (key.startsWith(CACHE_PREFIX) || key === VOICES_CACHE) await caches.delete(key);
   } catch { /* no offline copy */ }
   try {
     const registrations = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];

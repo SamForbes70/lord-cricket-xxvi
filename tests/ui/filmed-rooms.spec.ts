@@ -6,6 +6,7 @@ import { bowl, matchNamed, WITH, WITHOUT } from "./match-name-helpers.js";
 import { streakerBall } from "@lcxxvi/data/moments";
 import { skipTheParty } from "./contract-warning-helpers.js";
 import { dryStart } from "./tiered-career-helpers.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 
 /**
  * The scenes that sit beside controls (apps/web/src/scenes/): the auction room and the press interview, and the runner
@@ -195,6 +196,7 @@ test("the runner stops play once, is skipped at once and changes nothing", async
   const errors: string[] = [], called = runnerCalled(page), runner = page.getByRole("region", { name: RUNNER });
   page.on("pageerror", (e) => errors.push(String(e)));
   expect(streakerBall(`match-${WITH}`)).toBe(14);
+  await acceptReviews(page);
   await matchNamed(page, WITH);
   await bowl(page, 20, called);
   expect(called()).toBe(true);
@@ -221,6 +223,7 @@ test("most matches have no runner", async ({ page }) => {
   test.setTimeout(900_000);
   const called = runnerCalled(page);
   expect(streakerBall(`match-${WITHOUT}`)).toBeNull();
+  await acceptReviews(page);
   await matchNamed(page, WITHOUT);
   await bowl(page, 24, called);
   expect(called()).toBe(false);

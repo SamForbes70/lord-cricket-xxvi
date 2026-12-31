@@ -15,7 +15,7 @@ import { milestoneLabel, splitBallLine, splitCommentary } from "./commentary-vie
 import { NOTHING_HIDDEN, withoutComingPlans, type HiddenPlans } from "./other-side-plans.js";
 import type { CommentaryStyle } from "./commentary-style.js";
 import type { ColourExchange } from "./lively-talk.js";
-import { useLively, type Talk as LivelyTalk } from "./use-lively.js";
+import { useHeard, useLively, type Talk as LivelyTalk } from "./use-lively.js";
 import "./commentary.css";
 
 /** In this file so the Ground screen's line comes with the panel: one download, not two. */
@@ -98,6 +98,7 @@ export function CommentaryPanel({
   };
   const latest = play.at(-1)?.sequence;
   const shown = (showAll ? play : play.slice(-windowSize)).slice().reverse();
+  useHeard({ entries, format, matchKey, names, drawn }, mode === "off" ? [] : shown.map((e) => exchangeFor(e.sequence)));
   return (
     <section className="panel commentary" data-testid="match-commentary-panel" data-mode={mode}>
       <h2>Commentary</h2>

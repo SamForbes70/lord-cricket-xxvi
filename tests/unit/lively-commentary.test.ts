@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { CommentaryEntry, DeliveryRecorded, Format } from "@lcxxvi/contracts";
 import { projectMatchCommentary, type CommittedCommentarySourceEvent } from "@lcxxvi/projections";
 import {
-  COLOUR_POOL, SPEAKERS, continueLivelyCommentary, projectLivelyCommentary, renderColourLine, shortNames, type ColourExchange,
+  COLOUR_POOL, SPEAKERS, SPOKEN_POOL, alike, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, shortNames, type ColourExchange,
 } from "@lcxxvi/projections/colour";
 import { contextFor, feedFor, playMatch, type PlayedMatch } from "../helpers/lively-matches.js";
 
@@ -25,17 +25,26 @@ const PLAN: [Format, number][] = [["T20", more?.[0] ?? 24], ["ODI", more?.[1] ??
 const ONCE_BROKEN: [Format, number][] = [["T20", 46], ["ODI", 9]];
 interface Told { match: PlayedMatch; feed: CommentaryEntry[]; talk: ReadonlyMap<number, ColourExchange> }
 const told: Told[] = [];
+/** The same matches with the voices on, for a listener who heard all the ones before them: other lines, held to the same truth. */
+const aloud: Told[] = [];
 beforeAll(async () => {
   const indexes = (format: Format, count: number) => [...Array(count).keys(), ...ONCE_BROKEN.filter(([f, i]) => f === format && i >= count).map(([, i]) => i)];
-  for (const [format, count] of PLAN) for (const i of indexes(format, count)) {
+  for (const [format, count] of PLAN) {
+   const heard = new Map<string, number>();
+   for (const i of indexes(format, count)) {
     await new Promise((next) => setImmediate(next)); // Lets the test worker report in: a long unbroken stretch fails the run.
     const match = playMatch(format, i);
     const feed = feedFor(match);
     told.push({ match, feed, talk: projectLivelyCommentary(feed, contextFor(match)) });
+    const talk = projectLivelyCommentary(feed, { ...contextFor(match), spoken: true, heard });
+    aloud.push({ match, feed, talk });
+    for (const x of talk.values()) heard.set(x.lineKey, i + 1);
+   }
   }
 }, 600_000);
 
-const poolText = Object.values(COLOUR_POOL).flat();
+const poolText = [...new Set([...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().map(({ line }) => line)])];
+const lineById = new Map([...Object.entries(COLOUR_POOL).flatMap(([kind, lines]) => lines.map((line, i): [string, string] => [`${kind}.${i}`, line])), ...Object.values(SPOKEN_POOL).flat().map(({ id, line }): [string, string] => [id, line])]);
 const speechText = (x: ColourExchange) => x.speeches.map((s) => s.text).join(" ");
 
 // ---- an independent scorebook ----
@@ -53,13 +62,66 @@ function lastWhere(balls: readonly DeliveryRecorded[], test: (b: DeliveryRecorde
 }
 const oneDecimal = (n: number) => (Math.round(n * 10 + 1e-9) / 10).toFixed(1);
 
+/** What the scorebook knows when a line is said, for the claims a line makes in words. */
+interface Moment {
+  format: Format; book: Book; ball: DeliveryRecorded | null;
+  /** The balls of the over just bowled or in progress. */
+  over: DeliveryRecorded[];
+  /** Balls the innings may have, runs still wanted, balls still to come, runs an over still wanted. */
+  allocation: number | null; need: number | null; left: number | null; asking: number | null;
+  /** The umpire changed or doubted the decision on this ball. */
+  doubted: boolean;
+}
+const hits = (balls: readonly DeliveryRecorded[]) => balls.filter((b) => b.boundary !== "NONE").length;
+const sinceHit = (b: Book) => b.deliveries.slice(lastWhere(b.deliveries, (x) => x.boundary !== "NONE") + 1).filter((x) => x.legalBall).length;
+/**
+ * Things a line says in words that the scorebook can settle, wherever the line is used. Each has to find itself used at least
+ * once in the pool, so a claim that is reworded away does not leave a dead check behind.
+ */
+const CLAIMS: [string, RegExp, (m: Moment) => boolean][] = [
+  ["there has been a boundary", /since the last boundary|without a boundary|since one of those went to the rope|forgotten what a boundary/i, (m) => hits(m.book.deliveries) > 0],
+  ["there has been no boundary", /not one boundary yet|not a single four|first boundary of the innings|haven't hit the fence once|no boundaries at all|nobody's reached the fence/i, (m) => hits(m.book.deliveries) === 0],
+  ["no boundary for a long while", /no boundary for a long while|rope must be lonely|rope's starting to take it personally/i, (m) => sinceHit(m.book) >= 18],
+  ["the chase is comfortable", /cruising|comfortable|second gear|easy chase|in their pocket|looks? relaxed out there|cheese sandwich of a chase/i, (m) => m.asking !== null && m.asking <= 5.5 && m.book.wickets <= 5],
+  ["plenty of wickets left", /plenty of wickets/i, (m) => m.book.wickets <= 5],
+  ["wickets are short", /nearly out of (?:batters|wickets)|not many wickets left|bottom of the order, with a match|who's left to bat|not many batters|somebody left to make them/i, (m) => m.book.wickets >= 7],
+  ["the chase is all but lost", /need a miracle|has got away from them|sums have stopped being sums|is there still a way/i, (m) => m.asking !== null && m.asking >= 15],
+  ["the chase can still be won", /can they still do it|nobody's told them that they can't|big ask/i, (m) => m.asking !== null && m.asking < 20 && m.left! * 6 >= m.need!],
+  ["the last innings of a five-day match", /fourth.innings|last innings of the match|the last innings, dot/i, (m) => m.format === "RED_BALL" && m.book.index === 3],
+  ["it is a chase in the shorter game", /second time round|time for the chase|second half! here's/i, (m) => m.format !== "RED_BALL" && m.book.index === 1],
+  ["half way", /halfway house|that's the first half|bat or bowl now/i, (m) => m.format !== "RED_BALL" && m.book.index === 0],
+  ["the powerplay is over", /powerplay (?:done|finished|is over|ended)|end of the (?:first )?powerplay|powerplay's (?:done|up|over)|restrictions are off/i, (m) => m.book.legal === (m.format === "T20" ? 36 : 60)],
+  ["nothing off the over", /no runs from the over|nothing at all, dot|maiden over|a clean sheet, hospital/i, (m) => m.over.every((b) => runsOf(b) === 0)],
+  ["next to nothing off the over", /next to nothing off that|barely a ripple|they've barely moved|hardly a dent|miser's over/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) <= 3],
+  ["a dear over", /that one got away from the bowler|costly\.|turned the tap on|run out of hands to count/i, (m) => m.over.reduce((n, b) => n + runsOf(b), 0) >= 9],
+  ["a wicket without much damage", /not much damage|no harm done to the figures|keep it tight, hand the ball back/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) <= 8],
+  ["a wicket and a lot of runs", /a wicket and a pile of runs|wicket for all those runs|expensive, but there's a wicket/i, (m) => m.over.some((b) => b.dismissal) && m.over.reduce((n, b) => n + runsOf(b), 0) > 8],
+  ["three boundaries in the over", /three to the rope already/i, (m) => hits(m.over) >= 3],
+  ["two boundaries in a row", /back to back!|two on the trot to the rope|two in a row to the boundary/i, (m) => hits(m.book.deliveries.slice(-2)) === 2],
+  ["out first ball", /out first ball|gone first ball|^first ball\./i, (m) => m.ball?.dismissal != null && m.book.bat.get(m.ball.dismissal.playerId)!.balls === 1],
+  ["the umpire had no doubt", /plumb!|up goes the finger|umpire says out|finger's up|that's the finger|umpire has made the tea/i, (m) => m.ball?.dismissal?.kind === "LBW" && !m.doubted],
+  ["there was doubt", /some doubt about it|nobody could call that one straightforward|after all that!/i, (m) => m.ball?.dismissal?.kind === "LBW" && m.doubted],
+  ["the last batters", /borrowed gloves|most of the good ones have gone|not got much batting left/i, (m) => m.book.wickets >= 7],
+  ["ten wickets", /all out|no more batters|and that's ten/i, (m) => m.book.wickets === 10],
+  ["the last over of the match", /one over left|last over(?: of the match)?\.|the last over of the match/i, (m) => m.left === 6],
+  ["the last ball of the match", /one ball left|last ball!|last ball of the match|very last ball/i, (m) => m.left === 1],
+  ["the closing overs", /late on now|closing stages/i, (m) => m.allocation !== null && m.book.legal >= m.allocation * 0.75],
+  ["three or five for the bowler", /three wickets now for this bowler|that's another one! they've got three|that's the fifth|five! the whole side/i, (m) => m.ball !== null && m.book.bowl.get(m.ball.bowlerId)!.wickets >= 3],
+  ["it came off the edge", /come off the edge|off the edge, and|took the edge|edged, and caught/i, (m) => m.ball?.trajectory === "EDGE"],
+  ["it was in the air", /in the air, and safely held|went up like a pigeon/i, (m) => m.ball?.trajectory === "AERIAL"],
+];
+const claimsMade = new Map<string, number>();
+
 /** What each slot must say just after event `at`, from the events alone. */
-function check({ match, talk }: Told): number {
+function check({ match, feed, talk }: Told): number {
   const short = shortNames(Object.values(match.names));
   const name = (id: string) => short(match.names[id]!);
   const allocation = match.format === "T20" ? 120 : match.format === "ODI" ? 300 : null;
   const books: Book[] = [];
-  let checked = 0;
+  let checked = 0, reviewed: string | null = null;
+  // An unusual moment can take an over from an innings.
+  let limits: readonly (number | undefined)[] = [];
+  const limitOf = (index: number): number => limits[index] ?? allocation!;
   const rank = (rows: [string, number, number][]) => rows.sort((a, b) => b[1] - a[1] || a[2] - b[2] || (a[0] < b[0] ? -1 : 1))[0];
 
   for (const [at, event] of match.events.entries()) {
@@ -103,6 +165,11 @@ function check({ match, talk }: Told): number {
       book.bowl.set(d.bowlerId, bowl);
       if (d.dismissal) book.wickets += 1;
     }
+    const told = feed.find((e) => e.sequence === event.sequence && e.eventType === "REVIEW_DECIDED")?.factSlots.find((f) => f.slot === "told")?.value;
+    if (told !== undefined) reviewed = told;
+    if (event.type === "MOMENT_OCCURRED" && payload.ballLimits) limits = payload.ballLimits as number[];
+    const doubted = d !== null && reviewed !== null && reviewed !== "passed" && reviewed !== "lost";
+    if (d !== null) reviewed = null;
     const x = talk.get(event.sequence);
     if (!x) continue;
     checked += 1;
@@ -112,6 +179,7 @@ function check({ match, talk }: Told): number {
 
     // ---- every slot against the scorebook ----
     const expected: Record<string, string | number | null | undefined> = {};
+    let overNow: DeliveryRecorded[] = [];
     const teamName = (id: string) => match.teamNames[id]!;
     if (book) {
       const other = match.teamIds.find((id) => id !== book.team)!;
@@ -121,6 +189,7 @@ function check({ match, talk }: Told): number {
       const overStart = d === null || !d.legalBall || book.legal % 6 !== 0 ? Math.floor((event.type === "OVER_COMPLETED" ? book.legal - 1 : book.legal) / 6) * 6 : book.legal - 6;
       while (from < all.length && legal < overStart) { if (all[from]!.legalBall) legal += 1; from += 1; }
       const over = all.slice(from);
+      overNow = over;
       const boundaryAt = lastWhere(all, (b) => b.boundary !== "NONE");
       const wicketAt = lastWhere(all.slice(0, d?.dismissal ? -1 : undefined), (b) => b.dismissal !== null);
       const top = rank([...book.bat].filter(([, b]) => b.runs > 0).map(([id, b]) => [id, b.runs, b.balls]));
@@ -206,6 +275,30 @@ function check({ match, talk }: Told): number {
     for (const [id, full] of Object.entries(match.names))
       for (const part of [full, short(full)]) expect(rest.includes(part), `${id} in ${where}`).toBe(false);
 
+    // ---- what the words claim, against the scorebook ----
+    if (book && !/^(?:tale|joke|wise|slip|banter|horrie|saga|box|yarn\.(?!if)|end|umps|review|moment|fixname|fixscore)/.test(x.kind)) {
+      const need = book.target === null ? null : book.target - book.runs, left = allocation === null ? null : limitOf(book.index) - book.legal;
+      const now: Moment = { format: match.format, book, ball: d, over: overNow, allocation: allocation && limitOf(book.index), need, left, asking: need !== null && left ? (need * 6) / left : null, doubted };
+      for (const [claim, words, holds] of CLAIMS) if (words.test(text)) {
+        claimsMade.set(claim, (claimsMade.get(claim) ?? 0) + 1);
+        expect(holds(now), `"${claim}" in ${where}`).toBe(true);
+      }
+      const asking = now.asking, overRuns = overNow.reduce((n, b) => n + runsOf(b), 0);
+      const credited = overNow.filter((b) => b.dismissal?.creditedBowlerId === b.bowlerId).length;
+      const when: Record<string, boolean> = {
+        "chase.gone": asking !== null && asking >= (match.format === "T20" ? 20 : 15), "chase.thin": book.wickets >= 7 && need! > 0, "chase.easy": book.wickets <= 5 && asking !== null && asking <= 5.5,
+        "chase.mid": book.wickets <= 6, "chase.steep": asking !== null && asking >= 9 && asking < 20, "over.chase": asking !== null && asking >= 3 && asking < 15 && book.wickets < 9,
+        "drought.none": hits(book.deliveries) === 0, drought: hits(book.deliveries) > 0, death: left !== null && (need === null || need * 6 > 7 * left),
+        "over.wicket": credited > 0 && overRuns <= 8, "over.dear": credited > 0 && overRuns > 8, "over.low": overRuns >= 1 && overRuns <= 3, "over.mid": overRuns >= 4 && overRuns <= 8,
+        "over.high": overRuns >= 9 && overRuns <= 14, "over.huge": overRuns >= 15, "over.any": book.wickets < 10 && (need === null || need > 0),
+        "open.chase": match.format !== "RED_BALL" && book.index === 1, "open.fourth": match.format === "RED_BALL" && book.index === 3, "open.first": book.index === 0, "open.red": match.format === "RED_BALL" && book.index > 0 && book.target === null,
+        "chase.red": match.format === "RED_BALL" && book.target !== null, "bowl.new": book.legal > 0, "wk.lbw.close": doubted, "wk.lbw": !doubted,
+        "six.drop": d?.boundary === "SIX" && d.fieldOutcome === "DROP", "freehit.big": d !== null && d.boundary !== "NONE", "freehit.dot": d !== null && runsOf(d) === 0,
+        "break.big": match.format !== "RED_BALL" && book.index === 0, "break.mid": match.format !== "RED_BALL" && book.index === 0, "break.small": match.format !== "RED_BALL" && book.index === 0,
+      };
+      if (x.kind in when) expect(when[x.kind], where).toBe(true);
+    }
+
     // ---- each section only when it is true ----
     if (d) {
       const kind = d.dismissal?.kind, credited = book!.bowl.get(d.bowlerId)!.last, bat = book!.bat.get(d.strikerId)!;
@@ -246,6 +339,17 @@ describe("lively commentary: the truth", () => {
     for (const t of told) checked += check(t);
     expect(checked).toBeGreaterThan(3500);
   }, 300_000);
+
+  it("holds with the voices on too, for a listener who has heard every match before", () => {
+    let checked = 0;
+    for (const t of aloud) checked += check(t);
+    expect(checked).toBeGreaterThan(3500);
+  }, 300_000);
+
+  it("checks claims that lines really make", () => {
+    for (const [claim, words] of CLAIMS) expect(poolText.some((line) => words.test(renderColourLine(line, {}).map((x) => x.text).join(" ")) || words.test(line)), claim).toBe(true);
+    expect(claimsMade.size).toBeGreaterThan(CLAIMS.length * 0.6);
+  });
 
   it("talks about every wicket, and never lets the chatter have that ball", () => {
     for (const { match, talk } of told) {
@@ -317,7 +421,7 @@ describe("lively commentary: the edges", () => {
     expect(shortNames(["Rilan Jorfield 1", "Tom Hill", "Hill Barton"])("Rilan Jorfield 1")).toBe("Rilan Jorfield 1");
     expect(shortNames(["Tom Hill", "Hill Barton"])("Tom Hill")).toBe("Tom Hill");
     let named = 0;
-    for (const key of keys) for (const x of story([{ runs: 6, boundary: "SIX", trajectory: "AERIAL" }], null, key).talk.values()) {
+    for (const key of [...keys, ...keys.map((k) => `${k}-more`)]) for (const x of story([{ runs: 6, boundary: "SIX", trajectory: "AERIAL" }], null, key).talk.values()) {
       if (x.facts.bat) named += 1;
       expect(speechText(x).replaceAll("Ava Marsh", "")).not.toContain("Marsh");
     }
@@ -347,7 +451,8 @@ describe("lively commentary: the edges", () => {
       const last = talk.get(feed.at(-1)!.sequence)!;
       expect(last.kind).toMatch(/^tense/);
       expect(last.facts.need ?? "1").toBe("1");
-      for (const x of talk.values()) said.push(speechText(x));
+      // The yarns have figures of their own, always written the same way.
+      for (const x of talk.values()) if (!x.kind.startsWith("yarn.")) said.push(speechText(x));
       // The last ball passes with no run: a tie, and no more sums.
       const done = story(first, [...second, {}], key);
       const over = done.feed.at(-1)!;
@@ -404,7 +509,7 @@ describe("lively commentary: five-day innings and results", () => {
     for (const key of keys.slice(0, 20)) {
       const { said } = fiveDay("a", [{ side: "a", runs: [6, 6, 6], end: out }, { side: "h", runs: [6], end: out }, { side: "a", runs: [4, 4], end: out }, { side: "h", runs: [1], end: "OPEN" }], key);
       const opens = said.filter((x) => x.kind.startsWith("open."));
-      expect(opens.map((x) => x.kind)).toEqual(["open.first", "open.red", "open.red", "open.chase"]);
+      expect(opens.map((x) => x.kind)).toEqual(["open.first", "open.red", "open.red", "open.fourth"]);
       expect(opens.map((x) => x.facts.team ?? "-").every((team, i) => team === "-" || team === ["Away", "Home", "Away", "Home"][i])).toBe(true);
       expect(opens[3]!.facts.target).toBe("21"); // 18 and 8, less 6, and one more
       const breaks = said.filter((x) => x.kind === "break.red").map((x) => x.facts.score);
@@ -510,16 +615,58 @@ describe("lively commentary: how often, and how often again", () => {
     }
   });
 
-  it("repeats no line in a T20, hardly any in a longer match, and no tale or gag ever", () => {
-    for (const { match, talk } of told) {
+  it("repeats no line in a T20 or a one-day match, hardly any in a five-day one, and no tale or gag ever", () => {
+    for (const { match, talk } of [...told, ...aloud]) {
       const ids = [...talk.values()].map((x) => x.lineId);
       const repeats = ids.length - new Set(ids).size;
-      // A long match can use up a section (over remarks, mostly); its lines may then come round again after 240 balls.
-      if (match.format !== "T20") expect(repeats / ids.length).toBeLessThan(match.format === "ODI" ? 0.03 : 0.05);
+      // Five days can use up a section; its lines may then come round again after 240 balls.
+      if (match.format === "RED_BALL") expect(repeats / ids.length).toBeLessThan(0.05);
       else expect(repeats, match.matchId).toBe(0);
       const tales = ids.filter((id) => /^(?:saga|tale|joke|wise|slip|banter|horrie)\b/.test(id));
       expect(new Set(tales).size).toBe(tales.length);
     }
+  });
+
+  it("tells the same joke once in a T20 or a one-day match", () => {
+    for (const { match, talk } of [...told, ...aloud].filter((t) => t.match.format !== "RED_BALL")) {
+      const lines = [...talk.values()].map((x) => lineById.get(x.lineId)!);
+      lines.forEach((line, i) => lines.slice(i + 1).forEach((other) => expect(alike(line, other), `${match.matchId}: ${line} // ${other}`).toBe(false)));
+    }
+  });
+
+  it("knows two lines with the same joke in them, whichever is asked about first", () => {
+    const a = COLOUR_POOL["bat.new"]!.find((line) => /you've bought it/.test(line))!, b = SPOKEN_POOL["bat.new"]!.find(({ line }) => /you've bought it/.test(line))!.line;
+    expect([alike(a, b), alike(b, a)]).toEqual([true, true]);
+    expect(alike(a, COLOUR_POOL.toss![0]!)).toBe(false);
+  });
+
+  it("gives every line a name of its own to be remembered by", () => {
+    expect(new Set(poolText.map(lineKey)).size).toBe(poolText.length);
+    for (const { talk } of told) for (const x of talk.values()) expect(x.lineKey).toBe(lineKey(lineById.get(x.lineId)!));
+  });
+
+  it("tells a listener who has heard other matches something else, always the same something else", () => {
+    const { match, feed, talk } = told[0]!, context = contextFor(match);
+    const heard = new Map([...talk.values()].map((x) => [x.lineKey, 1]));
+    const again = projectLivelyCommentary(feed, { ...context, heard });
+    expect([...projectLivelyCommentary(feed, { ...context, heard: new Map(heard) })]).toEqual([...again]);
+    expect([...projectLivelyCommentary(feed, { ...context, heard: new Map() })]).toEqual([...talk]);
+    const same = [...again.values()].filter((x) => heard.has(x.lineKey)).length;
+    expect(same / again.size).toBeLessThan(0.1);
+    // A ball at a time, or cut short, the words are the same as in one go.
+    let live = continueLivelyCommentary(null, feed.slice(0, 1), { ...context, heard });
+    for (let i = 1; i <= feed.length; i += 7) live = continueLivelyCommentary(live, feed.slice(0, i), { ...context, heard });
+    for (const [sequence, x] of live.exchanges) expect(again.get(sequence)).toEqual(x);
+    // Another memory is another talk.
+    expect(continueLivelyCommentary(live, feed, { ...context, heard: new Map() })).not.toBe(live);
+  });
+
+  it("takes the line unheard for longest when all of a section has been heard", () => {
+    const { match, feed } = told[0]!, context = contextFor(match);
+    const all = new Map(poolText.map((line) => [lineKey(line), 9]));
+    const long = SPOKEN_POOL.welcome!.find(({ line }) => !poolText.some((other) => alike(line, other)))!;
+    all.set(lineKey(long.line), 3);
+    expect([...projectLivelyCommentary(feed, { ...context, spoken: true, heard: all }).values()].find((x) => x.kind === "welcome")!.lineId).toBe(long.id);
   });
 
   it("shares few lines with the match before", () => {
@@ -542,7 +689,8 @@ describe("lively commentary: how often, and how often again", () => {
 
 describe("lively commentary: the lines", () => {
   it("has at least 600 different exchanges, each well formed", () => {
-    expect(new Set(poolText).size).toBe(poolText.length);
+    const written = [...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().filter(({ id }) => /\.[sm]\d+$/.test(id)).map(({ line }) => line)];
+    expect(new Set(written).size).toBe(written.length);
     expect(poolText.length).toBeGreaterThanOrEqual(600);
     for (const line of poolText) {
       expect(line).toMatch(/^[DBH]: \S/);
@@ -577,7 +725,7 @@ describe("lively commentary: the lines", () => {
       // tragedy
       "suicid\\w*", "murder(?:ed|er|ers)", "kill\\w*", "cancer\\w*", "bomb\\w*", "terror\\w*", "war", "funeral\\w*", "died", "dead(?! (?:pan|bat))", "earthquake\\w*", "massacre\\w*", "slaughter\\w*", "drown\\w*",
     ].join("|")})\\b`, "i");
-    const allowed = new Set(["Oh that's stone dead."]);
+    const allowed = new Set(["Oh that's stone dead.", "Best finger in cricket, that one. I used to send it a card at Christmas.", "Never mind. Two in two's still a very good story, and it'll be three by Christmas."]);
     for (const line of poolText) for (const part of line.split(" | ")) {
       if (allowed.has(part.slice(3))) continue;
       expect(part).not.toMatch(off);

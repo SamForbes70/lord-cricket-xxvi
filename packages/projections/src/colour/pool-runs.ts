@@ -6,7 +6,7 @@ D: Six. I felt that one in my fillings.
 B: Goodbye! Write to us when you land! | D: It won't write. They never do.
 B: That ball's got a stamp in its passport! | D: And it left without saying goodbye to {bowl}.
 D: You can do everything right as a bowler and still end up watching the back of your own ball.
-B: Up it goes! And up! I've lost it in the clouds! | D: It's a clear day, Barney. Open your other eye.
+B: Up it goes! And up! I've lost it! | D: You've got your hat over your eyes, Barney.
 B: SIX to {bat}! I've gone all tingly! | D: That's your leg. You've been sitting on it.
 D: {bat} has a look at that and decides it lives somewhere else.
 B: Somebody's fence has just had a visitor! | D: With no appointment.
@@ -131,14 +131,14 @@ B: The tension, Dot! | D: It's not tension, Barney. You've done your belt up wro
 D: The scorer puts down a little dot. Smallest mark in the book, and it takes the most work.
 B: Would you have been pleased with that one? | D: I'd have nodded. That's a lap of honour where I come from.`,
   "dot.miss": `
-D: No bat on it. There's a lot of fresh air in this game and {bat} has just found some.
+D: No bat on it. There's a lot of fresh air in this game, and it's all still there.
 B: Nothing on it! | D: Except {bowl}'s fingerprints.
-D: That's gone past the bat with a wave. | B: Did you ever say anything to a batter after one of those? | D: I'd say good morning. They hated it.
-B: Oh, so close! | D: Close only counts in horseshoes and haircuts.
+D: Nothing off the bat. | B: Did you ever say anything to a batter after one of those? | D: I'd say good morning. They hated it.
+B: They didn't lay a bat on it! | D: No. It's a perfectly good bat, too. You'd think they'd want to use it.
 D: The bat was in one place, the ball was in another. They've agreed to try again.
 B: Whoosh! | D: Is that the ball or your knee? | B: Bit of both!
-D: That's the ball you remember in the bath. Beat everyone, hit nothing. Story of my thirties.
-B: How has that missed everything? | D: Practice. I could do it for hours.`,
+D: A ball that hit nothing and cost nothing. Story of my thirties.
+B: How do you bowl one that never meets the bat? | D: Practice. I could do it for hours.`,
   "dots": `
 B: That's {dots} dot balls in a row, Dot! They're playing your song! | D: And I know every word.
 D: {dots} in a row without a run. It's like watching a jar that won't open.
@@ -167,7 +167,7 @@ B: No-ball! | D: No ball, no excuse, and no friends in the bowlers' union.
 D: No-ball. That's a present for the batting side, unwrapped and everything.
 B: How does it happen, Dot? | D: You're thinking about lunch. It's always lunch.
 D: A no-ball. The one sin a captain never forgets and always brings up at the barbecue.
-B: That's free money! | D: It's a run, Barney. Don't spend it all at once.
+B: That's free money! | D: It's an extra, Barney. Don't spend it all at once.
 D: My old captain fined us a jar of jam for every no-ball. By August we could have opened a shop.`,
   "freehit.big": `
 B: Free hit, and {bat} has cashed the cheque! | D: That's what happens when you leave the safe open.
@@ -185,7 +185,7 @@ B: Do you remember extras top scoring, Dot? | D: For our club? Most weeks. Relia
   "drop": `
 B: DROPPED! Oh, it's down! | D: Butter, Barney. Pure farmhouse butter.
 D: Down it goes. Nobody say anything. Everyone look at something else. That's the etiquette.
-B: He's got it! She's got it! Nobody's got it! | D: The grass has got it. The grass never drops one.
+B: Somebody's got it! Everybody's got it! Nobody's got it! | D: The grass has got it. The grass never drops one.
 D: That's gone in and out like a visiting aunt. {bat} survives.
 B: Oh, how do you put that one down? | D: Two hands, and a sudden interest in where your thumbs go.
 D: {bat} has a life. On {batRuns}, too. That's the sort of thing that comes back and sits on your chest at night.
@@ -233,7 +233,7 @@ B: A hundred partnership! | D: {stand} between them. By now they've run out of t
 D: {stand} for this wicket. The bowlers have tried everything short of a letter from a solicitor.
 B: What a stand! | D: You could put a roof on it and charge admission.`,
   "stand150": `
-B: One hundred and fifty together! | D: They've been out there so long they've got matching tans.
+B: One hundred and fifty together! | D: They've been out there so long they've got matching limps.
 D: {stand} for the partnership. At this point it isn't a stand, it's a landmark. People will give directions by it.`,
   "ninety": `
 B: {bat} is into the nineties! {batRuns}! | D: Nobody mention it. Nobody look. Barney, sit on your hands.

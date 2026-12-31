@@ -12,10 +12,20 @@ Owner request 17, items 362 and 363. Dot Hathersedge and Barney Trundlewick, now
 
 ## How it works
 
-- A recording is the same every time, so a line with a name or a score in it cannot be recorded once. With the voices on, `packages/projections/src/colour/projector.ts` first chooses from lines without either: the fixed lines there already were, and those in `pool-spoken.ts`, written for this. If a section has none left it falls back to a written line, which is read and not heard. The words on the screen are always the words spoken.
-- With the voices off, the choice of lines is exactly what it was, apart from three jokes rewritten because Barney is now a former champion.
+- A recording is the same every time, so a line with a name or a score in it cannot be recorded once. With the voices on, `packages/projections/src/colour/projector.ts` first chooses from lines without either: the fixed lines there already were, and those in `pool-spoken.ts`, `pool-match.ts` and the `pool-yarns-*.ts` files, written for this. If a section has none left it falls back to a written line, which is read and not heard. The words on the screen are always the words spoken.
+- Voices on or off, lines not heard before come first ([how](COMMENTARY_VARIETY.md)).
 - It is display only. No engine, result, save or random draw is involved.
-- The recordings are in `apps/web/src/voices`: files of many short clips, and an index. Each file is fetched the first time one of its clips is wanted. They are stored for offline play with the rest of the game. Nothing is sent anywhere.
+- The recordings are in `apps/web/src/voices`: files of many short clips, and an index. Nothing is sent anywhere: they come from the game's own address, which is all the page's security policy allows.
+
+## Stored, or fetched when wanted
+
+- `voices-N.bin` holds the lines recorded before owner request 19. They are stored for offline play with the rest of the game, and each file is fetched whole.
+- `voices-more-N.bin` holds every newer line. These files are left out of the offline copy (`apps/web/vite.config.ts`). The game asks only for the part with the clip it wants, a few kilobytes. A server that does not know about parts sends the whole file, and the clip is cut out of it; the servers in the Windows zip do that, from the player's own disk.
+- A clip that has been fetched is kept in the browser (`lcxxvi-voices-kept`) while at least 100 MB of the browser's allowance is left over, so that saved matches never go short. "Reset game data" clears it.
+- A clip that cannot be had is read and not heard. So is one that is not ready when the next ball comes, or four seconds after its moment. Neither is an error.
+- Once a clip cannot be fetched, the commentators choose among the stored lines first, from the next entry of the match on, until a clip can be fetched again. The words already said stay, after a reload too: where the change came is kept for each match (`lcxxvi-commentary-at-hand`). So the first line after the connection goes is silent. Lines kept from earlier matches do not count as stored for this, though they are heard if they come up.
+- Two tabs showing the same match while the connection goes can choose different words from then on, until one is reloaded.
+- In the Windows zip every file is in the game's own folder, so every line can be heard with no connection. `tests/ui/voices-from-folder.spec.ts` serves the built files as the zip does, and plays every one.
 
 ## The umpires
 
@@ -30,21 +40,29 @@ They were made with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), who
     python scripts/voices/record.py lines.json <kokoro-v1.0.onnx> <voices-v1.0.bin> <clips folder> 0 1
     npx tsx scripts/voices/pack.ts <clips folder>
 
-Only new or changed lines are recorded again. New clips go at the end of the last file, so the files a player already has stay the same. The unit test fails if a line has no recording, or a recording has no line.
+Only new or changed lines are recorded again. New clips go at the end of the last `voices-more` file, so the files a player already has stay the same. `BIT_RATE` in `pack.ts` is the only place the sound quality is set: change it and run the last command again. `RESPELLED` in `record.py` holds the words the voice says wrongly as they are written. It changes nothing on the screen; delete a clip to have it recorded the new way. The unit test fails if a line has no recording, or a recording has no line.
 
 ## Measured
 
-`npx tsx scripts/voices/measure.ts`, computer-played matches:
+`npx tsx scripts/voices/measure.ts`, computer-played matches, with every line recorded:
 
 | | Exchanges a match | Heard | Big moments heard | Talk a match |
 | --- | --- | --- | --- | --- |
-| Twenty20 (12) | 103 | 88% | 100% | 8 minutes |
-| One-day (4) | 159 | 87% | 100% | 12 minutes |
-| Five-day (2) | 264 | 91% | 100% | 22 minutes |
+| Twenty20 (12) | 103 | 93% | 100% | 10 minutes |
+| One-day (4) | 159 | 93% | 100% | 15 minutes |
+| Five-day (2) | 264 | 96% | 100% | 26 minutes |
 
 The time counts every heard exchange in full, so it is the most a match could have: some are cut short or only read. What is not heard is mostly the score summaries.
 
-Every recording was also played to a speech recogniser and compared with its words. No clip was found with a missing or wrong sentence, but it is a rough check: the recogniser writes figures as digits and mishears single words. It missed the name in 35 of the 77 lines where Barney ends on "Dot", so he may say it too softly. A second way of recording those lines did worse (52 of 77) and was dropped. The listening review is the owner's.
+There are 5,264 clips at 16 kbit/s (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1,238 stored with the game, 7.3 MB, and 4,026 fetched when wanted, 24.7 MB. The Windows zip holds all of them and is 33.8 MB. For a player who has heard nothing before:
+
+| | Fetched in the first match | Heard with no connection all match |
+| --- | --- | --- |
+| Twenty20 (8) | 0.8 MB | 86% |
+| One-day (3) | 1.2 MB | 82% |
+| Five-day (2) | 2.2 MB | 75% |
+
+The 4,086 clips recorded for request 19 were measured and played to a speech recogniser. None is clipped, too quiet, or of an implausible length, and none has a pause of a second. No clip was found with a missing or wrong sentence. It is a rough check: the recogniser writes figures as digits, spells names its own way ("Heathersedge", "Trundalwick", "Syon Mills") and mishears single short words. It cannot say whether a line sounds natural. In the first set it missed the name in 35 of the 77 lines where Barney ends on "Dot", so he may say it too softly. The listening review is the owner's.
 
 ## Not done
 

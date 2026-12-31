@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { verdictOf, type T20ReviewEvent } from "@lcxxvi/contracts/t20-review";
+import { projectLivelyCommentary } from "@lcxxvi/projections/colour";
 import type { T20SessionV6 } from "@lcxxvi/simulation/t20-review";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import type { SeenAppeal, View } from "../../apps/web/src/match/protocol.js";
@@ -64,6 +65,22 @@ describe("the result in words", () => {
     expect(quiet.length).toBeGreaterThan(0);
     for (const x of quiet) { expect(lineOf(noneView, x)).toMatch(/ No review\.$/); expect(lineOf(noneView, x)).not.toMatch(/wrong|right|call|camera|track/i); }
     for (const x of noneView.reviews!.seen.filter((s) => toldOf(s) === "MISSED")) expect(lineOf(noneView, x)).toMatch(/got it wrong\. It was (NOT )?OUT\. Nobody reviewed it\.$/);
+  });
+  it("has the commentators say, and with the voices on say in words that can be recorded, only what the review came to", () => {
+    const kindFor = { OVERTURNED: "review.won", STRUCK_DOWN: "review.lost", UMPIRES_CALL: "review.call", NOT_REVIEWED: "review.missed", NO_REVIEWS_LEFT: "review.none" };
+    let said = 0;
+    for (const v of [allView, noneView]) for (const spoken of [true, false]) {
+      const talk = projectLivelyCommentary(v.commentary, { format: "T20", matchKey: "review-screens", playerNames: Object.values(v.names), spoken });
+      for (const x of v.reviews!.seen) {
+        const about = talk.get(x.sequence);
+        if (toldOf(x) === null) expect(about).toBeUndefined();
+        if (!about) continue;
+        said += 1;
+        expect(about.kind).toBe(kindFor[x.review.outcome]);
+        if (spoken) expect(about.facts).toEqual({});
+      }
+    }
+    expect(said).toBeGreaterThan(6);
   });
   it("tells a side without reviews from one that did not ask", () => {
     expect(missedWords("Osric", true, "NOT_REVIEWED")).toBe("Osric got it wrong. It was OUT. Nobody reviewed it.");

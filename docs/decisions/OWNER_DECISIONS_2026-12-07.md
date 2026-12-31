@@ -880,6 +880,16 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
 401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
+**The owner's answer on the commentators' recordings (31 December 2026, UTC),** passed on by the coordinating session after a listening sample at 22, 16 and 12 kbit/s. Items 402 to 408 are not recorded on this branch.
+
+409. **The commentators' recordings are packed at 16 kbit/s.** The lines recorded before owner request 19 stay stored for offline play, and the new ones are fetched when wanted ([how](../pavilion/step13/SPOKEN_COMMENTARY.md)).
+
+**The owner's answers on the commentary limits and the training plan (31 December 2026, UTC).** The words were "yes to all", to three numbered questions. Items 410 to 413 are on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`, 416 and 417 on `feature/careers-rest-tired`.
+
+418. **Pull request 431 (commentary that does not repeat itself): the size limits are raised as listed to the owner, for this pull request only, and it merges** once every check passes. `CommentaryPanel.js` 16,400 raw and 6,500 gzip; `lively-talk.js` 413,700 and 144,500; `index.json` (the recordings' index) 138,700 and 65,900; `voices-1.bin` 1,248,000; `voices-4.bin` 1,245,500; 20 new packs, `voices-more-0.bin` to `voices-more-19.bin`, up to 1,249,600 each; all scripts 3,538,500 and 1,075,400; all other files 33,417,000 and 32,168,400, 34 files. The limits for `voices-6.bin` and `voices-7.bin` go, as the files no longer exist.
+419. **More lines about the play are written and recorded afterwards, as a separate job,** so that repeats start later than the twelfth T20 match ([the 30-match figures](../pavilion/step13/COMMENTARY_VARIETY.md)).
+420. **The "Freshen up" training plan is removed from the eight-team career.** It is the same plan as "Balanced". No save changes.
+
 **The owner's answers and the new name (31 December 2026).** The words, in full: "1 yes and no 2 yes, 3 yep, 4 yes.  Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Items 422 and 423 are recorded on other branches.
 
 421. **Pull request 433 (the Windows test fix) merges** once every check passes ("4 yes").
