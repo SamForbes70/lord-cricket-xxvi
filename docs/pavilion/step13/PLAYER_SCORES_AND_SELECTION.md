@@ -46,7 +46,7 @@ One scale for everything. The same table serves every tier, competition and form
 
 In a three-tier career the club knows its own players exactly and everybody else only as ranges. Each step of the score rises (never falls) when any of the four ratings rises. So the lowest score a scouted player could have is the score of the low ends of his ranges, and the highest is the score of the high ends. The page shows that: "about 41 to 78", with a dashed badge and the word "Scouted".
 
-- The worker works it out from the ranges alone (`scoreOfScouted`), which cannot see the player. The true rating is never passed to it.
+- The page works the score out from the ratings line it already shows ("Batting 40 to 60, bowling 22 to 30, ...") and the public role (`scoreOfLine`). The worker sends nothing new for it, so the score cannot tell more than the line beside it does. For the club's own players the same line is exact.
 - No middle number is shown, because a middle of the range is not knowledge.
 - A player the club holds no range for shows "Not scouted" and no number.
 - In a career saved before scouting, other clubs' players show no score.
@@ -59,7 +59,7 @@ In a three-tier career the club knows its own players exactly and everybody else
 |---|---|---|
 | Batting average, strike rate | Runs per dismissal; runs per 100 balls | This season's recorded club matches, or the finished seasons before the first match of a new one |
 | Bowling average, economy rate | Runs per wicket; runs per over | The same |
-| Form | What the last five innings or spells of this season look like: "In form", "Steady" or "Out of form", with the scores themselves. "Too early" with fewer than three | Saved scorecards. It is a record. The match engine gives nobody a bonus for form, and the page says so |
+| Form | What the last five innings or spells of this season look like: "In form", "Steady" or "Out of form", with the scores themselves. "Too early" with fewer than three. Each is a good, fair or poor day: 30 runs (or a quick 20) or two wickets (or two tight overs) is good; out for under 10, or no wicket at 9 an over, is poor. Two more good days than poor is in form, two more poor than good is out of form. An all-rounder's innings and spells both count | Saved scorecards. It is a record. The match engine gives nobody a bonus for form, and the page says so |
 | Fresh | 100% less the tiredness carried from recent matches | The career's saved condition. Every match starts everybody fresh in the engine, so being tired does not weaken a player in the match itself today. The computer uses it to choose between equals. The page must not claim more |
 | Stamina | The skill rating for lasting through a spell, 0 to 100, bowlers only | The player's skills. It has a real effect only in matches with bowling speeds; in the others it counts in the bowling rating |
 | Pitch | How much this ground helps the kind of ball he bowls: "Suits him", "Fair" or "Little help". For a batter: no claim | Section 5 |
@@ -145,6 +145,7 @@ Measured by `scripts/scores/measure-scores.ts`. The fixed points are taken from 
 | R4 | The side with the higher average score, when the gap is 8 or more | Wins at least 60% of decided matches |
 | P1 | Pace bowlers on the seam ground against the spin ground, all else equal | Lower economy rate or lower average, by more than twice its standard error |
 | P2 | Spinners on the spin ground against the seam ground | The same |
+| F1 | Form words over every run of five innings or spells in the same matches, for each role | "In form" 10% to 45%, "Out of form" 5% to 45% |
 | L1 | A hidden player's true skills changed inside his ranges | The data sent to the page is identical |
 | L2 | The true score lies inside the shown range | Always |
 
