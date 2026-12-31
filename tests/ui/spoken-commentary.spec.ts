@@ -59,3 +59,56 @@ test("switched off, nothing is fetched and nobody speaks, and the choice is reme
   await page.getByRole("button", { name: "Sound controls" }).click();
   await expect(page.getByLabel("Commentators' voices")).not.toBeChecked();
 });
+
+/** Every exchange spoken from now on, by the sequence of its entry. */
+const listen = (page: Page) => page.evaluate(() => {
+  const said: string[] = ((window as unknown as { said: string[] }).said = []);
+  new MutationObserver(() => { const now = document.documentElement.dataset.speaking; if (now) said.push(now); }).observe(document.documentElement, { attributeFilter: ["data-speaking"] });
+});
+const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
+const complaints = (page: Page): string[] => {
+  const all: string[] = [];
+  page.on("pageerror", (error) => all.push(error.message));
+  page.on("console", (message) => { if (/commentators could not be heard/.test(message.text())) all.push(message.text()); });
+  return all;
+};
+
+test("a line whose recording cannot be fetched is read and not heard, and nothing goes wrong", async ({ page }) => {
+  const wrong = complaints(page), refused: string[] = [];
+  await page.route(/\/voices-[^/]*\.bin/, (route) => { refused.push(route.request().url()); return route.abort(); });
+  await start(page);
+  await listen(page);
+  await openMatchTab(page, "Settings");
+  await page.getByRole("button", { name: "Sound: Muted" }).click();
+  await expect.poll(() => refused.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await openMatchTab(page, "Ground");
+  await expect(page.getByTestId("ground-talk").locator("p[data-sequence]")).toBeVisible();
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await expect(decision(page)).toHaveAttribute("data-phase", "AWAITING_INNINGS", { timeout: 30_000 });
+  await settled(page);
+  expect(await said(page)).toEqual([]);
+  expect(wrong).toEqual([]);
+});
+
+test("a line still being fetched when the match moves on is never spoken late", async ({ page }) => {
+  const wrong = complaints(page);
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let waiting = 0;
+  await page.route(/\/voices-[^/]*\.bin/, async (route) => { waiting += 1; await held; await route.continue(); });
+  await start(page);
+  await listen(page);
+  const welcome = await page.getByTestId("ground-talk").locator("p[data-sequence]").getAttribute("data-sequence");
+  await openMatchTab(page, "Settings");
+  await page.getByRole("button", { name: "Sound: Muted" }).click();
+  await expect.poll(() => waiting, { timeout: 20_000 }).toBeGreaterThan(0);
+  await openMatchTab(page, "Ground");
+  await page.getByRole("button", { name: "Call heads" }).click();
+  await expect(decision(page)).toHaveAttribute("data-phase", "AWAITING_INNINGS", { timeout: 30_000 });
+  await settled(page);
+  release();
+  // Time enough for the recordings to come and be played, if they were going to be.
+  await page.waitForTimeout(3000);
+  expect(await said(page)).not.toContain(welcome);
+  expect(wrong).toEqual([]);
+});

@@ -70,6 +70,12 @@ export interface ColourContext {
    * heard come first, then the longest unheard. It must stay the same for the whole match, or the words would change.
    */
   readonly heard?: ReadonlyMap<string, number>;
+  /**
+   * For a listener whose recordings cannot all be fetched: the lines that can be heard regardless (by lineKey), and the entry
+   * sequences at which the rest were lost, came back, were lost again and so on. While they are lost, only those lines count
+   * as lines to be heard. The list of turns may grow, but only by sequences not yet read, so nothing already said changes.
+   */
+  readonly atHand?: { readonly lines: ReadonlySet<string>; readonly turns: readonly number[] };
 }
 
 type Facts = Record<string, string | number | null>;
@@ -146,6 +152,12 @@ export const alike = (a: string, b: string): boolean => cousins(a).includes(b);
 
 const SLOT = /\{(\w+)(?:#(\w+))?\}/g;
 const slotNames = new Map<string, readonly string[]>();
+const withHorrie = new Map<string, boolean>();
+function hasHorrie(line: string): boolean {
+  let has = withHorrie.get(line);
+  if (has === undefined) withHorrie.set(line, has = /(?:^| \| )H: /.test(line));
+  return has;
+}
 function slotsOf(line: string): readonly string[] {
   let names = slotNames.get(line);
   if (!names) {
@@ -368,7 +380,7 @@ export class LivelyCommentary {
   /** Whether a yarn may be told now: its first half heard, nothing else on its subject in this match, and Horrie introduced. */
   #mayTell(line: string, topic: string | undefined): boolean {
     if (topic === undefined) return true;
-    if (/(?:^| \| )H: /.test(line) && !this.#metHorrie()) return false;
+    if (hasHorrie(line) && !this.#metHorrie()) return false;
     const before = SOON_AFTER[topic];
     if (before !== undefined) return !this.#topics.includes(topic) && this.#topics.some((told) => told.startsWith(before));
     if (topic === "early-hope" && !this.#spotless) return false;
@@ -504,7 +516,7 @@ export class LivelyCommentary {
     const spoken = this.context.spoken === true;
     const ready = kinds.flatMap((name, place) => (FAMILIES[name] ?? [name]).flatMap((kind) => [SPOKEN_POOL, READ_POOL].flatMap((pool) => (pool[kind] ?? [])
       .filter(({ line, topic }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined) && this.#mayTell(line, topic))
-      .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL })))));
+      .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL && this.#canBeHeard(line) })))));
     let choices = ready.filter(({ line }) => !this.#used.has(line)).map((x) => ({ ...x, last: this.#lastHeard(x.line) }));
     if (choices.length > 0) {
       const fresh = choices.filter(({ last }) => last === 0), aloud = choices.filter((x) => x.aloud);
@@ -530,6 +542,11 @@ export class LivelyCommentary {
     this.#commit(chosen.kind, chosen.id, chosen.line, weight, facts);
     return true;
   }
+  #canBeHeard(line: string): boolean {
+    const { spoken, atHand } = this.context;
+    if (!spoken || !atHand || atHand.turns.length === 0) return true;
+    return atHand.turns.filter((from) => from <= this.#entry!.sequence).length % 2 === 0 || atHand.lines.has(lineKey(line));
+  }
   #commit(kind: string, lineId: string, line: string, weight: ColourWeight, facts: Facts): void {
     const sequence = this.#entry!.sequence, topic = TOPIC_OF.get(line);
     if (topic !== undefined) this.#topics.push(topic);
@@ -547,7 +564,10 @@ export class LivelyCommentary {
   }
   /** The next chapter of the next running gag, taking them in turn, those that go on from match to match first. */
   #saga(): boolean {
-    const due = this.#longGags.findIndex(({ kind, chapter }) => !/(?:^| \| )H: /.test(SPOKEN_POOL[kind]![chapter]!.line) || this.#metHorrie());
+    const due = this.#longGags.findIndex(({ kind, chapter }) => {
+      const { line } = SPOKEN_POOL[kind]![chapter]!;
+      return this.#canBeHeard(line) && (!hasHorrie(line) || this.#metHorrie());
+    });
     if (due >= 0) {
       const { kind, chapter } = this.#longGags.splice(due, 1)[0]!, { id, line } = SPOKEN_POOL[kind]![chapter]!;
       this.#commit(kind, id, line, "CHAT", {});
@@ -893,7 +913,7 @@ export class LivelyCommentary {
       options.push(...chat.filter(([name]) => name !== this.#lastChat));
       // The second half of something that began in the box comes before any other chat.
       const second = Object.keys(SOON_AFTER).filter((topic) => topic.startsWith("box-") || topic.startsWith("blooper-")).map((topic) => FIRST_ON.get(topic)!)
-        .find((line) => !this.#used.has(line) && this.#mayTell(line, TOPIC_OF.get(line)));
+        .find((line) => !this.#used.has(line) && this.#canBeHeard(line) && this.#mayTell(line, TOPIC_OF.get(line)));
       const place = second && Object.entries(YARNS).flatMap(([kind, lines]) => lines.map((x) => ({ kind, ...x }))).find(({ line }) => line === second);
       if (place) return this.#commit(place.kind, place.id, place.line, "CHAT", {});
     }
@@ -1011,7 +1031,7 @@ export function continueLivelyCommentary(previous: LivelyCommentary | null, entr
   const last = previous?.last ?? null;
   const at = previous ? entries[previous.consumed - 1] : undefined;
   const same = previous !== null && !previous.signedOff && previous.context.format === context.format && previous.context.matchKey === context.matchKey
-    && (previous.context.spoken === true) === (context.spoken === true) && previous.context.heard === context.heard && previous.context.playerNames.join("|") === context.playerNames.join("|");
+    && (previous.context.spoken === true) === (context.spoken === true) && previous.context.heard === context.heard && previous.context.atHand === context.atHand && previous.context.playerNames.join("|") === context.playerNames.join("|");
   const grows = previous !== null && same && last !== null && at !== undefined
     && at.sequence === last.sequence && at.presentationDigest === last.presentationDigest && at.text === last.text;
   const lively = grows ? previous : new LivelyCommentary(context);
