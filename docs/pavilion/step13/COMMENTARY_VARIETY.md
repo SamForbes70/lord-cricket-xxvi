@@ -54,6 +54,18 @@ No big moment went silent and the commentators talk as often as before, so the r
 
 A line that comes round was last heard a middle figure of 12 to 13 matches before, one in ten of them within 10 matches, and 7 of 1,308 within five. Stories and jokes stay fresher than the talk about the play: from match 13 on, no more than a third of a match's had been heard before. Someone who plays a long career will hear lines again. More lines about the play would move that point further out; no big moment went silent in any of the 30.
 
+## More lines about the play (item 419)
+
+The owner asked for more, so that repeats start later than the twelfth match. These marks were written down before any line was, and are not to be moved. `npx tsx scripts/commentary-variety.ts long` prints them.
+
+| | Mark | At `c8e10fb` |
+| --- | --- | --- |
+| W1 | T20, match 20: at most 25% of all exchanges heard before | 66% |
+| W2 | T20: at least 85% of exchanges can be heard in every one of the first 20 matches | 58% at match 13 |
+| W3 | V1 to V11 still met | met |
+
+**How many lines that takes.** Each short section was filled with stand-in lines and the 20 matches played again. With 420 more, match 20 was at 39% heard before and 57% spoken. With 717 it was at 6% and 85%. So the job is about 650 lines to record and 70 score summaries to read. They go where the lines run out, in proportion: the remark after a quiet, middling or wicket over, sixes, the talk between balls, collapses and edged catches need the most. Sections with enough get none.
+
 ## Choosing
 
 1. A line never heard comes before any line heard. If all have been heard, the one unheard longest is next.
