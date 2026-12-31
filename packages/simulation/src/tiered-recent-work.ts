@@ -80,5 +80,5 @@ export function tieredFreshnessWords(tiredBp: number): Pick<TieredFreshness, "ti
   if (tiredPercent === 0) return { tiredPercent, level: "FRESH", label: "Fresh", text: "Fresh. Starts the next match with full stamina." };
   if (tiredPercent < 40) return { tiredPercent, level: "NORMAL_WORK", label: "Match fit", text: `Match fit, with a normal amount of bowling lately. ${starts}` };
   if (tiredPercent < 60) return { tiredPercent, level: "HEAVY_WORK", label: "Heavy workload", text: `A lot of bowling lately. ${starts} A little less accurate than when fresh.` };
-  return { tiredPercent, level: "NEEDS_REST", label: "Needs a rest", text: `Too much bowling lately. ${starts} Less accurate than when fresh, and slower late in a spell. Days off bring it back.` };
+  return { tiredPercent, level: "NEEDS_REST", label: "Very tired", text: `Too much bowling lately. ${starts} Less accurate than when fresh, and slower late in a spell. Days off bring it back.` };
 }

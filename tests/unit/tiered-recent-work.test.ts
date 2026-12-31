@@ -48,6 +48,8 @@ describe("how work builds and fades", () => {
   });
   it("says it in plain words, and does not warn about a front-line bowler's ordinary work", () => {
     expect([0, 3000, 3949, 4500, 8000].map((bp) => sim.tieredFreshnessWords(bp).level)).toEqual(["FRESH", "NORMAL_WORK", "NORMAL_WORK", "HEAVY_WORK", "NEEDS_REST"]);
+    // Item 422: it says how tired, and does not advise a rest that was not shown to help.
+    expect(sim.tieredFreshnessWords(6000)).toEqual({ tiredPercent: 60, level: "NEEDS_REST", label: "Very tired", text: "Too much bowling lately. Starts the next match with 40% stamina. Less accurate than when fresh, and slower late in a spell. Days off bring it back." });
     expect(sim.tieredFreshnessWords(3000)).toEqual({ tiredPercent: 30, level: "NORMAL_WORK", label: "Match fit", text: "Match fit, with a normal amount of bowling lately. Starts the next match with 70% stamina." });
   });
 });

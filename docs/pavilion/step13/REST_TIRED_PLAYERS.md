@@ -1,6 +1,6 @@
 # Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Built and measured. Marks T4, T5, T8 and T9 FAILED (A7). The owner then kept tiredness and stopped clubs resting players for it (item 422). A8 is the rule now and its re-check. A4 is history.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
+31 December 2026. **Built and measured. Marks T4, T5, T8 and T9 FAILED (A7). The owner then kept tiredness and stopped clubs resting players for it (item 422). A8 is the rule now and its re-check, in which T8 and T11 FAILED. A4 is history.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
 # Part A. The design for item 407
 
@@ -188,6 +188,34 @@ The owner was asked: "Shall I keep tiredness but stop computer clubs resting pla
 - **T2, T3 and T15** are run again in full.
 - **T12** is judged against the seasons used for "without". The time of career 1 played again is given beside it, because the load on the machine differs.
 - **Unit marks:** U1 to U8 still apply. U6 is now for the player's club only, and in U8 there is no V5 left to call.
+
+### Results of the re-check, 31 December 2026
+
+**Two of the 13 marks FAILED: T8 and T11.** T9, which failed in A7, passes. Nothing was tuned. The rule is `0092cae`; the program and the marks are `ec05333`. All 32 seasons are new.
+
+| | Result | Figure |
+| --- | --- | --- |
+| T8 | **FAIL** | runs 3.36% fewer than V26 (mark 4 to 9% fewer). All out batting second 26.7% (mark 25 to 31%), inside |
+| T11 | **FAIL** | internationals 5.70% more runs (3.3 either way; mark at most 5%). 24 a season |
+| T1 | PASS | 31.6% of places start tired, 2.2% at 50% or more, none without having bowled |
+| T2, T3 | PASS | 19.2 more runs a match (3.2 either way), 39% of what 5 points a skill costs: the same 1,200 rows as in A7 |
+| T7 | PASS, close | runs 286.0 without, 294.1 with, 2.82% more (1.1 either way; mark at most 3%); all out batting second 28.0% without, 27.2% with |
+| T9 | PASS, close | tiers 1, 2, 3: 2.37%, 2.23%, 3.86% more (about 2 either way; mark at most 4%) |
+| T10 | PASS | the home side wins 50.5% without, 50.2% with |
+| T12 | PASS | 214 s of processor time a season without, 229 s with, 1.07 times. Load about 7 to 11 on 4 cores with tiredness and mostly lower without, which counts against tiredness here |
+| T13 | PASS | the export after season 4 is 0.72% larger |
+| T14 | PASS | no breaks in 5,867 matches |
+| T15 | PASS | season 1 twice: 22 of 22 points the same; moved at every match day: 20 of 20 |
+| T16 | PASS | nobody tired of 2,225 places in first rounds |
+
+**The registration was wrong on one point.** It said the change cannot alter seasons without tiredness. Career 1 played again was the same in season 1 only, so, as registered, all 16 were played again and no A7 season is used.
+
+- **Why:** each match's outcome holds the name of the selection rule. That goes into the season's result hash, and the next season's seed is made from that hash.
+- **Shown, not guessed:** the new code with only the name put back to V5's gave every club match and international of seasons 1 and 2 exactly as in A7.
+- **A7 is still sound.** Its seasons with and without tiredness were played by the same code with the same rule name on both sides.
+- In both tables the two sides share their draws in season 1 only. From season 2 the results differ, and so do the seeds.
+
+**Provisional, not used:** the new seasons with tiredness against A7's seasons without gave T7 +2.43%, T8 3.73% fewer runs and 25.5% all out, T9 +3.80 / +1.51 / +2.03%, T11 +6.43% and T12 1.08 times. The same marks passed and failed.
 
 # Part B. The first look and the design it replaced (item 403)
 
