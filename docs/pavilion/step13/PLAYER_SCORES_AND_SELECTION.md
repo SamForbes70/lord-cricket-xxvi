@@ -88,17 +88,30 @@ The three-tier figures are from `docs/pavilion/step13/REST_TIRED_PLAYERS.md` on 
 
 **Where tiredness counts.** The owner has decided it will count in new three-tier careers (item 407), in a later world version that is built on another branch. A career like that sets one optional value on each row, `SelectionRow.freshness` (how tired from 0 to 100, a level, a label and a sentence; `apps/web/src/selection/selection-rows.ts`), filled in `rowOf` in `apps/web/src/tiered/TieredSquad.tsx`. The label, the sentence under More, the sort, the filter, the tired warning and the comparison are built and follow it. Only the level "needs a rest" is a warning about the side; an ordinary amount of bowling is never one. With no value, nothing about freshness is shown, which is every career today.
 
-**Words already in the game that suggest tiredness matters between matches.** Listed for the owner; none was changed here.
+**Words about tiredness in the eight-team career.** These suggested it matters between matches. They now say only what happens.
 
-| Where | Words |
-|---|---|
-| Squad, eight teams (`SquadScreen.tsx`) | "Training changes how fresh a player is from day to day, and how their skills move in the off-season." In older careers: "..., and nothing else." |
-| Squad training plans (`training-presets.ts`) | "Freshen up: Tired players rest; the others work on their main discipline." It rests a player at 20% tired; the most seen is 1.7%, so it rests nobody |
-| Squad table and player page (`SquadScreen.tsx`, `PlayerPage.tsx`) | A "Fatigue" figure |
-| Skills and averages (`SquadNumbers.tsx`) | The "Fielding and freshness" tab and its "Fresh" column |
-| Clubhouse (`HomeScreen.tsx`, `clubhouse-front-page.ts`) | "nobody tired" or "3 tired"; "Tired, 25% fatigue"; "No form, fitness or milestone news yet" |
-| Before a match (`tactical-briefing.ts`, `TacticalBriefingPanels.tsx`) | "2 of the players picked are tired, which costs movement and accuracy with the ball."; "9 of the 11 picked are fresh or ready."; a "Fatigue" column |
-| Player editor (`editor-fields.ts`) | The other way round: stamina is "Not read in a match". That is no longer true of `calibrated-t20-05` |
+| Where | Before | Now |
+|---|---|---|
+| Squad (`SquadScreen.tsx`) | "Training changes how fresh a player is from day to day, and how their skills move in the off-season." In older careers: "..., and nothing else." | "Practice builds a player's readiness with the bat, with the ball or in the field, which counts when an eleven is suggested." Newer careers add: "It also steers how their skills move in the off-season." |
+| Squad training plans (`training-presets.ts`) | "Freshen up: Tired players rest; the others work on their main discipline." | "The same as Balanced: each player works on their main discipline." The plan itself is unchanged |
+| Squad table and player page (`SquadScreen.tsx`, `PlayerPage.tsx`) | A "Fatigue" figure | Removed |
+| Skills and averages (`SquadNumbers.tsx`) | The "Fielding and freshness" tab with a "Fresh" column | The "Fielding" tab, without the column |
+| Clubhouse (`HomeScreen.tsx`, `clubhouse-front-page.ts`) | "nobody tired" or "3 tired"; "Tired, 25% fatigue" | Removed. "No form, availability or milestone news yet" replaces "No form, fitness or milestone news yet" |
+| Before a match, every format (`tactical-briefing.ts`, `TacticalBriefingPanels.tsx`) | "2 of the players picked are tired, which costs movement and accuracy with the ball."; "9 of the 11 picked are fresh or ready."; "Fatigue" and "Condition" columns | Sentences and "Fatigue" removed. "Condition" is now "Batting readiness", which is the number it held, and shows only when a player has some |
+
+- **What the training choices do.** A day of batting, bowling or fielding practice raises that readiness and lets the others fall. Readiness counts in the suggested eleven and in the computer's elevens. It does not change a ball. In newer careers the days of each practice also steer skills in the off-season, and for players past their prime at least 6 days of rest with at least 10 of practice can soften the decline.
+- **"Freshen up" is always the same as "Balanced".** It rests a player at 20% tired and the most measured is 1.7%, so it rests nobody. Whether to keep it is for the owner.
+
+**Words left alone, because they are true.** During a match the briefing, the bowler's workload line and the bowling plans speak of a fresh, tiring or tired bowler. They read the tiredness of that match, which the generator takes from the bowler's movement and accuracy on every ball.
+
+| Engine | How it builds in the match | Read by the ball |
+|---|---|---|
+| T20 on `synthetic-alpha-01` to `calibrated-t20-04` | By balls bowled and effort (`t20-match.ts`) | Yes |
+| T20 on `calibrated-t20-05` | By speed, effort and the stamina rating (`t20-bowling.ts`) | Yes |
+| One-day (`odi-match.ts`) | By balls bowled and effort | Yes |
+| Red ball (`red-ball-match.ts`) | By balls bowled and effort | Yes |
+
+**The player editor** said stamina is "Not read in a match". It now says that a quick T20 match with the game's own players reads it (`calibrated-t20-05`). A set with edited ratings plays as a roster on `calibrated-t20-03`, which does not, so the help says that too.
 
 ## 5. What the pitch really does
 

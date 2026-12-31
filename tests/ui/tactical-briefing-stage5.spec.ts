@@ -133,7 +133,7 @@ test("Stage 5 pre-match briefing, plain-language trade-offs, legal presets, and 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("Stage 5 career fixture briefing surfaces squad fatigue/readiness and respects Settings toggle", async ({
+test("Stage 5 career fixture briefing lists who is available, says nothing of tiredness, and respects Settings toggle", async ({
   page,
 }) => {
   await page.goto("/#career");
@@ -145,8 +145,9 @@ test("Stage 5 career fixture briefing surfaces squad fatigue/readiness and respe
   await expect(careerBriefing).toBeVisible({ timeout: 30_000 });
   await careerBriefing.locator("> summary").click();
   await expect(careerBriefing).toContainText(": the side and the opposition");
-  await careerBriefing.getByText(/^Who is available and how fresh they are/).first().click();
-  await expect(careerBriefing.getByText("Fresh", { exact: true }).first()).toBeVisible();
+  await careerBriefing.getByText(/^Who is available/).first().click();
+  await expect(careerBriefing.getByRole("columnheader", { name: "Player" }).first()).toBeVisible();
+  await expect(careerBriefing).not.toContainText(/fatigue|tired|fresh/i);
 
   // Toggle off in Career Settings and confirm Home & Fixtures respect the preference
   await page.getByRole("button", { name: "Settings", exact: true }).click();

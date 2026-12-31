@@ -81,8 +81,9 @@ for (const size of SIZES) {
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
       expect(economy.slice(numbers.length).every((t) => t === "none")).toBe(true);
       await shot(page, "picker-eight-bowling", "[data-testid=squad-numbers]");
-      await block.getByRole("button", { name: "Fielding and freshness" }).click();
-      expect((await cells(3)).every((t) => /^\d+%$/.test(t))).toBe(true);
+      await block.getByRole("button", { name: "Fielding", exact: true }).click();
+      await expect(block.locator("thead")).not.toContainText("Fresh");
+      expect((await cells(3)).every((t) => /^\d+$/.test(t))).toBe(true);
       await fits(page);
     });
 

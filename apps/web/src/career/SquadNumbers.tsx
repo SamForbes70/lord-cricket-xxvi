@@ -16,7 +16,7 @@ import type { CareerApplicationService } from "./service.js";
 type CareerState = NonNullable<ReturnType<CareerApplicationService["getState"]>>;
 
 type Player = WorldPack["players"][number];
-type Row = { p: Player; t: Totals; jobs: Jobs | undefined; fresh: number; recent: string };
+type Row = { p: Player; t: Totals; jobs: Jobs | undefined; recent: string };
 /** What a cell shows, and the number it is sorted by (null goes last). */
 type Column = { label: string; full?: string; text: (r: Row) => string; value?: (r: Row) => number | null; lowFirst?: boolean };
 
@@ -30,7 +30,7 @@ const average = (label: string, of: keyof ReturnType<typeof averagesOf>, full: s
 const bowls = (value: (r: Row) => number) => (r: Row) => (isBowlingCapable(r.p) ? value(r) : null);
 
 const score: Column = { label: "Score", full: "Score out of 100", value: (r) => playerScore(r.p), text: (r) => String(playerScore(r.p)) };
-const VIEWS: Record<"Batting" | "Bowling" | "Fielding and freshness", Column[]> = {
+const VIEWS: Record<"Batting" | "Bowling" | "Fielding", Column[]> = {
   Batting: [
     { label: "Suits", text: (r) => r.jobs?.bat ?? "" }, { label: "Hand", text: (r) => (r.p.batHand === "L" ? "Left" : "Right") },
     n("Batting", (r) => battingRating(t20(r))), n("v pace", (r) => t20(r).vsPace, "Batting against pace"), n("v spin", (r) => t20(r).vsSpin, "Batting against spin"), n("Power", (r) => t20(r).power),
@@ -41,9 +41,9 @@ const VIEWS: Record<"Batting" | "Bowling" | "Fielding and freshness", Column[]> 
     n("Bowling", bowls((r) => bowlingRating(t20(r)))), n("Control", bowls((r) => t20(r).control)), n("Movement", bowls((r) => t20(r).movement)), n("Variation", bowls((r) => t20(r).variation)), n("Stamina", bowls((r) => t20(r).stamina)),
     n("Wickets", (r) => r.t.wickets, "Wickets this season"), average("Average", "bowlingAverage", "Bowling average this season", true), average("Economy", "economy", "Runs an over this season", true),
   ],
-  "Fielding and freshness": [
+  Fielding: [
     n("Fielding", (r) => playerStrengths(r.p, "T20").fielding), n("Keeping", (r) => (r.p.role === "KEEPER" ? t20(r).keeping : null)),
-    { label: "Fresh", full: "Freshness, out of 100", value: (r) => r.fresh, text: (r) => `${r.fresh}%` }, n("Matches", (r) => r.t.matches, "Matches this season"),
+    n("Matches", (r) => r.t.matches, "Matches this season"),
     { label: "Latest form", text: (r) => r.recent },
   ],
 };
@@ -52,16 +52,15 @@ const STAY = { position: "sticky", left: 0, zIndex: 1, backgroundColor: "var(--s
 type ViewName = keyof typeof VIEWS;
 
 /** The squad's skill numbers and this season's averages, one side of the game at a time, sorted by any column. */
-export function SquadNumbers({ players, service, season, completed }: {
-  players: readonly Player[]; service: CareerApplicationService; season: readonly SeasonPlayerStats[]; completed: Parameters<typeof playerForm>[0];
+export function SquadNumbers({ players, season, completed }: {
+  players: readonly Player[]; season: readonly SeasonPlayerStats[]; completed: Parameters<typeof playerForm>[0];
 }) {
   const [view, setView] = useState<ViewName>("Batting");
   const [sort, setSort] = useState("Batting");
   const jobs = suggestJobs(players.map((p) => ({ playerId: p.playerId, role: p.role, bowlingStyle: p.bowlingStyle, skills: p.skills.T20 })), "T20");
-  const tired = new Map((service.squadView()?.players ?? []).map((c) => [c.playerId, c.fatigueBp]));
   const rows = players.map((p): Row => {
     const form = playerForm(completed, p.playerId);
-    return { p, jobs: jobs.get(p.playerId), t: totalsOf(season.find((s) => s.playerId === p.playerId)), fresh: 100 - Math.round((tired.get(p.playerId) ?? 0) / 100), recent: form.entries.length > 0 ? form.text : "No innings or spell yet" };
+    return { p, jobs: jobs.get(p.playerId), t: totalsOf(season.find((s) => s.playerId === p.playerId)), recent: form.entries.length > 0 ? form.text : "No innings or spell yet" };
   });
   const by = [score, ...VIEWS[view]].find((c) => c.label === sort);
   const sorted = by?.value ? sortByNumber(rows, by.value, by.lowFirst) : rows;

@@ -5,14 +5,18 @@ import type { TrainingDirective } from "@lcxxvi/contracts";
  * everyone at once: applying one issues the same command the per-player control issues. Nothing new is saved.
  */
 
-/** Starting value, a design choice to tune after playtests: fatigue at or above this is rested by "Freshen up". */
+/**
+ * Fatigue at or above this is rested by "Freshen up". No player gets near it: the most measured in this career is 170,
+ * straight after a match (docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md, 4.1). So the plan rests nobody and is
+ * the same as "Balanced", and its description says so.
+ */
 export const FRESHEN_UP_FATIGUE_BP = 2000;
 
 export type TrainingPresetId = "BALANCED" | "FRESHEN_UP" | "BATTING_WEEK" | "BOWLING_FIELDING_WEEK";
 
 export const TRAINING_PRESETS: readonly { id: TrainingPresetId; label: string; description: string }[] = [
   { id: "BALANCED", label: "Balanced", description: "Each player works on their main discipline." },
-  { id: "FRESHEN_UP", label: "Freshen up", description: "Tired players rest; the others work on their main discipline." },
+  { id: "FRESHEN_UP", label: "Freshen up", description: "The same as Balanced: each player works on their main discipline." },
   { id: "BATTING_WEEK", label: "Batting week", description: "Everyone bats." },
   { id: "BOWLING_FIELDING_WEEK", label: "Bowling and fielding week", description: "Bowlers bowl; everyone else fields." },
 ];

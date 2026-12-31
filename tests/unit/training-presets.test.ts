@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { matchingPreset, planTrainingPreset, presetDirective, type TrainingPresetPlayer } from "../../apps/web/src/career/training-presets.js";
+import { TRAINING_PRESETS, matchingPreset, planTrainingPreset, presetDirective, type TrainingPresetPlayer } from "../../apps/web/src/career/training-presets.js";
 
 const player = (playerId: string, role: string, bat: number, bowl: number, fatigueBp = 0, directive: TrainingPresetPlayer["directive"] = "REST"): TrainingPresetPlayer =>
   ({ playerId, role, bowlingCapable: role === "BOWLER" || role === "ALLROUNDER", battingStrength: bat, bowlingStrength: bowl, fatigueBp, directive });
@@ -21,6 +21,11 @@ describe("training presets", () => {
     expect(plan.directives.map((entry) => entry.directive)).toEqual(["FIELDING_PRACTICE", "REST", "BOWLING_PRACTICE", "REST", "BOWLING_PRACTICE"]);
     expect(plan.summary).toBe("2 rested, 3 training. 3 changes.");
     expect(plan.changes.map((entry) => entry.playerId)).toEqual(["keeper", "bowler", "bowling-allrounder"]);
+  });
+  test("freshen up is the same plan as balanced for any tiredness a career reaches, and its description says so", () => {
+    const real = squad.map((entry) => ({ ...entry, fatigueBp: 170 }));
+    expect(planTrainingPreset("FRESHEN_UP", real)).toEqual(planTrainingPreset("BALANCED", real));
+    expect(TRAINING_PRESETS.find((preset) => preset.id === "FRESHEN_UP")!.description).toContain("The same as Balanced");
   });
   test("batting week and bowling and fielding week", () => {
     expect(new Set(planTrainingPreset("BATTING_WEEK", squad).directives.map((entry) => entry.directive))).toEqual(new Set(["BATTING_PRACTICE"]));

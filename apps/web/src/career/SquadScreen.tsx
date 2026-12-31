@@ -1,5 +1,5 @@
 import { FormMarks, PlayerRates, PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
-import { academyFocusOptions, directives, percentageBp } from "./format.js";
+import { academyFocusOptions, directives } from "./format.js";
 import type {
   AcademyTrainingFocus,
   TrainingDirective,
@@ -72,8 +72,8 @@ export function SquadScreen(props: SquadScreenProps) {
           {controlledTeam && <ClubBanner teamId={controlledTeam} name={service.teamName(controlledTeam)} colours={displayWorld.teams.find((team) => team.teamId === controlledTeam)?.colours} />}
           <p>
             {lifecycleState
-              ? "Training changes how fresh a player is from day to day, and how their skills move in the off-season."
-              : "Training changes how fresh a player is from day to day, and nothing else."}
+              ? "Practice builds a player's readiness with the bat, with the ball or in the field, which counts when an eleven is suggested. It also steers how their skills move in the off-season."
+              : "Practice builds a player's readiness with the bat, with the ball or in the field, which counts when an eleven is suggested."}
           </p>
           <div className="training-presets" role="group" aria-labelledby="training-presets-heading" data-testid="training-presets">
             <h3 id="training-presets-heading">Squad training</h3>
@@ -117,7 +117,6 @@ export function SquadScreen(props: SquadScreenProps) {
                   <th>Averages and rates</th>
                   {economyState && <th>Contract</th>}
                   <th>Availability</th>
-                  <th>Fatigue</th>
                   <th>Bat</th>
                   <th>Bowl</th>
                   <th>Field</th>
@@ -215,7 +214,6 @@ export function SquadScreen(props: SquadScreenProps) {
                           <small>{condition.availabilityReason}</small>
                         ) : null}
                       </td>
-                      <td>{percentageBp(condition.fatigueBp)}</td>
                       <td>
                         {condition.battingReadiness > 0 ? "+" : ""}
                         {condition.battingReadiness}
@@ -263,7 +261,7 @@ export function SquadScreen(props: SquadScreenProps) {
               </tbody>
             </table>
           </div>
-          <SquadNumbers service={service} season={state.projection.players} completed={state.completedMatches}
+          <SquadNumbers season={state.projection.players} completed={state.completedMatches}
             players={squadIds.flatMap((id) => displayWorld.players.find((p) => p.playerId === id) ?? [])} />
           {lifecycleState && (
             <section

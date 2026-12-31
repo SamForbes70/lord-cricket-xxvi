@@ -251,7 +251,6 @@ export function HomeScreen(props: HomeScreenProps) {
         rating: playerScore(player),
         unavailable: condition.availability === "UNAVAILABLE",
         unavailableReason: condition.availabilityReason,
-        fatigueBp: condition.fatigueBp,
         formTrend: form.trend,
         formText: form.text,
         formDiscipline: form.discipline,
@@ -260,7 +259,6 @@ export function HomeScreen(props: HomeScreenProps) {
         style: playingStyle({ playerId: player.playerId, role: player.role, bowlingStyle: player.bowlingStyle, skills: player.skills.T20 }).primary.label,
       }];
     }),
-    completedManaged.length,
   );
   const squadSize = squadCondition?.players.length ?? 0;
   const actionsLocked = busy || inspectionOnly || service.isReadOnly();
@@ -636,11 +634,10 @@ export function HomeScreen(props: HomeScreenProps) {
               <h3 id="clubhouse-squad-heading">{strip.developments ? "Squad news" : "Leading players"}</h3>
               <p data-testid="clubhouse-squad-summary">
                 {strip.unavailable === 0 ? `All ${squadSize} players available` : `${strip.unavailable} of ${squadSize} unavailable`}
-                {strip.tired !== null && <> · {strip.tired === 0 ? "nobody tired" : `${strip.tired} tired`}</>}
                 {strip.contractsEnding > 0 && <> · {strip.contractsEnding} {strip.contractsEnding === 1 ? "contract ends" : "contracts end"} this season</>}
               </p>
             </div>
-            {!strip.developments && <p className="clubhouse-squad-quiet">No form, fitness or milestone news yet, so these are the highest-rated players in the squad.</p>}
+            {!strip.developments && <p className="clubhouse-squad-quiet">No form, availability or milestone news yet, so these are the highest-rated players in the squad.</p>}
             <ul className="clubhouse-faces">
               {strip.faces.map((face) => {
                 const player = playersById.get(face.playerId);

@@ -256,8 +256,6 @@ export function PlayerPage({
                 {condition.availability === "AVAILABLE" ? "Available" : "Unavailable"}
                 {condition.availabilityReason ? `: ${condition.availabilityReason}` : ""}
               </dd>
-              <dt>Fatigue</dt>
-              <dd>{(condition.fatigueBp / 100).toFixed(1)}%</dd>
               <dt>Training</dt>
               <dd>{condition.directive.replaceAll("_", " ").toLowerCase()}</dd>
               <dt>Batting readiness</dt>
