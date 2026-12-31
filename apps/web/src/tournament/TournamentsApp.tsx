@@ -1,3 +1,5 @@
+import { PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
+import { playerScore } from "../world/player-score.js";
 import { useEffect, useRef, useState } from "react";
 import worldText from "../../../../packages/data/worlds/fictional-eight-01.json?raw";
 import worldManifest from "../../../../packages/data/worlds/fictional-eight-01.manifest.json" with { type: "json" };
@@ -14,7 +16,7 @@ import { matchEngineName } from "../match/model-label.js";
 import { buildUserCompetition, parseUserCompetitionPack, userCompetitionPackText, type StructureChoice, type UserCompetitionDraft } from "./user-competitions.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { CricketerFigure } from "../world/CricketerFigure.js";
-import { PlayerPortrait, RatingBadge, RoleChip } from "../world/PlayerPortrait.js";
+import { PlayerPortrait, RoleChip } from "../world/PlayerPortrait.js";
 import { playerStrengths } from "../world/player-visuals.js";
 import { generatedRunRoster, generatedSelections, tourCompetition, touringTeamId, type GeneratedSquad } from "./generated-roster.js";
 import {
@@ -932,7 +934,7 @@ function AuctionPanel(props: {
             <div className="auction-lot-card" key={lotPlayer.playerId}>
               <CricketerFigure className="auction-lot-figure" pose={lotPlayer.role === "BOWLER" ? "bowler" : "batter"} kit={lotTeamKit} seed={lotPlayer.playerId} height={300} />
               <div className="auction-lot-top">
-                <RatingBadge rating={playerRating(lotPlayer, state.format)} decorative />
+                <PlayerScore player={lotPlayer} format={state.format} size="large" />
                 <PlayerPortrait playerId={lotPlayer.playerId} role={lotPlayer.role} kit={lotTeamKit} size={124} />
                 <div className="auction-lot-stats" aria-hidden="true">
                   <span><strong>{strengths.batting}</strong>BAT</span>
@@ -943,6 +945,8 @@ function AuctionPanel(props: {
               <p className="auction-lot-name">{lotPlayer.name}</p>
               <RoleChip role={lotPlayer.role} />
               <p className="auction-reserve">Reserve <strong>{reserve}</strong></p>
+              <p className="muted">The reserve comes from an auction rating of {playerRating(lotPlayer, state.format)}, which every team bids on.</p>
+              <ScoreHelp />
             </div>
           ) : (
             <p className="auction-done">{state.complete ? "Every player has gone under the hammer." : "Waiting for the next lot."}</p>
@@ -1005,6 +1009,7 @@ function AuctionPanel(props: {
               <ul aria-label="Latest lots" className="auction-lots">
                 {recent.map((l) => (
                   <li key={l.playerId}>
+                    <PlayerScore player={fullWorld.players.find((p) => p.playerId === l.playerId)} format={state.format} />{" "}
                     {playerNames.get(l.playerId)}: {l.winnerTeamId ? `${teamName(l.winnerTeamId)} for ${l.price}` : "unsold"}
                   </li>
                 ))}
@@ -1018,7 +1023,7 @@ function AuctionPanel(props: {
           <h3>Squads</h3>
           {state.teams.map((t) => (
             <p key={t.teamId} data-testid={`auction-squad-${t.teamId}`}>
-              <strong>{teamName(t.teamId)}:</strong> {t.squadIds.map((id) => playerNames.get(id)).join(", ")}.
+              <strong>{teamName(t.teamId)}:</strong> {[...t.squadIds].map((id) => fullWorld.players.find((p) => p.playerId === id)!).sort((a, b) => playerScore(b, state.format) - playerScore(a, state.format)).map((p) => `${p.name} ${playerScore(p, state.format)}`).join(", ")}. The number is the score out of 100.
             </p>
           ))}
         </>

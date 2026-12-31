@@ -29,5 +29,5 @@ test("the squad list shows tags and form without player ids", async ({ page }) =
   await page.getByRole("button", { name: "Squad", exact: true }).click();
   // After one match, the players who batted or bowled show a score or figures (not every member of the XI does either).
   const forms = await table.locator("[data-testid^='player-form-']").allTextContents();
-  expect(forms.filter((text) => /^\s*\d+\*?$|^\s*\d+\/\d+$/.test(text)).length).toBeGreaterThanOrEqual(6);
+  expect(forms.filter((text) => /^\s*\d+\*?\s*Too early|^\s*\d+\/\d+\s*Too early/.test(text)).length).toBeGreaterThanOrEqual(6);
 });

@@ -1,3 +1,4 @@
+import { PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
 import { useEffect, useRef, useState } from "react";
 import { exhibitionRulesRecordModel, type AnyExhibitionRulesRecord } from "@lcxxvi/contracts";
 import { GAMEPLAY_ODI_MODEL_HASH, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, type RainCommand } from "@lcxxvi/simulation";
@@ -231,6 +232,7 @@ export function RainApp() {
             {yourTurn && (v.pending!.decision === "BATTER" || v.pending!.decision === "BOWLER") && (
               <div>
                 <p>{v.pending!.decision === "BATTER" ? "Send in a batter:" : "Choose the bowler for the next over:"}</p>
+                <ScoreHelp />
                 <ul aria-label={v.pending!.decision === "BATTER" ? "Batters" : "Bowlers"}>
                   {v.options.map((o) => (
                     <li key={o.id}>
@@ -241,7 +243,8 @@ export function RainApp() {
                         onClick={() => send(v.pending!.decision === "BATTER" ? { kind: "SET_BATTER", teamId: playerTeamId!, playerId: o.id } : { kind: "SET_BOWLER", teamId: playerTeamId!, playerId: o.id })}
                       >
                         {o.name}
-                      </button>
+                      </button>{" "}
+                      <PlayerScore player={world.players.find((p) => p.playerId === o.id)} format={v.format} />
                       {o.detail ? ` ${o.detail}` : ""}
                     </li>
                   ))}

@@ -35,7 +35,7 @@ const row = (teamId: string, rank: number, played: number, points: number, extra
 });
 
 const player = (playerId: string, rating: number, patch: Partial<SquadStripPlayer> = {}): SquadStripPlayer => ({
-  playerId, rating, unavailable: false, unavailableReason: null, fatigueBp: 0, formTrend: null, formText: "", formDiscipline: null,
+  playerId, rating, unavailable: false, unavailableReason: null, formTrend: null, formText: "", formDiscipline: null,
   milestones: [], contractEnding: false, style: `Style of ${playerId}`, ...patch,
 });
 
@@ -89,7 +89,7 @@ describe("CP07 Clubhouse front page: standing", () => {
 
 describe("CP07 Clubhouse front page: squad strip", () => {
   it("shows the leading players by rating, with their style, when there is nothing to report", () => {
-    const strip = squadStrip([player("p003", 60), player("p001", 70), player("p002", 70, { contractEnding: true })], 0, 2);
+    const strip = squadStrip([player("p003", 60), player("p001", 70), player("p002", 70, { contractEnding: true })], 2);
     expect(strip.developments).toBe(false);
     expect(strip.faces.map((face) => face.playerId)).toEqual(["p001", "p002"]);
     expect(strip.faces[1]!.notes).toEqual([
@@ -99,43 +99,34 @@ describe("CP07 Clubhouse front page: squad strip", () => {
     expect(strip.contractsEnding).toBe(1);
   });
 
-  it("reports no fatigue before the club's first match", () => {
-    const strip = squadStrip([player("p001", 70, { fatigueBp: 9000 })], 0);
-    expect(strip.tired).toBeNull();
-    expect(strip.developments).toBe(false);
-  });
-
-  it("orders developments by urgency: unavailable, tired, milestone, form rising, form falling", () => {
-    const tired = CLUBHOUSE_FRONT_PAGE_RULES.tiredFatigueBp;
+  it("orders developments by urgency: unavailable, milestone, form rising, form falling", () => {
     const strip = squadStrip([
       player("p001", 80, { formTrend: "DOWN", formText: "3, 0, 1", formDiscipline: "BATTING" }),
       player("p002", 50, { formTrend: "UP", formText: "2/18, 3/20, 4/12", formDiscipline: "BOWLING" }),
       player("p003", 60, { milestones: ["12 runs from 500 career runs"] }),
-      player("p004", 55, { fatigueBp: tired }),
       player("p005", 40, { unavailable: true, unavailableReason: "Fictional pack entry" }),
-      player("p006", 90, { fatigueBp: tired - 1, formTrend: "LEVEL" }),
-    ], 3);
+      player("p006", 90, { formTrend: "LEVEL" }),
+    ]);
     expect(strip.developments).toBe(true);
-    expect(strip.faces.map((face) => face.playerId)).toEqual(["p005", "p004", "p003", "p002", "p001"]);
+    expect(strip.faces.map((face) => face.playerId)).toEqual(["p005", "p003", "p002", "p001"]);
     expect(strip.faces.map((face) => face.notes[0]!.text)).toEqual([
       "Unavailable: Fictional pack entry",
-      `Tired, ${Math.round(tired / 100)}% fatigue`,
       "12 runs from 500 career runs",
       "Form rising: last spells 2/18, 3/20, 4/12",
       "Form falling: last innings 3, 0, 1",
     ]);
-    expect(strip).toMatchObject({ unavailable: 1, tired: 1, contractsEnding: 0 });
+    expect(strip).toMatchObject({ unavailable: 1, contractsEnding: 0 });
   });
 
   it("never fills the strip with contract lines alone", () => {
-    const strip = squadStrip([player("p001", 70, { contractEnding: true }), player("p002", 60, { contractEnding: true })], 2);
+    const strip = squadStrip([player("p001", 70, { contractEnding: true }), player("p002", 60, { contractEnding: true })]);
     expect(strip.developments).toBe(false);
     expect(strip.contractsEnding).toBe(2);
     expect(strip.faces.every((face) => face.notes[0]!.kind === "PROFILE")).toBe(true);
   });
 
   it("caps the strip at six faces by default", () => {
-    const strip = squadStrip(Array.from({ length: 9 }, (_, i) => player(`p00${i}`, 50 + i, { milestones: ["Next match is appearance number 50"] })), 4);
+    const strip = squadStrip(Array.from({ length: 9 }, (_, i) => player(`p00${i}`, 50 + i, { milestones: ["Next match is appearance number 50"] })));
     expect(strip.faces).toHaveLength(CLUBHOUSE_FRONT_PAGE_RULES.squadFaces);
     expect(strip.faces[0]!.playerId).toBe("p008");
   });

@@ -120,6 +120,14 @@ Asked as two numbered questions after the first trial. The answer in full:
 302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
 303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
 
+## Request 18, 31 December: a score out of 100, strike and economy rates, and easier team selection
+
+In full:
+
+> It's important with each of the players when they are represented, but as well as showing batting averages and such, like we're also showing strike rates and also with bowlers, economy rates. So that should be clear. Also, an overall score out of 100, as in, 100 being best player, 1 being the worst player. That should be available at most times when you'd be able to see a player. You can see the score. So if you saw a player and the score was 91, the player's a gun. If you see the score was 12, well, that they're probably not particularly good. This should just be a generalisation so a player can always go through and go, yeah, I want that, or that person. I think the area where you select your team, it needs to be easier, and more information on each player needs to be available. So, you should be able to see their strike rates, their current form, their fitness, their stamina, the recent results, whether they're good for that kind of pitch, etc., so that being the selector and the manager and all the other things in this game, you're able to select the appropriate team for the appropriate field opposition, etc. Okay, just blend this in as you can. It should be an overarching expectation across the game.
+
+This is owner item 406: a standing rule for every screen, now and later. It changes what is shown, not how a match is played.
+
 ## Request 19, 31 December: commentary that does not repeat itself
 
 In full:
