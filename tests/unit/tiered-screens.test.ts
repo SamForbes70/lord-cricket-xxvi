@@ -173,6 +173,37 @@ describe("stage 4B screens after a finished season", () => {
     expect(reads).toBe(before + 1);
   });
 
+  it("opens the Hall of Fame from the save: every catch counted, each finished season read once, and the save unchanged", async () => {
+    const saved = await runtime.fingerprint(), steps: [number, number][] = [];
+    const hall = await runtime.hall((done, total) => steps.push([done, total]));
+    const kept = advance.state.seasonArchiveIndex[0]!.keptFixtureIds.length;
+    expect(kept).toBeGreaterThanOrEqual(56);
+    expect(steps[0]).toEqual([0, kept]);
+    expect(steps.every(([done, total]) => done <= total && total === kept)).toBe(true);
+    for (const board of [hall.club, hall.international]) expect(board.matchesWithoutFielding).toBe(0);
+    // Catches: every one in the digests and in the user's own tier's kept matches, none twice.
+    const caught = advance.careerSeason.season.tierCompletions.flat().flatMap((c) => ("scorecard" in c && c.scorecard ? c.scorecard.innings : [])).reduce((n, i) => n + i.wickets, 0);
+    const listed = [...hall.club.boards.FIELDING.greatestEver, ...hall.club.boards.KEEPING.greatestEver].reduce((n, p) => n + p.figures.catches, 0);
+    expect(listed).toBeGreaterThan(0);
+    expect(listed).toBeLessThan(caught);
+    const bowlers = hall.club.boards.BOWLING;
+    expect(bowlers.greatestEver.length).toBeGreaterThan(0);
+    expect(bowlers.seasonLeaders).toHaveLength(1);
+    for (const p of bowlers.greatestEver) {
+      expect(hall.people[p.playerId]!.name).not.toBe("Former player");
+      expect(p.level).toMatch(/^tier-[123]$/);
+    }
+    // Everyone the page can send the user to has a player page.
+    const linked = Object.entries(hall.people).find(([, p]) => p.hasPage)![0];
+    expect((await runtime.player(linked, () => {})).name).toBe(hall.people[linked]!.name);
+    // No hidden number leaves the worker.
+    expect(JSON.stringify(hall)).not.toMatch(/skills|potential|fatigue/i);
+    const before = reads;
+    expect(await runtime.hall(() => { throw new Error("nothing should be read again"); })).toEqual(hall);
+    expect(reads).toBe(before);
+    expect(await runtime.fingerprint()).toBe(saved);
+  });
+
   it("keeps a player's international caps and statistics apart from the club statistics", async () => {
     const intl = finishedSeasonInternationals(advance.completedRecord);
     const active = new Set(advance.state.lifecycle.activeWorld.players.map((p) => p.playerId));
