@@ -6,6 +6,12 @@
 .hall-top h2 { font-size: var(--type-3xl); color: var(--hall-gold); }
 .hall-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .hall-tabs button[aria-pressed="true"], .hall-tabs button[aria-pressed="true"]:hover { background: var(--hall-gold); color: #091421; border-color: var(--hall-gold); }
+.hall-choice { display: flex; justify-self: start; border: 1px solid var(--hall-gold); border-radius: var(--radius-md); overflow: hidden; }
+.hall-choice button { border: 0; border-radius: 0; background: transparent; color: var(--text-default); }
+.hall-choice button[aria-pressed="true"], .hall-choice button[aria-pressed="true"]:hover { background: #10523b; color: #f5f3ee; box-shadow: inset 0 -3px var(--hall-gold); }
+.hall-choice button:focus-visible { outline-offset: -4px; }
+.hall-when { display: flex; align-items: center; gap: var(--space-2); }
+.hall-when select { min-height: 44px; width: auto; }
 .hall-score { font-family: var(--font-display); font-size: var(--type-2xl); line-height: 1; color: var(--hall-gold); font-variant-numeric: tabular-nums; }
 .hall ol.hall-podium { display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; justify-items: center; gap: var(--space-3); padding: var(--space-7) var(--space-4) 0; border-radius: var(--radius-lg); border: 1px solid #d4af6355; overflow: hidden;
   background: conic-gradient(from 150deg at 50% -30%, #d4af6300, #d4af6338 22deg 38deg, #d4af6300 60deg), radial-gradient(90% 80% at 50% 0, #2c2514, #091421 72%); }

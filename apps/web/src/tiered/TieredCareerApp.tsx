@@ -25,9 +25,9 @@ import { formatGameDate as day } from "../career/format.js";
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
-type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY";
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY" | "HALL";
 const SCREENS: [Screen, string][] = [
-  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"],
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"], ["HALL", "Hall of Fame"],
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
@@ -56,6 +56,8 @@ const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason }))
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
+/** The Hall of Fame (item 294, phase 2), its own chunk. */
+const Hall = lazy(() => import("./TieredHall.js"));
 /** The report of the day (playability brief, task 5), its own chunk. */
 const DayReport = lazy(() => import("./TieredDayReport.js").then((m) => ({ default: m.DayReport })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
@@ -194,6 +196,7 @@ export function TieredCareerApp() {
   const [replay, setReplay] = useState<ReplayView | null>(null);
   const [why, setWhy] = useState<{ sequence: number; inspection: ShownInspection | null } | null>(null);
   const [history, setHistory] = useState<HistoryRowView[] | null>(null);
+  const [hall, setHall] = useState<TieredWorkerDone["hall"] | null>(null);
   const [resultsTier, setResultsTier] = useState<number | null>(null);
   const [moved, setMoved] = useState(0);
   /** The new copy a damaged career was continued in on this page. */
@@ -254,7 +257,7 @@ export function TieredCareerApp() {
         const reading = running.current === "PLAYER" || running.current === "HISTORY";
         setProgress("date" in p
           ? `Playing ${day((p as TieredProgress).date)}: ${p.clubMatchesPlayed} club matches and ${p.internationalsPlayed} internationals played this season.`
-          : reading ? `Reading finished seasons: ${p.done} of ${p.total}.` : `Checking match records: ${p.done} of ${p.total}.`);
+          : running.current === "HALL" ? `Reading old matches: ${p.done} of ${p.total}.` : reading ? `Reading finished seasons: ${p.done} of ${p.total}.` : `Checking match records: ${p.done} of ${p.total}.`);
         return;
       }
       pending.current.get(r.id)?.resolve(r);
@@ -319,6 +322,7 @@ export function TieredCareerApp() {
     if (reply.view) {
       setView(reply.view);
       setHistory(null);
+      setHall(null);
     }
     return reply;
   }
@@ -332,6 +336,7 @@ export function TieredCareerApp() {
     setScreen(next);
     setMoved((n) => n + 1);
     if (next === "HISTORY") void run({ type: "HISTORY" }).then((r) => { if (r?.history) setHistory(r.history); });
+    if (next === "HALL" && !hall) void run({ type: "HALL" }).then((r) => { if (r?.hall) setHall(r.hall); });
   }
 
   async function openPlayer(playerId: string, linkId: string) {
@@ -1104,6 +1109,7 @@ export function TieredCareerApp() {
 
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
     HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, SCOUTING: scouting, HISTORY: historyScreen,
+    HALL: () => <>{h2("Hall of Fame")}{hall ? <Suspense fallback={<p role="status">Opening the Hall of Fame...</p>}><Hall view={hall} openPlayer={(id, link) => void openPlayer(id, link)} /></Suspense> : <p>{busy ? "Opening the old scorebooks." : "The Hall of Fame could not be opened."}</p>}</>,
   };
   return (
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>

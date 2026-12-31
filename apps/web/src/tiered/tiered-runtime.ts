@@ -74,6 +74,7 @@
  * owner item 351) a new career is a world state V26 career that exports as V27: V25's fields. No earlier career is
  * upgraded to it: each keeps the captain it was started with.
  */
+import type { TieredHallReader, TieredHallView } from "./tiered-hall.js";
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V26_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
@@ -826,6 +827,7 @@ export function createTieredRuntime(input: {
    */
   const internationalCache = new Map<string, SeasonPlayerStats[]>();
   const historyCache = new Map<string, HistoryRowView>();
+  let hallReader: TieredHallReader | null = null;
   const finishedRecord = (saveId: string, ref: { seasonId: string; recordSha256: string }): Promise<CompletedTieredSeasonRecord> =>
     repo.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256);
   async function openSave(): Promise<{ saveId: string; saved: TieredCareerSaveState }> {
@@ -1445,6 +1447,13 @@ export function createTieredRuntime(input: {
         rows.push(row);
       }
       return rows;
+    },
+
+    /** Item 294, phase 2: the Hall of Fame. Its code is its own chunk, and its sums are held for the session. */
+    async hall(onProgress: (done: number, total: number) => void): Promise<TieredHallView> {
+      const { saveId, saved } = await openSave();
+      hallReader ??= (await import("./tiered-hall.js")).createTieredHall(repo, nationPack, input.turn);
+      return hallReader.read(saveId, saved, tieredSaveOpening(shown(saved)), usesLayer(saved) ? layer!.players : new Map(), onProgress);
     },
 
     replay,
