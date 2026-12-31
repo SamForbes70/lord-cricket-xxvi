@@ -151,7 +151,7 @@ function summary(files: readonly string[]) {
   console.log(`balls bowled in the seven days before, club bowlers: ${spread(club.filter((p) => p.bowls).map((p) => p.balls7))}`);
   for (const least of [36, 48, 60, 72, 84, 96]) { const w = club.filter((p) => p.balls7 >= least), known = w.filter((p) => p.cost !== null); console.log(`  at least ${least}: ${(w.length / n / 24).toFixed(2)} a club a season; the cost was 3 or less for ${(known.filter((p) => p.cost! <= 3).length / n / 24).toFixed(2)}, 6 or less for ${(known.filter((p) => p.cost! <= 6).length / n / 24).toFixed(2)}`); }
   for (const least of [2, 3, 4]) console.log(`  club places after at least ${least} matches in seven days: ${(club.filter((p) => p.matches7 >= least).length / n / 24).toFixed(2)} a club a season`);
-  // What a rule would do, worked out from these rows and not played: one bowler a side at most, the busiest first; a match missed counts as no balls.
+  // What a rule would do, worked out from these rows and not played: one bowler a side at most, the busiest first; a match missed counts as no balls, and only a bowler who bowled in the last four days.
   const rested = (days: number, least: number, most: number) => {
     const counts = new Map<string, number>(), costs: number[] = [];
     for (const row of rows) {
@@ -160,7 +160,7 @@ function summary(files: readonly string[]) {
       for (const p of row.picks) if (p.side === "CLUB") sides.set(`${p.day} ${p.team}`, [...(sides.get(`${p.day} ${p.team}`) ?? []), p]);
       for (const side of sides.values()) {
         const load = (p: Pick) => p.loads.filter(([ago]) => ago <= days && !missed.has(`${p.id} ${p.day - ago}`)).reduce((a, [, balls]) => a + balls, 0);
-        const out = side.filter((p) => p.bowls && !p.fixed && p.cost !== null && p.cost <= most && load(p) >= least).sort((a, b) => load(b) - load(a) || a.cost! - b.cost!)[0];
+        const out = side.filter((p) => p.bowls && !p.fixed && p.cost !== null && p.cost <= most && load(p) >= least && p.loads.some(([ago]) => ago <= 4 && !missed.has(`${p.id} ${p.day - ago}`))).sort((a, b) => load(b) - load(a) || a.cost! - b.cost!)[0];
         if (!out) continue;
         missed.add(`${out.id} ${out.day}`); costs.push(out.cost!);
         const key = `${row.career} ${row.season} ${out.team}`; counts.set(key, counts.get(key)! + 1);

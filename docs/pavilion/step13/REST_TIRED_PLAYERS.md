@@ -55,10 +55,10 @@ These figures come from `scripts/step13/careers/tiredness-look.ts` at `e8dc8da`:
 
 `LC_SEASON_XI_RESTED_V5`, for V27 careers only. It picks V4's eleven, then may leave out one bowler.
 
-1. **Who is due a rest:** a bowler who bowled 84 balls or more (14 overs) in the 12 days before, internationals included. That is almost four full spells in four matches.
+1. **Who is due a rest:** a bowler who bowled 84 balls or more (14 overs) in the 12 days before, internationals included, and who bowled in the last four days. That is almost four full spells in four matches. The four days stop a club resting the same bowler twice running.
 2. **Who is never rested:** the captain, the keeper and a player who always plays.
 3. **The cost limit:** the club picks again without the bowler. The rest goes ahead only if one player comes in and is at most 4 points a skill worse: bowling skills, morale included.
-4. **One a match.** The busiest goes first, then the one who costs least, then by player id. A match missed counts as no balls, so nobody is rested twice running.
+4. **One a match.** The busiest goes first, then the one who costs least, then by player id.
 5. **If the new eleven would not be legal,** nobody is rested.
 
 - **Computer clubs only.** National sides do not rest players, but the balls bowled for them count.
@@ -67,6 +67,8 @@ These figures come from `scripts/step13/careers/tiredness-look.ts` at `e8dc8da`:
 - **Morale:** a regular who is due a rest and left out by a computer club loses no points. This is worked out from the stored results, so nothing new is saved.
 
 The settings were chosen from the look. Counted on its rows and not played, this rule rests 3.0 players a club a season, at most 10 at one club, at a mean cost of 2.1 points a skill. 16% of clubs rest nobody.
+
+**Changed after the marks were registered, before any code.** The four days in rule 1 were added because the first draft could rest a bowler twice running when internationals fell between rounds. The count above is for the rule as it now stands. No mark changed.
 
 ## 4. Pass marks
 
