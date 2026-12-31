@@ -1,4 +1,6 @@
 /** Written by scripts/voices/pack.ts. */
+/** The first packs are stored with the game; clips in the rest are fetched one by one when wanted. */
+export const STORED_PACKS = 6;
 export const PACK_URLS: readonly string[] = [
   new URL("./voices-0.bin", import.meta.url).href,
   new URL("./voices-1.bin", import.meta.url).href,
@@ -6,6 +8,24 @@ export const PACK_URLS: readonly string[] = [
   new URL("./voices-3.bin", import.meta.url).href,
   new URL("./voices-4.bin", import.meta.url).href,
   new URL("./voices-5.bin", import.meta.url).href,
-  new URL("./voices-6.bin", import.meta.url).href,
-  new URL("./voices-7.bin", import.meta.url).href,
+  new URL("./voices-more-0.bin", import.meta.url).href,
+  new URL("./voices-more-1.bin", import.meta.url).href,
+  new URL("./voices-more-2.bin", import.meta.url).href,
+  new URL("./voices-more-3.bin", import.meta.url).href,
+  new URL("./voices-more-4.bin", import.meta.url).href,
+  new URL("./voices-more-5.bin", import.meta.url).href,
+  new URL("./voices-more-6.bin", import.meta.url).href,
+  new URL("./voices-more-7.bin", import.meta.url).href,
+  new URL("./voices-more-8.bin", import.meta.url).href,
+  new URL("./voices-more-9.bin", import.meta.url).href,
+  new URL("./voices-more-10.bin", import.meta.url).href,
+  new URL("./voices-more-11.bin", import.meta.url).href,
+  new URL("./voices-more-12.bin", import.meta.url).href,
+  new URL("./voices-more-13.bin", import.meta.url).href,
+  new URL("./voices-more-14.bin", import.meta.url).href,
+  new URL("./voices-more-15.bin", import.meta.url).href,
+  new URL("./voices-more-16.bin", import.meta.url).href,
+  new URL("./voices-more-17.bin", import.meta.url).href,
+  new URL("./voices-more-18.bin", import.meta.url).href,
+  new URL("./voices-more-19.bin", import.meta.url).href,
 ];

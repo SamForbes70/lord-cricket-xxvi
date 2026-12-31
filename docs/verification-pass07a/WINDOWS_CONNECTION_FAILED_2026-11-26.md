@@ -1,10 +1,29 @@
 # Hosted Windows `net::ERR_CONNECTION_FAILED` on the browser suite (Directive 02, item E1)
 
-Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **operating-system error captured on 30 November and again on 22 December (10055, `WSAENOBUFS`); [Inference] a transient resource shortage on the hosted runner; diagnostics added, not a fix.**
+Date: 26 November 2026. Base revision: `main` at `4558fdb`. Status: **cause found and measured on 31 December 2026 (see The cause); the tests now avoid it.**
 
 ## Summary
 
 The `windows-browser-acceptance` job sometimes fails one Chromium test with `net::ERR_CONNECTION_FAILED` on `http://127.0.0.1:4180`, the `vite preview` server that `playwright.ui.config.ts` starts. The evidence below rules out the preview server dying, being restarted or being replaced, and rules out a link with run length or memory. What is left is a single TCP connection from Chromium that failed within a few milliseconds while the server was serving other connections. Chromium's error name does not say why, and the retained traces do not keep the operating-system error. This change records that error, and the server's own life, so that the next occurrence names its cause. It does not retry, skip or otherwise hide a failure.
+
+## The cause (31 December 2026)
+
+Chromium's feature `TcpPortRandomizationWin` asks Windows for a random local port on every connection. Windows Server 2025, which the hosted runner uses, now and then refuses such a connection with error 10055 (`WSAENOBUFS`), however few ports are in use. Chromium shows that as `net::ERR_CONNECTION_FAILED`. Earlier notes below that call it a passing shortage of resources on the runner are wrong.
+
+Measured on `windows-latest` with the same Chromium as the tests (141.0.7390.37), three machines each way, ten minutes each, every request on a connection of its own (run 52954435318, from the temporary branch `probe/windows-local-ports`):
+
+| Random local ports | Connections | `ERR_CONNECTION_FAILED` |
+| --- | --- | --- |
+| On, Chromium's default | 1,094,253 | 55 (19, 17 and 19) |
+| Off | 1,087,309 | 0 |
+
+Both ways also show `ERR_CONNECTION_RESET` (345 on, 397 off). [Inference] That is the measurement's own server closing connections while they are being used again; it does not depend on the setting. At most 6 ports were waiting to be freed at the end of any run.
+
+Other projects report the same cause: https://github.com/clast-dev/browser/pull/703 and https://github.com/mippbipp/axonometric/pull/319. The latter says that Playwright turns the feature off itself from version 1.65; this project uses 1.56.
+
+The browser tests now turn it off on Windows (`scripts/chromium-local-ports-args.mjs`). Chromium obeys only the last `--disable-features` it is given, so the argument repeats Playwright's own list with this one added. It is not a retry, and any other connection error still fails the test. The diagnostics stay on.
+
+Not covered: a player's own Chrome or Edge on Windows 11 may do the same. That was not measured. A file that fails to load leaves a broken page, and reloading loads it again.
 
 ## Occurrences
 
@@ -148,3 +167,9 @@ Both are on `main`, in job `windows-acceptance (chromium-2)`, with 154 passed an
 | `ea15d3e` (the merge of #418) | 52419300272 | `tests\ui\tiered-career-stage7a-scouting.spec.ts:150` | `/assets/reviews-DJtfArCR.js`, 01:57:54 UTC; the page never rendered |
 
 On `ea15d3e` the server's own record shows no failed probe. The failed jobs of that run were run again once. Nothing in the game or the tests was changed.
+
+## Occurrence of 31 December 2026
+
+Run 52925360984 (job 163855074165, `windows-acceptance (chromium-1)`) on pull request 429 at `4495bec`: 168 passed, 1 failed. `super-over-stage14.spec.ts:74` stopped at 08:31:03 UTC with `page.goto: net::ERR_CONNECTION_FAILED` on the first request of a new browser context. That browser's NetLog has exactly one `TCP_CONNECT_ATTEMPT` failure, `os_error=10055`, and one failed page load; no stretch of the step was uncovered. The preview server answered all 259 liveness probes. The pull request redraws one badge. The error is the same as on 30 November and 22 December; nothing here fixes it.
+
+A second one the same morning: run 52934928648 (job 163886616159, `windows-acceptance (chromium-2)`) on `playtest/january-2027-badge` at `dffb4b5`: 173 passed, 1 failed. In `abandon-career.spec.ts:81` one file, `commentary-DuSk91_h.js`, failed to load at 08:55:58 UTC with `net::ERR_CONNECTION_FAILED`; the career screen showed its "This screen stopped working" page with a reload button, and the test waited for the club cards. The NetLog again has one `TCP_CONNECT_ATTEMPT` failure, `os_error=10055`. Two in one morning is more often than the three in 380 runs first counted.

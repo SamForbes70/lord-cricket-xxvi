@@ -902,10 +902,20 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
 407. **Tiredness counts in new three-tier careers, and computer clubs rest tired players.** The owner's words: "yes, make tiredness count and have clubs rest players." A bowler with too much recent work starts a match short of stamina, at every club, the player's included. It goes into the career version not yet merged (V27), so older careers stay as they are. It changes results, so its marks are registered before the code and scoring is measured again. This settles item 403 and section 5 of [REST_TIRED_PLAYERS](../pavilion/step13/REST_TIRED_PLAYERS.md). Merging still needs the owner's word. Item 406 is recorded on the branch `feature/player-scores`.
 
+**The owner's answer on the commentators' recordings (31 December 2026, UTC),** passed on by the coordinating session after a listening sample at 22, 16 and 12 kbit/s. Items 402 to 408 are not recorded on this branch.
+
+409. **The commentators' recordings are packed at 16 kbit/s.** The lines recorded before owner request 19 stay stored for offline play, and the new ones are fetched when wanted ([how](../pavilion/step13/SPOKEN_COMMENTARY.md)).
+
 **The owner's answer on the remaining tiredness tests and pull request 430 (31 December 2026, UTC).** The words: "run the remaining tiredness tests, and merge 430 once checks pass". Items 409 to 415 are logged on other branches: 409 on `feature/commentary-variety`, 410 to 413 on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`.
 
 416. **The remaining tiredness marks are run, with the rule and the marks unchanged. The owner then decides.** Mark T5 stays recorded as FAILED ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A7).
 417. **Pull request 430 (browser tests that did not expect umpire reviews) merges** once every check passes.
+
+**The owner's answers on the commentary limits and the training plan (31 December 2026, UTC).** The words were "yes to all", to three numbered questions. Items 410 to 413 are on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`, 416 and 417 on `feature/careers-rest-tired`.
+
+418. **Pull request 431 (commentary that does not repeat itself): the size limits are raised as listed to the owner, for this pull request only, and it merges** once every check passes. `CommentaryPanel.js` 16,400 raw and 6,500 gzip; `lively-talk.js` 413,700 and 144,500; `index.json` (the recordings' index) 138,700 and 65,900; `voices-1.bin` 1,248,000; `voices-4.bin` 1,245,500; 20 new packs, `voices-more-0.bin` to `voices-more-19.bin`, up to 1,249,600 each; all scripts 3,538,500 and 1,075,400; all other files 33,417,000 and 32,168,400, 34 files. The limits for `voices-6.bin` and `voices-7.bin` go, as the files no longer exist.
+419. **More lines about the play are written and recorded afterwards, as a separate job,** so that repeats start later than the twelfth T20 match ([the 30-match figures](../pavilion/step13/COMMENTARY_VARIETY.md)).
+420. **The "Freshen up" training plan is removed from the eight-team career.** It is the same plan as "Balanced". No save changes.
 
 **The owner's answer on resting tired players (31 December 2026, UTC).** The question: "Shall I keep tiredness but stop computer clubs resting players for it?" The words: "1 yes and no". They are read as: yes, keep tiredness; no resting by clubs. The owner was told of the reading. Numbers between 417 and 422 are not on this branch.
 
