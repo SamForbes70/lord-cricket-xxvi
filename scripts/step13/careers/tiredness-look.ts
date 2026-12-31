@@ -27,6 +27,11 @@ type Pick = Readonly<{
   matches7: number; balls7: number;
   /** Clubs only: the fall in the eleven's skill, in points a skill, if the player were left out; null if no legal eleven were left. */
   cost: number | null;
+  id: string; team: string; day: number;
+  /** Days ago and balls bowled, each match of the last 21 days the player bowled in. */
+  loads: readonly (readonly [number, number])[];
+  /** The club's captain, its keeper, or a player who always plays. */
+  fixed: boolean;
 }>;
 type Row = Readonly<{
   career: number; season: number; picks: Pick[]; squad: number[]; available: number[];
@@ -79,10 +84,11 @@ async function look(career: number, seasons: number, out: string) {
         const points = (id: string) => day.morale?.points(id) ?? 0;
         const batting = (id: string) => { const k = byId.get(id)!.skills.T20; return (k.timing + k.power + k.defence + k.rotation) / 4 + points(id); };
         const bowling = (id: string) => { const k = byId.get(id)!.skills.T20; return (k.control + k.movement + k.variation) / 3 + points(id); };
-        const note = (id: string, side: Pick["side"], tier: number, cost: number | null): Pick => {
+        const note = (id: string, team: string, side: Pick["side"], tier: number, cost: number | null, fixed: boolean): Pick => {
           const mine = past.filter((m) => m.work.has(id)), week = mine.filter((m) => today - m.day <= 7);
           return { side, tier, tired: tired.get(id)!, bowls: isBowlingCapable(byId.get(id)!), daysSince: mine.length ? today - Math.max(...mine.map((m) => m.day)) : null,
-            matches7: week.length, balls7: week.reduce((n, m) => n + m.work.get(id)!, 0), cost };
+            matches7: week.length, balls7: week.reduce((n, m) => n + m.work.get(id)!, 0), cost,
+            id, team, day: today, loads: mine.filter((m) => today - m.day <= 21 && m.work.get(id)! > 0).map((m) => [today - m.day, m.work.get(id)!] as const), fixed };
         };
         const off = sim.unavailablePlayerIds(day.date, day.manualEntries, day.callUps.entries);
         for (const { f, tier } of clubs) for (const teamId of [f.homeTeamId, f.awayTeamId]) {
@@ -97,13 +103,13 @@ async function look(career: number, seasons: number, out: string) {
               const skill = isBowlingCapable(byId.get(id)!) ? bowling : batting;
               if (other.length === 1) cost = skill(id) - skill(other[0]!);
             } catch { /* no legal eleven without the player */ }
-            picks.push(note(id, "CLUB", tier, cost));
+            picks.push(note(id, teamId, "CLUB", tier, cost, id === xi.keeperId || id === day.morale?.captainOf(teamId) || (day.positions?.alwaysPlays(id) ?? false)));
           }
         }
         for (const f of nations) for (const nationId of [f.hostNationId, f.awayNationId]) {
           const positions = day.positions && { ...day.positions, alwaysPlays: () => false }, squadIds = resume!.squads.find((s) => s.nationId === nationId && s.windowIndex === f.windowIndex)!.playerIds;
           const xi = sim.selectTieredEleven({ teamId: nationId, squadIds, pack: day.pack, careerState: day.careerState, unavailable: sim.unavailablePlayerIds(day.date, day.manualEntries), positions }).selection;
-          for (const id of xi.playerIds) picks.push(note(id, "NATION", 0, null));
+          for (const id of xi.playerIds) picks.push(note(id, nationId, "NATION", 0, null, false));
         }
         // The same match with everyone nearly spent: equal tiredness leaves every tie as it was, so the elevens are the same.
         if (clubs.length && replayed < 12) {
@@ -145,6 +151,25 @@ function summary(files: readonly string[]) {
   console.log(`balls bowled in the seven days before, club bowlers: ${spread(club.filter((p) => p.bowls).map((p) => p.balls7))}`);
   for (const least of [36, 48, 60, 72, 84, 96]) { const w = club.filter((p) => p.balls7 >= least), known = w.filter((p) => p.cost !== null); console.log(`  at least ${least}: ${(w.length / n / 24).toFixed(2)} a club a season; the cost was 3 or less for ${(known.filter((p) => p.cost! <= 3).length / n / 24).toFixed(2)}, 6 or less for ${(known.filter((p) => p.cost! <= 6).length / n / 24).toFixed(2)}`); }
   for (const least of [2, 3, 4]) console.log(`  club places after at least ${least} matches in seven days: ${(club.filter((p) => p.matches7 >= least).length / n / 24).toFixed(2)} a club a season`);
+  // What a rule would do, worked out from these rows and not played: one bowler a side at most, the busiest first; a match missed counts as no balls.
+  const rested = (days: number, least: number, most: number) => {
+    const counts = new Map<string, number>(), costs: number[] = [];
+    for (const row of rows) {
+      const missed = new Set<string>(), sides = new Map<string, Pick[]>();
+      for (const team of new Set(row.picks.map((p) => p.team))) counts.set(`${row.career} ${row.season} ${team}`, 0);
+      for (const p of row.picks) if (p.side === "CLUB") sides.set(`${p.day} ${p.team}`, [...(sides.get(`${p.day} ${p.team}`) ?? []), p]);
+      for (const side of sides.values()) {
+        const load = (p: Pick) => p.loads.filter(([ago]) => ago <= days && !missed.has(`${p.id} ${p.day - ago}`)).reduce((a, [, balls]) => a + balls, 0);
+        const out = side.filter((p) => p.bowls && !p.fixed && p.cost !== null && p.cost <= most && load(p) >= least).sort((a, b) => load(b) - load(a) || a.cost! - b.cost!)[0];
+        if (!out) continue;
+        missed.add(`${out.id} ${out.day}`); costs.push(out.cost!);
+        const key = `${row.career} ${row.season} ${out.team}`; counts.set(key, counts.get(key)! + 1);
+      }
+    }
+    const v = [...counts].filter(([k]) => k.includes("team-")).map(([, c]) => c);
+    return `${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)} a club a season, most ${Math.max(...v)}, none for ${((v.filter((c) => c === 0).length / v.length) * 100).toFixed(0)}% of clubs, mean cost ${(costs.reduce((a, b) => a + b, 0) / Math.max(1, costs.length)).toFixed(1)}`;
+  };
+  for (const [days, loads] of [[7, [48]], [12, [72, 84, 96]], [15, [96, 108]]] as const) for (const least of loads) for (const most of [2, 3, 4, 6]) console.log(`  a rule of ${least} balls in ${days} days, cost at most ${most}: ${rested(days, least, most)}`);
   console.log(`squad size: ${spread(rows.flatMap((r) => r.squad))}`);
   console.log(`available on the day: ${spread(rows.flatMap((r) => r.available))}`);
   for (const tier of [1, 2, 3]) for (const bowls of [true, false]) { const w = club.filter((p) => p.tier === tier && p.bowls === bowls); console.log(`cost of leaving one out, tier ${tier}, ${bowls ? "bowlers and all-rounders" : "batters and keepers"}: ${spread(w.flatMap((p) => (p.cost === null ? [] : [p.cost])), 1)}; no single replacement ${w.filter((p) => p.cost === null).length}`); }
