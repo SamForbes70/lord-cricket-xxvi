@@ -639,7 +639,7 @@ export function TieredCareerApp() {
               toggle={(id) => pickXi(xi.includes(id) ? xi.filter((x) => x !== id) : [...xi, id])} 
               // The computer's pick is already in its batting order, so nothing is asked for it.
               suggest={async (ids) => (!um?.order && um?.suggested.every((id) => ids.includes(id)) ? um.suggested : (await suggest(ids, true))?.eleven.playerIds ?? null)}
-              pitch={v.pitch} name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
+              pitch={v.pitch} modelId={v.modelId} name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
           </Suspense>
           {um && (
             <>

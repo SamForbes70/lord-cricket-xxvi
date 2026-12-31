@@ -4,6 +4,7 @@
  * format. The page gets plain text and numbers and only lays them out.
  */
 import { ballsLately } from "../world/freshness.js";
+import type { Freshness } from "../selection/selection-rows.js";
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
@@ -57,6 +58,8 @@ export type PlayerFactsView = FactSkills & PlayerFactsBase;
 type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; days: RecentDays;
   /** Balls bowled for the club in the seven days before the next match. */
   lately: number | null;
+  /** How fresh they start the next match, only in a career where tiredness between matches counts (item 407). Worked out from public scorecards. */
+  freshness?: Freshness;
   variation: number; stamina: number;
   /** The four ratings of the line above the facts (`ratingsText`), so that every screen shows one number for each. */
   bat: number; bowl: number; fielding: number; keeping: number;
@@ -383,8 +386,9 @@ export function clubFigures(ctx: ViewContext): (playerId: string) => ClubFigures
   };
 }
 
-export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null): ClubPlayerView[] {
+export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null, fresh: readonly (Freshness & { playerId: string })[] | null = null): ClubPlayerView[] {
   const h = contextHelpers(ctx);
+  const freshness = new Map((fresh ?? []).map(({ playerId, tiredPercent, level, label, text }) => [playerId, { tiredPercent, level, label, text }]));
   const date = h.season.careerState.startDate;
   const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
   const played = completions.filter(tierFixturePlayed);
@@ -394,8 +398,9 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
     const skills = p.skills.T20!, known = exactScoutedPlayer(p).ratings;
     return {
       ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing,
-      variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId), 
+      variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId),
       days: recentClubDays(completions, p.playerId), lately: ballsLately(played, p.playerId, nextDate),
+      ...(freshness.has(p.playerId) ? { freshness: freshness.get(p.playerId)! } : {}),
     };
   };
   const positions = tieredSavePositions(ctx.opening);

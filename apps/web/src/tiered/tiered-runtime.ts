@@ -94,7 +94,7 @@ import {
 } from "@lcxxvi/persistence/tiered";
 import {
   appliedTierMatch, closeTieredWorldSeason, createNewTieredWorldState, isTieredSeasonFinished, migrateTieredWorldStateV10ToV11, migrateTieredWorldStateV11ToV12, migrateTieredWorldStateV12ToV13, migrateTieredWorldStateV13ToV14, buyTieredUserScoutingTargets, playTieredWorldToNextMatchDayAsync,
-  prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
+  prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveFreshness, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup, type TieredUserOrder,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
   tieredCreatedPlayerNames, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerV2Ref, verifyTieredNameLayerV2Bytes,
@@ -259,6 +259,8 @@ export type TieredView = {
   results: ResultLineView[][];
   internationals: InternationalsView;
   players: ClubPlayerView[];
+  /** The engine the career's matches are played on, for whether stamina is worth showing. */
+  modelId: string;
   money: MoneyView;
   contracts: ContractView[];
   clubBudgets: ClubBudgetRowView[];
@@ -690,7 +692,7 @@ export function createTieredRuntime(input: {
         userMatch ? "Pick 11 for the next match: a wicketkeeper and at least five others who can bowl." : "Availability for the next fixture.",
       ],
       words: TIERED_WORDS, tiers: tierTablesView(ctx, clubId), results: resultsView(ctx, clubId), internationals: internationalsView(ctx, clubId),
-      players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null), money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
+      players: clubPlayersView(ctx, clubId, next?.matchDayDate ?? null, tieredSaveFreshness(saved, squadIds)), modelId: season.modelId, money: moneyView(ctx, clubId), contracts: contractsView(ctx, clubId),
       clubBudgets: clubBudgetsView(ctx, clubId), lastChampions: lastChampionsView(ctx),
       scouting: withCharacters(scoutingView(ctx), opening, clubId), canAddScouting: !progress && opening.worldStateVersion === PERSISTENT_WORLD_STATE_V10_VERSION,
       auction: finished && tieredSaveHasAuction(saved),
