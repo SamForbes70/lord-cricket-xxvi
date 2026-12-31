@@ -1,9 +1,8 @@
-import type { T20AppealEvent } from "@lcxxvi/contracts/t20-review";
 import type { AppealView, DecidedView } from "../rain/rain-runtime.js";
 import type { Reading, Tracking } from "../scenes/ball-path.js";
 import { checks, type Verdict } from "../scenes/review-words.js";
 import { FACTS, standing, type Panel } from "../scenes/umpire-list.js";
-import type { SeenAppeal, View } from "./protocol.js";
+import type { PendingAppeal, SeenAppeal, View } from "./protocol.js";
 import { reviewLine } from "./review-line.js";
 
 /** ADR 053: an appeal of an ordinary match as the television review knows one. Nothing here decides anything. */
@@ -12,8 +11,8 @@ export type Told = "REVIEW" | "MISSED" | null;
 export const toldOf = ({ review }: SeenAppeal): Told => (review.evidence === null ? null : review.outcome === "NOT_REVIEWED" || review.outcome === "NO_REVIEWS_LEFT" ? "MISSED" : "REVIEW");
 export const panelOf = (view: View): Panel => { const { ends, upstairs } = view.reviews!.umpires; return { ends: [ends[0].id, ends[1].id], upstairs: upstairs.id }; };
 
-const overOf = (a: T20AppealEvent): string => `${Math.floor(a.legalBallsBefore / 6)}.${(a.legalBallsBefore % 6) + 1}`;
-export function appealOf(a: T20AppealEvent, view: View): AppealView {
+const overOf = (a: PendingAppeal): string => `${Math.floor(a.legalBallsBefore / 6)}.${(a.legalBallsBefore % 6) + 1}`;
+export function appealOf(a: PendingAppeal, view: View): AppealView {
   const name = (playerId: string) => ({ playerId, name: view.names[playerId] ?? playerId }), over = overOf(a), out = a.onField === "OUT";
   const batting = view.teams.find((t) => t.playerIds.includes(a.strikerId))!, field = view.teams.find((t) => t.id !== batting.id)!;
   return {

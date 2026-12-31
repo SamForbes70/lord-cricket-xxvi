@@ -35,6 +35,10 @@
     "./umpire-draw": {
       "types": "./dist/umpires/draw.d.ts",
       "default": "./dist/umpires/draw.js"
+    },
+    "./odi-umpires": {
+      "types": "./dist/umpires/odi.d.ts",
+      "default": "./dist/umpires/odi.js"
     }
   },
   "dependencies": {

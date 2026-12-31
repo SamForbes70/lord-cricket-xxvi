@@ -5,14 +5,17 @@ import { expect, test, type Page } from "@playwright/test";
 import { createPortableArchive, readPortableArchive } from "@lcxxvi/persistence";
 import { GAMEPLAY_ODI_MODEL_ID, executeODICommand, odiFixtureAutopilotStep } from "@lcxxvi/simulation";
 import { createODIMatchController } from "../../apps/web/src/match/controller-odi.js";
-import { ODI_MOMENT_ARCHIVE_PINS, UI_VERSION, odiArchivePinsFor } from "../../apps/web/src/match/protocol.js";
+import { ODI_MOMENT_ARCHIVE_PINS, ODI_REVIEW_ARCHIVE_PINS, UI_VERSION, odiArchivePinsFor } from "../../apps/web/src/match/protocol.js";
+import { acceptReviews } from "../helpers/accept-reviews.js";
 import { openMatchTab } from "../helpers/match-tabs.js";
 import { openSupport } from "../helpers/support-page.js";
 
 // Calibrated one-day model release (docs/decisions/ADR-045-GAMEPLAY-MODEL-ONE-DAY.md): a new one-day exhibition is played on
-// calibrated-odi-01 and keeps it across a reload and an export and import (LC_ARCHIVE_V17_ODI_MOMENTS since ADR 052), a tied one
+// calibrated-odi-01 and keeps it across a reload and an export and import (LC_ARCHIVE_V20_ODI_REVIEWS since ADR 053), a tied one
 // plays its super overs on it, and a one-day match exported by main at bbf6b0e resumes on synthetic-alpha-01.
 const root = resolve(import.meta.dirname, "../..");
+
+test.beforeEach(({ page }) => acceptReviews(page));
 
 async function playSomeBalls(page: Page, balls: number) {
   const decision = page.locator("#decision");
@@ -57,13 +60,14 @@ test("a new one-day exhibition plays on calibrated-odi-01 and keeps it across a 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export current" }).click();
   const exported = (await (await download).path())!;
-  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), ODI_MOMENT_ARCHIVE_PINS);
-  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V17_ODI_MOMENTS");
+  const read = await readPortableArchive(new Uint8Array(readFileSync(exported)), ODI_REVIEW_ARCHIVE_PINS);
+  expect(read.manifest.archiveVersion).toBe("LC_ARCHIVE_V20_ODI_REVIEWS");
   expect((read.session as { setup: { versions: { model: string } } }).setup.versions.model).toBe(GAMEPLAY_ODI_MODEL_ID);
 
   const context = await browser.newContext();
   try {
     const imported = await context.newPage();
+    await acceptReviews(imported);
     await imported.goto("/#exhibition");
     await expect(imported.getByLabel("Import saved game")).toBeEnabled({ timeout: 30_000 });
     await imported.getByLabel("Import saved game").setInputFiles(exported);

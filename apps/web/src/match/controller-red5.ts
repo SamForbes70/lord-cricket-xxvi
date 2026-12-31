@@ -399,14 +399,7 @@ export function createRed5MatchController(
         : cmd.kind === "SET_BATTING_PLAN"
           ? l?.innings.battingTeamId
           : l?.innings.bowlingTeamId;
-    const expectedActor =
-      request.origin === "AI"
-        ? cmd.kind === "ADVANCE" || cmd.kind === "ADD_RAIN_DELAY"
-          ? "SYSTEM"
-          : `AI:${teamId}`
-        : cmd.kind === "ADVANCE" || cmd.kind === "ADD_RAIN_DELAY"
-          ? "SYSTEM"
-          : `USER:${teamId}`;
+    const expectedActor = cmd.kind === "ADVANCE" || cmd.kind === "ADD_RAIN_DELAY" ? "SYSTEM" : `${request.origin === "AI" ? "AI" : "USER"}:${teamId}`;
     if (cmd.actorId !== expectedActor)
       throw new Error(
         "Only valid human or tactical-captain commands are accepted by this match interface.",
@@ -591,16 +584,7 @@ export function createRed5MatchController(
             ? e.message
             : "Invalid request. Check selections, required fields and supported settings.";
       }
-      const response: Response = {
-        version: UI_VERSION,
-        requestId: id,
-        revision: session?.revision ?? 0,
-        pins: PINS,
-        catalog: session ? null : structuredClone(catalog),
-        view: view(),
-        error,
-        verification,
-      };
+      const response: Response = { ...currentResponse(id, error), verification };
       if (request && !error)
         seen.remember(id, JSON.stringify(request), response);
       return response;

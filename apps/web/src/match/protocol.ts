@@ -10,6 +10,7 @@ import type {
 } from "@lcxxvi/contracts";
 import type { SaveSummary } from "@lcxxvi/persistence";
 import type { MatchUmpireId, T20AppealEvent, T20ReviewEvent, T20ReviewEvidence, UmpireForm } from "@lcxxvi/contracts/t20-review";
+import type { ODIAppealEvent, ODIReviewEvent } from "@lcxxvi/contracts/odi-review";
 import {
   T20CommandSchema,
   ODICommandSchema,
@@ -103,12 +104,12 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
     .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
+/** The same pins for a match that another engine plays. */
+const playedBy = <P extends object>(pins: readonly P[], engine: string): readonly P[] => Object.freeze(pins.map((p): P => Object.freeze({ ...p, engine })));
 /** ADR 052: the pins of a match with an LC_T20_SETUP_V5 set-up (archive V16): the same model, played by the next engine. */
-export const T20_MOMENT_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
-  GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4").map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V5" })),
-);
+export const T20_MOMENT_ARCHIVE_PINS: readonly T20ArchivePinSet[] = playedBy(GAMEPLAY_ARCHIVE_PINS.filter((p) => p.engine === "LC_T20_MATCH_V4"), "LC_T20_MATCH_V5");
 /** ADR 053: the pins of a match with an LC_T20_SETUP_V6 set-up (archive V19), played by the engine after that. */
-export const T20_REVIEW_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(T20_MOMENT_ARCHIVE_PINS.map((p): T20ArchivePinSet => Object.freeze({ ...p, engine: "LC_T20_MATCH_V6" })));
+export const T20_REVIEW_ARCHIVE_PINS: readonly T20ArchivePinSet[] = playedBy(T20_MOMENT_ARCHIVE_PINS, "LC_T20_MATCH_V6");
 /** The archive pins a standalone T20 match's own record names: ARCHIVE_PINS, or its registered gameplay model's. */
 export function t20ArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): T20ArchivePinSet {
   if (versions.model === ARCHIVE_PINS.model && versions.modelHash === ARCHIVE_PINS.modelHash) return ARCHIVE_PINS;
@@ -138,11 +139,13 @@ export const ODI_GAMEPLAY_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.fre
     .map((entry): ODIArchivePinSet => Object.freeze({ ...ODI_ARCHIVE_PINS, model: entry.modelId, modelHash: entry.modelHash })),
 );
 /** ADR 052: the pins of a match with an LC_ODI_SETUP_V3 set-up (archive V17): the same model, played by the next engine. */
-export const ODI_MOMENT_ARCHIVE_PINS: readonly ODIArchivePinSet[] = Object.freeze(ODI_GAMEPLAY_ARCHIVE_PINS.map((p): ODIArchivePinSet => Object.freeze({ ...p, engine: "LC_ODI_MATCH_V2" })));
+export const ODI_MOMENT_ARCHIVE_PINS: readonly ODIArchivePinSet[] = playedBy(ODI_GAMEPLAY_ARCHIVE_PINS, "LC_ODI_MATCH_V2");
+/** ADR 053: the pins of a match with an LC_ODI_SETUP_V4 set-up (archive V20), played by the engine after that. */
+export const ODI_REVIEW_ARCHIVE_PINS: readonly ODIArchivePinSet[] = playedBy(ODI_MOMENT_ARCHIVE_PINS, "LC_ODI_MATCH_V3");
 /** The archive pins a standalone one-day match's own record names: ODI_ARCHIVE_PINS, or its one-day gameplay model's. */
 export function odiArchivePinsFor(versions: { model: string; modelHash: string }, setupVersion?: string): ODIArchivePinSet {
   if (versions.model === ODI_ARCHIVE_PINS.model && versions.modelHash === ODI_ARCHIVE_PINS.modelHash) return ODI_ARCHIVE_PINS;
-  const pins = (setupVersion === "LC_ODI_SETUP_V3" ? ODI_MOMENT_ARCHIVE_PINS : ODI_GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
+  const pins = (setupVersion === "LC_ODI_SETUP_V4" ? ODI_REVIEW_ARCHIVE_PINS : setupVersion === "LC_ODI_SETUP_V3" ? ODI_MOMENT_ARCHIVE_PINS : ODI_GAMEPLAY_ARCHIVE_PINS).find((p) => p.model === versions.model && p.modelHash === versions.modelHash);
   if (!pins) throw new Error("ARCHIVE_MODEL_UNSUPPORTED");
   return pins;
 }
@@ -277,6 +280,7 @@ export const RequestSchema = z.discriminatedUnion("type", [
      * ADR 052: a new match on calibrated-t20-05 is set up through an LC_T20_SETUP_V5 request, which fixes its unusual moment.
      * ADR 053: and from then on through an LC_T20_SETUP_V6 request, which fixes its umpires too.
      * So is a new one-day match between the world's clubs on calibrated-odi-01, through LC_ODI_SETUP_V3.
+     * ADR 053: with umpires who can be wrong it is an LC_ODI_SETUP_V4 request (controller-odi.ts, `startWithReviews`).
      */
     model: z.enum([GAMEPLAY_T20_MODEL_ID, EXHIBITION_T20_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, GAMEPLAY_ODI_MODEL_ID]).optional(),
     /** ADR 052: the guided first match, which has no unusual moment. */
@@ -445,14 +449,16 @@ export type Candidate = { id: string; name: string; reason: string; batting?: { 
  * ADR 053: what the page knows of a match's umpires and reviews. A finished appeal has its evidence only when somebody reviewed
  * it or when the decision was a clear mistake; an umpire has a grade and never a number.
  */
-export type SeenAppeal = Readonly<{ /** The place of the review in the match's events. The ball is the next one. */ sequence: number; appeal: T20AppealEvent; review: Omit<T20ReviewEvent, "evidence"> & Readonly<{ evidence: T20ReviewEvidence | null }> }>;
+/** An appeal of a T20 match or of a one-day match: the two records differ only in their version. */
+export type PendingAppeal = T20AppealEvent | ODIAppealEvent;
+export type SeenAppeal = Readonly<{ /** The place of the review in the match's events. The ball is the next one. */ sequence: number; appeal: PendingAppeal; review: Omit<T20ReviewEvent | ODIReviewEvent, "evidence"> & Readonly<{ evidence: T20ReviewEvidence | null }> }>;
 export type UmpireCard = Readonly<{ id: MatchUmpireId; form: UmpireForm }>;
 export type MatchReviewsView = Readonly<{
   umpires: Readonly<{ ends: readonly [UmpireCard, UmpireCard]; upstairs: UmpireCard }>;
   /** Unsuccessful reviews each side has left in this innings. */
   left: Readonly<Record<string, number>>;
   /** The appeal the match waits for an answer to: only what everybody at the ground can see. */
-  pending: T20AppealEvent | null;
+  pending: PendingAppeal | null;
   seen: readonly SeenAppeal[];
 }>;
 export type View = {
