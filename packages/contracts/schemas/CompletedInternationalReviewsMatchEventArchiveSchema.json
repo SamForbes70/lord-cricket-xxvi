@@ -367,6 +367,19 @@
           ],
           "additionalProperties": false
         },
+        "startingTiredness": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8000
+          }
+        },
         "modelId": {
           "type": "string",
           "enum": [
@@ -383,6 +396,7 @@
         "selection",
         "setupVersion",
         "moment",
+        "startingTiredness",
         "modelId"
       ],
       "additionalProperties": false

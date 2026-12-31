@@ -55,7 +55,7 @@ beforeAll(async () => {
   page = CareerFixtureLaunchSchema.parse(await pageLaunch(prepared.launch)) as PageLaunch;
   await turn();
   played = createRosterT20ReviewSession(full.rosterPack, {
-    setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: full.modelId, gameId: full.matchGameId, matchId: full.matchId, seed: full.matchSeed, format: "T20", selection: { groundId: full.groundId, teams: full.selections }, moment: full.moment,
+    setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: full.modelId, gameId: full.matchGameId, matchId: full.matchId, seed: full.matchSeed, format: "T20", selection: { groundId: full.groundId, teams: full.selections }, moment: full.moment, startingTiredness: full.startingTiredness,
   });
   while (played.core.phase !== "COMPLETE") played = executeRosterT20ReviewCommand(played, sim.tieredReviewsAutopilotStep(played, reviewCaptain)).session;
 }, 300_000);

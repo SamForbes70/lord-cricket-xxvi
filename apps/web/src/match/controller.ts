@@ -727,7 +727,7 @@ export function createMatchController(
             const umpired = careerFixture?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V8_TIERED_REVIEWS" ? careerFixture : null;
             if (umpired && !registeredModel(umpired.modelId, umpired.modelHash)) throw new Error("Worker build identity mismatch.");
             session = umpired
-              ? rosterReviewEngine().execute(rosterReviewEngine().begin(rosterPack, { ...asked, modelId: umpired.modelId, moment: umpired.moment }), cmd).session as unknown as T20Session
+              ? rosterReviewEngine().execute(rosterReviewEngine().begin(rosterPack, { ...asked, modelId: umpired.modelId, moment: umpired.moment, startingTiredness: umpired.startingTiredness }), cmd).session as unknown as T20Session
               : executeRosterT20Command(createRosterT20Session(rosterPack, asked, careerModel ?? tournamentRosterModel ?? rosterExhibitionModel), cmd).session as unknown as T20Session;
             bindCareerFixture(request.careerFixture ?? null);
             if (!request.careerFixture) displayWorld = rosterPack.world;

@@ -1150,7 +1150,7 @@ export function createTieredRuntime(input: {
       const { tierId, suggested: _s, unavailableIds: _u, gameId, ...rest } = setup;
       void _s; void _u;
       const launch = {
-        // ADR 054: a world state V27 career's launch also names the moment the career gave the match (`rest`).
+        // ADR 054: a world state V27 career's launch also names the moment and the starting tiredness the career gave the match (`rest`).
         launchVersion: setup.moment ? "LC_CAREER_USER_MATCH_LAUNCH_V8_TIERED_REVIEWS" : "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED", ...rest, saveId, matchGameId: gameId, selections: setup.selections.map((s) => (s.teamId === mine.teamId ? mine : s)),
         managedTeamId: tieredSaveOpening(saved).controlledTeamId, tierId,
       };

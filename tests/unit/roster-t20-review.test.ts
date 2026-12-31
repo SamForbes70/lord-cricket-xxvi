@@ -19,7 +19,7 @@ const pack = worldRoster();
 const NONE: MatchMomentSetup = { version: "LC_MATCH_MOMENT_V1", draw: "LC_UNUSUAL_MOMENT_DRAW_V2", consequences: "LC_MOMENT_CONSEQUENCES_V2", exempt: null, planned: null };
 const planned = (id: "tent" | "dog" | "toast" | "car", innings: 0 | 1, over: number): MatchMomentSetup => ({ ...NONE, planned: { id, innings, over, consequence: consequenceOf(id, "T20") } });
 const ask = (index: number, repeat: number, name?: string, moment?: MatchMomentSetup) =>
-  ({ setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-05", ...rosterRequest(index, repeat, name), moment: moment ?? (request(index, repeat, name) as unknown as { moment: MatchMomentSetup }).moment });
+  ({ setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-05", ...rosterRequest(index, repeat, name), moment: moment ?? (request(index, repeat, name) as unknown as { moment: MatchMomentSetup }).moment, startingTiredness: {} });
 const start = (...a: Parameters<typeof ask>) => createRosterT20ReviewSession(pack, ask(...a));
 /** The same commands, given to the roster match. Both engines count revisions alike, so they are the same bytes. */
 const replayOn = (from: RosterT20SessionV4, commands: readonly T20CommandV6[]) => commands.reduce((s, c) => executeRosterT20ReviewCommand(s, c).session, from);

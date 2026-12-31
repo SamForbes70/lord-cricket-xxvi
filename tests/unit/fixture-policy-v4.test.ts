@@ -12,7 +12,7 @@ import { rosterRequest, worldRoster } from "../helpers/t20-engines.js";
 
 const pack = worldRoster();
 const moment: MatchMomentSetup = { version: "LC_MATCH_MOMENT_V1", draw: "LC_UNUSUAL_MOMENT_DRAW_V2", consequences: "LC_MOMENT_CONSEQUENCES_V2", exempt: "COMPUTER_CLUBS", planned: null };
-const start = (index: number, repeat: number) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-05", ...rosterRequest(index, repeat), moment });
+const start = (index: number, repeat: number) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-05", ...rosterRequest(index, repeat), moment, startingTiredness: {} });
 type Seen = Readonly<{ before: RosterT20SessionV4; command: T20CommandV6 }>;
 function play(index: number, repeat: number, seen: Seen[] = []): RosterT20SessionV4 {
   let s = start(index, repeat);

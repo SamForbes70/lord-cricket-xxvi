@@ -1,7 +1,7 @@
 import {
   canonicalJson, RANDOM_VERSION, SCORING_ENGINE_VERSION, PROBABILITY_VERSION, T20_BALL_EVENT_TYPE, T20_CONDITIONS_V2_VERSION, T20_EVENT_CHAIN_VERSION, T20_MATCH_V5_VERSION,
   T20CommandReceiptSchema, T20EventChainManifestSchema, T20MatchEventSchema, T20MatchExecutionManifestV5Schema,
-  type DeliveryRecorded, type DeliveryResolution, type MatchMomentSetup, type ScoringContext, type StagedRosterPack, type T20Command, type T20CommandReceipt, type T20MatchEvent,
+  type DeliveryRecorded, type DeliveryResolution, type MatchMomentSetup, type ScoringContext, type StagedRosterPack, type StartingTiredness, type T20Command, type T20CommandReceipt, type T20MatchEvent,
 } from "@lcxxvi/contracts";
 import { ROSTER_T20_MATCH_V4_VERSION, ROSTER_T20_SETUP_V4_VERSION, RosterT20ExecutionManifestV4Schema, RosterT20MatchRequestV4Schema, type RosterT20ExecutionManifestV4, type RosterT20MatchRequestV4 } from "@lcxxvi/contracts/roster-t20-review";
 import {
@@ -35,7 +35,7 @@ function assert(v: unknown, code: string): asserts v { if (!v) throw new Error(`
 /** Both have the same numbers. Each has the named speeds of one world, and the career says which, because a roster pack does not name the world it came from. */
 const modelFor = (modelId: RosterT20MatchRequestV4["modelId"]) => MODEL_REGISTRY[modelId];
 
-export type RosterT20SetupV4 = Omit<RosterT20Setup, "setupVersion"> & Readonly<{ setupVersion: typeof ROSTER_T20_SETUP_V4_VERSION; moment: Readonly<MatchMomentSetup>; umpires: Readonly<MatchUmpiresSetup> }>;
+export type RosterT20SetupV4 = Omit<RosterT20Setup, "setupVersion"> & Readonly<{ setupVersion: typeof ROSTER_T20_SETUP_V4_VERSION; moment: Readonly<MatchMomentSetup>; startingTiredness: StartingTiredness; umpires: Readonly<MatchUmpiresSetup> }>;
 export type RosterT20SessionV4 = Omit<T20SessionV6, "setup" | "executionManifest"> & { setup: RosterT20SetupV4; executionManifest: RosterT20ExecutionManifestV4 };
 type Payload = { type: string; [key: string]: unknown };
 
@@ -54,6 +54,12 @@ function checkedMoment(given: MatchMomentSetup): MatchMomentSetup {
   assert(p === null || (p.innings < 2 && p.over < 20 && canonicalJson(p.consequence) === canonicalJson(consequenceOf(p.id, "T20"))), "MOMENT_NOT_IN_THE_TABLE");
   return given;
 }
+/** Owner item 407. Every player named is in one of the elevens. Whether it is what the career's results give is the career's to check. */
+function checkedTiredness(given: StartingTiredness, teams: RosterT20SetupV4["teams"]): StartingTiredness {
+  const playing = new Set(teams.flatMap((t) => t.playerIds));
+  assert(Object.keys(given).every((id) => playing.has(id)), "TIRED_PLAYER_NOT_PLAYING");
+  return Object.fromEntries(Object.entries(given).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
 /**
  * A name without a birth date goes by the player's id alone (calibrated-t20-05). An imported or edited roster of that world can give
  * the id to a spin bowler, who would then bowl at 150 km/h, so such a match is refused.
@@ -66,7 +72,7 @@ function checkedSpeeds(teams: RosterT20SetupV4["teams"], { bowlingPack }: Return
 }
 
 export function createRosterT20ReviewSession(pack: StagedRosterPack, raw: unknown): RosterT20SessionV4 {
-  const { setupVersion, modelId, moment, ...request } = RosterT20MatchRequestV4Schema.parse(raw), prepared = prepareRosterMatch(pack, request);
+  const { setupVersion, modelId, moment, startingTiredness, ...request } = RosterT20MatchRequestV4Schema.parse(raw), prepared = prepareRosterMatch(pack, request);
   const { rulesId, rulesHash, worldHash, stagePackHash } = prepared, model = modelFor(modelId), { modelHash } = model;
   const shared = {
     gameId: prepared.gameId, matchId: prepared.matchId, seed: prepared.seed, format: "T20" as const, teams: prepared.teams as unknown as RosterT20SetupV4["teams"], ground: prepared.ground,
@@ -74,7 +80,7 @@ export function createRosterT20ReviewSession(pack: StagedRosterPack, raw: unknow
     stagePackHash, modelStatus: "SYNTHETIC_ALPHA" as const, worldSeed: pack.sourceHash, fixtureOnly: true as const, moment: checkedMoment(moment),
   };
   checkedSpeeds(shared.teams, model);
-  const setup = freeze<RosterT20SetupV4>({ setupVersion, ...shared, rosterPackHash: prepared.rosterPackHash, umpires: matchUmpiresFor(prepared.matchId) });
+  const setup = freeze<RosterT20SetupV4>({ setupVersion, ...shared, rosterPackHash: prepared.rosterPackHash, startingTiredness: checkedTiredness(startingTiredness, shared.teams), umpires: matchUmpiresFor(prepared.matchId) });
   const setupHash = hash(setup), manifest = {
     eventChain: T20_EVENT_CHAIN_VERSION, conditionPolicy: T20_CONDITIONS_V2_VERSION, conditionPolicyHash: t20ConditionsV2Hash(model.bowlingPack!), setupHash, worldHash, rulesHash, modelHash, stagePackHash,
     randomVersion: RANDOM_VERSION, scoringVersion: SCORING_ENGINE_VERSION, probabilityVersion: PROBABILITY_VERSION,
@@ -84,7 +90,7 @@ export function createRosterT20ReviewSession(pack: StagedRosterPack, raw: unknow
   const executionManifest = RosterT20ExecutionManifestV4Schema.parse({ engine: ROSTER_T20_MATCH_V4_VERSION, ...manifest, reviewPolicy: T20_REVIEW_POLICY_VERSION, reviewPolicyHash: T20_REVIEW_POLICY_HASH });
   const core: T20CoreV6 = {
     phase: "SETUP", setupHash, tossWinnerId: null, tossCallerId: null, battingFirstId: null, activeInningsIndex: 0, innings: [], globalAttemptOrdinal: 0, result: null, fieldSlots: [], bowlingPlan: null, battingPlans: {},
-    pitch: structuredClone(setup.ground.pitchPrior), fatigueBp: Object.fromEntries(setup.teams.flatMap((t) => t.playerIds).map((id) => [id, 0])), moment: null, reviews: { reviewsLeft: fullReviews(setup), pending: null },
+    pitch: structuredClone(setup.ground.pitchPrior), fatigueBp: Object.fromEntries(setup.teams.flatMap((t) => t.playerIds).map((id) => [id, setup.startingTiredness[id] ?? 0])), moment: null, reviews: { reviewsLeft: fullReviews(setup), pending: null },
   };
   const genesisHash = hash([T20_EVENT_CHAIN_VERSION, setupHash, hash(executionManifest)]);
   return made({ setup, executionManifest, core, revision: 0, events: [], receipts: {}, commands: [], genesisHash, lastEventHash: genesisHash });
@@ -134,6 +140,8 @@ function reduceEvent(s: RosterT20SessionV4, kind: string, payload: Payload): voi
   }
   if (last?.type === REVIEW_EVENT_TYPE) assert(deliveryFits(last.payload as unknown as T20ReviewEvent, payload.event as DeliveryRecorded, (s.events.at(-2)!.payload as unknown as T20AppealEvent).kind), "DELIVERY_IS_NOT_THE_DECISION");
   reduceT20Event(under(s), kind, payload);
+  // Owner item 407: a rest gives back what this match took, never the work of the days before.
+  for (const [id, tired] of Object.entries(s.setup.startingTiredness)) if (c.fatigueBp[id]! < tired) c.fatigueBp[id] = tired;
   if (kind === "INNINGS_STARTED") c.reviews = { reviewsLeft: fullReviews(s.setup), pending: null };
 }
 function emit(s: RosterT20SessionV4, commandId: string, payload: Payload, type: string = payload.type): void {
@@ -240,8 +248,8 @@ export const rosterT20ReviewEventChainManifest = (s: RosterT20SessionV4) =>
 function requestOf(raw: unknown): Record<string, unknown> {
   const setup = raw as Partial<RosterT20SetupV4> | null | undefined;
   assert(setup && typeof setup === "object" && setup.setupVersion === ROSTER_T20_SETUP_V4_VERSION && Array.isArray(setup.teams) && setup.teams.length === 2, "SAVE_SETUP");
-  const { setupVersion, gameId, matchId, seed, moment } = setup;
-  return { setupVersion, modelId: setup.versions?.model, gameId, matchId, seed, format: "T20", moment, selection: { groundId: setup.ground?.groundId, teams: setup.teams.map(({ teamId, playerIds, captainId, keeperId }) => ({ teamId, playerIds: [...playerIds], captainId, keeperId })) } };
+  const { setupVersion, gameId, matchId, seed, moment, startingTiredness } = setup;
+  return { setupVersion, modelId: setup.versions?.model, gameId, matchId, seed, format: "T20", moment, startingTiredness, selection: { groundId: setup.ground?.groundId, teams: setup.teams.map(({ teamId, playerIds, captainId, keeperId }) => ({ teamId, playerIds: [...playerIds], captainId, keeperId })) } };
 }
 function remade(setup: unknown, pack: StagedRosterPack): RosterT20SessionV4 {
   const s = createRosterT20ReviewSession(pack, requestOf(setup));

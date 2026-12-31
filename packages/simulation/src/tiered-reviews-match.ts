@@ -7,6 +7,7 @@ import {
   createRosterT20ReviewSession, executeRosterT20ReviewCommand, rosterT20ReviewEventChainManifest, rosterT20ReviewMatchAsV5, rosterT20ReviewNoteFor, type RosterT20SessionV4,
 } from "./roster-t20-review-match.js";
 import type { RosterT20Session } from "./roster-t20-match.js";
+import { matchStartingTiredness } from "./tiered-recent-work.js";
 import { eventChainManifest, type T20Session } from "./t20-match.js";
 
 /**
@@ -24,7 +25,8 @@ export const REVIEWS_MATCH_COMMAND_LIMIT = 2000;
 
 /** Whether a computer side reviews, from the public note alone. */
 export type TieredReviewCaptain = (note: T20ReviewNote) => boolean;
-export type TieredReviewPlay = Readonly<{ captain: TieredReviewCaptain; moment: MatchMomentSetup }>;
+/** `tired` is how tired each player who is not fresh starts the day (`startingTirednessOn`), of any club or nation. */
+export type TieredReviewPlay = Readonly<{ captain: TieredReviewCaptain; moment: MatchMomentSetup; tired: ReadonlyMap<string, number> }>;
 export type TieredMatchSession = RosterT20Session | RosterT20SessionV4;
 
 function assertReviews(condition: unknown, code: string): asserts condition {
@@ -53,7 +55,7 @@ export function tieredReviewsAutopilotStep(s: RosterT20SessionV4, captain: Tiere
 export function playTieredReviewsMatch(pack: StagedRosterPack, request: Readonly<{ gameId: string; matchId: string; seed: string; groundId: string; teams: readonly [T20TeamSelection, T20TeamSelection] }>, play: TieredReviewPlay): RosterT20SessionV4 {
   let s = createRosterT20ReviewSession(pack, {
     setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: TIERED_REVIEWS_MODEL_ID, gameId: request.gameId, matchId: request.matchId, seed: request.seed, format: "T20",
-    selection: { groundId: request.groundId, teams: request.teams }, moment: play.moment,
+    selection: { groundId: request.groundId, teams: request.teams }, moment: play.moment, startingTiredness: matchStartingTiredness(play.tired, request.teams),
   });
   for (let steps = 0; s.core.phase !== "COMPLETE"; steps += 1) {
     assertReviews(steps < REVIEWS_MATCH_COMMAND_LIMIT, "COMMAND_LIMIT");

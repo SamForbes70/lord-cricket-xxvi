@@ -109,9 +109,9 @@ describe("one club match", () => {
 
   it("stores the limits and target its moment left, and the table counts them", () => {
     const input = fixtureInput();
-    const plain = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: NONE } });
-    const short = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: lost(1, 8) } });
-    const early = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: lost(0, 8) } });
+    const plain = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: NONE, tired: new Map() } });
+    const short = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: lost(1, 8), tired: new Map() } });
+    const early = sim.simulateTierFixture({ ...input, reviews: { captain: reviewCaptain, moment: lost(0, 8), tired: new Map() } });
     const of = (r: typeof plain) => T20TierMatchCompletionV4Schema.parse(r.completion);
     expect([of(plain).ballLimits, of(plain).reworkedTarget]).toEqual([[120, 120], null]);
     expect(of(short).ballLimits).toEqual([120, 114]);
@@ -125,7 +125,7 @@ describe("one club match", () => {
   }, 300_000);
 
   it("is the same each time, and needs a review captain and the right model", () => {
-    const input = fixtureInput(1), play = { captain: reviewCaptain, moment: NONE };
+    const input = fixtureInput(1), play = { captain: reviewCaptain, moment: NONE, tired: new Map() };
     expect(canonicalJson(sim.simulateTierFixture({ ...input, reviews: play }).completion)).toBe(canonicalJson(sim.simulateTierFixture({ ...input, reviews: play }).completion));
     expect(() => day(career.state as TieredCareerSaveState, { reviewCaptain: undefined })).toThrow("TIERED_SEASON_REVIEWS_NEED_THE_REVIEW_CAPTAIN");
   }, 300_000);
@@ -222,7 +222,7 @@ describe("the player's own match", () => {
   const play = (setup: sim.TieredUserMatchSetup, moment: MatchMomentSetup) => {
     let s = createRosterT20ReviewSession(setup.rosterPack, {
       setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", gameId: setup.gameId, matchId: setup.matchId, seed: setup.matchSeed, format: "T20",
-      selection: { groundId: setup.groundId, teams: setup.selections }, moment,
+      selection: { groundId: setup.groundId, teams: setup.selections }, moment, startingTiredness: setup.startingTiredness,
     });
     while (s.core.phase !== "COMPLETE") s = executeRosterT20ReviewCommand(s, sim.tieredReviewsAutopilotStep(s, reviewCaptain)).session;
     return JSON.parse(JSON.stringify(s)) as unknown;

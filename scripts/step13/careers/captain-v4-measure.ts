@@ -117,7 +117,7 @@ function broken(s: RosterT20SessionV4): string[] {
 
 type Asked = Readonly<{ gameId: string; matchId: string; seed: string; selection: unknown }>;
 type Pack = ReturnType<typeof buildLifecycleRosterPack>;
-const open = (pack: Pack, a: Asked) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", ...a, format: "T20", moment });
+const open = (pack: Pack, a: Asked) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", ...a, format: "T20", moment, startingTiredness: {} });
 const startCareer = (seed: string, controlledTeamId: string) => sim.createNewTieredWorldState({
   worldId: WORLD_ID, careerId: `career-${seed}`, baseSeed: seed, startDate: "2027-03-01", world: TIERED_WORLD, nationPack: NATIONS, controlledTeamId,
   worldStateVersion: PERSISTENT_WORLD_STATE_V26_VERSION, nameLayer: "V2", abilities: ABILITIES,

@@ -81,7 +81,7 @@ for (let season = 1; season <= Number(seasons); season += 1) {
     played += 1;
     const at = careerMatchMoment({ careerId, n: played, matchId: m.matchId, format: "T20", owedBlock });
     owedBlock = at.owedBlock;
-    const s = play(createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", ...asked, moment: at.setup }));
+    const s = play(createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", ...asked, moment: at.setup, startingTiredness: {} }));
     const outcomes = s.events.filter((e) => e.type === "REVIEW_DECIDED").map((e) => (e.payload as unknown as { outcome: string }).outcome);
     return { career, season, match: m.matchId, today: inningsOf(today as unknown as T20Session), next: inningsOf(s as unknown as T20Session), moment: s.core.moment?.id ?? null,
       reviews: outcomes.filter((o) => o !== "NOT_REVIEWED" && o !== "NO_REVIEWS_LEFT").length, overturned: outcomes.filter((o) => o === "OVERTURNED").length };

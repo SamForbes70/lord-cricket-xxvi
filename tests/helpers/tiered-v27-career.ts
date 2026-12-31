@@ -50,7 +50,7 @@ export async function nextLaunch(runtime: Runtime, eleven: readonly string[]): P
 }
 
 export const startLaunch = (l: LaunchV8, moment: MatchMomentSetup = l.moment): RosterT20SessionV4 => createRosterT20ReviewSession(l.rosterPack, {
-  setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: l.modelId, gameId: l.matchGameId, matchId: l.matchId, seed: l.matchSeed, format: "T20", selection: { groundId: l.groundId, teams: l.selections }, moment,
+  setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: l.modelId, gameId: l.matchGameId, matchId: l.matchId, seed: l.matchSeed, format: "T20", selection: { groundId: l.groundId, teams: l.selections }, moment, startingTiredness: l.startingTiredness,
 });
 export type PlayLaunch = Readonly<{
   /** Stops before the next command. */

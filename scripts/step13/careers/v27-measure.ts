@@ -203,12 +203,15 @@ async function run(version: Version, career: number, seasons: number, out: strin
         if (sha(delta) !== applied.get(a.matchId)) tirednessDiffers += 1;
       }
     } else {
+      // Owner item 407: each match again with the tiredness the season's results gave it.
+      const dates = new Map([...clubs.flat().map((c) => [c.matchId, c.matchDayDate] as const), ...nations.map((c) => [c.matchId, c.matchDate] as const)]);
+      const tiredFor = (matchId: string) => { const date = dates.get(matchId)!; return sim.startingTirednessOn(date, sim.recentWorkOf(finished.progress as never, date), pack.world.players); };
       const eventsOf = (matchId: string, from: () => StagedRosterPack, ask: Readonly<{ gameId: string; seed: string; groundId: string }>, teams: readonly T20TeamSelection[], stored: T20Scorecard): Read => {
         const kept = archives.get(matchId);
         let events: readonly Event[];
         if (kept) events = kept.events;
         else {
-          const s = sim.playTieredReviewsMatch(from(), { ...ask, matchId, teams: teams as [T20TeamSelection, T20TeamSelection] }, { captain: reviewCaptain, moment: sim.computerMatchMoment(o.careerId, matchId) });
+          const s = sim.playTieredReviewsMatch(from(), { ...ask, matchId, teams: teams as [T20TeamSelection, T20TeamSelection] }, { captain: reviewCaptain, moment: sim.computerMatchMoment(o.careerId, matchId), tired: tiredFor(matchId) });
           if (canonicalJson(projectT20Scorecard(sim.tieredMatchView(s))) !== canonicalJson(stored)) throw new Error(`NOT_THE_CAREERS_MATCH ${matchId}`);
           events = s.events as unknown as readonly Event[];
         }

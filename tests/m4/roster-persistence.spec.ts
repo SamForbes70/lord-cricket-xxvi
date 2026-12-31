@@ -113,7 +113,7 @@ test("a match save takes roster set-up V4 (ADR 054) as it takes V3, and a set-up
     const request = { gameId: "set-up-game", matchId: "set-up-match", seed: "seed", format: "T20", selection: { groundId: pack.world.grounds[0]!.groundId, teams } };
     const moment = { version: "LC_MATCH_MOMENT_V1", draw: "LC_UNUSUAL_MOMENT_DRAW_V2", consequences: "LC_MOMENT_CONSEQUENCES_V2", exempt: null, planned: null };
     const v3 = simulation.createRosterT20Session(pack, request, { modelId: simulation.GAMEPLAY_T20_MODEL_ID, modelHash: simulation.GAMEPLAY_T20_MODEL_HASH } as never);
-    const v4 = reviews.createRosterT20ReviewSession(pack, { ...request, setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", moment });
+    const v4 = reviews.createRosterT20ReviewSession(pack, { ...request, setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", moment, startingTiredness: {} });
     const name = `roster-set-ups-${crypto.randomUUID()}`, repo = new persistence.IndexedDbSaveRepository(name), now = Date.now();
     const out: { setup: string; same: boolean; recovered: boolean }[] = [];
     for (const session of [v3, v4]) {

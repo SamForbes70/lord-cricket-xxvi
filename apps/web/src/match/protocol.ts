@@ -43,6 +43,7 @@ import {
   CALIBRATED_T20_05_MODEL_ID,
   CALIBRATED_T20_06_MODEL_ID,
   MatchMomentSetupSchema,
+  StartingTirednessSchema,
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -181,12 +182,14 @@ export const CAREER_LAUNCH_V6_TIERED = "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" a
 export const CAREER_LAUNCH_V7_TIERED_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" as const;
 /**
  * ADR 054: a tier fixture of a world state V27 career, on the ball-choice model with umpires and reviews. V8 is V6 with the
- * moment the career gave the match, and V9 is V7 with the same. V6 and V7 name no such model and have no place for a moment.
+ * moment and the starting tiredness the career gave the match, and V9 is V7 with the same. V6 and V7 name no such model and have no place for a moment.
  */
 export const CAREER_LAUNCH_V8_TIERED_REVIEWS = "LC_CAREER_USER_MATCH_LAUNCH_V8_TIERED_REVIEWS" as const;
 export const CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE" as const;
 const tieredReviewsShape = {
   modelId: z.literal(CALIBRATED_T20_06_MODEL_ID), modelHash: z.string().regex(/^[a-f0-9]{64}$/), tierId: z.enum(["tier-1", "tier-2", "tier-3"]), moment: MatchMomentSetupSchema,
+  /** Owner item 407: who starts it tired, and how tired, from the season's own results. */
+  startingTiredness: StartingTirednessSchema,
 };
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),

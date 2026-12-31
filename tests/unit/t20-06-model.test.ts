@@ -56,7 +56,7 @@ describe("whose names they are", () => {
 });
 
 describe("the roster engine plays it", () => {
-  const start = (pack: ReturnType<typeof worldRoster>, modelId: string, r: object) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId, ...r, moment: none });
+  const start = (pack: ReturnType<typeof worldRoster>, modelId: string, r: object) => createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId, ...r, moment: none, startingTiredness: {} });
   it("with the leg spinner in the match, which calibrated-t20-05 refuses", () => {
     const world = activeWorld(true), pack = buildLifecycleRosterPack(world, "t20-06-model", 1, 0);
     const clubs = [...pack.world.teams].sort((a, b) => Number(b.squadIds.includes("p143")) - Number(a.squadIds.includes("p143"))).slice(0, 2);

@@ -69,7 +69,7 @@ async function play(which: string, out: string) {
       if (seen.has(m.matchId)) continue;
       seen.add(m.matchId);
       const { gameId, f } = schedules.get(m.matchId)!;
-      const s = playOut(createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", gameId, matchId: m.matchId, seed: f.matchSeed, format: "T20", selection: { groundId: f.groundId, teams: m.selectedTeams }, moment }));
+      const s = playOut(createRosterT20ReviewSession(pack, { setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", gameId, matchId: m.matchId, seed: f.matchSeed, format: "T20", selection: { groundId: f.groundId, teams: m.selectedTeams }, moment, startingTiredness: {} }));
       appendFileSync(out, `${JSON.stringify(rowOf(s))}\n`);
       played += 1;
     }

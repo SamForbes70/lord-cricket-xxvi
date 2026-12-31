@@ -1,6 +1,6 @@
 # Tired bowlers in careers, and clubs that rest them (items 403 and 407)
 
-31 December 2026. **Designed, not built.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
+31 December 2026. **Built, not yet measured.** The first look found that tiredness between matches does nothing in a career (part B). The owner then decided: "yes, make tiredness count and have clubs rest players." (item 407). Part A is the design and the pass marks for that decision. They were written before any code of the rule.
 
 # Part A. The design for item 407
 
@@ -47,6 +47,8 @@ It is for new three-tier careers only (world state V27, which no player has yet)
 
 `LC_SEASON_XI_RESTED_V5` is `LC_SEASON_XI_POSITIONS_V4` with one change: a bowler's bowling score goes down by 0.4 points a skill for each 10% tired. The rest of V4 then does the weighing. A replacement comes in only when the replacement is the better bowler today.
 
+**Added on 31 December 2026, before any measuring:** V4 alone did not keep that promise. It gave one tired all-rounder's place to a better batter who bowled 7 points a skill worse, and once dropped a good fresh quick to keep a spinner in the side. V5 now checks that whoever comes in bowls at least as well today as whoever goes out. When they do not, that tiredness is set aside and the eleven is picked again. No mark moved.
+
 - **0.4 is a judgement between two looks.** A whole tired attack cost 0.28 points a skill for each 10%. One tired bowler a side seemed to cost more, about 0.6, because captains then use lesser bowlers; that figure is very uncertain.
 - The club's captain and a player who always plays are never rested.
 - **Public information only:** scorecards, and the club's own squad.
@@ -57,7 +59,7 @@ It is for new three-tier careers only (world state V27, which no player has yet)
 
 ## A5. The looks behind the numbers
 
-They are looks, not tests of a mark. The program is `scripts/step13/careers/tiredness-cost.ts`, which put the tiredness in from outside the game.
+They are looks, not tests of a mark. The program is `scripts/step13/careers/tiredness-cost.ts`, which put the tiredness in from outside the game at `0d75580`. It now uses the real field.
 
 | Every bowler of both sides, 130 matches each played every way | Runs a match, both sides | Runs off 24 balls, pace / spin |
 | --- | --- | --- |

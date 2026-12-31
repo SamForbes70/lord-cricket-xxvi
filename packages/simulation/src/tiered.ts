@@ -9,6 +9,7 @@ export * from "./tiered-match.js";
 /** World state V27 (ADR 054): the review engine's matches, tiredness by balls bowled and the career's moments. */
 export * from "./tiered-reviews-match.js";
 export * from "./tiered-reviews-replay.js";
+export * from "./tiered-recent-work.js";
 export * from "./tiered-tables.js";
 export * from "./tiered-season.js";
 /** Plan step 5, stage 3 part B: tier money, club cash, the 24-club lifecycle, the nationality ledger and the career run. */
@@ -31,6 +32,7 @@ export * from "./tiered-featured-players.js";
 /** World state V25: the abilities list, its star players and guests, and the eleven policy with usual batting positions. */
 export * from "./tiered-abilities.js";
 export * from "./tiered-selection-v4.js";
+export * from "./tiered-selection-v5.js";
 /** Stage 8B: personality traits (draws, scales, changes, bond flips and the reveal). */
 export * from "./tiered-traits.js";
 /** Stage 8C: press conferences (topics, answers, events, caps and the press record). */

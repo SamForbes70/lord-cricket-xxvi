@@ -1,8 +1,9 @@
 /**
  * What a bowler who starts a match tired gives away, and what a point of bowling skill is worth, so that the two can be put on one
- * scale (docs/pavilion/step13/REST_TIRED_PLAYERS.md). A look, made before the marks: the tiredness is put in by tiredness-cost.config.ts.
+ * scale (docs/pavilion/step13/REST_TIRED_PLAYERS.md). A look, made before the marks at 0d75580, when the match had no
+ * place for it and the tiredness was put in from outside.
  *
- *   npx vite-node --config scripts/step13/careers/tiredness-cost.config.ts scripts/step13/careers/tiredness-cost.ts <matches> <first> <rows.jsonl> [one]
+ *   npx vite-node scripts/step13/careers/tiredness-cost.ts <matches> <first> <rows.jsonl> [one]
  *   npx vite-node scripts/step13/careers/tiredness-cost.ts summary <rows.jsonl>...
  *
  * MEASUREMENT ONLY. Every bowler of both sides is changed alike, or with "one" the best pace bowler of each side, and each match is played once each way from one seed.
@@ -34,9 +35,9 @@ function play(matches: number, first: number, out: string) {
   for (let match = first; match < first + matches; match += 1) {
     const tier = match % 3, a = Math.floor(match / 3) % 8, b = (a + 1 + (Math.floor(match / 24) % 7)) % 8, home = clubs[tier * 8 + a]!, away = clubs[tier * 8 + b]!;
     for (const [what, size] of WAYS.filter(([w, n]) => (process.argv[5] === "one" ? w.startsWith("one") || (w === "tired" && n === 0) : !w.startsWith("one")))) {
-      (globalThis as { lookTired?: Record<string, number> }).lookTired = what.endsWith("tired") ? Object.fromEntries(world.players.filter((p) => (what === "tired" ? p.bowlingStyle !== null : best.has(p.playerId))).map((p) => [p.playerId, size])) : {};
+      const tired: Record<string, number> = what.endsWith("tired") ? Object.fromEntries(world.players.filter((p) => (what === "tired" ? p.bowlingStyle !== null : best.has(p.playerId))).map((p) => [p.playerId, size])) : {};
       const s = sim.playTieredReviewsMatch(packs.get(what === "skill" ? size : what === "one skill" ? 100 + size : 0)!, { gameId: "look", matchId: `tiredness-cost-${match}`, seed: `tiredness-cost-${match}`, groundId: world.grounds[match % world.grounds.length]!.groundId, teams: [eleven.get(home.teamId)!, eleven.get(away.teamId)!] },
-        { captain: captainReviews, moment: sim.computerMatchMoment("look", `tiredness-cost-${match}`) });
+        { captain: captainReviews, moment: sim.computerMatchMoment("look", `tiredness-cost-${match}`), tired: new Map(Object.entries(tired).filter(([, bp]) => bp > 0)) });
       const card = projectT20Scorecard(sim.tieredMatchView(s)), sums = { pace: [0, 0, 0], spin: [0, 0, 0] };
       for (const i of card.innings) for (const [id, l] of Object.entries(i.bowling)) { const v = sums[["FAST", "MEDIUM"].includes(byId.get(id)!.bowlingStyle ?? "") ? "pace" : "spin"]; v[0] = v[0]! + l.legalBalls; v[1] = v[1]! + l.runsConceded; v[2] = v[2]! + l.wickets; }
       appendFileSync(out, `${JSON.stringify({ match, way: `${what} ${size}`, ...sums, runs: card.innings.reduce((n, i) => n + i.runs, 0), allOut: Number(card.innings[1]!.wickets === 10) } satisfies Row)}\n`);

@@ -11,6 +11,7 @@ import type { RosterGameplayModel } from "./roster-t20-match.js";
 import { addCalendarDays } from "./season-scheduler.js";
 import { applyTieredSeasonMatches, createTieredMoraleTracker, type TieredMoraleState, type TieredMoraleTracker, type TieredSelectionMorale } from "./tiered-morale.js";
 import type { TieredSelectionPositions } from "./tiered-selection-v4.js";
+import { recentWorkOf, startingTirednessOn } from "./tiered-recent-work.js";
 import { emptyInternationalCallUps, nameWindowSquads, unavailablePlayerIds, validateInternationalCallUps, withNamedWindow, type NationalSquad, type ProtectionHit } from "./tiered-call-ups.js";
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
@@ -85,6 +86,8 @@ export type TieredSeasonInput = Readonly<{
     morale?: TieredSelectionMorale; positions?: TieredSelectionPositions;
     /** World state V27: the moment of the managed club's own match, should it play today. */
     ownMoment?: (matchId: string) => MatchMomentSetup;
+    /** World state V27: who does not start the day fresh, and how tired (`startingTirednessOn`). */
+    tired?: ReadonlyMap<string, number>;
   }>) => void;
   /**
    * Stage 8A (world state V15): the season's opening morale state and calendar year. Morale then follows each match
@@ -240,7 +243,7 @@ function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   const managedTierIndex = input.managedTeamId === null ? -1 : input.tiers.findIndex((t) => t.includes(input.managedTeamId!));
   assertSeason(input.managedTeamId === null || managedTierIndex >= 0, "MANAGED_CLUB_NOT_IN_A_TIER");
   const managedTierId: TierId | null = managedTierIndex < 0 ? null : TIER_IDS[managedTierIndex]!;
-  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}) }) : null;
+  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}), restsTheTired: input.reviews !== undefined }) : null;
   const press = input.press && tracker && input.morale
     ? createTieredPressSeason(input.press(), tracker, { schedules, calendar, teams: pack.world.teams, players: pack.world.players, morale: input.morale.state, manual })
     : null;
@@ -287,13 +290,15 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   const morale = { ...(tracker ? { morale: tracker.selection } : {}), ...positions };
   const count = input.reviews ? tieredMomentCount(input, before?.tierCompletions ?? [[], [], []]) : null;
   const ownMoment = count ? { ownMoment: (matchId: string) => tieredOwnMatchMoment(input.careerId, count, matchId) } : {};
-  input.onDayStart?.({ date, careerState, callUps, pack, model, manualEntries: manual, ...morale, ...ownMoment });
+  // World state V27: the season's own results say who is tired. A match of the same day never counts, and no player has two in a day.
+  const tired: ReadonlyMap<string, number> = count ? startingTirednessOn(date, recentWorkOf(before, date), pack.world.players) : new Map();
+  input.onDayStart?.({ date, careerState, callUps, pack, model, manualEntries: manual, ...morale, ...ownMoment, ...(count ? { tired } : {}) });
   // World state V27: who answers the match's reviews and its moment; the managed club's own match has the career's.
   const reviewsOf = (matchId: string, own: boolean): { reviews?: TieredReviewPlay } => {
     if (!count) return {};
     const captain = input.reviews!.captain;
     if (!captain) throw new Error("TIERED_SEASON_REVIEWS_NEED_THE_REVIEW_CAPTAIN");
-    return { reviews: { captain, moment: own ? tieredOwnMatchMoment(input.careerId, count, matchId) : computerMatchMoment(input.careerId, matchId) } };
+    return { reviews: { captain, tired, moment: own ? tieredOwnMatchMoment(input.careerId, count, matchId) : computerMatchMoment(input.careerId, matchId) } };
   };
   schedules.forEach((schedule, tierIndex) => {
     const tierId = TIER_IDS[tierIndex]!;

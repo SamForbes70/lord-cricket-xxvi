@@ -116,7 +116,7 @@ async function look(career: number, seasons: number, out: string) {
           const spent = { ...day.careerState, playerConditions: day.careerState.playerConditions.map((c) => ({ ...c, fatigueBp: 9000 })) };
           for (const { f, tier, schedule } of clubs.filter((_, i) => i % 4 === 0)) {
             const events = [day.careerState, spent].map((careerState) => canonicalJson(sim.simulateTierFixture({ pack: day.pack, model: day.model, schedule: schedule as never, tierId: `tier-${tier}` as never, fixture: f as never, careerState, manualEntries: day.manualEntries, callUpEntries: day.callUps.entries,
-              morale: day.morale, positions: day.positions, captain: "LC_FIXTURE_CAPTAIN_V3", reviews: { captain: reviewCaptain, moment: sim.computerMatchMoment("look", f.matchId) } }).session.events));
+              morale: day.morale, positions: day.positions, captain: "LC_FIXTURE_CAPTAIN_V3", reviews: { captain: reviewCaptain, moment: sim.computerMatchMoment("look", f.matchId), tired: day.tired! } }).session.events));
             replayed += 1; if (events[0] === events[1]) replayedSame += 1;
           }
         }
