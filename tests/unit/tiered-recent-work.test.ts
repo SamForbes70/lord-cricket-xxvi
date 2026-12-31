@@ -76,8 +76,9 @@ describe("a match that starts with a tired bowler", () => {
     const fresh = finish(createRosterT20ReviewSession(pack, ask({})));
     expect(s.core.setupHash).not.toBe(fresh.core.setupHash);
     // Recorded at 1a9f5db, before the field existed: with nobody tired, every event and the end of the match are as they were.
+    // Recorded again when the thirteen named cricketers joined these squads (item 423): without them the match still gave 7c03bcb3 and c6988505.
     const { setup: _s, setupHash: _h, ...core } = fresh.core as unknown as Record<string, unknown>, sha = (v: unknown) => createHash("sha256").update(canonicalJson(v)).digest("hex"); void _s; void _h;
-    expect([sha(fresh.events.slice(1).map((e) => [e.type, e.payload])), sha(core)]).toEqual(["7c03bcb381de24231165399a5231b13ccb9e3a17097c463df5d76bf772a9c0bd", "c6988505db2ad67ad17a810c44846767636ade780bd9de9e5a5d1dd32c138f58"]);
+    expect([sha(fresh.events.slice(1).map((e) => [e.type, e.payload])), sha(core)]).toEqual(["ca4194ab9ac8d76d76d6c27fed916a2ec55953a98cf9b83f61bc3e640f31ec8c", "7fc9a50ec52e33dc248a83e49f8b3595b26cf69749bca8b73f5ec6e90c68a0d2"]);
     expect(story(s)).not.toBe(story(fresh));
     expect(canonicalJson(rehydrateRosterT20ReviewSession(json(s), pack))).toBe(canonicalJson(s));
     expect(canonicalJson(replayRosterT20ReviewEvents(s.setup, pack, json(s.events), rosterT20ReviewEventChainManifest(s)).core)).toBe(canonicalJson(s.core));
