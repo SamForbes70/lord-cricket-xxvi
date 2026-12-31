@@ -61,6 +61,7 @@ describe("Stage D D1 research generator and one-day harness", () => {
     expect(Object.keys(MODEL_REGISTRY)).toEqual(["synthetic-alpha-01", "calibrated-t20-01", "calibrated-t20-02", "calibrated-t20-03", "calibrated-odi-01",
       // ADR 048: calibrated-t20-04, registered by its release, not by this research harness.
       // ADR 051: calibrated-t20-05, for new T20 exhibitions (t20-05-engine.test.ts).
-      "calibrated-t20-04", "calibrated-t20-05"]);
+      // ADR 054: calibrated-t20-06, for careers (t20-06-model.test.ts).
+      "calibrated-t20-04", "calibrated-t20-05", "calibrated-t20-06"]);
   });
 });

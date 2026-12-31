@@ -77,4 +77,9 @@
   .match-shell .umpires-today { gap: 6px; padding: 6px var(--space-2); }
   .match-stage .umpires-today .umpires-note { display: none; }
   .match-shell .reviews-left { order: -1; min-height: 24px; }
+  /* A career match has a line above the ground that a single match has not. It keeps one line, and the third umpire stays in view. */
+  .match-shell:has(.reviews-left, .umpires-today) .career-match-banner > span { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-shell:has(.career-match-banner) .match-stage .umpires-today :is(.umpire-quirk, .umpire-place) { display: none; }
+  .match-shell:has(.career-match-banner) .match-stage .umpires-today canvas { width: 62px; }
 }
+@media (min-width: 701px) { .match-shell:has(.career-match-banner) .match-stage .umpires-today canvas { max-height: 29vh; } }

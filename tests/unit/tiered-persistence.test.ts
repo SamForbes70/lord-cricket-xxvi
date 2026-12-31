@@ -162,7 +162,7 @@ describe("commit, load and recovery", () => {
   it("loads a kept archive lazily, by fixture, and has none for a match that kept only its digest", async () => {
     const { repo } = await committedRepository();
     const kept = advance.archives[0]!;
-    const fixtureId = kept.archiveVersion === "LC_COMPLETED_CAREER_MATCH_EVENT_ARCHIVE_V4_INTERNATIONAL" ? kept.internationalFixtureId : kept.fixtureId;
+    const fixtureId = "internationalFixtureId" in kept ? kept.internationalFixtureId : kept.fixtureId;
     const completions = completionsOfRecord(advance.completedRecord);
     const completion = completions.get(fixtureId)!;
     const archive = await repo.loadMatchEventArchive(SAVE_ID, fixtureId, completion, advance.state.currentSeason.modelHash);

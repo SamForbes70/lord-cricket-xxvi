@@ -61,7 +61,8 @@ describe("Stage C model registry", () => {
     expect(PROBABILITY_MODEL_IDS).toEqual([PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, "calibrated-t20-02", "calibrated-t20-03", "calibrated-odi-01",
       // ADR 048: calibrated-t20-04 (new standalone T20 exhibitions).
       // ADR 051: calibrated-t20-05, for new T20 exhibitions (t20-05-engine.test.ts).
-      "calibrated-t20-04", "calibrated-t20-05"]);
+      // ADR 054: calibrated-t20-06, for careers (t20-06-model.test.ts).
+      "calibrated-t20-04", "calibrated-t20-05", "calibrated-t20-06"]);
     expect(MODEL_REGISTRY[PROBABILITY_MODEL_ID]).toMatchObject({ modelHash: MODEL_PACK_SHA256, gameplay: true, skillPack: null, deliveryPack: null, tacticsPack: null });
     // Owner decision, 29 November 2026: calibrated-t20-01 is approved for new T20 games (LC_T20_SETUP_V2).
     expect(MODEL_REGISTRY[CALIBRATED_T20_MODEL_ID]).toMatchObject({ modelHash: CALIBRATED_T20_MODEL_HASH, gameplay: true });

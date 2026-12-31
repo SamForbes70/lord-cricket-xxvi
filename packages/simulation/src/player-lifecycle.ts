@@ -1569,6 +1569,47 @@ export function createCompletedLifecycleMatchEventArchive(input: {
   return sealed;
 }
 
+/** Each ball of a kept match, in order, with its place in the innings. */
+export function archivedDeliveries(events: readonly Readonly<{ type: string; sequence: number; payload: unknown }>[]): CareerArchivedReplaySummary["deliveries"][number][] {
+  const deliveries: Array<{
+    sequence: number;
+    inningsIndex: number;
+    over: number;
+    ballInOver: number;
+    bowlerId: string;
+    strikerId: string;
+    totalRuns: number;
+    wicketKind: string | null;
+  }> = [];
+  let legalBallsInInnings = 0;
+  let activeInnings = 0;
+  for (const ev of events) {
+    const payload = ev.payload as { type?: string; inningsIndex?: number; event?: DeliveryRecorded } | null;
+    if (ev.type === "INNINGS_STARTED" && payload && typeof payload.inningsIndex === "number") {
+      activeInnings = payload.inningsIndex;
+      legalBallsInInnings = 0;
+    } else if (ev.type === "DELIVERY_RECORDED" && payload?.event) {
+      const d = payload.event;
+      const over = Math.floor(legalBallsInInnings / 6);
+      const ballInOver = (legalBallsInInnings % 6) + 1;
+      if (d.legalBall) legalBallsInInnings += 1;
+      const extrasTotal =
+        d.extras.wides + d.extras.noBalls + d.extras.byes + d.extras.legByes + d.extras.penalties;
+      deliveries.push({
+        sequence: ev.sequence,
+        inningsIndex: activeInnings,
+        over,
+        ballInOver,
+        bowlerId: d.bowlerId,
+        strikerId: d.strikerId,
+        totalRuns: d.batRuns + extrasTotal,
+        wicketKind: d.dismissal ? d.dismissal.kind : null,
+      });
+    }
+  }
+  return deliveries;
+}
+
 export function replayCompletedLifecycleMatchEventArchive(
   archiveInput: unknown,
   packInput: StagedRosterPack,
@@ -1610,42 +1651,7 @@ export function replayCompletedLifecycleMatchEventArchive(
   const scorecardSha256 = hasher.hash(scorecard);
   assertLifecycle(scorecardSha256 === archive.scorecardSha256, "REPLAY_SCORECARD_MISMATCH");
 
-  const deliveries: Array<{
-    sequence: number;
-    inningsIndex: number;
-    over: number;
-    ballInOver: number;
-    bowlerId: string;
-    strikerId: string;
-    totalRuns: number;
-    wicketKind: string | null;
-  }> = [];
-  let legalBallsInInnings = 0;
-  let activeInnings = 0;
-  for (const ev of archive.events) {
-    const payload = ev.payload as { type?: string; inningsIndex?: number; event?: DeliveryRecorded } | null;
-    if (ev.type === "INNINGS_STARTED" && payload && typeof payload.inningsIndex === "number") {
-      activeInnings = payload.inningsIndex;
-      legalBallsInInnings = 0;
-    } else if (ev.type === "DELIVERY_RECORDED" && payload?.event) {
-      const d = payload.event;
-      const over = Math.floor(legalBallsInInnings / 6);
-      const ballInOver = (legalBallsInInnings % 6) + 1;
-      if (d.legalBall) legalBallsInInnings += 1;
-      const extrasTotal =
-        d.extras.wides + d.extras.noBalls + d.extras.byes + d.extras.legByes + d.extras.penalties;
-      deliveries.push({
-        sequence: ev.sequence,
-        inningsIndex: activeInnings,
-        over,
-        ballInOver,
-        bowlerId: d.bowlerId,
-        strikerId: d.strikerId,
-        totalRuns: d.batRuns + extrasTotal,
-        wicketKind: d.dismissal ? d.dismissal.kind : null,
-      });
-    }
-  }
+  const deliveries = archivedDeliveries(archive.events);
 
   return {
     session: replayed,

@@ -91,3 +91,55 @@ test("roster match saves commit atomically and recover with their original pack"
   expect(result.damaged).toContain("SAVE_ROSTER_MISSING_OR_DAMAGED");
   expect(result.damagedWrite).toContain("SAVE_ROSTER_MISSING");
 });
+
+test("a match save takes roster set-up V4 (ADR 054) as it takes V3, and a set-up it does not know is refused and kept", async ({ page }) => {
+  await page.goto("/#exhibition");
+  const source = (file: string) => `/@fs/${path.resolve(file)}`;
+  const result = await page.evaluate(async (urls) => {
+    const persistence = await import(urls.persistence) as typeof import("../../packages/persistence/src/index.js");
+    const contracts = await import(urls.contracts) as typeof import("../../packages/contracts/src/index.js");
+    const simulation = await import(urls.simulation) as typeof import("../../packages/simulation/src/index.js");
+    const reviews = await import(urls.reviews) as typeof import("../../packages/simulation/src/roster-t20-review.js");
+    const world = contracts.WorldPackSchema.parse(await fetch(urls.world).then((response) => response.json()));
+    const players = world.players.map((player) => Object.fromEntries(Object.entries(player).filter(([key]) => key !== "provenance")));
+    const pack = simulation.createStagedRosterPack(JSON.stringify({ version: "LC_ROSTER_IMPORT_V1", sourceId: "test", world: { ...world, players } }), world.rulesIds, ["stock"]);
+    const teams = pack.world.teams.slice(0, 2).map((team) => {
+      const squad = team.squadIds.map((id) => pack.world.players.find((player) => player.playerId === id)!);
+      const keeper = squad.find((player) => player.role === "KEEPER")!;
+      const bowlers = squad.filter((player) => player.bowlingStyle && ["BOWLER", "ALLROUNDER"].includes(player.role)).slice(0, 5);
+      const xi = [keeper, ...bowlers, ...squad.filter((player) => player !== keeper && !bowlers.includes(player))].slice(0, 11);
+      return { teamId: team.teamId, playerIds: xi.map((player) => player.playerId), captainId: keeper.playerId, keeperId: keeper.playerId };
+    });
+    const request = { gameId: "set-up-game", matchId: "set-up-match", seed: "seed", format: "T20", selection: { groundId: pack.world.grounds[0]!.groundId, teams } };
+    const moment = { version: "LC_MATCH_MOMENT_V1", draw: "LC_UNUSUAL_MOMENT_DRAW_V2", consequences: "LC_MOMENT_CONSEQUENCES_V2", exempt: null, planned: null };
+    const v3 = simulation.createRosterT20Session(pack, request, { modelId: simulation.GAMEPLAY_T20_MODEL_ID, modelHash: simulation.GAMEPLAY_T20_MODEL_HASH } as never);
+    const v4 = reviews.createRosterT20ReviewSession(pack, { ...request, setupVersion: "LC_T20_ROSTER_SETUP_V4", modelId: "calibrated-t20-06", moment, startingTiredness: {} });
+    const name = `roster-set-ups-${crypto.randomUUID()}`, repo = new persistence.IndexedDbSaveRepository(name), now = Date.now();
+    const out: { setup: string; same: boolean; recovered: boolean }[] = [];
+    for (const session of [v3, v4]) {
+      const saveId = session.setup.setupVersion;
+      await repo.acquireLease(saveId, "owner", now);
+      await repo.commit({ saveId, kind: "AUTO", title: "Roster match", expectedRevision: null, session, revision: 0, events: session.events as never, command: null,
+        metadata: { matchGameId: session.setup.gameId, matchId: session.setup.matchId, teams: [session.setup.teams[0].name, session.setup.teams[1].name], ground: session.setup.ground.name, phase: session.core.phase, completed: false },
+        rosterPack: pack, ownerId: "owner", now, updatedAt: "2026-12-30T00:00:00.000Z" });
+      const loaded = (await repo.load(saveId))!;
+      const rebuilt = session === v4 ? reviews.rehydrateRosterT20ReviewSession(loaded.session, loaded.rosterPack!) : simulation.rehydrateRosterT20Session(loaded.session, loaded.rosterPack!);
+      out.push({ setup: saveId, same: contracts.canonicalJson(rebuilt) === contracts.canonicalJson(session), recovered: loaded.recovered });
+    }
+    // What a build that does not know a set-up sees: the V4 save under a name no build has. Nothing is changed or removed.
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open(name); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    const rows = () => new Promise<{ saveId: string; payload: string; sha256: string }[]>((resolve) => { const r = db.transaction("snapshots").objectStore("snapshots").index("saveId").getAll("LC_T20_ROSTER_SETUP_V4"); r.onsuccess = () => resolve(r.result); });
+    const row = (await rows())[0]!, payload = row.payload.replace("LC_T20_ROSTER_SETUP_V4", "LC_T20_ROSTER_SETUP_V99");
+    const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload))), (b) => b.toString(16).padStart(2, "0")).join("");
+    const tx = db.transaction("snapshots", "readwrite"); tx.objectStore("snapshots").put({ ...row, payload, sha256 });
+    await new Promise<void>((resolve) => { tx.oncomplete = () => resolve(); });
+    let refused = "";
+    try { refused = `loaded: ${JSON.stringify(await repo.load("LC_T20_ROSTER_SETUP_V4"))?.slice(0, 60)}`; } catch (error) { refused = String(error); }
+    const kept = (await rows())[0]!.payload === payload, other = (await repo.load("LC_T20_ROSTER_SETUP_V3")) !== null;
+    db.close();
+    return { out, refused, kept, other };
+  }, { persistence: source("packages/persistence/src/index.ts"), contracts: source("packages/contracts/src/index.ts"), simulation: source("packages/simulation/src/index.ts"), reviews: source("packages/simulation/src/roster-t20-review.ts"), world: source("packages/data/worlds/fictional-eight-01.json") });
+  expect(result.out).toEqual([{ setup: "LC_T20_ROSTER_SETUP_V3", same: true, recovered: false }, { setup: "LC_T20_ROSTER_SETUP_V4", same: true, recovered: false }]);
+  expect(result.refused).toMatch(/^Error: SAVE_/);
+  expect([result.kept, result.other]).toEqual([true, true]);
+});

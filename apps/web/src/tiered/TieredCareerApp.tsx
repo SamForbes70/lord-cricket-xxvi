@@ -725,7 +725,7 @@ export function TieredCareerApp() {
                   {lines.map((r) => (
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
                       <td className="num">{r.round}</td><td>{day(r.date)}</td><td>{r.text}</td>
-                      <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
+                      <td>{r.kept ? <button type="button" style={{ whiteSpace: "nowrap" }} id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
                       <td>{r.kept ? "Kept in this save" : r.washedOut ? "No ball bowled" : NOT_KEPT}</td>
                     </tr>
                   ))}
@@ -1076,6 +1076,13 @@ export function TieredCareerApp() {
           </dl>
         </section>
         {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
+        {p.quirk && (
+          <section className="career-panel" aria-labelledby="tiered-player-quirk-heading" data-testid="tiered-player-quirk">
+            <h3 id="tiered-player-quirk-heading">Quirk</h3>
+            <p>{p.quirk.quirk}</p>
+            {p.quirk.freak && <p data-testid="tiered-player-freak">{p.quirk.freak}</p>}
+          </section>
+        )}
         {p.traits && <Suspense fallback={null}><PlayerTraits traits={p.traits} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-player-club">
           <h3 id="tiered-player-club">Club statistics</h3>

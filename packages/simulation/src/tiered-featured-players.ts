@@ -1,5 +1,5 @@
 import { canonicalJson, type WorldPack } from "@lcxxvi/contracts";
-import type { TieredFeaturedPlayersRef, TieredFeaturedPlayersRefV2, TieredLifecycleState } from "@lcxxvi/contracts/tiered";
+import type { TieredFeaturedPlayersRef, TieredFeaturedPlayersRefV2, TieredFeaturedPlayersRefV3, TieredLifecycleState } from "@lcxxvi/contracts/tiered";
 import { TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256 } from "@lcxxvi/data/tiered";
 import { tieredLifecycleSeasonCloseCeiling } from "./tiered-lifecycle.js";
 
@@ -41,8 +41,8 @@ export function assertTieredFeaturedPlayers(ref: TieredFeaturedPlayersRef | null
   }
 }
 
-/** Either star pack's reference: both packs have the same limit and contract length. */
-type AnyFeaturedRef = TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2;
+/** Any star pack's reference: all three packs have the same limit and contract length. */
+type AnyFeaturedRef = TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2 | TieredFeaturedPlayersRefV3;
 /** The players a reference names, by id. */
 export const tieredFeaturedIds = (ref: AnyFeaturedRef | null): readonly string[] => (ref === null ? [] : "players" in ref ? ref.players.map((p) => p.playerId) : ref.playerIds);
 

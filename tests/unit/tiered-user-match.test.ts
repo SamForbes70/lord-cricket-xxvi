@@ -178,7 +178,7 @@ describe("a new career with every match on auto (stage 4C)", () => {
     expect(autoClosed.careerSeason.careerSeasonSha256).toBe(SEASON_1_CAREER_SHA256);
     expect(autoClosed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
     // No user match: every completion is V1 OFFSCREEN (and the finished season state, hashed in the record, stays V1).
-    expect((autoClosed.completedRecord.tiers.flatMap((t) => t.completedMatches) as readonly T20TierMatchCompletion[]).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
+    expect(autoClosed.completedRecord.tiers.flatMap((t) => t.completedMatches as readonly T20TierMatchCompletion[]).every((c) => c.completionVersion !== TIER_MATCH_COMPLETION_V2_VERSION && c.source === "OFFSCREEN")).toBe(true);
     expect(autoClosed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);
   });
 });
@@ -337,7 +337,7 @@ describe("user matches, saved and loaded each match day (stage 4C)", () => {
     const forged = sealTieredMatchDayState({ ...core, progress: { ...core.progress, tierCompletions: [core.progress.tierCompletions[0], core.progress.tierCompletions[1], tier3] } } as never) as TieredMatchDayState;
     const closed = closeTieredWorldSeason({ state: forged, nationPack });
     expect(closed.completedRecord.completedSeasonVersion).toBe(COMPLETED_TIERED_SEASON_RECORD_V2_VERSION);
-    const v2 = closed.completedRecord.tiers.flatMap((t) => t.completedMatches).filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
+    const v2 = closed.completedRecord.tiers.flatMap((t) => t.completedMatches as readonly T20TierMatchCompletion[]).filter((c) => c.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION);
     expect(v2.map((c) => [c.fixtureId, c.source])).toEqual([[user.fixtureId, "USER_MATCH"]]);
     expect(closed.completedRecord.finalSeasonStateSha256).not.toBe(autoClosed.completedRecord.finalSeasonStateSha256);
     expect(closed.state.worldStateVersion).toBe(PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION);

@@ -11,7 +11,7 @@ import type { T20Scorecard, T20SeasonMatchCompletion, SeasonTeamTableRow } from 
 import { tierFixturePlayed, type T20TierMatchCompletion, type TieredSeasonCompletion } from "@lcxxvi/contracts/tiered";
 import { buildMatchReport, computeMatchAwardFromCompletion, type MatchReport } from "@lcxxvi/projections/report";
 import { appliedTierMatch, tierTable } from "@lcxxvi/simulation/tiered";
-import { contextHelpers, resultText, type ViewContext } from "./tiered-views.js";
+import { contextHelpers, resultText, shortenedText, type ViewContext } from "./tiered-views.js";
 
 export type DayReportInnings = { team: string; score: string; overs: string; batters: string[]; bowlingTeam: string; bowlers: string[] };
 export type TieredDayReportView = {
@@ -170,6 +170,7 @@ function playedMatch(mine: T20TierMatchCompletion, clubId: string, h: ReturnType
   const report: MatchReport = buildMatchReport({
     completion, focusTeamId: clubId, appliedMatches: played.map(appliedTierMatch), teamIds: [], teamName: h.teamName, playerName: h.playerName,
     award: computeMatchAwardFromCompletion(completion),
+    ...(mine.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V4" ? { chase: { balls: mine.ballLimits[1], ...(mine.reworkedTarget !== null ? { target: mine.reworkedTarget } : {}) } } : {}),
   });
   const star = report.playerOfTheMatch;
   const turned = report.turningPoint?.text ?? null;
@@ -177,7 +178,7 @@ function playedMatch(mine: T20TierMatchCompletion, clubId: string, h: ReturnType
   // A stand already told as the place the match turned is not told twice.
   const told = stand !== null && turned?.startsWith(`${h.teamName(stand.battingTeamId)} put on ${stand.runs} `);
   return {
-    headline: report.headline, result: `${report.resultLine}.`,
+    headline: report.headline, result: [`${report.resultLine}.`, shortenedText(mine)].filter(Boolean).join(" "),
     playedBy: mine.source === "USER_MATCH" ? "You played this match." : "The computer played this match for you.",
     innings: report.innings.map((i): DayReportInnings => ({
       team: h.teamName(i.battingTeamId), score: `${i.runs}/${i.wickets}`, overs: oversWords(i.overs),

@@ -1,4 +1,4 @@
-import type { Player, T20TeamSelection } from "@lcxxvi/contracts";
+import type { Player, T20Scorecard, T20TeamSelection } from "@lcxxvi/contracts";
 import {
   TIERED_MORALE_MAX, TIERED_MORALE_MIN, TIERED_MORALE_NEUTRAL, TIERED_MORALE_RULES_VERSION, TIERED_MORALE_STATE_VERSION, TieredMoraleStateV1CoreSchema,
   TieredMoraleStateV1Schema, type TieredBond, type TieredClubCaptain, type TieredMoraleStateV1,
@@ -10,6 +10,7 @@ import {
 import { rankedEleven } from "@lcxxvi/data";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 import { selectSeasonXIV2, seasonXIV2BattingScore, seasonXIV2BowlingScore, type SeasonXIV2Candidate } from "./fixture-policy-v2.js";
+import { recentWorkMatch, startingTirednessOn, type RecentWorkMatch } from "./tiered-recent-work.js";
 import { selectSeasonXIV4, type TieredSelectionPositions } from "./tiered-selection-v4.js";
 import { buildPublicMarketPlayerView, estimatePlayerMarketWageK } from "./squad-economy.js";
 import {
@@ -321,7 +322,7 @@ export function tieredMoraleStateV3FromV2(morale: TieredMoraleStateV2): TieredMo
 }
 
 /** What a club match gives morale: its selected sides and its result. */
-export type TieredMoraleClubMatch = Readonly<{ matchDayDate: string; selectedTeams: readonly T20TeamSelection[]; scorecard: { result: { kind: string; winnerTeamId?: string | null } | null } }>;
+export type TieredMoraleClubMatch = Readonly<{ matchDayDate: string; selectedTeams: readonly T20TeamSelection[]; scorecard: { result: { kind: string; winnerTeamId?: string | null } | null; innings?: T20Scorecard["innings"] } }>;
 /** Stage 9B: a washed-out tier fixture, which has no elevens and no morale step. */
 export type TieredMoraleWashout = Readonly<{ matchDayDate: string; outcome: "ABANDONED_WITHOUT_A_BALL" }>;
 
@@ -334,7 +335,7 @@ export type TieredMoraleTracker = Readonly<{
   /** A club match: result, playing time and the drift. `unavailable` is the day's unavailable players. */
   club: (match: TieredMoraleClubMatch, unavailable: ReadonlySet<string>) => void;
   /** An international: +1 to each player who played. */
-  international: (match: Readonly<{ selectedTeams: readonly T20TeamSelection[] }>) => void;
+  international: (match: Readonly<{ matchDate?: string; selectedTeams: readonly T20TeamSelection[]; scorecard?: Pick<T20Scorecard, "innings"> }>) => void;
   /** Stage 8C: extra events of a match day (none in rules V1). */
   events: (events: readonly TieredMoraleEvent[]) => void;
   /** Tier matches each player played, and each friendship's matches together. */
@@ -349,7 +350,13 @@ export type TieredMoraleTracker = Readonly<{
   calendarYear: number;
 }>;
 
-export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number; positions?: TieredSelectionPositions }>;
+export type TieredMoraleSeasonWorld = Readonly<{ teams: readonly Team[]; players: readonly Player[]; calendarYear: number; positions?: TieredSelectionPositions;
+  /**
+   * World state V27: the player's club. A fit regular it leaves out who is not fresh that day has been rested, and is not "dropped".
+   * No other club ever rests a player (owner item 422), so there a regular left out has been dropped, tired or not. Null: nobody rests.
+   */
+  restingClubId?: string | null;
+}>;
 
 /** The tracker of a season from its opening morale state. Stage 8B: a state V2 is played by rules V2 (its traits). */
 export function createTieredMoraleTracker(morale: TieredMoraleState, world: TieredMoraleSeasonWorld, hooks: TieredMoraleHooks = {}): TieredMoraleTracker {
@@ -373,6 +380,14 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
   const played = new Map<string, number>();
   const together = new Map<string, number>();
   const age = (id: string) => ageOf(byId.get(id)!, world.calendarYear);
+  // The season's own results, as they come: the same sum the day's matches start their players by.
+  const work: RecentWorkMatch[] = [];
+  let tiredOn: Readonly<{ date: string; tired: ReadonlyMap<string, number> }> | null = null;
+  const bowled = (date: string | undefined, innings: T20Scorecard["innings"] | undefined) => { if (world.restingClubId && date && innings) work.push(recentWorkMatch(date, { innings })); };
+  const tiredAt = (date: string) => {
+    if (tiredOn?.date !== date) tiredOn = { date, tired: startingTirednessOn(date, work, world.players) };
+    return tiredOn.tired;
+  };
   return {
     book, regulars, played, together, traits, playerOf: (id) => byId.get(id), calendarYear: world.calendarYear,
     moraleOf: (id) => book.get(id),
@@ -381,14 +396,14 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
     club: (match, unavailable) => {
       const r = match.scorecard.result;
       for (const sel of match.selectedTeams) {
-        const picked = new Set(sel.playerIds);
+        const picked = new Set(sel.playerIds), tired = sel.teamId === world.restingClubId ? tiredAt(match.matchDayDate) : null;
         const result = r && r.kind === "WIN" ? (r.winnerTeamId === sel.teamId ? R.win : R.loss) : 0;
         for (const id of squadOf.get(sel.teamId) ?? []) {
           const before = book.get(id);
           let d = book.scaled(id, result > 0 ? "CLUB_WINNING" : "CLUB_LOSING", result);
           book.note(id, result > 0 ? "CLUB_WINNING" : "CLUB_LOSING", d);
           if (!unavailable.has(id)) {
-            const [p, reason]: [number, TieredMoraleReason] = regulars.has(id) ? [picked.has(id) ? 0 : R.regularDropped, "DROPPED"]
+            const [p, reason]: [number, TieredMoraleReason] = regulars.has(id) ? [picked.has(id) || tired?.has(id) ? 0 : R.regularDropped, "DROPPED"]
               : picked.has(id) ? [R.squadPicked, "GETTING_GAMES"] : [age(id) <= R.youngestNotPenalisedAge ? 0 : R.squadNotPicked, "NOT_PICKED"];
             const s = book.scaled(id, reason, p);
             book.note(id, reason, s);
@@ -401,8 +416,12 @@ export function createTieredMoraleTracker(morale: TieredMoraleState, world: Tier
           book.m.set(id, clamp(before + d - trunc((before - TIERED_MORALE_NEUTRAL) / (book.hooks.driftDivisor?.(id) ?? R.matchDriftDivisor))));
         }
       }
+      bowled(match.matchDayDate, match.scorecard.innings);
     },
-    international: (match) => { for (const sel of match.selectedTeams) for (const id of sel.playerIds) if (book.m.has(id)) book.add(id, R.international, "INTERNATIONAL"); },
+    international: (match) => {
+      for (const sel of match.selectedTeams) for (const id of sel.playerIds) if (book.m.has(id)) book.add(id, R.international, "INTERNATIONAL");
+      bowled(match.matchDate, match.scorecard?.innings);
+    },
     events: (events) => { for (const [id, p, reason] of events) if (book.m.has(id)) book.add(id, p, reason); },
   };
 }
@@ -818,12 +837,12 @@ export function tieredBondCapsHold(morale: TieredMoraleState): boolean {
 export function applyTieredSeasonMatches(
   tracker: TieredMoraleTracker,
   tierCompletions: readonly (readonly (TieredMoraleClubMatch | TieredMoraleWashout)[])[],
-  internationalCompletions: readonly Readonly<{ matchDate: string; selectedTeams: readonly T20TeamSelection[] }>[],
+  internationalCompletions: readonly Readonly<{ matchDate: string; selectedTeams: readonly T20TeamSelection[]; scorecard?: Pick<T20Scorecard, "innings"> }>[],
   unavailableOf: (match: TieredMoraleClubMatch) => ReadonlySet<string>,
   /** Stage 8C: called after the last club match of each day with club matches (the day's press). */
   afterClubDay?: (date: string) => void,
 ): TieredMoraleTracker {
-  type Item = { date: string; club: TieredMoraleClubMatch | TieredMoraleWashout | null; intl: Readonly<{ selectedTeams: readonly T20TeamSelection[] }> | null };
+  type Item = { date: string; club: TieredMoraleClubMatch | TieredMoraleWashout | null; intl: Parameters<TieredMoraleTracker["international"]>[0] | null };
   const items: Item[] = [
     ...tierCompletions.flat().map((c): Item => ({ date: c.matchDayDate, club: c, intl: null })),
     ...internationalCompletions.map((c): Item => ({ date: c.matchDate, club: null, intl: c })),
