@@ -45,7 +45,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(
 function figures(discipline: PavilionDiscipline, p: PavilionPlayer): string {
   const f = p.figures;
   if (discipline === "BATTING") return `${count(f.runs, "run")}, average ${ratio(f.runs, f.outs)}, strike rate ${ratio(100 * f.runs, f.ballsFaced)}`;
-  if (discipline === "BOWLING") return `${count(f.wickets, "wicket")}, average ${ratio(f.conceded, f.wickets)}, ${ratio(6 * f.conceded, f.ballsBowled)} an over`;
+  if (discipline === "BOWLING") return `${count(f.wickets, "wicket")}, average ${ratio(f.conceded, f.wickets)}, economy ${ratio(6 * f.conceded, f.ballsBowled)}`;
   const caught = count(f.catches, "catch", "catches"), run = count(f.runOuts, "run-out");
   return discipline === "KEEPING" ? `${caught}, ${count(f.stumpings, "stumping")}, ${run}` : `${caught}, ${run}`;
 }
