@@ -48,7 +48,7 @@ export function MatchReviews(props: MatchReviewsProps) {
   /** Up to where this match was already over when the page opened it. Nothing before that is shown again. */
   const base = useRef({ match, opened: last(view), sequence: last(view) }), held = useRef<(() => void) | null>(null);
   const sets = useRef<{ match: string; at: ReturnType<typeof setsOf> } | null>(null);
-  const setAt = (v: View, innings: number) => { if (sets.current?.match !== (v.matchId ?? "")) sets.current = { match: v.matchId ?? "", at: setsOf(clubs(v), "T20") }; return sets.current.at(innings); };
+  const setAt = (v: View, innings: number) => { if (sets.current?.match !== (v.matchId ?? "")) sets.current = { match: v.matchId ?? "", at: setsOf(clubs(v), v.format === "ODI" ? "ODI" : "T20") }; return sets.current.at(innings); };
   const letGo = () => { const go = held.current; held.current = null; go?.(); };
   const seenAs = (...sequences: number[]) => setFilmed((had) => new Set([...had, ...sequences]));
 

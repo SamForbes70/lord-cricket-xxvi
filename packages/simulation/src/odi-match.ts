@@ -1479,3 +1479,5 @@ export function rehydrateODISession(
   );
   return rebuilt;
 }
+/** ADR 053: for LC_ODI_MATCH_V3 (odi-review-match.ts), which plays this engine's rules in a chain of its own. */
+export { reduceEvent as reduceODIEvent, momentDue as odiMomentDue };

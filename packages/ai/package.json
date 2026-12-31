@@ -11,6 +11,10 @@
     "./review-captain": {
       "types": "./dist/review-captain.d.ts",
       "default": "./dist/review-captain.js"
+    },
+    "./odi-review-captain": {
+      "types": "./dist/odi-review-captain.d.ts",
+      "default": "./dist/odi-review-captain.js"
     }
   },
   "dependencies": {
