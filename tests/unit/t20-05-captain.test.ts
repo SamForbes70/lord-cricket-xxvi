@@ -9,6 +9,7 @@ import { captainSeats, proposeCaptainCommand } from "../../apps/web/src/match/ad
 import { bowlingPlanFields } from "../../apps/web/src/match/bowling-plan.js";
 import { createMatchController } from "../../apps/web/src/match/controller.js";
 import { directiveProvenance, directivesForDelivery, journalWithDirectiveSheet, newMatchJournal, proposeT20DirectiveCommand } from "../../apps/web/src/match/directive-runtime.js";
+import { createDiagnostic } from "../../apps/web/src/match/diagnostic-export.js";
 import { computerSideOf, explanationHeldBack, LABEL_FATIGUE_BP, shownDirectiveEntries, shownPlans } from "../../apps/web/src/match/side-view.js";
 import { UI_VERSION } from "../../apps/web/src/match/protocol.js";
 import { ballsBowled, newT2005, playOn, T2005, worldBytes, worldManifest } from "../helpers/t20-05.js";
@@ -256,6 +257,37 @@ describe("what the page is sent about the computer's side", () => {
     expect({ aggression, intent }).not.toEqual(plan);
     expect(view.commentary!.some((e) => e.sequence === s.events.at(-1)!.sequence)).toBe(false);
     expect(view.recommendation!.aggression).toBeUndefined();
+  });
+  it("is not in a diagnostic of the unfinished match either, unless the player opts in to the seed", async () => {
+    type Event = { type: string; eventHash: string; payload: Record<string, unknown> };
+    const read = async (s: T20Session, side: string | null, seed = false, command: unknown = null) => {
+      const { bytes, preview } = await createDiagnostic(s, command ? { requestType: "COMMAND", sequence: 1, invariantCode: null, command: command as never } : null, seed, null, side);
+      return { data: JSON.parse(new TextDecoder().decode(bytes)) as { events: Event[]; failure: { command: Record<string, unknown> } | null }, preview };
+    };
+    const all = (s: T20Session) => JSON.parse(JSON.stringify(s.events)) as Event[];
+    for (const batting of [false, true]) {
+      const s = settled(batting), theirs = new Set(s.setup.teams.find((t) => t.teamId === computer)!.playerIds), was = all(s);
+      const { data, preview } = await read(s, computer), lastBall = was.map((e) => e.type).lastIndexOf("DELIVERY_RECORDED");
+      expect([data.events.length, preview.eventCount]).toEqual([was.length, was.length]);
+      let kept = 0;
+      data.events.forEach((e, n) => {
+        const p = was[n]!.payload, type = was[n]!.type;
+        if (type === "BOWLING_PLAN_CHANGED" && theirs.has(String(p.bowlerId))) expect(e.payload).toEqual({ type, bowlerId: p.bowlerId, withheld: true });
+        else if (type === "BATTING_PLAN_CHANGED" && n > lastBall && theirs.has(String(p.playerId))) expect(e.payload).toEqual({ type, playerId: p.playerId, withheld: true });
+        else if (type === "BALL_RECORDED" && theirs.has(String(p.bowlerId))) expect(e.payload).toEqual({ ...p, effort: null, chosenBy: null });
+        else { expect(e).toEqual(was[n]); return; }
+        expect({ ...e, payload: p }).toEqual(was[n]);
+        kept += 1;
+      });
+      expect(kept).toBeGreaterThan(0);
+      // No computer side, or the seed asked for: everything, as always.
+      expect((await read(s, null)).data.events).toEqual(was);
+      expect((await read(s, computer, true)).data.events).toEqual(was);
+      const plan = { actorId: `AI:${computer}`, kind: "SET_BOWLING_PLAN", payload: { effort: "MAXIMUM" } }, mine = { ...plan, actorId: "HUMAN" };
+      expect((await read(s, computer, false, plan)).data.failure!.command).toEqual({ actorId: plan.actorId, kind: plan.kind, withheld: true });
+      expect((await read(s, computer, false, mine)).data.failure!.command).toEqual(mine);
+      expect((await read({ ...s, core: { ...s.core, phase: "COMPLETE" } } as T20Session, computer)).data.events).toEqual(was);
+    }
   });
   it("holds back its orders and the explanation of its bowlers' balls until the match is over", () => {
     const s = settled(false), sequence = s.events.filter((e) => e.type === "DELIVERY_RECORDED").at(-1)!.sequence;

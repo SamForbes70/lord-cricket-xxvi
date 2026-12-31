@@ -74,6 +74,25 @@ export function shownDirectiveEntries(s: T20Session, journal: DirectiveJournal, 
   return journal.entries.filter((e) => e.teamId !== hidden || (e.matchRevision <= bowled && !(e.kind === "APPLIED" && e.plan === "BOWLING"))) as DirectiveJournal["entries"];
 }
 
+/**
+ * The events and the failed command a diagnostic of an unfinished match may hold. It is a file the player can open, so what the page is not
+ * sent is not in it either: the computer side's bowling plans, how hard each of its balls was bowled and who chose it, and
+ * the batting plans it has set since the last ball. Each such event keeps its place, its hashes and the player's id.
+ */
+export function shownDiagnostic<C extends { actorId: string; kind: string } | null>(s: T20Session, hidden: string | null, command: C): { events: readonly unknown[]; command: C | { actorId: string; kind: string; withheld: true } } {
+  const team = isBallChoiceMatch(s) && s.core.phase !== "COMPLETE" ? s.setup.teams.find((t) => t.teamId === hidden) : undefined;
+  if (!team) return { events: s.events, command };
+  const theirs = new Set(team.playerIds), lastBall = s.events.map((e) => e.type).lastIndexOf("DELIVERY_RECORDED");
+  const events = s.events.map((e, n) => {
+    const type = e.type as string, p = e.payload as unknown as { bowlerId: string; playerId: string };
+    if (type === "BOWLING_PLAN_CHANGED" && theirs.has(p.bowlerId)) return { ...e, payload: { type, bowlerId: p.bowlerId, withheld: true } };
+    if (type === "BATTING_PLAN_CHANGED" && n > lastBall && theirs.has(p.playerId)) return { ...e, payload: { type, playerId: p.playerId, withheld: true } };
+    return type === "BALL_RECORDED" && theirs.has(p.bowlerId) ? { ...e, payload: { ...p, effort: null, chosenBy: null } } : e;
+  });
+  const plan = command && command.actorId === `AI:${team.teamId}` && (command.kind === "SET_BOWLING_PLAN" || command.kind === "SET_BATTING_PLAN");
+  return { events, command: plan ? { actorId: command.actorId, kind: command.kind, withheld: true } : command };
+}
+
 /** Whether a past ball may not be explained yet: the explanation holds the computer side's effort and exact tiredness. */
 export function explanationHeldBack(s: T20Session, sequence: number, hidden: string | null): boolean {
   if (!isBallChoiceMatch(s) || hidden === null || s.core.phase === "COMPLETE") return false;
