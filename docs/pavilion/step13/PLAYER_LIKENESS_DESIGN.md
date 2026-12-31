@@ -455,6 +455,18 @@ Ages are at the start of a career, 1 March 2027. Ratings are the same in all thr
 
 The change against V26 careers (mark T8 there, which already failed) is given beside them and is not a mark here.
 
+**Results, 31 December 2026, at `9786364`: all five PASS.** Nothing was tuned.
+
+| Mark | Result | Without them, with them |
+|---|---|---|
+| N1 | PASS | 294.1 and 287.9 runs a match: 2.09% fewer (1.1 either way) |
+| N2 | PASS, tier 3 close | Tiers 1, 2 and 3: 2.10%, 0.54% and 3.59% fewer (about 2 either way) |
+| N3 | PASS | 27.2% and 27.7% |
+| N4 | PASS | 279.9 and 279.6 runs: 0.13% fewer (2.9 either way) |
+| N5 | PASS | None in 2,938 matches |
+
+**Against V26.** Chained through the same seasons without tiredness, new careers now score 5.4% fewer runs than V26 careers, inside the 4 to 9% of mark T8, with 27.2% all out batting second. T8 stays recorded as FAILED: it was set for tiredness alone. Why they lower the scoring was not measured. [Inference] Seven of the thirteen bowl, and tier 3, where they stand out most, falls the most.
+
 **In the code.** The pack `featured-tiers-24-03` is in `packages/data/src/tiered-featured-players-v3.ts` and the quirks in `packages/data/src/tiered-quirks.ts`. Only world state V27 refers to this pack. Careers on V26 and older keep the pack they started with.
 
 ## Appendix: the 45 spellings used
