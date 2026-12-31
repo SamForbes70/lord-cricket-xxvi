@@ -20,16 +20,17 @@ export function jobRating(role: string, r: FourRatings): number {
 }
 
 /**
- * Where a job rating lands on the scale, [hundredths, score], one row a role: the same places among the players of the
- * shipped three-tier worlds in each role (the lowest, 5%, 10%, a quarter, half, three quarters, 90%, 95% and 98%), then a
- * straight line to 100 at a rating nobody in the game has passed. Taken once by scripts/scores/fit-table.ts, then frozen.
+ * Where a job rating lands on the scale, [hundredths, score], one row a role: the same places in each role. Up to the
+ * middle (52) they are the lowest, 5%, 10%, a quarter and half of the players of the shipped three-tier worlds; above it,
+ * three quarters, 90% and 98% of a world five seasons on, because all-rounders and keepers grow a good deal in a career.
+ * Then a straight line to 100 at a rating nobody has passed by much. Taken once by scripts/scores/fit-table.ts, then frozen.
  */
-const SCORES = [1, 4, 13, 20, 35, 52, 68, 80, 86, 91, 100] as const;
+const SCORES = [1, 4, 13, 20, 35, 52, 78, 88, 94, 100] as const;
 const PLACES: Readonly<Record<ScoreRole, readonly number[]>> = {
-  BATTER: [3300, 4840, 5620, 5700, 5900, 6140, 6400, 6620, 6760, 6900, 9100],
-  BOWLER: [3400, 4940, 5420, 5560, 5840, 6160, 6360, 6600, 6740, 6880, 9100],
-  ALLROUNDER: [2800, 4355, 4730, 4855, 5060, 5285, 5495, 5685, 5760, 5840, 8800],
-  KEEPER: [3400, 4955, 5030, 5170, 5365, 5595, 5810, 6060, 6240, 6455, 9100],
+  BATTER: [3300, 4840, 5620, 5700, 5900, 6140, 6640, 6920, 7080, 9100],
+  BOWLER: [3400, 4940, 5420, 5560, 5840, 6160, 6480, 6820, 7040, 9100],
+  ALLROUNDER: [2800, 4355, 4730, 4855, 5060, 5285, 6195, 6345, 6470, 8800],
+  KEEPER: [3400, 4955, 5030, 5170, 5365, 5595, 6395, 6565, 6830, 9100],
 };
 
 /** The score of a role and its four ratings, a whole number from 1 to 100. */

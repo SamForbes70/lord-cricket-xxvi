@@ -1,0 +1,172 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { careerWorld } from "../../apps/web/src/career/world-state.js";
+import { fourRatings, playerScore, scoreBand, scoreOf, scoreOfLine, scoreText, SCORE_ROLES } from "../../apps/web/src/world/player-score.js";
+import { battingDay, bowlingDay, formWord, recentDays } from "../../apps/web/src/world/player-form.js";
+import { comparePlayers, filterRows, pitchFit, sideWarnings, sortRows, type SelectionRow } from "../../apps/web/src/selection/selection-rows.js";
+import { clubPlayersView, internationalsView, playerProfileView, scoutingView, type ViewContext } from "../../apps/web/src/tiered/tiered-views.js";
+import { PERSISTENT_WORLD_STATE_V26_VERSION } from "@lcxxvi/contracts/tiered";
+import { createNewTieredWorldState, trueScoutedRatings, verifyTieredWorldBytes } from "@lcxxvi/simulation/tiered";
+import { summarizeT20SkillAverages } from "@lcxxvi/simulation";
+
+const players = careerWorld.players;
+
+describe("LC_PLAYER_SCORE_V1", () => {
+  it("reads the same four ratings the game shows everywhere", () => {
+    for (const p of players) {
+      const s = summarizeT20SkillAverages(p.skills.T20);
+      expect(fourRatings(p.skills.T20)).toEqual({ batting: s.batting, bowling: s.bowling, fielding: s.fielding, keeping: s.keeping });
+    }
+  });
+
+  it("is a whole number from 1 to 100 that never falls when a rating rises", () => {
+    for (const role of SCORE_ROLES) for (const key of ["batting", "bowling", "fielding", "keeping"] as const) for (const base of [20, 45, 55, 65, 80]) {
+      let last = 0;
+      for (let n = 0; n <= 100; n += 1) {
+        const s = scoreOf(role, { batting: base, bowling: base, fielding: base, keeping: base, [key]: n });
+        expect(Number.isInteger(s) && s >= 1 && s <= 100).toBe(true);
+        expect(s).toBeGreaterThanOrEqual(last);
+        last = s;
+      }
+    }
+    expect(scoreOf("BATTER", { batting: 100, bowling: 100, fielding: 100, keeping: 100 })).toBe(100);
+    expect(scoreOf("BOWLER", { batting: 0, bowling: 0, fielding: 0, keeping: 0 })).toBe(1);
+  });
+
+  it("spreads the eight clubs' players from poor to top class", () => {
+    const scores = players.map((p) => playerScore(p));
+    expect(Math.min(...scores)).toBeLessThan(20);
+    expect(Math.max(...scores)).toBeGreaterThan(85);
+    expect(new Set(scores).size).toBeGreaterThan(50);
+  });
+
+  it("is given in words, with its band, for a screen reader", () => {
+    expect(scoreText(91)).toBe("Score 91 out of 100, gun");
+    expect(scoreText(12)).toBe("Score 12 out of 100, raw");
+    expect(scoreText([41, 78])).toBe("Scouted score, somewhere from 41 to 78 out of 100");
+    expect(scoreText(null)).toBe("Not scouted");
+    expect([85, 84, 69, 49, 29].map(scoreBand)).toEqual(["gun", "very-good", "good", "handy", "raw"]);
+  });
+});
+
+describe("the score of a player a club has only scouted", () => {
+  it("is exact from an exact line, a range from a range, and nothing from any other line", () => {
+    expect(scoreOfLine("Batter", "Batting 64, bowling 28, fielding 50, keeping 24")).toBe(scoreOf("BATTER", { batting: 64, bowling: 28, fielding: 50, keeping: 24 }));
+    expect(scoreOfLine("Wicketkeeper", "Batting 40 to 60, bowling 20 to 40, fielding 40 to 60, keeping 50 to 70")).toEqual([
+      scoreOf("KEEPER", { batting: 40, bowling: 20, fielding: 40, keeping: 50 }), scoreOf("KEEPER", { batting: 60, bowling: 40, fielding: 60, keeping: 70 }),
+    ]);
+    for (const line of ["Not known to your club", "Not scouted", "", null, undefined]) expect(scoreOfLine("Batter", line)).toBeNull();
+  });
+});
+
+const day = (runs: number, dismissed = true, ballsFaced = runs) => ({ runs, dismissed, ballsFaced });
+describe("form", () => {
+  it("calls good, fair and poor days by the stated rules", () => {
+    expect([day(30), day(20, true, 13), day(20, true, 14), day(9), day(9, false)].map((d) => battingDay(d).mark)).toEqual([1, 1, 0, -1, 0]);
+    const spell = (wickets: number, runsConceded: number, legalBalls: number) => bowlingDay({ wickets, runsConceded, legalBalls }).mark;
+    expect([spell(2, 50, 24), spell(0, 12, 12), spell(0, 6, 6), spell(0, 36, 24), spell(1, 40, 24)]).toEqual([1, 1, 0, -1, 0]);
+  });
+  it("reads the last five, needs three, and counts both sides of the game for an all-rounder", () => {
+    const card = (runs: number, wickets: number) => ({ innings: [{ batting: { p: day(runs) }, bowling: { p: { wickets, runsConceded: 40, legalBalls: 24 } } }] });
+    const cards = [card(99, 5), card(5, 0), card(5, 0), card(12, 3), card(5, 2), card(5, 3)];
+    const days = recentDays(cards, "p");
+    expect(days.batting.map((d) => d.text)).toEqual(["5", "5", "12", "5", "5"]);
+    expect(formWord("BATTER", days)).toBe("Out of form");
+    expect(formWord("BOWLER", days)).toBe("Steady");
+    expect(formWord("ALLROUNDER", days)).toBe("Out of form");
+    expect(formWord("BATTER", recentDays(cards.slice(0, 2), "p"))).toBe("Too early");
+    expect(recentDays(cards, "nobody")).toEqual({ batting: [], bowling: [] });
+  });
+});
+
+const row = (id: string, over: Partial<SelectionRow> = {}): SelectionRow => ({
+  id, name: id, role: "BATTER", score: 50, batHand: "R", bowlHand: "R", bowlingStyle: null, batting: 60, bowling: 20, fielding: 50, keeping: 20, rates: null, days: null, fresh: null,
+  skills: { timing: 60, power: 60, defence: 60, rotation: 60, vsPace: 60, vsSpin: 60, control: 20, movement: 20, variation: 20, stamina: 20 }, ...over,
+});
+const bowler = (id: string, bowlingStyle: string, over: Partial<SelectionRow> = {}) => row(id, { role: "BOWLER", bowlingStyle, ...over });
+describe("the selection list", () => {
+  const seam = { seamBp: 7300, turnBp: 3600 };
+  it("says a pitch suits only the bowlers it helps, and never a batter", () => {
+    expect(pitchFit(bowler("a", "FAST"), seam)).toBe("Suits");
+    expect(pitchFit(bowler("b", "LEG_SPIN"), seam)).toBe("Little help");
+    expect(pitchFit(row("c"), seam)).toBeNull();
+    expect(pitchFit(row("d", { bowlingStyle: "FAST" }), seam)).toBeNull();
+    expect(pitchFit(bowler("e", "FAST"), null)).toBeNull();
+  });
+  it("sorts best first with the missing last, and lowest first for what a bowler gives away", () => {
+    const sums = (runsConceded: number) => ({ label: "This season", sums: { matches: 1, runs: 0, dismissals: 0, ballsFaced: 0, wickets: 1, legalBalls: 24, runsConceded } });
+    const rows = [row("a", { score: 40 }), bowler("b", "FAST", { score: 70, rates: sums(40) }), bowler("c", "OFF_SPIN", { score: 90, rates: sums(20) })];
+    const ids = (sort: Parameters<typeof sortRows>[1]) => sortRows(rows, sort, ["b", "a"], seam).map((r) => r.id);
+    expect(ids("score")).toEqual(["c", "b", "a"]);
+    expect(ids("economy")).toEqual(["c", "b", "a"]);
+    expect(ids("order")).toEqual(["b", "a", "c"]);
+    expect(ids("pitch")).toEqual(["b", "c", "a"]);
+    expect(filterRows(rows, "BOWLER", "pitch", [], seam).map((r) => r.id)).toEqual(["b"]);
+    expect(filterRows(rows, null, "out", ["b"], seam).map((r) => r.id)).toEqual(["a", "c"]);
+  });
+  it("warns of no keeper, too few bowlers and a tired player, and is quiet about a sound side", () => {
+    const attack = ["a", "b", "c", "d", "e"].map((id) => bowler(id, "FAST", { fresh: 95 })), keeper = row("k", { role: "KEEPER", fresh: 95 });
+    expect(sideWarnings([...attack, keeper], ["a", "b", "c", "d", "e", "k"], true)).toEqual([]);
+    expect(sideWarnings([...attack, keeper], ["a"], true)).toEqual(["No wicketkeeper is picked.", "Only 1 bowler is picked. You need 5 to get through the overs."]);
+    expect(sideWarnings([...attack, { ...keeper, fresh: 60 }], ["a", "b", "c", "d", "e", "k"], true)).toEqual(["Tired: k (60% fresh)."]);
+  });
+  it("compares two players fact by fact, and marks the better only where there is one", () => {
+    const lines = comparePlayers(row("a", { score: 70 }), bowler("b", "FAST"), seam);
+    expect(lines.find((l) => l.label === "Score")).toEqual({ label: "Score", a: "70", b: "50", better: "a" });
+    expect(lines.find((l) => l.label === "Pitch")).toEqual({ label: "Pitch", a: "does not bowl", b: "Suits", better: null });
+    expect(lines.find((l) => l.label === "Batting")!.better).toBeNull();
+    expect(lines.some((l) => l.label === "Economy rate")).toBe(false);
+  });
+});
+
+describe("hidden ratings (owner items 54 to 66 and 85)", () => {
+  const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
+  const { world, nationPack } = verifyTieredWorldBytes(
+    new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.manifest.json").toString("utf8")),
+    new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")),
+  );
+  const { state } = createNewTieredWorldState({ worldId: "world-scores", careerId: "career-scores", baseSeed: "player-scores-leak-v1", startDate: "2027-03-01", world, nationPack, controlledTeamId: "team-17", worldStateVersion: PERSISTENT_WORLD_STATE_V26_VERSION });
+  const own = new Set(world.teams.find((t) => t.teamId === "team-17")!.squadIds);
+  const live = state.lifecycle.activeWorld.players;
+  const ctx = (players: typeof live): ViewContext => ({ opening: { ...state, lifecycle: { ...state.lifecycle, activeWorld: { ...state.lifecycle.activeWorld, players } } } as ViewContext["opening"], progress: null, nationPack, finished: false });
+  /** Everything these views send to the page. */
+  const sent = (c: ViewContext) => ({
+    clubs: world.teams.map((t) => clubPlayersView(c, t.teamId, null)), internationals: internationalsView(c, "team-17"), scouting: scoutingView(c),
+    profiles: live.filter((_, i) => i % 9 === 0).map((p) => playerProfileView(c, p.playerId, [], null)),
+  });
+  const before = sent(ctx(live)), others = before.clubs.flat().filter((v) => !own.has(v.playerId));
+
+  it("sends the page the same thing, and so the same score, for two worlds that differ only in hidden skills", () => {
+    const ranges = new Map(others.map((v) => [v.playerId, [...v.ratings.matchAll(/(\d+) to (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])])]));
+    for (const end of [0, 1]) {
+      let changed = 0;
+      const players = live.map((p) => {
+        const r = ranges.get(p.playerId);
+        if (r?.length !== 4) return p;
+        const [bat, bowl, field, keep] = r.map((x) => x[end]!) as [number, number, number, number], t = p.skills.T20!;
+        const skills = { ...t, timing: bat, power: bat, defence: bat, rotation: bat, vsPace: bat, vsSpin: bat, control: bowl, movement: bowl, variation: bowl, stamina: bowl, catching: field, groundFielding: field, throwing: field, keeping: keep };
+        const next = { ...p, skills: { ...p.skills, T20: skills } };
+        expect(trueScoutedRatings(next)).toEqual({ batting: bat, bowling: bowl, fielding: field, keeping: keep });
+        if (playerScore(next) !== playerScore(p)) changed += 1;
+        return next;
+      });
+      expect(changed).toBeGreaterThan(300);
+      expect(sent(ctx(players))).toEqual(before);
+    }
+  });
+
+  it("shows a range that holds the true score, wide enough to give nothing away, and the own squad exactly", () => {
+    const truth = new Map(live.map((p) => [p.playerId, playerScore(p)]));
+    let atMiddle = 0;
+    for (const v of others) {
+      const s = scoreOfLine(v.role, v.ratings);
+      if (!Array.isArray(s)) throw new Error(`${v.name}: a hidden player's score must be a range, not ${String(s)}`);
+      const [low, high] = s as [number, number], t = truth.get(v.playerId)!;
+      expect(low <= t && t <= high).toBe(true);
+      expect(high - low).toBeGreaterThanOrEqual(10);
+      if (Math.round((low + high) / 2) === t) atMiddle += 1;
+    }
+    expect(atMiddle / others.length).toBeLessThan(0.1);
+    for (const v of before.clubs.flat().filter((x) => own.has(x.playerId))) expect(scoreOfLine(v.role, v.ratings)).toBe(truth.get(v.playerId));
+  });
+});

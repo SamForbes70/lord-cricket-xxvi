@@ -1,3 +1,4 @@
+import { FormMarks, PlayerRates, PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
 import { academyFocusOptions, directives, percentageBp } from "./format.js";
 import type {
   AcademyTrainingFocus,
@@ -7,14 +8,14 @@ import {
   CareerApplicationService,
 } from "./service.js";
 import { ClubBanner } from "../world/ClubArt.js";
-import { PlayerPortrait, RatingBadge, RoleChip } from "../world/PlayerPortrait.js";
-import { overallRating, playerStrengths } from "../world/player-visuals.js";
+import { PlayerPortrait, RoleChip } from "../world/PlayerPortrait.js";
+import { playerStrengths } from "../world/player-visuals.js";
 import { useMemo } from "react";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { playerForm, playerMilestones, playingStyle, squadPlayerTags } from "@lcxxvi/projections";
 import { TRAINING_PRESETS, matchingPreset, planTrainingPreset, type TrainingPresetPlayer } from "./training-presets.js";
 import { NoValue } from "../NoValue.js";
-import { SquadNumbers } from "./SquadNumbers.js";
+import { SquadNumbers, clubDays, totalsOf } from "./SquadNumbers.js";
 import "../data-table.css";
 import { availabilityLabel, enumLabel, roleLabel } from "../display-labels.js";
 
@@ -54,8 +55,6 @@ export function SquadScreen(props: SquadScreenProps) {
     const records = service.historicalStatistics({})?.players ?? [];
     return new Map(records.map((record) => [record.playerId, { runs: record.runs, wickets: record.bowlingWickets, matches: record.matches }]));
   }, [service, state]);
-  const trendMark = { UP: "\u25B2", LEVEL: "\u25B6", DOWN: "\u25BC" } as const;
-  const trendWord = { UP: "Form rising", LEVEL: "Form steady", DOWN: "Form falling" } as const;
   const presetPlayers: TrainingPresetPlayer[] = (service.squadView()?.players ?? []).flatMap((condition) => {
     const player = displayWorld.players.find((candidate) => candidate.playerId === condition.playerId);
     if (!player) return [];
@@ -106,6 +105,7 @@ export function SquadScreen(props: SquadScreenProps) {
               {activePreset ? `Current plan: ${TRAINING_PRESETS.find((preset) => preset.id === activePreset)!.label}.` : "Current plan: your own mix."}
             </p>
           </div>
+          <ScoreHelp form />
           <div className="table-wrap">
             <table>
               <thead>
@@ -114,6 +114,7 @@ export function SquadScreen(props: SquadScreenProps) {
                   {lifecycleState && <th>Age</th>}
                   <th>Role</th>
                   <th>Form</th>
+                  <th>Averages and rates</th>
                   {economyState && <th>Contract</th>}
                   <th>Availability</th>
                   <th>Fatigue</th>
@@ -172,7 +173,7 @@ export function SquadScreen(props: SquadScreenProps) {
                             <small key={milestone.kind} className="identity-milestone" data-testid={`player-milestone-${player.playerId}`}>{milestone.text}</small>
                           ))}
                         </span>
-                        <RatingBadge rating={overallRating(player, "T20")} label="T20" />
+                        <PlayerScore player={player} />
                         </div>
                       </td>
                       {lifecycleState && <td>{age ?? <NoValue />}</td>}
@@ -182,13 +183,13 @@ export function SquadScreen(props: SquadScreenProps) {
                           const form = playerForm(state.completedMatches, player.playerId);
                           if (form.entries.length === 0) return <small>No innings or spell yet</small>;
                           return (
-                            <>
-                              {form.trend && <span className="identity-trend" data-trend={form.trend} role="img" aria-label={trendWord[form.trend]}>{trendMark[form.trend]}</span>}{" "}
-                              <small>{form.text}</small>
+                            <> 
+                              <small>{form.text}</small> <FormMarks role={player.role} days={clubDays(state.completedMatches, player.playerId)} />
                             </>
                           );
                         })()}
                       </td>
+                      <td><PlayerRates sums={totalsOf(state.projection.players.find((s) => s.playerId === player.playerId))} /></td>
                       {economyState && (
                         <td>
                           {contract ? (
@@ -314,7 +315,7 @@ export function SquadScreen(props: SquadScreenProps) {
                         return (
                           <tr key={prospect.prospectId} data-testid={`youth-row-${prospect.prospectId}`}>
                             <td>
-                              <strong>{prospect.player.name}</strong>
+                              <span className="score-name"><PlayerScore player={prospect.player} /><strong>{prospect.player.name}</strong></span>
                             </td>
                             <td>{prospectAge}</td>
                             <td>{roleLabel(prospect.player.role)}</td>

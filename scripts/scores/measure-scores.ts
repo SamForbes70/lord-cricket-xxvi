@@ -33,7 +33,7 @@ for (const format of ["T20", "ODI", "RED_BALL"] as const) for (const pop of all)
     table.push({ format, world: pop.name, tier: tier.label, role, players: s.length, lowest: at(s, 0), p5: at(s, .05), p25: at(s, .25), middle: at(s, .5), p75: at(s, .75), p95: at(s, .95), highest: at(s, 1), from90: Math.round(10 * share(s, (x) => x >= 90)) / 10, under15: Math.round(10 * share(s, (x) => x < 15)) / 10 });
   }
 }
-console.table(table.filter((r) => r.format === "T20").map(({ format: _f, ...r }) => r));
+console.table(table.filter((r) => r.format === "T20"), ["world", "tier", "role", "players", "lowest", "p5", "p25", "middle", "p75", "p95", "highest", "from90", "under15"]);
 const scores = (pops: readonly Population[], format: ScoreFormat, keep: (p: Player) => boolean = () => true) => pops.flatMap((p) => p.tiers.flatMap((t) => t.players)).filter(keep).map((p) => playerScore(p, format));
 const spread = (s: number[]) => ({ top: share(s, (x) => x >= 90), low: share(s, (x) => x < 15), mid: at(s, .75) - at(s, .25) });
 const show = (s: ReturnType<typeof spread>) => `90 or more ${pc(s.top)}, under 15 ${pc(s.low)}, middle half ${s.mid} points wide`;

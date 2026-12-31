@@ -1,9 +1,12 @@
+import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
+import { playerScore } from "../world/player-score.js";
+import { totalsOf } from "./SquadNumbers.js";
 import React, { useEffect, useRef } from "react";
 import type { CareerStoryCard } from "@lcxxvi/contracts";
 import { CareerStoriesPanel } from "./CareerStoriesPanel.js";
 import { PlayerShirt } from "../world/ClubArt.js";
-import { PlayerPortrait, RatingBadge, RoleChip } from "../world/PlayerPortrait.js";
-import { overallRating, playerStrengths } from "../world/player-visuals.js";
+import { PlayerPortrait, RoleChip } from "../world/PlayerPortrait.js";
+import { playerStrengths } from "../world/player-visuals.js";
 import { careerWorld } from "./world-state.js";
 import { derivePlayerIdentity, styleWithBasis, type PlayerIdentity, type StoryRecord } from "@lcxxvi/projections";
 import {
@@ -128,6 +131,12 @@ export function PlayerPage({
         {skillLedgerEntry ? ` · Debut Season ${skillLedgerEntry.debutSeasonNumber}` : ""}
       </p>
       <PlayerHero player={player} format={format} />
+      <p className="score-name">
+        {!careerStats && !stats && <PlayerRates sums={null} label="T20 league" />}
+        {stats && <PlayerRates sums={totalsOf(stats)} label="This season" />}
+        {careerStats && <PlayerRates sums={totalsOf(careerStats)} label="Career" />}
+      </p>
+      <ScoreHelp />
       <PlayerIdentityPanel
         identity={derivePlayerIdentity(
           { playerId: player.playerId, role: player.role, bowlingStyle: player.bowlingStyle, skills: player.skills.T20 },
@@ -693,21 +702,21 @@ function PlayerIdentityPanel({ identity }: { identity: PlayerIdentity }) {
 
 /**
  * The player page's hero card (owner order of 20 November 2026, step 5): face, overall rating, role and the four
- * strengths as bars, for the chosen format. Decorative: every figure on it is also written in the panels below.
+ * strengths as bars, for the chosen format. The bars are decorative: each figure is also written in the panels below.
  */
 function PlayerHero({ player, format }: { player: WorldPack["players"][number]; format: Format }) {
   const club = careerWorld.teams.find((team) => team.squadIds.includes(player.playerId));
   const s = playerStrengths(player, format);
   const bars: [string, number][] = [["Batting", s.batting], ["Bowling", s.bowling], ["Fielding", s.fielding], ...(player.role === "KEEPER" ? [["Keeping", s.keeping] as [string, number]] : [])];
   return (
-    <div className="player-hero" aria-hidden="true">
+    <div className="player-hero" aria-label={`${player.name} at a glance`} role="group">
       <PlayerPortrait playerId={player.playerId} role={player.role} kit={club?.colours ?? []} club={club} size={148} />
       {club && <PlayerShirt teamId={club.teamId} name={club.name} colours={club.colours} playerId={player.playerId} height={148} />}
       <div className="player-hero-main">
         <RoleChip role={player.role} decorative />
       </div>
-      <RatingBadge rating={overallRating(player, format)} label={`${format === "RED_BALL" ? "RED" : format} OVR`} decorative />
-      <div className="player-hero-bars">
+      <ScoreBadge score={playerScore(player, format)} format={format} size="large" />
+      <div className="player-hero-bars" aria-hidden="true">
         {bars.map(([label, value]) => (
           <div key={label} className="player-hero-bar">
             <span>{label}</span>

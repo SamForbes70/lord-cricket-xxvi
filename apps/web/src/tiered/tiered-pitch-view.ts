@@ -12,7 +12,9 @@ export type TieredPitchGround = {
 };
 export type TieredPitchView = {
   /** The user's next tier fixture and the ground it is played at (the home club's ground), or null when none is left. */
-  next: { roundNumber: number; date: string; home: boolean; opponent: string; ground: TieredPitchGround } | null;
+  next: { roundNumber: number; date: string; home: boolean; opponent: string; ground: TieredPitchGround;
+    /** How many of the other club's squad bowl pace and spin (bowlers and all-rounders). What a player bowls is on their page for anyone; no rating is counted. */
+    opponentBowlers: { pace: number; spin: number } } | null;
   /** The user's own squad: who bowls pace and who bowls spin (null: does not bowl). */
   squad: { playerId: string; bowling: "PACE" | "SPIN" | null }[];
   /** Every club's home ground, by tier then club as the season has them. */
@@ -39,11 +41,13 @@ export function tieredPitchView(opening: TieredOpeningState, lastPlayedDate: str
   const home = grounds.find((g) => g.teamId === fixture?.homeTeamId);
   const players = new Map(world.players.map((p) => [p.playerId, p]));
   const squadIds = world.teams.find((t) => t.teamId === clubId)?.squadIds ?? [];
+  const rivals = world.teams.find((t) => t.teamId === (fixture?.homeTeamId === clubId ? fixture?.awayTeamId : fixture?.homeTeamId))?.squadIds ?? [];
+  const pace = rivals.map((id) => players.get(id)!).filter((p) => p.bowlingStyle !== null && (p.role === "BOWLER" || p.role === "ALLROUNDER")).map((p) => p.bowlingStyle === "FAST" || p.bowlingStyle === "MEDIUM");
   return {
     next: fixture && home ? {
       roundNumber: fixture.roundNumber, date: fixture.matchDayDate, home: fixture.homeTeamId === clubId,
       opponent: teamName(fixture.homeTeamId === clubId ? fixture.awayTeamId : fixture.homeTeamId),
-      ground: home,
+      ground: home, opponentBowlers: { pace: pace.filter(Boolean).length, spin: pace.filter((p) => !p).length },
     } : null,
     squad: squadIds.map((playerId) => {
       const style = players.get(playerId)?.bowlingStyle ?? null;

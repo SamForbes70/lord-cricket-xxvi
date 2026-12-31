@@ -1,11 +1,18 @@
+import { FormMarks, PlayerRates, PlayerScore } from "../world/ScoreBadge.js";
+import { playerScore } from "../world/player-score.js";
 import { useState } from "react";
 import type { SeasonPlayerStats, WorldPack } from "@lcxxvi/contracts";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { playerForm } from "@lcxxvi/projections";
 import { bowlingTypeText } from "../match/player-facts.js";
-import { JOBS_NOTE, averagesOf, battingFigures, battingRating, bowlingFigures, bowlingRating, jobsText, oneDecimal, sortByNumber, suggestJobs, type Jobs, type Totals } from "../match/squad-numbers.js";
+import { JOBS_NOTE, averagesOf, battingRating, bowlingRating, jobsText, oneDecimal, sortByNumber, suggestJobs, type Jobs, type Totals } from "../match/squad-numbers.js";
 import { playerStrengths } from "../world/player-visuals.js";
+import { PITCH_WORDS, TIRED_BELOW, pitchFit, type SelectionGround } from "../selection/selection-rows.js";
+import "../selection/selection-board.css";
+import { recentDays } from "../world/player-form.js";
 import type { CareerApplicationService } from "./service.js";
+
+type CareerState = NonNullable<ReturnType<CareerApplicationService["getState"]>>;
 
 type Player = WorldPack["players"][number];
 type Row = { p: Player; t: Totals; jobs: Jobs | undefined; fresh: number; recent: string };
@@ -21,6 +28,7 @@ const n = (label: string, value: (r: Row) => number | null, full?: string): Colu
 const average = (label: string, of: keyof ReturnType<typeof averagesOf>, full: string, lowFirst = false): Column => ({ label, full, lowFirst, value: (r) => averagesOf(r.t)[of], text: (r) => oneDecimal(averagesOf(r.t)[of]) });
 const bowls = (value: (r: Row) => number) => (r: Row) => (isBowlingCapable(r.p) ? value(r) : null);
 
+const score: Column = { label: "Score", full: "Score out of 100", value: (r) => playerScore(r.p), text: (r) => String(playerScore(r.p)) };
 const VIEWS: Record<"Batting" | "Bowling" | "Fielding and freshness", Column[]> = {
   Batting: [
     { label: "Suits", text: (r) => r.jobs?.bat ?? "" }, { label: "Hand", text: (r) => (r.p.batHand === "L" ? "Left" : "Right") },
@@ -54,7 +62,7 @@ export function SquadNumbers({ players, service, season, completed }: {
     const form = playerForm(completed, p.playerId);
     return { p, jobs: jobs.get(p.playerId), t: totalsOf(season.find((s) => s.playerId === p.playerId)), fresh: 100 - Math.round((tired.get(p.playerId) ?? 0) / 100), recent: form.entries.length > 0 ? form.text : "No innings or spell yet" };
   });
-  const by = VIEWS[view].find((c) => c.label === sort);
+  const by = [score, ...VIEWS[view]].find((c) => c.label === sort);
   const sorted = by?.value ? sortByNumber(rows, by.value, by.lowFirst) : rows;
   return (
     <section aria-labelledby="squad-numbers-heading" data-testid="squad-numbers">
@@ -68,7 +76,7 @@ export function SquadNumbers({ players, service, season, completed }: {
           <thead>
             <tr>
               <th scope="col" style={STAY}>Player</th>
-              {VIEWS[view].map((c) => (
+              {[...VIEWS[view], score].map((c) => (
                 <th key={c.label} scope="col" className={c.value ? "num" : undefined} aria-sort={c.value && sort === c.label ? (c.lowFirst ? "ascending" : "descending") : undefined}>
                   {c.value ? <button type="button" className="player-link" title={c.full} onClick={() => setSort(c.label)}>{c.label}{sort === c.label && <span aria-hidden="true"> {c.lowFirst ? "\u25B2" : "\u25BC"}</span>}</button> : c.label}
                 </th>
@@ -79,7 +87,7 @@ export function SquadNumbers({ players, service, season, completed }: {
             {sorted.map((r) => (
               <tr key={r.p.playerId}>
                 <th scope="row" style={STAY}>{r.p.name}</th>
-                {VIEWS[view].map((c) => <td key={c.label} className={c.value ? "num" : undefined}>{c.text(r)}</td>)}
+                {[...VIEWS[view], score].map((c) => <td key={c.label} className={c.value ? "num" : undefined}>{c.text(r)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -89,16 +97,27 @@ export function SquadNumbers({ players, service, season, completed }: {
   );
 }
 
-/** The two players of a selection call: the numbers and figures the facts line above leaves out. */
-export function SelectionNumbers({ player, others, season, fatigueBp }: { player: Player; others: readonly Player[]; season: readonly SeasonPlayerStats[]; fatigueBp: number | undefined }) {
-  const s = player.skills.T20, strengths = playerStrengths(player, "T20"), t = totalsOf(season.find((x) => x.playerId === player.playerId));
+/** What the last five innings and spells of a career season's recorded matches look like, in the words every list uses. */
+export const clubDays = (completed: CareerState["completedMatches"], playerId: string) =>
+  recentDays([...completed].sort((a, b) => a.roundNumber - b.roundNumber || a.fixtureOrdinal - b.fixtureOrdinal).map((c) => c.scorecard), playerId);
+
+/** The two players of a selection call: score, rates, form, freshness, the pitch, and the numbers the facts line above leaves out. */
+export function SelectionNumbers({ player, others, state, ground, fatigueBp }: { player: Player; others: readonly Player[]; state: CareerState; ground: SelectionGround | null; fatigueBp: number | undefined }) {
+  const s = player.skills.T20, strengths = playerStrengths(player, "T20"), bowler = isBowlingCapable(player), fit = pitchFit(player, ground);
   const eleven = [player, ...others].map((p) => ({ playerId: p.playerId, role: p.role, bowlingStyle: p.bowlingStyle, skills: p.skills.T20 }));
-  const figures = [battingFigures(t), isBowlingCapable(player) ? bowlingFigures(t) : null].filter(Boolean).join("; ");
+  const fresh = fatigueBp === undefined ? null : 100 - Math.round(fatigueBp / 100);
   return (
-    <p className="muted" data-testid={`selection-numbers-${player.playerId}`}>
+    <div className="muted selection-numbers" data-testid={`selection-numbers-${player.playerId}`}>
+      <p className="score-name"><PlayerScore player={player} size="large" /><PlayerRates sums={totalsOf(state.projection.players.find((x) => x.playerId === player.playerId))} label="This season" bowls={bowler} /></p>
+      <p className="pick-now">
+        <FormMarks role={player.role} days={clubDays(state.completedMatches, player.playerId)} />
+        {fresh !== null && <span data-tired={fresh < TIRED_BELOW || undefined}>Fresh <b>{fresh}%</b>{fresh < TIRED_BELOW && ", tired"}</span>}
+        {bowler && <span>Stamina <b>{s.stamina}</b></span>}
+        {fit && <span className="pick-fit" data-fit={fit}>{PITCH_WORDS[fit]}</span>}
+      </p>
       <b>{jobsText(suggestJobs(eleven, "T20").get(player.playerId))}.</b> Batting {battingRating(s)}
-      {isBowlingCapable(player) && `, bowling ${bowlingRating(s)}, variation ${s.variation}, stamina ${s.stamina}`}, fielding {strengths.fielding}
-      {player.role === "KEEPER" && `, keeping ${s.keeping}`}. This season: {figures || "no figures yet"}.{fatigueBp !== undefined && ` ${100 - Math.round(fatigueBp / 100)}% fresh.`}
-    </p>
+      {bowler && `, bowling ${bowlingRating(s)}, variation ${s.variation}`}, fielding {strengths.fielding}
+      {player.role === "KEEPER" && `, keeping ${s.keeping}`}.
+    </div>
   );
 }
