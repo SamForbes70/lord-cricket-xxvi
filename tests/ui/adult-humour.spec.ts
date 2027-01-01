@@ -73,9 +73,9 @@ test("the match report ends with a line of gossip, which goes with the switch an
   await expect(gossip).toContainText(/^Heard in the clubhouse bar: \S/);
   const said = await gossip.textContent();
   for (const on of [false, true]) {
-    await page.goto("/#settings");
+    await page.getByRole("navigation", { name: "Career navigation" }).getByRole("button", { name: "Settings" }).click();
     await page.getByRole("checkbox", { name: "Adult humour" }).setChecked(on);
-    await page.goto("/#career");
+    await page.reload();
     await expect(page.getByTestId("match-report")).toBeVisible({ timeout: 30_000 });
     await expect(gossip).toHaveCount(on ? 1 : 0);
   }
