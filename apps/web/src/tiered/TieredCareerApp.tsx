@@ -13,6 +13,7 @@ import { Forecast } from "./TieredForecast.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 import { ClubBanner, ClubKit, MatchUp, PlayerShirt } from "../world/ClubArt.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
+import { setRedheads } from "../world/player-visuals.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { SupportNotes } from "../about/support.js";
 import { takeFinishedMatch } from "./tiered-link.js";
@@ -169,6 +170,7 @@ export function TieredCareerApp() {
   const restoreFocus = useRef<string | null>(null);
   const toTop = useRef(false);
   const [view, setView] = useState<TieredView | null>(null);
+  useEffect(() => () => setRedheads("career", null), []);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
   // Owner item 272: whether a new career starts with the altered names of real clubs and players (the default) or invented ones.
   const [realNames, setRealNames] = useState(true);
@@ -318,6 +320,7 @@ export function TieredCareerApp() {
       return null;
     }
     if (reply.view) {
+      setRedheads("career", reply.view.redheads ?? []);
       setView(reply.view);
       setHistory(null);
     }

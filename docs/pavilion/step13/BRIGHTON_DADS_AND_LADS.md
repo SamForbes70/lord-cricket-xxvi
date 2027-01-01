@@ -37,11 +37,20 @@ The report gives 23 such men and a squad has 20 places. Geoff Spicer, Simon Denn
 
 The names go on the world's existing places. These things belong to the place, not to the man:
 
-- **Ages.** The sons have the five youngest places and everyone is 18 or over when a career starts, but some of the dads are in their twenties.
-- **Batting hands and bowling types.** Roles follow the report where a place allowed it. Chris Gianatti bowls leg spin, but the club has no leg spinner's place, so he bowls off spin here.
+- **Ages.** The sons have the five youngest places and everyone is 18 or over when a career starts. Seven of the dads are still in their twenties, because the places are that young. Each father with a son in the squad has one of the oldest places his role allows:
+
+  | Father and son | Born in the game | Gap |
+  |---|---|---|
+  | Anthony and Tommy Mazzoni | May 1988, November 2007 | 19 years |
+  | Ian and James Hepples | February 1987, August 2005 | 18 years |
+  | Chris and Tom Gianatti | February 1988, September 2005 | 17 years |
+  | Julian and Harry Penwright | September 1989, February 2006 | 16 years |
+
+  These are still young for fathers. The oldest place at the club was born in 1987, so the gaps cannot all be larger. A test holds them.
+- **Batting hands and bowling types.** Roles follow the report where a place allowed it. Chris Gianatti bowls leg spin, but the club has no leg spinner's place, so he bowls slow left-arm here, which turns the ball the same way to a right-hander. The report does not say what Ian Hepples or Justin Wilson mainly do.
 - **Ratings.** None was changed, so the club's strength is exactly what was measured for team-24 before. A test plays a match day with the second layer's names and with these and finds the two careers identical apart from the reference to the names.
 
-A guest sometimes takes Justin Wilson's place (p471) and one of the thirteen named cricketers sometimes takes Dave Gill's (p468). No star, guest or named cricketer can take a Penwright's.
+A guest sometimes takes Ian Hepples's place (p471, about one career in eight) and one of the thirteen named cricketers sometimes takes Dave Gill's (p468). No star, guest or named cricketer can take a Penwright's.
 
 **Two Julian Penwrights.** The star pack already has a Julian Penwright, a keeper at Hobart in tier 1. He is unchanged, because changing him needs a new star pack version. The jokes know Brighton's Julian by name and birth date, so they are never about the star.
 
@@ -49,6 +58,7 @@ A guest sometimes takes Justin Wilson's place (p471) and one of the thirteen nam
 
 - `australian-indian-names-24-03` is a third name layer: the second with one club, one ground and twenty players renamed. It is display only and pinned like the others. Only world state V27 accepts it, and V27 is not released. V22 to V26 careers keep their layers, pins and bytes.
 - The history shows on the Squad screen, with the club list's details.
+- Both Penwrights are drawn with red hair and fair, freckled skin in portraits, filmed scenes and the stadium. Their portraits are bareheaded so that it shows; in the stadium most of it is under a cap or helmet. The career works out which two players they are, by shown name and birth date, and each screen is told. No other player's look changes, and a test compares every player in the world.
 - The crest is a lion and a unicorn on quartered red and blue; the cap is pink in the kit, the portraits and the stadium.
 - The career works out which lines a match may use from the shown names, birth dates and the day of the match, and hands that to the match screen with the display names. Nothing in the engine reads it.
 

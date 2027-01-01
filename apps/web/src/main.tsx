@@ -87,6 +87,7 @@ import "./floodlit.css";
 import "./data-table.css";
 import { ART_WASH, groundArtBackground } from "./world/ground-art.js";
 import { PlayerPortrait } from "./world/PlayerPortrait.js";
+import { setRedheads } from "./world/player-visuals.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
@@ -346,8 +347,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
    * worker plays the fictional names (its roster pack is hashed), so each reply is swapped here before it is shown.
    */
   const displaySwap = useRef<(<T>(value: T) => T) | null>(null);
+  /** Brighton's redheads, if this match has them, for as long as its screen is open. */
+  const redheads = useRef<readonly string[] | null>(null);
+  const showRedheads = (ids: readonly string[] | null) => { redheads.current = ids; setRedheads("match", ids); };
+  useEffect(() => { setRedheads("match", redheads.current); return () => setRedheads("match", null); }, []);
   const swapFor = (matchGameId: string | undefined) => {
     const names = readMatchDisplayNames(matchGameId);
+    showRedheads(names?.brighton?.redheads.map((r) => r.id) ?? null);
     displaySwap.current = names ? displayNameSwapper(names, new Set(["careerFixture", "pins", "version", "requestId", "diagnosticBytes"])) : null;
   };
   if (displaySwap.current === null && careerLaunch.current) swapFor(careerLaunch.current.matchGameId);
@@ -857,6 +863,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         if (!r.error) {
           careerLaunch.current = null;
           displaySwap.current = null;
+          showRedheads(null);
           try { sessionStorage.removeItem("lcxxvi-career-match-launch"); } catch { /* ignore */ }
           const requestId = auxId();
           inflight.current = requestId;

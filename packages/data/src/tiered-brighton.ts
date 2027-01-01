@@ -18,7 +18,7 @@ export const BRIGHTON_HISTORY: readonly string[] = [
 /** The two with red hair, by shown name and birth date, as quirks are: a place's id, or a name alone, may be somebody else. */
 const REDHEADS: readonly Pick<Player, "name" | "birthDate">[] = [
   { name: "Julian Penwright", birthDate: "1989-09-17" },
-  { name: "Harry Penwright", birthDate: "2005-02-17" },
+  { name: "Harry Penwright", birthDate: "2006-02-20" },
 ];
 export const isBrightonRedhead = (shownName: string, birthDate: string): boolean => REDHEADS.some((r) => r.name === shownName && r.birthDate === birthDate);
 /** Whether someone is 18 or older on a date (both written YYYY-MM-DD). */

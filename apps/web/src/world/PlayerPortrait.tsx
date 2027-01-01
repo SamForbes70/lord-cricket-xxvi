@@ -1,6 +1,6 @@
 import { memo, useId } from "react";
 import { useClubArt, type ClubRef } from "./ClubArt.js";
-import { ratingTier, ROLE_LABEL } from "./player-visuals.js";
+import { isRedhead, ratingTier, ROLE_LABEL } from "./player-visuals.js";
 
 /**
  * A fictional player's portrait: head and shoulders in the club's own kit, drawn as inline SVG from the player's id.
@@ -10,10 +10,13 @@ import { ratingTier, ROLE_LABEL } from "./player-visuals.js";
 type PortraitProps = { playerId: string; role: string; kit: readonly string[]; club?: Pick<ClubRef, "teamId" | "name"> | undefined; size?: number };
 
 /** Memoised on its inputs: the match screen re-renders every ball, and a portrait only changes when the player does. */
-export const PlayerPortrait = memo(PlayerPortraitSvg, (a, b) =>
-  a.playerId === b.playerId && a.role === b.role && a.size === b.size && a.kit[0] === b.kit[0] && a.kit[1] === b.kit[1] && a.club?.teamId === b.club?.teamId && a.club?.name === b.club?.name);
+const Memoised = memo(PlayerPortraitSvg, (a, b) =>
+  a.red === b.red && a.playerId === b.playerId && a.role === b.role && a.size === b.size && a.kit[0] === b.kit[0] && a.kit[1] === b.kit[1] && a.club?.teamId === b.club?.teamId && a.club?.name === b.club?.name);
 
-function PlayerPortraitSvg(props: PortraitProps) {
+/** The same id can be another person in the next career, so whether this one is a redhead is asked each time. */
+export const PlayerPortrait = (props: PortraitProps) => <Memoised {...props} red={isRedhead(props.playerId)} />;
+
+function PlayerPortraitSvg(props: PortraitProps & { red: boolean }) {
   const art = useClubArt();
   const size = props.size ?? 48;
   const clip = `pp-${useId().replace(/\W/g, "")}`;

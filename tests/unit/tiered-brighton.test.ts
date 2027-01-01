@@ -18,10 +18,16 @@ import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { BRIGHTON_POOL, COLOUR_POOL, SPOKEN_POOL, projectLivelyCommentary, type BrightonTalk } from "@lcxxvi/projections/colour";
 import * as sim from "@lcxxvi/simulation/tiered";
 import { CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "../../packages/projections/dist/colour/pool-brighton.js";
+import { clubKit } from "../../apps/web/src/club-art/kit.js";
+import { playerPart } from "../../apps/web/src/scenes/casting.js";
+import { RED_HAIR, RED_SKIN, isRedhead, portraitSpec, setRedheads } from "../../apps/web/src/world/player-visuals.js";
 import { createTieredRuntime } from "../../apps/web/src/tiered/tiered-runtime.js";
 import { contextFor, feedFor, playMatch } from "../helpers/lively-matches.js";
 import { NATIONS, TIERED_WORLD, tieredCareer } from "../helpers/tiered-t20-06.js";
 
+// The stadium is JSX, which the tools' type check does not read, so it is loaded by a path it does not follow.
+const stadiumView = "../../apps/web/src/stadium/StadiumView.js";
+const { castFor } = (await import(/* @vite-ignore */ stadiumView)) as { castFor: (...args: unknown[]) => { dress: (id: string, as: string) => object } };
 const bytes = (name: string) => new Uint8Array(readFileSync(new URL(`../../packages/data/worlds/${name}.json`, import.meta.url)));
 const second = sim.verifyTieredNameLayerV2Bytes(bytes("australian-indian-names-24-02"), TIERED_WORLD);
 const third = sim.verifyTieredNameLayerV3Bytes(bytes("australian-indian-names-24-03"), TIERED_WORLD);
@@ -33,7 +39,7 @@ const nameOf = new Map(third.players.map((p) => [p.playerId, p.name]));
 /** The grown men the club's annual report names: fathers, and sons who had finished school by the end of 2023. Nobody else may be added. */
 const DADS = ["Julian Penwright", "Chris Gianatti", "Anthony Mazzoni", "Ian Hepples", "Michael Sneyd", "Paul Marsh", "Tom Howitt", "Justin Wilson", "Steve Shaw", "Matt Dwyer", "Dave Gill", "Trevor Loffel", "Marty Bowen", "Kim Teschendorff", "Guy French-Wright"];
 const LADS = ["Harry Penwright", "Tom Gianatti", "Kevin Liu", "James Hepples", "Tommy Mazzoni"];
-const JULIAN = "p465", HARRY = "p467";
+const JULIAN = "p465", HARRY = "p464";
 
 describe("the third name layer", () => {
   it("is the second with one club of tier 3, its ground and its twenty players renamed", () => {
@@ -57,6 +63,12 @@ describe("the third name layer", () => {
     expect(youngest.map((id) => nameOf.get(id)).sort()).toEqual([...LADS].sort());
     // No name a career makes for a new player can be one of theirs.
     for (const g of third.createdNames) for (const name of [...DADS, ...LADS]) expect(g.given.includes(name.split(" ")[0]!) && g.family.includes(name.split(" ").slice(1).join(" ")), name).toBe(false);
+  });
+
+  it("makes each father at least sixteen years older than his own son", () => {
+    const birth = (name: string) => born.get(squad.find((id) => nameOf.get(id) === name)!)!;
+    const gap = (father: string, son: string) => Math.floor((Date.parse(birth(son)) - Date.parse(birth(father))) / (365.25 * 86_400_000));
+    expect([gap("Ian Hepples", "James Hepples"), gap("Chris Gianatti", "Tom Gianatti"), gap("Anthony Mazzoni", "Tommy Mazzoni"), gap("Julian Penwright", "Harry Penwright")]).toEqual([18, 17, 19, 16]);
   });
 
   it("never loses a Penwright to a star, a guest or a named cricketer", () => {
@@ -106,7 +118,10 @@ describe("Brighton in the career page's runtime", () => {
     if ("abandoned" in prepared) throw new Error("the fixture was washed out");
     expect(prepared.displayNames!.brighton!.club).toBe(true);
     expect([...prepared.displayNames!.brighton!.redheads].sort((a, b) => a.id.localeCompare(b.id))).toEqual([
-      { id: JULIAN, name: "Julian Penwright", adult: true }, { id: HARRY, name: "Harry Penwright", adult: true }]);
+      { id: HARRY, name: "Harry Penwright", adult: true }, { id: JULIAN, name: "Julian Penwright", adult: true }]);
+    expect([...view.redheads!].sort()).toEqual([HARRY, JULIAN]);
+    // A career with the invented names has other people in those places.
+    expect((await runtime.create("team-24")).redheads).toBeUndefined();
   }, 300_000);
 
   it("knows the two by name and birth date together, and when someone turns 18", () => {
@@ -114,9 +129,46 @@ describe("Brighton in the career page's runtime", () => {
     // The star player with the same name is another man, and an edited birth date makes another player.
     const star = TIERED_FEATURED_PACK_V3.stars.find((s) => s.name === "Julian Penwright")!;
     expect(isBrightonRedhead(star.name, star.birthDate)).toBe(false);
-    expect(isBrightonRedhead("Harry Penwright", "2015-02-17")).toBe(false);
-    expect(TIERED_WORLD.players.filter((p) => isBrightonRedhead(nameOf.get(p.playerId)!, p.birthDate)).map((p) => p.playerId)).toEqual([JULIAN, HARRY]);
+    expect(isBrightonRedhead("Harry Penwright", "2015-02-20")).toBe(false);
+    expect(TIERED_WORLD.players.filter((p) => isBrightonRedhead(nameOf.get(p.playerId)!, p.birthDate)).map((p) => p.playerId).sort()).toEqual([HARRY, JULIAN]);
     expect([adultOn("2009-03-02", START), adultOn("2009-03-01", START), adultOn("2008-02-29", "2026-02-28"), adultOn("2008-02-29", "2026-03-01")]).toEqual([false, true, false, true]);
+  });
+});
+
+describe("how the two are drawn", () => {
+  const club = { teamId: "team-24", name: BRIGHTON_NAME, colours: ["#8C3F5C", "#E6E0C6"] };
+  const kit = clubKit(club.teamId, club.name, club.colours);
+  const ids = [...TIERED_WORLD.players.map((p) => p.playerId), "great-x"];
+  const looks = () => ids.map((id) => [id, ["BATTER", "BOWLER", "KEEPER"].map((role) => [portraitSpec(id, role, club.colours), playerPart({ playerId: id, name: nameOf.get(id) ?? id, role }, club, kit).look])] as const);
+  const stadium = (id: string) => castFor({ format: "T20", batting: club, bowling: club, leftArm: false, score: "" }, new Map([[club.teamId, kit]]), "DOT").dress(id, "BOWLER");
+
+  it("gives both red hair and fair, freckled skin in portraits, films and the stadium, and changes nobody else", () => {
+    const before = new Map(looks()), stood = new Map(squad.map((id) => [id, stadium(id)]));
+    try {
+      setRedheads("match", [JULIAN, HARRY]);
+      for (const [id, look] of looks()) if (id !== JULIAN && id !== HARRY) expect(look, id).toEqual(before.get(id));
+      for (const id of squad) if (id !== JULIAN && id !== HARRY) expect(stadium(id), id).toEqual(stood.get(id));
+      for (const id of [JULIAN, HARRY]) {
+        for (const role of ["BATTER", "BOWLER", "KEEPER"]) {
+          expect(portraitSpec(id, role, club.colours)).toMatchObject({ hair: RED_HAIR, skin: RED_SKIN, freckles: true, headgear: "NONE" });
+          expect(playerPart({ playerId: id, name: nameOf.get(id)!, role }, club, kit).look).toMatchObject({ hair: RED_HAIR, skin: RED_SKIN });
+        }
+        expect(stadium(id)).toMatchObject({ hair: RED_HAIR, skin: RED_SKIN });
+      }
+      // The career on the screen speaks for itself: with neither of them in it, those ids are other people.
+      setRedheads("career", []);
+      expect(new Map(looks())).toEqual(before);
+      setRedheads("career", null);
+      expect(isRedhead(JULIAN)).toBe(true);
+    } finally { setRedheads("match", null); setRedheads("career", null); }
+    expect(new Map(looks())).toEqual(before);
+  });
+
+  it("is a red no other player can be given", () => {
+    const hair = new Set(looks().flatMap(([, all]) => all.map(([spec]) => (spec as { hair: string }).hair)));
+    expect(hair).not.toContain(RED_HAIR);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(RED_HAIR.slice(i, i + 2), 16)) as [number, number, number];
+    expect(r).toBeGreaterThan(2.5 * g); expect(g).toBeGreaterThan(b);
   });
 });
 

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { clubKit } from "../../apps/web/src/club-art/kit.js";
+import { RED_HAIR, RED_SKIN } from "../../apps/web/src/world/player-visuals.js";
+import { playOn, playOwnMatch } from "../helpers/tiered-v27-page.js";
 import { dryStart } from "./tiered-career-helpers.js";
 
 /** Owner request 22 on the page: a new career's tier 3 has Brighton Dads and Lads, with its colours, pink cap, history and both Penwrights. */
@@ -20,7 +22,7 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
     await button.click();
     await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 3.", { timeout: 240_000 });
     await expect(page.locator("body")).toContainText("Brighton Dads and Lads");
-    for (const [id, name] of [["p465", "Julian Penwright"], ["p467", "Harry Penwright"]] as const) await expect(page.getByTestId(`tiered-squad-${id}`).getByRole("button", { name })).toBeVisible();
+    for (const [id, name] of [["p465", "Julian Penwright"], ["p464", "Harry Penwright"]] as const) await expect(page.getByTestId(`tiered-squad-${id}`).getByRole("button", { name })).toBeVisible();
     await page.getByRole("button", { name: "Squad", exact: true }).first().click();
     // The club's red, its royal blue and the pink of the cap, in the banner over the squad, whose drawings load a moment later.
     const kit = clubKit("team-24", "Brighton Dads and Lads", undefined), banner = page.locator(".club-banner").first();
@@ -30,6 +32,17 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
     for (const colour of [kit.palette.main, kit.palette.trim, kit.cap!.base]) expect(art.includes(colour.toLowerCase()), colour).toBe(true);
     await banner.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("club.png") });
+    // Both are drawn with red hair on their own pages, and a team-mate is not.
+    for (const [id, name, red] of [["p465", "Julian Penwright", true], ["p464", "Harry Penwright", true], ["p472", "Anthony Mazzoni", false]] as const) {
+      await page.locator(`#tiered-player-link-squad-${id}`).click();
+      await expect(page.getByRole("heading", { name: `Player: ${name}` })).toBeVisible({ timeout: 60_000 });
+      const portrait = page.locator(".tier-player-hero .player-portrait");
+      await expect(portrait.locator("path").nth(5)).toBeAttached();
+      const drawn = await portrait.innerHTML();
+      expect([drawn.includes(RED_HAIR), drawn.includes(RED_SKIN)], name).toEqual([red, red]);
+      await portrait.screenshot({ path: info.outputPath(`portrait-${id}.png`) });
+      await page.getByRole("button", { name: /^Back to / }).click();
+    }
     const history = page.getByTestId("tiered-club-history");
     await history.evaluate((el) => { for (let at: Element | null = el; at; at = at.parentElement) if (at instanceof HTMLDetailsElement) at.open = true; });
     await expect(history).toContainText("founded in 1842");
@@ -37,6 +50,15 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
     await history.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("history.png") });
+    if (width > 1000) {
+      // And on the match screen, once one of them is in the middle.
+      await page.getByTestId("tiered-nav-home").click();
+      await playOwnMatch(page);
+      const red = page.locator(`.player-portrait:has(path[fill="${RED_HAIR}"])`);
+      expect(await playOn(page, "Next delivery", { stop: async () => (await red.count()) > 0 })).toBe("STOPPED");
+      await expect(page.locator("body")).toContainText("Penwright");
+      await page.screenshot({ path: info.outputPath("match.png") });
+    }
     expect(errors).toEqual([]);
   });
 }
