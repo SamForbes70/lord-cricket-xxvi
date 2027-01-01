@@ -811,7 +811,7 @@ export function describeSeasonPersistenceError(error: unknown): SeasonPersistenc
     return {
       code,
       summary: "The portable .lcxxvi archive failed cryptographic or schema verification.",
-      guidance: "Only unmodified .lcxxvi archives exported from a compatible Lord Cricket XXVI build can be imported.",
+      guidance: "Only unmodified .lcxxvi archives exported from a compatible game build can be imported.",
     };
   }
   if (code === "LC_CAREER_ARCHIVE_LIST_UNAVAILABLE") {

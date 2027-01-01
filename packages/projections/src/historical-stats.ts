@@ -34,7 +34,7 @@ import {
 import { completionReasonWords } from "./display-words.js";
 
 export const HISTORICAL_T20_COMPETITION_ID = "LC_T20_LEAGUE_01" as const;
-export const HISTORICAL_T20_COMPETITION_LABEL = "Lord Cricket T20 League" as const;
+export const HISTORICAL_T20_COMPETITION_LABEL = "Lord Penwright T20 League" as const;
 
 export const HISTORICAL_SEPARATION_NOTICE =
   "Career statistics only: exhibition matches, scenario attempts, and imported-roster worlds remain isolated from these totals and leaderboards." as const;

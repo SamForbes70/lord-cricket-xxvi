@@ -86,6 +86,26 @@ Decided 18 December 2026 (owner decision 198): option A, built in `docs/pavilion
 
 The failing step's trace will show the revision and the time of every step. A stall with no revision change after steps of under 1.5 seconds points at the content process, as before. A smooth climb to 10 seconds would instead be growth this change did not remove.
 
+## 31 December 2026: a five-minute slow stretch, not one stall
+
+Run 52995870822 (`main` at `d2436a1`), job 164089688582 `windows-acceptance (firefox-2)`: `scorecard-export.spec.ts:7` "RED_BALL" ran out of its 600 seconds. The nightly run on the same revision, 53044017007, passed every check. Times from the failing test's `trace.zip`, click to next click:
+
+| Seconds into the test | Steps | Median step | Longest step |
+| --- | --- | --- | --- |
+| 2 to 245 | about 375 | 0.46 s rising to 0.78 s | 1.1 s |
+| 245 to about 560 | about 65 | 4.4 to 5.4 s | 6.4 s |
+| 560 to 600 | about 40 | 1.0 s | 1.2 s |
+
+- It began between two neighbouring steps and ended by itself. That is not growth with the length of the match.
+- Bowler picks and Finish over slowed alike, although a pick does far less work.
+- The page stayed quick. Reading an attribute took about 20 ms in the slow stretch and about 35 ms before it. Only the wait for `aria-busy="false"`, which needs the match worker's reply, was long.
+- The test looks once a second at most while it waits, so a step shown as 4.0 or 5.0 s took up to a second less. The even figures are not a timer in the game.
+- No step reached the 10 seconds that failed the analytics test. Here many slow steps added up.
+
+[Inference] Something every command shares was slow for five minutes: saving to IndexedDB, or the worker itself being held. The trace does not record inside the worker, so it cannot say which. **The cause is unknown.** Timing the save and the calculation separately in the worker, as a diagnostic, would tell them apart.
+
+In the same run `windows-acceptance (firefox-1)` (job 164089688928) lost `persistent-world-stage2.spec.ts:7` to its 240 second limit. That test was still moving and close to its end, with no step over 12 seconds, on a different machine about 40 minutes earlier. Nothing shows the two are connected.
+
 ## Validation
 
 See the pull request description for each command, revision and result. The throwaway measurement scripts were kept outside the repository: a Playwright script that plays the test's loop against `vite preview` and records every step's time, the stored snapshot size, the Firefox IndexedDB files and the browser's resident memory; and a Node script that plays a fixed-seed five-day match through the red-ball controller, recording heap after GC, the reply size and the final hashes.

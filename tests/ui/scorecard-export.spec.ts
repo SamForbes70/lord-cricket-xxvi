@@ -26,7 +26,7 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} completed match
   await openMatchTab(page, "Scorecard");
   const total = await page.locator("#match-panel-scorecard section").filter({ has: page.getByRole("heading", { name: "Scorecard", exact: true }) }).locator("article h3").first().innerText();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download scorecard CSV" }).click()]);
-  expect(download.suggestedFilename()).toBe("lord-cricket-scorecard.csv");
+  expect(download.suggestedFilename()).toBe("lord-penwright-cricket-scorecard.csv");
   const stream = await download.createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));

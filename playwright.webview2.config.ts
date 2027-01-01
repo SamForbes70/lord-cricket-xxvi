@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 // Stage 11C (docs/pavilion/step11/STAGE11B_WEBVIEW2_WINDOW.md): the WebView2 window smoke test. Windows only, run by
-// the core leg of the hosted Windows CI after tools/windows/build-exe.ps1 builds LordCricketXXVI.exe with the WebView2
+// the core leg of the hosted Windows CI after tools/windows/build-exe.ps1 builds LordPenwrightCricket2027.exe with the WebView2
 // SDK. The test starts the EXE itself (no web server here) and connects to its window over the Chrome DevTools
 // Protocol, so no browser is downloaded or launched by Playwright.
 export default defineConfig({

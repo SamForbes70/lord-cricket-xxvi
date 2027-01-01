@@ -73,21 +73,54 @@ try {
   New-Item -ItemType Directory -Force -Path $game, (Join-Path $game 'assets') | Out-Null
   Set-Content -LiteralPath (Join-Path $game 'index.html') -Value '<!doctype html>'
   Set-Content -LiteralPath (Join-Path $game 'assets\app.js') -Value '//'
-  Set-Content -LiteralPath (Join-Path $game 'VERSION.txt') -Value "Lord Cricket XXVI playable build`nRepository : https://example.invalid/repo`nCommit     : ABC1234def5678abc1234def5678abc1234def56`nModel      : test"
-  Set-Content -LiteralPath (Join-Path $game 'Play-Lord-Cricket.bat') -Value '@echo off'
+  Set-Content -LiteralPath (Join-Path $game 'VERSION.txt') -Value "Lord Penwright Cricket 2027 playable build`nRepository : https://example.invalid/repo`nCommit     : ABC1234def5678abc1234def5678abc1234def56`nModel      : test"
+  Set-Content -LiteralPath (Join-Path $game 'Play-Lord-Penwright-Cricket.bat') -Value '@echo off'
   Copy-Item -LiteralPath (Join-Path $here 'install-windows.ps1') -Destination $game
   & (Join-Path $game 'install-windows.ps1') -Destination $dest -ShortcutFolders @($links) -RegistryKey $testKey -Quiet
   $checks = [ordered]@{
     'copied the game' = (Test-Path -LiteralPath (Join-Path $dest 'assets\app.js'))
-    'created the shortcut' = (Test-Path -LiteralPath (Join-Path $links 'Lord Cricket XXVI.lnk'))
-    'registered the app' = ((Get-ItemProperty -LiteralPath $testKey).DisplayName -eq 'Lord Cricket XXVI')
+    'created the shortcut' = (Test-Path -LiteralPath (Join-Path $links 'Lord Penwright Cricket 2027.lnk'))
+    'registered the app' = ((Get-ItemProperty -LiteralPath $testKey).DisplayName -eq 'Lord Penwright Cricket 2027')
     'recorded the version' = ((Get-ItemProperty -LiteralPath $testKey).DisplayVersion -eq 'abc1234')
     'points the uninstaller at the copy' = ((Get-ItemProperty -LiteralPath $testKey).UninstallString -like "*$dest*install-windows.ps1*-Uninstall*")
   }
   & (Join-Path $dest 'install-windows.ps1') -Uninstall -Destination $dest -ShortcutFolders @($links) -RegistryKey $testKey -Quiet
   $checks['removed the program'] = -not (Test-Path -LiteralPath $dest)
-  $checks['removed the shortcut'] = -not (Test-Path -LiteralPath (Join-Path $links 'Lord Cricket XXVI.lnk'))
+  $checks['removed the shortcut'] = -not (Test-Path -LiteralPath (Join-Path $links 'Lord Penwright Cricket 2027.lnk'))
   $checks['removed the Apps entry'] = -not (Test-Path -LiteralPath $testKey)
+  foreach ($name in $checks.Keys) {
+    if ($checks[$name]) { Write-Host "ok installer $name" } else { Write-Host "FAIL installer $name"; $failures++ }
+  }
+  # 5. The rename (December 2026): a copy installed under the old name, by the old installer, is updated by this one.
+  $oldGame = Join-Path $work 'old-game'; $saves = Join-Path $work 'saves'
+  New-Item -ItemType Directory -Force -Path $oldGame, $saves | Out-Null
+  Set-Content -LiteralPath (Join-Path $saves 'stand-in-save.txt') -Value 'a save'
+  Set-Content -LiteralPath (Join-Path $oldGame 'index.html') -Value '<!doctype html>'
+  $oldNames = @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'Stop-Lord-Cricket.bat', 'Install-Lord-Cricket.bat', 'LordCricketLauncher.cs', 'lord-cricket.ico')
+  foreach ($name in $oldNames) { Set-Content -LiteralPath (Join-Path $oldGame $name) -Value 'old' }
+  $oldInstaller = Join-Path $here '..\..\tests\fixtures\windows\install-windows-lord-cricket-xxvi.ps1'
+  Copy-Item -LiteralPath $oldInstaller -Destination (Join-Path $oldGame 'install-windows.ps1')
+  Set-Content -LiteralPath (Join-Path $game 'LordPenwrightCricket2027.exe') -Value 'new'
+  $where = @{ Destination = $dest; ShortcutFolders = @($links); RegistryKey = $testKey; SavesFolder = $saves; Quiet = $true }
+  $linkNames = { @(Get-ChildItem -LiteralPath $links -Filter '*.lnk' | ForEach-Object { $_.Name }) -join ';' }
+  $leftovers = { @($oldNames | Where-Object { Test-Path -LiteralPath (Join-Path $dest $_) }).Count }
+  $linkTarget = { (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $links 'Lord Penwright Cricket 2027.lnk')).TargetPath }
+  $checks = [ordered]@{}
+  & (Join-Path $oldGame 'install-windows.ps1') @where
+  $checks['old version: installed under the old name'] = ((& $linkNames) -eq 'Lord Cricket XXVI.lnk') -and ((Get-ItemProperty -LiteralPath $testKey).DisplayName -eq 'Lord Cricket XXVI')
+  & (Join-Path $game 'install-windows.ps1') @where
+  $checks['update: one shortcut, under the new name'] = (& $linkNames) -eq 'Lord Penwright Cricket 2027.lnk'
+  $checks['update: the shortcut starts the new EXE'] = (& $linkTarget) -like '*\installed\LordPenwrightCricket2027.exe'
+  $checks['update: the same Apps entry has the new name'] = (Get-ItemProperty -LiteralPath $testKey).DisplayName -eq 'Lord Penwright Cricket 2027'
+  $checks['update: no old program file is left'] = (& $leftovers) -eq 0
+  $checks['update: the saves are kept'] = (Get-Content -LiteralPath (Join-Path $saves 'stand-in-save.txt')) -eq 'a save'
+  # A new zip extracted over an old folder brings the old files along; they do not reach the program folder.
+  foreach ($name in $oldNames) { Set-Content -LiteralPath (Join-Path $game $name) -Value 'old' }
+  & (Join-Path $game 'install-windows.ps1') @where
+  $checks['mixed folder: no old program file is left'] = ((& $leftovers) -eq 0) -and (Test-Path -LiteralPath (Join-Path $dest 'LordPenwrightCricket2027.exe'))
+  Set-Content -LiteralPath (Join-Path $links 'Lord Cricket XXVI.lnk') -Value 'old'
+  & (Join-Path $dest 'install-windows.ps1') -Uninstall @where
+  $checks['uninstall: no shortcut, entry or program is left, and the saves are kept'] = ((& $linkNames) -eq '') -and -not (Test-Path -LiteralPath $testKey) -and -not (Test-Path -LiteralPath $dest) -and (Test-Path -LiteralPath (Join-Path $saves 'stand-in-save.txt'))
   foreach ($name in $checks.Keys) {
     if ($checks[$name]) { Write-Host "ok installer $name" } else { Write-Host "FAIL installer $name"; $failures++ }
   }

@@ -890,6 +890,11 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 419. **More lines about the play are written and recorded afterwards, as a separate job,** so that repeats start later than the twelfth T20 match ([the 30-match figures](../pavilion/step13/COMMENTARY_VARIETY.md)).
 420. **The "Freshen up" training plan is removed from the eight-team career.** It is the same plan as "Balanced". No save changes.
 
+**The owner's answers and the new name (31 December 2026).** The words, in full: "1 yes and no 2 yes, 3 yep, 4 yes.  Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Items 422 and 423 are recorded on other branches.
+
+421. **Pull request 433 (the Windows test fix) merges** once every check passes ("4 yes").
+424. **The game is called Lord Penwright Cricket 2027.** It was Lord Cricket XXVI. The owner's words: "Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Everything a player reads changes; everything a save depends on keeps its old name ([the plan and the full list](../pavilion/step13/RENAME_LORD_PENWRIGHT.md)). The repository's own name is the owner's to change.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
