@@ -84,6 +84,12 @@ Sent on 28 December 2026.
 
 Built as [spoken commentary](SPOKEN_COMMENTARY.md).
 
+## 21. A new name: Lord Penwright Cricket 2027
+
+> Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game.
+
+Asked on 31 December 2026 (owner item 424). Requests 18 to 20 are recorded on other branches. The plan, what changes and what must keep the old name: [RENAME_LORD_PENWRIGHT.md](RENAME_LORD_PENWRIGHT.md).
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:

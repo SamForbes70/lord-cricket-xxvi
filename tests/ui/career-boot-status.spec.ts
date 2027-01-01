@@ -70,7 +70,7 @@ test("the career screen says what it is waiting for while the browser holds its 
   await page.goto("/#career");
 
   // Drawn at once, with the plain loading line, while every IndexedDB open waits.
-  await expect(page.getByText("Loading Lord Cricket XXVI…")).toBeVisible();
+  await expect(page.getByText("Loading Lord Penwright Cricket 2027…")).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __lcHeldOpens: number }).__lcHeldOpens)).toBeGreaterThan(0);
   await expect(page.getByTestId("career-boot-step")).toHaveCount(0);
 
