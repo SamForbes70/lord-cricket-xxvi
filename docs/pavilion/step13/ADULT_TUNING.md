@@ -83,3 +83,27 @@ These are recorded, and changing a word orphans the recording, so they were not 
 | B: Not even a wide! That's just rude. (Langport, all out for nought) | B: Not even a wide! Tight bastards. |
 
 "Hell" is not on the agreed list, so the first needs a yes.
+
+## Size
+
+Measured against a build of the same branch without this request (953e6aa). No budget was raised.
+
+| File | Before | After | Approved limit |
+| --- | --- | --- | --- |
+| First load of the title screen | 1,908,625 | 1,909,689 (1,064 more) | 2,145,200 |
+| lively-talk.js, raw (fetched when a match is opened) | 489,337 | 499,371 | 489,400: over by 9,971 |
+| CommentaryPanel.js, raw | 16,717 | 16,815 | 16,800: over by 15 |
+| ClubhouseGossip.js, raw | none | 2,817 | none: a new file |
+| TieredDayReport.js, raw | 2,059 | 2,169 | 2,100 |
+| All scripts, raw | 3,614,445 | 3,628,969 | 3,674,900 |
+
+## Checks (product code at 0279177, tests at f23c85d)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
+| Commentary, voice clip and day report unit tests, 10 files, 145 tests | PASS |
+| Chromium, one worker: adult-humour, title-front-door-cp12, e5-recommended-plain-language, first-load-budget, tiered-career-day-report | PASS. The gossip test failed once on its own way into Settings, was corrected, and passed alone |
+| Chromium: match-report, lively-commentary | PASS on the same product behaviour, before the gossip lines moved to their own file |
+| `npm run budgets:check` | FAIL: this request's files above, and the base branch's own growth that waits for the approved limits |
+| Firefox, Windows, the whole unit suite, spoken-commentary in a browser | NOT RUN |
