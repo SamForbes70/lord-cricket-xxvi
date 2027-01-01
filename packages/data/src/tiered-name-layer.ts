@@ -26,9 +26,9 @@ export const TIERED_NAME_LAYER_V2_PINS = Object.freeze({
 /** Trust anchor of the third name layer, `australian-indian-names-24-03` (owner request 22, Brighton Dads and Lads), as above. */
 export const TIERED_NAME_LAYER_V3_PINS = Object.freeze({
   nameLayerId: "australian-indian-names-24-03",
-  fileSha256: "fce44b02669480a415a47790ad1143aeb16156bbfd2b53d5f66d0f2ab00bb0cd",
-  canonicalSha256: "b91f244fe3f5e6bd637171cf10a329686f9e85f58517a6d4f34cb93435dda760",
-  byteLength: 143633,
+  fileSha256: "89b014f62571ebce8512dc8ab7245ec41806724abb8d3addc827e1d9167c2ff5",
+  canonicalSha256: "3948581a48ec82cfda0dfe64de0a9953f9ed260b8b6a055b9c036de531d3f6da",
+  byteLength: 143629,
 } as const);
 
 function assert(ok: boolean, message: string): asserts ok {

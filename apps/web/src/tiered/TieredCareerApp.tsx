@@ -1139,7 +1139,7 @@ export function TieredCareerApp() {
             <legend>Names</legend>
             <label><input type="checkbox" checked={realNames} disabled={busy} data-testid="tiered-names-default" onChange={(e) => void chooseNames(e.target.checked)} /> Use altered names of real clubs and players</label>
             <p data-testid="tiered-names-note">{realNames
-              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. Brighton Dads and Lads, in tier 3, have their own names. The names change nothing in a match. Six star players also start in tier 1: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Julian Penwright (Hobart), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors)."
+              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. Brighton Dads and Lads, in tier 3, have their own names. The names change nothing in a match. Six star players also start: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors) in tier 1, and Julian Penwright at Brighton."
               : "Every club and player has an invented name, and there are no star players."} Saved careers keep the names they were started with.</p>
           </fieldset>
           <fieldset data-testid="tiered-world">

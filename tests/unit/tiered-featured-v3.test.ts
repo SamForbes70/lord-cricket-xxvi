@@ -47,8 +47,11 @@ const SEED = "lcxxvi-thirteen-unit";
 const v27 = tieredCareer({ version: PERSISTENT_WORLD_STATE_V27_VERSION, names: true, seed: SEED }) as unknown as PersistentWorldStateV27;
 const v26 = tieredCareer({ version: PERSISTENT_WORLD_STATE_V26_VERSION, names: true, seed: SEED });
 
+/** The second pack's places as the third has them: only Julian Penwright's differs. */
+const inThird = (players: readonly { featuredId: string; playerId: string }[]) => players.map((p) => (p.featuredId === "julian-penwright" ? { ...p, playerId: "p465" } : p));
+
 describe("the third star pack", () => {
-  it("is pinned, holds the second pack's stars and guests unchanged, and leaves the older packs as they were", () => {
+  it("is pinned, holds the second pack's stars and guests with one star at another club, and leaves the older packs as they were", () => {
     const hash = (value: unknown) => createStateHasher().hash(value);
     expect(hash(TIERED_FEATURED_PACK_V3)).toBe(TIERED_FEATURED_PACK_V3_CANONICAL_SHA256);
     expect(hash(TIERED_FEATURED_PACK)).toBe("216390ff77b7b9dcf81514ee568580e2758dfff47bc193cdff28fa576fe50fa7");
@@ -56,7 +59,9 @@ describe("the third star pack", () => {
     expect(TIERED_FEATURED_PACK_V2_CANONICAL_SHA256).toBe("b7dab26a645e5d0f460ca9dda7cea2945e1ceb3bb34427e8d72af4f4e4486e29");
     const { cast: _c, castPlaces: _p, featuredPackId, ...same } = TIERED_FEATURED_PACK_V3; void _c; void _p;
     const { featuredPackId: second, ...before } = TIERED_FEATURED_PACK_V2;
-    expect(canonicalJson(same)).toBe(canonicalJson(before));
+    // One place differs: Julian Penwright is at Brighton (owner decision, 1 January 2027). He is the same player.
+    const moved = before.stars.map((s) => (s.name === "Julian Penwright" ? { ...s, playerId: "p465", teamId: "team-24" } : s));
+    expect(canonicalJson(same)).toBe(canonicalJson({ ...before, stars: moved }));
     expect([second, featuredPackId]).toEqual(["featured-tiers-24-02", "featured-tiers-24-03"]);
   });
 
@@ -128,9 +133,9 @@ describe("the places", () => {
     for (let n = 0; n < 5; n += 1) {
       const [second, third] = [begin(`seed-${n}`, world, {}), begin(`seed-${n}`)];
       expect(second.featuredPlayers!.featuredPackId).toBe(TIERED_FEATURED_PACK_V2_ID);
-      expect(third.featuredPlayers!.players.slice(0, 9)).toEqual(second.featuredPlayers!.players);
+      expect(third.featuredPlayers!.players.slice(0, 9)).toEqual(inThird(second.featuredPlayers!.players));
       // At Tone Baley's club the reserve keeper is not needed, and stays a batter.
-      const taken = new Set([...third.featuredPlayers!.players.slice(9).map((p) => p.playerId), ...TIERED_ABILITIES.reserveKeepers.map((r) => r.playerId)]);
+      const taken = new Set(["p059", "p465", ...third.featuredPlayers!.players.slice(9).map((p) => p.playerId), ...TIERED_ABILITIES.reserveKeepers.map((r) => r.playerId)]);
       expect(third.world.players.filter((p) => !taken.has(p.playerId))).toEqual(second.world.players.filter((p) => !taken.has(p.playerId)));
     }
   });
@@ -241,7 +246,8 @@ describe("a world state V27 career", () => {
     const v25 = tieredCareer({ version: PERSISTENT_WORLD_STATE_V25_VERSION, names: true, seed: SEED }) as unknown as PersistentWorldStateV26;
     for (const old of [v25, v26]) {
       expect(old.featuredPlayers!.featuredPackId).toBe(TIERED_FEATURED_PACK_V2_ID);
-      expect(old.featuredPlayers!.players).toEqual(ref.players.slice(0, 9));
+      expect(inThird(old.featuredPlayers!.players)).toEqual(ref.players.slice(0, 9));
+      expect(old.lifecycle.activeWorld.players.filter((p) => p.name === "Julian Penwright").map((p) => p.playerId)).toEqual(["p059"]);
       expect(old.lifecycle.activeWorld.players.filter((p) => NAMES.includes(p.name))).toEqual([]);
     }
     expect(TieredFeaturedPlayersRefV2Schema.safeParse(ref).success).toBe(false);
@@ -261,8 +267,10 @@ describe("a world state V27 career", () => {
     const mover = f.players.slice(9).find((p) => tierOf(p.playerId) === small[0])!;
     // An unused place is a possible draw after an edit; two people in one place, or two tiers of five, are not.
     expect(seal({ players: [...first, { ...a!, playerId: free }, b, ...rest] })).not.toThrow();
+    // Nor is a star in the place the other pack gives.
+    const wrongClub = f.players.map((p) => (p.featuredId === "julian-penwright" ? { ...p, playerId: "p059" } : p));
     for (const players of [
-      [...first, b, a, ...rest], [...first, a, { ...b!, playerId: a!.playerId }, ...rest], [...first, { ...a!, playerId: "p001" }, b, ...rest], [...first, { ...a!, playerId: guestPlaces[0]![0]! }, b, ...rest],
+      wrongClub, [...first, b, a, ...rest], [...first, a, { ...b!, playerId: a!.playerId }, ...rest], [...first, { ...a!, playerId: "p001" }, b, ...rest], [...first, { ...a!, playerId: guestPlaces[0]![0]! }, b, ...rest],
       f.players.map((p) => (p === mover ? { ...p, playerId: overfull[small[1]!]![0]! } : p)),
     ]) expect(seal({ players }), JSON.stringify(players)).toThrow(/FEATURED_PLAYERS_NOT_PINNED/);
     expect(seal({ featuredPackCanonicalSha256: TIERED_FEATURED_PACK_V2_CANONICAL_SHA256 })).toThrow(/FEATURED_PLAYERS_NOT_PINNED/);

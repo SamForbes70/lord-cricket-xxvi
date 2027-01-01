@@ -98,8 +98,7 @@ describe("a season with the default names", () => {
     expect(new Set(placed.map((p) => p.playerId)).size).toBe(6 + 3 + 13);
     // Every one of them was on a screen in the season, each under their own name (`wrong` holds a name to its id).
     expect(placed.filter((p) => shown.get(p.playerId) !== featuredName.get(p.featuredId))).toEqual([]);
-    // Exactly one name is shown twice: Brighton's Julian Penwright (owner request 22) is another man than the star at Hobart.
-    expect([...shown].filter(([id, name]) => [...featuredName.values()].includes(name) && !placed.some((p) => p.playerId === id))).toEqual([["p465", "Julian Penwright"]]);
+    expect([...shown].filter(([id, name]) => [...featuredName.values()].includes(name) && !placed.some((p) => p.playerId === id))).toEqual([]);
   });
 
   it("shows the listed name of every player and club that has one, in the auction and everywhere else", () => {

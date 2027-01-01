@@ -37,9 +37,11 @@ const inSquad = new Set(squad);
 const born = new Map(TIERED_WORLD.players.map((p) => [p.playerId, p.birthDate]));
 const nameOf = new Map(third.players.map((p) => [p.playerId, p.name]));
 /** The grown men the club's annual report names: fathers, and sons who had finished school by the end of 2023. Nobody else may be added. */
-const DADS = ["Julian Penwright", "Chris Gianatti", "Anthony Mazzoni", "Ian Hepples", "Michael Sneyd", "Paul Marsh", "Tom Howitt", "Justin Wilson", "Steve Shaw", "Matt Dwyer", "Dave Gill", "Trevor Loffel", "Marty Bowen", "Kim Teschendorff", "Guy French-Wright"];
+const DADS = ["Geoff Spicer", "Chris Gianatti", "Anthony Mazzoni", "Ian Hepples", "Michael Sneyd", "Paul Marsh", "Tom Howitt", "Justin Wilson", "Steve Shaw", "Matt Dwyer", "Dave Gill", "Trevor Loffel", "Marty Bowen", "Kim Teschendorff", "Guy French-Wright"];
 const LADS = ["Harry Penwright", "Tom Gianatti", "Kevin Liu", "James Hepples", "Tommy Mazzoni"];
-const JULIAN = "p465", HARRY = "p464";
+/** The one Julian Penwright of a V27 career is the star keeper (owner decision, 1 January 2027), 24 at the start, in Geoff Spicer's place. */
+const star = TIERED_FEATURED_PACK_V3.stars.find((s) => s.name === "Julian Penwright")!;
+const JULIAN = star.playerId, HARRY = "p464";
 
 describe("the third name layer", () => {
   it("is the second with one club of tier 3, its ground and its twenty players renamed", () => {
@@ -65,17 +67,28 @@ describe("the third name layer", () => {
     for (const g of third.createdNames) for (const name of [...DADS, ...LADS]) expect(g.given.includes(name.split(" ")[0]!) && g.family.includes(name.split(" ").slice(1).join(" ")), name).toBe(false);
   });
 
-  it("makes each father at least sixteen years older than his own son", () => {
+  it("makes each father at least seventeen years older than his own son", () => {
     const birth = (name: string) => born.get(squad.find((id) => nameOf.get(id) === name)!)!;
     const gap = (father: string, son: string) => Math.floor((Date.parse(birth(son)) - Date.parse(birth(father))) / (365.25 * 86_400_000));
-    expect([gap("Ian Hepples", "James Hepples"), gap("Chris Gianatti", "Tom Gianatti"), gap("Anthony Mazzoni", "Tommy Mazzoni"), gap("Julian Penwright", "Harry Penwright")]).toEqual([18, 17, 19, 16]);
+    expect([gap("Ian Hepples", "James Hepples"), gap("Chris Gianatti", "Tom Gianatti"), gap("Anthony Mazzoni", "Tommy Mazzoni")]).toEqual([18, 17, 19]);
   });
 
-  it("never loses a Penwright to a star, a guest or a named cricketer", () => {
-    expect([nameOf.get(JULIAN), nameOf.get(HARRY)]).toEqual(["Julian Penwright", "Harry Penwright"]);
-    const taken = new Set<string>(TIERED_FEATURED_PACK_V3.stars.map((s) => s.playerId));
+  it("has one Julian Penwright, the star keeper, who never loses his place, and neither does Harry", () => {
+    expect(star).toMatchObject({ teamId: "team-24", playerId: "p465", birthDate: "2002-11-20", role: "KEEPER", batHand: "R" });
+    expect([nameOf.get(JULIAN), nameOf.get(HARRY)]).toEqual(["Geoff Spicer", "Harry Penwright"]);
+    expect(third.players.filter((p) => p.name === star.name)).toEqual([]);
+    const taken = new Set<string>(TIERED_FEATURED_PACK_V3.stars.filter((s) => s !== star).map((s) => s.playerId));
     for (let i = 0; i < 200; i++) for (const p of [...sim.tieredGuestPlaces(`seed-${i}`, () => true), ...sim.tieredCastPlaces(`seed-${i}`, () => true)]) taken.add(p.playerId);
-    expect([JULIAN, HARRY].filter((id) => taken.has(id))).toEqual([]);
+    // Nor does the star take the place of the keeper, the listed captain or the reserve keeper.
+    expect([JULIAN, HARRY, "p461", "p462", "p475"].filter((id) => taken.has(id))).toEqual([]);
+    const world = (tieredCareer({ version: PERSISTENT_WORLD_STATE_V27_VERSION, names: "V3", seed: "brighton-one" }) as unknown as PersistentWorldStateV27).lifecycle.activeWorld;
+    expect(world.players.filter((p) => p.name === star.name).map((p) => [p.playerId, p.birthDate, p.role])).toEqual([[JULIAN, star.birthDate, "KEEPER"]]);
+    expect(world.teams.find((t) => t.squadIds.includes(JULIAN))!.teamId).toBe("team-24");
+  });
+
+  it("calls nobody the other Penwright's father or son: they are 24 and 21", () => {
+    const text = [...Object.values(BRIGHTON_POOL).flatMap((lines) => lines.map(({ line }) => line)), ...BRIGHTON_HISTORY];
+    for (const line of text.filter((x) => /penwright|\{red\}/i.test(x))) expect(line).not.toMatch(/\b(father|dad|dads|son|sons|lad|lads|boy|old man|junior|senior)\b/i);
   });
 
   it("belongs to world state V27 alone: every earlier version and the second layer are as they were", () => {
@@ -125,12 +138,11 @@ describe("Brighton in the career page's runtime", () => {
   }, 300_000);
 
   it("knows the two by name and birth date together, and when someone turns 18", () => {
-    expect([JULIAN, HARRY].every((id) => isBrightonRedhead(nameOf.get(id)!, born.get(id)!))).toBe(true);
-    // The star player with the same name is another man, and an edited birth date makes another player.
-    const star = TIERED_FEATURED_PACK_V3.stars.find((s) => s.name === "Julian Penwright")!;
-    expect(isBrightonRedhead(star.name, star.birthDate)).toBe(false);
+    expect([isBrightonRedhead(star.name, star.birthDate), isBrightonRedhead(nameOf.get(HARRY)!, born.get(HARRY)!)]).toEqual([true, true]);
+    // An edited birth date makes another player, and so does the place without the star in it.
+    expect(isBrightonRedhead(star.name, born.get(JULIAN)!)).toBe(false);
     expect(isBrightonRedhead("Harry Penwright", "2015-02-20")).toBe(false);
-    expect(TIERED_WORLD.players.filter((p) => isBrightonRedhead(nameOf.get(p.playerId)!, p.birthDate)).map((p) => p.playerId).sort()).toEqual([HARRY, JULIAN]);
+    expect(TIERED_WORLD.players.filter((p) => isBrightonRedhead(nameOf.get(p.playerId)!, p.birthDate)).map((p) => p.playerId)).toEqual([HARRY]);
     expect([adultOn("2009-03-02", START), adultOn("2009-03-01", START), adultOn("2008-02-29", "2026-02-28"), adultOn("2008-02-29", "2026-03-01")]).toEqual([false, true, false, true]);
   });
 });

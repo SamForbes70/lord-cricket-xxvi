@@ -75,12 +75,14 @@ export function tieredCastPlaces(baseSeed: string, free: (playerId: string) => b
 
 /** Either star pack's reference: the second in world states V25 and V26, the third in V27. */
 type FeaturedRef = TieredFeaturedPlayersRefV2 | TieredFeaturedPlayersRefV3;
-/** The third pack begins with the second's stars and guests, so one list serves both. */
+/** The third pack begins with the second's stars and guests, so one list serves both. Only a star's place differs: see `starsOf`. */
 const FEATURED = [
   ...TIERED_FEATURED_PACK_V3.stars.map((p) => ({ ...p, position: null, alwaysPlays: false })),
   ...TIERED_FEATURED_PACK_V3.guests,
   ...TIERED_FEATURED_PACK_V3.cast,
 ];
+/** Each star's place: the packs differ in one (owner decision of 1 January 2027, Julian Penwright to Brighton). */
+const starsOf = (third: boolean) => (third ? TIERED_FEATURED_PACK_V3 : TIERED_FEATURED_PACK_V2).stars;
 const featuredOf = (ref: FeaturedRef | null) => (ref?.players ?? []).map((p) => ({ playerId: p.playerId, featured: FEATURED.find((f) => f.featuredId === p.featuredId)! }));
 
 /**
@@ -103,7 +105,7 @@ export function withTieredAbilities(input: Start & Readonly<{ abilities: Readonl
   for (const [id, own] of input.abilities) if (unchanged(id)) players.set(id, { ...players.get(id)!, ...structuredClone(own) });
   const clubOf = new Map(effective.teams.flatMap((t) => t.squadIds.map((id) => [id, t.teamId] as const)));
   const placed = [
-    ...TIERED_FEATURED_PACK_V2.stars.filter((s) => free(s.playerId) && clubOf.get(s.playerId) === s.teamId).map(({ featuredId, playerId }) => ({ featuredId, playerId })),
+    ...starsOf(input.cast !== undefined).filter((s) => free(s.playerId) && clubOf.get(s.playerId) === s.teamId).map(({ featuredId, playerId }) => ({ featuredId, playerId })),
     ...(input.guestPlaces ?? tieredGuestPlaces(input.baseSeed, free)),
     ...(input.cast === "DRAWN" ? tieredCastPlaces(input.baseSeed, free) : input.cast ?? []),
   ];
@@ -146,11 +148,11 @@ export function assertTieredAbilities(abilities: TieredAbilitiesRef | null, feat
     }
   }
   if (featured === null) return;
-  const { stars, guests, guestPlaces } = TIERED_FEATURED_PACK_V2;
+  const { guests, guestPlaces } = TIERED_FEATURED_PACK_V2;
   const tierOf = (playerId: string) => guestPlaces.findIndex((places) => places.includes(playerId));
   const guestsIn = featured.players.filter((p) => guests.some((g) => g.featuredId === p.featuredId));
-  const starsIn = stars.filter((s) => featured.players.some((p) => p.featuredId === s.featuredId && p.playerId === s.playerId));
   const third = featured.featuredPackId === TIERED_FEATURED_PACK_V3_ID;
+  const starsIn = starsOf(third).filter((s) => featured.players.some((p) => p.featuredId === s.featuredId && p.playerId === s.playerId));
   const { cast, castPlaces } = TIERED_FEATURED_PACK_V3;
   const castIn = third ? cast.flatMap((c) => featured.players.filter((p) => p.featuredId === c.featuredId)) : [];
   // Each club has one ready place, so a different place is a different club.

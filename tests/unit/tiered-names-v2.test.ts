@@ -220,7 +220,7 @@ describe("the career page's runtime", () => {
 
   it("shows the default names and the club's star player, and gives the match screen every player's name by id", async () => {
     expect((await runtime.layerClubs()).map((c) => c.name)).toEqual((await runtime.layerClubs()).map((c) => layer.clubs.find((x) => x.teamId === c.teamId)!.name));
-    const view = await runtime.create("team-03", "DEFAULT");
+    const view = await runtime.create("team-24", "DEFAULT");
     // The first career's id is names1, and its seed alone places the three guests and the thirteen named cricketers. The career's own reference says who is where.
     const { stars, guests, cast } = TIERED_FEATURED_PACK_V3, seed = "lcxxvi-tiered-names1";
     const placed = ((await new TieredWorldRepository(store).load(view.saveId))!.state as unknown as PersistentWorldStateV27).featuredPlayers!.players;
@@ -231,11 +231,11 @@ describe("the career page's runtime", () => {
       ...layer.players.map((p) => [p.playerId, p.name] as const), ...Object.entries(TIERED_ABILITIES.names),
       ...placed.map((p) => [p.playerId, featuredName.get(p.featuredId)!] as const),
     ]);
-    expect(shownName.get("p059")).toBe("Julian Penwright");
+    expect([...shownName].filter(([, name]) => name === "Julian Penwright").map(([playerId]) => playerId)).toEqual(["p465"]);
     expect(view.players.map((p) => p.name)).toEqual(view.players.map((p) => shownName.get(p.playerId)));
     // A star or a named cricketer is not the listed player whose place they took. The club has one of each.
     const own = placed.filter((p) => view.players.some((x) => x.playerId === p.playerId)).map((p) => p.playerId);
-    expect(own).toContain("p059");
+    expect(own).toContain("p465");
     expect(own.filter((x) => cast.some((c) => c.featuredId === placed.find((p) => p.playerId === x)!.featuredId))).toHaveLength(1);
     for (const playerId of own) {
       expect(view.nameLayer!.players.map((p) => p.playerId)).not.toContain(playerId);

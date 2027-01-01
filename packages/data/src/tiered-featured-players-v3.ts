@@ -6,7 +6,9 @@ import { TIERED_FEATURED_PACK_V2 } from "./tiered-featured-players-v2.js";
  * The third star pack, `featured-tiers-24-03` (owner request 20; docs/pavilion/step13/PLAYER_LIKENESS_DESIGN.md, section 15),
  * for world state V27 careers with the default names and the abilities list.
  *
- * - `stars`, `guests` and `guestPlaces` are the second pack's, unchanged.
+ * - `stars` are the second pack's, but Julian Penwright keeps wicket for Brighton (team-24, tier 3) and not for Hobart, by
+ *   the owner's decision of 1 January 2027. He is the only Julian Penwright of these careers. Nothing else about him differs.
+ * - `guests` and `guestPlaces` are the second pack's, unchanged.
  * - `cast` are the thirteen cricketers the owner named: solid players, not stars. Five have one freak rating of 95.
  * - `castPlaces` holds one more ready place at each club, never a star's or a guest's. No club has two of the thirteen;
  *   which clubs they join follows from the career's seed (`tieredCastPlaces` in the simulation package).
@@ -92,7 +94,7 @@ export const TIERED_FEATURED_PACK_V3: Readonly<{
   featuredPackId: TIERED_FEATURED_PACK_V3_ID,
   ratingCeiling: TIERED_FEATURED_PACK_V2.ratingCeiling,
   contractSeasons: TIERED_FEATURED_PACK_V2.contractSeasons,
-  stars: TIERED_FEATURED_PACK_V2.stars,
+  stars: TIERED_FEATURED_PACK_V2.stars.map((s) => (s.featuredId === "julian-penwright" ? { ...s, playerId: "p465", teamId: "team-24" } : s)),
   guests: TIERED_FEATURED_PACK_V2.guests,
   guestPlaces: TIERED_FEATURED_PACK_V2.guestPlaces,
   cast,
@@ -105,4 +107,4 @@ export const TIERED_FEATURED_PACK_V3: Readonly<{
 };
 
 /** The canonical hash of `TIERED_FEATURED_PACK_V3`, which a career's reference to it names. */
-export const TIERED_FEATURED_PACK_V3_CANONICAL_SHA256 = "58ac2d32ca1ea9d7f7d9366e7ffc8c3c8d8e79dd0ed66570bca7258476c8aea6";
+export const TIERED_FEATURED_PACK_V3_CANONICAL_SHA256 = "708df9af5c8abbca472abf469b671aca98c55b61ce4fdea2be8c23948fae9d91";
