@@ -1,6 +1,6 @@
 # Adult tuning (owner request 23)
 
-Decision: number to be given.
+Decisions: owner items 432 and 438 to 442.
 
 The owner: "the audience for this game is 18+ R, and everything should be tuned to that", with language level B. The tone is the owner's too: "it is a deep simulation, a fun game, with a few side laughs for those in the know." The cricket leads, and the adult jokes are the side laughs.
 
@@ -91,7 +91,7 @@ Approved by the owner. With the switch on, these older lines are said the newer 
 
 ## Size
 
-Before the older lines were changed and the recordings made (the 185 new recordings are 1,024,731 bytes). Measured against a build of the same branch without this request (953e6aa). No budget was raised.
+Before the older lines were changed and the recordings made (the 185 new recordings are 1,024,731 bytes). Measured against a build of the same branch without this request (953e6aa). The limits were raised afterwards, within what the owner approved (item 439).
 
 | File | Before | After | Approved limit |
 | --- | --- | --- | --- |
