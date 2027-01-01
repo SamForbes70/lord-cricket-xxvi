@@ -239,7 +239,7 @@ describe("the Brighton lines", () => {
   });
 
   const clips = JSON.parse(readFileSync("apps/web/src/voices/index.json", "utf8")) as Record<string, unknown>;
-  const recorded = (speeches: ReturnType<typeof renderColourLine>) => speeches.every((speech) => clips[voiceKey(speech)] !== undefined);
+  const recorded = (speeches: Readonly<ReturnType<typeof renderColourLine>>) => speeches.every((speech) => clips[voiceKey(speech)] !== undefined);
 
   it("are recorded, every one, with each name the game can give a redhead", () => {
     for (const name of Object.keys(CHEEKY_RED_LINES_ON)) expect(RECORDED_REDS).toEqual(expect.arrayContaining([name, name.split(" ")[1]]));
