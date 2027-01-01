@@ -113,7 +113,7 @@ describe("the numbers beside each player", () => {
     const t: Totals = { matches: 4, runs: 123, dismissals: 4, ballsFaced: 92, wickets: 0, legalBalls: 0, runsConceded: 0 };
     expect(battingFigures(t)).toBe("123 runs, average 30.8, strike rate 134");
     expect(bowlingFigures(t)).toBeNull();
-    expect(battingFigures({ ...t, dismissals: 0 })).toBe("123 runs, average none (not out), strike rate 134");
+    expect(battingFigures({ ...t, dismissals: 0 })).toBe("123 runs, no average yet, not out, strike rate 134");
     expect(bowlingFigures({ ...t, wickets: 1, legalBalls: 24, runsConceded: 30 })).toBe("1 wicket, average 30.0, economy 7.5");
     expect(averagesOf({ ...t, ballsFaced: 0, dismissals: 0 })).toEqual({ battingAverage: null, strikeRate: null, bowlingAverage: null, economy: null });
   });

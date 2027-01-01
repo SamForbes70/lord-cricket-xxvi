@@ -54,6 +54,44 @@ No big moment went silent and the commentators talk as often as before, so the r
 
 A line that comes round was last heard a middle figure of 12 to 13 matches before, one in ten of them within 10 matches, and 7 of 1,308 within five. Stories and jokes stay fresher than the talk about the play: from match 13 on, no more than a third of a match's had been heard before. Someone who plays a long career will hear lines again. More lines about the play would move that point further out; no big moment went silent in any of the 30.
 
+## More lines about the play (item 419)
+
+The owner asked for more, so that repeats start later than the twelfth match. These marks were written down before any line was, and are not to be moved. `npx tsx scripts/commentary-variety.ts long` prints them.
+
+| | Mark | At `c8e10fb` |
+| --- | --- | --- |
+| W1 | T20, match 20: at most 25% of all exchanges heard before | 66% |
+| W2 | T20: at least 85% of exchanges can be heard in every one of the first 20 matches | 58% at match 13 |
+| W3 | V1 to V11 still met | met |
+
+**How many lines that takes.** Each short section was filled with stand-in lines and the 20 matches played again. With 420 more, match 20 was at 39% heard before and 57% spoken. With 717 it was at 6% and 85%. So the job is about 650 lines to record and 70 score summaries to read. They go where the lines run out, in proportion: the remark after a quiet, middling or wicket over, sixes, the talk between balls, collapses and edged catches need the most. Sections with enough get none.
+
+**Result.** 649 lines to record are written (`pool-play.ts`) and 68 score summaries to read (in `pool-story.ts`). The 649 are recorded, so "can be heard" below means heard.
+
+| | Mark | Now | |
+| --- | --- | --- | --- |
+| W1 | T20, match 20: at most 25% heard before | 6% (6 of 109) | met |
+| W2 | T20: at least 85% can be heard in each of the first 20 matches | lowest 87%, in match 20 | met |
+| W3 | V1 to V11 still met | V1 0%, V2 0%, V3 2%, V4 2 of 12, V5 0%, V6 0, V7 0 and 1, V8 0, V9 1,239 and 634, V10 all, V11 91% or more | met |
+
+| T20 match | Heard before | Can be heard |
+| --- | --- | --- |
+| 1 to 10 | 0% | 91% to 93% |
+| 11 to 19 | 0% to 4% | 91% to 93% |
+| 20 | 6% | 87% |
+| 21 to 25 | 19% rising to 54% | 51% to 67% |
+| 26 to 30 | 68% to 80% | 80% to 89% |
+
+The lines still run out, eight matches later than before. From match 21 the same dip follows: for about five matches, a third to half of the talk is written only, and after that most of the talk about the play has been heard once.
+
+**Read again before recording.** All 649 lines were read once more against the code that lets them be said, and against the scorecard text of the balls they follow. Eighty-six were reworded, and four score summaries: praise for clean hitting after fours and sixes that may be miscues, thin or quiet edges that may be leading or inside edges, "the board's not moved" with a wicket among the dots, "wickets in hand" with eight down, a bowler kept on who may have no overs left, batters still to come with nine down, and claims about where the ball pitched or what the pitch was doing. What the crowd, the captain or a fielder does with their hands is still made up.
+
+**One test looks at more matches than before.** "Uses the full name of players who share a surname" plays one six in many short stories, and wants more than five of them to name the batter. More lines without a name now follow a six, so fewer of its stories name anybody. With 120 stories seven named the batter before these lines and four do now; with 240 it was 17 and is 14. So it plays 240. The threshold is still "more than five", and the check on the name itself is made on every story.
+
+**Size.** 1,014 new clips, 7.2 MB at 16 kbit/s. All of them are fetched when wanted; the offline store is the same, byte for byte, and no earlier clip has moved. The words add 25 KB compressed to the commentators' code (169 KB). How the clips were checked is in [Spoken commentary](SPOKEN_COMMENTARY.md#measured).
+
+**Quirks of the thirteen new cricketers (owner request 20).** `pool-quirks.ts` holds three exchanges for each, 39 in all. No match uses them yet, because the players are being built on another branch. Each says when it is true (on strike, bowling, keeping and so on) and speaks of the habit, never of the last ball. They are 64 more clips, about 0.6 MB. They have been recorded but are not in the game: `pack.ts` leaves them out until a match uses them. `npx tsx scripts/voices/lines.ts quirks` adds them to the list to record. The owner approved how four names are said: Pahiry "pa-HEE-ree", Regenald "REJ-en-ald", Parnham "PARN-um", Baley "BAY-lee". The voice is given those sounds (`RESPELLED` and `RESOUNDED` in `record.py`); the screen keeps the owner's spelling. **No person has heard them yet.**
+
 ## Choosing
 
 1. A line never heard comes before any line heard. If all have been heard, the one unheard longest is next.
@@ -93,7 +131,7 @@ A line that comes round was last heard a middle figure of 12 to 13 matches befor
 
 ## How many lines
 
-The target was ten T20 matches before a section comes round, judged on lines that can be recorded: how often a match uses the section, times ten. `npx tsx scripts/commentary-variety.ts sections` prints it for each. 2,347 exchanges can now be recorded (670 before) and 699 have a name or a figure (621 before). Of those that can be recorded, 803 are yarns.
+The target was ten T20 matches before a section comes round, judged on lines that can be recorded: how often a match uses the section, times ten. `npx tsx scripts/commentary-variety.ts sections` prints it for each. 2,996 exchanges can now be recorded (670 before this work, 2,347 before item 419) and 767 have a name or a figure (621 and 699). Of those that can be recorded, 803 are yarns.
 
 The score summaries (`sum.*`, about eight a T20) are not practical: they are nothing without their figures, so they are read and not heard. They have more written lines instead.
 
@@ -114,6 +152,6 @@ Wrong, and reworded or moved:
 
 ## Recording: size and choices
 
-All 5,264 clips are recorded, at 16 kbit/s, which the owner chose after hearing 22, 16 and 12 (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)). The 1,238 recorded before this work stay stored for offline play, 7.3 MB where they were 9.9 MB. The other 4,026, 24.7 MB, are fetched one clip at a time when wanted and then kept. A T20 fetches about 0.8 MB the first time. How that works, and what happens without a connection, is in [Spoken commentary](SPOKEN_COMMENTARY.md#stored-or-fetched-when-wanted).
+All 6,278 clips are recorded, at 16 kbit/s, which the owner chose after hearing 22, 16 and 12 (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)). The 1,238 recorded before this work stay stored for offline play, 7.3 MB where they were 9.9 MB. The other 5,040, 31.9 MB, are fetched one clip at a time when wanted and then kept. A T20 fetches about 0.9 MB the first time. How that works, and what happens without a connection, is in [Spoken commentary](SPOKEN_COMMENTARY.md#stored-or-fetched-when-wanted).
 
-The words are a cost too. The commentators' code and lines load with the first match and are now 144 KB compressed (budget 55 KB). `npm run budgets:check` fails on 35 figures, 20 of them new sound files that have no limit yet. The limits have not been changed; that is the owner's decision.
+The words are a cost too. The commentators' code and lines load with the first match and are now 169 KB compressed (limit 144.5 KB). `npm run budgets:check` fails on 17 figures, six of them new sound files that have no limit yet. The limits have not been changed; that is the owner's decision.

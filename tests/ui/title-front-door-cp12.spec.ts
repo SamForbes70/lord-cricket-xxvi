@@ -8,7 +8,7 @@ test("the bare address opens the title screen, with the wordmark as the first he
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/");
   await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lord Penwright Cricket 2027");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lord Penwright KC Cricket 2027");
   // First launch: the sound question is shown, and its h2 comes after the page's one h1.
   await expect(page.getByTestId("sound-question")).toBeVisible();
   const headings = await page.locator("h1, h2, h3").evaluateAll((nodes) => nodes.map((node) => node.tagName));

@@ -76,10 +76,10 @@ describe("stage 4B screens after a finished season", () => {
       const t = truth.get(p.playerId)!.skills.T20!;
       expect([p.facts!.power, p.facts!.defence, p.facts!.vsPace, p.facts!.vsSpin, p.facts!.control, p.facts!.movement]).toEqual([t.power, t.defence, t.vsPace, t.vsSpin, t.control, t.movement]);
       const innings = cards.flatMap((c) => c.scorecard.innings);
-      const bat = innings.map((i) => i.batting[p.playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0)).slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`);
-      const bowl = innings.map((i) => i.bowling[p.playerId]).filter((l) => l && l.legalBalls > 0).slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`);
-      expect(p.facts!.batting).toEqual(bat);
-      expect(p.facts!.bowling).toEqual(bowl);
+      const bat = innings.map((i) => i.batting[p.playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0)).slice(-5).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`);
+      const bowl = innings.map((i) => i.bowling[p.playerId]).filter((l) => l && l.legalBalls > 0).slice(-5).map((l) => `${l!.wickets}/${l!.runsConceded}`);
+      expect(p.facts!.days.batting.map((d) => d.text)).toEqual(bat);
+      expect(p.facts!.days.bowling.map((d) => d.text)).toEqual(bowl);
       scores += bat.length;
     }
     expect(scores).toBeGreaterThan(20);
@@ -171,6 +171,35 @@ describe("stage 4B screens after a finished season", () => {
     expect(reads).toBe(before + 1);
     await runtime.history(() => {});
     expect(reads).toBe(before + 1);
+  });
+
+  it("opens the Hall of Fame from the save: every catch counted, each finished season read once, and the save unchanged", async () => {
+    const saved = await runtime.fingerprint(), steps: [number, number][] = [];
+    const hall = await runtime.hall((done, total) => steps.push([done, total]));
+    const kept = advance.state.seasonArchiveIndex[0]!.keptFixtureIds.length;
+    expect(kept).toBeGreaterThanOrEqual(56);
+    expect(steps[0]).toEqual([0, kept]);
+    expect(steps.every(([done, total]) => done <= total && total === kept)).toBe(true);
+    for (const board of [hall.club, hall.international]) expect(board.matchesWithoutFielding).toBe(0);
+    // Nobody can have played enough after one season of 14 matches: the page shows who is closest.
+    for (const board of Object.values(hall.club.boards)) {
+      expect(board).toMatchObject({ greatestEver: [], greatestNow: [], seasonLeaders: [] });
+      expect(board.provisional).toHaveLength(5);
+      for (const p of board.provisional) {
+        expect(hall.people[p.playerId]!.name).not.toBe("Former player");
+        expect(p.level).toMatch(/^tier-[123]$/);
+      }
+    }
+    expect(hall.club.boards.KEEPING.provisional.reduce((n, p) => n + p.figures.catches, 0)).toBeGreaterThan(0);
+    // Everyone the page can send the user to has a player page.
+    const linked = Object.entries(hall.people).find(([, p]) => p.hasPage)![0];
+    expect((await runtime.player(linked, () => {})).name).toBe(hall.people[linked]!.name);
+    // No hidden number leaves the worker.
+    expect(JSON.stringify(hall)).not.toMatch(/skills|potential|fatigue/i);
+    const before = reads;
+    expect(await runtime.hall(() => { throw new Error("nothing should be read again"); })).toEqual(hall);
+    expect(reads).toBe(before);
+    expect(await runtime.fingerprint()).toBe(saved);
   });
 
   it("keeps a player's international caps and statistics apart from the club statistics", async () => {

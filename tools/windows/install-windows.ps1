@@ -1,4 +1,4 @@
-# Installs Lord Penwright Cricket 2027 for the current Windows user (owner order of 20 November 2026, step 6: a free, unsigned
+# Installs Lord Penwright KC Cricket 2027 for the current Windows user (owner order of 20 November 2026, step 6: a free, unsigned
 # installer). Copies the unzipped game to a per-user folder, adds Start menu and desktop shortcuts with the game's icon,
 # and registers it under Settings > Apps for this user only, so no administrator rights are needed. Run it again to
 # update in place. -Uninstall removes the program, its shortcuts and its Apps entry.
@@ -25,10 +25,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ShortcutName = 'Lord Penwright Cricket 2027.lnk'
+$ShortcutName = 'Lord Penwright KC Cricket 2027.lnk'
 # What versions from before the rename left behind: their shortcut, and their program files in the program folder.
 $OldShortcutName = 'Lord Cricket XXVI.lnk'
-$OldProgramFiles = @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'Stop-Lord-Cricket.bat', 'Install-Lord-Cricket.bat', 'LordCricketLauncher.cs', 'lord-cricket.ico')
+# The name the game had for a day before KC was added (31 December 2026 to 1 January 2027).
+$InterimShortcutName = 'Lord Penwright Cricket 2027.lnk'
+$OldProgramFiles = @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'Stop-Lord-Cricket.bat', 'Install-Lord-Cricket.bat', 'LordCricketLauncher.cs', 'lord-cricket.ico', 'LordPenwrightCricket2027.exe', 'Play-Lord-Penwright-Cricket.bat', 'Stop-Lord-Penwright-Cricket.bat', 'Install-Lord-Penwright-Cricket.bat', 'LordPenwrightCricketLauncher.cs', 'lord-penwright-cricket.ico')
 
 $savesFull = [System.IO.Path]::GetFullPath($SavesFolder).TrimEnd('\')
 $destinationCheck = [System.IO.Path]::GetFullPath($Destination).TrimEnd('\')
@@ -63,7 +65,7 @@ function Confirm-Uninstall {
   Add-Type -AssemblyName System.Windows.Forms
   Add-Type -AssemblyName System.Drawing
   $form = New-Object System.Windows.Forms.Form
-  $form.Text = 'Uninstall Lord Penwright Cricket 2027'
+  $form.Text = 'Uninstall Lord Penwright KC Cricket 2027'
   $form.FormBorderStyle = 'FixedDialog'
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
@@ -134,7 +136,7 @@ if ($Uninstall) {
     $removeSaves = [bool]$answer
   }
   Stop-RunningGame $Destination
-  Remove-Shortcuts @($ShortcutName, $OldShortcutName)
+  Remove-Shortcuts @($ShortcutName, $OldShortcutName, $InterimShortcutName)
   if (Test-Path -LiteralPath $RegistryKey) { Remove-Item -LiteralPath $RegistryKey -Recurse -Force }
   if (Test-Path -LiteralPath $Destination) {
     # This script may be running from inside the folder; PowerShell has already read it, so the folder can go.
@@ -142,9 +144,9 @@ if ($Uninstall) {
   }
   if ($removeSaves) {
     Remove-Saves
-    Say "Lord Penwright Cricket 2027 and the game window's saves ($SavesFolder) have been removed. Saves made in a browser stay in that browser until you clear them there."
+    Say "Lord Penwright KC Cricket 2027 and the game window's saves ($SavesFolder) have been removed. Saves made in a browser stay in that browser until you clear them there."
   } else {
-    Say "Lord Penwright Cricket 2027 has been removed. Your saves are kept: the game window's in $SavesFolder, and any made in a browser stay in that browser."
+    Say "Lord Penwright KC Cricket 2027 has been removed. Your saves are kept: the game window's in $SavesFolder, and any made in a browser stay in that browser."
   }
   exit 0
 }
@@ -170,10 +172,10 @@ foreach ($name in $OldProgramFiles) {
   if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
 }
 
-$exe = Join-Path $Destination 'LordPenwrightCricket2027.exe'
-$bat = Join-Path $Destination 'Play-Lord-Penwright-Cricket.bat'
+$exe = Join-Path $Destination 'LordPenwrightKCCricket2027.exe'
+$bat = Join-Path $Destination 'Play-Lord-Penwright-KC-Cricket.bat'
 $target = if (Test-Path -LiteralPath $exe) { $exe } else { $bat }
-$icon = Join-Path $Destination 'lord-penwright-cricket.ico'
+$icon = Join-Path $Destination 'lord-penwright-kc-cricket.ico'
 
 $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in $ShortcutFolders) {
@@ -182,13 +184,13 @@ foreach ($folder in $ShortcutFolders) {
   $link = $shell.CreateShortcut((Join-Path $folder $ShortcutName))
   $link.TargetPath = $target
   $link.WorkingDirectory = $Destination
-  $link.Description = 'Lord Penwright Cricket 2027: offline cricket management'
+  $link.Description = 'Lord Penwright KC Cricket 2027: offline cricket management'
   if (Test-Path -LiteralPath $icon) { $link.IconLocation = "$icon,0" }
   if (-not $target.EndsWith('.exe')) { $link.WindowStyle = 7 }
   $link.Save()
 }
 # Only now that the new shortcuts exist: the old ones start a program that has gone.
-Remove-Shortcuts @($OldShortcutName)
+Remove-Shortcuts @($OldShortcutName, $InterimShortcutName)
 
 # The Apps list shows the build's commit (VERSION.txt's "Commit : <hash>" line, shortened to seven characters). An
 # older or hand-made VERSION.txt without that line falls back to its first line.
@@ -206,9 +208,9 @@ if (Test-Path -LiteralPath $versionFile) {
 $installer = Join-Path $Destination 'install-windows.ps1'
 New-Item -Path $RegistryKey -Force | Out-Null
 $values = @{
-  DisplayName = 'Lord Penwright Cricket 2027'
+  DisplayName = 'Lord Penwright KC Cricket 2027'
   DisplayVersion = $version
-  Publisher = 'Lord Penwright Cricket 2027 (personal build)'
+  Publisher = 'Lord Penwright KC Cricket 2027 (personal build)'
   InstallLocation = $Destination
   DisplayIcon = $icon
   UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$installer`" -Uninstall"
@@ -220,5 +222,5 @@ foreach ($name in $values.Keys) {
   New-ItemProperty -Path $RegistryKey -Name $name -Value $values[$name] -PropertyType $type -Force | Out-Null
 }
 
-Say "Installed Lord Penwright Cricket 2027 to $Destination."
+Say "Installed Lord Penwright KC Cricket 2027 to $Destination."
 Say 'Start it from the Start menu or the desktop shortcut. Remove it from Settings > Apps.'

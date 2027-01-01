@@ -795,7 +795,7 @@ export type SaveBundleBuild = { blob: Blob; manifest: SaveBundleManifestV1; file
 
 /** A file name for a backup made at `createdAt` (an ISO time). */
 export function saveBundleFileName(createdAt: string): string {
-  return `lord-penwright-cricket-saves-${createdAt.slice(0, 19).replace(/[:T]/g, "-")}.lcxxvi-saves`;
+  return `lord-penwright-kc-cricket-saves-${createdAt.slice(0, 19).replace(/[:T]/g, "-")}.lcxxvi-saves`;
 }
 
 /**

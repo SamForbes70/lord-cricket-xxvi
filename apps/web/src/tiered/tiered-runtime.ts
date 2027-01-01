@@ -78,6 +78,7 @@
  * career is a world state V27 career that exports as V28: V26's fields with umpires and reviews, unusual moments and
  * tiredness between matches in every match, and the thirteen named cricketers. No earlier career is upgraded to it.
  */
+import type { TieredHallReader, TieredHallView } from "./tiered-hall.js";
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredNameLayerV3, type TieredV27NameLayerRef, TIERED_NAME_LAYER_ID, TIERED_NAME_LAYER_V3_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
@@ -122,7 +123,7 @@ import { tieredWeatherView, type TieredWeatherView } from "./tiered-weather-view
 import {
   clubBudgetsView, clubPlayersView, contractsView, finishedSeasonInternationals, historyRow, internationalsView, lastChampionsView, moneyView, playerProfileView,
   resultsView, tierTablesView, type ClubBudgetRowView, type ClubPlayerView, type ContractView, type HistoryRowView, type InternationalsView, type LastChampionsView,
-  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, replayView, tierResultText, scoutedRatingsText, scoutingView,
+  type MoneyView, type PlayerProfileView, type ReplayView, type ResultLineView, type ScoutingView, type TierTableView, type ViewContext, type ClubFigures, clubFigures, replayView, tierResultText, scoutedRatingsText, scoutingView,
   ROLE_LABEL, ratingsText,
 } from "./tiered-views.js";
 
@@ -144,6 +145,8 @@ const NAMES_NOT_LOADED = "The names of real clubs and players could not be loade
 export type RenewalPlayerView = {
   playerId: string; name: string; role: string; age: number; ratings: string; currentWageK: number; askingWageK: number; preferredTerm: number;
   matches: number; runs: number; wickets: number; suggestedKeep: boolean;
+  /** The season's club figures, for the averages, strike rate and economy rate; null when he has none. */
+  figures: ClubFigures | null;
   /** The user's choice: null undecided, 0 let go, 1 to 3 keep for that many seasons. */
   decision: number | null;
   /** Whether he refused a renewal (item 112); null until the renewals are confirmed, or when he was not kept. */
@@ -324,6 +327,7 @@ export type TieredOrderView = {
  */
 export function renewalsView(
   setup: TieredRenewalSetup, decisions: readonly TieredRenewalDecision[], confirmed: boolean, clubName: string, calendarYear: number, nameOf: (playerId: string) => string = (id) => id,
+  figuresOf: (playerId: string) => ClubFigures | null = () => null,
 ): RenewalsView {
   const decided = new Map(decisions);
   return {
@@ -334,7 +338,7 @@ export function renewalsView(
       return {
         playerId: c.player.playerId, name: c.player.name, role: ROLE_LABEL[c.player.role] ?? c.player.role, age: c.ageYears,
         ratings: ratingsText(exactScoutedPlayer(c.player)), currentWageK: c.currentWageK, askingWageK: c.askingWageK, preferredTerm: c.preferredTermSeasons,
-        matches: c.matches, runs: c.runs, wickets: c.wickets, suggestedKeep: c.suggestedKeep, decision,
+        matches: c.matches, runs: c.runs, wickets: c.wickets, suggestedKeep: c.suggestedKeep, figures: figuresOf(c.player.playerId), decision,
         refused: confirmed && decision !== null && decision > 0 ? c.refuses : null,
         morale: c.morale !== undefined && c.refusalPercent !== undefined
           ? {
@@ -852,6 +856,7 @@ export function createTieredRuntime(input: {
    */
   const internationalCache = new Map<string, SeasonPlayerStats[]>();
   const historyCache = new Map<string, HistoryRowView>();
+  let hallReader: TieredHallReader | null = null;
   const finishedRecord = (saveId: string, ref: { seasonId: string; recordSha256: string }): Promise<CompletedTieredSeasonRecord> =>
     repo.loadCompletedSeason(saveId, ref.seasonId, ref.recordSha256);
   async function openSave(): Promise<{ saveId: string; saved: TieredCareerSaveState }> {
@@ -973,7 +978,7 @@ export function createTieredRuntime(input: {
     const teamName = (id: string) => opening.lifecycle.activeWorld.teams.find((t) => t.teamId === id)?.name ?? id;
     // Stage 8B (item 162): each lot shows only the traits the club knows (item 160), worked out here.
     const characterOf = "morale" in opening && "traitChanges" in opening.morale ? (id: string) => listCharacterText(opening, opening.controlledTeamId ?? "", id) ?? "" : undefined;
-    const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName, characterOf);
+    const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName, characterOf, clubFigures(contextOf(saved)));
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
     const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
@@ -1040,7 +1045,7 @@ export function createTieredRuntime(input: {
     const opening = tieredSaveOpening(shown(saved));
     const clubName = opening.lifecycle.activeWorld.teams.find((t) => t.teamId === setup.managedTeamId)?.name ?? setup.managedTeamId;
     const names = new Map(opening.lifecycle.activeWorld.players.map((p) => [p.playerId, p.name]));
-    return { renewals: renewalsView(usesLayer(saved) ? renamed(setup) : setup, chosen.decisions, chosen.confirmed, clubName, opening.currentCalendarYear + 1, (id) => names.get(id) ?? id) };
+    return { renewals: renewalsView(usesLayer(saved) ? renamed(setup) : setup, chosen.decisions, chosen.confirmed, clubName, opening.currentCalendarYear + 1, (id) => names.get(id) ?? id, clubFigures(contextOf(saved))) };
   }
 
   async function lease(saveId: string) {
@@ -1474,6 +1479,13 @@ export function createTieredRuntime(input: {
         rows.push(row);
       }
       return rows;
+    },
+
+    /** Item 294, phase 2: the Hall of Fame. Its code is its own chunk, and its sums are held for the session. */
+    async hall(onProgress: (done: number, total: number) => void): Promise<TieredHallView> {
+      const { saveId, saved } = await openSave();
+      hallReader ??= (await import("./tiered-hall.js")).createTieredHall(repo, nationPack, input.turn);
+      return hallReader.read(saveId, saved, tieredSaveOpening(shown(saved)), usesLayer(saved) ? layer!.players : new Map(), onProgress);
     },
 
     replay,

@@ -30,7 +30,7 @@ export const DEFAULT_CUE_TTL_MS = 4_500;
 export const DEFAULT_FAST_FORWARD_BATCH_THRESHOLD = 2;
 
 /** Shown on the About page. Not part of an asset's SHA-256, so the game's new name leaves the hashes as they were. */
-const AUTHOR = "Lord Penwright Cricket 2027 Original Synth";
+const AUTHOR = "Lord Penwright KC Cricket 2027 Original Synth";
 
 type AssetBlueprint = Omit<AudioAssetProvenance, "sha256">;
 

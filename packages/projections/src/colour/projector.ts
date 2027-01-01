@@ -12,6 +12,7 @@ import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { fnv1a32 } from "../commentary-phrases.js";
 import { BRIGHTON_LINES, CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "./pool-brighton.js";
 import { MATCH_LINES } from "./pool-match.js";
+import { PLAY_LINES } from "./pool-play.js";
 import { OFFTRACK_LINES, SAGAS } from "./pool-offtrack.js";
 import { RUN_LINES } from "./pool-runs.js";
 import { REVIEW_LINES } from "./pool-reviews.js";
@@ -131,10 +132,11 @@ const heardLines = (pool: Readonly<Record<string, string>>, kind: string, mark: 
 const written = (kind: string): PoolLine[] => (COLOUR_POOL[kind] ?? []).map((line, index) => ({ id: `${kind}.${index}`, line }));
 /** The lines that are the same every time, so they can be recorded: those above without a slot, and those written to be heard. */
 export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries([
-  ...[...new Set([COLOUR_POOL, SPOKEN_LINES, MATCH_LINES].flatMap((pool) => Object.keys(pool)))].map((kind) => [kind, [
+  ...[...new Set([COLOUR_POOL, SPOKEN_LINES, MATCH_LINES, PLAY_LINES].flatMap((pool) => Object.keys(pool)))].map((kind) => [kind, [
     ...written(kind).filter(({ line }) => !line.includes("{")),
     ...heardLines(SPOKEN_LINES, kind, "s"),
     ...heardLines(MATCH_LINES, kind, "m"),
+    ...heardLines(PLAY_LINES, kind, "p"),
   ]] as const),
   ...Object.entries(YARNS),
 ]);

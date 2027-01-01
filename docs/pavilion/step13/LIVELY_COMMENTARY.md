@@ -12,7 +12,7 @@ They can also be heard: [spoken commentary](SPOKEN_COMMENTARY.md). They remember
 
 - The feed (`packages/projections/src/commentary.ts`) keeps its schema, and its T20 and one-day text is unchanged. Its five-day text was corrected from the second innings on: the side batting, the fourth innings' target, the openers, batting positions and opening bowlers (`tests/unit/five-day-feed-sides.test.ts`).
 - `packages/projections/src/colour/projector.ts` reads the feed's entries and gives some of them one exchange. It keeps its own count of the match from the facts each entry carries. It never sees ratings, hidden values or later balls.
-- The lines are in `pool-wickets.ts`, `pool-runs.ts`, `pool-story.ts` and `pool-offtrack.ts` beside it, with `pool-spoken.ts`, `pool-match.ts` and the `pool-yarns-*.ts` files: about 3,000 exchanges. A section is used only when it is true of the ball. Figures and names come only from `{slots}`, and a line whose facts are missing is skipped.
+- The lines are in `pool-wickets.ts`, `pool-runs.ts`, `pool-story.ts` and `pool-offtrack.ts` beside it, with `pool-spoken.ts`, `pool-match.ts`, `pool-play.ts` and the `pool-yarns-*.ts` files: about 3,000 exchanges. A section is used only when it is true of the ball. Figures and names come only from `{slots}`, and a line whose facts are missing is skipped.
 - A line is chosen by hashing the format, the match id and the entry. Lines this browser has not heard come first. The same match always gets the same words. There is no random number and no clock.
 - The panel and the lines load with the first match, not with the title screen. If the lines cannot be loaded, the feed stands alone.
 

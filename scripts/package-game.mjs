@@ -6,11 +6,11 @@
  *   node scripts/package-game.mjs [outputDirectory]
  *
  * Output (default: release-packages/):
- *   lord-penwright-cricket-2027-game-<commit>.zip     the built game, local servers, and double-click Windows/POSIX launchers
- *   lord-penwright-cricket-2027-source-<commit>.zip   git archive of the tested commit (needs a git checkout)
+ *   lord-penwright-kc-cricket-2027-game-<commit>.zip     the built game, local servers, and double-click Windows/POSIX launchers
+ *   lord-penwright-kc-cricket-2027-source-<commit>.zip   git archive of the tested commit (needs a git checkout)
  *
- * With LCXXVI_PACKAGE_EXE set to a compiled LordPenwrightCricket2027.exe (the Windows CI job builds one), the game zip also
- * holds that EXE and is named lord-penwright-cricket-2027-windows-<commit>.zip, so it runs on Windows with a double-click.
+ * With LCXXVI_PACKAGE_EXE set to a compiled LordPenwrightKCCricket2027.exe (the Windows CI job builds one), the game zip also
+ * holds that EXE and is named lord-penwright-kc-cricket-2027-windows-<commit>.zip, so it runs on Windows with a double-click.
  * Stage 11B: the WebView2 SDK files that tools/windows/build-exe.ps1 copies beside a WebView2 build of the EXE
  * (WEBVIEW2_SDK_FILES below) go into the zip beside it, so the EXE opens the game in its own window.
  */
@@ -108,7 +108,7 @@ function walk(dir) {
   });
 }
 
-const folder = "lord-penwright-cricket-2027-game";
+const folder = "lord-penwright-kc-cricket-2027-game";
 // Stage 11B: the files tools/windows/fetch-webview2-sdk.ps1 lays out and build-exe.ps1 copies beside the EXE
 // (tools/windows/webview2-sdk.json, "files").
 const WEBVIEW2_SDK_FILES = [
@@ -145,18 +145,18 @@ const installPs1 = readFileSync(
 ).replace(/\r?\n/g, "\r\n");
 const installBat = [
   "@echo off",
-  "rem Installs Lord Penwright Cricket 2027 for this Windows user: Start menu and desktop shortcuts, and an entry in Settings > Apps.",
+  "rem Installs Lord Penwright KC Cricket 2027 for this Windows user: Start menu and desktop shortcuts, and an entry in Settings > Apps.",
   'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-windows.ps1" %*',
   "pause",
   "",
 ].join("\r\n");
 const launcherCs = readFileSync(
-  join(root, "tools", "windows", "LordPenwrightCricketLauncher.cs"),
+  join(root, "tools", "windows", "LordPenwrightKCCricketLauncher.cs"),
   "utf8",
 ).replace(/\r?\n/g, "\r\n");
 
 const startSh = `#!/usr/bin/env bash
-# Starts Lord Penwright Cricket 2027 on http://127.0.0.1:4180/ and opens it in your browser if it can.
+# Starts Lord Penwright KC Cricket 2027 on http://127.0.0.1:4180/ and opens it in your browser if it can.
 cd "$(dirname "$0")" || exit 1
 PORT="\${PORT:-4180}"
 URL="http://127.0.0.1:\${PORT}/#title"
@@ -170,7 +170,7 @@ const playBat = [
   "@echo off",
   "setlocal EnableExtensions",
   'cd /d "%~dp0"',
-  "title Lord Penwright Cricket 2027",
+  "title Lord Penwright KC Cricket 2027",
   'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-windows.ps1" %*',
   "if errorlevel 1 (",
   "  echo.",
@@ -182,7 +182,7 @@ const playBat = [
   "",
 ].join("\r\n");
 
-const startBat = ["@echo off", 'call "%~dp0Play-Lord-Penwright-Cricket.bat" %*', ""].join(
+const startBat = ["@echo off", 'call "%~dp0Play-Lord-Penwright-KC-Cricket.bat" %*', ""].join(
   "\r\n",
 );
 
@@ -200,13 +200,13 @@ const buildExeBat = [
   'if not exist "%CSC%" set "CSC=%WINDIR%\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe"',
   'if not exist "%CSC%" ( echo .NET Framework 4.x csc.exe not found. & pause & exit /b 1 )',
   'set "ICON="',
-  'if exist "%~dp0lord-penwright-cricket.ico" set "ICON=/win32icon:%~dp0lord-penwright-cricket.ico"',
+  'if exist "%~dp0lord-penwright-kc-cricket.ico" set "ICON=/win32icon:%~dp0lord-penwright-kc-cricket.ico"',
   "rem Stage 11B: with the WebView2 SDK files beside it, the EXE opens the game in its own window; without them, in Edge.",
   "set WV2=",
   'if exist "%~dp0Microsoft.Web.WebView2.Core.dll" if exist "%~dp0Microsoft.Web.WebView2.WinForms.dll" set WV2=/define:WEBVIEW2 "/r:%~dp0Microsoft.Web.WebView2.Core.dll" "/r:%~dp0Microsoft.Web.WebView2.WinForms.dll"',
-  '"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0LordPenwrightCricket2027.exe" %ICON% %WV2% /r:System.Windows.Forms.dll /r:System.Drawing.dll "%~dp0LordPenwrightCricketLauncher.cs"',
+  '"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0LordPenwrightKCCricket2027.exe" %ICON% %WV2% /r:System.Windows.Forms.dll /r:System.Drawing.dll "%~dp0LordPenwrightKCCricketLauncher.cs"',
   "if errorlevel 1 ( pause & exit /b 1 )",
-  "echo Built LordPenwrightCricket2027.exe successfully. Double-click LordPenwrightCricket2027.exe to play.",
+  "echo Built LordPenwrightKCCricket2027.exe successfully. Double-click LordPenwrightKCCricket2027.exe to play.",
   "",
 ].join("\r\n");
 
@@ -239,7 +239,7 @@ const engines = [
   "synthetic-alpha-01: careers, tournaments, rain matches and imported-roster matches started before the calibrated models, one-day matches, one-day tournaments and one-day scenario attempts started before the calibrated one-day model, and five-day red-ball matches (with or without an imported roster).",
   "A saved match, career or tournament always continues on the model it started with.",
 ];
-const version = `Lord Penwright Cricket 2027 playable build
+const version = `Lord Penwright KC Cricket 2027 playable build
 Before     : called Lord Cricket XXVI until December 2026
 Repository : https://github.com/SamForbes70/lord-cricket-xxvi
 Commit     : ${commit}${dirty ? " (working tree had uncommitted changes when packaged)" : ""}
@@ -261,7 +261,7 @@ ${isRecordedRelease && record?.publicDeploymentAuthorised === true
   ? `Release ${record.releaseTag}, authorised by the owner on ${record.publicDeploymentAuthorisation?.date}.`
   : "Public deployment is not authorised by this package."}
 `;
-const readme = `LORD PENWRIGHT CRICKET 2027 - playable build
+const readme = `LORD PENWRIGHT KC CRICKET 2027 - playable build
 ============================================
 
 This game was called Lord Cricket XXVI until December 2026. It is the same game, and it finds the saves you already have.
@@ -273,7 +273,7 @@ tournaments (user-made competitions, tours and auctions), and T20, ODI and five-
 super overs, rain-shortened matches and player reviews.
 
 The game's own window (Windows 10/11, this zip from the Windows build)
-  Double-click LordPenwrightCricket2027.exe (or use the shortcut Install-Lord-Penwright-Cricket.bat makes). The game
+  Double-click LordPenwrightKCCricket2027.exe (or use the shortcut Install-Lord-Penwright-KC-Cricket.bat makes). The game
   opens in its own window at http://localhost:4181 and keeps its saves in %LOCALAPPDATA%\\LordCricketXXVI (the folder
   keeps the old name so your saves stay found), so clearing your browser's data does not delete them. It needs the Microsoft Edge WebView2 Runtime (already on Windows 11 and most Windows 10
   PCs); without it the EXE opens the game in Edge as before. Careers played in Edge or Chrome do not move by
@@ -282,16 +282,16 @@ The game's own window (Windows 10/11, this zip from the Windows build)
 
 The browser way (as before; ZERO extra installs required on Windows 10/11)
   1. Extract this entire ZIP to a folder on your laptop (do not double-click inside the unextracted ZIP preview).
-  2. Double-click Play-Lord-Penwright-Cricket.bat (or start-game.bat).
+  2. Double-click Play-Lord-Penwright-KC-Cricket.bat (or start-game.bat).
      - Uses Node.js 18+ if installed, real Python 3 if installed, or automatically compiles and launches
-       LordPenwrightCricket2027.exe using Windows' built-in .NET Framework 4.x compiler (no downloads needed).
+       LordPenwrightKCCricket2027.exe using Windows' built-in .NET Framework 4.x compiler (no downloads needed).
      - Opens the title screen (http://127.0.0.1:4180/#title) in a standalone Edge/Chrome app window.
-     - To stop a background server later, double-click Stop-Lord-Penwright-Cricket.bat (or right-click the tray icon ->
+     - To stop a background server later, double-click Stop-Lord-Penwright-KC-Cricket.bat (or right-click the tray icon ->
        Quit Server).
-     - Optional: double-click Build-Exe.bat to create LordPenwrightCricket2027.exe directly.
+     - Optional: double-click Build-Exe.bat to create LordPenwrightKCCricket2027.exe directly.
 
 Install it like a normal program (optional, Windows, no administrator rights)
-  Double-click Install-Lord-Penwright-Cricket.bat. It copies the game to your user folder, adds Start menu and desktop
+  Double-click Install-Lord-Penwright-KC-Cricket.bat. It copies the game to your user folder, adds Start menu and desktop
   shortcuts with the game's icon, and lists it under Settings > Apps, where you can uninstall it. Uninstalling keeps
   your saves (the window's in %LOCALAPPDATA%\\LordCricketXXVI, and the browser's in your browser) unless you tick
   "Also delete my saves". The installer is not signed, so Windows may ask you to confirm.
@@ -312,14 +312,14 @@ for (const [name, text, mode] of [
   ["serve.mjs", serve, 0o644],
   ["static-server.mjs", staticServer, 0o644],
   ["start-game.sh", startSh, 0o755],
-  ["Play-Lord-Penwright-Cricket.bat", playBat, 0o644],
+  ["Play-Lord-Penwright-KC-Cricket.bat", playBat, 0o644],
   ["start-game.bat", startBat, 0o644],
-  ["Stop-Lord-Penwright-Cricket.bat", stopBat, 0o644],
+  ["Stop-Lord-Penwright-KC-Cricket.bat", stopBat, 0o644],
   ["Build-Exe.bat", buildExeBat, 0o644],
   ["start-windows.ps1", startWindowsPs1, 0o644],
   ["install-windows.ps1", installPs1, 0o644],
-  ["Install-Lord-Penwright-Cricket.bat", installBat, 0o644],
-  ["LordPenwrightCricketLauncher.cs", launcherCs, 0o644],
+  ["Install-Lord-Penwright-KC-Cricket.bat", installBat, 0o644],
+  ["LordPenwrightKCCricketLauncher.cs", launcherCs, 0o644],
   ["README.txt", readme, 0o644],
   ["VERSION.txt", version, 0o644],
   // The player's guide to every feature, when the checkout has it.
@@ -331,7 +331,7 @@ for (const [name, text, mode] of [
 }
 
 // The game's icon, drawn in code (scripts/make-icon.mjs), for the installer's shortcuts and Apps entry.
-files.push({ name: `${folder}/lord-penwright-cricket.ico`, data: iconIco(), mode: 0o644 });
+files.push({ name: `${folder}/lord-penwright-kc-cricket.ico`, data: iconIco(), mode: 0o644 });
 
 // A compiled launcher, when the caller supplies one (Windows CI). The installer's shortcuts prefer it.
 const exePath = process.env.LCXXVI_PACKAGE_EXE;
@@ -340,7 +340,7 @@ if (exePath) {
     console.error(`LCXXVI_PACKAGE_EXE points at a missing file: ${exePath}`);
     process.exit(1);
   }
-  files.push({ name: `${folder}/LordPenwrightCricket2027.exe`, data: readFileSync(exePath), mode: 0o755 });
+  files.push({ name: `${folder}/LordPenwrightKCCricket2027.exe`, data: readFileSync(exePath), mode: 0o755 });
   // Stage 11B: the WebView2 SDK files beside a WebView2 build. All or none: a partial set would leave an EXE that
   // falls back to Edge for a reason the player cannot see.
   const exeDir = dirname(resolve(exePath));
@@ -357,15 +357,15 @@ if (exePath) {
 }
 
 mkdirSync(outDir, { recursive: true });
-const gameZip = join(outDir, `lord-penwright-cricket-2027-${exePath ? "windows" : "game"}-${short}.zip`);
+const gameZip = join(outDir, `lord-penwright-kc-cricket-2027-${exePath ? "windows" : "game"}-${short}.zip`);
 writeFileSync(gameZip, zip(files));
 console.log(`Wrote ${gameZip}`);
 
-const sourceZip = join(outDir, `lord-penwright-cricket-2027-source-${short}.zip`);
+const sourceZip = join(outDir, `lord-penwright-kc-cricket-2027-source-${short}.zip`);
 const archive = git([
   "archive",
   "--format=zip",
-  "--prefix=lord-penwright-cricket-2027-source/",
+  "--prefix=lord-penwright-kc-cricket-2027-source/",
   "-o",
   sourceZip,
   "HEAD",

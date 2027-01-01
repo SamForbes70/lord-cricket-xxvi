@@ -337,7 +337,7 @@ test("selection validity, tactics acceptance and explicit rejection of invalid n
   ).toBeDisabled();
   await expect(page.getByText("Choose two different teams.")).toBeVisible();
   await page.getByLabel("Opponent", { exact: true }).selectOption("team-02");
-  const first = page.locator(".player-choice input").first();
+  const first = page.getByTestId("setup-squad").first().locator("input").first();
   await first.uncheck();
   await expect(
     page.getByRole("button", { name: "Confirm XIs and start" }),
