@@ -871,7 +871,21 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 386. **The 2 January playtest uses the newest build, `6fc44ba`,** not the older `ea15d3e`. It adds spoken commentary, TV reviews, unusual moments that count, and umpires who can be wrong. It has passed GitHub's full checks, but it is NOT RUN on a real Windows PC.
 387. **Pull request 423 (unit tests in five parts instead of four) merges.** Every check had passed.
 
-**The owner's answers on one-day umpires and careers (30 December 2026, UTC).** Six numbered questions. The words: "1 yes 2 yes 3 yes 4 yes to all 5 yes 6 yes". Items 388 to 395 are recorded on the careers branch, `feature/careers-new-cricket`.
+**The owner's answers on pull request 425 and on what comes next (30 December 2026, UTC).** The words on 425: "yes, merge 425 once its checks pass". Three numbered questions followed, and the words were: "1 no, 2 yes 3 yes".
+
+388. **Pull request 425 (the recovery test plays through a review) merges** once every check passes.
+389. **New features do not wait for the playtest.** The question asked whether to hold them until after 2 January and only fix faults and prepare careers. This confirms item 346.
+390. **Careers get the new bowling, unusual moments and umpire reviews together, in one new save version, for new careers only.** This narrows item 379, which said careers get reviews from the start of a new season: a career already under way does not change. The owner still approves the save version before it merges. The plan is [ADR 054](ADR-054-CAREERS-ON-T20-05.md).
+391. **Pull request 426 (the random-match tests answer reviews) merges** once every check passes.
+
+**The owner's answers on careers (30 December 2026, UTC).** The four questions of [ADR 054](ADR-054-CAREERS-ON-T20-05.md). The words: "1. As yoy recommends.  2 yes 3. Yes 4. As yoy recomend".
+
+392. **The player's own matches use the new engine first, if marks C1 and C2 of ADR 054 pass.** If either fails, the computer captain is built first and every match moves together.
+393. **A new model version, whose only change is that named speeds belong to one world.** It makes Lachlan Stuart express in careers.
+394. **Tiredness between matches stays by balls bowled,** as in careers today.
+395. **When a moment shortens a chase, the side that batted first is credited with the new target less one, over the shorter overs,** for net run rate.
+
+**The owner's answers on one-day umpires and careers (30 December 2026, UTC).** Six numbered questions. The words: "1 yes 2 yes 3 yes 4 yes to all 5 yes 6 yes".
 
 396. **A review changes a decision about once in every one-day match,** as built and measured (0.97).
 397. **One-day leg before replays may show the ball going nearly straight on for now.**
@@ -880,9 +894,34 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 400. **Pull request 427 merges** once every check passes, so new one-day matches use these umpires.
 401. **New careers keep the computer captain they have (V3) and add answers to umpire reviews.** The newer captain, V4, was measured and won no more often.
 
+**The owner's answers on save size, tired players and pull request 428 (31 December 2026, UTC).** Three numbered questions; the words: "1 yes, 2 yes, 3, yes 4, keep building until told to stop. keep going".
+
+402. **New careers may have larger save files.** Mark W6 of ADR 054 measured 1.48 times today's size against a limit of 1.25. It stays recorded as failed; the owner accepts the size.
+403. **Computer clubs rest tired players in new careers.** The question asked whether they should, and recommended leaving it until after the January playtest. "Yes" is read as yes, they should; the owner was told of the reading. It is built as a separate step, measured against marks registered first, and does not merge without the owner's word.
+404. **Pull request 428 (every reset test names the unanswered request) merges** once every check passes.
+405. **Building goes on until the owner says stop.** This does not change what needs the owner's word: merges, size limits, and the new save version.
+407. **Tiredness counts in new three-tier careers, and computer clubs rest tired players.** The owner's words: "yes, make tiredness count and have clubs rest players." A bowler with too much recent work starts a match short of stamina, at every club, the player's included. It goes into the career version not yet merged (V27), so older careers stay as they are. It changes results, so its marks are registered before the code and scoring is measured again. This settles item 403 and section 5 of [REST_TIRED_PLAYERS](../pavilion/step13/REST_TIRED_PLAYERS.md). Merging still needs the owner's word. Item 406 is recorded on the branch `feature/player-scores`.
+
 **The owner's answer on the commentators' recordings (31 December 2026, UTC),** passed on by the coordinating session after a listening sample at 22, 16 and 12 kbit/s. Items 402 to 408 are not recorded on this branch.
 
 409. **The commentators' recordings are packed at 16 kbit/s.** The lines recorded before owner request 19 stay stored for offline play, and the new ones are fetched when wanted ([how](../pavilion/step13/SPOKEN_COMMENTARY.md)).
+
+**The owner's answers on the sound, the Hall of Fame, the playtest build and the badge (31 December 2026, UTC).** Five numbered questions. The words: "1. 16k, 2 yes, 3 yes, 4 yes, 5 yes". Items 402 to 405 are recorded on `feature/careers-new-cricket`, 406 on `feature/player-scores`, 407 on `feature/careers-rest-tired`, and 408 and 409 (the sound at 16 kbit/s) on `feature/commentary-variety`.
+
+410. **The three-tier Hall of Fame ratings are accepted as measured.** Marks F1, F4 and S2 stay recorded as FAILED; neither the marks nor the ratings change.
+411. **The Hall's tier adjustments are measured again for the new career version** (V27, model `calibrated-t20-06`, with tiredness) once it is ready.
+412. **The 2 January playtest build is `6fc44ba` with only the Hobart badge changed.** This replaces the build named in item 386. Nothing else merged since then goes into it.
+413. **Pull request 429 (the Hobart badge) merges** once every check passes.
+
+**The owner's answers on scouted scores and the five-day mark (31 December 2026, UTC).** The words: "yes to both, show the best guess and accept the miss". Item 409 is recorded on `feature/commentary-variety`, and items 410 to 413 on `feature/hall-of-fame-three-tier`.
+
+414. **A player known only through scouting shows a best guess with its range,** such as "about 62, could be 20 to 96". It uses only what the scouts know. The club's own players stay exact.
+415. **The one-point miss on the spread of five-day scores is accepted** (25 against a mark of 26, [the measurements](../pavilion/step13/PLAYER_SCORES_AND_SELECTION.md), mark S10). The mark stays recorded as FAILED; neither the mark nor the formula changes.
+
+**The owner's answer on the remaining tiredness tests and pull request 430 (31 December 2026, UTC).** The words: "run the remaining tiredness tests, and merge 430 once checks pass". Items 409 to 415 are logged on other branches: 409 on `feature/commentary-variety`, 410 to 413 on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`.
+
+416. **The remaining tiredness marks are run, with the rule and the marks unchanged. The owner then decides.** Mark T5 stays recorded as FAILED ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A7).
+417. **Pull request 430 (browser tests that did not expect umpire reviews) merges** once every check passes.
 
 **The owner's answers on the commentary limits and the training plan (31 December 2026, UTC).** The words were "yes to all", to three numbered questions. Items 410 to 413 are on `feature/hall-of-fame-three-tier`, 414 and 415 on `feature/player-scores`, 416 and 417 on `feature/careers-rest-tired`.
 
@@ -890,10 +929,37 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 419. **More lines about the play are written and recorded afterwards, as a separate job,** so that repeats start later than the twelfth T20 match ([the 30-match figures](../pavilion/step13/COMMENTARY_VARIETY.md)).
 420. **The "Freshen up" training plan is removed from the eight-team career.** It is the same plan as "Balanced". No save changes.
 
+**The owner's answer on resting tired players (31 December 2026, UTC).** The question: "Shall I keep tiredness but stop computer clubs resting players for it?" The words: "1 yes and no". They are read as: yes, keep tiredness; no resting by clubs. The owner was told of the reading. Numbers between 417 and 422 are not on this branch.
+
+422. **Tiredness stays in new three-tier careers, and no computer-picked side rests anybody for it.** This replaces the half of item 407 about clubs resting players, and item 403. Computer clubs, national sides and the player's suggested or automatic eleven are picked as if nobody were tired. A tired player still starts the match short of stamina, and the player still sees who is tired when picking a side. The marks that still apply are run again on the changed rule ([REST_TIRED_PLAYERS.md](../pavilion/step13/REST_TIRED_PLAYERS.md), A8).
+
+**The owner's answer on the thirteen named cricketers (31 December 2026, UTC),** as passed on by the lead. Items 421, 422 and 424 are logged on other branches.
+
+423. **The thirteen cricketers of request 20 keep the lead's casting:** the roles, the five freak abilities and the quirks, as listed in [section 15 of the likeness design](../pavilion/step13/PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
+
 **The owner's answers and the new name (31 December 2026).** The words, in full: "1 yes and no 2 yes, 3 yep, 4 yes.  Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Items 422 and 423 are recorded on other branches.
 
 421. **Pull request 433 (the Windows test fix) merges** once every check passes ("4 yes").
 424. **The game is called Lord Penwright Cricket 2027.** It was Lord Cricket XXVI. The owner's words: "Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Everything a player reads changes; everything a save depends on keeps its old name ([the plan and the full list](../pavilion/step13/RENAME_LORD_PENWRIGHT.md)). The repository's own name is the owner's to change.
+
+**The owner's answers (1 January 2027, UTC).** The words, in full, to a numbered list: "1 yes. 2 yes, 3 yes, 4 yes, 5 ? 6 yes, 7 Yes, 8 Yes, 9 yes ." Question 5 had already been answered through the owner's other session. A new request followed, request 22. Items 410 to 413, 416, 417, 422 and 423 are recorded on other branches until those merge.
+
+425. **The playtest on 2 January 2027 uses the tested build `dffb4b5`,** under the old name.
+426. **Tiredness between matches stays as measured,** and its two misses are accepted: league scoring 3.4% below older careers against a mark of 4 to 9%, and internationals 5.7% above against a limit of 5%. Both marks stay recorded as FAILED.
+427. **The new save version for three-tier careers (world state V27) is approved,** for new careers only.
+428. **The size limits are raised as listed to the owner** for pull requests 432, 434, 436 and 437, measured on all of them joined. Each pull request takes only the limits its own build needs, and none may go above the list.
+429. **The new name's look and the four pronunciations** (Regenald, Baley, Parnham, Pahiry) **are approved.**
+430. **Pull requests 435, 432, 436, 434, 437 and 438 merge,** one at a time, each once every check passes.
+431. **The three Hall of Fame misses for new careers (F1, F3 and S2) are accepted.** They stay recorded as FAILED.
+
+**More answers and two new requests (1 January 2027, UTC).** Requests 23 and 24 are in [the owner's requests](../pavilion/step13/OWNER_REQUESTS_2026-12-26.md).
+
+432. **The game's audience is adults, 18 and over,** and the humour is tuned to that (request 23). Language goes as far as "shit", "arse", "piss" and "bollocks" ("1. b"), and no further. The owner also says the game is "a deep simulation, a fun game, with a few side laughs for those in the know", so the cricket leads. Nothing of the kind is ever said about a player under 18.
+433. **The Brighton Dads and Lads replace "Austrailia A XI" in new three-tier careers** (request 22). The owner says the two Penwrights have agreed to the jokes about them, and that the permission covers the other men by name ("2 yes and yes"). Only adults are used. Two more size limits are approved for it: the new names file, 143,700 raw and 13,800 gzip, and `kit.js`, 18,500 and 7,900.
+434. **There is one Julian Penwright, and he plays for Brighton** ("move Julian to Brighton"). The star keeper moves from Hobart, in new careers only, and the balance is measured again.
+435. **The game is called Lord Penwright KC Cricket 2027** (request 24), which replaces item 424's name. Pull request 439 merges once every check passes.
+436. **The playtest moves a week, to 9 January 2027,** and uses the newest version under the new name. This replaces item 425.
+437. **Building new features goes on** before and during the playtest.
 
 ## Still with the owner
 

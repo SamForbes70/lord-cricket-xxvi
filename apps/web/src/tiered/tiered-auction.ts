@@ -1,6 +1,6 @@
 import { runTieredAuction, type TieredAuctionRun, type TieredAuctionSetup } from "@lcxxvi/simulation/auction";
 import type { TieredAuctionDecision } from "@lcxxvi/contracts/tiered";
-import { ratingsText } from "./tiered-views.js";
+import { ratingsText, type ClubFigures } from "./tiered-views.js";
 
 /**
  * Plan step 6 (docs/pavilion/step6/STAGE6_AUCTION_ROOM.md; owner items 49 to 55, 72 and 73): the auction room's engine
@@ -24,6 +24,8 @@ export type AuctionLotView = {
   yourEstimate: number | null; needed: boolean;
   /** Stage 8B (item 162): the traits the user's club knows of him (item 160); absent without traits. */
   character?: string;
+  /** His recorded club matches, which are public; null when there are none. */
+  figures: ClubFigures | null;
 };
 export type AuctionResultView = { lotNumber: number; name: string; outcome: string; yours: boolean };
 export type AuctionRoomView = {
@@ -58,6 +60,7 @@ function needsText(setup: TieredAuctionSetup, club: { size: number; keepers: num
 
 export function auctionRoomView(
   setup: TieredAuctionSetup, run: TieredAuctionRun, decisions: readonly TieredAuctionDecision[], calendarYear: number, teamName: (teamId: string) => string, characterOf?: (playerId: string) => string,
+  figuresOf: (playerId: string) => ClubFigures | null = () => null,
 ): AuctionRoomView {
   const userId = setup.managedTeamId;
   const nameOf = (i: number) => setup.lots[i]!.shown?.name ?? setup.lots[i]!.playerId;
@@ -82,6 +85,7 @@ export function auctionRoomView(
       currentK: live.currentK, leader: live.leaderTeamId === null ? null : teamName(live.leaderTeamId), leaderIsUser: live.leaderTeamId !== null && live.leaderTeamId === userId,
       nextK: live.nextK, yourEstimate: userAt < 0 ? null : input.believed[userAt]!,
       needed: !!you && ((you.keepers === 0 && input.keeper) || (you.bowlers < 6 && input.bowls)),
+      figures: figuresOf(input.playerId),
       ...(characterOf ? { character: characterOf(input.playerId) } : {}),
     };
   }

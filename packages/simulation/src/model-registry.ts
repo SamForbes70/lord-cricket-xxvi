@@ -1,5 +1,5 @@
 import {
-  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
+  CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, CALIBRATED_T20_06_MODEL_ID, CALIBRATED_T20_MODEL_ID, PROBABILITY_MODEL_ID,
   type ProbabilityModelId,
 } from "@lcxxvi/contracts";
 import {
@@ -14,7 +14,7 @@ import {
   DELIVERY_STAGE_PACK_SHA256, MODEL_PACK_SHA256,
   CALIBRATED_T20_04_MODEL_HASH, CALIBRATED_T20_04_TERMS_PACK, CALIBRATED_T20_04_TERMS_PACK_SHA256, type CalibratedT20TermsPack,
 } from "@lcxxvi/data";
-import { CALIBRATED_T20_05_MODEL_HASH, T20_05_BOWLING_PACK, T20_05_BOWLING_PACK_SHA256, type T20BowlingPack } from "@lcxxvi/data/t20-05";
+import { CALIBRATED_T20_05_MODEL_HASH, CALIBRATED_T20_06_MODEL_HASH, T20_05_BOWLING_PACK, T20_05_BOWLING_PACK_SHA256, T20_06_BOWLING_PACK, T20_06_BOWLING_PACK_SHA256, type T20BowlingPack } from "@lcxxvi/data/t20-05";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 /**
@@ -179,6 +179,12 @@ if (T20_05_BOWLING_PACK.manifest.modelId !== CALIBRATED_T20_05_MODEL_ID || sha25
 if (sha256Hex(canonicalStateBytes({ bowlingPackSha256: T20_05_BOWLING_PACK_SHA256, deliveryPackSha256: CALIBRATED_T20_03_DELIVERY_PACK_SHA256, skillPackSha256: CALIBRATED_T20_PACK_SHA256,
   tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256, termsPackSha256: CALIBRATED_T20_04_TERMS_PACK_SHA256 })) !== CALIBRATED_T20_05_MODEL_HASH)
   throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-05 model hash does not cover its pinned components");
+// ADR 054: calibrated-t20-06's chain: the same four components, and calibrated-t20-05's bowling pack with another world's named speeds.
+if (T20_06_BOWLING_PACK.manifest.modelId !== CALIBRATED_T20_06_MODEL_ID || sha256Hex(canonicalStateBytes(T20_06_BOWLING_PACK)) !== T20_06_BOWLING_PACK_SHA256)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-06 bowling pack bytes do not match the pinned hash");
+if (sha256Hex(canonicalStateBytes({ bowlingPackSha256: T20_06_BOWLING_PACK_SHA256, deliveryPackSha256: CALIBRATED_T20_03_DELIVERY_PACK_SHA256, skillPackSha256: CALIBRATED_T20_PACK_SHA256,
+  tacticsPackSha256: CALIBRATED_T20_TACTICS_PACK_SHA256, termsPackSha256: CALIBRATED_T20_04_TERMS_PACK_SHA256 })) !== CALIBRATED_T20_06_MODEL_HASH)
+  throw new Error("UNSUPPORTED_MODEL_HASH: calibrated-t20-06 model hash does not cover its pinned components");
 
 export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel>> = Object.freeze({
   [PROBABILITY_MODEL_ID]: Object.freeze({ modelId: PROBABILITY_MODEL_ID, modelHash: MODEL_PACK_SHA256, format: null, gameplay: true, oneDayGameplay: false,
@@ -197,6 +203,9 @@ export const MODEL_REGISTRY: Readonly<Record<ProbabilityModelId, RegisteredModel
   [CALIBRATED_T20_05_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_05_MODEL_ID, modelHash: CALIBRATED_T20_05_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
     skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false,
     termsPack: CALIBRATED_T20_04_TERMS_PACK, bowlingPack: T20_05_BOWLING_PACK }),
+  [CALIBRATED_T20_06_MODEL_ID]: Object.freeze({ modelId: CALIBRATED_T20_06_MODEL_ID, modelHash: CALIBRATED_T20_06_MODEL_HASH, format: "T20", gameplay: false, oneDayGameplay: false,
+    skillPack: CALIBRATED_T20_PACK, deliveryPack: CALIBRATED_T20_03_DELIVERY_PACK, tacticsPack: CALIBRATED_T20_TACTICS_PACK, t20ExhibitionGameplay: false,
+    termsPack: CALIBRATED_T20_04_TERMS_PACK, bowlingPack: T20_06_BOWLING_PACK }),
 });
 
 /**
@@ -231,7 +240,7 @@ export function isT20ExhibitionModel(model: RegisteredModel | null): model is Re
 }
 /** The registered model with this id, or null. Its hash is the caller's to check. */
 export const registeredModelById = (modelId: string): RegisteredModel | null => (Object.hasOwn(MODEL_REGISTRY, modelId) ? MODEL_REGISTRY[modelId as ProbabilityModelId] : null);
-/** ADR 051: true for calibrated-t20-05, the model whose matches LC_T20_MATCH_V4 plays. New standalone T20 exhibitions with the world's clubs name it. */
+/** ADR 051: true for calibrated-t20-05 (and ADR 054's calibrated-t20-06, which only the roster engine V4 plays), the model whose matches LC_T20_MATCH_V4 plays. New standalone T20 exhibitions with the world's clubs name it. */
 export function isT20BallChoiceModel(model: RegisteredModel | null): model is RegisteredModel & Readonly<{ bowlingPack: T20BowlingPack; termsPack: CalibratedT20TermsPack }> {
   return model !== null && model.bowlingPack !== null;
 }

@@ -120,6 +120,14 @@ Asked as two numbered questions after the first trial. The answer in full:
 302. **A bowler who can pass 160 should be worth picking.** The first trial found no benefit, because being spent after two overs cost as much as the speed gained. A version that leaves an average bowler about half their stamina after two overs is tried. It loosens item 293 for the trial only; the owner sees the results before anything is built.
 303. **Three changes the speed trial needed are approved:** overs at 160 leave tiredness that lasts the match, bowling flat out tires every fast bowler more, and extra speed or effort no longer gives away more fours and sixes.
 
+## Request 18, 31 December: a score out of 100, strike and economy rates, and easier team selection
+
+In full:
+
+> It's important with each of the players when they are represented, but as well as showing batting averages and such, like we're also showing strike rates and also with bowlers, economy rates. So that should be clear. Also, an overall score out of 100, as in, 100 being best player, 1 being the worst player. That should be available at most times when you'd be able to see a player. You can see the score. So if you saw a player and the score was 91, the player's a gun. If you see the score was 12, well, that they're probably not particularly good. This should just be a generalisation so a player can always go through and go, yeah, I want that, or that person. I think the area where you select your team, it needs to be easier, and more information on each player needs to be available. So, you should be able to see their strike rates, their current form, their fitness, their stamina, the recent results, whether they're good for that kind of pitch, etc., so that being the selector and the manager and all the other things in this game, you're able to select the appropriate team for the appropriate field opposition, etc. Okay, just blend this in as you can. It should be an overarching expectation across the game.
+
+This is owner item 406: a standing rule for every screen, now and later. It changes what is shown, not how a match is played.
+
 ## Request 19, 31 December: commentary that does not repeat itself
 
 In full:
@@ -129,3 +137,31 @@ In full:
 This is owner item 408. Request 18 (item 406) is recorded on the branch `feature/player-scores` and item 407 on `feature/careers-rest-tired`.
 
 Measured on main at `ece1b05`, with the voices on, 12 computer-played T20 matches in a row: nothing repeats inside one T20 match, but by the twelfth match 77% of the exchanges had been heard in an earlier one, and one line was in all twelve. In four one-day matches the share reached 59%, with 1 to 10 repeats inside three of the four. Causes: with the voices on, 670 recorded exchanges are used before the 1,053 written ones, many sections hold only 2 to 6, and what has been used is forgotten when a match ends.
+
+## 20. Thirteen named cricketers
+
+Sent on 31 December 2026. Requests 18 and 19 are being added on other branches.
+
+> I need the following Cricketers to the Game, all of reasonable abilities, some with a freak ability, the list is: Stan McDougal, John Elias, Regenald Kemp, Drew Yodel, Bobby Dazzler, Tone Baley, Callum Haggis, Craze Parnham, Scott Headbutt, Chris Thommo, Neil Newton, Gene Pahiry, Jimmy Temple. Give each of them a random Quirk, and scatter them between the teams.
+
+Built for three-tier careers on world state V27, which new careers start on `feature/careers-v27-on` once the owner approves the save version. The cast is in [section 15 of the likeness design](PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
+
+## Request 22, 1 January 2027: the Brighton Dads and Lads team
+
+The owner asked for one tier 3 club to become the Brighton Dads and Lads team, with its names, colours and history looked up and used under the owner's permission, two named players, and red-head jokes from the commentators. Being built on `feature/brighton-dads-lads`; the design is `BRIGHTON_DADS_AND_LADS.md` on that branch.
+
+## Request 23, 1 January 2027: a game for adults
+
+In full:
+
+> forget any age restriction jokes or behaviour, the audience for this game is 18+ R, and everything should be tuned to that.
+
+This is owner item 432, with the limits on language and on who a joke may be about.
+
+## Request 24, 1 January 2027: the name gains a KC
+
+In full:
+
+> Did I mention that we are renaming the whole game 'Lord Penwright KC Cricket 2027'. Do the necessary for all appropriate changes that go with that.
+
+This is owner item 435. What changed and what stays is in [the rename record](RENAME_LORD_PENWRIGHT.md).

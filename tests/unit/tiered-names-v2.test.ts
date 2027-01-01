@@ -9,14 +9,14 @@ import { describe, expect, it } from "vitest";
 import { canonicalJson, type WorldPack } from "@lcxxvi/contracts";
 import {
   PERSISTENT_WORLD_PORTABLE_V22_ARCHIVE_VERSION, PERSISTENT_WORLD_PORTABLE_V23_ARCHIVE_VERSION, PERSISTENT_WORLD_STATE_V21_VERSION, PERSISTENT_WORLD_STATE_V22_VERSION,
-  type NationalityLedgerEntry, type PersistentWorldStateV22,
+  type NationalityLedgerEntry, type PersistentWorldStateV22, type PersistentWorldStateV27,
 } from "@lcxxvi/contracts/tiered";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
-import { TIERED_ABILITIES, TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256, TIERED_FEATURED_PACK_V2, TIERED_NAME_LAYER_V2_PINS, TIERED_WORLD_PINS, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
+import { TIERED_ABILITIES, TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_SHA256, TIERED_FEATURED_PACK_V3, TIERED_NAME_LAYER_V2_PINS, TIERED_WORLD_PINS, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "@lcxxvi/simulation";
 import {
   assertTieredRecordWashouts, assertTieredSaveWashouts, createNewTieredWorldState, playTieredWorldToNextMatchDaySteps, sealTieredOpeningState, tieredCreatedPlayerNames, tieredFeaturedCeilings, tieredNameLayerV2Ref,
-  tieredGuestPlaces, tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
+  tieredCastPlaces, tieredGuestPlaces, tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredNameLayerV3Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
 } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, validateTieredWorldState } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
@@ -207,28 +207,40 @@ describe("saving and exporting", () => {
 });
 
 describe("the career page's runtime", () => {
+  // A new career has the third layer: the second with Brighton Dads and Lads (tiered-brighton.test.ts).
+  const layer = verifyTieredNameLayerV3Bytes(new Uint8Array(read("packages/data/worlds/australian-indian-names-24-03.json")), world);
   const generated = new Map(world.players.map((p) => [p.playerId, p.name]));
   let id = 0;
+  const store = new MemoryTieredWorldStore();
   const runtime = createTieredRuntime({
-    worldBytes, manifest, nationBytes, store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `names${++id}`,
-    turn, nameLayerBytes: async () => layerBytes,
+    worldBytes, manifest, nationBytes, store, ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `names${++id}`,
+    turn, nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
     abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
   });
 
   it("shows the default names and the club's star player, and gives the match screen every player's name by id", async () => {
     expect((await runtime.layerClubs()).map((c) => c.name)).toEqual((await runtime.layerClubs()).map((c) => layer.clubs.find((x) => x.teamId === c.teamId)!.name));
-    const view = await runtime.create("team-03", "DEFAULT");
-    // The first career's id is names1, and its seed alone places the three guests.
-    const guests = tieredGuestPlaces("lcxxvi-tiered-names1", () => true).map((g) => [g.playerId, TIERED_FEATURED_PACK_V2.guests.find((x) => x.featuredId === g.featuredId)!.name] as const);
+    const view = await runtime.create("team-24", "DEFAULT");
+    // The first career's id is names1, and its seed alone places the three guests and the thirteen named cricketers. The career's own reference says who is where.
+    const { stars, guests, cast } = TIERED_FEATURED_PACK_V3, seed = "lcxxvi-tiered-names1";
+    const placed = ((await new TieredWorldRepository(store).load(view.saveId))!.state as unknown as PersistentWorldStateV27).featuredPlayers!.players;
+    expect(placed).toEqual([...stars.map(({ featuredId, playerId }) => ({ featuredId, playerId })), ...tieredGuestPlaces(seed, () => true), ...tieredCastPlaces(seed, () => true)]);
+    expect(new Set(placed.map((p) => p.playerId)).size).toBe(6 + 3 + 13);
+    const featuredName = new Map([...stars, ...guests, ...cast].map((p) => [p.featuredId, p.name]));
     const shownName = new Map([
       ...layer.players.map((p) => [p.playerId, p.name] as const), ...Object.entries(TIERED_ABILITIES.names),
-      ...TIERED_FEATURED_PACK_V2.stars.map((p) => [p.playerId, p.name] as const), ...guests,
+      ...placed.map((p) => [p.playerId, featuredName.get(p.featuredId)!] as const),
     ]);
-    expect(shownName.get("p059")).toBe("Julian Penwright");
+    expect([...shownName].filter(([, name]) => name === "Julian Penwright").map(([playerId]) => playerId)).toEqual(["p465"]);
     expect(view.players.map((p) => p.name)).toEqual(view.players.map((p) => shownName.get(p.playerId)));
-    // The star is not the listed player whose place they took.
-    expect(view.nameLayer!.players.map((p) => p.playerId)).not.toContain("p059");
-    expect((await runtime.player("p059", () => {})).listed).toBeFalsy();
+    // A star or a named cricketer is not the listed player whose place they took. The club has one of each.
+    const own = placed.filter((p) => view.players.some((x) => x.playerId === p.playerId)).map((p) => p.playerId);
+    expect(own).toContain("p465");
+    expect(own.filter((x) => cast.some((c) => c.featuredId === placed.find((p) => p.playerId === x)!.featuredId))).toHaveLength(1);
+    for (const playerId of own) {
+      expect(view.nameLayer!.players.map((p) => p.playerId)).not.toContain(playerId);
+      expect((await runtime.player(playerId, () => {})).listed).toBeFalsy();
+    }
     const prepared = await runtime.prepareMatch(view.userMatch!.suggested);
     if ("abandoned" in prepared) throw new Error("the fixture was washed out");
     const inMatch = (prepared.launch as unknown as { selections: { playerIds: string[] }[] }).selections.flatMap((s) => s.playerIds);

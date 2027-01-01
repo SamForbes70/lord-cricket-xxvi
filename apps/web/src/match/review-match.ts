@@ -27,8 +27,10 @@ export function loadedEngine<E>(reviews: (() => E | null) | undefined): E {
   if (!engine) throw new Error("The engine for this match has not loaded. Reload the page.");
   return engine;
 }
+/** Whether it is a career match on a roster pack with those umpires (ADR 054), which has an engine of its own and the parts of a T20 match. */
+export const isRosterReviewMatch = (raw: unknown): boolean => (raw as Saved)?.setup?.setupVersion === "LC_T20_ROSTER_SETUP_V4";
 /** Whether a match, saved or open, is played with umpires who can be wrong. A caller that holds one format says which. */
-export const isReviewMatch = <S extends ReviewSession = ReviewSession>(raw: unknown): raw is S => ["LC_T20_SETUP_V6", "LC_ODI_SETUP_V4"].includes((raw as Saved)?.setup?.setupVersion as string);
+export const isReviewMatch = <S extends ReviewSession = ReviewSession>(raw: unknown): raw is S => ["LC_T20_SETUP_V6", "LC_ODI_SETUP_V4", "LC_T20_ROSTER_SETUP_V4"].includes((raw as Saved)?.setup?.setupVersion as string);
 /** The appeal a match waits for an answer to, or null. */
 export const waitingAppeal = (session: unknown): PendingAppeal | null => (isReviewMatch(session) ? session.core.reviews.pending : null);
 

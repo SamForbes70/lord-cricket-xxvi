@@ -448,7 +448,7 @@ describe("the career page", () => {
   let id = 0;
   const runtimeWith = (extra: object) => createTieredRuntime({
     ...files, store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `abilities${++id}`, turn,
-    nameLayerBytes: async () => read("australian-indian-names-24-02.json"), ...extra,
+    nameLayerBytes: async (id) => read(`${id}.json`), ...extra,
   });
 
   it("shows each player's usual place, bowling type and new spelling, and lets the user's own order stand", async () => {

@@ -23,6 +23,7 @@
     "result": "lcxxvi-likeness-result-01 to 24",
     "fresh": "lcxxvi-likeness-fresh-01 to 24, used only if the general rule changes after the result run",
     "third": "lcxxvi-likeness-third-01 to 24, for the third list, levelled on what wins matches; played once, not looked at before all are in",
-    "fourth": "lcxxvi-likeness-fourth-01 to 24, for the fourth list, in which the 39 entries with no birth date have no likeness and move only with their clubs; played once, not looked at before all are in"
+    "fourth": "lcxxvi-likeness-fourth-01 to 24, for the fourth list, in which the 39 entries with no birth date have no likeness and move only with their clubs; played once, not looked at before all are in",
+    "julian": "lcxxvi-likeness-julian-01 to 24, played with --v27: Julian Penwright at Hobart (7bf1560, as today) against Brighton (as new). The marks are the same. Played once, not looked at before all are in"
   }
 }

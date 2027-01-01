@@ -47,6 +47,7 @@ export function PortraitArt(props: { playerId: string; role: string; club: ClubR
           {s.beard && <path d="M-30 0C-26 12 -20 16 -13 15C-6 10 6 10 13 15C20 16 26 12 30 0V44H-30Z" fill={hair} opacity="0.92" />}
           {!s.beard && s.hairStyle % 2 === 1 && <path d="M-30 4C-24 18 -16 20 -10 17C-4 13 4 13 10 17C16 20 24 18 30 4V44H-30Z" fill={hair} opacity="0.2" />}
         </g>
+        {s.freckles && <path d="M-19 9h0M-14 6h0M-15 12h0M-10 9h0M-9 14h0M-21 4h0M20 9h0M15 6h0M16 12h0M11 9h0M10 14h0M22 4h0M-3 6h0M4 5h0" stroke="#c07a4e" strokeWidth="2" strokeLinecap="round" opacity="0.75" />}
         {/* Eyes under a lid line, with brows that carry the expression. */}
         {[-1, 1].map((side) => (
           <g key={side} transform={`translate(${side * 12} -5)`}>

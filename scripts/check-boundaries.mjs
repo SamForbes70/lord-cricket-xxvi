@@ -52,6 +52,8 @@ for (const name of names) {
             !(name === "persistence" && mod === "@lcxxvi/contracts/save-bundle") &&
             // ADR 053: the V6 review contracts sit on their own entry too, off every page until a match uses them.
             !(["data", "simulation", "ai"].includes(name) && mod === "@lcxxvi/contracts/t20-review") &&
+            // ADR 054: the roster match on the same rules, for careers. Its contracts sit on their own entry too.
+            !(name === "simulation" && mod === "@lcxxvi/contracts/roster-t20-review") &&
             !(name === "simulation" && mod === "@lcxxvi/data/umpires") &&
             // The same for LC_ODI_MATCH_V3's contracts and figures.
             !(["data", "simulation", "ai"].includes(name) && mod === "@lcxxvi/contracts/odi-review") &&

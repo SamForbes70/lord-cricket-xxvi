@@ -55,12 +55,12 @@ async function expectShutdownGuarded(port: number): Promise<void> {
 
 describe("Windows double-click launcher and portable game package", () => {
   it("ships CRLF batch launchers and standalone C#/.NET + PowerShell launcher assets", () => {
-    const playBat = readFileSync(join(repoRoot, "Play-Lord-Penwright-Cricket.bat"), "utf8");
+    const playBat = readFileSync(join(repoRoot, "Play-Lord-Penwright-KC-Cricket.bat"), "utf8");
     expect(playBat).toContain("\r\n");
     expect(playBat).toContain("tools\\windows\\launch-repo.ps1");
 
     const stopBat = readFileSync(
-      join(repoRoot, "tools", "windows", "Stop-Lord-Penwright-Cricket.bat"),
+      join(repoRoot, "tools", "windows", "Stop-Lord-Penwright-KC-Cricket.bat"),
       "utf8",
     );
     expect(stopBat).toContain("\r\n");
@@ -79,10 +79,10 @@ describe("Windows double-click launcher and portable game package", () => {
       "utf8",
     );
     expect(startWinPs1).toContain("WindowsApps");
-    expect(startWinPs1).toContain("LordPenwrightCricketLauncher.cs");
+    expect(startWinPs1).toContain("LordPenwrightKCCricketLauncher.cs");
 
     const csSource = readFileSync(
-      join(repoRoot, "tools", "windows", "LordPenwrightCricketLauncher.cs"),
+      join(repoRoot, "tools", "windows", "LordPenwrightKCCricketLauncher.cs"),
       "utf8",
     );
     expect(csSource).toContain("HttpListener");
@@ -137,7 +137,7 @@ describe("Windows double-click launcher and portable game package", () => {
       const indexRes = await fetch(`http://127.0.0.1:${testPort}/`);
       expect(indexRes.status).toBe(200);
       const html = await indexRes.text();
-      expect(html).toContain("Lord Penwright Cricket 2027");
+      expect(html).toContain("Lord Penwright KC Cricket 2027");
 
       await expectShutdownGuarded(testPort);
     } finally {
@@ -180,24 +180,24 @@ describe("Windows double-click launcher and portable game package", () => {
       });
       expect(res.status).toBe(0);
 
-      const match = res.stdout.match(/Wrote (.+lord-penwright-cricket-2027-game-[a-f0-9]+\.zip)/);
+      const match = res.stdout.match(/Wrote (.+lord-penwright-kc-cricket-2027-game-[a-f0-9]+\.zip)/);
       expect(match).not.toBeNull();
       const zipPath = match![1]!.trim();
       expect(existsSync(zipPath)).toBe(true);
 
       const zipText = readFileSync(zipPath).toString("latin1");
       for (const expectedEntry of [
-        "lord-penwright-cricket-2027-game/Play-Lord-Penwright-Cricket.bat",
-        "lord-penwright-cricket-2027-game/start-game.bat",
-        "lord-penwright-cricket-2027-game/Stop-Lord-Penwright-Cricket.bat",
-        "lord-penwright-cricket-2027-game/Build-Exe.bat",
-        "lord-penwright-cricket-2027-game/start-windows.ps1",
-        "lord-penwright-cricket-2027-game/LordPenwrightCricketLauncher.cs",
-        "lord-penwright-cricket-2027-game/serve.mjs",
-        "lord-penwright-cricket-2027-game/static-server.mjs",
-        "lord-penwright-cricket-2027-game/index.html",
-        "lord-penwright-cricket-2027-game/README.txt",
-        "lord-penwright-cricket-2027-game/VERSION.txt",
+        "lord-penwright-kc-cricket-2027-game/Play-Lord-Penwright-KC-Cricket.bat",
+        "lord-penwright-kc-cricket-2027-game/start-game.bat",
+        "lord-penwright-kc-cricket-2027-game/Stop-Lord-Penwright-KC-Cricket.bat",
+        "lord-penwright-kc-cricket-2027-game/Build-Exe.bat",
+        "lord-penwright-kc-cricket-2027-game/start-windows.ps1",
+        "lord-penwright-kc-cricket-2027-game/LordPenwrightKCCricketLauncher.cs",
+        "lord-penwright-kc-cricket-2027-game/serve.mjs",
+        "lord-penwright-kc-cricket-2027-game/static-server.mjs",
+        "lord-penwright-kc-cricket-2027-game/index.html",
+        "lord-penwright-kc-cricket-2027-game/README.txt",
+        "lord-penwright-kc-cricket-2027-game/VERSION.txt",
       ]) {
         expect(zipText).toContain(expectedEntry);
       }
@@ -210,16 +210,16 @@ describe("Windows double-click launcher and portable game package", () => {
         ...(/\.(?:js|mjs|css|html|json|txt|md|bat|ps1|sh|cs)$/.test(name) ? findOldName(name, data.toString("utf8")) : []),
       ]);
       expect(old, old.join("\n")).toEqual([]);
-      const text = (name: string) => files.get(`lord-penwright-cricket-2027-game/${name}`)!.toString("utf8");
-      expect(text("VERSION.txt")).toMatch(/^Lord Penwright Cricket 2027 playable build\nBefore {5}: called Lord Cricket XXVI until December 2026\n/);
+      const text = (name: string) => files.get(`lord-penwright-kc-cricket-2027-game/${name}`)!.toString("utf8");
+      expect(text("VERSION.txt")).toMatch(/^Lord Penwright KC Cricket 2027 playable build\nBefore {5}: called Lord Cricket XXVI until December 2026\n/);
       for (const name of ["README.txt", "HOW-TO-PLAY.md"]) expect(text(name)).toContain("called Lord Cricket XXVI until December 2026");
-      expect(text("index.html")).toContain("<title>Lord Penwright Cricket 2027 | Management Career</title>");
+      expect(text("index.html")).toContain("<title>Lord Penwright KC Cricket 2027 | Management Career</title>");
     } finally {
       rmSync(tempOut, { recursive: true, force: true });
     }
   });
   it("stage 11B: the EXE opens its own WebView2 window on its own port and save folder, and keeps the browser path", () => {
-    const cs = readFileSync(join(repoRoot, "tools", "windows", "LordPenwrightCricketLauncher.cs"), "utf8");
+    const cs = readFileSync(join(repoRoot, "tools", "windows", "LordPenwrightKCCricketLauncher.cs"), "utf8");
     // The window: its own address and save folder (owner decision 169, Q3), compiled only with the SDK.
     expect(cs).toContain("internal const int WindowPort = 4181;");
     expect(cs).toContain("internal const int BrowserPort = 4180;");
@@ -275,13 +275,13 @@ describe("Windows double-click launcher and portable game package", () => {
     const oldFiles = [...before.matchAll(/Join-Path \$Destination '([^']*(?:Cricket|cricket)[^']*)'/g)].map((m) => m[1]!);
     expect(oldFiles).toEqual(["LordCricketXXVI.exe", "Play-Lord-Cricket.bat", "lord-cricket.ico"]);
     const cleaned = /^\$OldProgramFiles = @\((.+)\)$/m.exec(now)![1]!;
-    for (const file of oldFiles) expect(cleaned).toContain(`'${file}'`);
+    for (const file of [...oldFiles, "LordPenwrightCricket2027.exe", "Play-Lord-Penwright-Cricket.bat", "lord-penwright-cricket.ico"]) expect(cleaned).toContain(`'${file}'`);
     // Installing removes the old shortcut once the new one is saved; uninstalling removes both.
-    expect(now.lastIndexOf("Remove-Shortcuts @($OldShortcutName)")).toBeGreaterThan(now.indexOf("$link.Save()"));
-    expect(now).toContain("  Remove-Shortcuts @($ShortcutName, $OldShortcutName)");
+    expect(now.lastIndexOf("Remove-Shortcuts @($OldShortcutName, $InterimShortcutName)")).toBeGreaterThan(now.indexOf("$link.Save()"));
+    expect(now).toContain("  Remove-Shortcuts @($ShortcutName, $OldShortcutName, $InterimShortcutName)");
 
     // The launcher keeps the address, the app id and the saves folder that old and new copies share.
-    const cs = read(join(repoRoot, "tools", "windows", "LordPenwrightCricketLauncher.cs"));
+    const cs = read(join(repoRoot, "tools", "windows", "LordPenwrightKCCricketLauncher.cs"));
     expect(cs).toContain('body.IndexOf("lord-cricket-xxvi", StringComparison.Ordinal) >= 0');
     expect(cs).toContain('{\\"app\\":\\"lord-cricket-xxvi\\"');
     for (const script of ["start-windows.ps1", "launch-repo.ps1"]) {
@@ -339,11 +339,11 @@ describe("Windows double-click launcher and portable game package", () => {
       const exeDir = join(tempOut, "exe");
       const files = ["Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "webview2/x64/WebView2Loader.dll", "webview2/x86/WebView2Loader.dll", "webview2/arm64/WebView2Loader.dll", "webview2/LICENSE.txt", "webview2/NOTICE.txt"];
       mkdirSync(exeDir, { recursive: true });
-      writeFileSync(join(exeDir, "LordPenwrightCricket2027.exe"), "stand-in EXE");
+      writeFileSync(join(exeDir, "LordPenwrightKCCricket2027.exe"), "stand-in EXE");
       // Only some of the files: refused.
       writeFileSync(join(exeDir, files[0]!), "stand-in");
       const partial = spawnSync(process.execPath, ["scripts/package-game.mjs", join(tempOut, "out-partial")], {
-        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordPenwrightCricket2027.exe") },
+        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordPenwrightKCCricket2027.exe") },
       });
       expect(partial.status).toBe(1);
       expect(partial.stderr).toContain("only some WebView2 SDK files");
@@ -352,14 +352,14 @@ describe("Windows double-click launcher and portable game package", () => {
         writeFileSync(join(exeDir, ...f.split("/")), `stand-in ${f}`);
       }
       const res = spawnSync(process.execPath, ["scripts/package-game.mjs", join(tempOut, "out")], {
-        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordPenwrightCricket2027.exe") },
+        cwd: repoRoot, encoding: "utf8", env: { ...process.env, LCXXVI_PACKAGE_EXE: join(exeDir, "LordPenwrightKCCricket2027.exe") },
       });
       expect(res.status).toBe(0);
-      const match = res.stdout.match(/Wrote (.+lord-penwright-cricket-2027-windows-[a-f0-9]+\.zip)/);
+      const match = res.stdout.match(/Wrote (.+lord-penwright-kc-cricket-2027-windows-[a-f0-9]+\.zip)/);
       expect(match).not.toBeNull();
       const zipText = readFileSync(match![1]!.trim()).toString("latin1");
-      expect(zipText).toContain("lord-penwright-cricket-2027-game/LordPenwrightCricket2027.exe");
-      for (const f of files) expect(zipText).toContain(`lord-penwright-cricket-2027-game/${f}`);
+      expect(zipText).toContain("lord-penwright-kc-cricket-2027-game/LordPenwrightKCCricket2027.exe");
+      for (const f of files) expect(zipText).toContain(`lord-penwright-kc-cricket-2027-game/${f}`);
       expect(res.stdout).toContain("Packaged the WebView2 window: 7 SDK files beside the EXE.");
     } finally {
       rmSync(tempOut, { recursive: true, force: true });

@@ -25,13 +25,6 @@ function spellPlanText(plan: SpellPlan): string {
   return `${order === null ? "Balls called" : order.order === "bowlers-choice" ? "Bowler's choice" : "Spell plan"}, mostly ${length.toLowerCase()} length · ${rest}`;
 }
 
-const CONDITION_LABEL: Record<string, string> = {
-  FRESH: "Fresh",
-  READY: "Ready",
-  WORKED: "Tiring",
-  TIRED: "Tired",
-};
-
 export function PreMatchBriefingPanel({
   briefing,
   defaultOpen = false,
@@ -80,6 +73,8 @@ export function PreMatchBriefingPanel({
 
           {orderedTeams.map((team, idx) => {
             const opp = orderedObservations[idx]!;
+            // Batting readiness is what the career sends; a match set up on its own has none, so the column goes.
+            const showsReadiness = team.players.some((p) => p.readinessDelta !== 0);
             return (
               <div
                 key={team.teamId}
@@ -98,7 +93,7 @@ export function PreMatchBriefingPanel({
                 </ul>
                 <details className="tactical-subdisclosure">
                   <summary>
-                    Who is available and how fresh they are ({team.players.length} players)
+                    Who is available ({team.players.length} players)
                   </summary>
                   <div className="table-wrap">
                     <table className="tactical-table">
@@ -109,8 +104,7 @@ export function PreMatchBriefingPanel({
                           <th>Role</th>
                           <th>Bat</th>
                           <th>Bowl</th>
-                          <th>Fatigue</th>
-                          <th>Condition</th>
+                          {showsReadiness && <th>Batting readiness</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -121,13 +115,7 @@ export function PreMatchBriefingPanel({
                             <td>{roleLabel(p.role)}</td>
                             <td>{p.batHand === "L" ? "Left" : "Right"}</td>
                             <td>{p.bowlingStyle ? enumLabel(p.bowlingStyle) : <NoValue />}</td>
-                            <td>{Math.round(p.fatigueBp / 100)}%</td>
-                            <td>
-                              {CONDITION_LABEL[p.conditionBand] ?? p.conditionBand}
-                              {p.readinessDelta !== 0
-                                ? ` (${p.readinessDelta > 0 ? `+${p.readinessDelta}` : p.readinessDelta})`
-                                : ""}
-                            </td>
+                            {showsReadiness && <td>{p.readinessDelta > 0 ? "+" : ""}{p.readinessDelta}</td>}
                           </tr>
                         ))}
                       </tbody>

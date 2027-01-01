@@ -3,6 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import nameLayerV2Url from "../../../../packages/data/worlds/australian-indian-names-24-02.json?url";
+import nameLayerV3Url from "../../../../packages/data/worlds/australian-indian-names-24-03.json?url";
 import abilitiesUrl from "../../../../packages/data/worlds/namesake-abilities-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
@@ -44,6 +45,8 @@ export type TieredWorkerRequest =
   | { id: number; type: "IMPORT"; file: Blob }
   | { id: number; type: "PLAYER"; playerId: string }
   | { id: number; type: "HISTORY" }
+  /** Item 294, phase 2: the Hall of Fame, worked out from the career's own records; nothing is saved. */
+  | { id: number; type: "HALL" }
   /** Stage 7B: the full launch (with the roster pack) is posted into the port in `ports`, which the page passes on unread. */
   | { id: number; type: "PREPARE"; playerIds: string[]; order?: TieredUserOrder; ports: MessagePort[] }
   /** Items 230 to 239: the batting order, keeper and captain the picked XI starts from (the answer is `order`). */
@@ -82,7 +85,7 @@ export type TieredWorkerRequest =
   | { id: number; type: "CAPTAIN"; playerId: string };
 export type TieredWorkerDone = {
   id: number; kind: "DONE"; view: TieredView | null; clubs?: TieredClubChoice[]; worlds?: TieredWorldChoice[]; file?: { fileName: string; bytes: Uint8Array }; error: string | null;
-  player?: PlayerProfileView; history?: HistoryRowView[]; applied?: boolean;
+  player?: PlayerProfileView; history?: HistoryRowView[]; hall?: import("./tiered-hall.js").TieredHallView; applied?: boolean;
   /** Stage 7B: with PREPARE, the page's copy of the launch (no roster pack), and the sending end of the page's port. */
   launch?: Record<string, unknown>; port?: MessagePort;
   order?: TieredOrderView;
@@ -117,7 +120,7 @@ async function getRuntime(): Promise<TieredRuntime> {
     now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
     nameLayerBytes: async (id) => {
-      const layerResponse = await fetch(id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
+      const layerResponse = await fetch(id === "australian-indian-names-24-03" ? nameLayerV3Url : id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
       if (!layerResponse.ok) throw new Error("The names of real clubs and players could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
     },
@@ -163,6 +166,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
         done({ view: request.saveId ? null : await rt.current(), file }, [file.bytes.buffer]);
       } else if (type === "PLAYER") done({ player: await rt.player(request.playerId, fileProgress) });
       else if (type === "HISTORY") done({ history: await rt.history(fileProgress) });
+      else if (type === "HALL") done({ hall: await rt.hall(fileProgress) });
       else if (type === "PREPARE") {
         // Stage 7B: the full launch goes into the page's port, and the port goes back to the page (Firefox drops a
         // message still queued from a port whose worker has ended); the page gets its copy without the roster pack.

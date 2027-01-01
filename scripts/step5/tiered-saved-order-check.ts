@@ -102,7 +102,7 @@ async function pair(seasons: number) {
     [plain, kept] = [x.state as unknown as PersistentWorldStateV20, y.state as unknown as PersistentWorldStateV21];
     const squad = kept.lifecycle.activeWorld.teams.find((t) => t.teamId === kept.controlledTeamId)!.squadIds as readonly string[];
     same(`season ${number}: the order after the rollover`, kept.userOrder?.battingOrder ?? [], before.battingOrder!.filter((id) => squad.includes(id)));
-    const all = x.completedRecord.tiers.flatMap((t) => t.completedMatches) as readonly TieredSeasonCompletion[];
+    const all = x.completedRecord.tiers.flatMap((t) => t.completedMatches as readonly TieredSeasonCompletion[]);
     const wet = all.filter((c) => !tierFixturePlayed(c));
     const own = wet.filter((c) => [c.homeTeamId, c.awayTeamId].includes(plain.controlledTeamId!)).length;
     console.log(JSON.stringify({ season: number, days, washouts: wet.length, ownWashouts: own, remembered: [before.battingOrder!.length, kept.userOrder?.battingOrder?.length ?? 0], careerSeasonSha256: x.careerSeason.careerSeasonSha256, failed }));

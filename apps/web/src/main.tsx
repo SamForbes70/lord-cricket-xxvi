@@ -23,8 +23,6 @@ import type { GroundSpots as GroundSpotsView, PlayerSpot as PlayerSpotView } fro
 import type { CommentaryPanel as CommentaryPanelView, CommentatorVoices as CommentatorVoicesView, GroundTalk as GroundTalkView } from "./match/CommentaryPanel.js";
 import { MatchStyleChip } from "./match/MatchStyleChip.js";
 import { notedRecentScores, type RecentSource } from "./match/recent-scores.js";
-import { SetupSquad } from "./match/SetupSquad.js";
-import { JOBS_NOTE } from "./match/squad-numbers.js";
 import { careerIntroFor, requestInspectPlayer } from "./match/career-intro-handoff.js";
 import {
   InMatchTacticalAssistantPanel,
@@ -87,6 +85,7 @@ import "./floodlit.css";
 import "./data-table.css";
 import { ART_WASH, groundArtBackground } from "./world/ground-art.js";
 import { PlayerPortrait } from "./world/PlayerPortrait.js";
+import { setRedheads } from "./world/player-visuals.js";
 import { BroadcastStage, stageShows } from "./match/BroadcastStage.js";
 import { MatchMomentBanner, type ShownMoment } from "./match/MatchMomentBanner.js";
 import { MatchCanvas } from "./match/MatchCanvas.js";
@@ -148,6 +147,8 @@ import { displayNameSwapper, readLeftDisplayNames, readMatchDisplayNames } from 
 // quarter off the main script (measured in docs/pavilion/creative/CP13_ACCESSIBILITY_PERFORMANCE.md). Their own
 // stylesheets (the Clubhouse and the settings grid) load with them; the shared career.css stays in the main sheet,
 // at the same place in the cascade, because the scenario and tournament screens import it too.
+/** The set-up screen's squad lists, their own chunk: a match already under way never needs them. */
+const SetupSquad = lazy(() => import("./match/SetupSquad.js").then((m) => ({ default: m.SetupSquad })));
 const CareerApp = lazy(() => import("./career/CareerApp.js").then((m) => ({ default: m.CareerApp })));
 const RosterCareerApp = lazy(() => import("./career/RosterCareerApp.js").then((m) => ({ default: m.RosterCareerApp })));
 const MatchReplay = lazy((): Promise<{ default: Interruptions }> => import("./match/MatchReplay.js").catch(() => ({ default: () => null })));
@@ -346,8 +347,13 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
    * worker plays the fictional names (its roster pack is hashed), so each reply is swapped here before it is shown.
    */
   const displaySwap = useRef<(<T>(value: T) => T) | null>(null);
+  /** Brighton's redheads, if this match has them, for as long as its screen is open. */
+  const redheads = useRef<readonly string[] | null>(null);
+  const showRedheads = (ids: readonly string[] | null) => { redheads.current = ids; setRedheads("match", ids); };
+  useEffect(() => { setRedheads("match", redheads.current); return () => setRedheads("match", null); }, []);
   const swapFor = (matchGameId: string | undefined) => {
     const names = readMatchDisplayNames(matchGameId);
+    showRedheads(names?.brighton?.redheads.map((r) => r.id) ?? null);
     displaySwap.current = names ? displayNameSwapper(names, new Set(["careerFixture", "pins", "version", "requestId", "diagnosticBytes"])) : null;
   };
   if (displaySwap.current === null && careerLaunch.current) swapFor(careerLaunch.current.matchGameId);
@@ -857,6 +863,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         if (!r.error) {
           careerLaunch.current = null;
           displaySwap.current = null;
+          showRedheads(null);
           try { sessionStorage.removeItem("lcxxvi-career-match-launch"); } catch { /* ignore */ }
           const requestId = auxId();
           inflight.current = requestId;
@@ -878,7 +885,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       if (r.diagnosticBytes) {
         const bytes = new Uint8Array(r.diagnosticBytes);
         const url = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
-        const link = document.createElement("a"); link.href = url; link.download = "lord-penwright-cricket-diagnostic.json"; link.click();
+        const link = document.createElement("a"); link.href = url; link.download = "lord-penwright-kc-cricket-diagnostic.json"; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
       if (r.archive) {
@@ -890,7 +897,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `lord-penwright-cricket-${new Date().toISOString().slice(0, 10)}.lcxxvi`;
+        a.download = `lord-penwright-kc-cricket-${new Date().toISOString().slice(0, 10)}.lcxxvi`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
       }
@@ -1363,7 +1370,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     const url = URL.createObjectURL(new Blob([JSON.stringify(source, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "lord-penwright-cricket-roster-template.json";
+    link.download = "lord-penwright-kc-cricket-roster-template.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
@@ -3129,7 +3136,8 @@ function Setup({
             focusTeamId={teams[0].teamId}
           />
         )}
-        <p>{JOBS_NOTE} A one-off match keeps no averages, so there are none to show here.</p>
+        {/* The button comes with the lists: one that is there first moves when they arrive, and a press on it is lost. */}
+        <React.Suspense fallback={<p role="status">Loading the squads...</p>}>
         <div className="team-grid">
           {teams.map((s, index) => {
             const t = catalog.teams.find((t) => t.id === s.teamId)!;
@@ -3157,7 +3165,7 @@ function Setup({
                 <h3>
                   Playing XI <span>{s.playerIds.length}/11</span>
                 </h3>
-                <SetupSquad squad={t} selection={s} world={world} format={format} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} />
+                <SetupSquad squad={t} selection={s} other={teams[1 - index]!} groundId={ground} world={world} format={format} modelId={exhibitionModel(format, rosterStaged)} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} />
                 <div className="roles">
                   <label>
                     Captain, side {index + 1}
@@ -3219,6 +3227,7 @@ function Setup({
         >
           Confirm XIs and start
         </button>
+        </React.Suspense>
         <div id="setup-reasons" role="status">
           {reasons.map((r) => (
             <p key={r}>{r}</p>

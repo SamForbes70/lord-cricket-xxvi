@@ -1448,9 +1448,10 @@ export class IndexedDbSaveRepository {
  * gameplay-model career fixture: the save layout does not pin a model, the session records its own (as for the
  * frozen-world LC_T20_SETUP_V2 matches of rollout step 2), and it is rebuilt on that model. `LC_ODI_ROSTER_SETUP_V3`
  * (ADR 046) is the player's fixture of a one-day tour or auctioned tournament on the one-day gameplay model, saved the
- * same way.
+ * same way. `LC_T20_ROSTER_SETUP_V4` (ADR 054) is a world state V27 career's match, with its moment and umpires in the set-up;
+ * the layout does not change, and an older build finds no roster set-up it knows and refuses the save.
  */
-const ROSTER_SAVE_SETUP_VERSIONS: readonly string[] = ["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_ODI_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V3", "LC_RED5_ROSTER_SETUP_V2"];
+const ROSTER_SAVE_SETUP_VERSIONS: readonly string[] = ["LC_T20_ROSTER_SETUP_V2", "LC_T20_ROSTER_SETUP_V3", "LC_T20_ROSTER_SETUP_V4", "LC_ODI_ROSTER_SETUP_V2", "LC_ODI_ROSTER_SETUP_V3", "LC_RED5_ROSTER_SETUP_V2"];
 
 export * from "./archive.js";
 export * from "./season.js";

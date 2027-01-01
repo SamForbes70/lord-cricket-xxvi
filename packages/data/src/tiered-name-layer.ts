@@ -1,5 +1,5 @@
 import type { WorldPack } from "@lcxxvi/contracts";
-import { TieredNameLayerV1Schema, TieredNameLayerV2Schema, type TieredNameLayerV1, type TieredNameLayerV2 } from "@lcxxvi/contracts/tiered";
+import { TieredNameLayerV1Schema, TieredNameLayerV2Schema, TieredNameLayerV3Schema, type TieredNameLayerV1, type TieredNameLayerV2, type TieredNameLayerV3 } from "@lcxxvi/contracts/tiered";
 import { TIERED_WORLD_PINS } from "./world-pins.js";
 
 /**
@@ -21,6 +21,14 @@ export const TIERED_NAME_LAYER_V2_PINS = Object.freeze({
   fileSha256: "4820603d83ed6bb139f22a2da859dbe124f5d1baab5d4c1a70899412a3cc1744",
   canonicalSha256: "46c5a52537d4830474d8f7bcdaeb94aa1ecc14c15d4c7bfc9e391ba45ba923db",
   byteLength: 143651,
+} as const);
+
+/** Trust anchor of the third name layer, `australian-indian-names-24-03` (owner request 22, Brighton Dads and Lads), as above. */
+export const TIERED_NAME_LAYER_V3_PINS = Object.freeze({
+  nameLayerId: "australian-indian-names-24-03",
+  fileSha256: "89b014f62571ebce8512dc8ab7245ec41806724abb8d3addc827e1d9167c2ff5",
+  canonicalSha256: "3948581a48ec82cfda0dfe64de0a9953f9ed260b8b6a055b9c036de531d3f6da",
+  byteLength: 143629,
 } as const);
 
 function assert(ok: boolean, message: string): asserts ok {
@@ -60,18 +68,26 @@ export function validateTieredNameLayer(input: unknown, world: WorldPack): Tiere
  * unique in its list, and every competition's academies given one group of names. `TIERED_NAME_LAYER_V2_PINS` holds its hashes.
  */
 export function validateTieredNameLayerV2(input: unknown, world: WorldPack): TieredNameLayerV2 {
-  const layer = TieredNameLayerV2Schema.parse(input);
+  return checkWithCreatedNames(TieredNameLayerV2Schema.parse(input), world);
+}
+
+/** Structural acceptance of the third layer: the second's checks. Its clubs keep the second's listed ids, so its tiers are the second's. */
+export function validateTieredNameLayerV3(input: unknown, world: WorldPack): TieredNameLayerV3 {
+  return checkWithCreatedNames(TieredNameLayerV3Schema.parse(input), world);
+}
+
+function checkWithCreatedNames<L extends TieredNameLayerV2 | TieredNameLayerV3>(layer: L, world: WorldPack): L {
   const listed = layer.players.map((p) => Number(p.listedPlayerId.slice(4))).sort((a, b) => a - b);
   // 300 players keep the first list's ids; the 180 new ones follow its last.
   assert(listed.filter((n) => n > 480).join() === Array.from({ length: 180 }, (_, i) => i + 481).join(), "new listed player ids");
   checkLayer(layer, world, LISTED_TIERS_V2, listed);
   for (const group of layer.createdNames) assert(unique(group.given) && unique(group.family), "repeated created-player name part");
-  const competitions = layer.createdNames.flatMap((g) => g.competitions);
+  const competitions: readonly string[] = layer.createdNames.flatMap((g): readonly string[] => g.competitions);
   assert(unique(competitions) && layer.clubs.every((c) => competitions.includes(c.competition)), "created-player name groups");
   return layer;
 }
 
-function checkLayer(layer: TieredNameLayerV1 | TieredNameLayerV2, world: WorldPack, tiers: readonly (readonly string[])[], playerNumbers: readonly number[]): void {
+function checkLayer(layer: TieredNameLayerV1 | TieredNameLayerV2 | TieredNameLayerV3, world: WorldPack, tiers: readonly (readonly string[])[], playerNumbers: readonly number[]): void {
   assert(layer.worldPackId === world.packId && layer.worldCanonicalSha256 === TIERED_WORLD_PINS.worldCanonicalSha256, "not bound to the fictional three-tier world");
   assert(layer.clubs.map((c) => c.teamId).join() === world.teams.map((t) => t.teamId).join(), "club order");
   assert(layer.clubs.every((c, i) => c.groundId === world.grounds[i]!.groundId), "ground order");

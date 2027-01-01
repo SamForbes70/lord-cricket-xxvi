@@ -162,9 +162,9 @@ test("the renewal screen: keep for 1, 2 and 3 seasons, let go, a reload, the cei
   else for (const p of keeps.filter((k) => refuses.has(k.playerId))) await expect(refusals).toContainText(p.name);
   await expect(page.getByTestId(`tiered-renewals-choice-${keeps[0]!.playerId}`)).toHaveCount(0);
   for (const [i, p] of keeps.entries()) {
-    await expect(rows.filter({ has: page.getByRole("rowheader", { name: p.name, exact: true }) })).toContainText(refuses.has(p.playerId) ? "Refused your offer" : `Kept for ${i + 1} season`);
+    await expect(rows.filter({ has: page.getByRole("rowheader", { name: p.name }) })).toContainText(refuses.has(p.playerId) ? "Refused your offer" : `Kept for ${i + 1} season`);
   }
-  await expect(rows.filter({ has: page.getByRole("rowheader", { name: gone.name, exact: true }) })).toContainText("Let go: into the auction");
+  await expect(rows.filter({ has: page.getByRole("rowheader", { name: gone.name }) })).toContainText("Let go: into the auction");
 
   // The auction room opens after them.
   await pressUntilFocused(page, "tiered-renewals-auction");

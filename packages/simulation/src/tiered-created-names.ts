@@ -1,11 +1,11 @@
-import type { NationalityLedgerEntry, TieredNameLayerV2 } from "@lcxxvi/contracts/tiered";
+import type { NationalityLedgerEntry, TieredNameLayerV2, TieredNameLayerV3 } from "@lcxxvi/contracts/tiered";
 import { sha256Hex } from "./determinism.js";
 
 const encoder = new TextEncoder();
 const key = (name: string) => name.toLowerCase();
 
 /**
- * The names a world state V22 career with the second name layer shows for the players created during it (youth players,
+ * The names a world state V22 career with the second name layer, or a V27 career with the third, shows for the players created during it (youth players,
  * new free agents, top-up signings), by id. For screens only: the saved world keeps the generated names, and no result,
  * rating, seed or hash reads these.
  *
@@ -16,14 +16,14 @@ const key = (name: string) => name.toLowerCase();
  * name therefore never changes as the career goes on, and no two players ever share one.
  */
 export function tieredCreatedPlayerNames(
-  layer: TieredNameLayerV2, ledger: readonly NationalityLedgerEntry[], baseSeed: string, reserved: Iterable<string>,
+  layer: TieredNameLayerV2 | TieredNameLayerV3, ledger: readonly NationalityLedgerEntry[], baseSeed: string, reserved: Iterable<string>,
 ): ReadonlyMap<string, string> {
   const used = new Set([...layer.players.map((p) => key(p.name)), ...[...reserved].map(key)]);
-  const competitionOf = new Map(layer.clubs.map((c) => [c.teamId, c.competition]));
+  const competitionOf = new Map<string, string>(layer.clubs.map((c) => [c.teamId, c.competition]));
   const out = new Map<string, string>();
   for (const entry of ledger) {
     const competition = entry.reason === "YOUTH_PROSPECT" && entry.sourceTeamId !== null ? competitionOf.get(entry.sourceTeamId) : undefined;
-    const own = layer.createdNames.filter((g) => competition !== undefined && g.competitions.includes(competition));
+    const own = layer.createdNames.filter((g) => competition !== undefined && (g.competitions as readonly string[]).includes(competition));
     const groups = own.length > 0 ? own : layer.createdNames;
     const sizes = groups.map((g) => g.given.length * g.family.length);
     const total = sizes.reduce((a, b) => a + b, 0);

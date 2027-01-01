@@ -216,7 +216,7 @@ test("Reset game data needs the typed word, downloads a backup first and clears 
   const download = page.waitForEvent("download", { timeout: 60_000 });
   await button.click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^lord-penwright-cricket-backup-.*\.json$/);
+  expect(file.suggestedFilename()).toMatch(/^lord-penwright-kc-cricket-backup-.*\.json$/);
   const backup = JSON.parse(readFileSync((await file.path())!, "utf8")) as {
     version: string; databases: { name: string; stores: Record<string, { key: unknown; value: unknown }[]> }[]; localStorage: Record<string, string>;
   };
@@ -304,7 +304,7 @@ test.describe("Reset game data while the rest of Settings loads", () => {
     await expect(page.getByTestId("save-safety-persist")).not.toHaveText("Checking…");
     const after = await top();
     await page.mouse.up();
-    expect((await download).suggestedFilename()).toMatch(/^lord-penwright-cricket-backup-.*\.json$/);
+    expect((await download).suggestedFilename()).toMatch(/^lord-penwright-kc-cricket-backup-.*\.json$/);
     expect(Math.abs(after - before)).toBeLessThan(1);
   });
 

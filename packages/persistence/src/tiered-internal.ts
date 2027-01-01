@@ -1,5 +1,5 @@
 import { canonicalJson } from "@lcxxvi/contracts";
-import { INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, type TieredMatchDigestSet } from "@lcxxvi/contracts/tiered";
+import { INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION, INTERNATIONAL_REVIEWS_MATCH_EVENT_ARCHIVE_VERSION, TIERED_MATCH_DIGEST_SET_ROW_SCOPE, type TieredMatchDigestSet } from "@lcxxvi/contracts/tiered";
 import { CAREER_MATCH_EVENTS_GZIP_SCOPE, gzipToBase64, seasonSha256Text } from "./season.js";
 import type { TieredMatchEventArchive } from "./tiered-world.js";
 
@@ -38,7 +38,7 @@ export const PREPARED_IMPORTS = new WeakSet<object>();
 export type CheckpointRow = { saveId: string; generation: number; checkpointSerial: number; revision: number; payload: string; sha256: string; createdAt: string };
 
 export function tieredArchiveFixtureId(archive: { archiveVersion: string; fixtureId?: string; internationalFixtureId?: string }): string {
-  return archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION ? archive.internationalFixtureId! : archive.fixtureId!;
+  return archive.archiveVersion === INTERNATIONAL_MATCH_EVENT_ARCHIVE_VERSION || archive.archiveVersion === INTERNATIONAL_REVIEWS_MATCH_EVENT_ARCHIVE_VERSION ? archive.internationalFixtureId! : archive.fixtureId!;
 }
 
 /** Prepares an archive's stored row: base64 of gzip of its canonical JSON (`CAREER_MATCH_EVENTS_GZIP_V1`). */

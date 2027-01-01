@@ -1,6 +1,6 @@
 import type { WorldPack } from "@lcxxvi/contracts";
-import type { TieredNameLayerRef, TieredNameLayerRefV2, TieredNameLayerV1, TieredNameLayerV2 } from "@lcxxvi/contracts/tiered";
-import { TIERED_NAME_LAYER_PINS, TIERED_NAME_LAYER_V2_PINS, validateTieredNameLayer, validateTieredNameLayerV2 } from "@lcxxvi/data/tiered";
+import type { TieredNameLayerRef, TieredNameLayerRefV2, TieredNameLayerRefV3, TieredNameLayerV1, TieredNameLayerV2, TieredNameLayerV3, TieredV27NameLayerRef } from "@lcxxvi/contracts/tiered";
+import { TIERED_NAME_LAYER_PINS, TIERED_NAME_LAYER_V2_PINS, TIERED_NAME_LAYER_V3_PINS, validateTieredNameLayer, validateTieredNameLayerV2, validateTieredNameLayerV3 } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, sha256Hex } from "./determinism.js";
 
 function assert(ok: boolean, message: string): asserts ok {
@@ -25,6 +25,19 @@ export function verifyTieredNameLayerV2Bytes(bytes: Readonly<Uint8Array>, world:
   return layer;
 }
 
+/** The same checks for the third layer, against `TIERED_NAME_LAYER_V3_PINS`. */
+export function verifyTieredNameLayerV3Bytes(bytes: Readonly<Uint8Array>, world: WorldPack): TieredNameLayerV3 {
+  const layer = validateTieredNameLayerV3(pinnedJson(bytes, TIERED_NAME_LAYER_V3_PINS), world);
+  assert(sha256Hex(canonicalStateBytes(layer)) === TIERED_NAME_LAYER_V3_PINS.canonicalSha256, "canonical layer pin mismatch");
+  return layer;
+}
+
+/** Whichever layer `id` names, verified against its own pins. */
+export function verifyAnyTieredNameLayerBytes(id: TieredV27NameLayerRef["nameLayerId"], bytes: Readonly<Uint8Array>, world: WorldPack): TieredNameLayerV1 | TieredNameLayerV2 | TieredNameLayerV3 {
+  return id === TIERED_NAME_LAYER_V3_PINS.nameLayerId ? verifyTieredNameLayerV3Bytes(bytes, world)
+    : id === TIERED_NAME_LAYER_V2_PINS.nameLayerId ? verifyTieredNameLayerV2Bytes(bytes, world) : verifyTieredNameLayerBytes(bytes, world);
+}
+
 function pinnedJson(bytes: Readonly<Uint8Array>, pins: Readonly<{ fileSha256: string; byteLength: number }>): unknown {
   assert(bytes instanceof Uint8Array && bytes.byteLength > 0, "layer bytes missing");
   assert(sha256Hex(bytes) === pins.fileSha256 && bytes.byteLength === pins.byteLength, "layer bytes are not the pinned layer");
@@ -43,4 +56,14 @@ export function tieredNameLayerRef(): TieredNameLayerRef {
 /** The reference a world state V22 career keeps to the pinned second layer. */
 export function tieredNameLayerV2Ref(): TieredNameLayerRefV2 {
   return { nameLayerId: TIERED_NAME_LAYER_V2_PINS.nameLayerId, nameLayerCanonicalSha256: TIERED_NAME_LAYER_V2_PINS.canonicalSha256 };
+}
+
+/** The reference a world state V27 career keeps to the pinned third layer. */
+export function tieredNameLayerV3Ref(): TieredNameLayerRefV3 {
+  return { nameLayerId: TIERED_NAME_LAYER_V3_PINS.nameLayerId, nameLayerCanonicalSha256: TIERED_NAME_LAYER_V3_PINS.canonicalSha256 };
+}
+
+/** The reference to the pinned layer with this id. */
+export function tieredNameLayerRefOf(id: TieredV27NameLayerRef["nameLayerId"]): TieredV27NameLayerRef {
+  return [tieredNameLayerRef(), tieredNameLayerV2Ref(), tieredNameLayerV3Ref()].find((ref) => ref.nameLayerId === id)!;
 }

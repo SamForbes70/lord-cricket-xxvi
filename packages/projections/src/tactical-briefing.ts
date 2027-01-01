@@ -119,7 +119,7 @@ const PITCH_SUMMARY: Record<PitchTendency, string> = {
   BALANCED: "Fair to both sides, with no strong help for pace or spin.",
 };
 
-/** How tired a player is, in words, from the same bands as the squad list (classifyConditionBand). */
+/** How tired a player is in this match, in words, from the bands of classifyConditionBand. */
 export function tirednessWords(fatigueBp: number): string {
   if (fatigueBp >= 5500) return "tired";
   if (fatigueBp >= 2500) return "tiring";
@@ -187,10 +187,6 @@ function buildTeamReadiness(
   }
   if (selectedBowlingOptions < 5) {
     notes.push("Fewer than 5 bowlers picked: a limited-overs side needs at least 5 to get through its overs.");
-  } else if (tiredInXI > 0) {
-    notes.push(`${tiredInXI} of the players picked ${tiredInXI === 1 ? "is" : "are"} tired, which costs movement and accuracy with the ball.`);
-  } else {
-    notes.push(`${freshInXI} of the ${xi.length} picked ${freshInXI === 1 ? "is" : "are"} fresh or ready.`);
   }
 
   return {

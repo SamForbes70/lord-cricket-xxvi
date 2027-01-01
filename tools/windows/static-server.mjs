@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers";
-// The one static server for Lord Penwright Cricket 2027 (audit Phase 5): used by start.mjs in the source tree and by
+// The one static server for Lord Penwright KC Cricket 2027 (audit Phase 5): used by start.mjs in the source tree and by
 // serve.mjs in the portable package. No dependencies; needs Node 18 or later. The C# launcher has its own.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";

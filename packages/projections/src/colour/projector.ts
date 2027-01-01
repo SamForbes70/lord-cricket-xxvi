@@ -10,6 +10,7 @@
  */
 import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { fnv1a32 } from "../commentary-phrases.js";
+import { BRIGHTON_LINES, CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "./pool-brighton.js";
 import { MATCH_LINES } from "./pool-match.js";
 import { PLAY_LINES } from "./pool-play.js";
 import { ADULT_LINES } from "./pool-adult.js";
@@ -57,12 +58,21 @@ export interface ColourExchange {
   /** Every match fact the exchange states, by slot, for checking against the record. */
   readonly facts: Readonly<Record<string, string>>;
 }
+/** Owner request 22: who in this match the Brighton lines may be about. Worked out where names and birth dates are known. */
+export interface BrightonTalk {
+  /** Brighton Dads and Lads are one of the two sides. */
+  readonly club: boolean;
+  /** The club's two redheads, if they are in either eleven, whoever they play for now; `adult` is for the day of the match. */
+  readonly redheads: readonly { readonly id: string; readonly name: string; readonly adult: boolean }[];
+}
 export interface ColourContext {
   readonly format: Format;
   /** Public identity of the match (its id); the same match always reads the same. */
   readonly matchKey: string;
   /** The names of everyone in the match, so a surname two players share is never used alone. */
   readonly playerNames: readonly string[];
+  /** Only in a three-tier career with the third name layer. Without it no Brighton line is ever said. */
+  readonly brighton?: BrightonTalk | undefined;
   /** The recorded result, once the match is over, when it is a five-day draw on time: the feed has no entry for one. */
   readonly drawn?: boolean;
   /** The commentators are heard as well: lines with no name or figure in them come first, because those are recorded. */
@@ -145,6 +155,18 @@ export const ADULT_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.
 /** At least this many balls between two of them (five overs; longer in the longer games), and how likely one is once it is due. */
 export const ADULT_GAP: Readonly<Record<Format, number>> = { T20: 30, ODI: 45, RED_BALL: 90 };
 const ADULT_SHARE = 0.5;
+
+/**
+ * The Brighton lines are kept out of the pools above: those are what is recorded and what is compared for repeated jokes, and
+ * nothing said in any other match may change because of these.
+ */
+export const BRIGHTON_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
+  Object.entries({ ...BRIGHTON_LINES, "red.cheeky": CHEEKY_RED_LINES }).map(([kind, text]) => [kind, text.trim().split("\n").map((line, at) => ({ id: `${kind}.${at}`, line }))]),
+);
+const NO_LINES: typeof BRIGHTON_POOL = {};
+/** Balls between remarks about the redheads when nothing has happened, and how many of a match's may be below the belt. */
+const RED_GAP = 6, CHEEKY_A_MATCH = 4;
+
 /**
  * Gags whose story takes days and not hours go on from match to match, a chapter at a time: all of the newer ones, and three
  * of the older. The other older ones (a cake going down, a car with its lights on) belong to one afternoon and stay in one match.
@@ -328,6 +350,9 @@ export class LivelyCommentary {
   #matchBat: Batter | null = null;
   #matchBowl: Bowler | null = null;
   #balls = 0;
+  /** The ball on which a redhead was last talked about, and how often it has been below the belt. */
+  #redAt = -99;
+  #cheeky = 0;
   #sinceTalk = 0;
   /** Whether anything has been said since the last ball was bowled, that ball included. */
   #said = false;
@@ -531,8 +556,8 @@ export class LivelyCommentary {
   }
   #pick(kinds: readonly string[], weight: ColourWeight, facts: Facts): boolean {
     const spoken = this.context.spoken === true;
-    const ready = kinds.flatMap((name, place) => (FAMILIES[name] ?? [name]).flatMap((kind) => [SPOKEN_POOL, READ_POOL].flatMap((pool) => (pool[kind] ?? [])
-      .filter(({ line, topic }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined) && this.#mayTell(line, topic))
+    const ready = kinds.flatMap((name, place) => (FAMILIES[name] ?? [name]).flatMap((kind) => [SPOKEN_POOL, READ_POOL, this.context.brighton ? BRIGHTON_POOL : NO_LINES].flatMap((pool) => (pool[kind] ?? [])
+      .filter(({ line, topic }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined) && this.#mayTell(line, topic) && (!kind.startsWith("red.") || !hasHorrie(line) || this.#metHorrie()))
       .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL && this.#canBeHeard(line) })))));
     let choices = ready.filter(({ line }) => !this.#used.has(line)).map((x) => ({ ...x, last: this.#lastHeard(x.line) }));
     if (choices.length > 0) {
@@ -574,6 +599,8 @@ export class LivelyCommentary {
       speeches: renderColourLine(line, facts),
       facts: Object.fromEntries(slotsOf(line).map((slot) => [slot, String(facts[slot])])),
     });
+    if (kind.startsWith("red.")) this.#redAt = this.#balls;
+    if (kind === "red.cheeky") this.#cheeky += 1;
     this.#sinceTalk = 0;
     this.#said = true;
     const gaps = GAPS[this.#format];
@@ -618,6 +645,32 @@ export class LivelyCommentary {
       return true;
     }
     return false;
+  }
+
+  // ---- Brighton (owner request 22) ----
+
+  /** The redhead with this id or, where the feed gives only a name, this name when nobody else in the match has it. */
+  #redhead(id: string | null, name: string | null = null): BrightonTalk["redheads"][number] | null {
+    return this.context.brighton?.redheads.find((r) => r.id === id || (name !== null && r.name === name && !this.#sharedNames.has(name))) ?? null;
+  }
+  /** What a redhead has just done, if one has and it is to be remarked on. */
+  #redMoment(kind: "red.out" | "red.wicket" | "red.catch" | "red.boundary", who: BrightonTalk["redheads"][number] | null): boolean {
+    return who !== null && this.#chance(kind, 0.65) && this.#say([kind], "MOMENT", { red: this.#short(who.name) });
+  }
+  /** What may be said between the moments: about the redhead batting or bowling this ball, then about the club. */
+  #brightonChat(entry: CommentaryEntry): { kind: string; weight: number; red: string | null }[] {
+    const brighton = this.context.brighton;
+    if (!brighton) return [];
+    const out: { kind: string; weight: number; red: string | null }[] = [];
+    const batting = this.#redhead(idFrom(entry, "batterScore")), who = batting ?? this.#redhead(idFrom(entry, "bowlerFigures"));
+    if (who && this.#balls - this.#redAt >= RED_GAP) {
+      const red = this.#short(who.name);
+      out.push({ kind: batting ? "red.bat" : "red.bowl", weight: 16, red });
+      if (this.context.adult === true && who.adult && CHEEKY_RED_LINES_ON[who.name] === true && this.#cheeky < CHEEKY_A_MATCH) out.push({ kind: "red.cheeky", weight: 24, red });
+      if (brighton.redheads.length === 2) out.push({ kind: "red.both", weight: 4, red });
+    }
+    if (brighton.club) out.push({ kind: "bright.cap", weight: 1, red: null }, { kind: "bright.club", weight: 2, red: null });
+    return out;
   }
 
   // ---- facts ----
@@ -836,6 +889,9 @@ export class LivelyCommentary {
       : credited && bowl.streak === 2 && !overDone && !this.#finished(inn) ? "wk.hatball"
         : credited && bowl.wickets === 5 ? "wk.fivefor" : outRuns >= 50 ? "wk.big"
           : !collapsing && outRuns === 0 && outBalls === 0 && kind === "RUN_OUT" ? "wk.diamond" : null;
+    if (big === null && this.context.brighton
+      && (this.#redMoment("red.out", this.#redhead(outId)) || (credited && this.#redMoment("red.wicket", this.#redhead(bowl.id)))
+        || (kind === "CAUGHT" && this.#redMoment("red.catch", this.#redhead(null, fielder))))) return;
     // What may be said, or how it happened instead.
     const also = big !== null ? null : collapsing ? "wk.collapse"
       : outRuns === 0 && outBalls === 1 && !entry.templateFamily.endsWith("NON_STRIKER") && this.#chance("golden", 0.9) ? "wk.golden"
@@ -866,6 +922,7 @@ export class LivelyCommentary {
     if (tags.has("PARTNERSHIP_FIFTY") && this.#chance("stand", 0.8) && say(["stand50"])) return true;
     if (this.#finished(inn)) return false;
     if (DROPPED.test(entry.text)) return say([b.boundary === "6" ? "six.drop" : "drop"], "MOMENT");
+    if (b.boundary !== null && entry.templateFamily !== "DELIVERY_BYES_LEGBYES" && b.batNow > b.batBefore && this.#redMoment("red.boundary", this.#redhead(idFrom(entry, "batterScore")))) return true;
     if (b.boundary !== null && !b.overDone && inn.overBoundaries >= 3 && say(["over.carnage"])) return true;
     const freeHit = slotOf(entry, "isFreeHit") !== null;
     if (freeHit && b.boundary !== null && say(["freehit.big"])) return true;
@@ -919,6 +976,7 @@ export class LivelyCommentary {
     if (this.#sinceTalk < this.#gap || this.#sinceWicket < 2) return;
 
     const options: [string, number][] = [];
+    const brighton = this.#brightonChat(entry);
     const dryFrom = b.limited ? 30 : 60;
     if (inn.dry >= dryFrom) options.push([inn.fours > 0 ? "drought" : "drought.none", 3]);
     if (b.family === "DELIVERY_DOT") options.push([offTheBat(entry) === null ? "dot.miss" : "dot", 4]);
@@ -951,6 +1009,8 @@ export class LivelyCommentary {
       if (place) return this.#commit(place.kind, place.id, place.line, "CHAT", {});
       if (this.#adult(inn, chase)) return;
     }
+    const others = options.length;
+    options.push(...brighton.map(({ kind, weight }): [string, number] => [kind, weight]));
     // A bye just after two wickets, say: nothing here is true of it, so nothing is said.
     if (options.length === 0) return;
     const total = options.reduce((n, [, w]) => n + w, 0);
@@ -958,6 +1018,14 @@ export class LivelyCommentary {
     let start = 0;
     while (start < options.length - 1 && (mark -= options[start]![1]) >= 0) start += 1;
     if (options[start]![0] === "saga" && this.#saga()) return;
+    // A Brighton line is asked for by itself: it is not recorded, so beside lines that are it would never be chosen.
+    if (start >= others) {
+      const { kind, red } = brighton[start - others]!;
+      if (this.#say([kind], "CHAT", { red })) return;
+      start = 0;
+    }
+    options.length = others;
+    if (others === 0) return;
     this.#say([[...options.slice(start), ...options.slice(0, start)].map(([kind]) => kind)], "CHAT", b.facts);
   }
 
@@ -1065,7 +1133,7 @@ export function continueLivelyCommentary(previous: LivelyCommentary | null, entr
   const last = previous?.last ?? null;
   const at = previous ? entries[previous.consumed - 1] : undefined;
   const same = previous !== null && !previous.signedOff && previous.context.format === context.format && previous.context.matchKey === context.matchKey
-    && (previous.context.spoken === true) === (context.spoken === true) && (previous.context.adult === true) === (context.adult === true) && previous.context.heard === context.heard && previous.context.atHand === context.atHand && previous.context.playerNames.join("|") === context.playerNames.join("|");
+    && (previous.context.spoken === true) === (context.spoken === true) && (previous.context.adult === true) === (context.adult === true) && JSON.stringify(previous.context.brighton) === JSON.stringify(context.brighton) && previous.context.heard === context.heard && previous.context.atHand === context.atHand && previous.context.playerNames.join("|") === context.playerNames.join("|");
   const grows = previous !== null && same && last !== null && at !== undefined
     && at.sequence === last.sequence && at.presentationDigest === last.presentationDigest && at.text === last.text;
   const lively = grows ? previous : new LivelyCommentary(context);

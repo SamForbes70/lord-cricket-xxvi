@@ -413,6 +413,62 @@ As passed on by the coordinator on 26 December.
 - The three-tier browser tests on Firefox with this list: NOT RUN.
 - The "Opener" and "Finisher" tags in the squad picker come from skill numbers and can disagree with a player's usual place.
 
+## 15. The thirteen named cricketers
+
+**Status: the lead's casting, approved by the owner on 31 December 2026** (item 423): the roles, the freak abilities and the quirks. The names and their spellings are the owner's (request 20). The ages, the exact ratings, and the hands the casting left open (Thommo's left arm, Temple's left-hand batting) were chosen in the build and were not part of that approval.
+
+| Name | Age | Role | Main ratings | Freak ability | Quirk |
+|---|---|---|---|---|---|
+| Stan McDougal | 29 | Right-hand opening batter | Defence 74, timing 72, against pace 75 | | Taps the crease seven times before every ball, and starts again if interrupted. |
+| John Elias | 31 | Off spinner, bats 9 | Control 74, movement 66, variation 68 | | Hums while bowling; the tune gets faster when a wicket is close. |
+| Regenald Kemp | 27 | Fast-medium bowler | Control 70, movement 72, variation 62 | Stamina 95 | Jogs to the boundary and back between overs, to "stay loose". |
+| Drew Yodel | 24 | Left-hand middle-order batter | Timing 74, power 72, rotation 72 | | Yodels instead of calling for a run. |
+| Bobby Dazzler | 26 | Hitter, bats 6 | Timing 70, defence 48, against pace 70 | Power 95 | Polishes both boots before facing a ball, and wears sunglasses at night. |
+| Tone Baley | 28 | Wicketkeeper, bats 7 | Keeping 76, rotation 74, timing 68 | | Commentates on the match from behind the stumps. |
+| Callum Haggis | 30 | Medium-pace all-rounder | Timing 66, power 68, control 68 | | Has a hot haggis roll sent out at every drinks break. |
+| Craze Parnham | 22 | Leg spinner | Control 62, movement 70 | Variation 95 | Changes plan halfway through the run-up, every time. |
+| Scott Headbutt | 25 | Fast bowler | Control 66, movement 72, variation 67 | | Heads the ball back to mid-off instead of throwing it. |
+| Chris Thommo | 23 | Fast bowler, left arm | Control 72, movement 68, variation 64 | | Apologises to the stumps after hitting them. |
+| Neil Newton | 21 | Batter, bats 3, brilliant in the field | Timing 72, rotation 74, catching 78, ground fielding 78 | Throwing 95 | Explains gravity to the batter whenever a catch goes up. |
+| Gene Pahiry | 29 | Slow left-arm spinner | Control 75, movement 67, variation 65 | | Wears odd socks, and swaps feet after a wicketless over. |
+| Jimmy Temple | 28 | Left-hand patient batter, bats 4 | Defence 76, timing 70, rotation 74 | Against spin 95 | Meditates at the non-striker's end. |
+
+Ages are at the start of a career, 1 March 2027. Ratings are the same in all three formats. The game has no fast-medium type, so Kemp counts as fast, as other fast-medium bowlers do.
+
+**Where they play.** The career's seed sends four to each tier and a fifth to one of them, never two to a club. The club the user picks makes no difference. Each takes the place of a little-known player for whom no international match is recorded, and a place the user has edited is left alone. The three guests and five of the six stars stay where they were. From 1 January 2027 the sixth, Julian Penwright, is at Brighton in tier 3 (`team-24`, `p465`) and not at Hobart: see [BRIGHTON_DADS_AND_LADS.md](BRIGHTON_DADS_AND_LADS.md). This changed the pack before any release had it.
+
+**Are they picked?** Nobody is forced into a side. Over 200 careers, each is in the club's first-choice T20 eleven in 93% to 100% of them: 98% to 100% of the time in tiers 2 and 3, and 76% to 100% in tier 1. In three careers played for 14 match days, each played 69% to 100% of their club's matches, against 67% to 100% for the stars and guests. Eleven of the thirteen, and eight of the nine stars and guests, also played for their countries in that time. Measured by `scripts/names/thirteen-cricketers.ts`.
+
+**Quirks change no result.** They show on the player's page and on the player card in a match, for any club's player. The words about a freak ability show only for the user's own player, because at another club they would give a true rating away. They stop once age takes that rating below 90.
+
+### Do they change the scoring?
+
+**Registered on 31 December 2026, before any season was played with tiredness and the thirteen together.** Sixteen seasons, four careers of four, on the seeds and clubs of A6 in [REST_TIRED_PLAYERS.md](REST_TIRED_PLAYERS.md), against the 16 seasons with tiredness measured there at `acf2ee8` without the thirteen. The program and the rules are the same on both sides.
+
+| Mark | Passes if |
+|---|---|
+| N1 | Runs in a club match are within 3% of the seasons without them |
+| N2 | In each tier, within 4% |
+| N3 | Sides all out batting second stay inside 25% to 31% |
+| N4 | Runs in an international are within 5% |
+| N5 | No broken rule in any match |
+
+The change against V26 careers (mark T8 there, which already failed) is given beside them and is not a mark here.
+
+**Results, 31 December 2026, at `9786364`: all five PASS.** Nothing was tuned.
+
+| Mark | Result | Without them, with them |
+|---|---|---|
+| N1 | PASS | 294.1 and 287.9 runs a match: 2.09% fewer (1.1 either way) |
+| N2 | PASS, tier 3 close | Tiers 1, 2 and 3: 2.10%, 0.54% and 3.59% fewer (about 2 either way) |
+| N3 | PASS | 27.2% and 27.7% |
+| N4 | PASS | 279.9 and 279.6 runs: 0.13% fewer (2.9 either way) |
+| N5 | PASS | None in 2,938 matches |
+
+**Against V26.** Chained through the same seasons without tiredness, new careers now score 5.4% fewer runs than V26 careers, inside the 4 to 9% of mark T8, with 27.2% all out batting second. T8 stays recorded as FAILED: it was set for tiredness alone. Why they lower the scoring was not measured. [Inference] Seven of the thirteen bowl, and tier 3, where they stand out most, falls the most.
+
+**In the code.** The pack `featured-tiers-24-03` is in `packages/data/src/tiered-featured-players-v3.ts` and the quirks in `packages/data/src/tiered-quirks.ts`. Only world state V27 refers to this pack. Careers on V26 and older keep the pack they started with.
+
 ## Appendix: the 45 spellings used
 
 Used only in new careers, for one record of each person who appears twice.

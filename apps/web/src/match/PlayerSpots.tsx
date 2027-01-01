@@ -136,7 +136,8 @@ export function PlayerSpot({ children, className, style, place, ...props }: Spot
     el.style.left = `${inside(left, right - w)}px`;
     el.style.top = `${inside(top, innerHeight - h)}px`;
   });
-  if (!props.view.studies?.[props.id]) return <>{place === "bar" ? children : null}</>;
+  const study = props.view.studies?.[props.id];
+  if (!study) return <>{place === "bar" ? children : null}</>;
   return (
     <>
       <button ref={button} type="button" className={className} style={style} aria-haspopup="dialog" aria-expanded={open !== "no"} aria-controls={open !== "no" ? cardId : undefined}
@@ -149,6 +150,8 @@ export function PlayerSpot({ children, className, style, place, ...props }: Spot
           onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={(e) => { if (e.pointerType === "mouse") later(CLOSE_AFTER_MS, "no"); }}>
           <header><h3>{name}</h3><button type="button" aria-label="Close the player card" onClick={() => close(true)}>Close</button></header>
           <Card {...props} />
+          {study.quirk && <p data-testid="player-quirk"><b>Quirk:</b> {study.quirk}</p>}
+          {study.freak && <p data-testid="player-freak">{study.freak}</p>}
         </div>, document.body)}
     </>
   );

@@ -41,7 +41,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { cpus, platform, release, totalmem } from "node:os";
 import { join } from "node:path";
 import { canonicalJson, type Player } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V9_USER_MATCHES_VERSION, TIER_MATCH_COMPLETION_V2_VERSION, type TieredMatchDayState, type TieredSeasonCompletion } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_SQUAD_ECONOMY_MODEL_V1 } from "@lcxxvi/data/tiered";
 import { parseZip } from "@lcxxvi/persistence";
@@ -587,7 +587,7 @@ for (let season = firstSeason; season <= SEASONS && stoppedBy === null; season +
   check(canonicalJson(persistedDigest) === canonicalJson(twinDigest), `season ${season}: persisted ${canonicalJson(persistedDigest)} is not unpersisted ${canonicalJson(twinDigest)}`);
   check(p.reloaded.stateSha256 === twinClosed.state.stateSha256, `season ${season}: the reloaded opening is not the unpersisted one`);
   if (mid) check(canonicalJson(mid.resumed) === canonicalJson(twinDigest), `season ${season}: the season resumed after a mid-season import ${canonicalJson(mid.resumed)} is not the uninterrupted ${canonicalJson(twinDigest)}`);
-  const recordUserMatches = p.closed.completedRecord.tiers.flatMap((t) => t.completedMatches).filter((c) => "source" in c && c.source === "USER_MATCH").length;
+  const recordUserMatches = p.closed.completedRecord.tiers.flatMap((t) => t.completedMatches as readonly TieredSeasonCompletion[]).filter((c) => "source" in c && c.source === "USER_MATCH").length;
   if (userSeason) check(recordUserMatches >= 1 && recordUserMatches === userPicks.length, `season ${season}: ${recordUserMatches} user matches in the record, ${userPicks.length} played`);
   else check(recordUserMatches === 0, `season ${season}: user matches in an auto season`);
 

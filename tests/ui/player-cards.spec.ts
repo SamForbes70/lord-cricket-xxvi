@@ -125,7 +125,7 @@ test.describe("three-tier career", () => {
       await club.click();
       const squad = page.getByTestId("tiered-squad");
       await expect(page.getByTestId("tiered-xi-count")).toContainText("11 of 11 picked.", { timeout: 60_000 });
-      const rows = squad.locator("li");
+      const rows = squad.locator(":scope > li");
       // The list loads as its own chunk, and count() does not wait for it.
       await expect(rows.nth(15)).toBeVisible();
       const count = await rows.count();
@@ -134,17 +134,19 @@ test.describe("three-tier career", () => {
       // Who bowls pace is on the row and counted above; every row has the batting facts, and no scores before a match.
       await expect(page.getByTestId("tiered-attack")).toContainText(/^Bowlers in this eleven: \d pace, \d spin\.$/);
       for (const text of await rows.allTextContents()) {
-        expect(text).toMatch(/(Left|Right)-hand bat, /);
-        expect(text).toMatch(/Power \d+, defence \d+\. Against pace \d+, against spin \d+\./);
+        expect(text).toMatch(/(Left|Right)-hand bat \d+: /);
+        expect(text).toMatch(/v pace \d+, v spin \d+, power \d+, defence \d+\./);
         expect(text).toContain("Scores: none this season");
-        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)|Spin: .+)Control \d+, movement \d+, variation \d+, stamina \d+Figures: none this season|Does not bowl/);
+        expect(text).toMatch(/(Pace: (left|right)-arm (fast|medium)(, part-time)?|Spin: .+) \d+: control \d+, movement \d+, variation \d+, stamina \d+\.|Does not bowl/);
+        // How tired the player starts the match, said once.
+        expect(text).toContain("Freshness. Fresh. Starts the next match with full stamina.");
       }
       expect(await rows.filter({ hasText: "Pace: " }).count()).toBeGreaterThan(0);
 
       // Sorting: by a number, then by the batting order, one to eleven.
       const sort = page.getByTestId("tiered-squad-sort");
       await sort.selectOption("vsSpin");
-      const spin = (await rows.allTextContents()).map((t) => Number(/against spin (\d+)/.exec(t)![1]));
+      const spin = (await rows.allTextContents()).map((t) => Number(/v spin (\d+)/.exec(t)![1]));
       expect(spin).toEqual([...spin].sort((a, b) => b - a));
       expect(new Set(spin).size).toBeGreaterThan(3);
       await sort.selectOption("order");

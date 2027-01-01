@@ -1,3 +1,5 @@
+import { PlayerScore } from "../world/ScoreBadge.js";
+import { playerScore } from "../world/player-score.js";
 import { StillGround } from "../stadium/StillGround.js";
 import { MatchUp } from "../world/ClubArt.js";
 import { TeamCrest } from "../world/TeamCrest.js";
@@ -247,10 +249,9 @@ export function HomeScreen(props: HomeScreenProps) {
       const contract = contractSeason !== null ? service.playerContract(player.playerId) : null;
       return [{
         playerId: player.playerId,
-        rating: overallRating(player, "T20"),
+        rating: playerScore(player),
         unavailable: condition.availability === "UNAVAILABLE",
         unavailableReason: condition.availabilityReason,
-        fatigueBp: condition.fatigueBp,
         formTrend: form.trend,
         formText: form.text,
         formDiscipline: form.discipline,
@@ -259,7 +260,6 @@ export function HomeScreen(props: HomeScreenProps) {
         style: playingStyle({ playerId: player.playerId, role: player.role, bowlingStyle: player.bowlingStyle, skills: player.skills.T20 }).primary.label,
       }];
     }),
-    completedManaged.length,
   );
   const squadSize = squadCondition?.players.length ?? 0;
   const actionsLocked = busy || inspectionOnly || service.isReadOnly();
@@ -302,6 +302,7 @@ export function HomeScreen(props: HomeScreenProps) {
             review={seasonReview}
             teamName={(teamId) => service.teamName(teamId)}
             playerName={(playerId) => service.playerName(playerId)}
+            player={(playerId) => playersById.get(playerId)}
             onDone={() => { writeFinaleSeen(finaleKey); setFinaleClosed((keys) => [...keys, finaleKey]); setFinaleReplay(null); }}
           />
         )}
@@ -485,7 +486,7 @@ export function HomeScreen(props: HomeScreenProps) {
                           : "Selected last match. Did not face a ball.";
                       return (
                         <div key={player.playerId}>
-                          <strong>{player.name}</strong>
+                          <span className="score-name"><PlayerScore player={player} /><strong>{player.name}</strong></span>
                           {" "}
                           <span className="style-tag" data-testid={`selection-style-${player.playerId}`} title="Playing style, from T20 ratings">
                             {playingStyle({ playerId: player.playerId, role: player.role, bowlingStyle: player.bowlingStyle, skills: player.skills.T20 }).primary.label}
@@ -502,7 +503,7 @@ export function HomeScreen(props: HomeScreenProps) {
                             {player.bowlingStyle && <> {factsLine({ ...player, skills: player.skills.T20! }, "BOWL")}.</>}
                           </p>
                           <SelectionNumbers player={player} others={call.xi.filter((p) => p.playerId !== call.incumbent.playerId && p.playerId !== call.reserve.playerId)}
-                            season={state.projection.players} fatigueBp={service.squadView()?.players.find((c) => c.playerId === player.playerId)?.fatigueBp} />
+                            state={state} ground={preview ? displayWorld.grounds.find((g) => g.groundId === nextFixture.groundId)?.pitchPrior ?? null : null} matchDate={nextFixture.matchDayDate} />
                           <small>
                             Age {service.playerAge(player.birthDate)}
                             {deal && ` · ${deal.annualWageK}k per season`}
@@ -634,11 +635,10 @@ export function HomeScreen(props: HomeScreenProps) {
               <h3 id="clubhouse-squad-heading">{strip.developments ? "Squad news" : "Leading players"}</h3>
               <p data-testid="clubhouse-squad-summary">
                 {strip.unavailable === 0 ? `All ${squadSize} players available` : `${strip.unavailable} of ${squadSize} unavailable`}
-                {strip.tired !== null && <> · {strip.tired === 0 ? "nobody tired" : `${strip.tired} tired`}</>}
                 {strip.contractsEnding > 0 && <> · {strip.contractsEnding} {strip.contractsEnding === 1 ? "contract ends" : "contracts end"} this season</>}
               </p>
             </div>
-            {!strip.developments && <p className="clubhouse-squad-quiet">No form, fitness or milestone news yet, so these are the highest-rated players in the squad.</p>}
+            {!strip.developments && <p className="clubhouse-squad-quiet">No form, availability or milestone news yet, so these are the highest-rated players in the squad.</p>}
             <ul className="clubhouse-faces">
               {strip.faces.map((face) => {
                 const player = playersById.get(face.playerId);
@@ -646,6 +646,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 return (
                   <li key={face.playerId} data-note={face.notes[0]?.kind}>
                     <PlayerPortrait playerId={player.playerId} role={player.role} kit={teamColours(controlledTeam)} club={{ teamId: controlledTeam, name: service.teamName(controlledTeam) }} size={56} />
+                    <PlayerScore player={player} />
                     <div>
                       {openPlayer ? (
                         <button

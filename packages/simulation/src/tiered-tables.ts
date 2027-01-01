@@ -20,13 +20,27 @@ function assertTable(condition: unknown, code: string): asserts condition {
   if (!condition) throw new Error(`TIERED_TABLE_${code}`);
 }
 
-type ResultLike = { homeTeamId: string; awayTeamId: string; fixtureId: string; matchId: string; fixtureOrdinal: number; roundNumber: number; sourceCompletionSha256: string; scorecard: T20Scorecard };
+type ResultLike = { homeTeamId: string; awayTeamId: string; fixtureId: string; matchId: string; fixtureOrdinal: number; roundNumber: number; sourceCompletionSha256: string; scorecard: T20Scorecard;
+  /** World state V27 (completion V4) only. */
+  ballLimits?: readonly [number, number]; reworkedTarget?: number | null };
+
+/**
+ * What an innings counts for in net run rate. A side bowled out is charged the balls it could have had. Owner item 395: when a
+ * moment took an over from the chase, the side that batted first is credited with the reworked target less one, over the
+ * chase's shorter innings. Without stored limits (every completion before V4) an innings could have had 120 balls.
+ */
+export function netRunRateInnings(result: Readonly<{ scorecard: T20Scorecard; ballLimits?: readonly [number, number]; reworkedTarget?: number | null }>, index: 0 | 1): { runs: number; balls: number } {
+  const innings = result.scorecard.innings[index]!, limits = result.ballLimits ?? [120, 120];
+  if (index === 0 && result.reworkedTarget != null) return { runs: result.reworkedTarget - 1, balls: limits[1] };
+  return { runs: innings.runs, balls: innings.wickets === 10 ? limits[index] : innings.legalBalls };
+}
 
 /** The applied-match row the projections package derives from a completion (`appliedMatch` in season.ts). */
 export function appliedMatchFromResult(result: ResultLike): AppliedSeasonMatch {
-  const home = result.scorecard.innings.find((i) => i.battingTeamId === result.homeTeamId)!;
-  const away = result.scorecard.innings.find((i) => i.battingTeamId === result.awayTeamId)!;
-  assertTable(home && away, `INNINGS_MISSING:${result.fixtureId}`);
+  const homeIndex = result.scorecard.innings.findIndex((i) => i.battingTeamId === result.homeTeamId);
+  const awayIndex = result.scorecard.innings.findIndex((i) => i.battingTeamId === result.awayTeamId);
+  assertTable(homeIndex >= 0 && awayIndex >= 0, `INNINGS_MISSING:${result.fixtureId}`);
+  const home = netRunRateInnings(result, homeIndex as 0 | 1), away = netRunRateInnings(result, awayIndex as 0 | 1);
   const r = result.scorecard.result;
   let homePoints = 0, awayPoints = 0;
   if (r.kind === "WIN") { if (r.winnerTeamId === result.homeTeamId) homePoints = POINTS.win; else awayPoints = POINTS.win; }
@@ -37,8 +51,8 @@ export function appliedMatchFromResult(result: ResultLike): AppliedSeasonMatch {
     fixtureId: result.fixtureId, matchId: result.matchId, fixtureOrdinal: result.fixtureOrdinal, roundNumber: result.roundNumber,
     homeTeamId: result.homeTeamId, awayTeamId: result.awayTeamId, sourceCompletionSha256: result.sourceCompletionSha256,
     resultKind: r.kind as AppliedSeasonMatch["resultKind"], winnerTeamId: r.winnerTeamId, homePoints, awayPoints,
-    nrrEligible: r.kind !== "NO_RESULT", homeRuns: home.runs, homeBalls: home.wickets === 10 ? 120 : home.legalBalls,
-    awayRuns: away.runs, awayBalls: away.wickets === 10 ? 120 : away.legalBalls,
+    nrrEligible: r.kind !== "NO_RESULT", homeRuns: home.runs, homeBalls: home.balls,
+    awayRuns: away.runs, awayBalls: away.balls,
   };
 }
 

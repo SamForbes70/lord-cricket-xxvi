@@ -20,7 +20,13 @@ export type PavilionPar = {
   readonly keepingX1000: number;
 };
 
-export type PavilionMatch = Pick<T20SeasonMatchCompletion, "fixtureId" | "fixtureOrdinal" | "matchDayDate" | "selectedTeams" | "scorecard">;
+/**
+ * Where a match was played, in a career with more than one standard of cricket. Each level has its own average player.
+ * `factors`, in thousandths, turn a good performance there into what it would be worth at the top level.
+ */
+export type PavilionLevel = { readonly firstPar: PavilionPar; readonly factors: Readonly<Record<PavilionDiscipline, number>> };
+
+export type PavilionMatch = Pick<T20SeasonMatchCompletion, "fixtureId" | "fixtureOrdinal" | "matchDayDate" | "selectedTeams" | "scorecard"> & { readonly level?: string };
 export type PavilionSeason = {
   readonly seasonNumber: number;
   readonly calendarYear: number;
@@ -37,36 +43,45 @@ export type PavilionFigures = {
 export type PavilionPlayer = {
   readonly playerId: string;
   readonly teamId: string;
+  /** The level last played at; absent in a career with one. */
+  readonly level?: string;
   /** Innings, spells or matches that counted. */
   readonly appearances: number;
   readonly qualified: boolean;
   readonly rating: number;
   /** The highest rating after any match once qualified; null until then. */
-  readonly peak: { readonly rating: number; readonly date: string; readonly seasonNumber: number; readonly calendarYear: number; readonly teamId: string } | null;
+  readonly peak: { readonly rating: number; readonly date: string; readonly seasonNumber: number; readonly calendarYear: number; readonly teamId: string; readonly level?: string } | null;
   readonly firstYear: number;
   readonly lastYear: number;
   readonly lastSeasonNumber: number;
   /** The rating at the end of each season the player appeared in. */
-  readonly seasons: readonly { readonly seasonNumber: number; readonly calendarYear: number; readonly rating: number }[];
+  readonly seasons: readonly { readonly seasonNumber: number; readonly calendarYear: number; readonly rating: number; readonly level?: string }[];
   readonly figures: Readonly<PavilionFigures>;
 };
 /** One holder of the all-time record: when they took it, and the best they reached while they held it. */
 export type PavilionRecord = { readonly playerId: string; readonly teamId: string; readonly date: string; readonly calendarYear: number; readonly rating: number };
+/** A place in the list as it stood when a season ended. */
+export type PavilionPlace = { readonly playerId: string; readonly teamId: string; readonly rating: number; readonly level?: string };
 export type PavilionBoard = {
   readonly discipline: PavilionDiscipline;
   readonly greatestEver: readonly PavilionPlayer[];
   readonly greatestNow: readonly PavilionPlayer[];
   readonly provisional: readonly PavilionPlayer[];
   readonly records: readonly PavilionRecord[];
-  readonly seasonLeaders: readonly { readonly seasonNumber: number; readonly calendarYear: number; readonly playerId: string; readonly teamId: string; readonly rating: number }[];
+  /** The best at the end of each finished season, with the ten best of that day in `top`. */
+  readonly seasonLeaders: readonly (PavilionPlace & { readonly seasonNumber: number; readonly calendarYear: number; readonly top: readonly PavilionPlace[] })[];
+  /** Players named in `top` or `records` who are on no list above, when the lists were cut short. */
+  readonly others?: readonly PavilionPlayer[];
 };
 export type PavilionHall = {
   readonly ratingVersion: typeof PAVILION_RATING_VERSION;
   readonly boards: Readonly<Record<PavilionDiscipline, PavilionBoard>>;
   /** Finished matches whose catches could not be counted. */
   readonly matchesWithoutFielding: number;
-  /** What the next season will be judged against: the last finished season's average player. */
-  readonly nextPar: PavilionPar;
+  /** What it takes to be ranked here. */
+  readonly needed: Readonly<Record<PavilionDiscipline, number>>;
+  /** What the next season will be judged against at each level: the last finished season's average player. */
+  readonly nextPars: Readonly<Record<string, PavilionPar>>;
 };
 
 type Rule = { readonly fade: readonly [bigint, bigint]; readonly steady: bigint; readonly curve: number; readonly needed: number };
@@ -90,6 +105,9 @@ export const PAVILION_FIRST_SEASON_PAR: PavilionPar = {
   fieldingX1000: 4039,
   keepingX1000: 14080,
 };
+
+const ONE_LEVEL = "";
+const LEVEL_FACTORS = { BATTING: 1000, BOWLING: 1000, FIELDING: 1000, KEEPING: 1000 } as const;
 
 /** a divided by b, to the nearest whole number with halves up. b is above zero. */
 function div(a: bigint, b: bigint): bigint {
@@ -118,17 +136,17 @@ export function pavilionRating(discipline: PavilionDiscipline, points: bigint, w
 }
 
 type Running = {
-  playerId: string; teamId: string; points: bigint; weight: bigint; appearances: number; sample: number; rating: number;
+  playerId: string; teamId: string; level?: string; points: bigint; weight: bigint; appearances: number; sample: number; rating: number;
   peak: PavilionPlayer["peak"]; firstYear: number; lastYear: number; lastSeasonNumber: number;
-  seasons: { seasonNumber: number; calendarYear: number; rating: number }[]; figures: PavilionFigures;
+  seasons: PavilionPlayer["seasons"][number][]; figures: PavilionFigures;
 };
 const NO_FIGURES: PavilionFigures = { runs: 0, outs: 0, ballsFaced: 0, conceded: 0, ballsBowled: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0 };
 
-type Feat = { discipline: PavilionDiscipline; playerId: string; teamId: string; sample: number; figures: Partial<PavilionFigures>; byes: number };
+export type PavilionFeat = { discipline: PavilionDiscipline; playerId: string; teamId: string; sample: number; figures: Partial<PavilionFigures>; byes: number };
 
 /** What each player did in one match, before it is measured against par. A match that never started gives none. */
-function featsOf(match: PavilionMatch, digest: CareerMatchDigest | undefined): Feat[] {
-  const feats: Feat[] = [], played = match.scorecard.innings.filter((innings) => innings.legalBalls > 0);
+export function pavilionFeats(match: PavilionMatch, digest: CareerMatchDigest | undefined): PavilionFeat[] {
+  const feats: PavilionFeat[] = [], played = match.scorecard.innings.filter((innings) => innings.legalBalls > 0);
   for (const innings of played) {
     for (const [playerId, b] of Object.entries(innings.batting)) {
       if (b.dismissed || b.ballsFaced > 0) feats.push({ discipline: "BATTING", playerId, teamId: innings.battingTeamId, sample: 1, byes: 0, figures: { runs: b.runs, outs: b.dismissed ? 1 : 0, ballsFaced: b.ballsFaced } });
@@ -145,10 +163,10 @@ function featsOf(match: PavilionMatch, digest: CareerMatchDigest | undefined): F
   }
   return feats;
 }
-const handsPoints = (feat: Feat) => 10 * feat.figures.catches! + 12 * feat.figures.stumpings! + 14 * feat.figures.runOuts! - feat.byes;
+const handsPoints = (feat: PavilionFeat) => 10 * feat.figures.catches! + 12 * feat.figures.stumpings! + 14 * feat.figures.runOuts! - feat.byes;
 
 /** What an average player did across these matches; a part with nothing to measure keeps the par before it. */
-export function pavilionPar(feats: readonly Feat[], before: PavilionPar): PavilionPar {
+export function pavilionPar(feats: readonly PavilionFeat[], before: PavilionPar): PavilionPar {
   const batting = { runs: 0, innings: 0, balls: 0 }, bowling = { conceded: 0, balls: 0, wickets: 0 }, hands = { FIELDING: [0, 0], KEEPING: [0, 0] };
   for (const feat of feats) {
     const f = feat.figures;
@@ -165,11 +183,107 @@ export function pavilionPar(feats: readonly Feat[], before: PavilionPar): Pavili
   };
 }
 
-function measure(feat: Feat, par: PavilionPar): readonly [bigint, bigint] {
+/** A performance's points and weight against `par`. */
+export function pavilionMeasure(feat: PavilionFeat, par: PavilionPar): readonly [bigint, bigint] {
   const f = feat.figures;
   if (feat.discipline === "BATTING") return battingPoints(par.batting, f.runs!, f.ballsFaced!, f.outs! > 0);
   if (feat.discipline === "BOWLING") return bowlingPoints(par.bowling, f.wickets!, f.ballsBowled!, f.conceded!);
   return [div(1_000_000n * BigInt(handsPoints(feat)), BigInt(feat.discipline === "KEEPING" ? par.keepingX1000 : par.fieldingX1000)), 1000n];
+}
+
+const boardsOf = <T>(make: (discipline: PavilionDiscipline) => T): Record<PavilionDiscipline, T> =>
+  ({ BATTING: make("BATTING"), BOWLING: make("BOWLING"), FIELDING: make("FIELDING"), KEEPING: make("KEEPING") });
+const by = <T extends { playerId: string; appearances: number }>(score: (p: T) => number) => (a: T, b: T) =>
+  score(b) - score(a) || b.appearances - a.appearances || compareCodePoints(a.playerId, b.playerId);
+
+/** Holds a career's ratings between seasons: only running totals, so the matches of a season can be let go once added. */
+export type PavilionBuilder = {
+  /** Adds one season, all its matches at once and seasons in order. */
+  addSeason(season: PavilionSeason, digests: ReadonlyMap<string, CareerMatchDigest>): void;
+  /** A copy that can go on without changing this one: finished seasons are kept, the one under way is added to a copy. */
+  copy(): PavilionBuilder;
+  /** `gone` are the players who are no longer in the game: they stay on the wall and leave today's list. */
+  hall(gone?: ReadonlySet<string>): PavilionHall;
+};
+type Sums = {
+  running: Record<PavilionDiscipline, Map<string, Running>>; records: Record<PavilionDiscipline, PavilionRecord[]>;
+  leaders: Record<PavilionDiscipline, PavilionBoard["seasonLeaders"][number][]>; pars: Map<string, PavilionPar>; matchesWithoutFielding: number; latest: number;
+};
+
+export function createPavilionBuilder(options: Readonly<{ levels?: Readonly<Record<string, PavilionLevel>>; needed?: Readonly<Record<PavilionDiscipline, number>> }> = {}, from?: Sums): PavilionBuilder {
+  const levels = options.levels ?? { [ONE_LEVEL]: { firstPar: PAVILION_FIRST_SEASON_PAR, factors: LEVEL_FACTORS } }, needed = options.needed ?? PAVILION_NEEDED;
+  const sums: Sums = from ?? {
+    running: boardsOf(() => new Map()), records: boardsOf(() => []), leaders: boardsOf(() => []),
+    pars: new Map(Object.entries(levels).map(([level, { firstPar }]) => [level, firstPar])), matchesWithoutFielding: 0, latest: 0,
+  };
+  const { running, records, leaders, pars } = sums;
+
+  function addMatch(match: PavilionMatch, season: PavilionSeason, digest: CareerMatchDigest | undefined): PavilionFeat[] {
+    const { seasonNumber, calendarYear } = season, feats = pavilionFeats(match, digest), level = match.level ?? ONE_LEVEL, at = match.level === undefined ? {} : { level };
+    if (feats.length > 0 && !digest) sums.matchesWithoutFielding += 1;
+    for (const feat of feats) {
+      const { discipline, playerId, teamId } = feat, rule = RULES[discipline], [measured, weight] = pavilionMeasure(feat, pars.get(level)!);
+      const points = measured > 0n ? div(measured * BigInt(levels[level]!.factors[discipline]), 1000n) : measured;
+      const row = running[discipline].get(playerId) ?? { playerId, teamId, points: 0n, weight: 0n, appearances: 0, sample: 0, rating: 0, peak: null, firstYear: calendarYear, lastYear: calendarYear, lastSeasonNumber: seasonNumber, seasons: [], figures: { ...NO_FIGURES } };
+      running[discipline].set(playerId, row);
+      row.points = div(row.points * rule.fade[0], rule.fade[1]) + points;
+      row.weight = div(row.weight * rule.fade[0], rule.fade[1]) + weight;
+      row.rating = pavilionRating(discipline, row.points, row.weight);
+      Object.assign(row, { teamId, lastYear: calendarYear, lastSeasonNumber: seasonNumber, ...at });
+      row.appearances += 1; row.sample += feat.sample;
+      for (const [key, value] of Object.entries(feat.figures)) row.figures[key as keyof PavilionFigures] += value;
+      if (row.seasons.at(-1)?.seasonNumber === seasonNumber) row.seasons.pop();
+      row.seasons.push({ seasonNumber, calendarYear, rating: row.rating, ...at });
+      if (row.sample < needed[discipline] || row.rating <= (row.peak?.rating ?? -1)) continue;
+      row.peak = { rating: row.rating, date: match.matchDayDate, seasonNumber, calendarYear, teamId, ...at };
+      const list = records[discipline], holder = list.at(-1);
+      if (row.rating <= (holder?.rating ?? -1)) continue;
+      if (holder?.playerId === playerId) list[list.length - 1] = { ...holder, rating: row.rating };
+      // Several can pass the record on one match day: the day's best keeps it.
+      else list.splice(holder?.date === match.matchDayDate ? list.length - 1 : list.length, 1, { playerId, teamId, date: match.matchDayDate, calendarYear, rating: row.rating });
+    }
+    return feats;
+  }
+
+  function addSeason(season: PavilionSeason, digests: ReadonlyMap<string, CareerMatchDigest>): void {
+    const { seasonNumber, calendarYear } = season, played = new Map<string, PavilionFeat[]>([...pars.keys()].map((level) => [level, []]));
+    const matches = [...season.matches].sort((a, b) => compareCodePoints(a.matchDayDate, b.matchDayDate) || a.fixtureOrdinal - b.fixtureOrdinal || compareCodePoints(a.fixtureId, b.fixtureId));
+    for (const match of matches) played.get(match.level ?? ONE_LEVEL)!.push(...addMatch(match, season, digests.get(match.fixtureId)));
+    sums.latest = Math.max(sums.latest, seasonNumber);
+    if (!season.complete) return;
+    for (const [level, feats] of played) pars.set(level, pavilionPar(feats, pars.get(level)!));
+    for (const discipline of PAVILION_DISCIPLINES) {
+      const top = [...running[discipline].values()].filter((row) => row.peak && row.lastSeasonNumber === seasonNumber).sort(by((row) => row.rating)).slice(0, 10)
+        .map(({ playerId, teamId, rating, level }): PavilionPlace => ({ playerId, teamId, rating, ...(level === undefined ? {} : { level }) }));
+      if (top[0]) leaders[discipline].push({ seasonNumber, calendarYear, ...top[0], top });
+    }
+  }
+
+  function hall(gone?: ReadonlySet<string>): PavilionHall {
+    const board = (discipline: PavilionDiscipline): PavilionBoard => {
+      const players = [...running[discipline].values()].map((row): PavilionPlayer => {
+        const player: Partial<Running> & { qualified: boolean } = { ...row, seasons: [...row.seasons], figures: { ...row.figures }, qualified: row.sample >= needed[discipline] };
+        for (const own of ["points", "weight", "sample"] as const) delete player[own];
+        return player as PavilionPlayer;
+      });
+      const playing = players.filter((p) => p.lastSeasonNumber >= sums.latest - 1 && !gone?.has(p.playerId));
+      return {
+        discipline,
+        greatestEver: players.filter((p) => p.peak).sort(by((p) => p.peak!.rating)),
+        greatestNow: playing.filter((p) => p.qualified).sort(by((p) => p.rating)),
+        provisional: playing.filter((p) => !p.qualified).sort(by((p) => p.rating)),
+        records: [...records[discipline]],
+        seasonLeaders: [...leaders[discipline]],
+      };
+    };
+    return { ratingVersion: PAVILION_RATING_VERSION, boards: boardsOf(board), matchesWithoutFielding: sums.matchesWithoutFielding, needed, nextPars: Object.fromEntries(pars) };
+  }
+
+  const copy = () => createPavilionBuilder(options, {
+    ...sums, pars: new Map(pars), records: boardsOf((d) => [...records[d]]), leaders: boardsOf((d) => [...leaders[d]]),
+    running: boardsOf((d) => new Map([...running[d]].map(([id, row]) => [id, { ...row, seasons: [...row.seasons], figures: { ...row.figures } }]))),
+  });
+  return { addSeason, copy, hall };
 }
 
 export function buildPavilionHall(input: {
@@ -178,61 +292,7 @@ export function buildPavilionHall(input: {
   readonly retiredPlayerIds?: ReadonlySet<string>;
   readonly firstPar?: PavilionPar;
 }): PavilionHall {
-  const running: Record<PavilionDiscipline, Map<string, Running>> = { BATTING: new Map(), BOWLING: new Map(), FIELDING: new Map(), KEEPING: new Map() };
-  const records: Record<PavilionDiscipline, PavilionRecord[]> = { BATTING: [], BOWLING: [], FIELDING: [], KEEPING: [] };
-  const leaders: Record<PavilionDiscipline, PavilionBoard["seasonLeaders"][number][]> = { BATTING: [], BOWLING: [], FIELDING: [], KEEPING: [] };
-  const seasons = [...input.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
-  let par = input.firstPar ?? PAVILION_FIRST_SEASON_PAR, matchesWithoutFielding = 0;
-  for (const { seasonNumber, calendarYear, complete, matches } of seasons) {
-    const all: Feat[] = [];
-    for (const match of [...matches].sort((a, b) => a.fixtureOrdinal - b.fixtureOrdinal || compareCodePoints(a.fixtureId, b.fixtureId))) {
-      const digest = input.digests.get(match.fixtureId), feats = featsOf(match, digest);
-      if (feats.length > 0 && !digest) matchesWithoutFielding += 1;
-      for (const feat of feats) {
-        all.push(feat);
-        const { discipline, playerId, teamId } = feat, rule = RULES[discipline], [points, weight] = measure(feat, par);
-        const row = running[discipline].get(playerId) ?? { playerId, teamId, points: 0n, weight: 0n, appearances: 0, sample: 0, rating: 0, peak: null, firstYear: calendarYear, lastYear: calendarYear, lastSeasonNumber: seasonNumber, seasons: [], figures: { ...NO_FIGURES } };
-        running[discipline].set(playerId, row);
-        row.points = div(row.points * rule.fade[0], rule.fade[1]) + points;
-        row.weight = div(row.weight * rule.fade[0], rule.fade[1]) + weight;
-        row.rating = pavilionRating(discipline, row.points, row.weight);
-        row.teamId = teamId; row.lastYear = calendarYear; row.lastSeasonNumber = seasonNumber;
-        row.appearances += 1; row.sample += feat.sample;
-        for (const [key, value] of Object.entries(feat.figures)) row.figures[key as keyof PavilionFigures] += value;
-        const last = row.seasons.at(-1);
-        if (last?.seasonNumber === seasonNumber) last.rating = row.rating; else row.seasons.push({ seasonNumber, calendarYear, rating: row.rating });
-        if (row.sample < rule.needed || row.rating <= (row.peak?.rating ?? -1)) continue;
-        row.peak = { rating: row.rating, date: match.matchDayDate, seasonNumber, calendarYear, teamId };
-        const list = records[discipline], holder = list.at(-1);
-        if (row.rating <= (holder?.rating ?? -1)) continue;
-        if (holder?.playerId === playerId) list[list.length - 1] = { ...holder, rating: row.rating };
-        // Several can pass the record on one match day: the day's best keeps it.
-        else list.splice(holder?.date === match.matchDayDate ? list.length - 1 : list.length, 1, { playerId, teamId, date: match.matchDayDate, calendarYear, rating: row.rating });
-      }
-    }
-    if (!complete) continue;
-    par = pavilionPar(all, par);
-    for (const discipline of PAVILION_DISCIPLINES) {
-      const top = [...running[discipline].values()].filter((row) => row.peak && row.lastSeasonNumber === seasonNumber).sort((a, b) => b.rating - a.rating || b.appearances - a.appearances || compareCodePoints(a.playerId, b.playerId))[0];
-      if (top) leaders[discipline].push({ seasonNumber, calendarYear, playerId: top.playerId, teamId: top.teamId, rating: top.rating });
-    }
-  }
-  const latest = seasons.at(-1)?.seasonNumber ?? 0;
-  const board = (discipline: PavilionDiscipline): PavilionBoard => {
-    const players: PavilionPlayer[] = [...running[discipline].values()].map((row) => ({
-      playerId: row.playerId, teamId: row.teamId, appearances: row.appearances, qualified: row.sample >= RULES[discipline].needed, rating: row.rating,
-      peak: row.peak, firstYear: row.firstYear, lastYear: row.lastYear, lastSeasonNumber: row.lastSeasonNumber, seasons: row.seasons, figures: row.figures,
-    }));
-    const order = (score: (p: PavilionPlayer) => number) => (a: PavilionPlayer, b: PavilionPlayer) => score(b) - score(a) || b.appearances - a.appearances || compareCodePoints(a.playerId, b.playerId);
-    const playing = players.filter((p) => p.lastSeasonNumber >= latest - 1 && !input.retiredPlayerIds?.has(p.playerId));
-    return {
-      discipline,
-      greatestEver: players.filter((p) => p.peak).sort(order((p) => p.peak!.rating)),
-      greatestNow: playing.filter((p) => p.qualified).sort(order((p) => p.rating)),
-      provisional: playing.filter((p) => !p.qualified).sort(order((p) => p.rating)),
-      records: records[discipline],
-      seasonLeaders: leaders[discipline],
-    };
-  };
-  return { ratingVersion: PAVILION_RATING_VERSION, boards: { BATTING: board("BATTING"), BOWLING: board("BOWLING"), FIELDING: board("FIELDING"), KEEPING: board("KEEPING") }, matchesWithoutFielding, nextPar: par };
+  const builder = createPavilionBuilder(input.firstPar ? { levels: { [ONE_LEVEL]: { firstPar: input.firstPar, factors: LEVEL_FACTORS } } } : {});
+  for (const season of [...input.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber)) builder.addSeason(season, input.digests);
+  return builder.hall(input.retiredPlayerIds);
 }

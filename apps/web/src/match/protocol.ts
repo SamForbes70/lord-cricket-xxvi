@@ -41,6 +41,9 @@ import {
   type BowlingPlan,
   type MatchConditionDelta,
   CALIBRATED_T20_05_MODEL_ID,
+  CALIBRATED_T20_06_MODEL_ID,
+  MatchMomentSetupSchema,
+  StartingTirednessSchema,
 } from "@lcxxvi/contracts";
 import { EXHIBITION_T20_MODEL_ID, GAMEPLAY_ODI_MODEL_ID, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY, type DeliveryInspection } from "@lcxxvi/simulation";
 import { DELIVERY_INSPECTOR_VERSION } from "@lcxxvi/simulation/inspector";
@@ -101,7 +104,7 @@ export const GAMEPLAY_ARCHIVE_PINS: readonly T20ArchivePinSet[] = Object.freeze(
   Object.values(MODEL_REGISTRY)
     // ADR 048: calibrated-t20-04's exhibitions (archive V11) are standalone T20 matches too.
     // ADR 051: and calibrated-t20-05's (archive V15), which another engine plays.
-    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.bowlingPack !== null) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
+    .filter((entry) => (entry.gameplay || entry.t20ExhibitionGameplay || entry.modelId === CALIBRATED_T20_05_MODEL_ID) && entry.format === "T20" && entry.modelId !== ARCHIVE_PINS.model)
     .map((entry): T20ArchivePinSet => Object.freeze({ ...ARCHIVE_PINS, ...(entry.bowlingPack ? { engine: "LC_T20_MATCH_V4" } : {}), model: entry.modelId, modelHash: entry.modelHash })),
 );
 /** The same pins for a match that another engine plays. */
@@ -177,6 +180,19 @@ export const CAREER_LAUNCH_V5_LIFECYCLE_MODEL = "LC_CAREER_USER_MATCH_LAUNCH_V5_
 export const CAREER_LAUNCH_V6_TIERED = "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" as const;
 /** Stage 7B: a three-tier launch as the page holds it (no roster pack; see the V7 entry below). */
 export const CAREER_LAUNCH_V7_TIERED_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" as const;
+/**
+ * ADR 054: a tier fixture of a world state V27 career, on the ball-choice model with umpires and reviews. V8 is V6 with the
+ * moment and the starting tiredness the career gave the match, and V9 is V7 with the player's own side's tiredness and a hash of the rest (tiered-launch.ts). V6 and V7 name no such model and have no place for a moment.
+ */
+export const CAREER_LAUNCH_V8_TIERED_REVIEWS = "LC_CAREER_USER_MATCH_LAUNCH_V8_TIERED_REVIEWS" as const;
+export const CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE = "LC_CAREER_USER_MATCH_LAUNCH_V9_TIERED_REVIEWS_PAGE" as const;
+const tieredReviewsShape = {
+  modelId: z.literal(CALIBRATED_T20_06_MODEL_ID), modelHash: z.string().regex(/^[a-f0-9]{64}$/), tierId: z.enum(["tier-1", "tier-2", "tier-3"]), moment: MatchMomentSetupSchema,
+  /** Owner item 407: who starts it tired, and how tired, from the season's own results. */
+  startingTiredness: StartingTirednessSchema,
+};
+const { moment: _kept, ...tieredReviewsPageShape } = tieredReviewsShape;
+void _kept;
 export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V1") }),
   z.strictObject({ ...careerFixtureShape, launchVersion: z.literal("LC_CAREER_USER_MATCH_LAUNCH_V2"), worldCopy: NewGameWorldCopySchema }),
@@ -223,11 +239,13 @@ export const CareerFixtureLaunchSchema = z.discriminatedUnion("launchVersion", [
     modelHash: z.string().regex(/^[a-f0-9]{64}$/),
     tierId: z.enum(["tier-1", "tier-2", "tier-3"]),
   }),
+  z.strictObject({ ...careerFixtureShape, ...tieredReviewsShape, launchVersion: z.literal(CAREER_LAUNCH_V8_TIERED_REVIEWS), rosterPack: StagedRosterPackSchema }),
+  z.strictObject({ ...careerFixtureShape, ...tieredReviewsPageShape, launchVersion: z.literal(CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE), rosterPackSha256: z.string().regex(/^[a-f0-9]{64}$/), keptSha256: z.string().regex(/^[a-f0-9]{64}$/) }),
 ]);
 /** A launch whose match is a roster match (an imported-roster career V3, a lifecycle career V4 or V5). */
 export function careerLaunchRosterPack(launch: CareerFixtureLaunch | null | undefined): StagedRosterPack | null {
   return launch && (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" || launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" ||
-    launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch.launchVersion === CAREER_LAUNCH_V6_TIERED) ? launch.rosterPack : null;
+    launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch.launchVersion === CAREER_LAUNCH_V6_TIERED || launch.launchVersion === CAREER_LAUNCH_V8_TIERED_REVIEWS) ? launch.rosterPack : null;
 }
 /** The world copy whose names a launch shows: V2's, or a lifecycle launch's optional one. */
 export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undefined): NewGameWorldCopy | null {
@@ -236,14 +254,16 @@ export function careerLaunchWorldCopy(launch: CareerFixtureLaunch | null | undef
   if (launch.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V4_LIFECYCLE" || launch.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL) return launch.worldCopy ?? null;
   return null;
 }
-/** The gameplay model a launch names (V5 only); null means synthetic-alpha-01. */
+/** The gameplay model a launch names (V5 to V9); null means synthetic-alpha-01. */
 export function careerLaunchGameplayModel(launch: CareerFixtureLaunch | null | undefined): { modelId: string; modelHash: string } | null {
-  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE
+  return launch?.launchVersion === CAREER_LAUNCH_V5_LIFECYCLE_MODEL || launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE ||
+    launch?.launchVersion === CAREER_LAUNCH_V8_TIERED_REVIEWS || launch?.launchVersion === CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE
     ? { modelId: launch.modelId, modelHash: launch.modelHash } : null;
 }
 /** The career screen a launch returns to (stage 4C adds the three-tier career). */
 export function careerLaunchRoute(launch: CareerFixtureLaunch | null | undefined): "#career" | "#roster-career" | "#tiered-career" {
-  return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE ? "#tiered-career" : "#career";
+  return launch?.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V3_ROSTER" ? "#roster-career" : launch?.launchVersion === CAREER_LAUNCH_V6_TIERED || launch?.launchVersion === CAREER_LAUNCH_V7_TIERED_PAGE ||
+    launch?.launchVersion === CAREER_LAUNCH_V8_TIERED_REVIEWS || launch?.launchVersion === CAREER_LAUNCH_V9_TIERED_REVIEWS_PAGE ? "#tiered-career" : "#career";
 }
 
 /**

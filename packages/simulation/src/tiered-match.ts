@@ -4,7 +4,7 @@ import {
 } from "@lcxxvi/contracts";
 import {
   INTERNATIONAL_MATCH_COMPLETION_VERSION, SEASON_XI_MORALE_V3_POLICY_ID, T20InternationalMatchCompletionSchema, TIER_USER_XI_V2_POLICY_ID, T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema,
-  TIER_MATCH_COMPLETION_V2_VERSION, TIER_MATCH_COMPLETION_VERSION,
+  T20TierMatchCompletionV4Schema, TIER_MATCH_COMPLETION_V2_VERSION, TIER_MATCH_COMPLETION_V4_VERSION, TIER_MATCH_COMPLETION_VERSION,
   type InternationalCallUpEntry, type InternationalFixture, type InternationalT20Calendar, type NationPack,
   type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredCareerDayState, type TierId, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
@@ -17,11 +17,17 @@ import { createStagedRosterPack } from "./roster-import.js";
 import {
   createRosterT20Session, executeRosterT20Command, rehydrateRosterT20Session, rosterSetupGameplayModel, type RosterGameplayModel, type RosterT20Session,
 } from "./roster-t20-match.js";
-import { eventChainManifest, projectT20Scorecard, type T20Session } from "./t20-match.js";
+import { rehydrateRosterT20ReviewSession } from "./roster-t20-review-match.js";
+import { projectT20Scorecard, type T20Session } from "./t20-match.js";
 import { applyTieredMatchCondition } from "./tiered-career-condition.js";
 import { unavailablePlayerIds } from "./tiered-call-ups.js";
+import {
+  conditionDeltaByBallsBowled, playTieredReviewsMatch, TIERED_BALLS_BOWLED_POLICY_ID, TIERED_REVIEW_CAPTAIN_POLICY_ID, tieredBallLimits, tieredMatchEventChain, tieredMatchView,
+  type TieredMatchSession, type TieredReviewPlay,
+} from "./tiered-reviews-match.js";
 import { selectSeasonXIV3, type TieredSelectionMorale } from "./tiered-morale.js";
 import { SEASON_XI_POSITIONS_V4_POLICY_ID, selectSeasonXIV4, type TieredSelectionPositions } from "./tiered-selection-v4.js";
+import { matchStartingTiredness } from "./tiered-recent-work.js";
 
 /**
  * Plan step 5, stage 3 part A: computer-run tier fixtures and internationals (design sections 5, 6.6 and 8.2).
@@ -66,12 +72,31 @@ function playToEnd(session: RosterT20Session, step: typeof fixtureAutopilotStepV
   return s;
 }
 
+/** Plays one computer-run match: as every career before world state V27 does, or as a V27 career does where `reviews` is given. */
+function playComputerMatch(pack: StagedRosterPack, request: Readonly<{ gameId: string; matchId: string; seed: string; groundId: string; teams: readonly [T20TeamSelection, T20TeamSelection] }>,
+  model: RosterGameplayModel, captain: TieredFixtureCaptain | undefined, reviews: TieredReviewPlay | undefined): TieredMatchSession {
+  if (reviews) {
+    assertMatch(captain === "LC_FIXTURE_CAPTAIN_V3", "REVIEWS_NEED_CAPTAIN_V3");
+    const session = playTieredReviewsMatch(pack, request, reviews);
+    assertMatch(session.setup.versions.model === model.modelId && session.setup.versions.modelHash === model.modelHash, "REVIEWS_MODEL");
+    return session;
+  }
+  return playToEnd(createRosterT20Session(pack, {
+    gameId: request.gameId, matchId: request.matchId, seed: request.seed, format: "T20", selection: { groundId: request.groundId, teams: request.teams },
+  }, model), captain ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
+}
+/** What a match costs its players: the model's own tiredness, or by balls bowled in a world state V27 career (owner item 394). */
+const conditionDeltaOf = (reviews: boolean) => (reviews ? conditionDeltaByBallsBowled : conditionDeltaFromCompletedT20Session);
+/** What a V27 match's hashed outcome holds beside an older one's. */
+const reviewsOutcome = (session: TieredMatchSession, moment: TieredReviewPlay["moment"]) =>
+  ({ reviewCaptainPolicyId: TIERED_REVIEW_CAPTAIN_POLICY_ID, moment, ...tieredBallLimits(tieredMatchView(session)) });
+
 /**
  * The match digest of a completed session, by exactly the rule `deriveCareerMatchDigest` (projections) applies to an
  * archive: crease order per innings from each delivery's striker and non-striker, and catches, stumpings and run outs
  * credited to the fielder's selected team. Tests check the two agree.
  */
-export function matchDigestFromSession(fixtureId: string, session: RosterT20Session, selectedTeams: readonly T20TeamSelection[]): CareerMatchDigest {
+export function matchDigestFromSession(fixtureId: string, session: Pick<TieredMatchSession, "events" | "setup">, selectedTeams: readonly T20TeamSelection[]): CareerMatchDigest {
   const order: [string[], string[]] = [[], []];
   const seen = [new Set<string>(), new Set<string>()];
   const teamOf = new Map<string, string>();
@@ -101,6 +126,7 @@ export function matchDigestFromSession(fixtureId: string, session: RosterT20Sess
  * Policy V2's eleven for a side on a match day, leaving out unavailable players; throws below 11 available. Stage 8A:
  * with `morale` (a world state V15 career) it is `LC_SEASON_XI_MORALE_V3` (item 134) instead. With `positions` (a world
  * state V25 career with an abilities list) it is `LC_SEASON_XI_POSITIONS_V4`.
+ * Who is tired never counts here (owner item 422).
  */
 export function selectTieredEleven(input: Readonly<{
   teamId: string; squadIds: readonly string[]; pack: StagedRosterPack; careerState: TieredCareerDayState; unavailable: ReadonlySet<string>;
@@ -188,14 +214,22 @@ export type TierFixtureResult = Readonly<{
   careerState: TieredCareerDayState;
   digest: CareerMatchDigest;
   availableCounts: readonly [number, number];
-  session: RosterT20Session;
+  session: TieredMatchSession;
 }>;
+
+/** Seals a completion: V1 (computer) or V2 (user) as it says, or V4 with the innings' limits in a V27 career. */
+function tierCompletion(reviews: boolean, session: TieredMatchSession, core: Readonly<Record<string, unknown>>): T20TierMatchCompletion {
+  if (reviews) return T20TierMatchCompletionV4Schema.parse({ ...core, completionVersion: TIER_MATCH_COMPLETION_V4_VERSION, ...tieredBallLimits(tieredMatchView(session)) });
+  return core.completionVersion === TIER_MATCH_COMPLETION_V2_VERSION ? T20TierMatchCompletionV2Schema.parse(core) : T20TierMatchCompletionSchema.parse(core);
+}
 
 /** One computer-run tier fixture (club match). Stage 8A: with `morale`, the elevens are `LC_SEASON_XI_MORALE_V3`'s. */
 export function simulateTierFixture(input: Readonly<{
   pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
   morale?: TieredSelectionMorale | undefined; positions?: TieredSelectionPositions | undefined; captain?: TieredFixtureCaptain | undefined;
+  /** World state V27 only: the match's moment and who answers its reviews. */
+  reviews?: TieredReviewPlay | undefined;
 }>): TierFixtureResult {
   const { pack, schedule, fixture } = input;
   const before = input.careerState;
@@ -205,13 +239,10 @@ export function simulateTierFixture(input: Readonly<{
   const home = selectTieredEleven({ teamId: fixture.homeTeamId, squadIds: squad(fixture.homeTeamId), pack, careerState: before, unavailable, morale: input.morale, positions: input.positions });
   const away = selectTieredEleven({ teamId: fixture.awayTeamId, squadIds: squad(fixture.awayTeamId), pack, careerState: before, unavailable, morale: input.morale, positions: input.positions });
   const selectedTeams = [home.selection, away.selection] as const;
-  const session = playToEnd(createRosterT20Session(pack, {
-    gameId: schedule.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20",
-    selection: { groundId: fixture.groundId, teams: selectedTeams },
-  }, input.model), input.captain ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
-  const baseline = session as unknown as T20Session;
+  const session = playComputerMatch(pack, { gameId: schedule.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, groundId: fixture.groundId, teams: selectedTeams }, input.model, input.captain, input.reviews);
+  const baseline = tieredMatchView(session);
   const scorecard = projectT20Scorecard(baseline);
-  const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
+  const conditionDelta = conditionDeltaOf(input.reviews !== undefined)({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
   const allowed = new Set([...squad(fixture.homeTeamId), ...squad(fixture.awayTeamId)]);
   const careerState = applyTieredMatchCondition(before, conditionDelta, { matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, allowedPlayerIds: allowed });
   const outcomeCore = {
@@ -220,12 +251,12 @@ export function simulateTierFixture(input: Readonly<{
     homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, groundId: fixture.groundId, scheduleSha256: schedule.scheduleSha256,
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
     unavailablePlayerIds: [...unavailable].filter((id) => allowed.has(id)).sort(),
-    selectionPolicyId: clubXiPolicyId(input), captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
-    selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
+    selectionPolicyId: clubXiPolicyId(input), captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: input.reviews ? TIERED_BALLS_BOWLED_POLICY_ID : T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectedTeams, eventChain: tieredMatchEventChain(session), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: session.setup.versions.model, modelHash: session.setup.versions.modelHash,
-    engineManifestSha256: hash(session.executionManifest),
+    engineManifestSha256: hash(session.executionManifest), ...(input.reviews ? reviewsOutcome(session, input.reviews.moment) : {}),
   };
-  const completion = T20TierMatchCompletionSchema.parse({
+  const completion = tierCompletion(input.reviews !== undefined, session, {
     completionVersion: TIER_MATCH_COMPLETION_VERSION, seasonId: schedule.seasonId, scheduleSha256: schedule.scheduleSha256,
     fixtureId: fixture.fixtureId, matchId: fixture.matchId, fixtureOrdinal: fixture.ordinal, roundNumber: fixture.roundNumber,
     matchDayDate: fixture.matchDayDate, homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, source: "OFFSCREEN",
@@ -246,15 +277,19 @@ export function playUserTierFixture(input: Readonly<{
   pack: StagedRosterPack; model: RosterGameplayModel; schedule: TierSeasonSchedule; tierId: TierId; fixture: SeasonFixture;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; callUpEntries: readonly InternationalCallUpEntry[];
   managedTeamId: string; gameId: string; session: unknown; morale?: TieredSelectionMorale | undefined; positions?: TieredSelectionPositions | undefined;
+  /** World state V27 only: the moment this career gave the match and how tired its players start. The match played must hold exactly these. */
+  reviews?: Pick<TieredReviewPlay, "moment" | "tired"> | undefined;
 }>): TierFixtureResult & Readonly<{ used: T20TeamSelection; computer: T20TeamSelection }> {
   const { pack, schedule, fixture } = input;
   const before = input.careerState;
   assertMatch(fixture.matchDayDate === before.currentDate, "FIXTURE_NOT_TODAY");
   const setup = tierUserFixtureSetup({ ...input });
-  const session = rehydrateRosterT20Session(input.session, pack);
+  const played = input.reviews ? rehydrateRosterT20ReviewSession(input.session, pack) : null;
+  assertMatch(played === null || canonicalJson(played.setup.moment) === canonicalJson(input.reviews!.moment), "USER_MATCH_MOMENT");
+  const session: TieredMatchSession = played ?? rehydrateRosterT20Session(input.session, pack);
   assertMatch(session.core.phase === "COMPLETE", "USER_MATCH_NOT_COMPLETE");
   const s = session.setup;
-  const model = rosterSetupGameplayModel(s);
+  const model = played ? { modelId: played.setup.versions.model, modelHash: played.setup.versions.modelHash } : rosterSetupGameplayModel(session.setup as RosterT20Session["setup"]);
   assertMatch(s.gameId === input.gameId && s.matchId === fixture.matchId && s.seed === fixture.matchSeed && s.ground.groundId === fixture.groundId, "USER_MATCH_IDENTITY");
   assertMatch(model !== null && model.modelId === input.model.modelId && model.modelHash === input.model.modelHash, "USER_MATCH_MODEL");
   const teams = s.teams.map((t) => ({ teamId: t.teamId, playerIds: [...t.playerIds], captainId: t.captainId, keeperId: t.keeperId }));
@@ -267,11 +302,12 @@ export function playUserTierFixture(input: Readonly<{
   const computer = userXi();
   const suggested = isUserXi(computer);
   assertMatch(suggested || isUserXi(userXi(userTeam)), "USER_MATCH_USER_XI");
+  assertMatch(played === null || canonicalJson(played.setup.startingTiredness) === canonicalJson(matchStartingTiredness(input.reviews!.tired, teams)), "USER_MATCH_TIREDNESS");
   assertMatch(canonicalJson(setup.opponent) === canonicalJson(teams[setup.userIsHome ? 1 : 0]), "USER_MATCH_OPPONENT_XI");
   const selectedTeams = [teams[0]!, teams[1]!] as const;
-  const baseline = session as unknown as T20Session;
+  const baseline = tieredMatchView(session);
   const scorecard = projectT20Scorecard(baseline);
-  const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
+  const conditionDelta = conditionDeltaOf(input.reviews !== undefined)({ seasonId: schedule.seasonId, fixtureId: fixture.fixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, session: baseline });
   const squad = (teamId: string) => pack.world.teams.find((t) => t.teamId === teamId)!.squadIds;
   const allowed = new Set([...squad(fixture.homeTeamId), ...squad(fixture.awayTeamId)]);
   const careerState = applyTieredMatchCondition(before, conditionDelta, { matchId: fixture.matchId, matchDayDate: fixture.matchDayDate, allowedPlayerIds: allowed });
@@ -281,12 +317,12 @@ export function playUserTierFixture(input: Readonly<{
     homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, groundId: fixture.groundId, scheduleSha256: schedule.scheduleSha256,
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
     unavailablePlayerIds: [...setup.unavailable].filter((id) => allowed.has(id)).sort(), userTeamId: input.managedTeamId, gameId: input.gameId,
-    selectionPolicyId: tierUserXiPolicyId(suggested, input.morale !== undefined), opponentSelectionPolicyId: clubXiPolicyId(input), conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
-    selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
+    selectionPolicyId: tierUserXiPolicyId(suggested, input.morale !== undefined), opponentSelectionPolicyId: clubXiPolicyId(input), conditionDeltaPolicyId: input.reviews ? TIERED_BALLS_BOWLED_POLICY_ID : T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectedTeams, eventChain: tieredMatchEventChain(session), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: s.versions.model, modelHash: s.versions.modelHash,
-    engineManifestSha256: hash(session.executionManifest),
+    engineManifestSha256: hash(session.executionManifest), ...(input.reviews ? reviewsOutcome(session, input.reviews.moment) : {}),
   };
-  const completion = T20TierMatchCompletionV2Schema.parse({
+  const completion = tierCompletion(input.reviews !== undefined, session, {
     completionVersion: TIER_MATCH_COMPLETION_V2_VERSION, seasonId: schedule.seasonId, scheduleSha256: schedule.scheduleSha256,
     fixtureId: fixture.fixtureId, matchId: fixture.matchId, fixtureOrdinal: fixture.ordinal, roundNumber: fixture.roundNumber,
     matchDayDate: fixture.matchDayDate, homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId, source: "USER_MATCH",
@@ -334,14 +370,14 @@ export type InternationalResult = Readonly<{
   completion: T20InternationalMatchCompletion;
   careerState: TieredCareerDayState;
   digest: CareerMatchDigest;
-  session: RosterT20Session;
+  session: TieredMatchSession;
 }>;
 
-/** One international, played on the window's national roster pack by policy V2 and captain V2, or V3 where `captain` says so (world state V24). */
+/** One international, played on the window's national roster pack by policy V2 and captain V2, or V3 where `captain` says so (world state V24). With `reviews`, as a world state V27 career plays it. */
 export function simulateInternational(input: Readonly<{
   internationalPack: StagedRosterPack; model: RosterGameplayModel; calendar: InternationalT20Calendar; fixture: InternationalFixture;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; gameId: string; captain?: TieredInternationalCaptain | undefined;
-  positions?: TieredSelectionPositions | undefined;
+  positions?: TieredSelectionPositions | undefined; reviews?: TieredReviewPlay | undefined;
 }>): InternationalResult {
   const { internationalPack: pack, calendar, fixture } = input;
   const before = input.careerState;
@@ -353,13 +389,10 @@ export function simulateInternational(input: Readonly<{
   const host = selectTieredEleven({ teamId: fixture.hostNationId, squadIds: squad(fixture.hostNationId), pack, careerState: before, unavailable, positions });
   const away = selectTieredEleven({ teamId: fixture.awayNationId, squadIds: squad(fixture.awayNationId), pack, careerState: before, unavailable, positions });
   const selectedTeams = [host.selection, away.selection] as const;
-  const session = playToEnd(createRosterT20Session(pack, {
-    gameId: input.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, format: "T20",
-    selection: { groundId: fixture.groundId, teams: selectedTeams },
-  }, input.model), input.captain ? fixtureAutopilotStepV3 : fixtureAutopilotStepV2);
-  const baseline = session as unknown as T20Session;
+  const session = playComputerMatch(pack, { gameId: input.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, groundId: fixture.groundId, teams: selectedTeams }, input.model, input.captain, input.reviews);
+  const baseline = tieredMatchView(session);
   const scorecard = projectT20Scorecard(baseline);
-  const conditionDelta = conditionDeltaFromCompletedT20Session({ seasonId: calendar.seasonId, fixtureId: fixture.internationalFixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDate, session: baseline });
+  const conditionDelta = conditionDeltaOf(input.reviews !== undefined)({ seasonId: calendar.seasonId, fixtureId: fixture.internationalFixtureId, matchId: fixture.matchId, matchDayDate: fixture.matchDate, session: baseline });
   const allowed = new Set([...squad(fixture.hostNationId), ...squad(fixture.awayNationId)]);
   const careerState = applyTieredMatchCondition(before, conditionDelta, { matchId: fixture.matchId, matchDayDate: fixture.matchDate, allowedPlayerIds: allowed });
   const outcomeCore = {
@@ -368,10 +401,10 @@ export function simulateInternational(input: Readonly<{
     hostNationId: fixture.hostNationId, awayNationId: fixture.awayNationId, groundId: fixture.groundId, calendarSha256: calendar.calendarSha256,
     rosterPackSha256: hash(pack), squads: [squad(fixture.hostNationId), squad(fixture.awayNationId)],
     matchSeedHash: hash({ matchSeed: fixture.matchSeed }), careerStateSha256Before: before.stateSha256, careerStateSha256After: careerState.stateSha256,
-    selectionPolicyId: clubXiPolicyId({ positions }), captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
-    selectedTeams, eventChain: eventChainManifest(baseline), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
+    selectionPolicyId: clubXiPolicyId({ positions }), captainPolicyId: input.captain ?? "LC_FIXTURE_CAPTAIN_V2", conditionDeltaPolicyId: input.reviews ? TIERED_BALLS_BOWLED_POLICY_ID : T20_OFFSCREEN_FIXTURE_POLICY.conditionDeltaPolicyId,
+    selectedTeams, eventChain: tieredMatchEventChain(session), eventLogSha256: hash(session.events), commandLogSha256: hash(session.commands),
     scorecardSha256: hash(scorecard), conditionDeltaSha256: hash(conditionDelta), modelId: session.setup.versions.model, modelHash: session.setup.versions.modelHash,
-    engineManifestSha256: hash(session.executionManifest),
+    engineManifestSha256: hash(session.executionManifest), ...(input.reviews ? reviewsOutcome(session, input.reviews.moment) : {}),
   };
   const completion = T20InternationalMatchCompletionSchema.parse({
     completionVersion: INTERNATIONAL_MATCH_COMPLETION_VERSION, seasonId: calendar.seasonId, calendarSha256: calendar.calendarSha256,

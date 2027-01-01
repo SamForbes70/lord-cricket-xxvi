@@ -13,6 +13,7 @@ import { CareerFixtureLaunchSchema, UI_VERSION, type CareerFixtureLaunch, type R
 import { regenerateManagedResult, type RegeneratedManagedResult } from "../match/managed-result.js";
 import { forgetSettledMatch } from "./match-handoff.js";
 import { holdLaunchPort } from "../match/launch-port.js";
+import { isFullTieredLaunch } from "../match/tiered-launch.js";
 import { noteOwnOrder } from "../match/own-order.js";
 import { noteRecentScores, type RecentScores } from "../match/recent-scores.js";
 import { TIERED_SCOUTED_KEY } from "../match/scouted-inspection.js";
@@ -142,7 +143,7 @@ export async function launchTieredMatch(rawLaunch: unknown, ports: [MessagePort,
   const fresh = CareerFixtureLaunchSchema.parse(rawLaunch);
   const recorded = await recordManagedLaunch(fresh);
   // A binding an earlier build left pending holds the full launch (V6): the page keeps only the new copy, on its game.
-  const launch = recorded.launchVersion === "LC_CAREER_USER_MATCH_LAUNCH_V6_TIERED" ? { ...fresh, matchGameId: recorded.matchGameId } : recorded;
+  const launch = isFullTieredLaunch(recorded) ? { ...fresh, matchGameId: recorded.matchGameId } : recorded;
   holdLaunchPort(...ports);
   sessionStorage.setItem("lcxxvi-career-match-launch", JSON.stringify(launch));
   try { sessionStorage.setItem(TIERED_SCOUTED_KEY, JSON.stringify({ matchGameId: launch.matchGameId, ratings: scouted ?? {} })); } catch { /* the screen then says they are not known */ }

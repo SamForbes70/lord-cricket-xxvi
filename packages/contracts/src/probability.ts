@@ -47,7 +47,9 @@ export const CALIBRATED_T20_04_MODEL_ID = "calibrated-t20-04" as const;
  * it through an `LC_T20_SETUP_V4` request. Every persisted schema keeps its literal or names it in a new version.
  */
 export const CALIBRATED_T20_05_MODEL_ID = "calibrated-t20-05" as const;
-export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_05_MODEL_ID] as const;
+/** ADR 054: calibrated-t20-05 with the three-tier world's named speeds in place of the eight-club world's. Careers only, through the roster engine. */
+export const CALIBRATED_T20_06_MODEL_ID = "calibrated-t20-06" as const;
+export const PROBABILITY_MODEL_IDS = [PROBABILITY_MODEL_ID, CALIBRATED_T20_MODEL_ID, CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID, CALIBRATED_T20_04_MODEL_ID, CALIBRATED_T20_05_MODEL_ID, CALIBRATED_T20_06_MODEL_ID] as const;
 export type ProbabilityModelId = (typeof PROBABILITY_MODEL_IDS)[number];
 export const PROBABILITY_SCALE = 10000 as const;
 export const PROBABILITY_MASS = 4294967296 as const;

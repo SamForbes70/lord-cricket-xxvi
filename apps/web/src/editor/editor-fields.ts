@@ -55,7 +55,7 @@ export const SKILL_HELP: Record<SkillKey, string> = {
   control: "Accuracy, control and consistency (one number). In a match: hits the planned length, fewer wides and no-balls.",
   movement: "Swing, seam, spin and turn (one number). In a match: beats the bat more, helped by the pitch.",
   variation: "Variation and the slower ball. Read by the calibrated T20 and one-day engines only, not by red-ball matches.",
-  stamina: "Stamina and endurance. Not read in a match: computer captains choose bowlers with it, and careers use it for development and wages.",
+  stamina: "Stamina and endurance. In quick T20 matches only: slower to tire, unless ratings are edited. Computer captains and careers use it too.",
   catching: "Catching, slip catching too. In a match: more chances held, the keeper's included.",
   groundFielding: "Ground fielding. Not read in a match: selection, scouting and wages use it.",
   throwing: "Throwing accuracy and power (one number). In a match: more run-outs.",
