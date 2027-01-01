@@ -12,7 +12,7 @@ import {
 } from "@lcxxvi/contracts/tiered";
 import { isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import {
-  PAVILION_CLUB_LEVELS, PAVILION_DISCIPLINES, PAVILION_INTERNATIONAL_LEVELS, PAVILION_INTERNATIONAL_NEEDED, createPavilionBuilder, deriveCareerMatchDigest,
+  PAVILION_DISCIPLINES, PAVILION_INTERNATIONAL_NEEDED, createPavilionBuilder, deriveCareerMatchDigest, pavilionTierFactors,
   type PavilionBoard, type PavilionBuilder, type PavilionHall, type PavilionMatch, type PavilionPlayer, type PavilionSeason,
 } from "@lcxxvi/projections";
 
@@ -85,9 +85,10 @@ export function createTieredHall(repo: TieredWorldRepository, nationPack: Nation
     const opening = tieredSaveOpening(saved), refs = opening.completedSeasons;
     const progress = isTieredMatchDaySave(saved) ? saved.progress : null;
     if (kept?.saveId !== saveId || kept.folded.some((sha, i) => refs[i]?.recordSha256 !== sha)) {
+      const levels = pavilionTierFactors(opening.worldStateVersion);
       kept = {
-        saveId, folded: [], club: createPavilionBuilder({ levels: PAVILION_CLUB_LEVELS }),
-        international: createPavilionBuilder({ levels: PAVILION_INTERNATIONAL_LEVELS, needed: PAVILION_INTERNATIONAL_NEEDED }), opened: new Map(), packs: new Map(),
+        saveId, folded: [], club: createPavilionBuilder({ levels: levels.club }),
+        international: createPavilionBuilder({ levels: levels.international, needed: PAVILION_INTERNATIONAL_NEEDED }), opened: new Map(), packs: new Map(),
       };
     }
     const k = kept, index = new Map(opening.seasonArchiveIndex.map((e) => [e.seasonId, e]));

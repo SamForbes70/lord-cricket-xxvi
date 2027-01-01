@@ -127,3 +127,40 @@ A V27 career plays every match on `calibrated-t20-06`, with bowling speeds, umpi
 - **F5** reads all five careers.
 
 All other marks are those of sections 3 and 4, with the same limits. S2 failed on V1 and was accepted by the owner (item 410). It is judged again with the same limits.
+
+## 7. Results for V27
+
+Measured on 1 January 2027 (UTC). The method, the careers and the matches are at revision `1028dad`; the checks ran on the revision that adds this section. All five careers finished their eight seasons and all 12,768 matches were played.
+
+**The frozen factors,** `LC_PAVILION_TIER_FACTORS_V2` in `packages/projections/src/pavilion-tiers.ts`, in thousandths. Measured value and standard error in brackets. `pavilionTierFactors` gives V2 to a career whose opening is world state V27, and V1 to every other.
+
+| | Batting | Bowling | Fielding | Keeping |
+| --- | --- | --- | --- | --- |
+| Tier 1 | 1,000 | 1,000 | 1,000 | 1,000 |
+| Tier 2 | 920 (924, 19) | 860 (861, 12) | 910 (909, 8) | 1,000 (1,015, 33) |
+| Tier 3 | 920 (920, 21) | 810 (812, 18) | 890 (895, 14) | 1,000 (990, 38) |
+| Internationals | 1,110 (1,111, 11) | 1,090 (1,092, 10) | 1,050 (1,055, 11) | 1,000 (1,147, 79) |
+
+| Mark | Result | What was found |
+| --- | --- | --- |
+| **F1** | **FAIL** | Internationals keeping 79 against 50. The other eleven pass |
+| **F2** | PASS | Batting 920, 924, 1,000, 1,111. Bowling 812, 861, 1,000, 1,092 |
+| **F3** | **FAIL** | Batting by season 8 against season 1: tier 2 up 102, tier 3 up 94, against 60. Internationals batting 45; bowling 17, 20 and 23 |
+| **F4** | PASS | Largest gap 50, tier 3 bowling |
+| **F5** | PASS | Batting 951 with factors, 911 without (1,696 moves). Bowling 964 and 864 (1,231 moves) |
+| **S1** | PASS | Best club peaks 818 to 914 |
+| **S2** | **FAIL** | One middle value of eight under 420: bowling 406 in `check-02` |
+| **S3** | PASS | Top ten by tier: batting 9, 5, 6; bowling 14, 6, 0. Tiers 2 and 3 are in both top 50s |
+| **S4** | PASS | 67 batters and 40 bowlers ranked. Best peaks 891 and 902 |
+| **S5** | PASS | Highest anywhere 914 |
+| **P1** | PASS | 5.4 s and 5.3 s after eight seasons, 568 and 554 matches opened |
+| **P2** | PASS | 3.4 MB held, and nothing measurable |
+| **P3** | PASS | 1.7 s both times, against 2.4 s to load the save. No match read again |
+
+**What the three failures mean.**
+
+- **F1.** One keeper a side and few international chances, as on V1. Rule 1 leaves keeping alone, so the noisy number is not used.
+- **F3.** Season 1 is a single world, and one world's tier 2 or 3 batting reading varies by about 50, so most of a difference near 100 could be chance: it is under two standard errors. It could also be real, with batting in the lower tiers catching up as a career ages. Seven worlds cannot tell. If it is real, a good day by a tier 2 or 3 batter counts for about 7 or 8 in 100 too much in season 1, and about 3 or 4 in 100 too little by season 8.
+- **S2.** As on V1, many part-time bowlers are ranked, which pulls the middle down. The top of the list is not affected.
+
+**Limits.** Nothing was measured after season 8. Two check careers are few: S1 to S5 say what those two look like, not what every career will.
