@@ -12,7 +12,7 @@ Owner request of 24 December 2026 and decisions 274 and 275. The full design, wh
 
 [Unverified in the decision log] The log says only "the May 2026 ranking" and does not list it. The order is the one the step 5 design took from the International Cricket Council's release of 5 May 2026: India, England, Australia, New Zealand, South Africa, Pakistan, West Indies, Bangladesh. The pack keeps the release's date and address. It was not fetched again for this build.
 
-The points are ours ("Lord Cricket nation points"), not the council's: 1,105 for India down in steps of 30 to 895 for Bangladesh.
+The points are ours, not the council's: 1,105 for India down in steps of 30 to 895 for Bangladesh.
 
 ## What real nations change
 

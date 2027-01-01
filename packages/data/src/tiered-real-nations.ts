@@ -40,7 +40,7 @@ export const REAL_SELECTION_RULE = Object.freeze({
   juniorPlacesLower: 4,
 });
 
-/** "Lord Cricket nation points": what the winner takes, by how far above the loser it stood (least gap first). Not the council's method. */
+/** The game's own nation points: what the winner takes, by how far above the loser it stood (least gap first). Not the council's method. */
 export const NATION_POINTS_RULE = Object.freeze({
   taken: [{ above: 100, points: 2 }, { above: 50, points: 4 }, { above: -49, points: 5 }, { above: -99, points: 6 }, { above: -Infinity, points: 8 }] as const,
   tie: { apart: 50, points: 2 },
