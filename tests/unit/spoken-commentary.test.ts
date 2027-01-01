@@ -5,13 +5,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Format } from "@lcxxvi/contracts";
-import { SPOKEN_POOL, continueLivelyCommentary, projectLivelyCommentary, renderColourLine, voiceKey } from "@lcxxvi/projections/colour";
+import { SPOKEN_POOL, continueLivelyCommentary, projectLivelyCommentary, recordedSpeeches, voiceKey } from "@lcxxvi/projections/colour";
 import { contextFor, feedFor, playMatch } from "../helpers/lively-matches.js";
 
 const FOLDER = "apps/web/src/voices/";
 const index = JSON.parse(readFileSync(`${FOLDER}index.json`, "utf8")) as Record<string, [number, number, number]>;
 const lines = Object.entries(SPOKEN_POOL).flatMap(([kind, entries]) => entries.map((entry) => ({ kind, ...entry })));
-const speeches = lines.flatMap(({ line }) => renderColourLine(line, {}));
+const speeches = recordedSpeeches();
 
 describe("the recordings", () => {
   it("has one for every speech that can be recorded, and no others", () => {

@@ -34,4 +34,5 @@ export const PACK_URLS: readonly string[] = [
   new URL("./voices-more-23.bin", import.meta.url).href,
   new URL("./voices-more-24.bin", import.meta.url).href,
   new URL("./voices-more-25.bin", import.meta.url).href,
+  new URL("./voices-more-26.bin", import.meta.url).href,
 ];

@@ -15,7 +15,7 @@ import {
   BRIGHTON_HISTORY, BRIGHTON_NAME, TIERED_FEATURED_PACK_V3, TIERED_NAME_LAYER_V2_PINS, TIERED_NAME_LAYER_V3_PINS, adultOn, isBrightonRedhead, validateTieredNameLayerV3,
 } from "@lcxxvi/data/tiered";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { BRIGHTON_POOL, COLOUR_POOL, SPOKEN_POOL, projectLivelyCommentary, type BrightonTalk } from "@lcxxvi/projections/colour";
+import { BRIGHTON_POOL, COLOUR_POOL, RECORDED_REDS, SPOKEN_POOL, projectLivelyCommentary, renderColourLine, voiceKey, type BrightonTalk } from "@lcxxvi/projections/colour";
 import * as sim from "@lcxxvi/simulation/tiered";
 import { CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "../../packages/projections/dist/colour/pool-brighton.js";
 import { clubKit } from "../../apps/web/src/club-art/kit.js";
@@ -236,6 +236,34 @@ describe("the Brighton lines", () => {
       }
     }
     for (const kind of ["red.cheeky", "red.bat", "red.bowl", "bright.club"]) expect(kinds).toContain(kind);
+  });
+
+  const clips = JSON.parse(readFileSync("apps/web/src/voices/index.json", "utf8")) as Record<string, unknown>;
+  const recorded = (speeches: ReturnType<typeof renderColourLine>) => speeches.every((speech) => clips[voiceKey(speech)] !== undefined);
+
+  it("are recorded, every one, with each name the game can give a redhead", () => {
+    for (const name of Object.keys(CHEEKY_RED_LINES_ON)) expect(RECORDED_REDS).toEqual(expect.arrayContaining([name, name.split(" ")[1]]));
+    for (const { line } of all) for (const red of RECORDED_REDS) expect(recorded(renderColourLine(line, { red })), `${red}: ${line}`).toBe(true);
+    expect(recorded(renderColourLine(cheeky[0]!, { red: "Somebody Else" }))).toBe(false);
+  });
+
+  it("are all heard, those below the belt too, with one Penwright in the match and with both", () => {
+    const told = { one: 0, both: 0 };
+    for (const { match, ids, feed } of matches) {
+      const alone = { ...match, names: { ...match.names, [ids[1]]: "Harry Somebody" } };
+      for (const [how, who, m, entries] of [["one", [ids[0]], alone, feedFor(alone)], ["both", ids, match, feed]] as const) {
+        const brighton: BrightonTalk = { club: true, redheads: who.map((id) => ({ id, name: m.names[id]!, adult: true })) };
+        for (const x of projectLivelyCommentary(entries, { ...contextFor(m), spoken: true, adult: true, brighton }).values()) {
+          if (!/^(red|bright)\./.test(x.kind)) continue;
+          expect(recorded(x.speeches), x.lineId).toBe(true);
+          if (x.kind !== "red.cheeky") continue;
+          expect(x.facts.red, x.lineId).toMatch(how === "one" ? /^Penwright$/ : /^(Julian|Harry) Penwright$/);
+          told[how] += 1;
+        }
+      }
+    }
+    expect(told.one).toBeGreaterThan(0);
+    expect(told.both).toBeGreaterThan(0);
   });
 
   it("are never below the belt about anyone under 18", () => {

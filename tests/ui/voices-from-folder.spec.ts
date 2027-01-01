@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { SPOKEN_POOL, renderColourLine, voiceKey } from "../../packages/projections/dist/colour/projector.js";
+import { recordedSpeeches, voiceKey } from "../../packages/projections/dist/colour/projector.js";
 // The server the Windows zip runs on; the zip holds every file of apps/web/dist (scripts/package-game.mjs).
 import { startStaticServer } from "../../tools/windows/static-server.mjs";
 
@@ -10,7 +10,7 @@ const DIST = "apps/web/dist", PORT = 4197;
 
 test("every line the commentators can say aloud is in the built game's folder, and plays", async ({ page }) => {
   test.setTimeout(300_000);
-  const files = readdirSync(`${DIST}/assets`), wanted = new Set(Object.values(SPOKEN_POOL).flat().flatMap(({ line }) => renderColourLine(line, {}).map(voiceKey)));
+  const files = readdirSync(`${DIST}/assets`), wanted = new Set(recordedSpeeches().map(voiceKey));
   const numbered = (pattern: RegExp) => files.filter((name) => pattern.test(name)).sort((a, b) => Number(/-(\d+)-/.exec(a)![1]) - Number(/-(\d+)-/.exec(b)![1]));
   const stored = numbered(/^voices-\d+-.*\.bin$/), more = numbered(/^voices-more-\d+-.*\.bin$/), packs = [...stored, ...more];
   const index = JSON.parse(readFileSync(`${DIST}/assets/${files.find((name) => /^index-.*\.json$/.test(name))!}`, "utf8")) as Record<string, [number, number, number]>;

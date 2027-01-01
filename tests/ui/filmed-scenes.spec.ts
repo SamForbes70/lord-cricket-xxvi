@@ -206,7 +206,7 @@ test.describe("three tiers", () => {
     test.setTimeout(900_000);
     await dryStart(page);
     await page.goto("/#tiered-career");
-    await page.getByTestId("tiered-club-team-22").click({ timeout: 60_000 });
+    await page.getByTestId("tiered-club-team-17").click({ timeout: 60_000 });
     const status = page.getByTestId("tiered-status");
     await expect(status).toBeVisible({ timeout: 60_000 });
     for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {
@@ -230,7 +230,7 @@ test.describe("three tiers", () => {
     test.setTimeout(900_000);
     await dryStart(page);
     await page.goto("/#tiered-career");
-    await page.getByTestId("tiered-club-team-19").click({ timeout: 60_000 });
+    await page.getByTestId("tiered-club-team-18").click({ timeout: 60_000 });
     const status = page.getByTestId("tiered-status");
     await expect(status).toBeVisible({ timeout: 60_000 });
     for (let n = 0; n < 200 && !/season ended/.test((await status.textContent()) ?? ""); n += 1) {
