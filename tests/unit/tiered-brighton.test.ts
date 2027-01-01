@@ -15,7 +15,7 @@ import {
   BRIGHTON_HISTORY, BRIGHTON_NAME, TIERED_FEATURED_PACK_V3, TIERED_NAME_LAYER_V2_PINS, TIERED_NAME_LAYER_V3_PINS, adultOn, isBrightonRedhead, validateTieredNameLayerV3,
 } from "@lcxxvi/data/tiered";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
-import { BRIGHTON_POOL, COLOUR_POOL, SPOKEN_POOL, projectLivelyCommentary, type BrightonTalk } from "@lcxxvi/projections/colour";
+import { BRIGHTON_POOL, COLOUR_POOL, RECORDED_RED, SPOKEN_POOL, projectLivelyCommentary, renderColourLine, voiceKey, type BrightonTalk } from "@lcxxvi/projections/colour";
 import * as sim from "@lcxxvi/simulation/tiered";
 import { CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "../../packages/projections/dist/colour/pool-brighton.js";
 import { clubKit } from "../../apps/web/src/club-art/kit.js";
@@ -236,6 +236,36 @@ describe("the Brighton lines", () => {
       }
     }
     for (const kind of ["red.cheeky", "red.bat", "red.bowl", "bright.club"]) expect(kinds).toContain(kind);
+  });
+
+  const clips = JSON.parse(readFileSync("apps/web/src/voices/index.json", "utf8")) as Record<string, unknown>;
+  const recorded = (speeches: ReturnType<typeof renderColourLine>) => speeches.every((speech) => clips[voiceKey(speech)] !== undefined);
+
+  it("are recorded, every one, with the surname; with a full name they are not", () => {
+    for (const { line } of all) {
+      expect(recorded(renderColourLine(line, { red: RECORDED_RED })), line).toBe(true);
+      if (line.includes("{red}")) for (const m of ["Julian", "Harry"]) expect(recorded(renderColourLine(line, { red: `${m} ${RECORDED_RED}` })), line).toBe(false);
+    }
+  });
+
+  it("are heard with one Penwright in the match; with both, a line that needs no name comes first and one that does is read", () => {
+    const named = new Set(all.filter(({ line }) => line.includes("{red}")).map(({ line }) => line));
+    let heard = 0, read = 0;
+    for (const { match, ids, feed } of matches) {
+      const one = { ...match.names, [ids[1]]: "Harry Somebody" };
+      const alone = feedFor({ ...match, names: one });
+      const talk = (who: readonly string[], names: Record<string, string>, entries: typeof feed) => [...projectLivelyCommentary(entries, {
+        ...contextFor({ ...match, names }), spoken: true, brighton: { club: true, redheads: who.map((id) => ({ id, name: names[id]!, adult: true })) },
+      }).values()].filter((x) => /^(red|bright)\./.test(x.kind));
+      for (const x of talk([ids[0]], one, alone)) { expect(recorded(x.speeches), x.lineId).toBe(true); heard += 1; }
+      for (const x of talk(ids, match.names, feed)) {
+        const line = all.find(({ line: l }) => l === BRIGHTON_POOL[x.kind]!.find(({ id }) => id === x.lineId)!.line)!.line;
+        expect(recorded(x.speeches), x.lineId).toBe(!named.has(line));
+        if (named.has(line)) read += 1;
+      }
+    }
+    expect(heard).toBeGreaterThan(20);
+    expect(read).toBeGreaterThan(0);
   });
 
   it("are never below the belt about anyone under 18", () => {

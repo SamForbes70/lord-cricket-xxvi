@@ -1,7 +1,7 @@
 /**
  * Lines for the Brighton Dads and Lads (owner request 22; docs/pavilion/step13/BRIGHTON_DADS_AND_LADS.md), written for this
- * game. They are used only in a match that has the club, or one of its two redheads, in it, and are not in the recorded pool:
- * they are read, not heard, until they are recorded.
+ * game. They are used only in a match that has the club, or one of its two redheads, in it, and are in a pool of
+ * their own. They are recorded, with "Penwright" wherever a redhead is named.
  *
  * {red} is the redhead the line is about, who has just done what the section says. Nobody else can ever fill it. The game is for
  * adults, and so are these.

@@ -143,13 +143,16 @@ export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object
 /** The lines with a name or a figure in them, which can only be read. */
 const READ_POOL: typeof SPOKEN_POOL = Object.fromEntries(Object.keys(COLOUR_POOL).map((kind) => [kind, written(kind).filter(({ line }) => line.includes("{"))]));
 /**
- * The Brighton lines are kept out of the pools above: those are what is recorded and what is compared for repeated jokes, and
- * nothing said in any other match may change because of these.
+ * The Brighton lines are kept out of the pools above, though they are recorded too: those are what is compared for repeated
+ * jokes, and nothing said in any other match may change because of these.
  */
 export const BRIGHTON_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
   Object.entries({ ...BRIGHTON_LINES, "red.cheeky": CHEEKY_RED_LINES }).map(([kind, text]) => [kind, text.trim().split("\n").map((line, at) => ({ id: `${kind}.${at}`, line }))]),
 );
 const NO_LINES: typeof BRIGHTON_POOL = {};
+/** The name the redheads' lines were recorded with. With both of them in a match each has a full name, which was not. */
+export const RECORDED_RED = "Penwright";
+const brightonRecorded = (line: string, facts: Facts): boolean => !slotsOf(line).includes("red") || facts.red === RECORDED_RED;
 /** Balls between remarks about the redheads when nothing has happened, and how many of a match's may be below the belt. */
 const RED_GAP = 6, CHEEKY_A_MATCH = 4;
 
@@ -208,6 +211,10 @@ export function renderColourLine(line: string, facts: Facts): ColourSpeech[] {
     };
   });
 }
+
+/** Every speech that has a recording, for scripts/voices/pack.ts and the tests. */
+export const recordedSpeeches = (): ColourSpeech[] =>
+  [SPOKEN_POOL, BRIGHTON_POOL].flatMap((pool) => Object.values(pool).flat()).flatMap(({ line }) => renderColourLine(line, { red: RECORDED_RED }));
 
 /** The name of a speech's recording. scripts/voices/pack.ts checks that no two share one. */
 export const voiceKey = (speech: ColourSpeech): string => fnv1a32(`${speech.speaker}:${speech.text}`).toString(36);
@@ -542,7 +549,7 @@ export class LivelyCommentary {
     const spoken = this.context.spoken === true;
     const ready = kinds.flatMap((name, place) => (FAMILIES[name] ?? [name]).flatMap((kind) => [SPOKEN_POOL, READ_POOL, this.context.brighton ? BRIGHTON_POOL : NO_LINES].flatMap((pool) => (pool[kind] ?? [])
       .filter(({ line, topic }) => slotsOf(line).every((slot) => facts[slot] !== null && facts[slot] !== undefined) && this.#mayTell(line, topic) && (!kind.startsWith("red.") || !hasHorrie(line) || this.#metHorrie()))
-      .map(({ id, line }) => ({ id, line, kind, place, aloud: pool === SPOKEN_POOL && this.#canBeHeard(line) })))));
+      .map(({ id, line }) => ({ id, line, kind, place, aloud: (pool === SPOKEN_POOL || (pool === BRIGHTON_POOL && brightonRecorded(line, facts))) && this.#canBeHeard(line) })))));
     let choices = ready.filter(({ line }) => !this.#used.has(line)).map((x) => ({ ...x, last: this.#lastHeard(x.line) }));
     if (choices.length > 0) {
       const fresh = choices.filter(({ last }) => last === 0), aloud = choices.filter((x) => x.aloud);
@@ -985,7 +992,7 @@ export class LivelyCommentary {
     let start = 0;
     while (start < options.length - 1 && (mark -= options[start]![1]) >= 0) start += 1;
     if (options[start]![0] === "saga" && this.#saga()) return;
-    // A Brighton line is asked for by itself: it is not recorded, so beside lines that are it would never be chosen.
+    // A Brighton line is asked for by itself: beside the many others it would seldom be chosen.
     if (start >= others) {
       const { kind, red } = brighton[start - others]!;
       if (this.#say([kind], "CHAT", { red })) return;

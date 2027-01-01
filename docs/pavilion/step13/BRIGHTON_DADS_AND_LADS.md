@@ -117,6 +117,8 @@ The lines are in `packages/projections/src/colour/pool-brighton.ts`, apart from 
 - No line is said twice in a match.
 - Lines about hangovers, divorce and beer are about the club in general or a friend of Barney's, never a named man.
 
-**To record:** none of these has a voice yet, so they are read and not heard. `npx tsx scripts/voices/lines.ts --brighton` lists the 136 speeches: 72 for Barney, 60 for Dot and 4 for Horrie. Those with a name in them are listed with "Penwright"; a match with both men uses full names, which would need their own recordings.
+**Recorded:** all 136 speeches (72 for Barney, 60 for Dot and 4 for Horrie; `npx tsx scripts/voices/lines.ts --brighton` lists them), with "Penwright" where a man is named. They are fetched when wanted, like the other newer recordings, and not stored for offline play.
+
+With both men in the match the game uses full names, and those are not recorded. The commentators then choose a line without a name first. In 14 T20 matches played by the test helper, one after another with what had been heard remembered, 19 of 102 Brighton lines were read and not heard. They include all 18 of the lines below the belt, because each of those names its man. Recording those 12 lines with both full names is 24 clips, 188,232 bytes.
 
 Nobody has yet judged whether the lines are funny. The tests cannot.
