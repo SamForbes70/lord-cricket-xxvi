@@ -150,9 +150,9 @@ export const BRIGHTON_POOL: Readonly<Record<string, readonly PoolLine[]>> = Obje
   Object.entries({ ...BRIGHTON_LINES, "red.cheeky": CHEEKY_RED_LINES }).map(([kind, text]) => [kind, text.trim().split("\n").map((line, at) => ({ id: `${kind}.${at}`, line }))]),
 );
 const NO_LINES: typeof BRIGHTON_POOL = {};
-/** The name the redheads' lines were recorded with. With both of them in a match each has a full name, which was not. */
-export const RECORDED_RED = "Penwright";
-const brightonRecorded = (line: string, facts: Facts): boolean => !slotsOf(line).includes("red") || facts.red === RECORDED_RED;
+/** The names the redheads' lines were recorded with: with both of them in a match each has his full name. */
+export const RECORDED_REDS: readonly string[] = ["Penwright", "Julian Penwright", "Harry Penwright"];
+const brightonRecorded = (line: string, facts: Facts): boolean => !slotsOf(line).includes("red") || RECORDED_REDS.includes(String(facts.red));
 /** Balls between remarks about the redheads when nothing has happened, and how many of a match's may be below the belt. */
 const RED_GAP = 6, CHEEKY_A_MATCH = 4;
 
@@ -214,7 +214,7 @@ export function renderColourLine(line: string, facts: Facts): ColourSpeech[] {
 
 /** Every speech that has a recording, for scripts/voices/pack.ts and the tests. */
 export const recordedSpeeches = (): ColourSpeech[] =>
-  [SPOKEN_POOL, BRIGHTON_POOL].flatMap((pool) => Object.values(pool).flat()).flatMap(({ line }) => renderColourLine(line, { red: RECORDED_RED }));
+  [SPOKEN_POOL, BRIGHTON_POOL].flatMap((pool) => Object.values(pool).flat()).flatMap(({ line }) => RECORDED_REDS.flatMap((red) => renderColourLine(line, { red })));
 
 /** The name of a speech's recording. scripts/voices/pack.ts checks that no two share one. */
 export const voiceKey = (speech: ColourSpeech): string => fnv1a32(`${speech.speaker}:${speech.text}`).toString(36);

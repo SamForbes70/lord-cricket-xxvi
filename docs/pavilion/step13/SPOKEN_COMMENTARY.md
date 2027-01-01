@@ -54,7 +54,7 @@ Only new or changed lines are recorded again. New clips go at the end of the las
 
 The time counts every heard exchange in full, so it is the most a match could have: some are cut short or only read. What is not heard is mostly the score summaries.
 
-There are 6,412 clips at 16 kbit/s (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1,238 stored with the game, 7.3 MB, and 5,174 fetched when wanted, 32.6 MB. The last 134 are the Brighton lines ([BRIGHTON_DADS_AND_LADS.md](BRIGHTON_DADS_AND_LADS.md)). The Windows zip holds all of them: it was 33.8 MB with 5,264 clips and should be about 42 MB now (worked out, not built). For a player who has heard nothing before:
+There are 6,460 clips at 16 kbit/s (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1,238 stored with the game, 7.3 MB, and 5,222 fetched when wanted, 33.0 MB. The last 182 are the Brighton lines ([BRIGHTON_DADS_AND_LADS.md](BRIGHTON_DADS_AND_LADS.md)). The Windows zip holds all of them: it was 33.8 MB with 5,264 clips and should be about 42 MB now (worked out, not built). For a player who has heard nothing before:
 
 | | Fetched in the first match | Heard with no connection all match |
 | --- | --- | --- |
