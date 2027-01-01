@@ -156,7 +156,9 @@ test("the first review of a match is told at full length, and the next one is sh
   await playOn(page, async () => (await show(page).count()) > 0);
   await atShot(page, "decision");
   await expect(steps(page).last()).toContainText(/is the umpire at the bowler's end\..* gives it (not )?out\./, { timeout: 20_000 });
-  expect(await shots()).toEqual(["appeal", "decision"]);
+  // The words of the decision come late in its shot, so the picture behind the choice may already be up. Nothing else may be.
+  const again = await shots(); if (again.at(-1) === "choice") again.pop();
+  expect(again).toEqual(["appeal", "decision"]);
 });
 
 for (const scenes of ["off", "parties"]) {
