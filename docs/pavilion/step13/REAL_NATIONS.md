@@ -108,3 +108,39 @@ Measured on 1 January 2027 at the numbers above, with `nations-measure.ts`, `nat
 **Club cricket.** On one seed the opening squads, contracts and club fixtures are the same as V27's, and so are all 48 club matches before the first squads are named. After that different players are away, so results differ.
 
 **Older careers.** `v26-goldens.ts` passes: V24, V25 and V26 are the same bytes. One V27 season and its close gives the same hash at every match day as the code this branch started from.
+
+## Evening out the nations
+
+**Registered on 1 January 2027, before any arm below was measured.** The 99% and 80% above were known; they are why this section exists.
+
+### Who counts as Australian only because the data gives no country
+
+- **Six stars, three guests and thirteen named cricketers, 22 in all.** None of them is based on a real cricketer according to this repository: each is a name the owner gave (items 269, 285, 289 and 311, and request 20) with a role and ratings written for the game. They stay Australian. Some of the names may remind a reader of a real cricketer; the repository does not say so, and nothing is guessed from a name.
+- **No great is among them.** The all-time greats have their countries in their own pack, and they play only in the exhibition mode, never in a three-tier career.
+- **Uncertain, left as they are:** the 11 replacement players and 8 captains of the Big Bash League listed under `unmarked` in the pack. The 6 captains of the Indian Premier League there count as Indian by the same rule. The 120 Sheffield Shield players have no mark for anyone, and the list has no other country for them.
+
+So no player has a country of their own to be moved to, and **arm (b) is the same as arm (a)**.
+
+### Arms
+
+| Arm | What it is |
+| --- | --- |
+| a | As built at `c083eeb` |
+| b | Guests and greats in their own countries: the same as (a), as said above, so not played twice |
+| c | (a) with the home-based levels set nation by nation, up or down, and always a player of 18 to 21 in each group |
+| d | Only if (c) misses: (c) with at most so many of the 22 in one national squad |
+| e | Only if (d) misses: other selection limits that change no rating. Reported as choices for the owner, not built |
+
+Every arm plays the first squads of careers `lcxxvi-nations-spread-1` to `4`, 16 matches a pairing in each, so 64 a pairing and 448 a nation. Levels are tried out on careers 11 to 14, whose figures are not results. A tie is half a win to each. At 64 matches a pairing is good to about 6 points either way (one standard error), and a nation's total to about 2.
+
+### Marks
+
+| Mark | Passes if |
+| --- | --- |
+| E1 | The strongest nation wins 60 to 75% overall |
+| E2 | No nation wins under 30% |
+| E3 | Among India, England, Australia, South Africa and New Zealand, no pairing is above 80% |
+| E4 | In each nation with a home-based group, the club players named score better on average than the home-based players named, by the number selection itself uses (the better of batting and bowling) |
+| E5 | No squad under 13, every club keeps 14 |
+
+Nothing here may change an existing player's rating, or anything in V27 or older.
