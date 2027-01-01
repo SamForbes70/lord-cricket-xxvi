@@ -11,6 +11,8 @@ A new three-tier career has the Brighton Dads and Lads in tier 3, in place of th
 - 1 January 2027: replacing "Austrailia A XI" is approved.
 - 1 January 2027: the audience is 18 and over, and language level B applies. "Bloody", "bugger", "bastard", "shit", "arse", "piss" and "bollocks" are allowed. Nothing stronger is, and a test checks it.
 
+- 1 January 2027: the star Julian Penwright moves to Brighton, so a new career has one Julian Penwright.
+
 ## Where the facts come from
 
 - Brighton Cricket Club annual report 2023/24: <https://bcc1842.com.au/wp-content/uploads/2024/08/Annual-Report-2023-24.pdf>
@@ -33,26 +35,31 @@ A new three-tier career has the Brighton Dads and Lads in tier 3, in place of th
 
 Only grown men are used: the fathers the report names, and the five sons it shows had finished year 12 in 2023. The report also names juniors. None of them, and nobody whose age is unclear, is in the game, the tests or this document. A test holds the list of names.
 
-The report gives 23 such men and a squad has 20 places. Geoff Spicer, Simon Denning and Dean Corke are left out.
+The report gives 23 such men and a squad has 20 places. Julian Penwright is one of them, and plays as the star (below). The name list gives the other 20 places to everyone else but Simon Denning and Dean Corke. Geoff Spicer is on the list at p465, which is the place the star takes, so he is seen only in a career whose user has edited that place.
 
 The names go on the world's existing places. These things belong to the place, not to the man:
 
-- **Ages.** The sons have the five youngest places and everyone is 18 or over when a career starts. Seven of the dads are still in their twenties, because the places are that young. Each father with a son in the squad has one of the oldest places his role allows:
+- **Ages.** The sons have the five youngest places and everyone is 18 or over when a career starts. Seven of the dads are still in their twenties, because the places are that young. Each father listed with a son, apart from the Penwrights, has one of the oldest places his role allows:
 
   | Father and son | Born in the game | Gap |
   |---|---|---|
   | Anthony and Tommy Mazzoni | May 1988, November 2007 | 19 years |
   | Ian and James Hepples | February 1987, August 2005 | 18 years |
   | Chris and Tom Gianatti | February 1988, September 2005 | 17 years |
-  | Julian and Harry Penwright | September 1989, February 2006 | 16 years |
 
   These are still young for fathers. The oldest place at the club was born in 1987, so the gaps cannot all be larger. A test holds them.
 - **Batting hands and bowling types.** Roles follow the report where a place allowed it. Chris Gianatti bowls leg spin, but the club has no leg spinner's place, so he bowls slow left-arm here, which turns the ball the same way to a right-hander. The report does not say what Ian Hepples or Justin Wilson mainly do.
 - **Ratings.** None was changed, so the club's strength is exactly what was measured for team-24 before. A test plays a match day with the second layer's names and with these and finds the two careers identical apart from the reference to the names.
 
-A guest sometimes takes Ian Hepples's place (p471, about one career in eight) and one of the thirteen named cricketers sometimes takes Dave Gill's (p468). No star, guest or named cricketer can take a Penwright's.
+A guest sometimes takes Ian Hepples's place (p471, about one career in eight) and one of the thirteen named cricketers sometimes takes Dave Gill's (p468). Nobody can take either Penwright's place.
 
-**Two Julian Penwrights.** The star pack already has a Julian Penwright, a keeper at Hobart in tier 1. He is unchanged, because changing him needs a new star pack version. The jokes know Brighton's Julian by name and birth date, so they are never about the star.
+**One Julian Penwright.** The owner decided on 1 January 2027 to move the star to Brighton. He is the star the owner had already chosen, unchanged: 24 at the start (born 20 November 2002), right-handed, a keeper, ratings up to 95 and a three-season contract.
+
+- He takes p465, where the name list used to have its own Julian. No other man loses a place. The place was a fast-bowling all-rounder's, so the club has one pace bowler fewer and a second keeper. Michael Sneyd, Harry, the captain and the places for a guest and a named cricketer are not touched.
+- Hobart's place, p059, goes back to its ordinary player, and Hobart's reserve keeper (p053) becomes its second keeper.
+- **In the game he is not Harry's father.** He is 24 and Harry is 21. No text says how the two are related, and a test checks the lines. The report's Julian is a dad.
+- The red hair and the jokes follow him by name and birth date.
+- V22 to V26 careers keep the star at Hobart.
 
 ## How it is built
 

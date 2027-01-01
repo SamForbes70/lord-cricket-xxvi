@@ -435,7 +435,7 @@ As passed on by the coordinator on 26 December.
 
 Ages are at the start of a career, 1 March 2027. Ratings are the same in all three formats. The game has no fast-medium type, so Kemp counts as fast, as other fast-medium bowlers do.
 
-**Where they play.** The career's seed sends four to each tier and a fifth to one of them, never two to a club. The club the user picks makes no difference. Each takes the place of a little-known player for whom no international match is recorded, and a place the user has edited is left alone. The six stars and three guests stay where they were.
+**Where they play.** The career's seed sends four to each tier and a fifth to one of them, never two to a club. The club the user picks makes no difference. Each takes the place of a little-known player for whom no international match is recorded, and a place the user has edited is left alone. The three guests and five of the six stars stay where they were. From 1 January 2027 the sixth, Julian Penwright, is at Brighton in tier 3 (`team-24`, `p465`) and not at Hobart: see [BRIGHTON_DADS_AND_LADS.md](BRIGHTON_DADS_AND_LADS.md). This changed the pack before any release had it.
 
 **Are they picked?** Nobody is forced into a side. Over 200 careers, each is in the club's first-choice T20 eleven in 93% to 100% of them: 98% to 100% of the time in tiers 2 and 3, and 76% to 100% in tier 1. In three careers played for 14 match days, each played 69% to 100% of their club's matches, against 67% to 100% for the stars and guests. Eleven of the thirteen, and eight of the nine stars and guests, also played for their countries in that time. Measured by `scripts/names/thirteen-cricketers.ts`.
 

@@ -41,6 +41,12 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
       const drawn = await portrait.innerHTML();
       expect([drawn.includes(RED_HAIR), drawn.includes(RED_SKIN)], name).toEqual([red, red]);
       await portrait.screenshot({ path: info.outputPath(`portrait-${id}.png`) });
+      await page.screenshot({ path: info.outputPath(`page-${id}.png`) });
+      // The one Julian Penwright is the star keeper, not a man on the club's list.
+      if (id === "p465") {
+        await expect(page.locator("main")).toContainText(/wicket-?\s?keeper|keeper/i);
+        await expect(page.getByTestId("tiered-player-listed")).toHaveCount(0);
+      }
       await page.getByRole("button", { name: /^Back to / }).click();
     }
     const history = page.getByTestId("tiered-club-history");
