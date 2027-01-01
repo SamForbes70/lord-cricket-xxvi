@@ -1692,6 +1692,21 @@ export class TieredWorldRepository {
     return validateTieredMatchEventArchive(JSON.parse(text), completion, modelHash);
   }
 
+  /**
+   * A kept match's events for counting (the Hall of Fame), never for a replay: the text is checked against its row's hash
+   * and tied by hash to the result it belongs to, but its events are not hashed again one by one, which takes most of
+   * `loadMatchEventArchive`'s time. It reads every archive version, since all carry these fields.
+   */
+  async loadMatchEventsToCount(saveId: string, fixtureId: string, completion: Readonly<{ sourceCompletionSha256: string; scorecardSha256: string }>): Promise<{ rosterPackSha256: string; events: readonly unknown[] } | null> {
+    const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, CAREER_MATCH_EVENTS_GZIP_SCOPE, fixtureId])) as TieredProjectionRow | undefined;
+    if (!row) return null;
+    const text = await gunzipBase64ToText(row.payload, MAX_CAREER_MATCH_EVENT_ARCHIVE_BYTES);
+    assertTiered((await seasonSha256Text(text)) === row.sha256, `ARCHIVE_ROW_HASH:${fixtureId}`);
+    const archive = JSON.parse(text) as { rosterPackSha256: string; sourceCompletionSha256: string; scorecardSha256: string; events: readonly unknown[] };
+    assertTiered(archive.sourceCompletionSha256 === completion.sourceCompletionSha256 && archive.scorecardSha256 === completion.scorecardSha256, `ARCHIVE_COMPLETION_BINDING:${fixtureId}`);
+    return archive;
+  }
+
   /** A stored roster pack by hash. */
   async loadRosterPack(saveId: string, sha256: string): Promise<StagedRosterPack | null> {
     const row = await this.store.readOnly(["projections"], (tx) => tx.get("projections", [saveId, PERSISTENT_LIFECYCLE_ROSTER_PACK_SCOPE, sha256])) as TieredProjectionRow | undefined;

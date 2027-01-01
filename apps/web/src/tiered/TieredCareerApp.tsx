@@ -28,9 +28,9 @@ import { formatGameDate as day } from "../career/format.js";
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
-type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY";
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY" | "HALL";
 const SCREENS: [Screen, string][] = [
-  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"],
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"], ["HALL", "Hall of Fame"],
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
@@ -59,6 +59,8 @@ const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason }))
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
+/** The Hall of Fame (item 294, phase 2), its own chunk. */
+const Hall = lazy(() => import("./TieredHall.js"));
 /** The report of the day (playability brief, task 5), its own chunk. */
 const DayReport = lazy(() => import("./TieredDayReport.js").then((m) => ({ default: m.DayReport })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
@@ -1119,6 +1121,7 @@ export function TieredCareerApp() {
 
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
     HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, SCOUTING: scouting, HISTORY: historyScreen,
+    HALL: (v) => <>{h2("Hall of Fame")}<Suspense><Hall at={`${v.saveId}:${v.revision}`} run={run} openPlayer={openPlayer} /></Suspense></>,
   };
   return (
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>
