@@ -910,6 +910,15 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 430. **Pull requests 435, 432, 436, 434, 437 and 438 merge,** one at a time, each once every check passes.
 431. **The three Hall of Fame misses for new careers (F1, F3 and S2) are accepted.** They stay recorded as FAILED.
 
+**More answers and two new requests (1 January 2027, UTC).** Requests 23 and 24 are in [the owner's requests](../pavilion/step13/OWNER_REQUESTS_2026-12-26.md).
+
+432. **The game's audience is adults, 18 and over,** and the humour is tuned to that (request 23). Language goes as far as "shit", "arse", "piss" and "bollocks" ("1. b"), and no further. The owner also says the game is "a deep simulation, a fun game, with a few side laughs for those in the know", so the cricket leads. Nothing of the kind is ever said about a player under 18.
+433. **The Brighton Dads and Lads replace "Austrailia A XI" in new three-tier careers** (request 22). The owner says the two Penwrights have agreed to the jokes about them, and that the permission covers the other men by name ("2 yes and yes"). Only adults are used. Two more size limits are approved for it: the new names file, 143,700 raw and 13,800 gzip, and `kit.js`, 18,500 and 7,900.
+434. **There is one Julian Penwright, and he plays for Brighton** ("move Julian to Brighton"). The star keeper moves from Hobart, in new careers only, and the balance is measured again.
+435. **The game is called Lord Penwright KC Cricket 2027** (request 24), which replaces item 424's name. Pull request 439 merges once every check passes.
+436. **The playtest moves a week, to 9 January 2027,** and uses the newest version under the new name. This replaces item 425.
+437. **Building new features goes on** before and during the playtest.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

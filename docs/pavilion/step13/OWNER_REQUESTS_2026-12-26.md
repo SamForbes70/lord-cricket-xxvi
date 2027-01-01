@@ -140,4 +140,20 @@ Measured on main at `ece1b05`, with the voices on, 12 computer-played T20 matche
 
 ## Request 22, 1 January 2027: the Brighton Dads and Lads team
 
-The owner asked for one tier 3 club to become the Brighton Dads and Lads team, with its names, colours and history looked up and used under the owner's permission, two named players, and red-head jokes from the commentators. Planned separately; nothing is built yet.
+The owner asked for one tier 3 club to become the Brighton Dads and Lads team, with its names, colours and history looked up and used under the owner's permission, two named players, and red-head jokes from the commentators. Being built on `feature/brighton-dads-lads`; the design is `BRIGHTON_DADS_AND_LADS.md` on that branch.
+
+## Request 23, 1 January 2027: a game for adults
+
+In full:
+
+> forget any age restriction jokes or behaviour, the audience for this game is 18+ R, and everything should be tuned to that.
+
+This is owner item 432, with the limits on language and on who a joke may be about.
+
+## Request 24, 1 January 2027: the name gains a KC
+
+In full:
+
+> Did I mention that we are renaming the whole game 'Lord Penwright KC Cricket 2027'. Do the necessary for all appropriate changes that go with that.
+
+This is owner item 435. What changed and what stays is in [the rename record](RENAME_LORD_PENWRIGHT.md).
