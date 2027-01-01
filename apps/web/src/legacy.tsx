@@ -33,7 +33,7 @@ function App() {
       <header>
         <p className="eyebrow">HISTORICAL ENGINEERING SHELL / PASS 07A</p>
         <h1>
-          Lord Penwright Cricket <span>2027</span>
+          Lord Penwright KC Cricket <span>2027</span>
         </h1>
         <p className="intro">
           Historical contract-check shell.{" "}

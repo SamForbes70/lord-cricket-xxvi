@@ -878,7 +878,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
       if (r.diagnosticBytes) {
         const bytes = new Uint8Array(r.diagnosticBytes);
         const url = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
-        const link = document.createElement("a"); link.href = url; link.download = "lord-penwright-cricket-diagnostic.json"; link.click();
+        const link = document.createElement("a"); link.href = url; link.download = "lord-penwright-kc-cricket-diagnostic.json"; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
       if (r.archive) {
@@ -890,7 +890,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `lord-penwright-cricket-${new Date().toISOString().slice(0, 10)}.lcxxvi`;
+        a.download = `lord-penwright-kc-cricket-${new Date().toISOString().slice(0, 10)}.lcxxvi`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
       }
@@ -1363,7 +1363,7 @@ export function MatchApp({ onInspectCareer, onReturnCareer }: { onInspectCareer?
     const url = URL.createObjectURL(new Blob([JSON.stringify(source, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "lord-penwright-cricket-roster-template.json";
+    link.download = "lord-penwright-kc-cricket-roster-template.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }

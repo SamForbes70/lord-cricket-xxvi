@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Lord Penwright Cricket 2027
+title Lord Penwright KC Cricket 2027
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\windows\launch-repo.ps1" %*
 if errorlevel 1 (
   echo.

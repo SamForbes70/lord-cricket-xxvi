@@ -77,7 +77,7 @@ test("an edited world saves, survives a reload and plays in an exhibition", asyn
   await page.getByRole("link", { name: /World editor/ }).click();
   const editor = page.getByTestId("world-editor");
   const message = page.getByTestId("world-editor-message");
-  await expect(page).toHaveTitle("World editor | Lord Penwright Cricket 2027");
+  await expect(page).toHaveTitle("World editor | Lord Penwright KC Cricket 2027");
   const clubName = page.getByLabel("Club name");
   await expect(clubName).toHaveValue("Aster Harbour", { timeout: 30_000 });
 
